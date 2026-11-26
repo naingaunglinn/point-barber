@@ -71,10 +71,9 @@ async function finishWalkIn(): Promise<{ id: string; number: string }> {
   );
   const total = started.sale.total_amount;
   await aungApi.post(`/api/v1/visits/${started.id}/complete`, { headers: APP_HEADERS, data: {} });
-  const reference = `KBZ${String(Math.floor(Math.random() * 1e10)).padStart(10, '0')}`;
   await aungApi.post(`/api/v1/sales/${started.sale.id}/payments`, {
     headers: { ...APP_HEADERS, 'Idempotency-Key': randomUUID() },
-    data: { payment_method_id: kbzpay, amount: total + 2_000, external_reference: reference },
+    data: { payment_method_id: kbzpay, amount: total + 2_000, external_reference: 'KBZ0001234598' },
   });
   const done = await readJson(
     finished,
