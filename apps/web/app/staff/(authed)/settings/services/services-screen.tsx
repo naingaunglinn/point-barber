@@ -163,8 +163,8 @@ function ServicesList({ create }: Readonly<{ create: boolean }>) {
           fields: [
             <NameCell key="name" id={service.id} name={localized(service, 'name', locale)} />,
             <DataText key="category">{categoryName(service.category_id)}</DataText>,
-            <DataText key="duration">{duration(service)}</DataText>,
-            <span key="branches">{branches(service)}</span>,
+            // A card holds four lines (CardFields): the duration and the branches share one.
+            <DataText key="where">{`${duration(service)} · ${branches(service)}`}</DataText>,
             <span key="status">{rowStatus(service)}</span>,
           ],
         })}
