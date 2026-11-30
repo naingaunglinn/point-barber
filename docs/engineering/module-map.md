@@ -49,6 +49,7 @@ guard of `add-ci-guard-rails` completes the list before it reads it.
 | `people`       | `companies` (the profile — P1.CO.02)                                                                                                                                                                                   | `add-company-profile`        |
 | `scheduling`   | `schedule_patterns`, `schedule_shifts` — the pattern save and the job `shifts.generate` (queue in `db/scripts/migrate.mjs`)                                                                                            | `add-schedule-patterns`      |
 | `scheduling`   | `leave_types` — P2.LVT.02 – 04 (reads `leaves` for the archive's PENDING check)                                                                                                                                        | `add-leave-types`            |
+| `scheduling`   | `branch_attendance_qr_tokens`, `attendance_records`, `attendance_exceptions` — the branch QR (P5.QR.01 – 03), the own clock-in / clock-out and the clock-time exceptions; the folder `scheduling/attendance/`          |
 | `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                              | `add-booking-cancel-reasons` |
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                     | `add-website-management`     |
 | `payroll`      | `employee_receivables`, `employee_receivable_repayments` — the cash rows here (`source` "cash"), the payroll rows from row 54                                                                                          | `add-receivables`            |
@@ -88,17 +89,18 @@ Part A5 adds the ports `WebsiteDirectory` (`people`: the company, `PeopleDirecto
 Only transaction-level advisory locks, each taken through the one named helper of the module that owns
 it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the change that adds it.
 
-| Key                               | Helper                              | Module         | Mode                                                                    | Added by                     |
-| --------------------------------- | ----------------------------------- | -------------- | ----------------------------------------------------------------------- | ---------------------------- |
-| `idem:<key>`                      | `Idempotency.run`                   | `platform`     | try, exclusive                                                          | `add-foundation-auth-access` |
-| `point:code_tables`               | catalogue sync (`sync.code_tables`) | `people`       | exclusive                                                               | `add-foundation-auth-access` |
-| `day:<branch_id>:<business_date>` | `DayLock.assertOpen`                | `cash-closing` | shared (P7-RULE-02); the exclusive close comes with `add-daily-closing` | `add-walkin-visit-checkout`  |
-| `payroll:<company_id>`            | `PayrollLock.assertNotFinalized`    | `payroll`      | shared (P5-RULE-10); finalize / reopen come with payroll                | `add-walkin-visit-checkout`  |
-| `payref:<method_id>:<reference>`  | `PaymentReferenceLock`              | `sales`        | exclusive                                                               | `add-walkin-visit-checkout`  |
-| `receipt:<entity_id>`             | `ReceiptFilesLock.acquire`          | `platform`     | exclusive                                                               | `add-walkin-visit-checkout`  |
-| `schedule:<employee_id>`          | `ScheduleLock.acquire`              | `scheduling`   | exclusive — every writer of one employee's patterns and shifts          | `add-schedule-patterns`      |
-| `empcode:<company_id>`            | `EmployeeCodes.lock`                | `people`       | exclusive — every create that reads the highest employee number         | `add-employee-management`    |
-| `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin   | `add-employee-management`    |
+| Key                               | Helper                              | Module         | Mode                                                                                                      | Added by                     |
+| --------------------------------- | ----------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `idem:<key>`                      | `Idempotency.run`                   | `platform`     | try, exclusive                                                                                            | `add-foundation-auth-access` |
+| `point:code_tables`               | catalogue sync (`sync.code_tables`) | `people`       | exclusive                                                                                                 | `add-foundation-auth-access` |
+| `day:<branch_id>:<business_date>` | `DayLock.assertOpen`                | `cash-closing` | shared (P7-RULE-02); the exclusive close comes with `add-daily-closing`                                   | `add-walkin-visit-checkout`  |
+| `payroll:<company_id>`            | `PayrollLock.assertNotFinalized`    | `payroll`      | shared (P5-RULE-10); finalize / reopen come with payroll                                                  | `add-walkin-visit-checkout`  |
+| `payref:<method_id>:<reference>`  | `PaymentReferenceLock`              | `sales`        | exclusive                                                                                                 | `add-walkin-visit-checkout`  |
+| `receipt:<entity_id>`             | `ReceiptFilesLock.acquire`          | `platform`     | exclusive                                                                                                 | `add-walkin-visit-checkout`  |
+| `schedule:<employee_id>`          | `ScheduleLock.acquire`              | `scheduling`   | exclusive — every writer of one employee's patterns and shifts                                            | `add-schedule-patterns`      |
+| `attendance:<employee_id>`        | `AttendanceLock.acquire`            | `scheduling`   | exclusive — every writer of one employee's attendance records: own clock-in / clock-out, the job's closes | `add-attendance-clock`       |
+| `empcode:<company_id>`            | `EmployeeCodes.lock`                | `people`       | exclusive — every create that reads the highest employee number                                           | `add-employee-management`    |
+| `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin                                     | `add-employee-management`    |
 
 Receivable writes (`add-receivables` design D1) take **only the receivable row lock**
 (`employee_receivables`, `FOR UPDATE`, first): no day lock and no payroll lock. For a cash-out caller
