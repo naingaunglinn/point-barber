@@ -13,6 +13,7 @@ import {
   SERVICE as COLOUR_SERVICE,
   VARIANTS as COLOUR_VARIANTS,
 } from './110-hair-colour.mjs';
+import { FIRST_ROW as PRICE_GRANT_ROW, GRANTS as PRICE_GRANTS } from './140-price-grants.mjs';
 import { LEAVE_TYPES, seed as seedLeaveTypes } from './150-leave-types.mjs';
 import {
   CATEGORIES as PRODUCT_CATEGORIES,
@@ -370,5 +371,20 @@ describe('fixture 190-product-catalogue (add-product-catalogue task 1.6)', () =>
   it('numbers its role_permissions rows in a block of its own (19001 …)', () => {
     expect(PRODUCT_GRANT_ROW).toBe(19001);
     expect(PRODUCT_GRANT_ROW).toBeGreaterThan(SERVICE_GRANT_ROW + SERVICE_GRANTS[0].codes.length);
+  });
+});
+
+// add-service-prices task 1.3 — fixture module 140 (Part 2 §12 · ADR-012 · spec-fixtures §2): `price.view` on
+// the fixture Manager role, nothing on the Barber role. Ma Hnin holds it for B3 and Ko Zaw for B1 through
+// their Manager grants; the rows on a seeded database: apps/api/test/dev-seed.int.test.ts.
+describe('fixture 140-price-grants (add-service-prices task 1.3)', () => {
+  it('gives the fixture Manager role price.view and nothing else; the Barber role none', () => {
+    expect(PRICE_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['price.view']],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (14001 …)', () => {
+    expect(PRICE_GRANT_ROW).toBe(14001);
   });
 });

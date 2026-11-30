@@ -46,6 +46,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'employee.view',
         'payment.verify',
         'payment.view',
+        'price.view',
         'product.view',
         'role.assign',
         'sale.create',

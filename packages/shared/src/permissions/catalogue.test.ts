@@ -262,6 +262,27 @@ describe('add-service-catalogue · the four Part 2 service codes', () => {
   });
 });
 
+// add-service-prices task 1.1 — the three `price.*` codes of Part 2 §12 with their kind and level
+// (ADR-011 · ADR-012 · D-ROLE-08); the sync that gives them to a company-admin role is in
+// base-seed.int.test.ts.
+describe('add-service-prices · the three Part 2 price codes', () => {
+  it('holds the codes, kinds, levels and label keys of the Part 2 table — every one branch level', () => {
+    const price = PERMISSIONS.filter((entry) => entry.module === 'price');
+    expect(
+      price.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['price.view', 'crud · branch', 'permission.price.view'],
+      ['price.update', 'crud · branch', 'permission.price.update'],
+      ['price.delete', 'crud · branch', 'permission.price.delete'],
+    ]);
+  });
+
+  it('types a price code', () => {
+    const code: PermissionCode = 'price.update';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
 // add-customer-management task 1.2 — customers "The four `customer.*` codes are shared-level codes
 // with their seed" (Part 3 §7 · ADR-011 · ADR-012 · D-ROLE-08).
 describe('add-customer-management · the four Part 3 customer codes', () => {
