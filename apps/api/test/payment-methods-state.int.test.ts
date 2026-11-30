@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { PaymentMethodKind } from '@point/shared';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 import { FixedClock } from './helpers/test-app.js';
@@ -31,7 +31,6 @@ afterAll(async () => {
 });
 afterEach(async () => {
   clock.set(WROTE);
-  await t.prisma.audit_events.deleteMany({ where: { entity_type: 'payment_methods' } });
   await t.prisma.payment_methods.deleteMany({ where: { code: { notIn: ['CASH', 'KBZPAY'] } } });
 });
 
@@ -42,7 +41,17 @@ const put = (caller: Caller, ids: readonly string[]) =>
 const patch = (caller: Caller, id: string, body: Record<string, unknown>) =>
   t.http.patch(`/api/v1/payment-methods/${id}`).set('Cookie', caller.cookie).send(body);
 const methodOf = (code: string) => t.prisma.payment_methods.findFirstOrThrow({ where: { code } });
-const audits = (action: string) => t.prisma.audit_events.findMany({ where: { action } });
+// audit_events is append-only (42501 on delete): a test reads only the rows written since its last
+// snapshot, as categories-write.int.test.ts does.
+let known = new Set<string>();
+async function snapshot(): Promise<void> {
+  known = new Set(
+    (await t.prisma.audit_events.findMany({ select: { id: true } })).map((row) => row.id),
+  );
+}
+beforeEach(snapshot);
+const audits = async (action: string) =>
+  (await t.prisma.audit_events.findMany({ where: { action } })).filter((row) => !known.has(row.id));
 const listFor = async (caller: Caller): Promise<string[]> =>
   (await t.http.get('/api/v1/payment-methods').set('Cookie', caller.cookie)).body.items.map(
     (item: { code: string }) => item.code,
@@ -56,7 +65,7 @@ async function add(code: string, extra: Record<string, unknown> = {}): Promise<s
     ...extra,
   });
   expect(res.status).toBe(201);
-  await t.prisma.audit_events.deleteMany({ where: { entity_type: 'payment_methods' } });
+  await snapshot();
   return res.body.id;
 }
 
@@ -177,7 +186,7 @@ describe('add-payment-methods-admin · payments · Reorder sets sort_order 1 to 
   it('Scenario: A missing, an archived and a repeated id are refused and nothing changes', async () => {
     const ids = await four();
     await post(kyawZin, `/${ids.WAVE}/archive`);
-    await t.prisma.audit_events.deleteMany({ where: { entity_type: 'payment_methods' } });
+    await snapshot();
     const before = await t.prisma.payment_methods.findMany({ orderBy: { code: 'asc' } });
     const bad = [
       [ids.CASH, ids.KBZPAY],
