@@ -16,7 +16,9 @@ import { IdempotentInterceptor } from './idempotency/idempotent.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { MailModule } from './mail/mail.module.js';
 import { Observability } from './observability/observability.js';
+import { PublicLimitGuard } from './rate-limit/public-limit.js';
 import { RateLimiter } from './rate-limit/rate-limiter.js';
+import { StaffSessions } from './rate-limit/staff-sessions.js';
 import { AttachmentsRepository } from './repositories/attachments.repository.js';
 import { BranchClosuresRepository } from './repositories/branch-closures.repository.js';
 import { OpeningHoursRepository } from './repositories/opening-hours.repository.js';
@@ -43,6 +45,11 @@ import { ClosureWrites } from './website/closure-writes.js';
 import { BookingQrReader } from './website/booking-qr.js';
 import { ClosuresController } from './website/closures.controller.js';
 import { OpeningHours } from './website/opening-hours.js';
+import { PublicBarbersReader } from './website/public/public-barbers-reader.js';
+import { PublicBranchReader } from './website/public/public-branch-reader.js';
+import { PublicSiteController } from './website/public/public-site.controller.js';
+import { PublicSiteReader } from './website/public/public-site-reader.js';
+import { PublicSummaries } from './website/public/public-summaries.js';
 import { OpeningHoursWrites } from './website/opening-hours-writes.js';
 import { SharePreviewReader } from './website/share-preview.js';
 import { SiteContent } from './website/site-content.js';
@@ -92,6 +99,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     // A5 — the overview, the team, the share preview, the booking QR and the refresh (the content save
     // answers 501 until A6).
     WebsiteController,
+    // add-public-website-pages A1 / A2 — the public site API, P8.PUB.01 – 04 (P8.PUB.05 is #17's).
+    PublicSiteController,
   ],
   providers: [
     SystemService,
@@ -133,6 +142,12 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SharePreviewReader,
     BookingQrReader,
     WebsiteRevalidate,
+    PublicSummaries,
+    PublicBranchReader,
+    PublicBarbersReader,
+    PublicSiteReader,
+    PublicLimitGuard,
+    StaffSessions,
     RateLimiter,
     Observability,
     // ADR-013: one headless Chromium per API process, launched on first use (design D10).
@@ -174,6 +189,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     WebsiteShifts,
     SiteContentReader,
     RateLimiter,
+    StaffSessions,
     SettingsModule,
     MaintenanceGate,
     TodayBranch,

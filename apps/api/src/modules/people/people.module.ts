@@ -164,6 +164,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     // team.
     this.websiteDirectory.use({
       company: () => this.websiteRepository.company(),
+      companyContact: () => this.websiteRepository.companyContact(),
+      publicBranches: () => this.websiteRepository.publicBranches(),
       branchesForWebsite: (ids) => this.directory.branchesForWebsite(ids),
       activeProfiles: () => this.publicPeople.activeProfiles(),
       countPublicProfiles: () => this.publicPeople.countPublicProfiles(),
