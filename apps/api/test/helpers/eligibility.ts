@@ -66,6 +66,7 @@ export function eligibilityTools(s: SeededApp) {
     /** The fixture rows of module 070 as they were seeded: every other row is removed. */
     async reset(): Promise<void> {
       const original = await fixtureRows;
+      // hard-delete: CG-TEST-09 — test set-up: the fixture eligibility rows are restored between tests, so the rows a test wrote are removed
       await s.prisma.employee_service_eligibilities.deleteMany();
       await s.prisma.employee_service_eligibilities.createMany({ data: original });
     },
