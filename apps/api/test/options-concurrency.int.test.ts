@@ -53,7 +53,7 @@ describe('Two options writes at once (task 2.9 · API-IDEM-06)', () => {
     expect((await second).status).toBe(200);
   });
 
-  it('Scenario: Two writers send the same body with a new Red — both 200; the second saw the first's Red and replaced it (one current Red, one archived)', async () => {
+  it('Scenario: Two writers send the same body with a new Red — both 200; the second saw the Red of the first and replaced it (one current, one archived)', async () => {
     const body = await addRed();
     const results = await Promise.all([put(body), put(body)]);
     // The second write waits, reads the first's Red (not in its body: replace semantics archive it) and
