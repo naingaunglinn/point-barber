@@ -84,6 +84,21 @@ export const BackupRunStatus = { RUNNING: 1, SUCCESS: 2, FAILED: 3 } as const;
 export const BranchStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type BranchStatus = (typeof BranchStatus)[keyof typeof BranchStatus];
 
+/**
+ * part2 — leave_types.status (add-leave-types design D4 / D9): INACTIVE takes the type off the leave
+ * request form, ACTIVE brings it back (P2.LVT.01 / 03). The list's status chips and badge, so it has its
+ * table in STATUS_BY_TABLE (AD-CMP-05 master data: ACTIVE shows no badge, as for branches).
+ */
+export const LeaveTypeStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type LeaveTypeStatus = (typeof LeaveTypeStatus)[keyof typeof LeaveTypeStatus];
+
+/**
+ * part2 — services.status (add-service-catalogue design D11): the service list's status chips and
+ * INACTIVE badge, so it has its table in STATUS_BY_TABLE (AD-CMP-05 master data: ACTIVE shows no badge).
+ */
+export const ServiceStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type ServiceStatus = (typeof ServiceStatus)[keyof typeof ServiceStatus];
+
 /** The constants by table name — the key the status map and the language keys use. */
 export const STATUS_BY_TABLE = {
   bookings: BookingStatus,
@@ -107,6 +122,10 @@ export const STATUS_BY_TABLE = {
   backup_runs: BackupRunStatus,
   // add-branch-management — the branch screens' badge and status chips (design D9).
   branches: BranchStatus,
+  // add-leave-types — the leave-type list's status chips and badge (design D9).
+  leave_types: LeaveTypeStatus,
+  // add-service-catalogue — the service list's status chips and INACTIVE badge (design D11).
+  services: ServiceStatus,
 } as const;
 
 export type StatusTable = keyof typeof STATUS_BY_TABLE;
@@ -226,18 +245,6 @@ export const ServiceCategoryStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type ServiceCategoryStatus =
   (typeof ServiceCategoryStatus)[keyof typeof ServiceCategoryStatus];
 
-/** part2 — services.status. */
-export const ServiceStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type ServiceStatus = (typeof ServiceStatus)[keyof typeof ServiceStatus];
-
-/**
- * part2 — leave_types.status (add-leave-types design D4): INACTIVE takes the type off the leave request
- * form, ACTIVE brings it back (P2.LVT.01 / 03). Not in STATUS_BY_TABLE yet: the screen of part B1 decides
- * its badge; the labels `status.leave_types.*` are in the language files.
- */
-export const LeaveTypeStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type LeaveTypeStatus = (typeof LeaveTypeStatus)[keyof typeof LeaveTypeStatus];
-
 /** part3 — customers.status. */
 export const CustomerStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type CustomerStatus = (typeof CustomerStatus)[keyof typeof CustomerStatus];
@@ -260,3 +267,26 @@ export type CancelReasonStatus = (typeof CancelReasonStatus)[keyof typeof Cancel
 export const CancelReasonSystemCode = { NO_SHOW: 1 } as const;
 export type CancelReasonSystemCode =
   (typeof CancelReasonSystemCode)[keyof typeof CancelReasonSystemCode];
+
+// add-product-catalogue — DB Part 6 v1.2 (task 1.4 · design D3 · D-DB-03). Not in STATUS_BY_TABLE (the web
+// groups of this change add their chips there); each set equals the CHECK list of its column in db/source
+// (status.test.ts). The purchase, transfer and count constants (`PurchaseStatus`, `StockTransferStatus`,
+// `StockCountStatus`) are already above.
+
+/** part6 — product_categories.status; INACTIVE = not offered for a new product, existing products stay. */
+export const ProductCategoryStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type ProductCategoryStatus =
+  (typeof ProductCategoryStatus)[keyof typeof ProductCategoryStatus];
+
+/** part6 — products.status. */
+export const ProductStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type ProductStatus = (typeof ProductStatus)[keyof typeof ProductStatus];
+
+/** part6 — suppliers.status. */
+export const SupplierStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type SupplierStatus = (typeof SupplierStatus)[keyof typeof SupplierStatus];
+
+/** part6 — stock_adjustment_reasons.status; INACTIVE = disabled, never deleted (D-STK-05). */
+export const AdjustmentReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type AdjustmentReasonStatus =
+  (typeof AdjustmentReasonStatus)[keyof typeof AdjustmentReasonStatus];

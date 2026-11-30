@@ -17,7 +17,8 @@
     "change_returned": "Change returned",
     "transfer_short": "Short {n}",
     "transfer_over": "Over {n}",
-    "reopened": "Reopened ×{n}"
+    "reopened": "Reopened ×{n}",
+    "no_price": "No price at {name}"
   },
   "bookings": {
     "CANCELLED": "Cancelled",
@@ -153,6 +154,10 @@
     "ACTIVE": "Active"
   },
   "leave_types": {
+    "ACTIVE": "Active",
+    "INACTIVE": "Inactive"
+  },
+  "services": {
     "ACTIVE": "Active",
     "INACTIVE": "Inactive"
   }

@@ -1,3 +1,4 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 
 import { DEFAULT_LOCALE, LOCALES, NAMESPACES } from './config';
@@ -27,7 +28,10 @@ describe('language files', () => {
       'branch',
       'maintenance',
       'permission',
+      'attachment',
       'leaveType',
+      'pwa',
+      'services',
     ]);
   });
 
@@ -61,6 +65,18 @@ describe('language files', () => {
     ]);
   });
 
+  // add-product-catalogue task 1.2 — the label `permission.<code>` of the twelve Part 6 codes (design D13).
+  it.each(LOCALES)('labels the twelve product-catalogue codes in %s', (locale) => {
+    const permission = loadMessages(locale).permission;
+    for (const module of [
+      permission.product,
+      permission.supplier,
+      permission.stock_adjustment_reason,
+    ]) {
+      expect(Object.keys(module)).toStrictEqual(['view', 'create', 'update', 'delete']);
+    }
+  });
+
   // ui-foundation "Every visible string comes from the my and en language files" — receipt labels are
   // English only; their Myanmar values are null until a Myanmar receipt is wanted (owner 12/Oct/2026).
   it('receipt labels: text in English, null in Myanmar', () => {
@@ -69,5 +85,17 @@ describe('language files', () => {
     expect(en.length).toBeGreaterThan(0);
     for (const value of en) expect(value).toMatch(/\S/);
     expect(my).toEqual(en.map(() => null));
+  });
+});
+
+// add-attachments-upload task 1.2 — `error.attachment_invalid` is one ICU `select` on `reason` (D12).
+describe('attachment texts', () => {
+  it.each(LOCALES)('attachment_invalid has its own text for each reason in %s', (locale) => {
+    const t = createTranslator({ locale, messages: loadMessages(locale) });
+    const reasons =
+      'not_found not_yours expired already_linked type_not_allowed too_many other'.split(' ');
+    const texts = reasons.map((reason) => t('error.attachment_invalid', { reason }));
+    expect(new Set(texts).size).toBe(reasons.length);
+    expect(t('error.attachment_invalid', { reason: 'unknown' })).toBe(texts.at(-1));
   });
 });
