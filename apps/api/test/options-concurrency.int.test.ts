@@ -1,4 +1,3 @@
-import { ErrorCode } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
@@ -54,11 +53,12 @@ describe('Two options writes at once (task 2.9 · API-IDEM-06)', () => {
     expect((await second).status).toBe(200);
   });
 
-  it('Scenario: Two writers add Red — one 200, one 409 already_exists; the second saw the first', async () => {
+  it('Scenario: Two writers send the same body with a new Red — both 200; the second saw the first's Red and replaced it (one current Red, one archived)', async () => {
     const body = await addRed();
     const results = await Promise.all([put(body), put(body)]);
-    expect(results.map((res) => res.status).sort()).toStrictEqual([200, 409]);
-    expect(results.find((res) => res.status === 409)?.body.code).toBe(ErrorCode.ALREADY_EXISTS);
+    // The second write waits, reads the first's Red (not in its body: replace semantics archive it) and
+    // creates its own — never two current Reds, never a unique-index failure.
+    expect(results.map((res) => res.status)).toStrictEqual([200, 200]);
     const reds = await t.prisma.service_option_values.count({
       where: {
         name_mm: 'အနီ',
@@ -67,6 +67,15 @@ describe('Two options writes at once (task 2.9 · API-IDEM-06)', () => {
       },
     });
     expect(reds).toBe(1);
+    expect(
+      await t.prisma.service_option_values.count({
+        where: {
+          name_mm: 'အနီ',
+          archived_at: { not: null },
+          service_option_groups: { service_id: services.HAIR_COLOUR },
+        },
+      }),
+    ).toBe(1);
     expect(
       await t.prisma.service_variants.count({
         where: { service_id: services.HAIR_COLOUR, archived_at: null },
