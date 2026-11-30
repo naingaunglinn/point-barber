@@ -28,6 +28,7 @@ export * from './permissions/seed-codes.js';
 export * from './phone/phone.js';
 export * from './realtime/events.js';
 export * from './realtime/guards.js';
+export * from './realtime/rooms.js';
 export * from './schemas/attachments.js';
 export * from './schemas/auth.js';
 export * from './schemas/branches.js';

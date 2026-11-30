@@ -28,6 +28,7 @@ import { BranchCodes } from './directory/branch-codes.js';
 import { BranchHeaders } from './directory/branch-headers.js';
 import { DisplayNames } from './directory/display-names.js';
 import { PeopleDirectory } from './directory/people-directory.js';
+import { RecipientDirectory } from './directory/recipient-directory.js';
 import { PublicPeople } from './directory/public-people.js';
 import { EmployeeCodes } from './employees/employee-codes.js';
 import { OrganizationController } from './organization/organization.controller.js';
@@ -41,6 +42,7 @@ import { CompanyRepository } from './repositories/company.repository.js';
 import { DisplayNameRepository } from './repositories/display-name.repository.js';
 import { EmployeeRepository } from './repositories/employee.repository.js';
 import { PeopleRepository } from './repositories/people.repository.js';
+import { RecipientsRepository } from './repositories/recipients.repository.js';
 import { RoleRepository } from './repositories/role.repository.js';
 import { WebsiteRepository } from './repositories/website.repository.js';
 import { CompanyAdmin } from './roles/company-admin.js';
@@ -94,6 +96,9 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     Branches,
     // add-employee-management (design D1 / D5).
     EmployeeCodes,
+    // add-receivables (design D1 / D9): who holds a code.
+    RecipientsRepository,
+    RecipientDirectory,
   ],
   exports: [
     GrantSource,
@@ -112,6 +117,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     PeopleSeedLock,
     PilotPeople,
     BranchUsage,
+    RecipientDirectory,
   ],
 })
 export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
