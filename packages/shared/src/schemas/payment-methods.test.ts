@@ -84,9 +84,9 @@ describe('paymentMethodCreateSchema (P4.PMT.02)', () => {
       expect(create.parse({ ...base, reference_regex: blank }).reference_regex).toBeNull();
     expect(create.parse({ ...base, reference_regex: ' ^KBZ$ ' }).reference_regex).toBe(' ^KBZ$ ');
     // no maximum here: 201 characters is `invalid_regex` of the format check (design D5)
-    expect(create.parse({ ...base, reference_regex: 'A'.repeat(201) }).reference_regex).toHaveLength(
-      201,
-    );
+    expect(
+      create.parse({ ...base, reference_regex: 'A'.repeat(201) }).reference_regex,
+    ).toHaveLength(201);
   });
 
   it('Scenario: A kind outside 1 to 4 is invalid_value', () => {
