@@ -31,8 +31,8 @@ describe('language files', () => {
       'attachment',
       'leaveType',
       'pwa',
-      'services',
       'eligibility',
+      'services',
     ]);
   });
 
