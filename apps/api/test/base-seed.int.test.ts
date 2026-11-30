@@ -220,7 +220,9 @@ describe('add-service-prices · services-pricing · Price management needs the t
 
   it('the catalogue sync gives the three codes to a company-admin role created before them', async () => {
     await firstStart();
+    // hard-delete: CG-TEST-09 — rebuild the database as a deploy before the price codes left it
     await prisma.role_permissions.deleteMany({ where: { permissions: { module: 'price' } } });
+    // hard-delete: CG-TEST-09 — same set-up, the codes themselves
     await prisma.permissions.deleteMany({ where: { module: 'price' } });
     expect(priceCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
     await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));

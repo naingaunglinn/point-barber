@@ -54,6 +54,7 @@ export async function addPrice(prisma: PrismaService, spec: PriceSpec): Promise<
 export async function priceBaseline(prisma: PrismaService): Promise<() => Promise<void>> {
   const rows = await prisma.service_prices.findMany();
   return async () => {
+    // hard-delete: CG-TEST-09 — remove the price rows a test added; the fixture rows are put back below
     await prisma.service_prices.deleteMany({ where: { id: { notIn: rows.map((row) => row.id) } } });
     for (const row of rows) {
       await prisma.service_prices.update({

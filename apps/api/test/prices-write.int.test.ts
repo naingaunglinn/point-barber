@@ -126,6 +126,7 @@ describe('the guards of P2.PRC.02 (task 3.1 · API-PERM-02 · API-PERM-03)', () 
       const res = await put(ZAW, write(standard(9500)));
       expect([res.status, res.body.context]).toStrictEqual([403, { required: 'price.update' }]);
     } finally {
+      // hard-delete: CG-TEST-09 — untick the code the test ticked
       await prisma.role_permissions.delete({ where: { id: link.id } });
     }
   });
