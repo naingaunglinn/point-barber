@@ -18,9 +18,9 @@ const tones = (table: Record<string, { tone: string }>) =>
 describe('STATUS_MAP', () => {
   // add-branch-management — AD-CMP-05 master data: an ACTIVE branch has no badge, so branches.ACTIVE is
   // the one status constant without an entry (its label is the filter's Active chip).
-  // add-leave-types — leave_types.ACTIVE likewise (AD-CMP-05 master data, design D9).
-  // add-booking-cancel-reasons — booking_cancel_reasons.ACTIVE likewise (design D9).
-  it('has exactly the 74 pairs of the status constants but the ACTIVE of branches, leave_types and booking_cancel_reasons', () => {
+  // add-leave-types — leave_types.ACTIVE likewise (AD-CMP-05 master data, design D9); so is services.ACTIVE
+  // (add-service-catalogue design D11) and booking_cancel_reasons.ACTIVE (add-booking-cancel-reasons design D9).
+  it('has exactly the 75 pairs of the status constants but the ACTIVE of branches, leave_types, services and booking_cancel_reasons', () => {
     const pairs = (map: Record<string, Record<string, unknown>>) =>
       Object.entries(map)
         .flatMap(([table, names]) => Object.keys(names).map((name) => `${table}.${name}`))
@@ -30,10 +30,11 @@ describe('STATUS_MAP', () => {
         (pair) =>
           pair !== 'branches.ACTIVE' &&
           pair !== 'leave_types.ACTIVE' &&
+          pair !== 'services.ACTIVE' &&
           pair !== 'booking_cancel_reasons.ACTIVE',
       ),
     );
-    expect(pairs(STATUS_MAP)).toHaveLength(74);
+    expect(pairs(STATUS_MAP)).toHaveLength(75);
     expect(pairs(STATUS_MAP)).not.toContain('branches.ACTIVE');
   });
 
@@ -93,6 +94,7 @@ describe('STATUS_MAP', () => {
       // add-branch-management — INACTIVE muted, ACTIVE no badge (AD-CMP-05 master data).
       branches: { INACTIVE: 'muted' },
       leave_types: { INACTIVE: 'muted' },
+      services: { INACTIVE: 'muted' },
       booking_cancel_reasons: { INACTIVE: 'muted' },
     });
   });
@@ -166,8 +168,9 @@ describe('FLAGS', () => {
       transfer_short: 'warning · triangle-alert',
       transfer_over: 'warning · triangle-alert',
       reopened: 'neutral · rotate-ccw',
+      no_price: 'warning · triangle-alert',
     });
-    expect(Object.keys(FLAGS)).toHaveLength(18);
+    expect(Object.keys(FLAGS)).toHaveLength(19);
   });
 
   it('names the parameter of the flags whose label takes one', () => {
@@ -179,6 +182,7 @@ describe('FLAGS', () => {
       'transfer_short:n',
       'transfer_over:n',
       'reopened:n',
+      'no_price:name',
     ]);
   });
 });

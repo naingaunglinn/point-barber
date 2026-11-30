@@ -7,6 +7,7 @@ import type { Messages } from '@point/i18n';
 import { BRANCH_CODES } from '../../lib/branches/access';
 import { CANCEL_REASON_CODES } from '../../lib/cancel-reasons/access';
 import { LEAVE_TYPE_CODES } from '../../lib/leave-types/access';
+import { SERVICE_CODES } from '../../lib/services/access';
 import { useCan } from '../../lib/session/grants';
 import { seesCompany } from './company-access';
 
@@ -39,6 +40,13 @@ const SCREENS: readonly SettingsScreenEntry[] = [
     key: 'branches',
     href: '/settings/branches',
     visible: (can) => BRANCH_CODES.some((code) => can(code)),
+  },
+  // add-service-catalogue — Settings › Services & categories for a holder of any service.* code at any
+  // scope (service.view⁺ — AD-NAV-02 · AD-PERM-03 · design D11), after Branches.
+  {
+    key: 'services',
+    href: '/settings/services',
+    visible: (can) => SERVICE_CODES.some((code) => can(code)),
   },
   // add-settings-store — Additional settings for any `settings.*` code (settings.view⁺, mixed — design
   // D10); Maintenance mode for company-scope settings.update only (P1.SYS.03 · AD-NAV-08), last.
