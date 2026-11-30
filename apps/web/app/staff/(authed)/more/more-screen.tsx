@@ -10,6 +10,7 @@ import { localized } from '@point/shared';
 import { Button, LanguageSwitch, PageHeader } from '@point/ui';
 
 import { useSettingsScreens } from '../../../../components/settings/settings-nav';
+import { useWebsiteScreens } from '../../../../components/website/website-nav';
 import { useSetLanguage, useSignOut } from '../../../../lib/session/session-layer';
 import { useMe } from '../../../../lib/session/use-me';
 
@@ -18,18 +19,20 @@ import { useMe } from '../../../../lib/session/use-me';
 // is signed in, the MM / EN switch (saved on the account, AD-L10N-06) and Sign out. On a phone the top bar
 // has no user menu, so this is where they live; the modules of later changes join this menu. The Settings
 // list (AD-NAV-02 · add-company-profile design D8 · proposal reading 13) holds the Settings screens the
-// user may open; it is not shown when there is none.
+// user may open; it is not shown when there is none. The Website list (add-website-management — owner
+// WM1 ★: on a phone Website sits in More) works the same way.
 export function MoreScreen() {
   const tCommon = useTranslations('common.action');
   const t = useTranslations('auth.landing');
   const tSettings = useTranslations('settings.nav');
+  const tWebsite = useTranslations('website.nav');
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
   const me = useMe().data;
   const setLanguage = useSetLanguage();
   const signOut = useSignOut();
   const settings = useSettingsScreens();
-  const settingsHeading = useId();
+  const website = useWebsiteScreens();
   if (me === undefined) return null;
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-6" data-testid="more">
@@ -42,31 +45,55 @@ export function MoreScreen() {
           {localized(me.employee, 'name', locale)}
         </p>
       </section>
-      {settings.length === 0 ? null : (
-        <nav aria-labelledby={settingsHeading} className="grid gap-1" data-testid="more-settings">
-          <h2 id={settingsHeading} className="text-sm text-muted-foreground">
-            {tSettings('title')}
-          </h2>
-          <ul className="grid divide-y divide-border rounded-md border border-border">
-            {settings.map((screen) => (
-              <li key={screen.key}>
-                <Link
-                  href={screen.href}
-                  data-testid={`more-settings-${screen.key}`}
-                  className="flex min-h-12 items-center justify-between gap-2 px-3 font-semibold break-words hover:bg-muted"
-                >
-                  <span>{screen.label}</span>
-                  <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+      <ScreenList
+        heading={tWebsite('title')}
+        screens={website}
+        testId="more-website"
+      />
+      <ScreenList
+        heading={tSettings('title')}
+        screens={settings}
+        testId="more-settings"
+      />
       <LanguageSwitch value={locale} onChange={setLanguage} />
       <Button fullWidth data-testid="more-sign-out" onClick={signOut}>
         {t('signOut')}
       </Button>
     </div>
+  );
+}
+
+/** One menu's screens as a list of links; nothing when the user may open none of them. */
+function ScreenList({
+  heading,
+  screens,
+  testId,
+}: Readonly<{
+  heading: string;
+  screens: readonly { key: string; label: string; href: string }[];
+  testId: string;
+}>) {
+  const headingId = useId();
+  if (screens.length === 0) return null;
+  return (
+    <nav aria-labelledby={headingId} className="grid gap-1" data-testid={testId}>
+      <h2 id={headingId} className="text-sm text-muted-foreground">
+        {heading}
+      </h2>
+      <ul className="grid divide-y divide-border rounded-md border border-border">
+        {screens.map((screen) => (
+          <li key={screen.key}>
+            <Link
+              href={screen.href}
+              data-testid={`${testId}-${screen.key}`}
+              className="flex min-h-12 items-center justify-between gap-2 px-3 font-semibold break-words hover:bg-muted"
+            >
+              <span>{screen.label}</span>
+              <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

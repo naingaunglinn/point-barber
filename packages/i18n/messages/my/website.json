@@ -1,0 +1,82 @@
+{
+  "nav": {
+    "title": "Website",
+    "overview": "အနှစ်ချုပ်",
+    "branches": "ဆိုင်ခွဲများ"
+  },
+  "toast": {
+    "live": "သိမ်းပြီးပါပြီ — website မှာ စက္ကန့်ပိုင်းအတွင်း ပေါ်ပါမယ်",
+    "refresh_queued": "ပြန်ဆန်းဖို့ စီထားပါပြီ"
+  },
+  "action": {
+    "view_on_website": "Website မှာ ကြည့်မည်"
+  },
+  "status": {
+    "public": "ပြထားသည်",
+    "hidden": "မပြပါ"
+  },
+  "conflict": {
+    "message": "တခြားသူက ပြင်ထားပါတယ်။ အပြောင်းအလဲကြည့်ဖို့ ပြန်ယူပါ။",
+    "reload": "ပြန်ယူမည်"
+  },
+  "overview": {
+    "address": "Website လိပ်စာ",
+    "refresh": "Website ကို အခု ပြန်ဆန်းမည်",
+    "counts": {
+      "public_branches": "Website မှာ ပြတဲ့ ဆိုင်ခွဲ",
+      "services_on_website": "Website မှာ ပြတဲ့ ဝန်ဆောင်မှု",
+      "public_team": "Website မှာ ပြတဲ့ ဝန်ထမ်း"
+    },
+    "hours_set": "ဖွင့်ချိန် သတ်မှတ်ပြီး",
+    "hours_not_set": "ဖွင့်ချိန် မသတ်မှတ်ရသေး",
+    "next_closure": "နောက်ပိတ်ရက် {from} – {to}",
+    "no_branches": "ပြစရာ ဆိုင်ခွဲ မရှိပါ။"
+  },
+  "branches": {
+    "empty": "ပြစရာ ဆိုင်ခွဲ မရှိပါ။"
+  },
+  "card": {
+    "title": "Website မှာ",
+    "public": "Website မှာ ပြမည်",
+    "map": "မြေပုံ link",
+    "map_help": "\"လမ်းညွှန်\" အတွက် Google Maps link။ ဗလာထားရင် latitude / longitude က ဆောက်ပေးပါမယ်။"
+  },
+  "hours": {
+    "title": "ဖွင့်ချိန်",
+    "closed": "ပိတ်",
+    "opens": "ဖွင့်ချိန်",
+    "closes": "ပိတ်ချိန်",
+    "not_configured": "ဖွင့်ချိန် မသတ်မှတ်ရသေးပါ။ ဆိုင်ဖွင့်တဲ့ ရက်တွေမှာ \"ပိတ်\" ကို ပိတ်ပါ။"
+  },
+  "closures": {
+    "title": "ယာယီ ပိတ်ရက်များ",
+    "add": "ပိတ်ရက် ထည့်မည်",
+    "edit": "ပြင်မည်",
+    "edit_title": "ပိတ်ရက် ပြင်မည်",
+    "end_today": "ဒီနေ့ အဆုံးသတ်မည်",
+    "show_all": "ပြီးသွားတာနဲ့ ဖျက်ပြီးသားတွေပါ ပြမည်",
+    "empty": "ပိတ်ရက် မရှိပါ။",
+    "state": {
+      "upcoming": "လာမည့်",
+      "current": "ပိတ်နေဆဲ",
+      "ended": "ပြီးသွားပြီ",
+      "archived": "ဖျက်ပြီး"
+    },
+    "field": {
+      "start": "စတင်မည့်ရက်",
+      "end": "ပြီးဆုံးမည့်ရက်",
+      "notice": "အသိပေးစာ"
+    },
+    "confirm_end": {
+      "title": "ဒီပိတ်ရက်ကို ဒီနေ့ အဆုံးသတ်မလား။",
+      "consequence": "ဒီနေ့က နောက်ဆုံး ပိတ်ရက်ပါ။ မနက်ဖြန်ကစပြီး ဆိုင်ပြန်ဖွင့်ပါမယ်။"
+    },
+    "confirm_delete": {
+      "title": "ဒီပိတ်ရက်ကို ဖျက်မလား။",
+      "consequence": "Website မှာ ဆက်မပြတော့ပါ။"
+    },
+    "affected": "သိမ်းပြီးပါပြီ။ ဒီရက်တွေမှာ booking {count} ခု ရှိပါတယ် — ဧည့်သည်တွေကို ဖုန်းဆက်ပြီး ရွှေ့ / ပယ်ဖျက်ပေးပါ။",
+    "truncated": "Booking {total} ခုထဲက အစောဆုံး {shown} ခုကို ပြထားပါတယ်။",
+    "booking": "{time} · {barber}"
+  }
+}

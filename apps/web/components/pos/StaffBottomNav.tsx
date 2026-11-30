@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarCheck, Menu, Plus, Settings } from 'lucide-react';
+import { CalendarCheck, Globe, Menu, Plus, Settings } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
@@ -8,6 +8,7 @@ import { BottomNav, type ShellModule, useGuardedRouter } from '@point/ui';
 
 import { useOpenVisits } from '../../lib/pos/queries';
 import { settingsScreenOf, useSettingsScreens } from '../settings/settings-nav';
+import { useWebsiteScreens, websiteScreenOf } from '../website/website-nav';
 
 // The staff navigation of this change (AD-NAV-01 / 02 / 03 · add-walkin-visit-checkout task 10.1): on a
 // phone the bottom navigation — Today with the number of open visits as its badge, the centre ＋ Start
@@ -16,7 +17,8 @@ import { settingsScreenOf, useSettingsScreens } from '../settings/settings-nav';
 // the Sales group (design D11 reading), and the top bar's user menu. Bookings and Customers come with the
 // changes that build them. Settings is the rail's last module (AD-NAV-03 · add-company-profile design
 // D8): it opens its first screen the user may see, and its screens are the sub-navigation; it is not
-// there when the user may see none.
+// there when the user may see none. Website (add-website-management — owner WM1 ★) is the module before
+// it: it opens its overview, and its sections are the sub-navigation.
 
 /** The rail of the signed-in area, its active module and the active screen of that module. */
 export function useStaffRail(): {
@@ -26,11 +28,15 @@ export function useStaffRail(): {
 } {
   const t = useTranslations('today');
   const tSettings = useTranslations('settings.nav');
+  const tWebsite = useTranslations('website.nav');
   const pathname = usePathname();
   const count = useOpenVisits().data?.length ?? 0;
   const settings = useSettingsScreens();
   const [firstSetting] = settings;
   const setting = settingsScreenOf(settings, pathname);
+  const websites = useWebsiteScreens();
+  const [firstWebsite] = websites;
+  const website = websiteScreenOf(websites, pathname);
   return {
     nav: [
       {
@@ -40,6 +46,17 @@ export function useStaffRail(): {
         href: '/today',
         ...(count > 0 ? { badge: count } : {}),
       },
+      ...(firstWebsite === undefined
+        ? []
+        : [
+            {
+              key: 'website',
+              label: tWebsite('title'),
+              icon: <Globe />,
+              href: firstWebsite.href,
+              items: websites,
+            },
+          ]),
       ...(firstSetting === undefined
         ? []
         : [
@@ -54,10 +71,12 @@ export function useStaffRail(): {
     ],
     activeKey: pathname.startsWith('/today')
       ? 'today'
-      : setting !== undefined
-        ? 'settings'
-        : undefined,
-    activeItemKey: setting?.key,
+      : website !== undefined
+        ? 'website'
+        : setting !== undefined
+          ? 'settings'
+          : undefined,
+    activeItemKey: website?.key ?? setting?.key,
   };
 }
 
