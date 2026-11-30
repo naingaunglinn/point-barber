@@ -108,13 +108,12 @@ describe('add-schedule-roster · scheduling · Each single-day write is audited 
     const res = await api.archive('E002', wednesday.id, { note: 'Family event' });
     expect(res.status).toBe(200);
     const rows = await s.prisma.audit_events.findMany({
-      where: { action: 'shift.archive' },
-      orderBy: { occurred_at: 'desc' },
-      take: 1,
+      where: { action: 'shift.archive', entity_id: wednesday.id },
     });
     expect(await s.prisma.audit_events.count({ where: { action: 'shift.archive' } })).toBe(
       audits + 1,
     );
+    expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       branch_id: B3,
       reason: 'Family event',

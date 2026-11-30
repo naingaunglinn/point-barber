@@ -53,8 +53,8 @@ describe('add-schedule-roster · scheduling · A manual day returns to the patte
     expect(
       (await dayOf(s, E.E004, '2026-10-08')).map((row) => [row.hours, row.source, row.archived]),
     ).toStrictEqual([
-      ['09:00-17:00', 1, true],
       ['09:00-21:00', 1, false],
+      ['09:00-17:00', 1, true],
     ]);
     expect(await resets()).toBe(1);
   });
@@ -72,8 +72,8 @@ describe('add-schedule-roster · scheduling · A manual day returns to the patte
         row.archived,
       ]),
     ).toStrictEqual([
-      [true, 1, true],
       [false, 1, false],
+      [true, 1, true],
     ]);
   });
 
