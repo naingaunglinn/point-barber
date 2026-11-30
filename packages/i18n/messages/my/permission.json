@@ -39,6 +39,13 @@
     "view": "Website ကြည့်ခွင့်",
     "update": "Website ပြင်ခွင့်"
   },
+  "payroll": {
+    "view": "View payroll",
+    "update": "Edit payroll"
+  },
+  "receivable": {
+    "issue": "Issue and manage advances and loans"
+  },
   "eligibility": {
     "view": "ဘယ်သူ ဘယ်ဝန်ဆောင်မှု လုပ်ခွင့်ရှိလဲ ကြည့်ခွင့်",
     "update": "ဘယ်သူ ဘယ်ဝန်ဆောင်မှု လုပ်ခွင့်ရှိလဲ ပြင်ခွင့်"

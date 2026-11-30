@@ -39,6 +39,13 @@
     "view": "View the website",
     "update": "Edit the website"
   },
+  "payroll": {
+    "view": "View payroll",
+    "update": "Edit payroll"
+  },
+  "receivable": {
+    "issue": "Issue and manage advances and loans"
+  },
   "eligibility": {
     "view": "View who may do which service",
     "update": "Change who may do which service"
