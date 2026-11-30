@@ -161,8 +161,11 @@ describe('add-settings-store · settings · Setting definitions live in one file
   });
 });
 
-/** The entries of this change and its note: every module but the later changes' (website below). */
-const STORE = SETTINGS.filter((entry) => entry.module !== 'website');
+/**
+ * The entries of this change and its note: every module but the later changes' (website, stock — each
+ * has its own block below).
+ */
+const STORE = SETTINGS.filter((entry) => entry.module !== 'website' && entry.module !== 'stock');
 
 // Design D3 — the fourteen entries, and attendance.default_radius_meters of add-branch-management,
 // which merged after this change (design D3 note · add-branch-management design D5).
