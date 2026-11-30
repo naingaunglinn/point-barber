@@ -290,3 +290,43 @@ export type SupplierStatus = (typeof SupplierStatus)[keyof typeof SupplierStatus
 export const AdjustmentReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type AdjustmentReasonStatus =
   (typeof AdjustmentReasonStatus)[keyof typeof AdjustmentReasonStatus];
+
+// add-finance-master-lists — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03). Each set equals the CHECK
+// list of its column in db/source (status.test.ts). ExpenseStatus and ManualIncomeStatus are above.
+
+/** part7 — cash_out_reasons.accounting_type (D-FIN-08): what a cash out with this reason becomes. */
+export const CashOutAccountingType = {
+  EXPENSE: 1,
+  EMPLOYEE_BALANCE: 2,
+  CASH_MOVEMENT: 3,
+  MUST_RETURN: 4,
+} as const;
+export type CashOutAccountingType =
+  (typeof CashOutAccountingType)[keyof typeof CashOutAccountingType];
+
+/** part7 / part5 — `receivable_kind` of an EMPLOYEE_BALANCE reason; shared with add-receivables. */
+export const ReceivableKind = { SALARY_ADVANCE: 1, STAFF_LOAN: 2 } as const;
+export type ReceivableKind = (typeof ReceivableKind)[keyof typeof ReceivableKind];
+
+/** part7 — cash_out_reasons.status; INACTIVE = not offered for a new cash out. */
+export const CashOutReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type CashOutReasonStatus = (typeof CashOutReasonStatus)[keyof typeof CashOutReasonStatus];
+
+/** part7 — expense_categories.status and income_categories.status. */
+export const FinanceCategoryStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type FinanceCategoryStatus =
+  (typeof FinanceCategoryStatus)[keyof typeof FinanceCategoryStatus];
+
+/** part7 — expense_categories.system_code (D-DB-03); NULL = a category the admin made. */
+export const ExpenseCategorySystemCode = {
+  SALARY: 1,
+  PRODUCT_PURCHASE: 2,
+  HOME_SERVICE_TRANSPORT: 3,
+} as const;
+export type ExpenseCategorySystemCode =
+  (typeof ExpenseCategorySystemCode)[keyof typeof ExpenseCategorySystemCode];
+
+/** part7 — cash_out_reasons.system_code (owner CM6): the system transport reason ④. */
+export const CashOutReasonSystemCode = { HOME_SERVICE_TRANSPORT: 1 } as const;
+export type CashOutReasonSystemCode =
+  (typeof CashOutReasonSystemCode)[keyof typeof CashOutReasonSystemCode];

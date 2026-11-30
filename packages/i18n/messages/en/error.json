@@ -46,7 +46,7 @@
   "not_sold_here": "This service is not sold at this branch.",
   "variant_required": "Choose an option for this service.",
   "service_inactive": "This service is switched off.",
-  "category_inactive": "This service's category is switched off.",
+  "category_inactive": "This category is switched off.",
   "outside_window": "This date is too far ahead.",
   "not_assigned_to_branch": "This person is not assigned to this branch on this date.",
   "method_inactive": "This payment method is switched off.",
@@ -82,5 +82,8 @@
   "closes_before_opens": "The closing time must be after the opening time.",
   "times_required": "Enter the opening and closing times.",
   "times_not_allowed": "A closed day has no times.",
-  "overnight_not_allowed": "Opening hours can't run past midnight."
+  "overnight_not_allowed": "Opening hours can't run past midnight.",
+  "reason_in_use": "This reason is used by {cash_out_count} cash outs, so its type can't be changed.",
+  "reason_inactive": "This reason is switched off.",
+  "system_category_not_allowed": "This category is used by the system, so it can't be chosen for a reason."
 }

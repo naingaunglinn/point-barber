@@ -10,3 +10,9 @@ export const SESSION_REQUEST_WINDOW_SECONDS = 60;
  * reorder's `ids`; add-public-booking-modal's manage page reads the reasons with it too (its design D3).
  */
 export const CANCEL_REASONS_MAX_ROWS = 100;
+
+/**
+ * add-finance-master-lists — the bound of a reorder's `ids` (CG-API-03): the same 1,000 as the API's
+ * READ_ROW_CEILING, which no master list may pass (design D7); the service still checks the exact set.
+ */
+export const FINANCE_LISTS_MAX_ROWS = 1_000;

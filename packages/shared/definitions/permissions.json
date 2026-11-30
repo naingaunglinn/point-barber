@@ -673,5 +673,77 @@
     "level": "company",
     "label_key": "permission.stock_adjustment_reason.delete",
     "description": "stock_adjustment_reason · delete (disable / enable — never deleted, D-STK-05) — P6.RSN.04"
+  },
+  {
+    "code": "cashout_reason.view",
+    "module": "cashout_reason",
+    "action": "view",
+    "kind": "crud",
+    "level": "company",
+    "label_key": "permission.cashout_reason.view",
+    "description": "cashout_reason · view (archived rows) — Settings › Cash-out reasons menu, P7.COR.01 status 0 / include_archived"
+  },
+  {
+    "code": "cashout_reason.create",
+    "module": "cashout_reason",
+    "action": "create",
+    "kind": "crud",
+    "level": "company",
+    "label_key": "permission.cashout_reason.create",
+    "description": "cashout_reason · create — P7.COR.02"
+  },
+  {
+    "code": "cashout_reason.update",
+    "module": "cashout_reason",
+    "action": "update",
+    "kind": "crud",
+    "level": "company",
+    "label_key": "permission.cashout_reason.update",
+    "description": "cashout_reason · update (edit, reorder) — P7.COR.03, P7.COR.06"
+  },
+  {
+    "code": "cashout_reason.delete",
+    "module": "cashout_reason",
+    "action": "delete",
+    "kind": "crud",
+    "level": "company",
+    "label_key": "permission.cashout_reason.delete",
+    "description": "cashout_reason · delete (archive, restore) — P7.COR.04 / 05"
+  },
+  {
+    "code": "finance_category.view",
+    "module": "finance_category",
+    "action": "view",
+    "kind": "crud",
+    "level": "company",
+    "label_key": "permission.finance_category.view",
+    "description": "finance_category · view (archived rows) — Settings › Expense / income categories menu, P7.CAT.01 / 07 status 0 / include_archived"
+  },
+  {
+    "code": "finance_category.create",
+    "module": "finance_category",
+    "action": "create",
+    "kind": "crud",
+    "level": "company",
+    "label_key": "permission.finance_category.create",
+    "description": "finance_category · create — P7.CAT.02 / 08"
+  },
+  {
+    "code": "finance_category.update",
+    "module": "finance_category",
+    "action": "update",
+    "kind": "crud",
+    "level": "company",
+    "label_key": "permission.finance_category.update",
+    "description": "finance_category · update (edit, reorder) — P7.CAT.03 / 06 / 09 / 12"
+  },
+  {
+    "code": "finance_category.delete",
+    "module": "finance_category",
+    "action": "delete",
+    "kind": "crud",
+    "level": "company",
+    "label_key": "permission.finance_category.delete",
+    "description": "finance_category · delete (archive, restore) — P7.CAT.04 / 05 / 10 / 11"
   }
 ]

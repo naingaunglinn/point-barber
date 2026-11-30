@@ -124,6 +124,14 @@ export const ErrorCode = {
   TIMES_REQUIRED: 'times_required',
   TIMES_NOT_ALLOWED: 'times_not_allowed',
   OVERNIGHT_NOT_ALLOWED: 'overnight_not_allowed',
+  // add-finance-master-lists — Part 7 §12 · API-ERR-02 (task 1.4; texts proposed, the owner corrects —
+  // D-PLT-20 S18): a type or kind change of a used reason, context `{ cash_out_count }` (P7-RULE-13); a
+  // cash out against a switched-off or archived reason (P7.CSO.03 step 3); SALARY / PRODUCT_PURCHASE as a
+  // reason's category, context `{ system_code }` (R2-28). system_row, category_in_use and
+  // category_inactive are above and reused.
+  REASON_IN_USE: 'reason_in_use',
+  REASON_INACTIVE: 'reason_inactive',
+  SYSTEM_CATEGORY_NOT_ALLOWED: 'system_category_not_allowed',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

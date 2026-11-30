@@ -52,6 +52,8 @@ guard of `add-ci-guard-rails` completes the list before it reads it.
 | `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                              | `add-booking-cancel-reasons` |
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                     | `add-website-management`     |
 | `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items` | `add-product-catalogue`      |
+| `finance`      | `expense_categories`, `income_categories` — the P7.CAT writes and the base-seed step `system expense categories` (order 50); exports the port `ExpenseCategoryUsage` and `StarterCategories`                           | `add-finance-master-lists`   |
+| `cash-closing` | `cash_out_reasons` — the P7.COR writes and the base-seed step `cash-out reasons` (order 60); reads `cash_outs` (used count); implements `ExpenseCategoryUsage`                                                         | `add-finance-master-lists`   |
 
 Two ports carry the Part 4 history to `booking` without an import of `sales` (walk-in design D1):
 `CustomerActivity`, declared by `booking` and implemented by `sales`, answers the visit and sale

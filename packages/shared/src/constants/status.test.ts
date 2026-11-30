@@ -14,10 +14,14 @@ import {
   BranchStatus,
   CancelReasonStatus,
   CancelReasonSystemCode,
+  CashOutAccountingType,
+  CashOutReasonStatus,
   CompanyStatus,
   CustomerStatus,
   DiscountType,
   EmployeeStatus,
+  ExpenseCategorySystemCode,
+  FinanceCategoryStatus,
   LateEntryReason,
   LeaveTypeStatus,
   LocationType,
@@ -30,6 +34,7 @@ import {
   PurchaseStatus,
   ProxyReason,
   ReceiptCounterKind,
+  ReceivableKind,
   RefundKind,
   RevokeReason,
   RoleStatus,
@@ -118,6 +123,7 @@ const files = [
   'part2-services-scheduling-v1-constraints.sql',
   'part3-customers-booking-v3-constraints.sql',
   'part6-inventory-v1-constraints.sql',
+  'part7-finance-closing-v1-constraints.sql',
 ].map((name) => readFileSync(join(source, name), 'utf8'));
 
 /** The values of `CHECK (<column> IN (…))` (or `<column> IS NULL OR <column> IN (…)`). */
@@ -182,8 +188,40 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['PurchaseStatus', PurchaseStatus, 'purchases', 'status'],
     ['StockTransferStatus', StockTransferStatus, 'stock_transfers', 'status'],
     ['StockCountStatus', StockCountStatus, 'stock_counts', 'status'],
+    // add-finance-master-lists task 1.3 — the three master lists of Part 7
+    ['CashOutAccountingType', CashOutAccountingType, 'cash_out_reasons', 'accounting_type'],
+    ['CashOutReasonStatus', CashOutReasonStatus, 'cash_out_reasons', 'status'],
+    ['FinanceCategoryStatus (expense)', FinanceCategoryStatus, 'expense_categories', 'status'],
+    ['FinanceCategoryStatus (income)', FinanceCategoryStatus, 'income_categories', 'status'],
   ] as const)('%s = %s.%s', (_, set, table, column) => {
     expect(sorted(set)).toStrictEqual(checkList(table, column));
+  });
+});
+
+// The two sets whose CHECK is not a plain `IN` list (task 1.3): the system codes sit inside the
+// `system_code IS NULL OR (system_code IN (1, 2, 3) AND archived_at IS NULL)` of expense_categories, the
+// receivable kinds inside `cash_out_reasons_type_fields_chk`.
+describe('add-finance-master-lists · the Part 7 sets of a compound CHECK', () => {
+  const part7 = files[files.length - 1] ?? '';
+  const numbers = (list: string | undefined) =>
+    (list ?? '').split(',').map((value) => Number(value.trim()));
+
+  it('ExpenseCategorySystemCode = system_code 1 – 3 of expense_categories_system_chk', () => {
+    const match =
+      /expense_categories_system_chk\s+CHECK \(system_code IS NULL OR \(system_code IN \(([0-9, ]+)\)/.exec(
+        part7,
+      );
+    expect(sorted(ExpenseCategorySystemCode)).toStrictEqual(numbers(match?.[1]));
+    expect(ExpenseCategorySystemCode).toStrictEqual({
+      SALARY: 1,
+      PRODUCT_PURCHASE: 2,
+      HOME_SERVICE_TRANSPORT: 3,
+    });
+  });
+
+  it('ReceivableKind = receivable_kind IN (1, 2) of cash_out_reasons_type_fields_chk', () => {
+    const match = /receivable_kind IS NOT NULL AND receivable_kind IN \(([0-9, ]+)\)/.exec(part7);
+    expect(sorted(ReceivableKind)).toStrictEqual(numbers(match?.[1]));
   });
 });
 
