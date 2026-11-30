@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { expect, test } from './fixtures.js';
 import { readJson } from './helpers/json.js';
 import { APP_HEADERS } from './helpers/sign-in.js';
+import { restartApi } from './helpers/stack.js';
 import {
   DESKTOP,
   MOBILE,
@@ -89,6 +90,8 @@ async function finishWalkIn(): Promise<{ id: string; number: string }> {
 }
 
 test.beforeAll(async ({ playwright }) => {
+  // Empties the per-IP code-sign-in limiter before this file's 4 code requests (e2e/README.md).
+  await restartApi(playwright);
   aung = await sessionOf(playwright, PEOPLE.aung);
   min = await sessionOf(playwright, PEOPLE.min);
   hnin = await sessionOf(playwright, PEOPLE.hnin);
