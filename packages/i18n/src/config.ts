@@ -33,6 +33,8 @@ export const NAMESPACES = [
   'team',
   // add-pwa-install task 1.5 — design D8 (texts proposed for the owner's review, S18).
   'pwa',
+  // add-service-catalogue task 7.8 — design D11 (texts proposed for the owner's review, S18).
+  'services',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
