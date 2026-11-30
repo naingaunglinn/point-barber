@@ -131,7 +131,16 @@ export async function addVariantPrice(
 }
 
 /** The `OptionsSet` body that sends a stored view back unchanged (every group and value with its id). */
-export function setOf(view: Pick<OptionsViewDto, 'groups'>) {
+export interface OptionsBody {
+  groups: {
+    id?: string;
+    name_mm: string;
+    name_en?: string | null;
+    values: { id?: string; name_mm: string; name_en?: string | null }[];
+  }[];
+}
+
+export function setOf(view: Pick<OptionsViewDto, 'groups'>): OptionsBody {
   return {
     groups: view.groups.map((group) => ({
       id: group.id,

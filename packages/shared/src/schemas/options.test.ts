@@ -13,8 +13,8 @@ const B3 = '0199a3f2-0000-7000-8001-0000000000b3';
 
 // add-option-services task 1.3 — the option DTOs of Part 2 v1.6 (P2.OPT.01 – 03). The comparison with the
 // OpenAPI schemas is in apps/api/src/openapi/part2-4-parity.test.ts (API-ERR-03).
-const value = (name_mm: string): { id?: string; name_mm: string } => ({ name_mm });
-const group = (name_mm: string, values = [value('a')]) => ({ name_mm, values });
+const value = (nameMm: string): { id?: string; name_mm: string } => ({ name_mm: nameMm });
+const group = (nameMm: string, values = [value('a')]) => ({ name_mm: nameMm, values });
 
 function issues(body: unknown) {
   const result = optionsSetSchema.safeParse(body);

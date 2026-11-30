@@ -149,10 +149,7 @@ describe('The limits and the names (task 2.2 · P2.OPT.02 · OS-3 · readings 2 
       ErrorCode.ALREADY_EXISTS,
     ]);
     const stored = await view(services.HAIR_COLOUR);
-    expect(stored.groups[0].values.map((v: { name_en: string }) => v.name_en)).toStrictEqual([
-      'Black',
-      'Brown',
-    ]);
+    expect(stored.groups[0]?.values.map((v) => v.name_en)).toStrictEqual(['Black', 'Brown']);
     expect(stored.variants).toHaveLength(6);
   });
 
@@ -201,13 +198,13 @@ describe('The variants are regenerated and keep what is unchanged (task 2.3 · P
   it('Scenario: A new colour adds three combinations — the six earlier keep their ids and prices', async () => {
     const before = await view(services.HAIR_COLOUR);
     const body = await hairColourBody();
-    body.groups[0]!.values.push({ name_mm: 'အနီ', name_en: 'Red' } as never);
+    body.groups[0]!.values.push({ name_mm: 'အနီ', name_en: 'Red' });
     const res = await put(ADMIN, services.HAIR_COLOUR, body);
     expect(res.status).toBe(200);
     expect(res.body.variants).toHaveLength(9);
     const ids = res.body.variants.map((v: { id: string }) => v.id);
     for (const variant of before.variants) expect(ids).toContain(variant.id);
-    expect(Number((await b3Price(hc.variants.BLACK_SHORT)).price_amount)).toBe(25000);
+    expect((await b3Price(hc.variants.BLACK_SHORT)).price_amount).toBe(25000n);
     const red = res.body.groups[0].values[2].id;
     const redVariants = res.body.variants.filter(
       (v: { value_ids: string[] }) => v.value_ids[0] === red,
@@ -238,10 +235,10 @@ describe('The variants are regenerated and keep what is unchanged (task 2.3 · P
     expect(
       await Promise.all(
         [hc.variants.BLACK_SHORT, hc.variants.BLACK_MEDIUM, hc.variants.BLACK_LONG].map(
-          async (id) => Number((await b3Price(id)).price_amount),
+          async (id) => (await b3Price(id)).price_amount,
         ),
       ),
-    ).toStrictEqual([25000, 30000, 35000]);
+    ).toStrictEqual([25000n, 30000n, 35000n]);
   });
 
   it('Scenario: A reorder changes no variant', async () => {
@@ -285,7 +282,7 @@ describe('The variants are regenerated and keep what is unchanged (task 2.3 · P
       expect(dayOf(row.effective_to)).toBe('2026-10-05');
       expect(row.archived_at).toBeNull();
     }
-    expect(Number((await b3Price(hc.variants.BLACK_SHORT)).price_amount)).toBe(25000);
+    expect((await b3Price(hc.variants.BLACK_SHORT)).price_amount).toBe(25000n);
     expect((await b3Price(hc.variants.BLACK_SHORT)).effective_to).toBeNull();
     expect(res.body.warnings).toHaveLength(1);
     expect(res.body.warnings[0]).toMatchObject({
@@ -530,7 +527,7 @@ describe('A simple service becomes an option service through the options write (
 describe('Permission and audit (task 2.8 · ADR-012 · API-PERM-07 · P2-RULE-12 · API-AUD-01)', () => {
   it('Scenario: The admin saves — 200 and one audit row with branch_id NULL', async () => {
     const body = await hairColourBody();
-    body.groups[0]!.values.push({ name_mm: 'အနီ', name_en: 'Red' } as never);
+    body.groups[0]!.values.push({ name_mm: 'အနီ', name_en: 'Red' });
     const res = await put(ADMIN, services.HAIR_COLOUR, body);
     expect(res.status).toBe(200);
     const rows = await audits();
@@ -545,7 +542,7 @@ describe('Permission and audit (task 2.8 · ADR-012 · API-PERM-07 · P2-RULE-12
 
   it('Scenario: The B3 manager reads only — 403 company_scope_required, nothing changes', async () => {
     const body = await hairColourBody();
-    body.groups[0]!.values.push({ name_mm: 'အနီ', name_en: 'Red' } as never);
+    body.groups[0]!.values.push({ name_mm: 'အနီ', name_en: 'Red' });
     const res = await put(HNIN, services.HAIR_COLOUR, body);
     expect(problem(res)).toStrictEqual([403, ErrorCode.COMPANY_SCOPE_REQUIRED]);
     expect(await activeVariants(services.HAIR_COLOUR)).toBe(6);

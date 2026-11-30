@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import {
   ErrorCode,
+  type Mmk,
   type OptionGroupDto,
   type OptionsSetBody,
   type OptionsViewDto,
   ServicePricingMode,
+  moneyToWire,
   optionLabel,
   todayMmt,
 } from '@point/shared';
@@ -238,7 +240,7 @@ export class ServiceOptions {
             branch_id: row.branch_id,
             location_type: row.location_type,
             employee_id: row.employee_id,
-            price_amount: Number(row.price_amount),
+            price_amount: moneyToWire(row.price_amount as Mmk),
           })),
         });
       }
@@ -356,7 +358,7 @@ export class ServiceOptions {
           rows: (byVariant.get(variant.id) ?? []).map((row) => ({
             branch_id: row.branch_id,
             location_type: row.location_type,
-            price_amount: Number(row.price_amount),
+            price_amount: moneyToWire(row.price_amount as Mmk),
           })),
         };
       });
