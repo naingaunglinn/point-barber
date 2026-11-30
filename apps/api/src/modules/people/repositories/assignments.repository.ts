@@ -39,6 +39,27 @@ export class AssignmentsRepository {
   }
 
   /**
+   * An `employee_branches` row of the branch effective on `date`, both ends inclusive, whatever the
+   * employee's status — "assigned at the branch" of P2-RULE-06 (add-service-prices owner SP4).
+   */
+  async assignedOn(
+    db: Tx,
+    key: { employee_id: string; branch_id: string; date: string },
+  ): Promise<boolean> {
+    const day = dayOf(key.date);
+    const row = await db.employee_branches.findFirst({
+      where: {
+        employee_id: key.employee_id,
+        branch_id: key.branch_id,
+        effective_from: { lte: day },
+        OR: [{ effective_to: null }, { effective_to: { gte: day } }],
+      },
+      select: { id: true },
+    });
+    return row !== null;
+  }
+
+  /**
    * The employee's assignments overlapping `from` … `to` (both inclusive), ended ones included,
    * ordered by effective_from, created_at, id. No source caps how many assignments one employee has
    * over time, so the read is bounded by the ceiling and fails loudly above it (CG-PERF-02 · kind C).

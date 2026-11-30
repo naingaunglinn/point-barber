@@ -1,0 +1,203 @@
+import { Injectable } from '@nestjs/common';
+import {
+  ErrorCode,
+  LocationType,
+  type Mmk,
+  type PriceGridDto,
+  type PriceGridWrite,
+  ServicePricingMode,
+  moneyFromWire,
+  todayMmt,
+  toMmtIso,
+} from '@point/shared';
+
+import { Clock } from '../../../common/clock/clock.js';
+import { isPriceOverlap } from '../../../common/database/errors.js';
+import { type Tx, TransactionRunner } from '../../../common/database/transaction-runner.js';
+import { DomainEvents } from '../../../common/events/domain-events.js';
+import { ProblemException } from '../../../common/http/problem.exception.js';
+import { isUuid, uuidV7 } from '../../../common/http/uuid-v7.js';
+import { BranchCodes, Assignments } from '../../people/index.js';
+import { Audit, SiteContent } from '../../platform/index.js';
+import { PriceWriteRepository } from '../repositories/price-write.repository.js';
+import { PriceGridReader } from './price-grid-reader.js';
+import { type WriteCell, cellKey, planGridWrite } from './plan-grid-write.js';
+
+// P2.PRC.02 — the grid write of add-service-prices (design D3 · P2-RULE-04 · API-IDEM-05 / 06 · CG-DB-03 /
+// 06 / 07): one TransactionRunner.run, READ COMMITTED. The service row is locked first, then the checks run
+// (so an options write cannot change the variants under them), then the whole grid's rows are locked in id
+// order and read again, and only then does the planner decide. The plan is applied in the order archive →
+// shorten → update → insert. A write that changes no row answers 200 with the grid and writes nothing more:
+// no audit row, no event, no website refresh.
+
+export const PRICE_SET = 'price.set';
+export const PRICE_COPY = 'price.copy';
+export const PRICE_WITHDRAW = 'price.withdraw';
+
+export interface PriceWriteResult {
+  readonly grid: PriceGridDto;
+  /** At least one row was inserted, updated or archived. */
+  readonly changed: boolean;
+}
+
+export interface PriceWriteOptions {
+  /** The audit action — `price.set` for a PUT, `price.copy` for a copy. */
+  readonly action: string;
+  /** Members added to the audit diff beside `location_type` and `effective_from` (`from_branch_id`). */
+  readonly diff?: Readonly<Record<string, unknown>>;
+}
+
+const unprocessable = (code: ErrorCode) => new ProblemException(code, 422);
+
+@Injectable()
+export class PriceGridWriter {
+  constructor(
+    private readonly runner: TransactionRunner,
+    private readonly repository: PriceWriteRepository,
+    private readonly reader: PriceGridReader,
+    private readonly assignments: Assignments,
+    private readonly branchCodes: BranchCodes,
+    private readonly site: SiteContent,
+    private readonly audit: Audit,
+    private readonly events: DomainEvents,
+    private readonly clock: Clock,
+  ) {}
+
+  /** P2.PRC.02 — the whole transaction of a PUT; a race on the DB exclusion is 409 `price_overlap`. */
+  async put(serviceId: string, body: PriceGridWrite): Promise<PriceGridDto> {
+    try {
+      const { grid } = await this.runner.run((tx) =>
+        this.write(tx, serviceId, body, { action: PRICE_SET }),
+      );
+      return grid;
+    } catch (error) {
+      if (!isPriceOverlap(error)) throw error;
+      throw new ProblemException(ErrorCode.PRICE_OVERLAP, 409);
+    }
+  }
+
+  /**
+   * The write inside the caller's transaction (also the body of a copy). The caller maps a race on the
+   * exclusion to 409, as `put` does, because the transaction is gone by then.
+   */
+  async write(
+    tx: Tx,
+    serviceId: string,
+    body: PriceGridWrite,
+    options: PriceWriteOptions,
+  ): Promise<PriceWriteResult> {
+    const service = isUuid(serviceId) ? await this.repository.lockService(tx, serviceId) : null;
+    if (service === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+    const now = this.clock.now();
+    const key = {
+      service_id: serviceId,
+      branch_id: body.branch_id,
+      location_type: body.location_type,
+    };
+
+    if (!(await this.repository.soldAt(tx, serviceId, body.branch_id))) {
+      throw unprocessable(ErrorCode.NOT_SOLD_HERE);
+    }
+    const cells = await this.checkedCells(tx, serviceId, service.pricing_mode, body);
+    if (body.effective_from < todayMmt(now)) throw unprocessable(ErrorCode.EFFECTIVE_DATE_PAST);
+
+    await this.repository.lockGrid(tx, key);
+    const rows = await this.repository.gridRows(tx, key);
+    const plan = planGridWrite(rows, cells, body.effective_from, toMmtIso(now));
+    for (const operation of plan.operations) {
+      switch (operation.op) {
+        case 'archive':
+          await this.repository.archive(tx, operation.row.id, now);
+          break;
+        case 'shorten':
+          await this.repository.setEffectiveTo(tx, operation.row.id, operation.effective_to, now);
+          break;
+        case 'update':
+          await this.repository.update(tx, operation.row.id, operation, now);
+          break;
+        case 'insert':
+          await this.repository.insert(tx, { ...operation, id: uuidV7(now.getTime()), key }, now);
+          break;
+      }
+    }
+
+    if (plan.operations.length === 0) {
+      this.audit.skip();
+    } else {
+      await this.audit.emit({
+        action: options.action,
+        entity_type: 'services',
+        entity_id: serviceId,
+        branch_id: body.branch_id,
+        before: null,
+        after: {
+          location_type: body.location_type,
+          effective_from: body.effective_from,
+          ...options.diff,
+          cells: plan.changes,
+        },
+      });
+      this.events.collect({
+        name: 'catalogue.changed',
+        payload: { entity: 'prices', id: serviceId, branch_id: body.branch_id },
+      });
+      await this.site.touch(tx, [
+        'services',
+        `branch:${await this.branchCodes.codeOf(tx, body.branch_id)}`,
+      ]);
+    }
+    const grid = await this.reader.read(tx, serviceId, {
+      branch_id: body.branch_id,
+      location_type: body.location_type,
+    });
+    return { grid, changed: plan.operations.length > 0 };
+  }
+
+  /**
+   * The checks of P2.PRC.02 before any row changes (owner SP4 / SP5 · P2-RULE-02 / 03 · D-SVC-05): the variant
+   * rules, `override_not_allowed`, and a barber price only for an employee assigned at the branch on the start
+   * date (a cell that only ends a price is not a barber price and is not asked). Two cells of one key are one
+   * cell: the later wins. Returns the cells as the planner reads them.
+   */
+  private async checkedCells(
+    tx: Tx,
+    serviceId: string,
+    pricingMode: number,
+    body: PriceGridWrite,
+  ): Promise<WriteCell[]> {
+    const options = pricingMode === ServicePricingMode.OPTIONS;
+    const variants = options
+      ? await this.repository.activeVariantIds(tx, serviceId)
+      : new Set<string>();
+    const cells = new Map<string, WriteCell>();
+    for (const cell of body.cells) {
+      const variant = cell.service_variant_id ?? null;
+      const employee = cell.employee_id ?? null;
+      if (variant !== null && !variants.has(variant)) {
+        throw unprocessable(ErrorCode.VARIANT_NOT_OF_SERVICE);
+      }
+      if (variant === null && options) throw unprocessable(ErrorCode.VARIANT_REQUIRED);
+      if (employee !== null && (options || body.location_type === LocationType.HOME)) {
+        throw unprocessable(ErrorCode.OVERRIDE_NOT_ALLOWED);
+      }
+      if (
+        employee !== null &&
+        cell.price_amount !== null &&
+        !(await this.assignments.assignedOn(tx, {
+          employee_id: employee,
+          branch_id: body.branch_id,
+          date: body.effective_from,
+        }))
+      ) {
+        throw unprocessable(ErrorCode.NOT_ASSIGNED_TO_BRANCH);
+      }
+      cells.set(cellKey(variant, employee), {
+        service_variant_id: variant,
+        employee_id: employee,
+        price_amount: cell.price_amount === null ? null : (moneyFromWire(cell.price_amount) as Mmk),
+        duration_minutes: cell.duration_minutes ?? null,
+      });
+    }
+    return [...cells.values()];
+  }
+}

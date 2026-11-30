@@ -14,9 +14,11 @@ import { Eligibility } from './eligibility/eligibility.js';
 import { ServiceOptions } from './options/service-options.js';
 import { ServiceOptionsWrites } from './options/service-options-writes.js';
 import { PriceGridReader } from './prices/price-grid-reader.js';
+import { PriceGridWriter } from './prices/price-grid-writer.js';
 import { PricesController } from './prices/prices.controller.js';
 import { PriceQuote } from './price-quote/price-quote.js';
 import { PriceGridRepository } from './repositories/price-grid.repository.js';
+import { PriceWriteRepository } from './repositories/price-write.repository.js';
 import { CatalogRepository } from './repositories/catalog.repository.js';
 import { OptionsRepository } from './repositories/options.repository.js';
 import { ServiceListRepository } from './repositories/service-list.repository.js';
@@ -41,6 +43,8 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     ServiceOptionsWrites,
     PriceGridReader,
     PriceGridRepository,
+    PriceGridWriter,
+    PriceWriteRepository,
     PriceQuote,
     Eligibility,
     ServiceCatalog,

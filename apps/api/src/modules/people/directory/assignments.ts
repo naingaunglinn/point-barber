@@ -21,6 +21,18 @@ export class Assignments {
   }
 
   /**
+   * "Assigned to that branch on the date" without the status test: an `employee_branches` row of the branch
+   * effective on `date`, both ends inclusive (P2-RULE-06 · add-service-prices owner SP4 — a barber cell of a
+   * price write).
+   */
+  assignedOn(
+    db: Tx,
+    key: { readonly employee_id: string; readonly branch_id: string; readonly date: string },
+  ): Promise<boolean> {
+    return this.repository.assignedOn(db, key);
+  }
+
+  /**
    * The employee's branch assignments overlapping `from` … `to` (Myanmar calendar dates, both
    * inclusive), ended ones included — whatever the employee's status.
    */

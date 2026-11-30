@@ -127,3 +127,16 @@ export function isClosureOverlap(error: unknown): boolean {
     typeof error === 'object' && error !== null ? (error as PrismaLikeError).message : null;
   return typeof message === 'string' && message.includes('branch_closures_no_overlap');
 }
+
+/**
+ * Two non-archived rows of one price key with overlapping dates hit the exclusion constraint
+ * `service_prices_no_overlap` (SQLSTATE 23P01 — P2-RULE-04 · API-IDEM-05 · add-service-prices design D3): a
+ * writer outside the service-row lock raced this one; the write is rolled back and answered 409
+ * `price_overlap`.
+ */
+export function isPriceOverlap(error: unknown): boolean {
+  if (sqlStateOf(error) === '23P01') return true;
+  const message =
+    typeof error === 'object' && error !== null ? (error as PrismaLikeError).message : null;
+  return typeof message === 'string' && message.includes('service_prices_no_overlap');
+}
