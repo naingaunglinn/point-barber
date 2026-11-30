@@ -67,7 +67,7 @@ describe('optionsSetSchema', () => {
           id: ID,
           name_mm: ' အရောင် ',
           name_en: '  ',
-          values: [{ id: ID, name_mm: 'a', name_en: '' }],
+          values: [{ id: '0199a3f2-0000-7000-8c01-000000000002', name_mm: 'a', name_en: '' }],
         },
       ],
     });
@@ -106,9 +106,7 @@ describe('optionsSetSchema', () => {
     expect(
       optionsSetSchema.parse({ groups: [{ ...group('a'), sort_order: 9 }], extra: 1 }),
     ).toStrictEqual({
-      groups: [
-        { name_mm: 'a', name_en: undefined, values: [{ name_mm: 'a', name_en: undefined }] },
-      ],
+      groups: [{ name_mm: 'a', values: [{ name_mm: 'a' }] }],
     });
   });
 });

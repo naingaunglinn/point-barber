@@ -267,9 +267,11 @@ describe('pnpm db:seed (tasks 3.6–3.8)', () => {
       by.set(key, [...(by.get(key) ?? []), row.service]);
     }
     const all = ['Hair wash', 'Haircut', 'Shave'];
+    // Ko Aung and Ko Min may also do Hair colour, sold at B3 only (add-option-services module 110).
+    const b3 = ['Hair colour', ...all];
     expect(
       Object.fromEntries([...by].map(([key, services]) => [key, [...services].sort()])),
-    ).toStrictEqual({ 'E004 B3': all, 'E005 B3': all, 'E006 B1': all, 'E007 B2': all });
+    ).toStrictEqual({ 'E004 B3': b3, 'E005 B3': b3, 'E006 B1': all, 'E007 B2': all });
   });
 
   it('opens B1 – B3 9:00 AM – 9:00 PM on all seven days', async () => {

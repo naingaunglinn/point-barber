@@ -169,7 +169,7 @@ describe('The limits and the names (task 2.2 · P2.OPT.02 · OS-3 · readings 2 
   });
 
   it("Scenario: Perm's group id on Hair colour — 404 not_found, options unchanged", async () => {
-    const { groupId } = await newPerm();
+    const { groupId, shortId } = await newPerm();
     const body = await hairColourBody();
     body.groups[0] = { ...body.groups[0]!, id: groupId };
     expect(problem(await put(ADMIN, services.HAIR_COLOUR, body))).toStrictEqual([
@@ -177,7 +177,7 @@ describe('The limits and the names (task 2.2 · P2.OPT.02 · OS-3 · readings 2 
       ErrorCode.NOT_FOUND,
     ]);
     const other = await hairColourBody();
-    other.groups[0]!.values[0] = { ...other.groups[0]!.values[0]!, id: hc.values.SHORT };
+    other.groups[0]!.values[0] = { ...other.groups[0]!.values[0]!, id: shortId };
     expect(problem(await put(ADMIN, services.HAIR_COLOUR, other))).toStrictEqual([
       404,
       ErrorCode.NOT_FOUND,

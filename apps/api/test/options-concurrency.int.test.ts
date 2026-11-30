@@ -25,11 +25,8 @@ afterEach(() => resetHairColour(t.prisma));
 const put = (body: object) =>
   t.http.put(`/api/v1/services/${services.HAIR_COLOUR}/options`).set('Cookie', cookie).send(body);
 const addRed = async () => {
-  const body = setOf(
-    (await t.http.get(`/api/v1/services/${services.HAIR_COLOUR}/options`).set('Cookie', cookie))
-      .body,
-  );
-  body.groups[0]?.values.push({ name_mm: 'အနီ', name_en: 'Red' } as never);
+  const body = setOf(await t.app.get(ServiceOptions).view(t.prisma, services.HAIR_COLOUR));
+  body.groups[0]?.values.push({ name_mm: 'အနီ', name_en: 'Red' });
   return body;
 };
 
