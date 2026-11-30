@@ -5,6 +5,7 @@ export {
   Attachments,
   type GeneratedFile,
 } from './attachments/attachments.service.js';
+export { type AttachmentVariant, type VariantSource } from './attachments/variant-object.js';
 export { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
 export { Audit, type AuditEvent } from './audit/audit.service.js';
 export { Audited, type AuditedOptions } from './audit/audited.js';
@@ -39,8 +40,32 @@ export {
   StorageService,
   type StoredObjectInfo,
 } from './storage/storage.service.js';
+export {
+  BranchClosures,
+  type ClosedDate,
+  type ClosedDatesQuery,
+} from './website/branch-closures.js';
+export {
+  type BookedInRange,
+  type BookedRange,
+  ClosureBookings,
+  type ClosureBookingReads,
+} from './website/closure-bookings.js';
 export { type OpeningDay, OpeningHours } from './website/opening-hours.js';
 export { WebsitePeople } from './website/website-people.js';
+export {
+  type ShiftBranch,
+  type WebsiteBranch,
+  type WebsiteBranchName,
+  type WebsiteCatalogReads,
+  type WebsiteCompany,
+  type WebsiteDirectoryReads,
+  type WebsiteProfile,
+  type WebsiteShiftReads,
+  WebsiteCatalog,
+  WebsiteDirectory,
+  WebsiteShifts,
+} from './website/website-ports.js';
 export {
   SITE_CONTENT_CHANGED,
   SITE_REVALIDATE,
