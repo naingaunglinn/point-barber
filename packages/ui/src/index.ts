@@ -50,7 +50,7 @@ export {
 export { MoneyText, type MoneyTextProps } from './components/MoneyText/MoneyText';
 export { Skeleton, type SkeletonProps, type SkeletonShape } from './components/Skeleton/Skeleton';
 export { Switch, type SwitchProps } from './components/Switch/Switch';
-export { toast, Toaster } from './components/Toaster/Toaster';
+export { toast, Toaster, type ToastAction } from './components/Toaster/Toaster';
 
 export {
   AppShell,
