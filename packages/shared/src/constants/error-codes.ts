@@ -121,6 +121,15 @@ export const ErrorCode = {
   TIMES_REQUIRED: 'times_required',
   TIMES_NOT_ALLOWED: 'times_not_allowed',
   OVERNIGHT_NOT_ALLOWED: 'overnight_not_allowed',
+  // add-receivables — Part 5 §16 · API-ERR-02 (task 1.3; texts "needs text", English placeholders):
+  // issue to oneself (P5-RULE-11 · owner C2), an employee who is not ACTIVE, a cancel of a receivable
+  // with repayments or a pending line, a repayment above the balance (`context.balance_amount`) and a
+  // reason patch or cancel of a drawer-issued receivable (`context.cash_out_id`).
+  SELF_ISSUE: 'self_issue',
+  EMPLOYEE_INACTIVE: 'employee_inactive',
+  RECEIVABLE_IN_USE: 'receivable_in_use',
+  REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
+  CASH_OUT_LINKED: 'cash_out_linked',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

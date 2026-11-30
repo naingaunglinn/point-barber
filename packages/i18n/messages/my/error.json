@@ -81,5 +81,10 @@
   "closes_before_opens": "ပိတ်ချိန်က ဖွင့်ချိန်ထက် နောက်ကျရပါမယ်။",
   "times_required": "ဖွင့်ချိန်နဲ့ ပိတ်ချိန် ထည့်ပါ။",
   "times_not_allowed": "ပိတ်ရက်မှာ အချိန် မထည့်ရပါ။",
-  "overnight_not_allowed": "ဖွင့်ချိန်က ညသန်းခေါင် ကျော်လို့ မရပါ။"
+  "overnight_not_allowed": "ဖွင့်ချိန်က ညသန်းခေါင် ကျော်လို့ မရပါ။",
+  "self_issue": "You can't issue an advance or loan to yourself.",
+  "employee_inactive": "This employee is not active.",
+  "receivable_in_use": "This advance or loan has repayments or a payroll deduction, so it can't be cancelled.",
+  "repayment_exceeds_balance": "The repayment is more than the balance of {balance_amount}.",
+  "cash_out_linked": "This advance came from a cash out. Change or cancel it there."
 }

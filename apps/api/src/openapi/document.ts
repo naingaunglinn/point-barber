@@ -34,6 +34,7 @@ import {
   leaveTypeUpdateSchema,
   maintenanceBodySchema,
   optionsViewSchema,
+  outstandingItemSchema,
   meResponseSchema,
   paymentMethodSchema,
   paymentSchema,
@@ -42,8 +43,12 @@ import {
   quoteSchema,
   receiptLineSchema,
   receiptViewSchema,
+  receivableCreateSchema,
+  receivableSchema,
+  receivableUpdateSchema,
   refundSummarySchema,
   removeRequestSchema,
+  repaymentCreateSchema,
   requestLookupSchema,
   saleActionsSchema,
   saleAdjustmentSchema,
@@ -683,6 +688,12 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         // add-service-catalogue task 3.5 — P2.SVC.03; the options item schemas come with #13.
         OptionsView: schema(optionsViewSchema),
         Service: schema(serviceSchema),
+        // add-receivables task 1.6 — P5.RCV.01 – 08 (Part 5 §8); the paths come with the controllers (A2 – A4).
+        Receivable: schema(receivableSchema),
+        ReceivableCreate: schema(receivableCreateSchema, 'input'),
+        ReceivableUpdate: schema(receivableUpdateSchema, 'input'),
+        RepaymentCreate: schema(repaymentCreateSchema, 'input'),
+        OutstandingItem: schema(outstandingItemSchema),
       },
     },
   };
