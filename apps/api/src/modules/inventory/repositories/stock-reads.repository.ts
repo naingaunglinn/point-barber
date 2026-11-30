@@ -92,11 +92,7 @@ export class StockReadsRepository {
    * P6.PRD.04 `in_transit_quantity`: Σ sent quantity of the SENT transfers of the product whose sending or
    * receiving branch is in `branchIds`; `null` = every branch (the archive guard — design D6).
    */
-  async inTransit(
-    db: Db,
-    productId: string,
-    branchIds: readonly string[] | null,
-  ): Promise<number> {
+  async inTransit(db: Db, productId: string, branchIds: readonly string[] | null): Promise<number> {
     const reach =
       branchIds === null
         ? Prisma.empty

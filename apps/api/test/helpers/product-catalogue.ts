@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { ProductCategoryStatus, ScopeType } from '@point/shared';
+import { ProductCategoryStatus, ProductStatus, ScopeType } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import type { PrismaService } from '../../src/common/database/prisma.service.js';
@@ -120,4 +120,90 @@ export function auditTracker(prisma: PrismaService, entityType: string) {
       return rows.filter((row) => !seen.has(row.id));
     },
   };
+}
+
+/** The fixture products as module 190 writes them (design "Scenario rows"). */
+const FIXTURE_PRODUCTS = [
+  {
+    id: PRODUCT.POMADE,
+    category_id: PC.STYLING,
+    name_mm: 'ပိုမိတ်',
+    name_en: 'Pomade',
+    sku: 'PMD-001',
+    is_sellable: true,
+    sell_price_amount: 12000n,
+    default_low_stock_threshold: 3,
+  },
+  {
+    id: PRODUCT.HAIR_COLOUR_BLACK,
+    category_id: PC.HAIR_COLOUR,
+    name_mm: 'ဆံပင်ဆေး အနက်',
+    name_en: 'Hair colour black',
+    sku: 'HC-BLK',
+    is_sellable: false,
+    sell_price_amount: null,
+    default_low_stock_threshold: 2,
+  },
+  {
+    id: PRODUCT.SHAMPOO,
+    category_id: PC.HAIR_CARE,
+    name_mm: 'ခေါင်းလျှော်ရည်',
+    name_en: 'Shampoo',
+    sku: null,
+    is_sellable: false,
+    sell_price_amount: null,
+    default_low_stock_threshold: 2,
+  },
+] as const;
+
+/**
+ * The stock-side rows the builders insert, removed in the order the foreign keys need (they are scenario
+ * rows, not history: no audit row, no movement). OPEN sales are found by their product line.
+ */
+export async function clearStockRows(prisma: PrismaService): Promise<void> {
+  const sales = await prisma.sales.findMany({
+    where: { sale_items: { some: { product_id: { not: null } } } },
+    select: { id: true },
+  });
+  const saleIds = sales.map((sale) => sale.id);
+  await prisma.sale_items.deleteMany({ where: { sale_id: { in: saleIds } } });
+  await prisma.sales.deleteMany({ where: { id: { in: saleIds } } });
+  await prisma.stock_count_items.deleteMany();
+  await prisma.stock_counts.deleteMany();
+  await prisma.purchase_items.deleteMany();
+  await prisma.purchases.deleteMany();
+  await prisma.stock_transfer_items.deleteMany();
+  await prisma.stock_transfers.deleteMany();
+  await prisma.branch_stock_levels.deleteMany();
+}
+
+/**
+ * Back to the three fixture products and categories: ACTIVE, named, priced, not archived and last saved
+ * before the scenario clock (10:00 AM MMT), every other product removed, and no stock row. Products
+ * written by a test carry no foreign key once `clearStockRows` ran.
+ */
+export async function resetProducts(prisma: PrismaService): Promise<void> {
+  await clearStockRows(prisma);
+  await prisma.products.deleteMany({ where: { id: { notIn: Object.values(PRODUCT) } } });
+  await resetCategories(prisma);
+  for (const product of FIXTURE_PRODUCTS) {
+    await prisma.products.update({
+      where: { id: product.id },
+      data: {
+        ...product,
+        status: ProductStatus.ACTIVE,
+        archived_at: null,
+        updated_at: new Date('2026-10-05T09:00:00+06:30'),
+      },
+    });
+  }
+}
+
+/** The stored `updated_at` as a client echoes it (`expected_updated_at`). */
+export async function currentStamp(prisma: PrismaService, id: string): Promise<string> {
+  const row = await prisma.products.findUniqueOrThrow({
+    where: { id },
+    select: { updated_at: true },
+  });
+  return row.updated_at.toISOString();
 }

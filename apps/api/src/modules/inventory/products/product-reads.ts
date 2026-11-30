@@ -12,10 +12,7 @@ import { decodeCursor, encodeCursor } from '../../../common/http/cursor.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { isUuid } from '../../../common/http/uuid-v7.js';
 import { CurrentCompany, PeopleDirectory } from '../../people/index.js';
-import {
-  type ProductListFilter,
-  ProductsRepository,
-} from '../repositories/products.repository.js';
+import { type ProductListFilter, ProductsRepository } from '../repositories/products.repository.js';
 import { StockReadsRepository } from '../repositories/stock-reads.repository.js';
 import { toProduct, toProductListItem, summaryOf } from './product-mapper.js';
 import { StockSummary } from './stock-summary.js';
@@ -86,9 +83,12 @@ export class ProductReads {
   async get(db: Db, id: string, scope: Scope): Promise<Product> {
     const row = isUuid(id) ? await this.products.find(db, await this.company.id(), id) : null;
     if (row === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
-    const branches = await this.people.branchSummaries(scope.all ? undefined : [...scope.branchIds], {
-      status: BranchStatus.ACTIVE,
-    });
+    const branches = await this.people.branchSummaries(
+      scope.all ? undefined : [...scope.branchIds],
+      {
+        status: BranchStatus.ACTIVE,
+      },
+    );
     const branchIds = branches.map((branch) => branch.id);
     const summaries = await this.summary.of(db, { product_ids: [id], branch_ids: branchIds });
     // The transfers the caller may read: every one at company scope, else those touching its branches.

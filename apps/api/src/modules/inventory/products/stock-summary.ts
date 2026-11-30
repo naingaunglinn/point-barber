@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { type BranchStockSummary, StockState } from '@point/shared';
 
-import {
-  type StockPairRow,
-  StockReadsRepository,
-} from '../repositories/stock-reads.repository.js';
+import { type StockPairRow, StockReadsRepository } from '../repositories/stock-reads.repository.js';
 
 // `StockSummary.of` — the `BranchStockSummary` of products at branches (P6.PRD.01 `stock`, P6.PRD.04
 // `branches[]` · design D1 / D5 · P6-RULE-04). One query for the whole page. The public surface of

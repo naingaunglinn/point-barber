@@ -19,11 +19,7 @@ import { ProblemException } from '../../../common/http/problem.exception.js';
 import { isUuid, uuidV7 } from '../../../common/http/uuid-v7.js';
 import { CurrentCompany } from '../../people/index.js';
 import { Audit } from '../../platform/index.js';
-import {
-  assertFresh,
-  assertNoZawgyi,
-  changedMembers,
-} from '../catalogue-rules.js';
+import { assertFresh, assertNoZawgyi, changedMembers } from '../catalogue-rules.js';
 import {
   type ProductRow,
   type ProductWrite,
@@ -174,7 +170,12 @@ export class ProductWrites {
     ) {
       throw alreadyExists();
     }
-    await this.repository.updateMembers(tx, id, this.columns(members, merged, changed.after), this.clock.now());
+    await this.repository.updateMembers(
+      tx,
+      id,
+      this.columns(members, merged, changed.after),
+      this.clock.now(),
+    );
     await this.audit.emit({
       action: PRODUCT_UPDATE,
       entity_type: ENTITY,
@@ -232,7 +233,11 @@ export class ProductWrites {
     if (stored.sku !== null && (await this.repository.skuTaken(tx, companyId, stored.sku, id))) {
       throw alreadyExists();
     }
-    if (category === null || category.status !== ProductStatus.ACTIVE || category.archived_at !== null) {
+    if (
+      category === null ||
+      category.status !== ProductStatus.ACTIVE ||
+      category.archived_at !== null
+    ) {
       throw categoryInactive();
     }
     const now = this.clock.now();
@@ -310,4 +315,3 @@ export class ProductWrites {
     return this.reads.get(tx, id, COMPANY_SCOPE);
   }
 }
-
