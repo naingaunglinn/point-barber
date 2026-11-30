@@ -54,6 +54,7 @@ describe('add-product-lines · inventory · The refund write-off reason is seede
 
   it('Scenario: A database that already has reasons — sort_order = 5 + 1', async () => {
     await start();
+    // hard-delete: CG-TEST-09 — test setup empties the seeded reasons so the start runs on a known table
     await prisma.stock_adjustment_reasons.deleteMany();
     for (const n of [1, 2, 3, 4, 5]) await insertReason(OTHER(n), `reason ${String(n)}`, n);
     await start();
@@ -91,6 +92,7 @@ describe('add-product-lines · inventory · The refund write-off reason is seede
 
   it('Scenario: The name is already taken — the start succeeds, nothing is inserted, one error line', async () => {
     await start();
+    // hard-delete: CG-TEST-09 — test setup empties the seeded reasons so the start runs on a known table
     await prisma.stock_adjustment_reasons.deleteMany();
     await insertReason(OTHER(7), NAME_MM, 1);
     await start();
