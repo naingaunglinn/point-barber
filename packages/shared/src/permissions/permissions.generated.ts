@@ -242,6 +242,15 @@ export const PERMISSION_ENTRIES = [
     description: 'schedule · view (patterns of others, conflicts) — P2.PAT.01, P2.SHF.07',
   },
   {
+    code: 'schedule.create',
+    module: 'schedule',
+    action: 'create',
+    kind: 'crud',
+    level: 'branch',
+    label_key: 'permission.schedule.create',
+    description: 'schedule · create (manual shift) — P2.SHF.03',
+  },
+  {
     code: 'schedule.update',
     module: 'schedule',
     action: 'update',
@@ -250,6 +259,15 @@ export const PERMISSION_ENTRIES = [
     label_key: 'permission.schedule.update',
     description:
       'schedule · update (pattern set, edit shift, generate, day reset) — P2.PAT.02, P2.SHF.04/06/08',
+  },
+  {
+    code: 'schedule.delete',
+    module: 'schedule',
+    action: 'delete',
+    kind: 'crud',
+    level: 'branch',
+    label_key: 'permission.schedule.delete',
+    description: 'schedule · delete (archive a shift) — P2.SHF.05',
   },
   {
     code: 'leave_type.view',

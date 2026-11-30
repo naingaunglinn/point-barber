@@ -49,6 +49,7 @@ guard of `add-ci-guard-rails` completes the list before it reads it.
 | `people`       | `companies` (the profile — P1.CO.02)                                                                                        | `add-company-profile`        |
 | `scheduling`   | `schedule_patterns`, `schedule_shifts` — the pattern save and the job `shifts.generate` (queue in `db/scripts/migrate.mjs`) | `add-schedule-patterns`      |
 | `scheduling`   | `leave_types` — P2.LVT.02 – 04 (reads `leaves` for the archive's PENDING check)                                             | `add-leave-types`            |
+| `scheduling`   | `schedule_shifts` — the single-day writes P2.SHF.03 / 04 / 05 / 08 (reads `leaves`, `bookings` through its port)             | `add-schedule-roster`        |
 | `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)   | `add-booking-cancel-reasons` |
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                          | `add-website-management`     |
 
@@ -90,6 +91,12 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 
 Locks are taken in one order per transaction; the order of each write is in its change's design (for
 walk-in checkout: design D4 and D5).
+
+The single-day shift writes of `add-schedule-roster` (P2.SHF.03 / 04 / 05 / 08 — design D3 · D4) take
+`payroll:<company_id>` (shared, first), then `schedule:<employee_id>` (exclusive), then the
+`schedule_shifts` rows of the date `FOR UPDATE` (API-IDEM-06 · CG-DB-08). Every check that reads other
+rows runs after the schedule lock; the checks that need only the request, the loaded shift and the
+clock run before the locks.
 
 ## Inside a module
 

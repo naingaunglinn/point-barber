@@ -53,6 +53,8 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'sale.late_entry',
         'sale.override_price',
         'sale.view',
+        'schedule.create',
+        'schedule.delete',
         'schedule.update',
         'schedule.view',
         'service.update',
