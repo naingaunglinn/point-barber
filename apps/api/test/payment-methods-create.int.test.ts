@@ -28,7 +28,6 @@ afterAll(async () => {
   await t.close();
 });
 afterEach(async () => {
-  await t.prisma.audit_events.deleteMany({ where: { entity_type: 'payment_methods' } });
   await t.prisma.payment_methods.deleteMany({ where: { code: { notIn: ['CASH', 'KBZPAY'] } } });
 });
 
@@ -265,7 +264,7 @@ describe('add-payment-methods-admin · payments · A reference format is checked
   it('Scenario: Every create writes one payment_method.create audit row with no branch', async () => {
     const res = await create(kyawZin, wave);
     const audits = await t.prisma.audit_events.findMany({
-      where: { action: 'payment_method.create' },
+      where: { action: 'payment_method.create', entity_id: res.body.id },
     });
     expect(audits).toHaveLength(1);
     expect(audits[0]).toMatchObject({

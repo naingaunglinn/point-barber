@@ -39,7 +39,6 @@ afterAll(async () => {
 });
 afterEach(async () => {
   clock.set(WROTE);
-  await t.prisma.audit_events.deleteMany({ where: { entity_type: 'payment_methods' } });
   await t.prisma.payment_methods.deleteMany({ where: { code: { notIn: ['CASH', 'KBZPAY'] } } });
   // The system rows as the seed made them (a scenario that changed one puts it back).
   const seeded = { status: 1, reference_regex: null, updated_at: WROTE };
@@ -56,8 +55,10 @@ afterEach(async () => {
 const patch = (caller: Caller, id: string, body: Record<string, unknown>) =>
   t.http.patch(`/api/v1/payment-methods/${id}`).set('Cookie', caller.cookie).send(body);
 const methodOf = (code: string) => t.prisma.payment_methods.findFirstOrThrow({ where: { code } });
-const updateAudits = () =>
-  t.prisma.audit_events.findMany({ where: { action: 'payment_method.update' } });
+const updateAudits = (entityId: string) =>
+  t.prisma.audit_events.findMany({
+    where: { action: 'payment_method.update', entity_id: entityId },
+  });
 
 async function addWave(extra: Record<string, unknown> = {}): Promise<void> {
   const res = await t.http
@@ -72,7 +73,6 @@ async function addWave(extra: Record<string, unknown> = {}): Promise<void> {
     });
   expect(res.status).toBe(201);
   wave = res.body;
-  await t.prisma.audit_events.deleteMany({ where: { entity_type: 'payment_methods' } });
 }
 const current = async (code: string) => (await methodOf(code)).updated_at.toISOString();
 const withToken = async (code: string, body: Record<string, unknown>) => ({
@@ -105,7 +105,7 @@ describe('add-payment-methods-admin · payments · An update names the current u
     });
     expect(near.status).toBe(409);
     expect((await methodOf('WAVE')).name_en).toBe('Wave Pay');
-    expect(await updateAudits()).toHaveLength(1);
+    expect(await updateAudits(wave.id)).toHaveLength(1);
   });
 
   it('Scenario: Missing expected_updated_at is a validation error', async () => {
@@ -124,7 +124,7 @@ describe('add-payment-methods-admin · payments · An update names the current u
     const res = await patch(kyawZin, wave.id, { name_en: 'Wave', expected_updated_at: WROTE_WIRE });
     expect(res.status).toBe(200);
     expect(res.body.updated_at).toBe(WROTE_WIRE);
-    expect(await updateAudits()).toHaveLength(0);
+    expect(await updateAudits(wave.id)).toHaveLength(0);
   });
 
   it('Scenario: A manager cannot update', async () => {
@@ -196,13 +196,13 @@ describe('add-payment-methods-admin · payments · An update names the current u
       requires_verification: false,
       status: 0,
     });
-    const [audit] = await updateAudits();
+    const [audit] = await updateAudits(wave.id);
     expect(audit).toMatchObject({
       entity_type: 'payment_methods',
       entity_id: wave.id,
       branch_id: null,
-      before: { requires_reference: false, requires_verification: true, status: 1 },
-      after: { requires_reference: true, requires_verification: false, status: 0 },
+      before_data: { requires_reference: false, requires_verification: true, status: 1 },
+      after_data: { requires_reference: true, requires_verification: false, status: 0 },
     });
   });
 });
@@ -277,7 +277,7 @@ describe('add-payment-methods-admin · payments · The system rows stay as the s
       expect(res.status).toBe(409);
       expect(res.body.code).toBe('system_row');
       expect(await methodOf(code)).toStrictEqual(before);
-      expect(await updateAudits()).toHaveLength(0);
+      expect(await updateAudits(before.id)).toHaveLength(0);
       await finishWithChange();
     },
   );
