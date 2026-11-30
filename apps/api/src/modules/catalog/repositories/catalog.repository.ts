@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { businessDateOf } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
+import { READ_ROW_CEILING, assertWithinCeiling } from '../../../common/limits.js';
 import type { PriceRow } from '../price-quote/resolve-price.js';
 
 // The catalogue reads of the price quote and the eligibility check (Part 2 — the catalog module owns
@@ -67,6 +68,7 @@ export class CatalogRepository {
   ): Promise<Map<string, { name_mm: string; name_en: string | null }[]>> {
     if (variantIds.length === 0) return new Map();
     const rows = await db.service_variant_values.findMany({
+      take: READ_ROW_CEILING + 1,
       where: { service_variant_id: { in: [...variantIds] } },
       select: {
         service_variant_id: true,
@@ -80,6 +82,7 @@ export class CatalogRepository {
         },
       },
     });
+    assertWithinCeiling(rows, 'CatalogRepository.variantValues');
     const byVariant = new Map<string, typeof rows>();
     for (const row of rows) {
       byVariant.set(row.service_variant_id, [
