@@ -3,6 +3,7 @@ import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { resetHairColour, setOf } from './helpers/options.js';
+import { ServiceOptions } from '../src/modules/catalog/index.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 
 // add-option-services task 2.9 — two options writes on one service (design D4 step 1 · API-IDEM-06 ·

@@ -6,14 +6,12 @@ import { Clock } from '../../../common/clock/clock.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { isUuid } from '../../../common/http/uuid-v7.js';
-import { ServiceOptions } from '../options/service-options.js';
 import { ServiceListRepository } from '../repositories/service-list.repository.js';
 import { toListItem } from '../service-list/service-catalog.js';
 
 // One service as P2.SVC.03 returns it (add-service-catalogue design D1 / D5 · Recorded readings 3 and 8): the
 // list item plus the descriptions, the website fields, the image and the `branch_services` rows — sold or
-// not — at the branches of the caller's read scope. `options` is the `OptionsView` of P2.OPT.01: empty lists for
-// a SIMPLE service (add-option-services task 4.3).
+// not — at the branches of the caller's read scope. `options` is empty until add-option-services (#13).
 
 /** What the route learned about the caller before it asks for the row. */
 export interface ServiceViewer {
@@ -30,7 +28,6 @@ const imageUrl = (attachmentId: string): string => `/api/v1/public/media/${attac
 export class ServiceDetail {
   constructor(
     private readonly repository: ServiceListRepository,
-    private readonly options: ServiceOptions,
     private readonly clock: Clock,
   ) {}
 
@@ -57,7 +54,7 @@ export class ServiceDetail {
           sold: branch.status === ServiceStatus.ACTIVE,
           duration_minutes: branch.duration_minutes,
         })),
-      options: await this.options.view(db, row.id),
+      options: { groups: [], variants: [] },
     };
   }
 }

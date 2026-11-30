@@ -8,7 +8,6 @@ import { CatalogOptionsController } from './catalog-options.controller.js';
 import { Eligibility } from './eligibility/eligibility.js';
 import { ServiceOptions } from './options/service-options.js';
 import { ServiceOptionsWrites } from './options/service-options-writes.js';
-import { VariantCells } from './options/variant-cells.js';
 import { PriceQuote } from './price-quote/price-quote.js';
 import { CatalogRepository } from './repositories/catalog.repository.js';
 import { OptionsRepository } from './repositories/options.repository.js';
@@ -29,7 +28,6 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     OptionsRepository,
     ServiceOptions,
     ServiceOptionsWrites,
-    VariantCells,
     PriceQuote,
     Eligibility,
     ServiceCatalog,

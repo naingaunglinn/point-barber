@@ -71,23 +71,6 @@ export class OptionsRepository {
     });
   }
 
-  /** Whether the service exists, and whether it is archived (a read of an archived one is a management read). */
-  service(db: Tx, id: string): Promise<{ archived_at: Date | null; pricing_mode: number } | null> {
-    return db.services.findUnique({
-      where: { id },
-      select: { archived_at: true, pricing_mode: true },
-    });
-  }
-
-  /** The branch's own duration of the service when it is sold there (an ACTIVE `branch_services` row). */
-  async branchDuration(db: Tx, serviceId: string, branchId: string): Promise<number | null> {
-    const row = await db.branch_services.findFirst({
-      where: { service_id: serviceId, branch_id: branchId, status: ServiceStatus.ACTIVE },
-      select: { duration_minutes: true },
-    });
-    return row?.duration_minutes ?? null;
-  }
-
   /** The current (non-archived) groups of the service with their current values, in order. */
   async currentGroups(db: Tx, serviceId: string): Promise<GroupRow[]> {
     const groups = await db.service_option_groups.findMany({

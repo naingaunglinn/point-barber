@@ -2,6 +2,7 @@ import { ErrorCode } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { ServiceOptions } from '../src/modules/catalog/index.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 import {
   addVariantPrice,
@@ -53,8 +54,8 @@ const put = (who: string, id: string, body: object) =>
     .put(`/api/v1/services/${id}/options`)
     .set('Cookie', cookies[who] ?? '')
     .send(body);
-const view = async (id: string) =>
-  (await t.http.get(`/api/v1/services/${id}/options`).set('Cookie', cookies[ADMIN] ?? '')).body;
+// The stored view, read through the module's own interface (the reads P2.OPT.01 / 03 come with the next part).
+const view = (id: string) => t.app.get(ServiceOptions).view(t.prisma, id);
 const newPerm = async () => {
   perm = await createPerm(t.prisma);
   created.push(perm.id);
