@@ -14,7 +14,11 @@ import { ReceiptNumbers } from './finish/receipt-numbers.js';
 import { SalesFinish } from './finish/sales-finish.js';
 import { SaleLines } from './lines/sale-lines.js';
 import { Sales } from './lines/sales.js';
+import { PaymentMethods } from './payments/payment-methods.js';
 import { Payments } from './payments/payments.js';
+import { PaymentMethodReads } from './payment-methods/payment-method-reads.js';
+import { PaymentMethodWrites } from './payment-methods/payment-method-writes.js';
+import { PaymentMethodsController } from './payment-methods/payment-methods.controller.js';
 import { ReceiptFiles } from './receipts/receipt-files.js';
 import { ReceiptLogo } from './receipts/receipt-logo.js';
 import { ReceiptReads } from './receipts/receipt-reads.js';
@@ -49,9 +53,12 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     CashClosingModule,
     PayrollModule,
   ],
-  controllers: [SalesController],
+  controllers: [SalesController, PaymentMethodsController],
   providers: [
     PaymentMethodsRepository,
+    PaymentMethodReads,
+    PaymentMethodWrites,
+    PaymentMethods,
     SalesRepository,
     SaleItemsRepository,
     PaymentsRepository,
@@ -77,6 +84,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
   ],
   exports: [
     PaymentMethodSeed,
+    PaymentMethods,
     VisitsRegistry,
     Sales,
     SaleLines,
