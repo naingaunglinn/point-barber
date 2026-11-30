@@ -562,9 +562,11 @@ describe('A simple service becomes an option service through the options write (
   });
 
   it('Scenario: A simple service with no price row switches without a warning', async () => {
+    // hard-delete: CG-TEST-09 — test cleanup of the price rows the scenario made
     await t.prisma.service_prices.deleteMany({ where: { service_id: services.HAIR_WASH } });
     const res = await put(ADMIN, services.HAIR_WASH, { groups: [length] });
     expect([res.status, res.body.warnings]).toStrictEqual([200, []]);
+    // hard-delete: CG-TEST-09 — test cleanup of the price rows the scenario made
     await t.prisma.service_prices.deleteMany({ where: { service_id: services.HAIR_WASH } });
   });
 });
