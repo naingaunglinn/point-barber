@@ -4,6 +4,7 @@ import authEn from '../messages/en/auth.json';
 import branchEn from '../messages/en/branch.json';
 import commonEn from '../messages/en/common.json';
 import devuiEn from '../messages/en/devui.json';
+import eligibilityEn from '../messages/en/eligibility.json';
 import errorEn from '../messages/en/error.json';
 import leaveTypeEn from '../messages/en/leaveType.json';
 import maintenanceEn from '../messages/en/maintenance.json';
@@ -20,6 +21,7 @@ import authMy from '../messages/my/auth.json';
 import branchMy from '../messages/my/branch.json';
 import commonMy from '../messages/my/common.json';
 import devuiMy from '../messages/my/devui.json';
+import eligibilityMy from '../messages/my/eligibility.json';
 import errorMy from '../messages/my/error.json';
 import leaveTypeMy from '../messages/my/leaveType.json';
 import maintenanceMy from '../messages/my/maintenance.json';
@@ -51,6 +53,7 @@ const MESSAGES = {
     permission: permissionEn,
     attachment: attachmentEn,
     leaveType: leaveTypeEn,
+    eligibility: eligibilityEn,
     pwa: pwaEn,
   },
   my: {
@@ -69,6 +72,7 @@ const MESSAGES = {
     permission: permissionMy,
     attachment: attachmentMy,
     leaveType: leaveTypeMy,
+    eligibility: eligibilityMy,
     pwa: pwaMy,
   },
 } as const;
