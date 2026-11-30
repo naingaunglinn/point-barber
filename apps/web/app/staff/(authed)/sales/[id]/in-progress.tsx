@@ -86,6 +86,7 @@ export function SaleLinesEditor({
         categories={categories.data}
         quote={quote.data}
         pending={action.pending}
+        branchId={sale.branch_id}
         askReason={completed}
         onPick={(serviceId, addedReason) =>
           action.run(
