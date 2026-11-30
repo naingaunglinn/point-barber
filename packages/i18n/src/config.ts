@@ -30,6 +30,8 @@ export const NAMESPACES = [
   'pwa',
   // add-option-services task 1.5 — `warning.<code>` for the `warnings[]` of a write (texts proposed, S18).
   'warning',
+  // add-service-catalogue task 7.8 — design D11 (texts proposed for the owner's review, S18).
+  'services',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
