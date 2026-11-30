@@ -65,29 +65,36 @@ export async function addCategory(
   return id;
 }
 
-/** Back to the three fixture categories, ACTIVE, in place and not archived; every other one archived. */
+/** The fixture categories as module 190 writes them, in order (design "Scenario rows"). */
+const FIXTURE_CATEGORIES = [
+  { id: PC.STYLING, name_mm: 'ဆံပင်ပုံသွင်း', name_en: 'Styling' },
+  { id: PC.HAIR_COLOUR, name_mm: 'ဆံပင်ဆေး', name_en: 'Hair colour' },
+  { id: PC.HAIR_CARE, name_mm: 'ဆံပင်ထိန်း', name_en: 'Hair care' },
+] as const;
+
+/**
+ * Back to the three fixture categories: ACTIVE, named, in place, not archived and last saved before the
+ * scenario clock (10:00 AM MMT), so a write at 10:05 AM is a later `updated_at`; every other one archived.
+ */
 export async function resetCategories(prisma: PrismaService): Promise<void> {
   const fixture = Object.values(PC);
   await prisma.product_categories.updateMany({
     where: { id: { notIn: fixture }, archived_at: null },
     data: { archived_at: new Date('2026-10-01T00:00:00Z') },
   });
-  await prisma.product_categories.updateMany({
-    where: { id: PC.STYLING },
-    data: { sort_order: 1 },
-  });
-  await prisma.product_categories.updateMany({
-    where: { id: PC.HAIR_COLOUR },
-    data: { sort_order: 2 },
-  });
-  await prisma.product_categories.updateMany({
-    where: { id: PC.HAIR_CARE },
-    data: { sort_order: 3 },
-  });
-  await prisma.product_categories.updateMany({
-    where: { id: { in: fixture } },
-    data: { archived_at: null, status: ProductCategoryStatus.ACTIVE },
-  });
+  for (const [index, category] of FIXTURE_CATEGORIES.entries()) {
+    await prisma.product_categories.update({
+      where: { id: category.id },
+      data: {
+        name_mm: category.name_mm,
+        name_en: category.name_en,
+        sort_order: index + 1,
+        status: ProductCategoryStatus.ACTIVE,
+        archived_at: null,
+        updated_at: new Date('2026-10-05T09:00:00+06:30'),
+      },
+    });
+  }
 }
 
 /**
