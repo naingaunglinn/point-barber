@@ -44,5 +44,12 @@
     "create": "Add cancel reasons",
     "update": "Edit and reorder cancel reasons",
     "delete": "Archive cancel reasons"
+  },
+  "payroll": {
+    "view": "View payroll",
+    "update": "Edit payroll"
+  },
+  "receivable": {
+    "issue": "Issue and manage advances and loans"
   }
 }
