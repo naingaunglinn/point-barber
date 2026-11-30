@@ -9,6 +9,8 @@ import { PayrollModule } from '../payroll/index.js';
 import { BranchUsage, PeopleModule } from '../people/index.js';
 import { CodeTables, Jobs, PlatformModule } from '../platform/index.js';
 import { SaleAccess } from './access/sale-access.js';
+import { AdjustmentsController } from './adjustments/adjustments.controller.js';
+import { Adjustments } from './adjustments/adjustments.js';
 import { SalesCustomerActivity } from './customer-activity/sales-customer-activity.js';
 import { ReceiptNumbers } from './finish/receipt-numbers.js';
 import { SalesFinish } from './finish/sales-finish.js';
@@ -56,7 +58,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     CashClosingModule,
     PayrollModule,
   ],
-  controllers: [SalesController, ReceiptsController],
+  controllers: [SalesController, AdjustmentsController, ReceiptsController],
   providers: [
     PaymentMethodsRepository,
     SalesRepository,
@@ -65,6 +67,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     RefundsRepository,
     SaleAdjustmentsRepository,
     EffectiveSale,
+    Adjustments,
     ReceiptListRepository,
     CustomerActivityRepository,
     PaymentMethodSeed,

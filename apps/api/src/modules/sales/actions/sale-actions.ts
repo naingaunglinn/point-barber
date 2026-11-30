@@ -5,12 +5,15 @@ import { type SaleActionsDto, SaleStatus, VisitStatus } from '@point/shared';
 // decides on every write. Checkout actors are the performer and the recorder of a reason-1 visit (that
 // visit only); lines are the performer and the recorder; a code holder acts through visit.update,
 // visit.delete or sale.finish_override covering the branch, and finishing that way needs a reason. The
-// flags of features this change does not build are false.
+// flags of features this change does not build are false; `adjust` is
+// FINISHED and `sale.adjust` (add-sale-adjustments design D2).
 
 export interface ActionRights {
   readonly visit_update: boolean;
   readonly visit_delete: boolean;
   readonly sale_finish_override: boolean;
+  /** `sale.adjust` covering the sale's branch — the Admin's correction of a FINISHED sale. */
+  readonly sale_adjust: boolean;
 }
 
 export interface ActionFacts {
@@ -40,6 +43,6 @@ export function saleActions(facts: ActionFacts, rights: ActionRights): SaleActio
     override_price: false,
     request_discount: false,
     refund: false,
-    adjust: false,
+    adjust: facts.sale_status === SaleStatus.FINISHED && rights.sale_adjust,
   };
 }

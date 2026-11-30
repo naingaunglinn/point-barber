@@ -5,6 +5,7 @@ import {
   type PaymentDto,
   RefundKind,
   type SaleDto,
+  SaleItemLineType,
   type SaleItemDto,
   type WarningDto,
   businessDateOf,
@@ -18,11 +19,17 @@ import type { Tx } from '../../../common/database/transaction-runner.js';
 import { Customers } from '../../booking/index.js';
 import { DisplayNames } from '../../people/index.js';
 import { type ActionRights, saleActions } from '../actions/sale-actions.js';
+import { DifferenceLinkToken } from '../difference/difference-link.js';
+import {
+  type EffectiveItem,
+  type EffectivePayment,
+  EffectiveSale,
+} from '../effective/effective-sale.js';
 import { type VisitForSale, isPhoneUnavailableRecorder } from '../ports/visits-port.js';
 import { VisitsRegistry } from '../ports/visits-registry.js';
-import { type PaymentRow, PaymentsRepository } from '../repositories/payments.repository.js';
+import type { PaymentMethodRef } from '../repositories/payments.repository.js';
 import { RefundsRepository } from '../repositories/refunds.repository.js';
-import { type ItemRow, SaleItemsRepository } from '../repositories/sale-items.repository.js';
+import type { AdjustmentRow } from '../repositories/sale-adjustments.repository.js';
 import { type SaleRow, SalesRepository } from '../repositories/sales.repository.js';
 import { computeSaleTotals } from '../totals/sale-totals.js';
 
@@ -30,7 +37,9 @@ import { computeSaleTotals } from '../totals/sale-totals.js';
 // moneyToWire, instants through toMmtIso, people by display name in the caller's language (one lookup
 // for the users and one for the employees of a response). paid / remaining / change come from the
 // totals rule; the stored totals are the rule's last result. The members of later changes are null
-// or empty (commission_estimate, discount, pending_discount_request, adjustments, difference_of).
+// or empty (commission_estimate, discount, pending_discount_request, difference_of). Payments, lines and
+// the ledger come from EffectiveSale in one call (add-sale-adjustments design D5): the stored members
+// stay as written and the effective_* members follow the ledger (P4-RULE-15).
 
 export interface SaleViewer {
   readonly actor: Actor;
@@ -40,16 +49,23 @@ export interface SaleViewer {
   can(code: PermissionCode, branchId: string): boolean;
 }
 
+type AdjustmentDto = SaleDto['adjustments'][number];
 const wire = (amount: bigint): number => moneyToWire(amount as Mmk);
 const isoDate = (date: Date): string => businessDateOf(date);
+const isDifference = (sale: SaleRow, items: readonly EffectiveItem[]): boolean =>
+  sale.visit_id === null &&
+  items.some(
+    (item) =>
+      item.line_type === SaleItemLineType.SERVICE ||
+      item.line_type === SaleItemLineType.TRANSPORT_FEE,
+  );
 const instant = (date: Date | null): string | null => (date === null ? null : toMmtIso(date));
 
 @Injectable()
 export class SaleView {
   constructor(
     private readonly sales: SalesRepository,
-    private readonly items: SaleItemsRepository,
-    private readonly payments: PaymentsRepository,
+    private readonly effective: EffectiveSale,
     private readonly refunds: RefundsRepository,
     private readonly customers: Customers,
     private readonly names: DisplayNames,
@@ -76,14 +92,14 @@ export class SaleView {
     viewer: SaleViewer,
     warnings: readonly WarningDto[] = [],
   ): Promise<SaleDto> {
-    const [items, payments, refunds] = await Promise.all([
-      this.items.ofSale(db, sale.id),
-      this.payments.ofSale(db, sale.id),
+    const [{ items, payments, adjustments }, refunds] = await Promise.all([
+      this.effective.of(db, sale.id),
       this.refunds.ofSale(db, sale.id),
     ]);
     const locale = await this.names.callerLocale();
     const userIds = [
       sale.finished_by_user_id,
+      ...adjustments.map((row) => row.adjusted_by_user_id),
       ...items.flatMap((item) => [item.price_override_by_user_id, item.removed_by_user_id]),
       ...payments.flatMap((p) => [
         p.recorded_by_user_id,
@@ -92,8 +108,15 @@ export class SaleView {
       ]),
     ].filter((id): id is string => id !== null);
     const employeeIds = [
-      ...items.map((item) => item.performed_by_employee_id),
-      ...payments.map((payment) => payment.collected_by_employee_id),
+      ...items.flatMap((item) => [
+        item.performed_by_employee_id,
+        item.effective_performed_by_employee_id,
+      ]),
+      ...payments.flatMap((payment) => [
+        payment.collected_by_employee_id,
+        payment.effective_collected_by_employee_id,
+      ]),
+      ...adjustments.map((row) => row.new_employee_id),
     ].filter((id): id is string => id !== null);
     const [users, employees, customers] = await Promise.all([
       this.names.ofUsers(userIds, locale),
@@ -118,7 +141,7 @@ export class SaleView {
       })),
     );
 
-    const itemDto = (item: ItemRow): SaleItemDto => ({
+    const itemDto = (item: EffectiveItem): SaleItemDto => ({
       id: item.id,
       sort_order: item.sort_order,
       line_type: item.line_type as SaleItemDto['line_type'],
@@ -127,8 +150,7 @@ export class SaleView {
       product_id: item.product_id,
       booking_item_id: item.booking_item_id,
       performed_by: employee(item.performed_by_employee_id),
-      // No PERFORMER adjustment exists in this change (P4-RULE-15).
-      effective_performed_by: employee(item.performed_by_employee_id),
+      effective_performed_by: employee(item.effective_performed_by_employee_id),
       description_mm: item.description_mm,
       description_en: item.description_en,
       quantity: item.quantity,
@@ -146,28 +168,43 @@ export class SaleView {
       removed_reason: item.removed_reason,
     });
 
-    const paymentDto = (payment: PaymentRow): PaymentDto => {
-      const method = {
-        id: payment.method.id,
-        code: payment.method.code,
-        name_mm: payment.method.name_mm,
-        name_en: payment.method.name_en,
-        kind: payment.method.kind as PaymentDto['payment_method']['kind'],
-      };
-      const collector = employee(payment.collected_by_employee_id) ?? {
-        id: payment.collected_by_employee_id,
+    const methodRef = (method: PaymentMethodRef): PaymentDto['payment_method'] => ({
+      id: method.id,
+      code: method.code,
+      name_mm: method.name_mm,
+      name_en: method.name_en,
+      kind: method.kind as PaymentDto['payment_method']['kind'],
+    });
+    const collectorOf = (id: string) => employee(id) ?? { id, display_name: '' };
+
+    const adjustmentDto = (row: AdjustmentRow): AdjustmentDto => ({
+      id: row.id,
+      sale_id: row.sale_id,
+      adjustment_type: row.adjustment_type as AdjustmentDto['adjustment_type'],
+      payment_id: row.payment_id,
+      sale_item_id: row.sale_item_id,
+      new_payment_method: row.new_method === null ? null : methodRef(row.new_method),
+      new_employee: employee(row.new_employee_id),
+      reason: row.reason,
+      difference_sale_id: DifferenceLinkToken.parse(row.reason)?.difference_sale_id ?? null,
+      adjusted_by: user(row.adjusted_by_user_id) ?? {
+        user_id: row.adjusted_by_user_id,
         display_name: '',
-      };
+      },
+      adjusted_at: toMmtIso(row.adjusted_at),
+    });
+
+    const paymentDto = (payment: EffectivePayment): PaymentDto => {
+      const collector = collectorOf(payment.collected_by_employee_id);
       return {
         id: payment.id,
         sale_id: payment.sale_id,
-        payment_method: method,
-        // No PAYMENT_METHOD / COLLECTED_BY adjustment exists in this change (P4-RULE-15).
-        effective_payment_method: method,
+        payment_method: methodRef(payment.method),
+        effective_payment_method: methodRef(payment.effective_method),
         amount: wire(payment.amount),
         external_reference: payment.external_reference,
         collected_by: collector,
-        effective_collected_by: collector,
+        effective_collected_by: collectorOf(payment.effective_collected_by_employee_id),
         received_at: toMmtIso(payment.received_at),
         recorded_by: user(payment.recorded_by_user_id) ?? {
           user_id: payment.recorded_by_user_id,
@@ -187,7 +224,8 @@ export class SaleView {
       id: sale.id,
       branch_id: sale.branch_id,
       visit_id: sale.visit_id,
-      kind: 'service',
+      // A sale without a visit that holds a SERVICE or TRANSPORT_FEE line is a difference sale.
+      kind: isDifference(sale, items) ? 'difference' : 'service',
       status: sale.status as SaleDto['status'],
       customer: sale.customer_id === null ? null : (customers.get(sale.customer_id) ?? null),
       items: items.map(itemDto),
@@ -228,7 +266,7 @@ export class SaleView {
             .map((refund) => refund.amount as Mmk),
         ),
       ),
-      adjustments: [],
+      adjustments: adjustments.map(adjustmentDto),
       commission_estimate: null,
       difference_of: null,
       actions: saleActions(

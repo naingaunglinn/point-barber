@@ -11,11 +11,13 @@ const none: ActionRights = {
   visit_update: false,
   visit_delete: false,
   sale_finish_override: false,
+  sale_adjust: false,
 };
 const manager: ActionRights = {
   visit_update: true,
   visit_delete: true,
   sale_finish_override: true,
+  sale_adjust: false,
 };
 const open = (visit: number) => ({ sale_status: SaleStatus.OPEN, visit_status: visit });
 
@@ -204,6 +206,28 @@ describe('saleActions', () => {
         finish: true,
         finish_needs_reason: true,
       });
+    });
+  });
+
+  describe('adjust (add-sale-adjustments task 2.1 — P4.ADJ.01)', () => {
+    const facts = (sale_status: number) => ({
+      sale_status,
+      visit_status: VisitStatus.FINISHED,
+      is_performer: true,
+      is_recorder: true,
+      is_phone_unavailable_recorder: false,
+    });
+    const admin: ActionRights = { ...manager, sale_adjust: true };
+
+    it('true only for a FINISHED sale and a holder of sale.adjust', () => {
+      expect(saleActions(facts(SaleStatus.FINISHED), admin).adjust).toBe(true);
+      expect(saleActions(facts(SaleStatus.FINISHED), manager).adjust).toBe(false);
+      expect(saleActions(facts(SaleStatus.FINISHED), none).adjust).toBe(false);
+    });
+
+    it('false for an OPEN and a CANCELLED sale, also for the Admin', () => {
+      expect(saleActions(facts(SaleStatus.OPEN), admin).adjust).toBe(false);
+      expect(saleActions(facts(SaleStatus.CANCELLED), admin).adjust).toBe(false);
     });
   });
 });
