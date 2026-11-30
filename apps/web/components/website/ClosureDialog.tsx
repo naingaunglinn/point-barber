@@ -3,12 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
-import {
-  type BranchClosure,
-  ErrorCode,
-  WebsiteLimits,
-  type ClosureResult,
-} from '@point/shared';
+import { type BranchClosure, ErrorCode, WebsiteLimits, type ClosureResult } from '@point/shared';
 import {
   BilingualInput,
   Button,
@@ -133,9 +128,7 @@ function ClosureForm({ branchId, closure, onClose, onSaved, onReload }: ClosureD
       } else {
         const rest = applyProblem(form, error.problem);
         const context = (error.problem as { context?: Record<string, unknown> }).context;
-        setAlert(
-          rest === null ? null : { ...rest, ...(context === undefined ? {} : { context }) },
-        );
+        setAlert(rest === null ? null : { ...rest, ...(context === undefined ? {} : { context }) });
       }
     }
   });

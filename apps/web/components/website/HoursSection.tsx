@@ -29,7 +29,12 @@ import {
 
 import { ApiProblem } from '../../lib/api/client';
 import { screenProblem } from '../../lib/pos/problem';
-import { type HoursFormValues, hoursFormSchema, hoursValues, timeOptions } from '../../lib/website/hours-values';
+import {
+  type HoursFormValues,
+  hoursFormSchema,
+  hoursValues,
+  timeOptions,
+} from '../../lib/website/hours-values';
 import { useLiveToast } from '../../lib/website/live-toast';
 import { useHours, useSaveHours } from '../../lib/website/queries';
 import { ConflictBanner } from './OnWebsiteCard';
@@ -218,10 +223,16 @@ function HoursText({ week }: Readonly<{ week: BranchHoursWeek }>) {
   const days = hoursValues(week).days;
   return (
     <div className="grid gap-2">
-      {week.configured ? null : <p className="text-sm text-muted-foreground">{t('not_configured')}</p>}
+      {week.configured ? null : (
+        <p className="text-sm text-muted-foreground">{t('not_configured')}</p>
+      )}
       <dl className="grid gap-1" data-testid="website-hours-text">
         {days.map((day) => (
-          <div key={day.day_of_week} className="flex gap-3" data-testid={`website-hours-text-${day.day_of_week}`}>
+          <div
+            key={day.day_of_week}
+            className="flex gap-3"
+            data-testid={`website-hours-text-${day.day_of_week}`}
+          >
             <dt className="w-24 font-semibold">{formatWeekday(day.day_of_week, { locale })}</dt>
             <dd>
               {day.is_closed
@@ -253,7 +264,10 @@ export function HoursSection({
     setDirty(false);
   };
   useEffect(() => {
-    if (loaded !== undefined && (base === undefined || (!dirty && loaded.updated_at !== base.updated_at))) {
+    if (
+      loaded !== undefined &&
+      (base === undefined || (!dirty && loaded.updated_at !== base.updated_at))
+    ) {
       restart(loaded);
     }
   });
@@ -294,7 +308,11 @@ export function HoursSection({
     );
   }
   return (
-    <section aria-labelledby="website-hours-title" className="grid gap-4" data-testid="website-hours">
+    <section
+      aria-labelledby="website-hours-title"
+      className="grid gap-4"
+      data-testid="website-hours"
+    >
       <h2 id="website-hours-title" className="text-lg font-semibold">
         {t('title')}
       </h2>

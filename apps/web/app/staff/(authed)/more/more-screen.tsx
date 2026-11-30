@@ -45,16 +45,8 @@ export function MoreScreen() {
           {localized(me.employee, 'name', locale)}
         </p>
       </section>
-      <ScreenList
-        heading={tWebsite('title')}
-        screens={website}
-        testId="more-website"
-      />
-      <ScreenList
-        heading={tSettings('title')}
-        screens={settings}
-        testId="more-settings"
-      />
+      <ScreenList heading={tWebsite('title')} screens={website} testId="more-website" />
+      <ScreenList heading={tSettings('title')} screens={settings} testId="more-settings" />
       <LanguageSwitch value={locale} onChange={setLanguage} />
       <Button fullWidth data-testid="more-sign-out" onClick={signOut}>
         {t('signOut')}

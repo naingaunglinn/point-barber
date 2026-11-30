@@ -12,7 +12,8 @@ import { Button, DataText } from '@point/ui';
 // (a `booking.*` code for the branch). Nothing is cancelled and nothing is sent. The list holds at most 100;
 // the warning `truncated` says how many of how many.
 
-const countOf = (value: unknown): number | undefined => (typeof value === 'number' ? value : undefined);
+const countOf = (value: unknown): number | undefined =>
+  typeof value === 'number' ? value : undefined;
 
 export function AffectedBookings({
   result,

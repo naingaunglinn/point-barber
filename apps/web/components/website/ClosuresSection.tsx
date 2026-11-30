@@ -131,7 +131,9 @@ function ClosureRow({
         confirmLabel={t('end_today')}
         onCancel={() => setAsking(null)}
         onConfirm={() =>
-          run(() => update.mutateAsync({ end_date: today, expected_updated_at: closure.updated_at }))
+          run(() =>
+            update.mutateAsync({ end_date: today, expected_updated_at: closure.updated_at }),
+          )
         }
       />
       <ConfirmDialog
@@ -175,7 +177,9 @@ export function ClosuresSection({
     setResult(next ?? null);
   };
   const onRefused = (error: unknown) =>
-    setRefused(error instanceof ApiProblem ? screenProblem(error) : { code: 'unknown', request_id: '' });
+    setRefused(
+      error instanceof ApiProblem ? screenProblem(error) : { code: 'unknown', request_id: '' },
+    );
 
   let list;
   if (closures.data === undefined && closures.isError) {
@@ -223,11 +227,7 @@ export function ClosuresSection({
           {t('title')}
         </h2>
         {editable ? (
-          <Button
-            variant="primary"
-            onClick={() => setDialog({})}
-            data-testid="website-closure-add"
-          >
+          <Button variant="primary" onClick={() => setDialog({})} data-testid="website-closure-add">
             {t('add')}
           </Button>
         ) : null}
@@ -236,8 +236,12 @@ export function ClosuresSection({
         <Switch checked={all} onChange={setAll} data-testid="website-closures-all" />
         <span>{t('show_all')}</span>
       </label>
-      {refused === null ? null : <FormAlert problem={refused} data-testid="website-closures-alert" />}
-      {result === null ? null : <AffectedBookings result={result} onClose={() => setResult(null)} />}
+      {refused === null ? null : (
+        <FormAlert problem={refused} data-testid="website-closures-alert" />
+      )}
+      {result === null ? null : (
+        <AffectedBookings result={result} onClose={() => setResult(null)} />
+      )}
       {list}
       {dialog === null ? null : (
         <ClosureDialog

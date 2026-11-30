@@ -5,7 +5,16 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import type { WebsiteOverview } from '@point/shared';
-import { Button, DataText, EmptyState, ErrorState, FormAlert, PageHeader, Skeleton, toast } from '@point/ui';
+import {
+  Button,
+  DataText,
+  EmptyState,
+  ErrorState,
+  FormAlert,
+  PageHeader,
+  Skeleton,
+  toast,
+} from '@point/ui';
 
 import { WebsiteBranchRow } from '../../../../components/website/WebsiteBranchRow';
 import { useWebsiteScreens } from '../../../../components/website/website-nav';
@@ -49,7 +58,9 @@ function RefreshButton() {
   const [refused, setRefused] = useState<ReturnType<typeof screenProblem> | null>(null);
   return (
     <div className="grid gap-2">
-      {refused === null ? null : <FormAlert problem={refused} data-testid="website-refresh-alert" />}
+      {refused === null ? null : (
+        <FormAlert problem={refused} data-testid="website-refresh-alert" />
+      )}
       <div>
         <Button
           loading={refresh.isPending}
@@ -122,7 +133,11 @@ export function OverviewScreen() {
           )}
         </section>
         {sections.length === 0 ? null : (
-          <nav aria-label={t('nav.title')} className="flex flex-wrap gap-3" data-testid="website-sections">
+          <nav
+            aria-label={t('nav.title')}
+            className="flex flex-wrap gap-3"
+            data-testid="website-sections"
+          >
             {sections.map((screen) => (
               <Link
                 key={screen.key}
@@ -147,4 +162,3 @@ export function OverviewScreen() {
     </div>
   );
 }
-

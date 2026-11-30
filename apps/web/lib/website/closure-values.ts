@@ -67,7 +67,9 @@ export function updateBody(
   };
 }
 
-export const createFormSchema = (branchId: string): z.ZodType<ClosureCreateBody, ClosureFormValues> =>
+export const createFormSchema = (
+  branchId: string,
+): z.ZodType<ClosureCreateBody, ClosureFormValues> =>
   z
     .custom<ClosureFormValues>()
     .transform((values): unknown => createBody(values, branchId))

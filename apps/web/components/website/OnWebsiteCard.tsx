@@ -137,7 +137,11 @@ function CardForm({
         label={t('website.card.public')}
         options={[
           { value: PUBLIC.SHOWN, label: t('website.status.public'), testId: 'website-card-public' },
-          { value: PUBLIC.HIDDEN, label: t('website.status.hidden'), testId: 'website-card-hidden' },
+          {
+            value: PUBLIC.HIDDEN,
+            label: t('website.status.hidden'),
+            testId: 'website-card-hidden',
+          },
         ]}
         value={isPublic.value === PUBLIC.HIDDEN ? PUBLIC.HIDDEN : PUBLIC.SHOWN}
         onChange={isPublic.onChange}
@@ -180,7 +184,10 @@ function CardEditor({ id, siteOrigin }: Readonly<{ id: string; siteOrigin: strin
     setDirty(false);
   };
   useEffect(() => {
-    if (loaded !== undefined && (base === undefined || (!dirty && loaded.updated_at !== base.updated_at))) {
+    if (
+      loaded !== undefined &&
+      (base === undefined || (!dirty && loaded.updated_at !== base.updated_at))
+    ) {
       restart(loaded);
     }
   });

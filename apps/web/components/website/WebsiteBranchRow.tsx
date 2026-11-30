@@ -12,7 +12,9 @@ import { WebsiteBranchStatus } from './WebsiteBranchStatus';
 // One branch of the overview and of Website › Branches (spec "The overview screen shows the site status…"):
 // name, code, Public / Hidden, "Hours set" / "Hours not set" and the next closure; the row opens the
 // branch's screen.
-export function WebsiteBranchRow({ branch }: Readonly<{ branch: WebsiteOverview['branches'][number] }>) {
+export function WebsiteBranchRow({
+  branch,
+}: Readonly<{ branch: WebsiteOverview['branches'][number] }>) {
   const t = useTranslations('website.overview');
   const locale = useLocale() as Locale;
   const closure = branch.next_closure;
