@@ -84,7 +84,7 @@ export function OverviewScreen() {
   const t = useTranslations('website');
   const access = useWebsiteAccess();
   const sections = useWebsiteScreens().filter((screen) => screen.key !== 'overview');
-  const overview = useWebsite();
+  const overview = useWebsite(access.any);
   if (!access.any) return <RefusedPage code="forbidden" />;
   const data = overview.data;
   let content;

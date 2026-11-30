@@ -16,7 +16,7 @@ import { useWebsite } from '../../../../../lib/website/queries';
 export function WebsiteBranchesScreen() {
   const t = useTranslations('website');
   const access = useWebsiteAccess();
-  const overview = useWebsite();
+  const overview = useWebsite(access.any);
   if (!access.any) return <RefusedPage code="forbidden" />;
   let content;
   if (overview.data === undefined && overview.isError) {

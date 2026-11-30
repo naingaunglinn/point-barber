@@ -25,7 +25,7 @@ export function WebsiteBranchScreen({ id }: Readonly<{ id: string }>) {
   const t = useTranslations('website');
   const locale = useLocale() as Locale;
   const access = useWebsiteAccess();
-  const overview = useWebsite();
+  const overview = useWebsite(access.any);
   if (!access.any) return <RefusedPage code="forbidden" />;
   if (overview.data === undefined && overview.isError) {
     const { code, request_id } = screenProblem(overview.error);

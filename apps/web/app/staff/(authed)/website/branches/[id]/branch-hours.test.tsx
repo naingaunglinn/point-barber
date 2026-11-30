@@ -69,9 +69,11 @@ const putBody = () => {
     expected_updated_at: string | null;
   };
 };
-const choose = (trigger: HTMLElement, time: string) => {
+// A long list opens with its first 40 options and shows the rest right after (ChoiceGroup), so the option
+// is waited for.
+const choose = async (trigger: HTMLElement, time: string) => {
   fireEvent.click(trigger);
-  fireEvent.click(screen.getByRole('option', { name: time }));
+  fireEvent.click(await screen.findByRole('option', { name: time }, { timeout: 4000 }));
 };
 
 describe('the weekly hours', () => {
@@ -94,7 +96,14 @@ describe('the weekly hours', () => {
       ),
       updated_at: '2026-10-05T10:00:00.000+06:30',
     });
-    openHours(weekOf(), { [`PUT ${HOURS}`]: json(200, saved) });
+    let stored = weekOf();
+    openHours(weekOf(), {
+      [`GET ${HOURS}`]: () => json(200, stored),
+      [`PUT ${HOURS}`]: () => {
+        stored = saved;
+        return json(200, saved);
+      },
+    });
     await screen.findByTestId('website-hours-form');
     fireEvent.click(closedSwitch(1));
     expect(within(row(1)).queryByTestId('website-hours-opens-1')).toBeNull();
@@ -118,7 +127,7 @@ describe('the weekly hours', () => {
   it('a time is chosen from the list', async () => {
     openHours(weekOf(), { [`PUT ${HOURS}`]: json(200, weekOf()) });
     await screen.findByTestId('website-hours-form');
-    choose(screen.getByTestId('website-hours-closes-2'), '8:30 PM');
+    await choose(screen.getByTestId('website-hours-closes-2'), '8:30 PM');
     fireEvent.click(screen.getByTestId('website-hours-save'));
     await waitFor(() => expect(putBody().days[1]?.closes_at).toBe('20:30'));
   });
@@ -147,7 +156,7 @@ describe('the weekly hours', () => {
       }),
     });
     await screen.findByTestId('website-hours-form');
-    choose(screen.getByTestId('website-hours-opens-1'), '10:00 AM');
+    await choose(screen.getByTestId('website-hours-opens-1'), '10:00 AM');
     fireEvent.click(screen.getByTestId('website-hours-save'));
     expect((await screen.findByTestId('website-hours-error-3')).textContent).toBe(
       "Opening hours can't run past midnight.",

@@ -28,11 +28,15 @@ const LIVE = { staleTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: tru
 /** The oldest date of the closure list "Show past and deleted" (a `from` makes the list bounded). */
 export const FROM_THE_START = '2000-01-01';
 
-/** P8.WEB.01 — the site address, the content, the caller's branches, the counts and the actions. */
-export function useWebsite() {
+/**
+ * P8.WEB.01 — the site address, the content, the caller's branches, the counts and the actions. `enabled` is
+ * false for a user with no website code: the screen shows the 403 page and asks for nothing.
+ */
+export function useWebsite(enabled = true) {
   return useQuery({
     queryKey: websiteKeys.overview,
     queryFn: () => api<WebsiteOverview>('/website'),
+    enabled,
     ...LIVE,
     retry: false,
   });

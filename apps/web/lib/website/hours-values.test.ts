@@ -31,10 +31,20 @@ describe('the hours grid values', () => {
   it('a closed day sends no times and the week sends the updated_at it loaded', () => {
     const values = hoursValues(weekOf());
     values.days[0] = { day_of_week: 1, is_closed: true, opens_at: '09:00', closes_at: '21:00' };
-    expect(hoursBody(values, STAMP)).toMatchObject({
-      days: [{ day_of_week: 1, is_closed: true, opens_at: null, closes_at: null }],
-      expected_updated_at: STAMP,
+    const body = hoursBody(values, STAMP) as { days: unknown[]; expected_updated_at: string };
+    expect(body.days[0]).toStrictEqual({
+      day_of_week: 1,
+      is_closed: true,
+      opens_at: null,
+      closes_at: null,
     });
+    expect(body.days[1]).toStrictEqual({
+      day_of_week: 2,
+      is_closed: false,
+      opens_at: '09:00',
+      closes_at: '21:00',
+    });
+    expect(body.expected_updated_at).toBe(STAMP);
   });
 });
 

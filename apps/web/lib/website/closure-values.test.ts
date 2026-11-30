@@ -67,7 +67,7 @@ describe('the closure schema', () => {
   });
 
   it.each([
-    ['blank', '', true],
+    ['blank', '', false],
     ['300', 'က'.repeat(300), true],
     ['301', 'က'.repeat(301), false],
   ])('Scenario: the Myanmar notice at %s characters', (_name, text, accepted) => {

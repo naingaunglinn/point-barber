@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { fireEvent, screen } from '@testing-library/react';
+import { useTranslations } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { toast } from '@point/ui';
+import { Button, toast } from '@point/ui';
 
 import { renderStaff } from '../../test/render';
 
@@ -15,12 +16,9 @@ const { siteUrl, useLiveToast } = await import('./live-toast');
 afterEach(() => vi.restoreAllMocks());
 
 function Saver({ path }: Readonly<{ path?: string }>) {
+  const t = useTranslations('common.action');
   const live = useLiveToast();
-  return (
-    <button onClick={() => live('https://point.test', path)} type="button">
-      save
-    </button>
-  );
+  return <Button onClick={() => live('https://point.test', path)}>{t('save')}</Button>;
 }
 
 describe('siteUrl', () => {
@@ -37,7 +35,7 @@ describe('the live toast', () => {
   it('Scenario: Prices on — the sentence and View on website opening the site address', () => {
     const success = vi.spyOn(toast, 'success').mockImplementation(() => undefined);
     renderStaff(<Saver />);
-    fireEvent.click(screen.getByRole('button', { name: 'save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(success).toHaveBeenCalledOnce();
     const [text, action] = success.mock.calls[0] ?? [];
     expect(text).toBe('Saved — live on the website within a few seconds');
@@ -49,7 +47,7 @@ describe('the live toast', () => {
   it('a branch save opens the branch page', () => {
     const success = vi.spyOn(toast, 'success').mockImplementation(() => undefined);
     renderStaff(<Saver path="/branches/B3" />);
-    fireEvent.click(screen.getByRole('button', { name: 'save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     success.mock.calls[0]?.[1]?.onPress();
     expect(open).toHaveBeenLastCalledWith('https://point.test/branches/B3');
   });
@@ -57,7 +55,7 @@ describe('the live toast', () => {
   it('in Myanmar the same two texts', () => {
     const success = vi.spyOn(toast, 'success').mockImplementation(() => undefined);
     renderStaff(<Saver />, { locale: 'my' });
-    fireEvent.click(screen.getByRole('button', { name: 'save' }));
+    fireEvent.click(screen.getByRole('button'));
     expect(success.mock.calls[0]?.[0]).toBe(
       'သိမ်းပြီးပါပြီ — website မှာ စက္ကန့်ပိုင်းအတွင်း ပေါ်ပါမယ်',
     );
