@@ -18,6 +18,7 @@
     },
     "phone": "ဖုန်း",
     "email": "Email",
+    "payroll": "Payroll",
     "website": "Website",
     "link": {
       "help": "https:// နဲ့ စပါ",
@@ -104,6 +105,12 @@
       "label": "ငွေသား ကွာဟခွင့်",
       "help": "စာရင်းပိတ်ချိန် ငွေသား ကွာဟချက် ဒီထက်ကျော်ရင် သတိပေးပြီး admin ကို အသိပေးပါမယ်။ 0 = ကွာတိုင်း။",
       "impact": "အခုကစ စာရင်းပိတ်မှုတွေမှာ သက်ရောက်ပါမယ်။ ပိတ်ပြီးသား နေ့တွေ မပြောင်းပါ။"
+    }
+  },
+  "payroll": {
+    "manual_allocation": {
+      "label": "Manual allocation shares",
+      "help": "Each employee's split of salary over branches. Set on the employee's Pay tab; it cannot be edited here."
     }
   },
   "attendance": {

@@ -182,6 +182,14 @@ describe('add-settings-store · settings · Unknown keys and keys written elsewh
     expect(await written()).toStrictEqual(before);
   });
 
+  it('Scenario: The manual allocation shares are not written here (add-salaries-pay-tab task 1.6)', async () => {
+    const before = await written();
+    const put1 = await put('E001', 'payroll.manual_allocation', { value: {} });
+    expect([put1.status, put1.body.code]).toStrictEqual([400, 'setting_scope']);
+    expect((await reset('E001', 'payroll.manual_allocation')).body.code).toBe('setting_scope');
+    expect(await written()).toStrictEqual(before);
+  });
+
   it('Scenario: The tax switch stays off', async () => {
     const before = await written();
     const tax = await put('E001', 'sales.tax_enabled', { value: true });

@@ -33,6 +33,11 @@ export {
   SettingsReader,
   type SettingValues,
 } from './settings/settings-reader.js';
+export {
+  type SettingWriteRequest,
+  type SettingWriteResult,
+  SettingsWrites,
+} from './settings/settings-writes.js';
 export { TodayBranch } from './settings/today-branch.js';
 export { InMemoryStorageService } from './storage/in-memory-storage.service.js';
 export {

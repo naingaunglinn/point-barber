@@ -298,3 +298,27 @@ describe('add-website-management · website · The site.* values', () => {
     ]);
   });
 });
+
+// add-salaries-pay-tab task 1.6 — the value of payroll.manual_allocation (design D5): an object
+// { "<employee_id>": { "<branch_id>": <percent> } }, each percent a decimal above 0, at most 100, with at
+// most 2 decimals.
+describe('payroll.manual_allocation value schema', () => {
+  const schema = valueSchema(settingEntry('payroll.manual_allocation'));
+  const EMPLOYEE = '0194a1c0-0000-7000-8000-0000000000e1';
+  const BRANCH_1 = '0194a1c0-0000-7000-8000-0000000000b1';
+  const BRANCH_2 = '0194a1c0-0000-7000-8000-0000000000b2';
+
+  it('takes the empty default and a split of 33.33 / 66.67', () => {
+    expect(schema.safeParse({}).success).toBe(true);
+    expect(schema.safeParse({ [EMPLOYEE]: { [BRANCH_1]: 33.33, [BRANCH_2]: 66.67 } }).success).toBe(
+      true,
+    );
+  });
+
+  it('refuses a key that is no id and a percent out of range or with three decimals', () => {
+    expect(schema.safeParse({ nobody: { [BRANCH_1]: 100 } }).success).toBe(false);
+    expect(schema.safeParse({ [EMPLOYEE]: { branch: 100 } }).success).toBe(false);
+    for (const percent of [0, 100.01, 33.333, '50'])
+      expect(schema.safeParse({ [EMPLOYEE]: { [BRANCH_1]: percent } }).success).toBe(false);
+  });
+});

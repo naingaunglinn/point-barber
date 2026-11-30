@@ -133,6 +133,10 @@ export const ErrorCode = {
   RECEIVABLE_IN_USE: 'receivable_in_use',
   REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
   CASH_OUT_LINKED: 'cash_out_linked',
+  // add-salaries-pay-tab — Part 5 §16 · API-ERR-02 (task 1.3; text "needs text", English placeholder): the
+  // manual allocation shares do not add up to 100, or name a branch the employee is not assigned to
+  // (P5.EPY.05 · P5-RULE-20). system_row, self_action and invalid_transition are declared above.
+  SHARES_INVALID: 'shares_invalid',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

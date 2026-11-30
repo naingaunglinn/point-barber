@@ -232,6 +232,28 @@ describe('add-receivables · payroll · The catalogue gains receivable.issue, he
   });
 });
 
+// add-salaries-pay-tab task 1.2 — spec "The catalogue gains six private codes held by the Admin only"
+// (Part 5 §14 · D-ROLE-08 · D-ROLE-09): the sync gives the company-admin role the four payroll_category
+// codes (payroll.view / payroll.update: add-receivables); the seed Manager and Barber hold none.
+describe('add-salaries-pay-tab · payroll · The catalogue gains six private codes held by the Admin only', () => {
+  it('Scenario: Admin holds the six, Manager and Barber none', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const pay = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('payroll'));
+    expect(pay('Admin')).toStrictEqual([
+      'payroll.update',
+      'payroll.view',
+      'payroll_category.create',
+      'payroll_category.delete',
+      'payroll_category.update',
+      'payroll_category.view',
+    ]);
+    expect(pay('Manager')).toStrictEqual([]);
+    expect(pay('Barber')).toStrictEqual([]);
+  });
+});
+
 // add-leave-types task 1.2 — spec "The leave-type module has four permission codes" (Part 2 §12 ·
 // ADR-011 · ADR-012 · D-ROLE-09 · P1-RULE-12 · design D3): the catalogue sync gives the four codes to
 // the company-admin role; the seed Manager and Barber get none.

@@ -171,6 +171,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales sales.service_charge_enabled',
       'sales sales.tax_enabled',
       'closing closing.cash_difference_tolerance_amount',
+      // add-salaries-pay-tab task 1.6 — Part 5 §17: the manual allocation shares.
+      'payroll payroll.manual_allocation',
       'attendance attendance.default_radius_meters',
       'dashboard dashboard.show_own_earnings_all',
       'system system.default_language',
@@ -201,6 +203,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'system.maintenance': { enabled: false },
       // add-branch-management design D5 — Part 5 §17; a new branch's radius (P1.BR.02).
       'attendance.default_radius_meters': 100,
+      'payroll.manual_allocation': {}, // add-salaries-pay-tab — no shares stored yet
       // add-customer-management design D9 — 3 of the last 5 (D-CUS-08 · owner #6).
       'customer.preferred_barber_min_visits': 3,
       'customer.preferred_barber_window': 5,
@@ -238,10 +241,15 @@ describe('add-settings-store · settings · The settings of this change and thei
     ]);
   });
 
-  it('read-only: system.maintenance (P1.SYS.03) and the tax and service-charge switches (owner SS4)', () => {
+  it('read-only: system.maintenance (P1.SYS.03), the tax and service-charge switches (owner SS4) and the manual allocation shares (P5.EPY.05)', () => {
     expect(
       STORE.filter((entry) => 'read_only' in entry && entry.read_only).map((entry) => entry.key),
-    ).toStrictEqual(['sales.service_charge_enabled', 'sales.tax_enabled', 'system.maintenance']);
+    ).toStrictEqual([
+      'payroll.manual_allocation',
+      'sales.service_charge_enabled',
+      'sales.tax_enabled',
+      'system.maintenance',
+    ]);
   });
 
   it('an impact note on the slot interval, the advance window, the transport fee and the tolerance', () => {
@@ -268,6 +276,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales.tax_enabled': {},
       'closing.cash_difference_tolerance_amount': { unit: 'MMK', min: 0 },
       'attendance.default_radius_meters': { min: 10, max: 2000 },
+      'payroll.manual_allocation': {},
       'dashboard.show_own_earnings_all': {},
       'system.default_language': { choices: [1, 2] },
       'system.maintenance': {},
@@ -342,5 +351,31 @@ describe('add-website-management · website · The nine site.* keys', () => {
   it('a site default is handed out as a copy', () => {
     expect(settingDefault('site.hero_title')).toStrictEqual({ mm: '', en: null });
     expect(settingDefault('site.show_prices')).toBe(false);
+  });
+});
+
+// add-salaries-pay-tab task 1.6 — spec "The shares of all employees live in one company setting" (Part 5
+// §17 · D-PLT-16 · design D5): module payroll, json, default {}, company scope, not client-readable,
+// read-only (P1.SET.03 / 04 answer 400 setting_scope), a label and a help text in both languages.
+describe('add-salaries-pay-tab · payroll · payroll.manual_allocation', () => {
+  const entry = SETTINGS.find((candidate) => candidate.key === 'payroll.manual_allocation');
+
+  it('is defined as a company-scope read-only json setting that no client reads', () => {
+    expect(entry).toMatchObject({
+      module: 'payroll',
+      type: 'json',
+      default: {},
+      scope: 'company',
+      client_readable: false,
+      read_only: true,
+      help_key: 'settings.payroll.manual_allocation.help',
+      impact_key: null,
+    });
+  });
+
+  it('has its texts in my and en', () => {
+    expect(
+      settingTextProblems(SETTINGS, { my: settingsTexts('my'), en: settingsTexts('en') }),
+    ).toStrictEqual([]);
   });
 });

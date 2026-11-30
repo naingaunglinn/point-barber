@@ -35,24 +35,25 @@ adds rows for the tables it first writes. The list starts with `add-walkin-visit
 written by earlier changes (`people`, `auth`, `platform`) are not listed yet — the table-ownership
 guard of `add-ci-guard-rails` completes the list before it reads it.
 
-| Module         | Writes                                                                                                                                                                                                                 | Added by                     |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `delivery`     | `visits`                                                                                                                                                                                                               | `add-walkin-visit-checkout`  |
-| `sales`        | `sales`, `sale_items`, `receipt_counters`, `payment_methods`, `payments`, `refunds`                                                                                                                                    | `add-walkin-visit-checkout`  |
-| `booking`      | `customers`                                                                                                                                                                                                            | `add-walkin-visit-checkout`  |
-| `booking`      | nothing new — reads `bookings`, `booking_items`, `booking_cancel_reasons` (customer statistics, timeline, archive guard)                                                                                               | `add-customer-management`    |
-| `platform`     | `attachments` (generated rows only — receipts)                                                                                                                                                                         | `add-walkin-visit-checkout`  |
-| `platform`     | `settings` (insert / update, never delete) · `settings_history` (written only by the trigger `settings_history_trg`)                                                                                                   | `add-settings-store`         |
-| `catalog`      | `service_categories`, `services`, `branch_services`, `service_prices` (close only) · reads `employee_service_eligibilities`                                                                                            | `add-service-catalogue`      |
-| `cash-closing` | nothing yet — reads `daily_closings`                                                                                                                                                                                   | `add-walkin-visit-checkout`  |
-| `payroll`      | nothing yet — reads `payroll_runs`                                                                                                                                                                                     | `add-walkin-visit-checkout`  |
-| `people`       | `companies` (the profile — P1.CO.02)                                                                                                                                                                                   | `add-company-profile`        |
-| `scheduling`   | `schedule_patterns`, `schedule_shifts` — the pattern save and the job `shifts.generate` (queue in `db/scripts/migrate.mjs`)                                                                                            | `add-schedule-patterns`      |
-| `scheduling`   | `leave_types` — P2.LVT.02 – 04 (reads `leaves` for the archive's PENDING check)                                                                                                                                        | `add-leave-types`            |
-| `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                              | `add-booking-cancel-reasons` |
-| `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                     | `add-website-management`     |
-| `payroll`      | `employee_receivables`, `employee_receivable_repayments` — the cash rows here (`source` "cash"), the payroll rows from row 54                                                                                          | `add-receivables`            |
-| `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items` | `add-product-catalogue`      |
+| Module         | Writes                                                                                                                                                                                                                   | Added by                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
+| `delivery`     | `visits`                                                                                                                                                                                                                 | `add-walkin-visit-checkout`  |
+| `sales`        | `sales`, `sale_items`, `receipt_counters`, `payment_methods`, `payments`, `refunds`                                                                                                                                      | `add-walkin-visit-checkout`  |
+| `booking`      | `customers`                                                                                                                                                                                                              | `add-walkin-visit-checkout`  |
+| `booking`      | nothing new — reads `bookings`, `booking_items`, `booking_cancel_reasons` (customer statistics, timeline, archive guard)                                                                                                 | `add-customer-management`    |
+| `platform`     | `attachments` (generated rows only — receipts)                                                                                                                                                                           | `add-walkin-visit-checkout`  |
+| `platform`     | `settings` (insert / update, never delete) · `settings_history` (written only by the trigger `settings_history_trg`)                                                                                                     | `add-settings-store`         |
+| `catalog`      | `service_categories`, `services`, `branch_services`, `service_prices` (close only) · reads `employee_service_eligibilities`                                                                                              | `add-service-catalogue`      |
+| `cash-closing` | nothing yet — reads `daily_closings`                                                                                                                                                                                     | `add-walkin-visit-checkout`  |
+| `payroll`      | nothing yet — reads `payroll_runs`                                                                                                                                                                                       | `add-walkin-visit-checkout`  |
+| `people`       | `companies` (the profile — P1.CO.02)                                                                                                                                                                                     | `add-company-profile`        |
+| `scheduling`   | `schedule_patterns`, `schedule_shifts` — the pattern save and the job `shifts.generate` (queue in `db/scripts/migrate.mjs`)                                                                                              | `add-schedule-patterns`      |
+| `scheduling`   | `leave_types` — P2.LVT.02 – 04 (reads `leaves` for the archive's PENDING check)                                                                                                                                          | `add-leave-types`            |
+| `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                                | `add-booking-cancel-reasons` |
+| `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                       | `add-website-management`     |
+| `payroll`      | `employee_receivables`, `employee_receivable_repayments` — the cash rows here (`source` "cash"), the payroll rows from row 54                                                                                            | `add-receivables`            |
+| `payroll`      | `employee_salaries` (insert, update, archive — never delete), `payroll_line_categories` (insert, update, archive) · `settings` stays with `platform` (key `payroll.manual_allocation`, written through `SettingsWrites`) | `add-salaries-pay-tab`       |
+| `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items`   | `add-product-catalogue`      |
 
 Two ports carry the Part 4 history to `booking` without an import of `sales` (walk-in design D1):
 `CustomerActivity`, declared by `booking` and implemented by `sales`, answers the visit and sale
@@ -67,6 +68,13 @@ it in its own transaction, and `cash-closing` never imports `payroll`. `people` 
 one-row reads through `PeopleDirectory`: `employeeStatus` and `userIdOfEmployee`. `payroll/index.ts`
 exports `ReceivableReads`, `receivableBalance`, `amountDue` and `ReversalCarry` for the payroll run and
 Mark paid, so none of them re-derives a balance.
+
+`add-salaries-pay-tab` (design D1): `payroll` writes `employee_salaries` and `payroll_line_categories`
+and imports `people` and `platform` only through their `index.ts`. `people` gives `payroll` two more
+reads through `PeopleDirectory`: `employeesForPay` (the employees of the salary overview, bounded by the
+read ceiling, with the primary branch as of a date) and `exists`. `payroll` writes the setting
+`payroll.manual_allocation` only through `SettingsWrites.write` (exported by `platform/index.ts`), under
+the advisory key `allocshares:<company_id>`.
 
 The website refresh (API-PUB-03 · ADR-006) has one owner: `platform/website` — `SiteContent.touch(tx,
 tags)`, which every writer of website data calls inside its write transaction; it raises
@@ -99,6 +107,7 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 | `schedule:<employee_id>`          | `ScheduleLock.acquire`              | `scheduling`   | exclusive — every writer of one employee's patterns and shifts          | `add-schedule-patterns`      |
 | `empcode:<company_id>`            | `EmployeeCodes.lock`                | `people`       | exclusive — every create that reads the highest employee number         | `add-employee-management`    |
 | `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin   | `add-employee-management`    |
+| `allocshares:<company_id>`        | `AllocationLock.take`               | `payroll`      | exclusive — every write of the manual allocation shares                 | `add-salaries-pay-tab`       |
 
 Receivable writes (`add-receivables` design D1) take **only the receivable row lock**
 (`employee_receivables`, `FOR UPDATE`, first): no day lock and no payroll lock. For a cash-out caller

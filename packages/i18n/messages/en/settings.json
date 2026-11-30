@@ -18,6 +18,7 @@
     },
     "phone": "Phone",
     "email": "Email",
+    "payroll": "Payroll",
     "website": "Website",
     "link": {
       "help": "Starts with https://",
@@ -104,6 +105,12 @@
       "label": "Cash difference tolerance",
       "help": "At day closing, a cash difference above this is flagged and the admin is notified. 0 = any difference.",
       "impact": "Applies to closings from now; closed days keep their result."
+    }
+  },
+  "payroll": {
+    "manual_allocation": {
+      "label": "Manual allocation shares",
+      "help": "Each employee's split of salary over branches. Set on the employee's Pay tab; it cannot be edited here."
     }
   },
   "attendance": {

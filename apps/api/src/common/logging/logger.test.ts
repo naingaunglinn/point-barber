@@ -103,3 +103,31 @@ describe('logger redaction · receivable amounts and reason (task 1.6)', () => {
     });
   });
 });
+
+// add-salaries-pay-tab task 1.9 — P5-RULE-19 · CG-OBS-03: a salary, the shares and the withdraw reason
+// never reach a log line, at the top level or nested up to three levels deep.
+describe('logger redaction · salary and shares (add-salaries-pay-tab task 1.9)', () => {
+  const KEYS = ['basic_salary_amount', 'percent', 'shares', 'archive_reason', 'salary'];
+
+  it.each(KEYS)('never prints the value of %s at any depth up to three levels', (key) => {
+    const value = `PAY-${key}-73915`;
+    const text = loggedText({
+      [key]: value,
+      a: { [key]: value },
+      b: { c: { [key]: value } },
+      d: { e: { f: { [key]: value } } },
+    });
+    expect(text).not.toContain(value);
+    expect(text).toContain('[redacted]');
+  });
+
+  it('keeps the other members of a salary log object', () => {
+    expect(
+      logged({ employee_id: 'e1', effective_from: '2026-10-15', basic_salary_amount: 350000 }),
+    ).toMatchObject({
+      employee_id: 'e1',
+      effective_from: '2026-10-15',
+      basic_salary_amount: '[redacted]',
+    });
+  });
+});

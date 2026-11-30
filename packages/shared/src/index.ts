@@ -46,6 +46,7 @@ export * from './schemas/notification-catalogue.js';
 export * from './schemas/problem.js';
 export * from './schemas/receipts.js';
 export * from './schemas/receivables.js';
+export * from './schemas/salaries.js';
 export * from './schemas/sales.js';
 export * from './schemas/schedule.js';
 export * from './schemas/settings.js';

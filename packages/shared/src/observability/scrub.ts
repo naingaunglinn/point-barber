@@ -7,7 +7,8 @@
 /**
  * Keys whose values never reach a log line or an error report, wherever they appear (CG-OBS-03 ·
  * CG-SEC-06 · add-foundation-auth-access D7 / D8): the mail job's template parameters, tokens,
- * cookies and the internal key; the amounts and the reason of a receivable (add-receivables).
+ * cookies and the internal key; the amounts and the reason of a receivable (add-receivables); a salary and the allocation shares
+ * (add-salaries-pay-tab).
  */
 export const REDACTED_KEYS = [
   'params',
@@ -23,6 +24,13 @@ export const REDACTED_KEYS = [
   'amount',
   'reason',
   'balance_amount',
+  // add-salaries-pay-tab task 1.9 · P5-RULE-19 · CG-OBS-03: a salary, its shares and the reason of a
+  // withdrawn row are pay data (`reason` is above).
+  'basic_salary_amount',
+  'percent',
+  'shares',
+  'archive_reason',
+  'salary',
 ] as const;
 
 export const REDACTED = '[redacted]';

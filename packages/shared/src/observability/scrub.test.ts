@@ -101,3 +101,18 @@ describe('scrubEvent · receivable amounts and reason (add-receivables task 1.6)
     expect(scrubbed.contexts).toStrictEqual({ runtime: { name: 'node' } });
   });
 });
+
+// add-salaries-pay-tab task 1.9 — P5-RULE-19 · CG-OBS-03: the Sentry `beforeSend` drops a salary, the
+// shares and the withdraw reason from `extra` and `contexts`.
+describe('scrubEvent · salary and shares (add-salaries-pay-tab task 1.9)', () => {
+  const KEYS = ['basic_salary_amount', 'percent', 'shares', 'archive_reason', 'salary'];
+
+  it.each(KEYS)('drops %s from extra and contexts', (key) => {
+    const scrubbed = scrubEvent({
+      extra: { [key]: 300000, kept: 1 },
+      contexts: { [key]: 300000, runtime: { name: 'node' } },
+    });
+    expect(scrubbed.extra).toStrictEqual({ kept: 1 });
+    expect(scrubbed.contexts).toStrictEqual({ runtime: { name: 'node' } });
+  });
+});

@@ -156,6 +156,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     },
   ],
   exports: [
+    // add-salaries-pay-tab task 1.8 — payroll writes `payroll.manual_allocation` through it (D5).
+    SettingsWrites,
     Attachments,
     ReceiptFilesLock,
     Audit,
