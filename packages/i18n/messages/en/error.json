@@ -83,5 +83,10 @@
   "closes_before_opens": "The closing time must be after the opening time.",
   "times_required": "Enter the opening and closing times.",
   "times_not_allowed": "A closed day has no times.",
-  "overnight_not_allowed": "Opening hours can't run past midnight."
+  "overnight_not_allowed": "Opening hours can't run past midnight.",
+  "effective_date_past": "Choose today or a later date — a past date can't be used.",
+  "grid_effective": "This price list has already started, so it can't be withdrawn.",
+  "override_not_allowed": "A barber's own price can only be set for a simple service in the shop.",
+  "variant_not_of_service": "This option isn't one of the service's current options.",
+  "price_overlap": "Another price change was saved at the same time. Reload and try again."
 }

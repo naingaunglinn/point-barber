@@ -42,6 +42,7 @@ export * from './schemas/leave-types.js';
 export * from './schemas/list-query.js';
 export * from './schemas/me.js';
 export * from './schemas/options.js';
+export * from './schemas/prices.js';
 export * from './schemas/problem.js';
 export * from './schemas/sales.js';
 export * from './schemas/schedule.js';
