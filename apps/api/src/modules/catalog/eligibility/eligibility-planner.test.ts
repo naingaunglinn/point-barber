@@ -74,7 +74,12 @@ describe('planEligibility — a tick (eligible: true)', () => {
     const rows = [row('a', '2026-09-01', '2026-10-19'), row('b', '2026-10-20', null, true)];
     expect(planEligibility(rows, tick(true), '2026-10-12').writes).toStrictEqual([
       { kind: 'update', id: 'a', effective_to: '2026-10-11' },
-      { kind: 'insert', effective_from: '2026-10-12', effective_to: '2026-10-19', home_allowed: true },
+      {
+        kind: 'insert',
+        effective_from: '2026-10-12',
+        effective_to: '2026-10-19',
+        home_allowed: true,
+      },
     ]);
   });
 
@@ -119,9 +124,9 @@ describe('planEligibility — an un-tick (eligible: false)', () => {
   });
 
   it('ends the row on the day before a scheduled un-tick (Scenario: A scheduled un-tick)', () => {
-    expect(
-      planEligibility([row('a', '2026-09-01')], untick, '2026-10-20').writes,
-    ).toStrictEqual([{ kind: 'update', id: 'a', effective_to: '2026-10-19' }]);
+    expect(planEligibility([row('a', '2026-09-01')], untick, '2026-10-20').writes).toStrictEqual([
+      { kind: 'update', id: 'a', effective_to: '2026-10-19' },
+    ]);
   });
 
   it('ends the earlier row and archives every later row (Scenario: Later rows are archived)', () => {

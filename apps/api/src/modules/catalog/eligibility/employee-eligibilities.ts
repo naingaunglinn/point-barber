@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { type EmployeeEligibilities, todayMmt } from '@point/shared';
+import { type EmployeeEligibilities as EmployeeEligibilitiesDto, todayMmt } from '@point/shared';
 
 import { Clock } from '../../../common/clock/clock.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
@@ -24,7 +24,7 @@ export class EmployeeEligibilities {
     private readonly clock: Clock,
   ) {}
 
-  async list(db: Tx, input: EmployeeRowsInput): Promise<EmployeeEligibilities> {
+  async list(db: Tx, input: EmployeeRowsInput): Promise<EmployeeEligibilitiesDto> {
     if (input.branches !== 'all' && input.branches.length === 0) return { items: [] };
     const rows = await this.repository.rowsOfEmployee(db, {
       employee_id: input.employee_id,

@@ -140,7 +140,11 @@ export class EligibilityWriter {
     const now = this.clock.now();
     const changed: ChangedPair[] = [];
     for (const item of body.items) {
-      const key = { employee_id: item.employee_id, branch_id: branchId, service_id: item.service_id };
+      const key = {
+        employee_id: item.employee_id,
+        branch_id: branchId,
+        service_id: item.service_id,
+      };
       const rows = await this.repository.lockRowsOfPair(tx, key);
       const plan = planEligibility(rows, item, body.effective_from);
       if (plan.writes.length === 0) continue;

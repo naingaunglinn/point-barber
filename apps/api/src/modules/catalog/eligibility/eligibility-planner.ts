@@ -93,6 +93,11 @@ export function planEligibility(
   if (current !== undefined) {
     writes.push({ kind: 'update', id: current.id, effective_to: plusDays(date, -1) });
   }
-  writes.push({ kind: 'insert', effective_from: date, effective_to: effectiveTo, home_allowed: home });
+  writes.push({
+    kind: 'insert',
+    effective_from: date,
+    effective_to: effectiveTo,
+    home_allowed: home,
+  });
   return { writes, before, after };
 }

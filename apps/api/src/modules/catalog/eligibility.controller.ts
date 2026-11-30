@@ -44,7 +44,11 @@ export class EligibilityController {
     @ZQuery(eligibilityMatrixQuerySchema) query: EligibilityMatrixQuery,
   ): Promise<EligibilityMatrix> {
     await this.matrix.requireBranch(id);
-    return this.matrix.read(this.prisma, { ...query, branch_id: id }, await this.names.callerLocale());
+    return this.matrix.read(
+      this.prisma,
+      { ...query, branch_id: id },
+      await this.names.callerLocale(),
+    );
   }
 
   /** P2.ELG.02 — the bulk set from `effective_from`; the cells it does not list are untouched. */

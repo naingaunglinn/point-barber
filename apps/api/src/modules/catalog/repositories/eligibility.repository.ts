@@ -122,7 +122,10 @@ export class EligibilityRepository {
         ...(key.branch_ids === 'all' ? {} : { branch_id: { in: [...key.branch_ids] } }),
         ...(key.history
           ? {}
-          : { effective_from: { lte: day }, OR: [{ effective_to: null }, { effective_to: { gte: day } }] }),
+          : {
+              effective_from: { lte: day },
+              OR: [{ effective_to: null }, { effective_to: { gte: day } }],
+            }),
       },
       orderBy: [
         { branches: { code: 'asc' } },
