@@ -58,6 +58,15 @@ export class OpeningHoursRepository {
     }));
   }
 
+  /** The branches among `branchIds` that have hour rows (P8.WEB.01 `hours_configured`). */
+  async configuredBranchIds(branchIds: readonly string[]): Promise<Set<string>> {
+    const groups = await this.db.branch_opening_hours.groupBy({
+      by: ['branch_id'],
+      where: { branch_id: { in: [...branchIds] } },
+    });
+    return new Set(groups.map((group) => group.branch_id));
+  }
+
   /**
    * The branch's rows locked for the write (CG-DB-06 · design D5). The branch row is locked first, so
    * two first saves of a branch without rows take turns instead of both inserting (the second would
@@ -96,7 +105,9 @@ function columns(day: HoursWrite) {
 
 /** A `time` column arrives as a Date on 1970-01-01 UTC; the wire form is `HH:MM` (API-DATA-03). */
 function timeOfDay(value: Date | null): string | null {
-  return value === null ? null : value.toISOString().slice(11, 16);
+  if (value === null) return null;
+  const pad = (part: number): string => String(part).padStart(2, '0');
+  return `${pad(value.getUTCHours())}:${pad(value.getUTCMinutes())}`;
 }
 
 /** `HH:MM` → the Date a `time` column takes (1970-01-01 UTC). */
