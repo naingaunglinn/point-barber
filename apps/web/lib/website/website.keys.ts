@@ -6,5 +6,4 @@ export const websiteKeys = {
   all: ['website'] as const,
   overview: ['website', 'overview'] as const,
   hours: (branchId: string) => ['website', 'hours', branchId] as const,
-  closures: (branchId: string, all: boolean) => ['website', 'closures', branchId, all] as const,
 };

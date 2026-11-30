@@ -47,36 +47,5 @@
     "opens": "Opens at",
     "closes": "Closes at",
     "not_configured": "No hours are set yet. Turn off Closed on the days the branch is open."
-  },
-  "closures": {
-    "title": "Temporary closures",
-    "add": "Add closure",
-    "edit": "Edit",
-    "edit_title": "Edit closure",
-    "end_today": "End today",
-    "show_all": "Show past and deleted",
-    "empty": "There are no closures.",
-    "state": {
-      "upcoming": "Upcoming",
-      "current": "Current",
-      "ended": "Ended",
-      "archived": "Deleted"
-    },
-    "field": {
-      "start": "Start date",
-      "end": "End date",
-      "notice": "Notice"
-    },
-    "confirm_end": {
-      "title": "End this closure today?",
-      "consequence": "Today is its last closed day. The branch is open again from tomorrow."
-    },
-    "confirm_delete": {
-      "title": "Delete this closure?",
-      "consequence": "The website stops showing it."
-    },
-    "affected": "Saved. {count} bookings fall on these dates — call the customers to move or cancel them.",
-    "truncated": "Showing the first {shown} of {total} bookings.",
-    "booking": "{time} · {barber}"
   }
 }
