@@ -37,6 +37,7 @@ beforeAll(async () => {
 });
 afterAll(() => s.close());
 beforeEach(async () => {
+  events.length = 0;
   s.clock?.set(mmt('2026-10-05T11:00:00'));
   await t.reset();
   await t.setSold(B3, HAIR_WASH, true);
@@ -45,6 +46,21 @@ beforeEach(async () => {
 const body = (items: object[], effective_from = '2026-10-05') => ({ effective_from, items });
 const set = (items: object[], effective_from?: string) =>
   t.set('E002', B3, body(items, effective_from));
+/** The audit row the request just written: the application clock is frozen, so `occurred_at` cannot order them. */
+const latestAudit = async (known: ReadonlySet<string>) => {
+  const rows = await s.prisma.audit_events.findMany({ where: { action: 'eligibility.set' } });
+  const fresh = rows.filter((row) => !known.has(row.id));
+  expect(fresh).toHaveLength(1);
+  const [row] = fresh;
+  if (row === undefined) throw new Error('no new eligibility.set audit row');
+  return row;
+};
+const auditIds = async () =>
+  new Set(
+    (await s.prisma.audit_events.findMany({ where: { action: 'eligibility.set' } })).map(
+      (row) => row.id,
+    ),
+  );
 const delivered = async () => {
   await s.app.get(BackgroundTasks).drain();
   return events.splice(0);
@@ -62,25 +78,25 @@ describe('the checks of a tick (tasks 3.7 · P2-RULE-06 · readings 2 and 3)', (
   });
 
   it('Scenario: An assignment that ended — Ko Naing (B3 until 30/Sep)', async () => {
-    const res = await set([item(EMP.E008, HAIRCUT)]);
+    const res = await set([item(EMP.E009, HAIRCUT)]);
     expect([res.status, res.body.code]).toStrictEqual([422, 'not_assigned_to_branch']);
   });
 
   it('Scenario: One bad item stops the whole request — Ma Thida has no Haircut row', async () => {
     const before = { rows: await t.rowCount(), audits: await t.auditCount() };
-    const res = await set([item(EMP.E009, HAIRCUT), item(EMP.E006, HAIRCUT)]);
+    const res = await set([item(EMP.E008, HAIRCUT), item(EMP.E006, HAIRCUT)]);
     expect([res.status, res.body.code]).toStrictEqual([422, 'not_assigned_to_branch']);
     expect(res.body.errors).toStrictEqual([
       { field: 'items[1].employee_id', code: 'not_assigned_to_branch' },
     ]);
-    expect(await t.pair(EMP.E009, HAIRCUT)).toStrictEqual([]);
+    expect(await t.pair(EMP.E008, HAIRCUT)).toStrictEqual([]);
     expect({ rows: await t.rowCount(), audits: await t.auditCount() }).toStrictEqual(before);
     expect(await delivered()).toStrictEqual([]);
   });
 
   it('Scenario: A service switched off at the branch — 422 not_sold_here on the service', async () => {
     await t.setSold(B3, HAIR_WASH, false);
-    const res = await set([item(EMP.E009, HAIR_WASH)]);
+    const res = await set([item(EMP.E008, HAIR_WASH)]);
     expect([res.status, res.body.code]).toStrictEqual([422, 'not_sold_here']);
     expect(res.body.errors).toStrictEqual([
       { field: 'items[0].service_id', code: 'not_sold_here' },
@@ -90,28 +106,28 @@ describe('the checks of a tick (tasks 3.7 · P2-RULE-06 · readings 2 and 3)', (
   it('names every failing item and takes `code` from the first one (reading 3)', async () => {
     await t.setSold(B3, HAIR_WASH, false);
     const res = await set([
-      item(EMP.E009, HAIR_WASH),
+      item(EMP.E008, HAIR_WASH),
       item(EMP.E006, HAIRCUT),
-      item(EMP.E009, SHAVE),
+      item(EMP.E008, SHAVE),
     ]);
     expect(res.body.code).toBe('not_sold_here');
     expect(res.body.errors).toStrictEqual([
       { field: 'items[0].service_id', code: 'not_sold_here' },
       { field: 'items[1].employee_id', code: 'not_assigned_to_branch' },
     ]);
-    expect(await t.pair(EMP.E009, SHAVE)).toStrictEqual([]);
+    expect(await t.pair(EMP.E008, SHAVE)).toStrictEqual([]);
   });
 
   it('an un-tick needs neither the assignment nor the sale (reading 2) and is a no-op there', async () => {
     await t.setSold(B3, HAIR_WASH, false);
-    const res = await set([item(EMP.E006, HAIRCUT, false), item(EMP.E009, HAIR_WASH, false)]);
+    const res = await set([item(EMP.E006, HAIRCUT, false), item(EMP.E008, HAIR_WASH, false)]);
     expect(res.status).toBe(200);
   });
 
   it('an unknown employee or service is refused like a barber of another branch', async () => {
     const unknown = '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5e70';
     expect((await set([item(unknown, HAIRCUT)])).body.code).toBe('not_assigned_to_branch');
-    expect((await set([item(EMP.E009, unknown)])).body.code).toBe('not_sold_here');
+    expect((await set([item(EMP.E008, unknown)])).body.code).toBe('not_sold_here');
   });
 
   it('Scenario: No items — 400 validation, and a schema error comes before a 422', async () => {
@@ -119,23 +135,23 @@ describe('the checks of a tick (tasks 3.7 · P2-RULE-06 · readings 2 and 3)', (
     expect([empty.status, empty.body.code]).toStrictEqual([400, 'validation']);
     const mixed = await t.set('E002', B3, {
       effective_from: '2026-10-04',
-      items: [{ employee_id: EMP.E009, service_id: HAIRCUT }],
+      items: [{ employee_id: EMP.E008, service_id: HAIRCUT }],
     });
     expect([mixed.status, mixed.body.code]).toStrictEqual([400, 'validation']);
-    expect(await t.pair(EMP.E009, HAIRCUT)).toStrictEqual([]);
+    expect(await t.pair(EMP.E008, HAIRCUT)).toStrictEqual([]);
   });
 });
 
 describe('the writes of a set (task 3.8 · P2-RULE-04 · owner EL1)', () => {
   it("Scenario: A new barber's first services — Ma Thida, 8 cells, the other six rows untouched", async () => {
     const untouched = [...(await t.pair(EMP.E004, HAIRCUT)), ...(await t.pair(EMP.E005, SHAVE))];
-    const res = await set([item(EMP.E009, HAIRCUT), item(EMP.E009, SHAVE)]);
+    const res = await set([item(EMP.E008, HAIRCUT), item(EMP.E008, SHAVE)]);
     expect(res.status).toBe(200);
     expect(eligibilitySetResponseSchema.parse(res.body)).toBeDefined();
     expect(res.body).toMatchObject({ as_of: '2026-10-05', warnings: [] });
     expect(res.body.cells).toHaveLength(8);
     for (const service of [HAIRCUT, SHAVE]) {
-      expect(await t.pair(EMP.E009, service)).toMatchObject([
+      expect(await t.pair(EMP.E008, service)).toMatchObject([
         {
           effective_from: '2026-10-05',
           effective_to: null,
@@ -153,7 +169,7 @@ describe('the writes of a set (task 3.8 · P2-RULE-04 · owner EL1)', () => {
   it('Scenario: A whole column is three items — Hair wash for U Kyaw Zin, Ma Hnin and Ma Thida', async () => {
     const rows = await t.rowCount();
     const res = await set(
-      [EMP.E001, EMP.E002, EMP.E009].map((employee) => item(employee, HAIR_WASH)),
+      [EMP.E001, EMP.E002, EMP.E008].map((employee) => item(employee, HAIR_WASH)),
     );
     expect(res.status).toBe(200);
     expect(await t.rowCount()).toBe(rows + 3);
@@ -178,11 +194,11 @@ describe('the writes of a set (task 3.8 · P2-RULE-04 · owner EL1)', () => {
   });
 
   it('Scenario: A second change on the same day updates the row — the same id, one Haircut row', async () => {
-    await set([item(EMP.E009, HAIRCUT)]);
-    const [first] = await t.pair(EMP.E009, HAIRCUT);
+    await set([item(EMP.E008, HAIRCUT)]);
+    const [first] = await t.pair(EMP.E008, HAIRCUT);
     s.clock?.set(mmt('2026-10-05T14:00:00'));
-    expect((await set([item(EMP.E009, HAIRCUT, true, true)])).status).toBe(200);
-    const rows = await t.pair(EMP.E009, HAIRCUT);
+    expect((await set([item(EMP.E008, HAIRCUT, true, true)])).status).toBe(200);
+    const rows = await t.pair(EMP.E008, HAIRCUT);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ id: first?.id, home_allowed: true, effective_to: null });
   });
@@ -232,9 +248,9 @@ describe('the writes of a set (task 3.8 · P2-RULE-04 · owner EL1)', () => {
 
   it('Scenario: Home not sent — a new row has Home off, and a ticked cell keeps its Home', async () => {
     await set([item(EMP.E004, HAIRCUT, true, true)]);
-    const res = await set([item(EMP.E009, SHAVE), item(EMP.E004, HAIRCUT)]);
+    const res = await set([item(EMP.E008, SHAVE), item(EMP.E004, HAIRCUT)]);
     expect(res.status).toBe(200);
-    expect((await t.pair(EMP.E009, SHAVE))[0]?.home_allowed).toBe(false);
+    expect((await t.pair(EMP.E008, SHAVE))[0]?.home_allowed).toBe(false);
     const rows = await t.pair(EMP.E004, HAIRCUT);
     expect(rows).toHaveLength(2);
     expect(rows[1]?.home_allowed).toBe(true);
@@ -253,14 +269,14 @@ describe('the writes of a set (task 3.8 · P2-RULE-04 · owner EL1)', () => {
   });
 
   it('Scenario: Same-day un-tick — the row is archived at the request time, kept, not deleted', async () => {
-    await set([item(EMP.E009, HAIRCUT)]);
+    await set([item(EMP.E008, HAIRCUT)]);
     s.clock?.set(mmt('2026-10-05T15:00:00'));
-    const res = await set([item(EMP.E009, HAIRCUT, false)]);
+    const res = await set([item(EMP.E008, HAIRCUT, false)]);
     expect(res.status).toBe(200);
-    const [row] = await t.pair(EMP.E009, HAIRCUT);
+    const [row] = await t.pair(EMP.E008, HAIRCUT);
     expect(row).toMatchObject({ effective_from: '2026-10-05', effective_to: null });
     expect(row?.archived_at?.toISOString()).toBe(mmt('2026-10-05T15:00:00').toISOString());
-    expect(cellsOf(res, EMP.E009)).toStrictEqual([]);
+    expect(cellsOf(res, EMP.E008)).toStrictEqual([]);
   });
 
   it('Scenario: A scheduled un-tick — Ko Min × Hair wash ends 19/Oct', async () => {
@@ -303,21 +319,21 @@ describe('an unchanged item is a no-op (task 3.10 · reading 12 · P2-RULE-12 ·
   it('Scenario: Un-ticking a cell that is not ticked — 200, nothing written', async () => {
     const rows = await t.rowCount();
     const audits = await t.auditCount();
-    expect((await set([item(EMP.E009, SHAVE, false)])).status).toBe(200);
+    expect((await set([item(EMP.E008, SHAVE, false)])).status).toBe(200);
     expect(await t.rowCount()).toBe(rows);
     expect(await t.auditCount()).toBe(audits);
   });
 
   it('Scenario: The same request twice — both 200 with 8 cells, 2 rows, exactly one audit row', async () => {
     const audits = await t.auditCount();
-    const items = [item(EMP.E009, HAIRCUT), item(EMP.E009, SHAVE)];
+    const items = [item(EMP.E008, HAIRCUT), item(EMP.E008, SHAVE)];
     const first = await set(items);
     s.clock?.set(mmt('2026-10-05T11:01:00'));
     const second = await set(items);
     expect([first.status, second.status]).toStrictEqual([200, 200]);
     expect(second.body.cells).toStrictEqual(first.body.cells);
     expect(second.body.cells).toHaveLength(8);
-    expect((await t.pair(EMP.E009, HAIRCUT)).length + (await t.pair(EMP.E009, SHAVE)).length).toBe(
+    expect((await t.pair(EMP.E008, HAIRCUT)).length + (await t.pair(EMP.E008, SHAVE)).length).toBe(
       2,
     );
     expect((await t.auditCount()) - audits).toBe(1);
@@ -327,13 +343,9 @@ describe('an unchanged item is a no-op (task 3.10 · reading 12 · P2-RULE-12 ·
 
 describe('the audit row and the event (task 3.10 · P2-RULE-12 · Part 2 §13)', () => {
   it("Scenario: The audit row of Ma Thida's first services", async () => {
-    const audits = await t.auditCount();
-    await set([item(EMP.E009, HAIRCUT), item(EMP.E009, SHAVE)]);
-    expect((await t.auditCount()) - audits).toBe(1);
-    const row = await s.prisma.audit_events.findFirstOrThrow({
-      where: { action: 'eligibility.set' },
-      orderBy: { occurred_at: 'desc' },
-    });
+    const known = await auditIds();
+    await set([item(EMP.E008, HAIRCUT), item(EMP.E008, SHAVE)]);
+    const row = await latestAudit(known);
     expect(row).toMatchObject({
       source: 1,
       branch_id: B3,
@@ -342,7 +354,7 @@ describe('the audit row and the event (task 3.10 · P2-RULE-12 · Part 2 §13)',
       entity_id: B3,
     });
     const pairs = (service: string, eligible: boolean) => ({
-      employee_id: EMP.E009,
+      employee_id: EMP.E008,
       service_id: service,
       eligible,
       home_allowed: false,
@@ -358,11 +370,9 @@ describe('the audit row and the event (task 3.10 · P2-RULE-12 · Part 2 §13)',
   });
 
   it('records only the changed pairs of a mixed request, with the home flag before and after', async () => {
+    const known = await auditIds();
     await set([item(EMP.E004, HAIRCUT), item(EMP.E005, SHAVE, true, true)]);
-    const row = await s.prisma.audit_events.findFirstOrThrow({
-      where: { action: 'eligibility.set' },
-      orderBy: { occurred_at: 'desc' },
-    });
+    const row = await latestAudit(known);
     expect(row.before_data).toStrictEqual({
       effective_from: '2026-10-05',
       items: [{ employee_id: EMP.E005, service_id: SHAVE, eligible: true, home_allowed: false }],
@@ -377,18 +387,18 @@ describe('the audit row and the event (task 3.10 · P2-RULE-12 · Part 2 §13)',
     const audits = await t.auditCount();
     await delivered();
     expect((await set([item(EMP.E006, HAIRCUT)])).status).toBe(422);
-    expect((await set([item(EMP.E009, HAIRCUT)], '2026-10-04')).status).toBe(422);
+    expect((await set([item(EMP.E008, HAIRCUT)], '2026-10-04')).status).toBe(422);
     expect(await t.auditCount()).toBe(audits);
     expect(await delivered()).toStrictEqual([]);
   });
 
   it('collects eligibility.changed { branch_id, employee_ids } once after the commit, ids only', async () => {
     await delivered();
-    await set([item(EMP.E009, HAIRCUT), item(EMP.E009, SHAVE), item(EMP.E004, SHAVE, true, true)]);
+    await set([item(EMP.E008, HAIRCUT), item(EMP.E008, SHAVE), item(EMP.E004, SHAVE, true, true)]);
     expect(await delivered()).toStrictEqual([
       {
         name: 'eligibility.changed',
-        payload: { branch_id: B3, employee_ids: [EMP.E009, EMP.E004] },
+        payload: { branch_id: B3, employee_ids: [EMP.E008, EMP.E004] },
       },
     ]);
   });
@@ -396,10 +406,10 @@ describe('the audit row and the event (task 3.10 · P2-RULE-12 · Part 2 §13)',
 
 describe('two parallel sets of one cell (task 3.11 · design D4)', () => {
   it('both answer 200 and leave exactly one open row', async () => {
-    const send = (who: 'E001' | 'E002') => t.set(who, B3, body([item(EMP.E009, HAIRCUT)]));
+    const send = (who: 'E001' | 'E002') => t.set(who, B3, body([item(EMP.E008, HAIRCUT)]));
     const [first, second] = await Promise.all([send('E002'), send('E001')]);
     expect([first.status, second.status]).toStrictEqual([200, 200]);
-    const rows = (await t.pair(EMP.E009, HAIRCUT)).filter(
+    const rows = (await t.pair(EMP.E008, HAIRCUT)).filter(
       (row) => row.effective_to === null && row.archived_at === null,
     );
     expect(rows).toHaveLength(1);
@@ -434,10 +444,10 @@ describe('one definition of eligible (task 3.12 · P2-RULE-06 · P4-RULE-04)', (
   });
 
   it('after the same-day un-tick of Ma Thida × Haircut, an archived row does not count', async () => {
-    await set([item(EMP.E009, HAIRCUT)]);
-    expect(await eligible(EMP.E009, HAIRCUT, '2026-10-05')).toBe(true);
+    await set([item(EMP.E008, HAIRCUT)]);
+    expect(await eligible(EMP.E008, HAIRCUT, '2026-10-05')).toBe(true);
     s.clock?.set(mmt('2026-10-05T15:00:00'));
-    await set([item(EMP.E009, HAIRCUT, false)]);
-    expect(await eligible(EMP.E009, HAIRCUT, '2026-10-05')).toBe(false);
+    await set([item(EMP.E008, HAIRCUT, false)]);
+    expect(await eligible(EMP.E008, HAIRCUT, '2026-10-05')).toBe(false);
   });
 });
