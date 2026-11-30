@@ -8,3 +8,5 @@ export type { LeaveTypeRow } from './leave-types/leave-type-mapper.js';
 // read of add-attendance-clock (#47), created here until #47 merges.
 export { Attendance } from './attendance/attendance.js';
 export type { OpenAttendanceRecord } from './repositories/attendance.repository.js';
+// add-website-management (design D1): where employees work on a day — first merge creates it.
+export { TodayShifts } from './shifts/today-shifts.js';
