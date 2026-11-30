@@ -86,3 +86,18 @@ describe('scrubEvent (task 3.4)', () => {
     expect(scrubbed.request).toStrictEqual({ url: 'https://app.point.test/login' });
   });
 });
+
+// add-receivables task 1.6 — P5-RULE-19 · CG-OBS-03: the Sentry `beforeSend` drops the amounts and the
+// reason of a receivable from `extra` and `contexts`.
+describe('scrubEvent · receivable amounts and reason (add-receivables task 1.6)', () => {
+  const KEYS = ['principal_amount', 'installment_amount', 'amount', 'reason', 'balance_amount'];
+
+  it.each(KEYS)('drops %s from extra and contexts', (key) => {
+    const scrubbed = scrubEvent({
+      extra: { [key]: 'PAY-1', kept: 1 },
+      contexts: { [key]: 'PAY-2', runtime: { name: 'node' } },
+    });
+    expect(scrubbed.extra).toStrictEqual({ kept: 1 });
+    expect(scrubbed.contexts).toStrictEqual({ runtime: { name: 'node' } });
+  });
+});
