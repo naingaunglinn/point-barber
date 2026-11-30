@@ -81,5 +81,12 @@
   "closes_before_opens": "The closing time must be after the opening time.",
   "times_required": "Enter the opening and closing times.",
   "times_not_allowed": "A closed day has no times.",
-  "overnight_not_allowed": "Opening hours can't run past midnight."
+  "overnight_not_allowed": "Opening hours can't run past midnight.",
+  "product_not_sellable": "This product can't be sold to customers.",
+  "quantity_not_allowed": "Only a product line has a quantity.",
+  "service_requires_visit": "A service can't be added to a sale without a visit.",
+  "no_lines": "Add at least one product first.",
+  "use_visit_incomplete": "This sale belongs to a visit — mark the visit incomplete instead.",
+  "reason_in_use_by_setting": "This reason is used for damaged refunds. Choose another reason in Settings first.",
+  "reason_inactive": "This reason is turned off — choose an active one."
 }

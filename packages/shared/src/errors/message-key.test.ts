@@ -137,3 +137,21 @@ describe('errorMessageKey — add-customer-management', () => {
     );
   });
 });
+
+// add-product-lines task 1.4 — Part 4 §11 · Part 6 §12 · design D11: the codes this change raises and the
+// write-off reason's field code, each shown through `error.<code>`.
+describe('errorMessageKey — add-product-lines', () => {
+  it.each([
+    'product_not_sellable',
+    'quantity_not_allowed',
+    'service_requires_visit',
+    'no_lines',
+    'use_visit_incomplete',
+    'reason_in_use_by_setting',
+    'reason_inactive',
+  ])('%s → error.%s', (code) => {
+    expect(Object.values(ErrorCode)).toContain(code);
+    expect(errorMessageKey(code)).toBe(`error.${code}`);
+  });
+});
+

@@ -136,6 +136,18 @@ export const SETTING_ENTRIES = [
     impact_key: null,
   },
   {
+    key: 'stock.refund_damaged_reason_id',
+    module: 'stock',
+    type: 'ref:stock_adjustment_reasons',
+    default: 'c7ee0b1c-33f8-7f3e-8068-22b664f6b3ae',
+    scope: 'company',
+    client_readable: false,
+    validation: {},
+    label_key: 'settings.stock.refund_damaged_reason_id.label',
+    help_key: 'settings.stock.refund_damaged_reason_id.help',
+    impact_key: null,
+  },
+  {
     key: 'site.announcement',
     module: 'website',
     type: 'json',
