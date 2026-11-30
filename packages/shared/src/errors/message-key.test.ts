@@ -47,6 +47,29 @@ describe('errorMessageKey — add-service-catalogue', () => {
   );
 });
 
+// add-discount-codes task 1.4 — the six Part 4 §11 codes of the discount codes; each is declared once and
+// shown through its `error.<code>` slot (the language files hold the texts — `pnpm i18n:check`).
+describe('errorMessageKey — add-discount-codes', () => {
+  const codes = [
+    'discount_code_invalid',
+    'discount_source_exists',
+    'once_per_customer',
+    'customer_required',
+    'code_in_use',
+    'branches_required',
+  ] as const;
+
+  it.each(codes)('%s is an ErrorCode and → error.%s', (code) => {
+    expect(Object.values(ErrorCode)).toContain(code);
+    expect(errorMessageKey(code)).toBe(`error.${code}`);
+  });
+
+  it('declares no code twice', () => {
+    const values = Object.values(ErrorCode);
+    expect(new Set(values).size).toBe(values.length);
+  });
+});
+
 describe('fieldMessageKey — the table of design D9', () => {
   it('a catalogue code named by the schema → error.<that code>', () => {
     for (const code of ['phone_invalid', 'amount_invalid', 'reason_required', 'date_invalid']) {

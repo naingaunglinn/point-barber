@@ -298,3 +298,17 @@ describe('add-website-management · website · The site.* values', () => {
     ]);
   });
 });
+
+// add-discount-codes task 1.7 — "A value outside the choices": 75 is refused with the Zod issue
+// `invalid_value`, the four listed choices pass (D12 · owner B6).
+describe('add-discount-codes · settings · sales.discount_round_to_amount takes 1, 50, 100 or 500', () => {
+  it('Scenario: A value outside the choices — 75 is invalid_value', () => {
+    expect(issuesOf(schemaOf('sales.discount_round_to_amount'), 75)).toMatchObject([
+      { code: 'invalid_value', path: [] },
+    ]);
+  });
+
+  it.each([1, 50, 100, 500])('%s passes', (value) => {
+    expect(schemaOf('sales.discount_round_to_amount').parse(value)).toBe(value);
+  });
+});

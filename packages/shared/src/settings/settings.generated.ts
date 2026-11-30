@@ -86,6 +86,18 @@ export const SETTING_ENTRIES = [
     impact_key: null,
   },
   {
+    key: 'sales.discount_round_to_amount',
+    module: 'sales',
+    type: 'choice',
+    default: 100,
+    scope: 'company',
+    client_readable: false,
+    validation: { unit: 'MMK', choices: [1, 50, 100, 500] },
+    label_key: 'settings.sales.discount_round_to_amount.label',
+    help_key: 'settings.sales.discount_round_to_amount.help',
+    impact_key: 'settings.sales.discount_round_to_amount.impact',
+  },
+  {
     key: 'sales.service_charge_enabled',
     module: 'sales',
     type: 'boolean',

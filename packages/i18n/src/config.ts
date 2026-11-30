@@ -28,6 +28,8 @@ export const NAMESPACES = [
   'leaveType',
   // add-pwa-install task 1.5 — design D8 (texts proposed for the owner's review, S18).
   'pwa',
+  // add-discount-codes task 1.8 — the Discount codes screen (texts proposed in the brief, S18).
+  'discounts',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 

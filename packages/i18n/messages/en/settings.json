@@ -5,7 +5,8 @@
     "additional": "Additional settings",
     "maintenance": "Maintenance mode",
     "branches": "Branches",
-    "leaveTypes": "Leave types"
+    "leaveTypes": "Leave types",
+    "discountCodes": "Discount codes"
   },
   "company": {
     "title": "Company",
@@ -79,6 +80,11 @@
     "service_charge_enabled": {
       "label": "Service charge",
       "help": "Adds a service charge to sales. Stays off until its calculation is added."
+    },
+    "discount_round_to_amount": {
+      "label": "Round percent discounts to",
+      "help": "A percent discount is rounded to the nearest of this amount. Choices: 1, 50, 100, 500 Ks.",
+      "impact": "Open sales use the new value from their next change. Finished sales do not change."
     }
   },
   "receipt": {
@@ -160,6 +166,14 @@
       "default_language": {
         "1": "Myanmar",
         "2": "English"
+      }
+    },
+    "sales": {
+      "discount_round_to_amount": {
+        "1": "1 Ks",
+        "50": "50 Ks",
+        "100": "100 Ks",
+        "500": "500 Ks"
       }
     }
   },

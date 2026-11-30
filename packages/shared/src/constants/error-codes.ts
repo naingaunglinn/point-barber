@@ -121,6 +121,17 @@ export const ErrorCode = {
   TIMES_REQUIRED: 'times_required',
   TIMES_NOT_ALLOWED: 'times_not_allowed',
   OVERNIGHT_NOT_ALLOWED: 'overnight_not_allowed',
+  // add-discount-codes — API Part 4 §11 · API-ERR-01 (task 1.4; texts in the brief, S18): a code apply
+  // refuses, context `{ reason }` with a DiscountInvalidReason (422); a second discount source (422);
+  // a once-per-customer code used already (422) or needing the customer at FINISH (422); an edit of the
+  // code text after its first finished use (409); a BRANCHES code with no branch (422).
+  // already_exists, conflict and zawgyi_text above are reused.
+  DISCOUNT_CODE_INVALID: 'discount_code_invalid',
+  DISCOUNT_SOURCE_EXISTS: 'discount_source_exists',
+  ONCE_PER_CUSTOMER: 'once_per_customer',
+  CUSTOMER_REQUIRED: 'customer_required',
+  CODE_IN_USE: 'code_in_use',
+  BRANCHES_REQUIRED: 'branches_required',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

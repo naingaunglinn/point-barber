@@ -145,11 +145,13 @@ export const saleDiscountSchema = z.strictObject({
   code_name_mm: z.string().nullable(),
   code_name_en: z.string().nullable(),
   discount_request_id: z.uuid().nullable(),
-  discount_type: codeOf(DiscountType),
+  // LS4 (owner 20/Nov/2026): a FINISHED sale shows the amount and the code text only, so these two are
+  // null there; the OpenAPI copy still says non-null until API Part 4 v1.8 is on main (add-discount-codes 1.6).
+  discount_type: codeOf(DiscountType).nullable(),
   discount_percent: z.int().min(1).max(100).nullable(),
   discount_value_amount: wireAmount.nullable(),
   eligible_amount: wireAmount,
-  rounded_to_amount: z.int(),
+  rounded_to_amount: z.int().nullable(),
 });
 
 /** `DiscountRequest` — P4.DRQ (D-PAY-04). */

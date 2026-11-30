@@ -81,5 +81,11 @@
   "closes_before_opens": "The closing time must be after the opening time.",
   "times_required": "Enter the opening and closing times.",
   "times_not_allowed": "A closed day has no times.",
-  "overnight_not_allowed": "Opening hours can't run past midnight."
+  "overnight_not_allowed": "Opening hours can't run past midnight.",
+  "once_per_customer": "This customer has already used this code",
+  "customer_required": "This code needs the customer's phone number",
+  "discount_code_invalid": "This code cannot be used",
+  "discount_source_exists": "This sale already has another discount",
+  "code_in_use": "This code has been used, so its text cannot change",
+  "branches_required": "Choose at least one branch"
 }
