@@ -89,3 +89,28 @@ export async function resetCategories(prisma: PrismaService): Promise<void> {
     data: { archived_at: null, status: ProductCategoryStatus.ACTIVE },
   });
 }
+
+/**
+ * The audit rows of the master tables written since `mark()`: `audit_events` is append-only (the database
+ * refuses UPDATE and DELETE), so a test cannot clear it and reads only what its own requests added.
+ */
+export function auditTracker(prisma: PrismaService, entityType: string) {
+  let seen = new Set<string>();
+  return {
+    async mark(): Promise<void> {
+      const rows = await prisma.audit_events.findMany({
+        where: { entity_type: entityType },
+        select: { id: true },
+      });
+      seen = new Set(rows.map((row) => row.id));
+    },
+    async rows(action?: string) {
+      const rows = await prisma.audit_events.findMany({
+        where: { entity_type: entityType, ...(action === undefined ? {} : { action }) },
+        orderBy: [{ occurred_at: 'asc' }, { id: 'asc' }],
+        select: { id: true, action: true, branch_id: true, before_data: true, after_data: true },
+      });
+      return rows.filter((row) => !seen.has(row.id));
+    },
+  };
+}

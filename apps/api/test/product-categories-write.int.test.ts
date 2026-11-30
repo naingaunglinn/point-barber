@@ -3,7 +3,13 @@ import { randomUUID } from 'node:crypto';
 import { productCategorySchema } from '@point/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { PC, SHAVING, addCategory, resetCategories } from './helpers/product-catalogue.js';
+import {
+  PC,
+  SHAVING,
+  addCategory,
+  auditTracker,
+  resetCategories,
+} from './helpers/product-catalogue.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 
 // add-product-catalogue task 3.5 — inventory "Create a product category", "A new category … placed last",
@@ -13,13 +19,15 @@ import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 type Caller = { readonly cookie: string };
 let t: SeededApp;
 let kyawZin: Caller;
+let trail: ReturnType<typeof auditTracker>;
 
 beforeAll(async () => {
   t = await startSeededApp({ now: new Date('2026-10-05T10:00:00+06:30') });
   kyawZin = await t.signIn('E001');
+  trail = auditTracker(t.prisma, 'product_categories');
 });
 beforeEach(async () => {
-  await t.prisma.audit_events.deleteMany({ where: { entity_type: 'product_categories' } });
+  await trail.mark();
   await t.prisma.product_categories.deleteMany({ where: { id: { notIn: Object.values(PC) } } });
   await resetCategories(t.prisma);
   t.clock?.set(new Date('2026-10-05T10:00:00+06:30'));
@@ -40,12 +48,7 @@ const patch = (id: string, body: unknown) =>
     .send(body as object);
 const row = (id: string) => t.prisma.product_categories.findUniqueOrThrow({ where: { id } });
 const current = async (id: string) => (await row(id)).updated_at.toISOString();
-const audits = () =>
-  t.prisma.audit_events.findMany({
-    where: { entity_type: 'product_categories' },
-    orderBy: { occurred_at: 'asc' },
-    select: { action: true, branch_id: true, before_data: true, after_data: true },
-  });
+const audits = () => trail.rows();
 
 describe('add-product-catalogue · inventory · Create a product category', () => {
   it('Scenario: Shaving — 201 with status 1, product_count 0, archived_at null, a Location', async () => {

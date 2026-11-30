@@ -2,7 +2,14 @@ import { randomUUID } from 'node:crypto';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { PC, PRODUCT, SHAVING, addCategory, resetCategories } from './helpers/product-catalogue.js';
+import {
+  PC,
+  PRODUCT,
+  SHAVING,
+  addCategory,
+  auditTracker,
+  resetCategories,
+} from './helpers/product-catalogue.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 
 // add-product-catalogue task 3.7 — inventory "A category is archived only when it has no non-archived
@@ -12,13 +19,15 @@ import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 type Caller = { readonly cookie: string };
 let t: SeededApp;
 let kyawZin: Caller;
+let trail: ReturnType<typeof auditTracker>;
 
 beforeAll(async () => {
   t = await startSeededApp({ now: new Date('2026-10-05T10:00:00+06:30') });
   kyawZin = await t.signIn('E001');
+  trail = auditTracker(t.prisma, 'product_categories');
 });
 beforeEach(async () => {
-  await t.prisma.audit_events.deleteMany({ where: { entity_type: 'product_categories' } });
+  await trail.mark();
   await t.prisma.product_categories.deleteMany({ where: { id: { notIn: Object.values(PC) } } });
   await resetCategories(t.prisma);
   await t.prisma.products.updateMany({ data: { status: 1, archived_at: null } });
@@ -35,11 +44,7 @@ const restore = (id: string) => post(`/${id}/restore`);
 const reorder = (ids: unknown) =>
   t.http.put('/api/v1/product-categories/order').set('Cookie', kyawZin.cookie).send({ ids });
 const row = (id: string) => t.prisma.product_categories.findUniqueOrThrow({ where: { id } });
-const audits = (action?: string) =>
-  t.prisma.audit_events.findMany({
-    where: { entity_type: 'product_categories', ...(action === undefined ? {} : { action }) },
-    select: { action: true, branch_id: true, before_data: true, after_data: true },
-  });
+const audits = (action?: string) => trail.rows(action);
 const sortOrders = async () =>
   Object.fromEntries(
     (await t.prisma.product_categories.findMany({ where: { id: { in: Object.values(PC) } } })).map(
