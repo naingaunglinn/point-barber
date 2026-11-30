@@ -111,6 +111,30 @@ describe('optionsSetSchema', () => {
   });
 });
 
+describe('optionsSetSchema bounds (review of #123 — CG-API-03)', () => {
+  const values = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ name_mm: `v${index}` }));
+
+  it('a group holds at most 50 values — too_big on groups[i].values', () => {
+    expect(issues({ groups: [{ name_mm: 'a', values: values(50) }] })).toStrictEqual([]);
+    expect(issues({ groups: [{ name_mm: 'a', values: values(51) }] })).toStrictEqual([
+      ['groups.0.values', 'too_big', expect.any(String)],
+    ]);
+  });
+
+  it('a service holds at most 100 combinations — 10 × 10 passes, 11 × 10 is too_big on groups', () => {
+    const grid = (a: number, b: number) => ({
+      groups: [
+        { name_mm: 'a', values: values(a) },
+        { name_mm: 'b', values: values(b) },
+      ],
+    });
+    expect(issues(grid(10, 10))).toStrictEqual([]);
+    expect(issues(grid(11, 10))).toStrictEqual([['groups', 'too_big', expect.any(String)]]);
+    expect(issues(grid(50, 50))).toStrictEqual([['groups', 'too_big', expect.any(String)]]);
+  });
+});
+
 describe('optionsViewSchema', () => {
   it('holds up to 2 groups and any number of variants; empty for a SIMPLE service', () => {
     expect(optionsViewSchema.parse({ groups: [], variants: [] })).toStrictEqual({
