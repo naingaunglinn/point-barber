@@ -133,6 +133,15 @@ export const ErrorCode = {
   RECEIVABLE_IN_USE: 'receivable_in_use',
   REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
   CASH_OUT_LINKED: 'cash_out_linked',
+  // add-daily-closing — Part 7 §12 · API-ERR-02 (task 1.4; texts "needs text", marked placeholders): an
+  // earlier day still open (`context.dates`), a sale that could still finish (`context.sales`), figures
+  // that moved since the closer looked, and a tick on a payment whose method needs none. range_too_long
+  // (add-website-management) and day_closed, date_in_future, reason_required, locked, conflict and
+  // invalid_transition above are reused.
+  PREVIOUS_DAY_OPEN: 'previous_day_open',
+  OPEN_SALES_EXIST: 'open_sales_exist',
+  CLOSING_CHANGED: 'closing_changed',
+  VERIFICATION_NOT_REQUIRED: 'verification_not_required',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

@@ -37,6 +37,8 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
     expect(res.body.grants).toStrictEqual(
       [
         'branch.view',
+        'closing.close',
+        'closing.view',
         'customer.create',
         'customer.update',
         'customer.view',

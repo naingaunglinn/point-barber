@@ -171,6 +171,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales sales.service_charge_enabled',
       'sales sales.tax_enabled',
       'closing closing.cash_difference_tolerance_amount',
+      // add-daily-closing task 1.3 — Part 7 §13 (branch-overridable, not client-readable).
+      'closing closing.opening_float_amount',
       'attendance attendance.default_radius_meters',
       'dashboard dashboard.show_own_earnings_all',
       'system system.default_language',
@@ -189,6 +191,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales.tax_enabled': false, // D-PAY-08 — OFF
       'sales.service_charge_enabled': false, // D-PAY-08 — OFF
       'closing.cash_difference_tolerance_amount': 0,
+      'closing.opening_float_amount': 0, // OPEN-05 A
       'home_service.transport_fee_amount': 0, // 0 = the shop pays (D-SVC-06)
       'system.default_language': 1, // 1 MY (D-PLT-03)
       'system.upload_max_mb': 10,
@@ -228,13 +231,14 @@ describe('add-settings-store · settings · The settings of this change and thei
     );
   });
 
-  it('Scenario: Which keys allow a branch override — exactly the three branch keys', () => {
+  it('Scenario: Which keys allow a branch override — the three of Part 2 / 4 and closing.opening_float_amount', () => {
     expect(
       STORE.filter((entry) => entry.scope === 'branch').map((entry) => entry.key),
     ).toStrictEqual([
       'home_service.transport_fee_amount',
       'home_service.travel_minutes',
       'receipt.printer_width_mm',
+      'closing.opening_float_amount',
     ]);
   });
 
@@ -252,6 +256,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'booking.slot_interval_minutes',
       'home_service.transport_fee_amount', // owner SS3 = C, 02/Nov/2026
       'closing.cash_difference_tolerance_amount',
+      'closing.opening_float_amount',
     ]);
   });
 
@@ -267,6 +272,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales.service_charge_enabled': {},
       'sales.tax_enabled': {},
       'closing.cash_difference_tolerance_amount': { unit: 'MMK', min: 0 },
+      'closing.opening_float_amount': { unit: 'MMK', min: 0 },
       'attendance.default_radius_meters': { min: 10, max: 2000 },
       'dashboard.show_own_earnings_all': {},
       'system.default_language': { choices: [1, 2] },

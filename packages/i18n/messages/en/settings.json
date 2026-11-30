@@ -104,6 +104,11 @@
       "label": "Cash difference tolerance",
       "help": "At day closing, a cash difference above this is flagged and the admin is notified. 0 = any difference.",
       "impact": "Applies to closings from now; closed days keep their result."
+    },
+    "opening_float_amount": {
+      "label": "[needs text] closing.opening_float_amount label",
+      "help": "[needs text] closing.opening_float_amount help",
+      "impact": "[needs text] closing.opening_float_amount impact"
     }
   },
   "attendance": {

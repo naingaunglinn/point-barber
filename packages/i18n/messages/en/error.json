@@ -87,5 +87,9 @@
   "employee_inactive": "This employee is not active.",
   "receivable_in_use": "This advance or loan has repayments or a payroll deduction, so it can't be cancelled.",
   "repayment_exceeds_balance": "The repayment is more than the balance of {balance_amount}.",
-  "cash_out_linked": "This advance came from a cash out. Change or cancel it there."
+  "cash_out_linked": "This advance came from a cash out. Change or cancel it there.",
+  "previous_day_open": "[needs text] previous_day_open",
+  "open_sales_exist": "[needs text] open_sales_exist",
+  "closing_changed": "[needs text] closing_changed",
+  "verification_not_required": "[needs text] verification_not_required"
 }

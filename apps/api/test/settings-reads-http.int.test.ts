@@ -71,6 +71,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales.service_charge_enabled': false,
       'sales.tax_enabled': false,
       'closing.cash_difference_tolerance_amount': 0,
+      'closing.opening_float_amount': 0,
       'attendance.default_radius_meters': 100,
       // add-website-management task 1.3 — Part 8 §17 defaults (spec "Defaults without rows").
       'site.announcement': null,
@@ -230,6 +231,7 @@ describe('add-settings-store · settings · The settings list shows each key wit
     const res = await get('E001', '?module=closing');
     expect(settingListSchema.parse(res.body).items.map((item) => item.key)).toStrictEqual([
       'closing.cash_difference_tolerance_amount',
+      'closing.opening_float_amount',
     ]);
   });
 

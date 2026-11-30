@@ -36,6 +36,8 @@ const PART8_MODULES = new Set(['website']);
 const PART3_MODULES = new Set(['customer', 'booking_cancel_reason']);
 /** The Part 5 §14 modules on main so far: `payroll` and `receivable` (add-receivables), below. */
 const PART5_MODULES = new Set(['payroll', 'receivable']);
+/** The Part 7 §10 module on main so far: `closing` (add-daily-closing), below; the cash-out and finance codes come later. */
+const PART7_MODULES = new Set(['closing']);
 /** The Part 6 §10 modules of add-product-catalogue (below); `stock`, `purchase` and `transfer` come later. */
 const PART6_MODULES = new Set(['product', 'supplier', 'stock_adjustment_reason']);
 
@@ -109,7 +111,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
     ]);
   });
 
-  it('holds nothing but the codes of Parts 1, 2, 3, 4, 5, 6 and 8', () => {
+  it('holds nothing but the codes of Parts 1, 2, 3, 4, 5, 6, 7 and 8', () => {
     const modules = new Set([
       ...PART1_MODULES,
       ...PART2_MODULES,
@@ -118,6 +120,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART4_MODULES,
       ...PART5_MODULES,
       ...PART6_MODULES,
+      ...PART7_MODULES,
       ...PART8_MODULES,
     ]);
     expect(PERMISSIONS.filter((entry) => !modules.has(entry.module))).toStrictEqual([]);
@@ -390,5 +393,31 @@ describe('add-receivables · payroll · The catalogue gains receivable.issue, he
     const issue: PermissionCode = 'receivable.issue';
     expect(permissionLevel(issue)).toBe('private');
     expect(permissionLevel('payroll.view')).toBe('private');
+  });
+});
+
+// add-daily-closing task 1.2 — spec "Three closing permission codes at branch level" (Part 7 §10 ·
+// ADR-011 · ADR-012 · D-FIN-06 · D-ROLE-09): `closing.view` crud, `closing.close` and `closing.reopen`
+// special, each branch level, one label key each. The sync that gives them to the company-admin role
+// and the Manager without `closing.reopen`: base-seed.int.test.ts.
+describe('add-daily-closing · finance-closing · Three closing permission codes at branch level', () => {
+  it('holds each closing code exactly once, branch level, with its label key', () => {
+    const closing = PERMISSIONS.filter((entry) => PART7_MODULES.has(entry.module));
+    expect(
+      closing.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['closing.view', 'crud · branch', 'permission.closing.view'],
+      ['closing.close', 'special · branch', 'permission.closing.close'],
+      ['closing.reopen', 'special · branch', 'permission.closing.reopen'],
+    ]);
+    const codes = PERMISSIONS.map((entry) => entry.code);
+    expect(new Set(codes).size).toBe(codes.length);
+  });
+
+  it('types the codes and answers their level', () => {
+    const reopen: PermissionCode = 'closing.reopen';
+    expect(permissionLevel(reopen)).toBe('branch');
+    expect(permissionLevel('closing.view')).toBe('branch');
+    expect(permissionLevel('closing.close')).toBe('branch');
   });
 });

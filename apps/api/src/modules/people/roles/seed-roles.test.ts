@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BARBER_PART3_SEED_CODES,
   BARBER_SEED_CODES,
+  MANAGER_CLOSING_SEED_CODES,
   MANAGER_PART2_SEED_CODES,
   MANAGER_PART3_SEED_CODES,
   MANAGER_PART4_SEED_CODES,
@@ -186,5 +187,35 @@ describe('seed roles — Part 8 website codes', () => {
       ...MANAGER_SCHEDULE_SEED_CODES,
     ];
     expect(others.filter((code) => code.startsWith('website.'))).toStrictEqual([]);
+  });
+});
+
+// add-daily-closing task 1.2 — finance-closing "Three closing permission codes at branch level" (Part 7
+// §10 · D-FIN-06 (2) · D-ROLE-09): the Manager seed holds `closing.view` and `closing.close` and not
+// `closing.reopen`; the Barber seed holds none. The roles on an empty database: base-seed.int.test.ts.
+describe('seed roles — Part 7 closing codes', () => {
+  it('Manager: closing.view and closing.close', () => {
+    expect([...MANAGER_CLOSING_SEED_CODES]).toStrictEqual(['closing.view', 'closing.close']);
+  });
+
+  it('keeps closing.reopen with the Admin; the Barber holds no closing code', () => {
+    const others = [
+      ...MANAGER_SEED_CODES,
+      ...MANAGER_PART2_SEED_CODES,
+      ...MANAGER_PART3_SEED_CODES,
+      ...MANAGER_PART4_SEED_CODES,
+      ...MANAGER_PART6_SEED_CODES,
+      ...MANAGER_SCHEDULE_SEED_CODES,
+      ...MANAGER_WEBSITE_SEED_CODES,
+      ...MANAGER_CLOSING_SEED_CODES,
+    ];
+    expect(others).not.toContain('closing.reopen');
+    const barber = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
+    expect(barber.filter((code) => code.startsWith('closing.'))).toStrictEqual([]);
+  });
+
+  it('names only codes of the catalogue', () => {
+    for (const code of [...MANAGER_CLOSING_SEED_CODES, 'closing.reopen' as const])
+      expect(known.has(code)).toBe(true);
   });
 });
