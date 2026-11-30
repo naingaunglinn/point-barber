@@ -1,0 +1,166 @@
+import { randomUUID } from 'node:crypto';
+
+import { EmployeeReceivableStatus, PayrollRunStatus, ReceivableKind } from '@point/shared';
+import { FIXTURE_IDS } from '@point/shared/testing';
+
+import type { PrismaService } from '../../src/common/database/prisma.service.js';
+
+// add-receivables task 2.3 — receivables typed by the tests, never seeded; and the payroll rows a
+// receivable's balance reads: a run in any status, the employee's entry, one ADVANCE / LOAN line and an
+// optional repayment row (design D3, the way finish-payroll.int.test.ts writes a run).
+
+const { users } = FIXTURE_IDS;
+const ISSUED_BY = users.E001;
+
+export interface ReceivableSeed {
+  readonly employee_id: string;
+  readonly kind?: number;
+  readonly principal_amount: number;
+  readonly installment_amount?: number | null;
+  readonly issued_at?: string;
+  readonly status?: number;
+  readonly reason?: string | null;
+  readonly cash_out_id?: string | null;
+}
+
+/** One receivable row written directly; `issued_at` is a Myanmar local time (`2026-10-05T09:30:00`). */
+export async function buildReceivable(
+  prisma: PrismaService,
+  seed: ReceivableSeed,
+): Promise<string> {
+  const id = randomUUID();
+  const status = seed.status ?? EmployeeReceivableStatus.ACTIVE;
+  const issued = new Date(`${seed.issued_at ?? '2026-10-05T09:30:00'}+06:30`);
+  await prisma.employee_receivables.create({
+    data: {
+      id,
+      employee_id: seed.employee_id,
+      kind: seed.kind ?? ReceivableKind.SALARY_ADVANCE,
+      principal_amount: BigInt(seed.principal_amount),
+      installment_amount:
+        seed.installment_amount === undefined || seed.installment_amount === null
+          ? null
+          : BigInt(seed.installment_amount),
+      issued_at: issued,
+      issued_by_user_id: ISSUED_BY,
+      status,
+      settled_at: status === EmployeeReceivableStatus.SETTLED ? issued : null,
+      reason: seed.reason ?? 'Test',
+      cash_out_id: seed.cash_out_id ?? null,
+      created_at: issued,
+      updated_at: issued,
+    },
+  });
+  return id;
+}
+
+export interface PayrollSeed {
+  readonly receivable_id: string;
+  readonly employee_id: string;
+  readonly run_status: (typeof PayrollRunStatus)[keyof typeof PayrollRunStatus];
+  readonly line_amount: number;
+  /** A repayment row for the line (what Mark paid writes). */
+  readonly repaid?: boolean;
+  readonly period_start?: string;
+  readonly period_end?: string;
+}
+
+/** The ADVANCE / LOAN category of the company, made once (system codes 7 / 8 — DB Part 5). */
+async function category(prisma: PrismaService, companyId: string, loan: boolean): Promise<string> {
+  const code = loan ? 8 : 7;
+  const found = await prisma.payroll_line_categories.findFirst({
+    where: { company_id: companyId, system_code: code },
+  });
+  if (found !== null) return found.id;
+  const id = randomUUID();
+  await prisma.payroll_line_categories.create({
+    data: {
+      id,
+      company_id: companyId,
+      name_mm: loan ? 'Loan repayment' : 'Advance repayment',
+      kind: 2,
+      system_code: code,
+    },
+  });
+  return id;
+}
+
+/** A run, the entry of the employee and one ADVANCE / LOAN line of the receivable. */
+export async function buildReceivablePayroll(
+  prisma: PrismaService,
+  seed: PayrollSeed,
+): Promise<{ run_id: string; line_id: string }> {
+  const company = await prisma.companies.findFirstOrThrow();
+  const receivable = await prisma.employee_receivables.findUniqueOrThrow({
+    where: { id: seed.receivable_id },
+  });
+  const at = new Date('2026-10-01T09:00:00+06:30');
+  const runId = randomUUID();
+  const entryId = randomUUID();
+  const lineId = randomUUID();
+  await prisma.payroll_runs.create({
+    data: {
+      id: runId,
+      company_id: company.id,
+      period_start: new Date(`${seed.period_start ?? '2026-09-01'}T00:00:00Z`),
+      period_end: new Date(`${seed.period_end ?? '2026-09-30'}T00:00:00Z`),
+      status: seed.run_status,
+      rules_snapshot: {},
+      calculated_at: at,
+      calculated_by_user_id: ISSUED_BY,
+      created_by_user_id: ISSUED_BY,
+    },
+  });
+  await prisma.payroll_entries.create({
+    data: { id: entryId, payroll_run_id: runId, employee_id: seed.employee_id },
+  });
+  await prisma.payroll_lines.create({
+    data: {
+      id: lineId,
+      payroll_entry_id: entryId,
+      category_id: await category(
+        prisma,
+        company.id,
+        receivable.kind === ReceivableKind.STAFF_LOAN,
+      ),
+      kind: 2,
+      source: 1,
+      description_mm: 'Receivable',
+      amount: BigInt(seed.line_amount),
+      auto_amount: BigInt(seed.line_amount),
+      employee_receivable_id: seed.receivable_id,
+    },
+  });
+  if (seed.repaid === true) {
+    await prisma.employee_receivable_repayments.create({
+      data: {
+        id: randomUUID(),
+        employee_receivable_id: seed.receivable_id,
+        amount: BigInt(seed.line_amount),
+        payroll_line_id: lineId,
+      },
+    });
+  }
+  return { run_id: runId, line_id: lineId };
+}
+
+/** A cash repayment row (owner C3): received by U Kyaw Zin at `received_at`. */
+export async function buildCashRepayment(
+  prisma: PrismaService,
+  receivableId: string,
+  amount: number,
+  receivedAt = '2026-10-05T09:00:00',
+): Promise<string> {
+  const id = randomUUID();
+  await prisma.employee_receivable_repayments.create({
+    data: {
+      id,
+      employee_receivable_id: receivableId,
+      amount: BigInt(amount),
+      received_at: new Date(`${receivedAt}+06:30`),
+      received_by_user_id: ISSUED_BY,
+      note: 'Cash',
+    },
+  });
+  return id;
+}
