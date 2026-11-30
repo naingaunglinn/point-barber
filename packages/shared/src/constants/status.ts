@@ -294,3 +294,28 @@ export type SupplierStatus = (typeof SupplierStatus)[keyof typeof SupplierStatus
 export const AdjustmentReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type AdjustmentReasonStatus =
   (typeof AdjustmentReasonStatus)[keyof typeof AdjustmentReasonStatus];
+
+// add-stock-levels-usage — DB Part 6 v1.2 (task 1.4 · design D3 · D-DB-03).
+
+/**
+ * part6 — stock_movements.movement_type (F-P6-05): the CHECK `stock_movements_type_chk` allows 1 – 8, and
+ * the sign and the one reference of each type are fixed by `stock_movements_type_refs_chk` (status.test.ts).
+ */
+export const MovementType = {
+  PURCHASE_IN: 1,
+  TRANSFER_OUT: 2,
+  TRANSFER_IN: 3,
+  SALE_OUT: 4,
+  SALE_RETURN_IN: 5,
+  USAGE_OUT: 6,
+  COUNT_ADJUST: 7,
+  MANUAL_ADJUST: 8,
+} as const;
+export type MovementType = (typeof MovementType)[keyof typeof MovementType];
+
+/**
+ * The `state` of a branch's stock of a product (P6-RULE-04 · research E6): negative below 0, low at or below
+ * the effective threshold, ok otherwise. An API value, no column.
+ */
+export const StockState = { NEGATIVE: 'negative', LOW: 'low', OK: 'ok' } as const;
+export type StockState = (typeof StockState)[keyof typeof StockState];

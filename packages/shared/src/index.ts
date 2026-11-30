@@ -49,6 +49,7 @@ export * from './schemas/receivables.js';
 export * from './schemas/sales.js';
 export * from './schemas/schedule.js';
 export * from './schemas/settings.js';
+export * from './schemas/stock.js';
 export * from './schemas/system-status.js';
 export * from './schemas/wire.js';
 export * from './schemas/website.js';
