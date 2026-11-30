@@ -121,6 +121,10 @@ export const ErrorCode = {
   TIMES_REQUIRED: 'times_required',
   TIMES_NOT_ALLOWED: 'times_not_allowed',
   OVERNIGHT_NOT_ALLOWED: 'overnight_not_allowed',
+  // add-service-eligibility — Part 2 §13b · API-ERR-02 (task 2.2; text proposed for the owner, S18): an
+  // effective date before today in Myanmar time (P2-RULE-04 · P2.ELG.02). `add-service-prices` imports it.
+  // not_assigned_to_branch and not_sold_here above are reused.
+  EFFECTIVE_DATE_PAST: 'effective_date_past',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

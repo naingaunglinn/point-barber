@@ -42,6 +42,8 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'customer.view',
         'discount.approve',
         'discount.view',
+        'eligibility.update',
+        'eligibility.view',
         'employee.rating_update',
         'employee.view',
         'payment.verify',
@@ -104,6 +106,10 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
     expect(
       catalogue.map((grant) => grant.code).filter((code) => code.startsWith('website.')),
     ).toStrictEqual(['website.update', 'website.view']);
+    // services-pricing "Two eligibility codes exist" — the company admin holds both (add-service-eligibility).
+    expect(
+      catalogue.map((grant) => grant.code).filter((code) => code.startsWith('eligibility.')),
+    ).toStrictEqual(['eligibility.update', 'eligibility.view']);
     for (const grant of catalogue) expect(grant).toMatchObject({ scope_type: 1, branch_ids: [] });
     expect((res.body.branches_in_scope as { id: string }[]).map((b) => b.id)).toStrictEqual([
       B1,
@@ -134,10 +140,14 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
       });
       expect(body.branches_in_scope).toMatchObject([{ code: 'B3' }]);
       // services-pricing "The Barber holds none" (add-service-catalogue design D3) and the Barber seed holds
-      // no website code either (add-website-management task 1.2 — Part 8 §14).
+      // no website code either (add-website-management task 1.2 — Part 8 §14), nor an eligibility code
+      // (add-service-eligibility task 1.2 — Part 2 §12).
       expect(
         (body.grants as { code: string }[]).filter(
-          (g) => g.code.startsWith('service.') || g.code.startsWith('website.'),
+          (g) =>
+            g.code.startsWith('service.') ||
+            g.code.startsWith('website.') ||
+            g.code.startsWith('eligibility.'),
         ),
       ).toStrictEqual([]);
     }

@@ -62,6 +62,9 @@ const MANAGER = [
   // Part 8 §14 (add-website-management task 1.2).
   'website.view',
   'website.update',
+  // Part 2 §12 (add-service-eligibility task 1.2).
+  'eligibility.view',
+  'eligibility.update',
 ];
 // Part 3 §7 (add-customer-management task 1.3) and Part 4 §9, sorted as roleCodes() reads them.
 const BARBER = ['customer.create', 'customer.view', 'sale.create', 'sale.late_entry'];
@@ -209,6 +212,21 @@ describe('add-website-management · website · Website has two permission codes 
     expect(website('Admin')).toStrictEqual(['website.update', 'website.view']);
     expect(website('Manager')).toStrictEqual(['website.update', 'website.view']);
     expect(website('Barber')).toStrictEqual([]);
+  });
+});
+
+// add-service-eligibility task 1.2 — spec "Two eligibility codes exist and the Manager seed holds both"
+// (Part 2 §12 · D-ROLE-09 · API-PERM-06 · ADR-011 · ADR-012): the first start gives the Manager both
+// codes, the Barber neither, and the company-admin role both through the catalogue sync.
+describe('add-service-eligibility · services-pricing · Two eligibility codes exist and the Manager seed holds both', () => {
+  it('Scenario: The seed roles of a new company', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const eligibility = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('eligibility.'));
+    expect(eligibility('Admin')).toStrictEqual(['eligibility.update', 'eligibility.view']);
+    expect(eligibility('Manager')).toStrictEqual(['eligibility.update', 'eligibility.view']);
+    expect(eligibility('Barber')).toStrictEqual([]);
   });
 });
 

@@ -81,5 +81,6 @@
   "closes_before_opens": "The closing time must be after the opening time.",
   "times_required": "Enter the opening and closing times.",
   "times_not_allowed": "A closed day has no times.",
-  "overnight_not_allowed": "Opening hours can't run past midnight."
+  "overnight_not_allowed": "Opening hours can't run past midnight.",
+  "effective_date_past": "Choose today or a later date — a past date can't be used."
 }

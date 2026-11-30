@@ -56,3 +56,10 @@ export const BARBER_PART3_CUSTOMER_CODES = ['customer.view', 'customer.create'] 
  * scope reaches its own branches' hours and closures, owner F7); the Barber seed role gets none.
  */
 export const MANAGER_WEBSITE_CODES = ['website.view', 'website.update'] as const;
+
+/**
+ * Manager — the two eligibility codes of add-service-eligibility (Part 2 §12: Admin; Manager — branch
+ * scope, the path branch only — owner EL2); the Barber seed role gets none. Fixture module 130 adds them
+ * to roles created before.
+ */
+export const MANAGER_ELIGIBILITY_CODES = ['eligibility.view', 'eligibility.update'] as const;
