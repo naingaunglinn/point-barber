@@ -10,3 +10,14 @@ export const SESSION_REQUEST_WINDOW_SECONDS = 60;
  * reorder's `ids`; add-public-booking-modal's manage page reads the reasons with it too (its design D3).
  */
 export const CANCEL_REASONS_MAX_ROWS = 100;
+
+// add-expenses-incomes task 1.3 — the limits of the two hand-entered ledgers (design D3 · CG-ARCH-09).
+
+/** OpenAPI Part 7 `ExpenseCreate.amount` / `IncomeCreate.amount`: 1 to 1,000,000,000 Ks. */
+export const MONEY_ROW_AMOUNT_MAX = 1_000_000_000;
+/** OpenAPI Part 7 `ExpenseCreate.description_mm` / `IncomeCreate.description_mm`: at most 2,000 characters. */
+export const FINANCE_DESCRIPTION_MAX = 2_000;
+/** OpenAPI Part 7 `ReasonBody.reason`: 1 to 1,000 characters after trimming (reject, delete). */
+export const FINANCE_REASON_MAX = 1_000;
+/** OpenAPI Part 7 `attachment_ids`: 1 to 10 files on one expense or income (P8-RULE-03). */
+export const FINANCE_ATTACHMENTS_MAX = 10;

@@ -65,6 +65,13 @@ const MANAGER = [
   // Part 6 §10 (add-product-catalogue task 1.3).
   'product.view',
   'supplier.view',
+  // Part 7 §10 (add-expenses-incomes task 1.2).
+  'expense.view',
+  'expense.create',
+  'expense.update',
+  'income.view',
+  'income.create',
+  'income.update',
 ];
 // Part 3 §7 (add-customer-management task 1.3) and Part 4 §9, sorted as roleCodes() reads them.
 const BARBER = ['customer.create', 'customer.view', 'sale.create', 'sale.late_entry'];
@@ -390,5 +397,29 @@ describe('add-product-catalogue · inventory · The product catalogue has twelve
     expect(catalogueCodes(roles.Admin?.codes)).toStrictEqual(ALL_TWELVE);
     expect(catalogueCodes(roles.Manager?.codes)).toStrictEqual([]);
     expect(catalogueCodes(roles.Barber?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-expenses-incomes task 1.2 — finance-closing "Ten expense and income permission codes exist at mixed
+// level" (Part 7 §10 · D-ROLE-09): the Admin holds all ten, the Manager six, the Barber none.
+describe('add-expenses-incomes · finance-closing · Ten expense and income permission codes', () => {
+  const ledger = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => /^(expense|income)\./.test(code));
+
+  it('Scenario: Admin holds ten, Manager six, Barber none — a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(ledger(roles.Admin?.codes)).toHaveLength(10);
+    expect(ledger(roles.Manager?.codes)).toStrictEqual(
+      [
+        'expense.create',
+        'expense.update',
+        'expense.view',
+        'income.create',
+        'income.update',
+        'income.view',
+      ].sort(),
+    );
+    expect(ledger(roles.Barber?.codes)).toStrictEqual([]);
   });
 });

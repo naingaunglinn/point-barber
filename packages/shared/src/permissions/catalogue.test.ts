@@ -36,6 +36,8 @@ const PART8_MODULES = new Set(['website']);
 const PART3_MODULES = new Set(['customer', 'booking_cancel_reason']);
 /** The Part 6 §10 modules of add-product-catalogue (below); `stock`, `purchase` and `transfer` come later. */
 const PART6_MODULES = new Set(['product', 'supplier', 'stock_adjustment_reason']);
+/** The Part 7 §10 modules of add-expenses-incomes (below); the cash-out codes come later. */
+const PART7_MODULES = new Set(['expense', 'income']);
 
 const count = <K extends string>(values: readonly K[]) =>
   values.reduce<Record<string, number>>(
@@ -107,7 +109,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
     ]);
   });
 
-  it('holds nothing but the codes of Parts 1, 2, 3, 4, 6 and 8', () => {
+  it('holds nothing but the codes of Parts 1, 2, 3, 4, 6, 7 and 8', () => {
     const modules = new Set([
       ...PART1_MODULES,
       ...PART2_MODULES,
@@ -115,6 +117,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART3_MODULES,
       ...PART4_MODULES,
       ...PART6_MODULES,
+      ...PART7_MODULES,
       ...PART8_MODULES,
     ]);
     expect(PERMISSIONS.filter((entry) => !modules.has(entry.module))).toStrictEqual([]);
@@ -328,6 +331,31 @@ describe('add-product-catalogue · inventory · The product catalogue has twelve
   it('types a Part 6 code', () => {
     const code: PermissionCode = 'stock_adjustment_reason.delete';
     expect(permissionLevel(code)).toBe('company');
+  });
+});
+
+// add-expenses-incomes task 1.2 — spec "Ten expense and income permission codes exist at mixed level"
+// (Part 7 §10 · ADR-011 · ADR-012 · D-ROLE-09): level mixed, kind crud, special for the two approve
+// codes. The sync, the Manager and the Barber seeds: base-seed.int.test.ts.
+describe('add-expenses-incomes · finance-closing · Ten expense and income permission codes', () => {
+  it('holds the ten codes, each mixed, approve special, with its label key', () => {
+    const part7 = PERMISSIONS.filter((entry) => PART7_MODULES.has(entry.module));
+    expect(
+      part7.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual(
+      ['expense', 'income'].flatMap((module) =>
+        ['view', 'create', 'update', 'delete', 'approve'].map((action) => [
+          `${module}.${action}`,
+          `${action === 'approve' ? 'special' : 'crud'} · mixed`,
+          `permission.${module}.${action}`,
+        ]),
+      ),
+    );
+  });
+
+  it('types a Part 7 code', () => {
+    const code: PermissionCode = 'income.approve';
+    expect(permissionLevel(code)).toBe('mixed');
   });
 });
 

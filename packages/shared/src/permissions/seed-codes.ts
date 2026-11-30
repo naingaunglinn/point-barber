@@ -63,3 +63,17 @@ export const MANAGER_WEBSITE_CODES = ['website.view', 'website.update'] as const
  * module 190 adds them to roles created before Part 6.
  */
 export const MANAGER_PART6_CATALOGUE_CODES = ['product.view', 'supplier.view'] as const;
+
+/**
+ * Manager — Part 7 §10 seed (add-expenses-incomes design D3): the expense and manual income ledgers, view,
+ * create and update at branch scope; `delete` and `approve` stay with the Admin, the Barber holds none.
+ * Spread into the Manager set of `SeedRoles` like `MANAGER_PART7_CASHOUT_CODES` of add-cash-outs-returns.
+ */
+export const MANAGER_PART7_EXPENSE_INCOME_CODES = [
+  'expense.view',
+  'expense.create',
+  'expense.update',
+  'income.view',
+  'income.create',
+  'income.update',
+] as const;

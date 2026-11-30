@@ -124,9 +124,26 @@ export const ErrorCode = {
   TIMES_REQUIRED: 'times_required',
   TIMES_NOT_ALLOWED: 'times_not_allowed',
   OVERNIGHT_NOT_ALLOWED: 'overnight_not_allowed',
+  // add-expenses-incomes — Part 7 §12 · API-ERR-02 (task 1.4): 422 when the decider is the requester
+  // (P7-RULE-15; the key is shared with add-leave-requests, so its text is neutral) and when a cash
+  // manual income has no branch (P7-RULE-16 — an app rule: the check crosses tables).
+  SELF_APPROVAL: 'self_approval',
+  CASH_INCOME_REQUIRES_BRANCH: 'cash_income_requires_branch',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
+
+/**
+ * `warnings[].code` of a write that succeeded (API-ERR-04 · `Warning` of OpenAPI): never a refusal. The
+ * list grows with each change that returns one; `params` are named in the route's spec.
+ */
+export const WarningCode = {
+  // add-expenses-incomes — Part 7 §12 (task 1.4): the expense or income date is in an earlier month than
+  // today, so that month's P&L changes; `params { date }` (P7-RULE-15, P7-RULE-16).
+  PREVIOUS_MONTH_PNL: 'previous_month_pnl',
+} as const;
+
+export type WarningCode = (typeof WarningCode)[keyof typeof WarningCode];
 
 /** `errors[].code` of a schema failure: the Zod issue name, unchanged (API-ERR-03 v1.6). */
 export const FieldIssueCode = {

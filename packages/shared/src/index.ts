@@ -37,6 +37,8 @@ export * from './schemas/company.js';
 export * from './schemas/customers.js';
 export * from './schemas/health.js';
 export * from './schemas/leave-types.js';
+export * from './realtime/events.js';
+export * from './schemas/finance.js';
 export * from './schemas/list-query.js';
 export * from './schemas/me.js';
 export * from './schemas/problem.js';

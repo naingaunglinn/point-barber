@@ -52,6 +52,7 @@ guard of `add-ci-guard-rails` completes the list before it reads it.
 | `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                              | `add-booking-cancel-reasons` |
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                     | `add-website-management`     |
 | `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items` | `add-product-catalogue`      |
+| `finance`      | `expenses`, `manual_incomes` (add-expenses-incomes) · reads the expense and income categories, `payment_methods` (through the port `PaymentMethodLookup`) and `attachments` (through `Attachments`)                    |
 
 Two ports carry the Part 4 history to `booking` without an import of `sales` (walk-in design D1):
 `CustomerActivity`, declared by `booking` and implemented by `sales`, answers the visit and sale
@@ -73,6 +74,23 @@ for the settings store (each port and read comes with the part that first uses i
 `add-schedule-patterns`; the first change to merge creates it).
 Part A5 adds the ports `WebsiteDirectory` (`people`: the company, `PeopleDirectory.branchesForWebsite`,
 `PublicPeople.activeProfiles`), `WebsiteCatalog` (`catalog`) and `WebsiteShifts` (`scheduling`).
+
+The expense and manual income ledgers of `add-expenses-incomes` (design D1) live in `finance`. `cash-closing`
+imports `finance` (categories, the cash-drawer read), so `finance` reaches everything else through ports it
+declares in `finance/index.ts`, and the other module registers its implementation in `onModuleInit`; `finance`
+imports nothing from `cash-closing` or `sales` (a test pins it). A port with no implementation answers an empty
+map; the three that a tested path needs throw at start.
+
+| Port (declared in `finance`)   | Implemented by                                     | Purpose                                                  |
+| ------------------------------ | -------------------------------------------------- | -------------------------------------------------------- |
+| `CashIncomeDayGate.assertOpen` | `cash-closing` (a wrapper of `DayLock.assertOpen`) | the day lock of a cash income (P7-RULE-16)               |
+| `PurchaseLabels.describe`      | `inventory` (`add-purchases`)                      | the description of the purchase expense (P7-RULE-15)     |
+| `PayrollRunLinks.runIds`       | `payroll` (`add-payroll-finalize-pay`)             | `links.payroll_run_id` of a source 3 row                 |
+| `CashOutDates.origins`         | `cash-closing` (`add-cash-outs-returns`)           | `links.original_expense.cash_out_date` of a source 6 row |
+| `PaymentMethodLookup.find`     | `sales` (a wrapper of `PaymentMethods.find`)       | the method check of an income create or edit             |
+
+The change adds no advisory lock key: the day lock is `day:<branch_id>:<business_date>` above, and a cash income
+takes it through `CashIncomeDayGate`.
 
 ## Advisory lock keys
 
