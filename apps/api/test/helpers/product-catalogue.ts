@@ -186,6 +186,14 @@ export async function resetProducts(prisma: PrismaService): Promise<void> {
   await clearStockRows(prisma);
   await prisma.products.deleteMany({ where: { id: { notIn: Object.values(PRODUCT) } } });
   await resetCategories(prisma);
+  // First every fixture product to a name and SKU of its own, so a test that swapped them cannot make the
+  // reset collide with `products_name_active` / `products_sku_active`.
+  for (const product of FIXTURE_PRODUCTS) {
+    await prisma.products.update({
+      where: { id: product.id },
+      data: { name_mm: product.id, sku: null, archived_at: new Date('2026-10-01T00:00:00Z') },
+    });
+  }
   for (const product of FIXTURE_PRODUCTS) {
     await prisma.products.update({
       where: { id: product.id },

@@ -204,7 +204,11 @@ describe('add-product-catalogue · inventory · A product is not archived while 
     });
     await t.prisma.sale_items.update({
       where: { id: itemId },
-      data: { removed_at: new Date('2026-10-05T09:30:00+06:30') },
+      data: {
+        removed_at: new Date('2026-10-05T09:30:00+06:30'),
+        removed_by_user_id: FIXTURE_IDS.users.E001,
+        removed_reason: 'Customer changed mind',
+      },
     });
     expect((await archive(PRODUCT.POMADE)).status).toBe(200);
     await t.prisma.sales.update({
