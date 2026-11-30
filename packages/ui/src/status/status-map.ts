@@ -109,6 +109,10 @@ export const STATUS_MAP = {
   },
   backup_runs: { RUNNING: info, SUCCESS: success, FAILED: danger },
   branches: { INACTIVE: muted },
+  // add-leave-types — AD-CMP-05 master data, as branches: ACTIVE shows no badge (design D9).
+  leave_types: { INACTIVE: muted },
+  // add-service-catalogue — AD-CMP-05 master data, as branches: ACTIVE shows no badge (design D11).
+  services: { INACTIVE: muted },
 } as const satisfies Record<string, Record<string, StatusStyle>>;
 
 /**
@@ -157,6 +161,8 @@ export const FLAGS = {
   transfer_short: { tone: 'warning', icon: 'triangle-alert', param: 'n' },
   transfer_over: { tone: 'warning', icon: 'triangle-alert', param: 'n' },
   reopened: { tone: 'neutral', icon: 'rotate-ccw', param: 'n' },
+  // add-service-catalogue — a service sold at a branch with no price there (AD-SVC-01): the branch codes.
+  no_price: { tone: 'warning', icon: 'triangle-alert', param: 'name' },
 } as const satisfies Record<string, FlagStyle>;
 
 export type StatusMapTable = keyof typeof STATUS_MAP;

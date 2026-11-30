@@ -130,7 +130,7 @@ export function StartSheet({
     finished: null,
   });
   const [errors, setErrors] = useState<Partial<Record<LateField, LateError>>>({});
-  const chips = startChips(services ?? []);
+  const chips = startChips(services ?? [], branch.id);
   const toggle = (id: string) =>
     setChosen((current) =>
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
