@@ -3,7 +3,14 @@
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
-import { type BranchClosure, ErrorCode, WebsiteLimits, type ClosureResult } from '@point/shared';
+import {
+  type BranchClosure,
+  type ClosureCreateBody,
+  type ClosureResult,
+  type ClosureUpdateBody,
+  ErrorCode,
+  WebsiteLimits,
+} from '@point/shared';
 import {
   BilingualInput,
   Button,
@@ -20,6 +27,7 @@ import {
 
 import { ApiProblem } from '../../lib/api/client';
 import {
+  type ClosureFormValues,
   closureValues,
   createFormSchema,
   emptyClosureValues,
@@ -88,7 +96,7 @@ function ClosureForm({ branchId, closure, onClose, onSaved, onReload }: ClosureD
   const t = useTranslations();
   const formId = useId();
   const stored = closure === undefined ? emptyClosureValues() : closureValues(closure);
-  const form = useAppForm(
+  const form = useAppForm<ClosureFormValues, ClosureCreateBody | ClosureUpdateBody>(
     closure === undefined
       ? createFormSchema(branchId)
       : updateFormSchema(stored, closure.updated_at),
