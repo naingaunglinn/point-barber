@@ -35,6 +35,9 @@ const MANAGER = [
   'role.assign',
   'settings.view',
   'settings.update',
+  // Part 5 §14 (add-attendance-clock task 1.2).
+  'attendance_qr.view',
+  'attendance_qr.create',
   // Part 2 §12 (add-service-catalogue task 1.3).
   'service.view',
   'service.update',
@@ -269,6 +272,24 @@ describe('add-booking-cancel-reasons · booking · Four cancel-reason permission
     ]);
     expect(reasons('Manager')).toStrictEqual([]);
     expect(reasons('Barber')).toStrictEqual([]);
+  });
+});
+
+// add-attendance-clock task 1.2 — spec "The branch QR module has three permission codes" (Part 5 §14 ·
+// ADR-011 · ADR-012 · D-ROLE-09 · P1-RULE-12).
+describe('add-attendance-clock · attendance · The branch QR module has three permission codes', () => {
+  it('Scenario: The role seeds', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const qr = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('attendance_qr.'));
+    expect(qr('Admin')).toStrictEqual([
+      'attendance_qr.create',
+      'attendance_qr.delete',
+      'attendance_qr.view',
+    ]);
+    expect(qr('Manager')).toStrictEqual(['attendance_qr.create', 'attendance_qr.view']);
+    expect(qr('Barber')).toStrictEqual([]);
   });
 });
 

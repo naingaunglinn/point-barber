@@ -1,5 +1,6 @@
 import type { Locale } from './config';
 import attachmentEn from '../messages/en/attachment.json';
+import attendanceEn from '../messages/en/attendance.json';
 import authEn from '../messages/en/auth.json';
 import branchEn from '../messages/en/branch.json';
 import commonEn from '../messages/en/common.json';
@@ -8,6 +9,7 @@ import devuiEn from '../messages/en/devui.json';
 import employeeEn from '../messages/en/employee.json';
 import errorEn from '../messages/en/error.json';
 import leaveTypeEn from '../messages/en/leaveType.json';
+import meEn from '../messages/en/me.json';
 import maintenanceEn from '../messages/en/maintenance.json';
 import permissionEn from '../messages/en/permission.json';
 import posEn from '../messages/en/pos.json';
@@ -21,6 +23,7 @@ import statusEn from '../messages/en/status.json';
 import teamEn from '../messages/en/team.json';
 import todayEn from '../messages/en/today.json';
 import attachmentMy from '../messages/my/attachment.json';
+import attendanceMy from '../messages/my/attendance.json';
 import authMy from '../messages/my/auth.json';
 import branchMy from '../messages/my/branch.json';
 import commonMy from '../messages/my/common.json';
@@ -29,6 +32,7 @@ import devuiMy from '../messages/my/devui.json';
 import employeeMy from '../messages/my/employee.json';
 import errorMy from '../messages/my/error.json';
 import leaveTypeMy from '../messages/my/leaveType.json';
+import meMy from '../messages/my/me.json';
 import maintenanceMy from '../messages/my/maintenance.json';
 import permissionMy from '../messages/my/permission.json';
 import posMy from '../messages/my/pos.json';
@@ -60,7 +64,9 @@ const MESSAGES = {
     maintenance: maintenanceEn,
     permission: permissionEn,
     attachment: attachmentEn,
+    attendance: attendanceEn,
     leaveType: leaveTypeEn,
+    me: meEn,
     employee: employeeEn,
     profile: profileEn,
     devices: devicesEn,
@@ -83,7 +89,9 @@ const MESSAGES = {
     maintenance: maintenanceMy,
     permission: permissionMy,
     attachment: attachmentMy,
+    attendance: attendanceMy,
     leaveType: leaveTypeMy,
+    me: meMy,
     employee: employeeMy,
     profile: profileMy,
     devices: devicesMy,

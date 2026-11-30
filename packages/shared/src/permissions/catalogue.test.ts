@@ -38,6 +38,8 @@ const PART3_MODULES = new Set(['customer', 'booking_cancel_reason']);
 const PART5_MODULES = new Set(['payroll', 'receivable']);
 /** The Part 6 §10 modules of add-product-catalogue (below); `stock`, `purchase` and `transfer` come later. */
 const PART6_MODULES = new Set(['product', 'supplier', 'stock_adjustment_reason']);
+/** The Part 5 §14 module `attendance_qr` of add-attendance-clock (below). */
+const PART5_ATTENDANCE_QR_MODULES = new Set(['attendance_qr']);
 
 const count = <K extends string>(values: readonly K[]) =>
   values.reduce<Record<string, number>>(
@@ -116,6 +118,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART2_LEAVE_TYPE_MODULES,
       ...PART3_MODULES,
       ...PART4_MODULES,
+      ...PART5_ATTENDANCE_QR_MODULES,
       ...PART5_MODULES,
       ...PART6_MODULES,
       ...PART8_MODULES,
@@ -217,6 +220,27 @@ describe('add-schedule-patterns · scheduling · Two schedule codes exist', () =
 
   it('types a schedule code', () => {
     const code: PermissionCode = 'schedule.update';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-attendance-clock task 1.2 — spec "The branch QR module has three permission codes" (Part 5 §14 ·
+// ADR-011 · ADR-012 · D-ROLE-09): kind crud, level branch; the Admin holds all three, the Manager
+// view and create (seed-roles.test.ts), the Barber none.
+describe('add-attendance-clock · attendance · The branch QR module has three permission codes', () => {
+  it('holds the three codes with their kind, level and label key', () => {
+    const qr = PERMISSIONS.filter((entry) => PART5_ATTENDANCE_QR_MODULES.has(entry.module));
+    expect(
+      qr.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['attendance_qr.view', 'crud · branch', 'permission.attendance_qr.view'],
+      ['attendance_qr.create', 'crud · branch', 'permission.attendance_qr.create'],
+      ['attendance_qr.delete', 'crud · branch', 'permission.attendance_qr.delete'],
+    ]);
+  });
+
+  it('types a branch QR code', () => {
+    const code: PermissionCode = 'attendance_qr.delete';
     expect(permissionLevel(code)).toBe('branch');
   });
 });

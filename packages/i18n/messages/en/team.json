@@ -1,6 +1,8 @@
 {
   "nav": {
     "title": "Team",
+    "attendance": "Attendance",
+    "attendanceQr": "Branch QR",
     "employees": "Employees"
   }
 }

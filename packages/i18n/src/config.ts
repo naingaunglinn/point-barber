@@ -24,8 +24,13 @@ export const NAMESPACES = [
   'permission',
   // add-attachments-upload task 1.2 — `attachment.field.<member>`, the labels of the 409 attachment_in_use.
   'attachment',
+  // add-attendance-clock task 1.6 — design D11 (texts proposed for the owner's review, S18).
+  'attendance',
   // add-leave-types task 1.8 — design D10 (texts proposed for the owner's review, S18).
   'leaveType',
+  // add-attendance-clock task 1.6 — `me.nav.*`, the user-menu items (design D11; `me.nav.leave` and
+  // `me.nav.schedule` of add-leave-requests / add-schedule-patterns join this file).
+  'me',
   // add-employee-management task 1.8 — design D13 (texts: the brief's table, owner answer S18).
   'employee',
   'profile',

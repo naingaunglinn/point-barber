@@ -3,6 +3,10 @@ import {
   alreadyExistsContextSchema,
   attachmentSchema,
   attachmentUploadSchema,
+  attendanceQrRevokeSchema,
+  attendanceQrSchema,
+  attendanceRecordSchema,
+  attendanceStatusSchema,
   branchAssignSchema,
   branchAssignmentSchema,
   branchCreateSchema,
@@ -288,6 +292,47 @@ const CANCEL_REASON_PATHS = {
         '200': { description: 'OK', ...json('CancelReason') },
         default: PROBLEM_RESPONSE,
       },
+    },
+  },
+};
+
+// add-attendance-clock A2 — P5.QR.01 – 03 as OpenAPI Part 5 writes them: the branch's attendance QR, read
+// with `attendance_qr.view⁺`, issued with `attendance_qr.create`, revoked with `attendance_qr.delete`. The
+// four own-clock paths (P5.ATT.01 – 04) come with A3 and A4.
+const QR_PATH_RESPONSES = { '404': PROBLEM_RESPONSE, default: PROBLEM_RESPONSE };
+const ATTENDANCE_QR_PATHS = {
+  '/branches/{id}/attendance-qr': {
+    parameters: [ID_PARAMETER],
+    get: {
+      tags: ['attendance-qr'],
+      operationId: 'attendanceQrGet',
+      summary: 'Branch attendance QR — active token + history (P5.QR.01) — AD-QR-02',
+      'x-permission': 'attendance_qr.view+ (branch data)',
+      responses: { '200': { description: 'OK', ...json('AttendanceQr') }, ...QR_PATH_RESPONSES },
+    },
+    post: {
+      tags: ['attendance-qr'],
+      operationId: 'attendanceQrIssue',
+      summary: 'Issue / regenerate the token (P5.QR.02)',
+      'x-permission': 'attendance_qr.create (branch data)',
+      description: 'The active token is revoked in the same transaction (history kept).',
+      parameters: [X_REQUESTED_WITH],
+      responses: {
+        '201': { description: 'Created', ...json('AttendanceQr') },
+        ...QR_PATH_RESPONSES,
+      },
+    },
+  },
+  '/branches/{id}/attendance-qr/revoke': {
+    parameters: [ID_PARAMETER],
+    post: {
+      tags: ['attendance-qr'],
+      operationId: 'attendanceQrRevoke',
+      summary: 'Revoke without replacement (P5.QR.03)',
+      'x-permission': 'attendance_qr.delete (branch data)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: false, ...json('AttendanceQrRevokeRequest') },
+      responses: { '200': { description: 'OK', ...json('AttendanceQr') }, ...QR_PATH_RESPONSES },
     },
   },
 };
@@ -584,6 +629,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         },
       },
       ...BRANCH_PATHS,
+      ...ATTENDANCE_QR_PATHS,
       // add-company-profile task 2.10 — P1.CO.01 / P1.CO.02 as Part 1 v1.7 lists them.
       '/company': {
         get: {
@@ -730,6 +776,14 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ReceivableUpdate: schema(receivableUpdateSchema, 'input'),
         RepaymentCreate: schema(repaymentCreateSchema, 'input'),
         OutstandingItem: schema(outstandingItemSchema),
+        // add-attendance-clock task 1.5 — P5.ATT.01 – 04 and P5.QR.01 – 03 (Part 5 §10 / §13); the QR
+        // paths come with A2, the own-clock paths with A3 and A4.
+        AttendanceQr: schema(attendanceQrSchema),
+        AttendanceQrRevokeRequest: schema(attendanceQrRevokeSchema, 'input'),
+        AttendanceRecord: schema(attendanceRecordSchema),
+        AttendanceStatus: schema(attendanceStatusSchema),
+        ClockInRequest: schema(clockInSchema, 'input'),
+        ClockOutRequest: schema(clockOutSchema, 'input'),
       },
     },
   };

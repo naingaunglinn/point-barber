@@ -63,3 +63,10 @@ export const MANAGER_WEBSITE_CODES = ['website.view', 'website.update'] as const
  * module 190 adds them to roles created before Part 6.
  */
 export const MANAGER_PART6_CATALOGUE_CODES = ['product.view', 'supplier.view'] as const;
+
+/**
+ * Manager — Part 5 §14 seed (add-attendance-clock task 1.2 · D-ROLE-09): the branch QR is read and
+ * issued for the branches of the assignment; revoking without replacement (`attendance_qr.delete`) stays
+ * with the Admin, and the Barber holds none. Fixture module 320 adds them to roles created before.
+ */
+export const MANAGER_ATTENDANCE_QR_CODES = ['attendance_qr.view', 'attendance_qr.create'] as const;

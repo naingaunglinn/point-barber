@@ -30,6 +30,7 @@ export * from './phone/phone.js';
 export * from './realtime/events.js';
 export * from './realtime/guards.js';
 export * from './schemas/attachments.js';
+export * from './schemas/attendance.js';
 export * from './schemas/auth.js';
 export * from './schemas/branches.js';
 export * from './schemas/cancel-reasons.js';

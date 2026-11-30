@@ -36,6 +36,8 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
     // MANAGER list of base-seed.int.test.ts), sorted: a change that adds one adds its line, no count.
     expect(res.body.grants).toStrictEqual(
       [
+        'attendance_qr.create',
+        'attendance_qr.view',
         'branch.view',
         'customer.create',
         'customer.update',

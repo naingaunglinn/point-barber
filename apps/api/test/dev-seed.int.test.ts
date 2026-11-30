@@ -521,3 +521,52 @@ describe('add-leave-types · fixture module 150', () => {
     ]);
   });
 });
+
+// add-attendance-clock task 1.2 — fixture module 320 (API Part 5 §14 · ADR-012 · D-ROLE-09): the branch
+// QR codes of the fixture Manager and the positions of B1 and B3 (spec "At the door": B3 16.8, 96.15).
+describe('fixture 320-attendance-clock (add-attendance-clock task 1.2)', () => {
+  const qrGrants = () =>
+    prisma.$queryRaw<
+      { code: string; permission: string; scope: number; branches: string | null }[]
+    >`
+      SELECT e.employee_code AS code, p.code AS permission, er.scope_type AS scope,
+             string_agg(b.code, ',' ORDER BY b.code) AS branches
+      FROM employee_roles er
+      JOIN employees e ON e.id = er.employee_id
+      JOIN role_permissions rp ON rp.role_id = er.role_id
+      JOIN permissions p ON p.id = rp.permission_id
+      LEFT JOIN employee_role_branches erb ON erb.employee_role_id = er.id
+      LEFT JOIN branches b ON b.id = erb.branch_id
+      WHERE e.employee_code IN ('E002', 'E003', 'E004') AND er.revoked_at IS NULL
+        AND p.module = 'attendance_qr'
+      GROUP BY e.employee_code, p.code, er.scope_type ORDER BY e.employee_code, p.code`;
+
+  it('Ma Hnin holds view and create for B3, Ko Zaw for B1; Ko Aung and nobody holds delete', async () => {
+    await runSeed(t.app, FIXTURES);
+    expect(await qrGrants()).toStrictEqual([
+      { code: 'E002', permission: 'attendance_qr.create', scope: 2, branches: 'B3' },
+      { code: 'E002', permission: 'attendance_qr.view', scope: 2, branches: 'B3' },
+      { code: 'E003', permission: 'attendance_qr.create', scope: 2, branches: 'B1' },
+      { code: 'E003', permission: 'attendance_qr.view', scope: 2, branches: 'B1' },
+    ]);
+  });
+
+  it('B1 and B3 get their position and radius 100, B2 none; a second run changes nothing', async () => {
+    const read = () =>
+      prisma.$queryRaw<
+        { code: string; latitude: string | null; longitude: string | null; radius: number | null }[]
+      >`
+        SELECT code, latitude::text AS latitude, longitude::text AS longitude,
+               location_radius_meters AS radius
+        FROM branches WHERE code IN ('B1', 'B2', 'B3') ORDER BY code`;
+    await runSeed(t.app, FIXTURES);
+    const first = await read();
+    await runSeed(t.app, FIXTURES);
+    expect(await read()).toStrictEqual(first);
+    expect(first).toStrictEqual([
+      { code: 'B1', latitude: '16.7800000', longitude: '96.1600000', radius: 100 },
+      { code: 'B2', latitude: null, longitude: null, radius: null },
+      { code: 'B3', latitude: '16.8000000', longitude: '96.1500000', radius: 100 },
+    ]);
+  });
+});

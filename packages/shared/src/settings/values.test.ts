@@ -298,3 +298,30 @@ describe('add-website-management · website · The site.* values', () => {
     ]);
   });
 });
+
+// add-attendance-clock task 1.4 — "Four company settings control the clock" (Part 5 §17 · owner AC-S2 = A ·
+// owner AC2 ★): the accuracy limit 10 – 2,000 m and the late grace from 0 with no maximum; the two
+// switches are booleans.
+describe('add-attendance-clock · attendance · Four company settings control the clock — the values', () => {
+  it('Scenario: Accuracy limit bounds — 10 and 2000 pass, 9 too_small 10, 2001 too_big 2000', () => {
+    const limit = schemaOf('attendance.max_gps_accuracy_meters');
+    expect(limit.parse(10)).toBe(10);
+    expect(limit.parse(2000)).toBe(2000);
+    expect(issuesOf(limit, 9)).toMatchObject([{ code: 'too_small', minimum: 10 }]);
+    expect(issuesOf(limit, 2001)).toMatchObject([{ code: 'too_big', maximum: 2000 }]);
+  });
+
+  it('Scenario: Grace bounds — 0 and 240 pass, −1 is too_small with minimum 0', () => {
+    const grace = schemaOf('payroll.late_grace_minutes');
+    expect(grace.parse(0)).toBe(0);
+    expect(grace.parse(240)).toBe(240);
+    expect(issuesOf(grace, -1)).toMatchObject([{ code: 'too_small', minimum: 0 }]);
+  });
+
+  it('the two switches are booleans', () => {
+    for (const key of ['attendance.qr_required', 'attendance.gps_required'] as const) {
+      expect(schemaOf(key).parse(false)).toBe(false);
+      expect(issuesOf(schemaOf(key), 'true')).toMatchObject([{ code: 'invalid_type' }]);
+    }
+  });
+});

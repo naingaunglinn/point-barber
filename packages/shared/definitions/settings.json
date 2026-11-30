@@ -158,6 +158,61 @@
     "impact_key": null
   },
   {
+    "key": "attendance.gps_required",
+    "module": "attendance",
+    "type": "boolean",
+    "default": true,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {},
+    "label_key": "settings.attendance.gps_required.label",
+    "help_key": "settings.attendance.gps_required.help",
+    "impact_key": null
+  },
+  {
+    "key": "attendance.max_gps_accuracy_meters",
+    "module": "attendance",
+    "type": "number",
+    "default": 100,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {
+      "unit": "meters",
+      "min": 10,
+      "max": 2000
+    },
+    "label_key": "settings.attendance.max_gps_accuracy_meters.label",
+    "help_key": "settings.attendance.max_gps_accuracy_meters.help",
+    "impact_key": null
+  },
+  {
+    "key": "attendance.qr_required",
+    "module": "attendance",
+    "type": "boolean",
+    "default": true,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {},
+    "label_key": "settings.attendance.qr_required.label",
+    "help_key": "settings.attendance.qr_required.help",
+    "impact_key": null
+  },
+  {
+    "key": "payroll.late_grace_minutes",
+    "module": "attendance",
+    "type": "number",
+    "default": 0,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {
+      "unit": "minutes",
+      "min": 0
+    },
+    "label_key": "settings.payroll.late_grace_minutes.label",
+    "help_key": "settings.payroll.late_grace_minutes.help",
+    "impact_key": null
+  },
+  {
     "key": "site.announcement",
     "module": "website",
     "type": "json",

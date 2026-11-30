@@ -74,6 +74,9 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       // add-branch-management task 3.12 — P1.BR.02 – 05.
       '/branches',
       '/branches/{id}',
+      // add-attendance-clock A2 — P5.QR.01 – 03.
+      '/branches/{id}/attendance-qr',
+      '/branches/{id}/attendance-qr/revoke',
       '/branches/{id}/status',
       '/company',
       '/health',

@@ -38,8 +38,8 @@ describe('add-settings-store · settings · Setting definitions live in one file
     expect(res.status).toBe(200);
     const items = settingListSchema.parse(res.body).items;
     // 15 keys of add-settings-store + the 2 preferred-barber keys of add-customer-management (D9) + the
-    // nine site.* keys (add-website-management).
-    expect(items).toHaveLength(26);
+    // nine site.* keys (add-website-management) + the four clock keys (add-attendance-clock).
+    expect(items).toHaveLength(30);
     for (const item of items) {
       expect([item.key, item.source, item.company_value]).toStrictEqual([
         item.key,
@@ -72,6 +72,11 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales.tax_enabled': false,
       'closing.cash_difference_tolerance_amount': 0,
       'attendance.default_radius_meters': 100,
+      // add-attendance-clock task 1.4 — Part 5 §17 (spec "Defaults").
+      'attendance.gps_required': true,
+      'attendance.max_gps_accuracy_meters': 100,
+      'attendance.qr_required': true,
+      'payroll.late_grace_minutes': 0,
       // add-website-management task 1.3 — Part 8 §17 defaults (spec "Defaults without rows").
       'site.announcement': null,
       'site.cover_attachment_id': null,
@@ -124,8 +129,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'receipt.printer_width_mm',
     ]);
     // 12 + the 2 company-only keys of add-customer-management (D9) + the nine company-only site.* keys
-    // (add-website-management).
-    expect(items.filter((item) => item.definition.scope === 'company')).toHaveLength(23);
+    // (add-website-management) + the four clock keys (add-attendance-clock).
+    expect(items.filter((item) => item.definition.scope === 'company')).toHaveLength(27);
   });
 });
 
@@ -205,7 +210,7 @@ describe('add-settings-store · settings · The settings list shows each key wit
     const res = await get('E002', '');
     expect(res.status).toBe(200);
     const items = settingListSchema.parse(res.body).items;
-    expect(items).toHaveLength(26);
+    expect(items).toHaveLength(30);
     expect(itemOf({ items }, 'home_service.transport_fee_amount')).toMatchObject({
       company_value: 2000,
       effective: 2000,

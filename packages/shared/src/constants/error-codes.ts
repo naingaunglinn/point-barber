@@ -93,6 +93,19 @@ export const ErrorCode = {
   END_BEFORE_START: 'end_before_start',
   CROSS_BRANCH_GAP: 'cross_branch_gap',
   SELF_ACTION: 'self_action',
+  // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18):
+  // the self clock-in refusals (manual-only mode, a token that is unknown or was replaced, a branch
+  // without coordinates, a position too inaccurate or too far — contexts in P5.ATT.02) and the 409s
+  // of a repeated clock-in / a clock-out with nothing open. not_assigned_to_branch and end_before_start
+  // are declared above and reused.
+  MANUAL_ONLY_MODE: 'manual_only_mode',
+  QR_INVALID: 'qr_invalid',
+  QR_REVOKED: 'qr_revoked',
+  BRANCH_LOCATION_MISSING: 'branch_location_missing',
+  GPS_INACCURATE: 'gps_inaccurate',
+  TOO_FAR: 'too_far',
+  ALREADY_CLOCKED_IN: 'already_clocked_in',
+  NOT_CLOCKED_IN: 'not_clocked_in',
   // add-attachments-upload — API-ERR-02 · Part 8 P8-RULE-03 · P8.ATT.05 (task 1.2; texts in the brief):
   // a file that cannot be linked, context `{ attachment_id, reason }` (422), and the removal of the
   // file a single-image field still uses, context `{ field }` (409). zawgyi_text above is reused.
