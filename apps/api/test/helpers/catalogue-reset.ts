@@ -42,10 +42,13 @@ export async function restoreCatalogue(
     select: { id: true },
   });
   const addedIds = added.map((row) => row.id);
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_prices.deleteMany({
     where: { OR: [{ service_id: { in: addedIds } }, { id: { notIn: snapshot.priceIds } }] },
   });
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.branch_services.deleteMany({ where: { service_id: { in: addedIds } } });
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.services.deleteMany({ where: { id: { in: addedIds } } });
   await prisma.service_prices.updateMany({
     where: { id: { in: snapshot.priceIds } },
