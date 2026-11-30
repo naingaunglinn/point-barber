@@ -69,6 +69,7 @@ describe('who may read the matrix (P2.ELG.01 · API-PERM-03)', () => {
         permissions: { code: 'eligibility.view' },
       },
     });
+    // hard-delete: CG-TEST-09 — test set-up: a Manager role without one eligibility code, put back in the finally block; a role-permission link is a join row
     await s.prisma.role_permissions.delete({ where: { id: link.id } });
     try {
       expect((await t.matrix('E002', B3)).status).toBe(200);
@@ -117,6 +118,7 @@ describe('who may write a branch (P2.ELG.02 · owner EL2 · API-PERM-07)', () =>
     const link = await s.prisma.role_permissions.findFirstOrThrow({
       where: { roles: { name_en: 'Manager' }, permissions: { code: 'eligibility.update' } },
     });
+    // hard-delete: CG-TEST-09 — test set-up: a Manager role without one eligibility code, put back in the finally block; a role-permission link is a join row
     await s.prisma.role_permissions.delete({ where: { id: link.id } });
     try {
       const res = await t.set('E002', B3, tick(item(EMP.E008, HAIRCUT)));

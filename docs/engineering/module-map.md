@@ -23,7 +23,6 @@ that owns its part.
 | `payroll`      | Part 5: salaries, payroll runs, payslips, receivables (`PayrollLock`)                                                                                                           |
 | `finance`      | Part 7: expenses, manual incomes, P&L                                                                                                                                           |
 | `inventory`    | Part 6                                                                                                                                                                          |
-| `catalog`      | `employee_service_eligibilities` — the P2.ELG.02 bulk set (insert, close, archive; the first writer outside the seeds)                                                          | `add-service-eligibility` |
 | `platform`     | Part 1: settings and system (health, status) · Part 8: notifications, attachments and storage, audit, import / export, backup, website content, reports · jobs, documents, mail |
 
 The API parts are in point-sdd [`docs/api/`](../../../point-sdd/docs/api/).
@@ -44,7 +43,7 @@ guard of `add-ci-guard-rails` completes the list before it reads it.
 | `booking`      | nothing new — reads `bookings`, `booking_items`, `booking_cancel_reasons` (customer statistics, timeline, archive guard)                                                                                               | `add-customer-management`    |
 | `platform`     | `attachments` (generated rows only — receipts)                                                                                                                                                                         | `add-walkin-visit-checkout`  |
 | `platform`     | `settings` (insert / update, never delete) · `settings_history` (written only by the trigger `settings_history_trg`)                                                                                                   | `add-settings-store`         |
-| `catalog`      | `service_categories`, `services`, `branch_services`, `service_prices` (close only) · reads `employee_service_eligibilities`                                                                                            | `add-service-catalogue`      |
+| `catalog`      | `service_categories`, `services`, `branch_services`, `service_prices` (close only)                                                                                                                                     | `add-service-catalogue`      |
 | `cash-closing` | nothing yet — reads `daily_closings`                                                                                                                                                                                   | `add-walkin-visit-checkout`  |
 | `payroll`      | nothing yet — reads `payroll_runs`                                                                                                                                                                                     | `add-walkin-visit-checkout`  |
 | `people`       | `companies` (the profile — P1.CO.02)                                                                                                                                                                                   | `add-company-profile`        |
@@ -53,6 +52,7 @@ guard of `add-ci-guard-rails` completes the list before it reads it.
 | `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                              | `add-booking-cancel-reasons` |
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                     | `add-website-management`     |
 | `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items` | `add-product-catalogue`      |
+| `catalog`      | `employee_service_eligibilities` — the P2.ELG.02 bulk set (insert, close, archive; first writer outside the seeds; `catalog` owns the table — add-service-eligibility design D1 · ADR-001 rule 1)                      | `add-service-eligibility`    |
 
 Two ports carry the Part 4 history to `booking` without an import of `sales` (walk-in design D1):
 `CustomerActivity`, declared by `booking` and implemented by `sales`, answers the visit and sale
