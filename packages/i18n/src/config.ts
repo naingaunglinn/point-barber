@@ -28,6 +28,8 @@ export const NAMESPACES = [
   'leaveType',
   // add-pwa-install task 1.5 — design D8 (texts proposed for the owner's review, S18).
   'pwa',
+  // add-service-catalogue task 7.8 — design D11 (texts proposed for the owner's review, S18).
+  'services',
   // add-website-management task 8.5 / 7.x — design D16 (texts proposed for the owner's review, S18).
   'website',
 ] as const;
