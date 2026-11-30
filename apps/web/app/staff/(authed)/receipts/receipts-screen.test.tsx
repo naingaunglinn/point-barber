@@ -125,7 +125,7 @@ describe('Sales › Receipts — the list', () => {
     renderPos(<ReceiptsScreen />);
     expect(await screen.findAllByRole('link')).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
-    expect(await screen.findAllByRole('link')).toHaveLength(3);
+    await waitFor(() => expect(screen.getAllByRole('link')).toHaveLength(3));
     // The last page has no next cursor: no button.
     expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
   });
@@ -248,7 +248,7 @@ describe('Sales › Receipts — the number search (P4.RCP.03)', () => {
     fireEvent.change(box, { target: { value: 'B3-2026-OCT-00001' } });
     fireEvent.keyDown(box, { key: 'Enter' });
     const alert = await screen.findByRole('alert');
-    expect(within(alert).getByText(/error ID|Something went wrong/i)).toBeTruthy();
+    expect(within(alert).getByText(/Something went wrong/)).toBeTruthy();
     expect(screen.queryByTestId('receipt-not-found')).toBeNull();
   });
 });

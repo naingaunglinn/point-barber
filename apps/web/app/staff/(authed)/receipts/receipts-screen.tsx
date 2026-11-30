@@ -31,8 +31,6 @@ import { useBranch } from '../../../../lib/session/branch';
 // with "All branches" chosen, the default branch of AD-NAV-04.
 
 const DAYS_BACK = 7;
-const CHIP =
-  'inline-flex min-h-11 items-center rounded-full border px-4 text-sm aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground';
 
 export function ReceiptsScreen() {
   const t = useTranslations('receipts');
@@ -106,24 +104,22 @@ export function ReceiptsScreen() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2" data-testid="receipts-days">
-        <button
-          type="button"
-          className={CHIP}
+        <Button
+          variant={date === today ? 'primary' : 'secondary'}
           aria-pressed={date === today}
           data-testid="receipts-today"
           onClick={() => setChosen(null)}
         >
           {t('today')}
-        </button>
-        <button
-          type="button"
-          className={CHIP}
+        </Button>
+        <Button
+          variant={date === yesterday ? 'primary' : 'secondary'}
           aria-pressed={date === yesterday}
           data-testid="receipts-yesterday"
           onClick={() => setChosen(yesterday)}
         >
           {t('yesterday')}
-        </button>
+        </Button>
         <DateInput
           value={date}
           onChange={(value) => setChosen(value === today ? null : value)}
