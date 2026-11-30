@@ -263,7 +263,9 @@ describe('fixture 110-hair-colour (add-option-services task 1.4)', () => {
   });
 
   it('prices five of the six combinations; Brown · Long is not sold', () => {
-    expect(COLOUR_VARIANTS.map((variant) => [variant.values.join(' · '), variant.price])).toStrictEqual([
+    expect(
+      COLOUR_VARIANTS.map((variant) => [variant.values.join(' · '), variant.price]),
+    ).toStrictEqual([
       ['BLACK · SHORT', 25000],
       ['BLACK · MEDIUM', 30000],
       ['BLACK · LONG', 35000],
@@ -287,6 +289,8 @@ describe('fixture 110-hair-colour (add-option-services task 1.4)', () => {
     ];
     expect(ids).toHaveLength(14);
     expect(new Set(ids).size).toBe(14);
-    expect(COLOUR_VARIANTS.every((variant) => FIXTURE_IDS.hairColour.variants[variant.key])).toBe(true);
+    expect(COLOUR_VARIANTS.every((variant) => FIXTURE_IDS.hairColour.variants[variant.key])).toBe(
+      true,
+    );
   });
 });

@@ -75,6 +75,16 @@ export function isCancelReasonNameTaken(error: unknown): boolean {
   return uniqueViolationIndex(error) === 'booking_cancel_reasons_name_active';
 }
 
+/**
+ * A second non-archived option group of the service, or value of the group, with a Myanmar name already
+ * held hit `option_groups_name_active` / `option_values_name_active` (P2.OPT.02 · add-option-services
+ * design D4 step 2): the final word behind the pre-check, answered 409 already_exists.
+ */
+export function isOptionNameTaken(error: unknown): boolean {
+  const index = uniqueViolationIndex(error);
+  return index === 'option_groups_name_active' || index === 'option_values_name_active';
+}
+
 /** The SQLSTATE of a failed query (`55P03` lock_not_available, `23505` …), from the driver adapter. */
 export function sqlStateOf(error: unknown): string | null {
   if (typeof error !== 'object' || error === null) return null;

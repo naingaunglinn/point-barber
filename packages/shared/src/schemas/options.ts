@@ -80,7 +80,17 @@ export const optionsSetSchema = z.object({
       }),
     )
     .min(1, limit)
-    .max(OptionLimits.GROUPS_MAX, limit),
+    .max(OptionLimits.GROUPS_MAX, limit)
+    // One id twice in one request is one issue on the list (the pattern of a branch listed twice — #12 D8).
+    .check((ctx) => {
+      const ids = ctx.value.flatMap((group) => [
+        group.id,
+        ...group.values.map((value) => value.id),
+      ]);
+      const named = ids.flatMap((id) => (id === undefined ? [] : [id.toLowerCase()]));
+      if (new Set(named).size !== named.length)
+        ctx.issues.push({ code: 'custom', message: 'an id is listed twice', input: ctx.value });
+    }),
 });
 
 /** `VariantCell` — one combination at a branch and location (P2.OPT.03, readings 5 and 6). */

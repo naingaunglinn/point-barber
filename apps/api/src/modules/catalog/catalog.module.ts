@@ -4,9 +4,14 @@ import { CashClosingModule } from '../cash-closing/index.js';
 import { PrismaService } from '../../common/database/prisma.service.js';
 import { PlatformModule, WebsiteCatalog } from '../platform/index.js';
 import { CatalogController } from './catalog.controller.js';
+import { CatalogOptionsController } from './catalog-options.controller.js';
 import { Eligibility } from './eligibility/eligibility.js';
+import { ServiceOptions } from './options/service-options.js';
+import { ServiceOptionsWrites } from './options/service-options-writes.js';
+import { VariantCells } from './options/variant-cells.js';
 import { PriceQuote } from './price-quote/price-quote.js';
 import { CatalogRepository } from './repositories/catalog.repository.js';
+import { OptionsRepository } from './repositories/options.repository.js';
 import { ServiceListRepository } from './repositories/service-list.repository.js';
 import { ServiceCatalog } from './service-list/service-catalog.js';
 import { ServiceDetail } from './service-detail/service-detail.js';
@@ -17,17 +22,21 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
 // eligibility lookup and the operational reads of the POS.
 @Module({
   imports: [PlatformModule, CashClosingModule],
-  controllers: [CatalogController],
+  controllers: [CatalogController, CatalogOptionsController],
   providers: [
     CatalogRepository,
     ServiceListRepository,
+    OptionsRepository,
+    ServiceOptions,
+    ServiceOptionsWrites,
+    VariantCells,
     PriceQuote,
     Eligibility,
     ServiceCatalog,
     ServiceDetail,
     PilotCatalogue,
   ],
-  exports: [PriceQuote, Eligibility, ServiceCatalog, ServiceDetail, PilotCatalogue],
+  exports: [PriceQuote, Eligibility, ServiceCatalog, ServiceDetail, ServiceOptions, PilotCatalogue],
 })
 export class CatalogModule implements OnModuleInit {
   constructor(

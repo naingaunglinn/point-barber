@@ -44,6 +44,7 @@ guard of `add-ci-guard-rails` completes the list before it reads it.
 | `platform`     | `attachments` (generated rows only — receipts)                                                                              | `add-walkin-visit-checkout`  |
 | `platform`     | `settings` (insert / update, never delete) · `settings_history` (written only by the trigger `settings_history_trg`)        | `add-settings-store`         |
 | `catalog`      | `service_categories`, `services`, `branch_services`, `service_prices` (close only) · reads `employee_service_eligibilities` | `add-service-catalogue`      |
+| `catalog`      | `service_option_groups`, `service_option_values`, `service_variants`, `service_variant_values` · closes `service_prices`    | `add-option-services`        |
 | `cash-closing` | nothing yet — reads `daily_closings`                                                                                        | `add-walkin-visit-checkout`  |
 | `payroll`      | nothing yet — reads `payroll_runs`                                                                                          | `add-walkin-visit-checkout`  |
 | `people`       | `companies` (the profile — P1.CO.02)                                                                                        | `add-company-profile`        |
@@ -92,6 +93,12 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 
 Locks are taken in one order per transaction; the order of each write is in its change's design (for
 walk-in checkout: design D4 and D5).
+
+**Row locks of the `catalog` module** (`add-option-services` design D4 · task 2.9 — API-IDEM-06 · CG-DB-08): a write
+that touches options or prices takes the `services` row `FOR UPDATE` first, then the option groups and values it
+changes, then the variants, then the `service_prices` rows (`FOR UPDATE`, in id order). An options write
+(`ServiceOptions.set`) and the price-grid write of `add-service-prices` both start at the service row, so the two
+serialise; the DB `EXCLUDE` on `service_prices` stays the last wall.
 
 ## Inside a module
 

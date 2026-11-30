@@ -12,3 +12,4 @@ export {
 export { type PilotCatalogueKeys, PilotCatalogue } from './pilot/pilot-catalogue.js';
 export { ServiceCatalog } from './service-list/service-catalog.js';
 export { ServiceDetail, type ServiceViewer } from './service-detail/service-detail.js';
+export { ServiceOptions, type OptionsSetResult } from './options/service-options.js';

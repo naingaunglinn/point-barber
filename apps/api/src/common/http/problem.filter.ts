@@ -16,6 +16,7 @@ import {
   isClientRequestIdConflict,
   isFinishedImmutable,
   isLeaveTypeNameTaken,
+  isOptionNameTaken,
   isPaymentReferenceConflict,
 } from '../database/errors.js';
 import { LOGGER } from '../logging/logger.js';
@@ -61,6 +62,8 @@ function toProblem(error: unknown): ProblemException | null {
   if (isBranchCodeTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // A Myanmar name another non-archived leave type holds (add-leave-types design D5).
   if (isLeaveTypeNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
+  // An option group or value name already held (add-option-services design D4 step 2).
+  if (isOptionNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // The same for a cancel reason's Myanmar name (add-booking-cancel-reasons design D6).
   if (isCancelReasonNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // The second wall (add-walkin-visit-checkout design D9): a finished record reached its guard trigger.

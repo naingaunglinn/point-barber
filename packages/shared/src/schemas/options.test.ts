@@ -30,7 +30,9 @@ describe('optionsSetSchema', () => {
   });
 
   it('Scenario: 0 and 3 groups both carry the catalogue code option_groups_limit', () => {
-    expect(issues({ groups: [] })).toStrictEqual([['groups', 'too_small', 'code:option_groups_limit']]);
+    expect(issues({ groups: [] })).toStrictEqual([
+      ['groups', 'too_small', 'code:option_groups_limit'],
+    ]);
     expect(issues({ groups: [group('a'), group('b'), group('c')] })).toStrictEqual([
       ['groups', 'too_big', 'code:option_groups_limit'],
     ]);
@@ -61,7 +63,12 @@ describe('optionsSetSchema', () => {
   it('a blank English name is null; names are trimmed; an id is optional and must be a UUID', () => {
     const parsed = optionsSetSchema.parse({
       groups: [
-        { id: ID, name_mm: ' အရောင် ', name_en: '  ', values: [{ id: ID, name_mm: 'a', name_en: '' }] },
+        {
+          id: ID,
+          name_mm: ' အရောင် ',
+          name_en: '  ',
+          values: [{ id: ID, name_mm: 'a', name_en: '' }],
+        },
       ],
     });
     expect(parsed.groups[0]?.name_mm).toBe('အရောင်');
@@ -72,10 +79,37 @@ describe('optionsSetSchema', () => {
     ]);
   });
 
+  it('an id listed twice — a group or a value — is one issue on the list', () => {
+    expect(
+      issues({
+        groups: [
+          { id: ID, ...group('a') },
+          { id: ID, ...group('b') },
+        ],
+      }),
+    ).toStrictEqual([['groups', 'custom', 'an id is listed twice']]);
+    expect(
+      issues({
+        groups: [
+          {
+            ...group('a', [
+              { id: ID, name_mm: 'x' },
+              { id: ID.toUpperCase(), name_mm: 'y' },
+            ]),
+          },
+        ],
+      }),
+    ).toStrictEqual([['groups', 'custom', 'an id is listed twice']]);
+  });
+
   it('an unknown member is stripped, never refused', () => {
     expect(
       optionsSetSchema.parse({ groups: [{ ...group('a'), sort_order: 9 }], extra: 1 }),
-    ).toStrictEqual({ groups: [{ name_mm: 'a', name_en: undefined, values: [{ name_mm: 'a', name_en: undefined }] }] });
+    ).toStrictEqual({
+      groups: [
+        { name_mm: 'a', name_en: undefined, values: [{ name_mm: 'a', name_en: undefined }] },
+      ],
+    });
   });
 });
 
@@ -125,8 +159,12 @@ describe('variantsQuerySchema', () => {
   });
 
   it('refuses a location type that is not 1 or 2 and a date that is not a date', () => {
-    expect(variantsQuerySchema.safeParse({ branch_id: B3, location_type: '3' }).success).toBe(false);
-    expect(variantsQuerySchema.safeParse({ branch_id: B3, as_of: '5/Oct/2026' }).success).toBe(false);
+    expect(variantsQuerySchema.safeParse({ branch_id: B3, location_type: '3' }).success).toBe(
+      false,
+    );
+    expect(variantsQuerySchema.safeParse({ branch_id: B3, as_of: '5/Oct/2026' }).success).toBe(
+      false,
+    );
   });
 });
 
