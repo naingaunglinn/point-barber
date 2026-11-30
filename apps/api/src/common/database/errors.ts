@@ -75,6 +75,25 @@ export function isCancelReasonNameTaken(error: unknown): boolean {
   return uniqueViolationIndex(error) === 'booking_cancel_reasons_name_active';
 }
 
+/** The five unique indexes of the Part 6 masters (DB Part 6 v1.2): a name, a SKU or a reason name taken. */
+const INVENTORY_NAME_INDEXES: ReadonlySet<string> = new Set([
+  'product_categories_name_active',
+  'products_name_active',
+  'products_sku_active',
+  'suppliers_name_active',
+  'stock_adjustment_reasons_name',
+]);
+
+/**
+ * A second non-archived product category, product, SKU or supplier with a name the company already has,
+ * or a second reason with a Myanmar name (add-product-catalogue design D8 · API-IDEM-05): the final
+ * word behind the service's pre-check, answered 409 already_exists.
+ */
+export function isInventoryNameTaken(error: unknown): boolean {
+  const index = uniqueViolationIndex(error);
+  return index !== null && INVENTORY_NAME_INDEXES.has(index);
+}
+
 /** The SQLSTATE of a failed query (`55P03` lock_not_available, `23505` …), from the driver adapter. */
 export function sqlStateOf(error: unknown): string | null {
   if (typeof error !== 'object' || error === null) return null;

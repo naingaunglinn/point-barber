@@ -15,6 +15,7 @@ import {
   isCancelReasonNameTaken,
   isClientRequestIdConflict,
   isFinishedImmutable,
+  isInventoryNameTaken,
   isLeaveTypeNameTaken,
   isPaymentReferenceConflict,
 } from '../database/errors.js';
@@ -63,6 +64,8 @@ function toProblem(error: unknown): ProblemException | null {
   if (isLeaveTypeNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // The same for a cancel reason's Myanmar name (add-booking-cancel-reasons design D6).
   if (isCancelReasonNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
+  // A name, SKU or reason name of the Part 6 masters (add-product-catalogue design D8).
+  if (isInventoryNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // The second wall (add-walkin-visit-checkout design D9): a finished record reached its guard trigger.
   if (isFinishedImmutable(error)) return new ProblemException(ErrorCode.LOCKED, 423);
   // The JSON body could not be read: unparseable or above the 1 MB limit (design D7, reading 5).
