@@ -53,6 +53,7 @@
   "locked": "ဒီမှတ်တမ်းကို ပိတ်ပြီးပါပြီ — ထပ်ပြင်လို့ မရတော့ပါ။",
   "late_entry_time": "အချိန်တွေက စတင်ချိန်၊ ပြီးချိန်၊ ငွေရချိန်၊ အပြီးသတ်ချိန် အစဉ်အတိုင်း ဖြစ်ရပါမယ်၊ အခုအချိန်ထက် နောက်ကျလို့ မရပါ။",
   "system_row": "ဒီအရာကို system က သုံးနေလို့ ဒီပြောင်းလဲမှုကို လုပ်လို့ မရပါ။",
+  "invalid_regex": "ဒီပုံစံ မမှန်ပါ။ ကွင်းစ၊ ကွင်းပိတ်နဲ့ သင်္ကေတတွေ ပြန်စစ်ပါ။",
   "conflict": "တခြားတစ်ယောက်က ခုနက သိမ်းလိုက်ပါတယ်။ နောက်ဆုံး အချက်အလက် ကြည့်ဖို့ ပြန်ဖွင့်ပါ။",
   "zawgyi_text": "ဒီစာက Zawgyi ဖြစ်နေပါတယ်။ Unicode နဲ့ ရိုက်ပေးပါ။",
   "already_exists": "ဒါ ရှိပြီးသားပါ။ တန်ဖိုးကို စစ်ပြီး ထပ်လုပ်ပါ။",
@@ -88,5 +89,10 @@
   "no_lines": "ပစ္စည်း အနည်းဆုံး တစ်ခု အရင်ထည့်ပါ။",
   "use_visit_incomplete": "ဒီအရောင်းက visit နဲ့ ဆိုင်ပါတယ် — Visit ကို မပြီးဘူးလို့ မှတ်ပါ။",
   "reason_in_use_by_setting": "ဒီအကြောင်းပြချက်ကို ပျက်စီး ပြန်အမ်းမှုအတွက် သုံးနေတယ်။ Settings မှာ တခြားတစ်ခု အရင် ရွေးပါ။",
-  "reason_inactive": "ဒီအကြောင်းပြချက်ကို ပိတ်ထားတယ် — ဖွင့်ထားတဲ့ တစ်ခု ရွေးပါ။"
+  "reason_inactive": "ဒီအကြောင်းပြချက်ကို ပိတ်ထားတယ် — ဖွင့်ထားတဲ့ တစ်ခု ရွေးပါ။",
+  "self_issue": "You can't issue an advance or loan to yourself.",
+  "employee_inactive": "This employee is not active.",
+  "receivable_in_use": "This advance or loan has repayments or a payroll deduction, so it can't be cancelled.",
+  "repayment_exceeds_balance": "The repayment is more than the balance of {balance_amount}.",
+  "cash_out_linked": "This advance came from a cash out. Change or cancel it there."
 }
