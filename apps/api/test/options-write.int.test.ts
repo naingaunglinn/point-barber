@@ -308,10 +308,12 @@ describe('The variants are regenerated and keep what is unchanged (task 2.3 · P
       branch_id: branches.B3,
       amount: 40000n,
       from: '2026-10-05',
+      to: '2026-10-10',
     });
+    // Brown · Long had no row: the two rows must not overlap each other (the DB's EXCLUDE on service_prices).
     const future = await addVariantPrice(t.prisma, {
       service_id: services.HAIR_COLOUR,
-      service_variant_id: hc.variants.BROWN_SHORT,
+      service_variant_id: hc.variants.BROWN_LONG,
       branch_id: branches.B3,
       amount: 29000n,
       from: '2026-10-20',
@@ -321,10 +323,15 @@ describe('The variants are regenerated and keep what is unchanged (task 2.3 · P
     const res = await put(ADMIN, services.HAIR_COLOUR, body);
     expect(res.status).toBe(200);
     const row = await t.prisma.service_prices.findUniqueOrThrow({ where: { id: today } });
-    expect([row.archived_at !== null, row.effective_to]).toStrictEqual([true, null]);
+    expect([row.archived_at !== null, dayOf(row.effective_to)]).toStrictEqual([true, '2026-10-10']);
     const later = await t.prisma.service_prices.findUniqueOrThrow({ where: { id: future } });
     expect(later.archived_at).not.toBeNull();
+    // Brown · Short and Brown · Medium end today; Brown · Long's two rows are archived: one item each.
     expect(res.body.warnings[0].params.count).toBe(3);
+    const longItem = res.body.warnings[0].items.find(
+      (item: { label_en: string }) => item.label_en === 'Brown · Long',
+    );
+    expect(longItem.rows).toHaveLength(2);
   });
 
   it('Scenario: A closed row that ended before today is left alone and does not make a warning', async () => {
