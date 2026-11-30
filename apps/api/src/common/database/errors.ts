@@ -107,3 +107,11 @@ export function isClosureOverlap(error: unknown): boolean {
     typeof error === 'object' && error !== null ? (error as PrismaLikeError).message : null;
   return typeof message === 'string' && message.includes('branch_closures_no_overlap');
 }
+
+/**
+ * A second code with the text a code of the company already has (archived ones too) hit
+ * discount_codes_company_id_code_idx (P4.DSC.03 / 05 · add-discount-codes design D3): 409 already_exists.
+ */
+export function isDiscountCodeTaken(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'discount_codes_company_id_code_idx';
+}

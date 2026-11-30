@@ -13,6 +13,7 @@ import { AppConfig } from '../config/config.js';
 import {
   isBranchCodeTaken,
   isCancelReasonNameTaken,
+  isDiscountCodeTaken,
   isClientRequestIdConflict,
   isFinishedImmutable,
   isLeaveTypeNameTaken,
@@ -63,6 +64,8 @@ function toProblem(error: unknown): ProblemException | null {
   if (isLeaveTypeNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // The same for a cancel reason's Myanmar name (add-booking-cancel-reasons design D6).
   if (isCancelReasonNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
+  // A code text the company already holds, archived or not (add-discount-codes design D3).
+  if (isDiscountCodeTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // The second wall (add-walkin-visit-checkout design D9): a finished record reached its guard trigger.
   if (isFinishedImmutable(error)) return new ProblemException(ErrorCode.LOCKED, 423);
   // The JSON body could not be read: unparseable or above the 1 MB limit (design D7, reading 5).

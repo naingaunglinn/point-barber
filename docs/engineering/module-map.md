@@ -39,6 +39,7 @@ guard of `add-ci-guard-rails` completes the list before it reads it.
 | -------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | `delivery`     | `visits`                                                                                                                    | `add-walkin-visit-checkout`  |
 | `sales`        | `sales`, `sale_items`, `receipt_counters`, `payment_methods`, `payments`, `refunds`                                         | `add-walkin-visit-checkout`  |
+| `sales`        | `discount_codes`, `discount_code_branches`, `discount_code_customer_uses`                                                   | `add-discount-codes`         |
 | `booking`      | `customers`                                                                                                                 | `add-walkin-visit-checkout`  |
 | `booking`      | nothing new — reads `bookings`, `booking_items`, `booking_cancel_reasons` (customer statistics, timeline, archive guard)    | `add-customer-management`    |
 | `platform`     | `attachments` (generated rows only — receipts)                                                                              | `add-walkin-visit-checkout`  |

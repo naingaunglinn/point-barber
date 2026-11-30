@@ -28,6 +28,9 @@ import { PaymentsRepository } from './repositories/payments.repository.js';
 import { RefundsRepository } from './repositories/refunds.repository.js';
 import { SaleItemsRepository } from './repositories/sale-items.repository.js';
 import { SalesRepository } from './repositories/sales.repository.js';
+import { DiscountCodes } from './discounts/discount-codes.js';
+import { DiscountCodesController } from './discounts/discount-codes.controller.js';
+import { DiscountCodesRepository } from './repositories/discount-codes.repository.js';
 import { SalesController } from './sales.controller.js';
 import { PaymentMethodSeed } from './seed/payment-method-seed.js';
 import { SaleView } from './view/sale-view.js';
@@ -49,9 +52,11 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     CashClosingModule,
     PayrollModule,
   ],
-  controllers: [SalesController],
+  controllers: [SalesController, DiscountCodesController],
   providers: [
     PaymentMethodsRepository,
+    DiscountCodesRepository,
+    DiscountCodes,
     SalesRepository,
     SaleItemsRepository,
     PaymentsRepository,
