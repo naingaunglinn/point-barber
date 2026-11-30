@@ -41,7 +41,7 @@ test.beforeEach(() => {
   walkinViolations.length = 0;
   // Ma Thida (E008) starts every flow without a row — a run of this file leaves two.
   sql(
-    `DELETE FROM employee_service_eligibilities WHERE employee_id = (SELECT id FROM employees WHERE employee_code = 'E008');`,
+    `DELETE FROM employee_service_eligibilities WHERE employee_id = (SELECT id FROM employees WHERE employee_code = 'E008');`, // hard-delete: CG-TEST-09 — test set-up: the rows a run left for Ma Thida
   );
 });
 test.afterEach(() => {
