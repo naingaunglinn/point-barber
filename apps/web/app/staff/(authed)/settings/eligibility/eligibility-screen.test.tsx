@@ -19,9 +19,10 @@ import { json, problem } from '../../../../../test/render';
 // on B3 at 11:00 AM Monday 05/Oct/2026 (the render clock reads 10:42 AM): Ko Aung and Ko Min ticked for
 // the three services from 01/Sep/2026, Ma Thida (INVITED) not ticked.
 const push = vi.hoisted(() => vi.fn());
+const replace = vi.hoisted(() => vi.fn());
 const search = vi.hoisted(() => ({ current: new URLSearchParams() }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push, replace, refresh: vi.fn() }),
   usePathname: () => '/settings/eligibility',
   useSearchParams: () => search.current,
 }));
@@ -36,6 +37,7 @@ const TODAY = matrixUrl(branches.B3, '2026-10-05');
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
   push.mockReset();
+  replace.mockReset();
   search.current = new URLSearchParams();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
@@ -58,6 +60,9 @@ const eligible = (employee: string, service: string) =>
 const home = (employee: string, service: string) =>
   screen.getByTestId(`home-${employee}-${service}`);
 const ticked = (element: HTMLElement) => element.getAttribute('data-state') === 'checked';
+/** The matrix reads made so far (the screen's `/me` observer may load `/me` again — not counted). */
+const matrixReads = () =>
+  fetchMock.mock.calls.filter(([url]) => String(url).includes('/eligibilities?as_of='));
 const sent = (): EligibilitySetRequest[] =>
   fetchMock.mock.calls
     .filter(([url, init]) => String(url).endsWith('/eligibilities/set') && init?.method === 'POST')
@@ -106,7 +111,7 @@ describe('Scenario: Ma Hnin opens the screen (AD-SVC-03 · AD-NAV-04 · owner EL
         .filter((box) => box.getAttribute('data-testid')?.startsWith('home-'))
         .filter(ticked),
     ).toHaveLength(0);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(matrixReads()).toHaveLength(1);
   });
 
   it('Scenario: The admin chooses a branch — Point 1.0, Point 2.0 and Point 3.0', async () => {
@@ -144,7 +149,7 @@ describe('Scenario: Ma Hnin opens the screen (AD-SVC-03 · AD-NAV-04 · owner EL
   it('Scenario: A barber has no entry — the address shows the 403 page, nothing loaded', async () => {
     show(ELIGIBILITY_PEOPLE.aung);
     expect(await screen.findByTestId('refused-page')).toBeTruthy();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(matrixReads()).toHaveLength(0);
   });
 
   it('Scenario: No employee on the date — the empty state of eligibility.empty.noEmployees', async () => {
@@ -212,7 +217,7 @@ describe('Scenario: Ma Hnin sets up Ma Thida (AD-CMP-04 · AD-TOAST-01 · P2.ELG
     );
     expect(ticked(home(employees.E008, services.HAIRCUT))).toBe(true);
     // The grid replaced by the answer: no further read of the matrix.
-    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('as_of')).length).toBe(1);
+    expect(matrixReads()).toHaveLength(1);
   });
 
   it('clears Home when a cell is unticked and sends only eligible: false for it', async () => {
@@ -309,19 +314,25 @@ describe('Scenario: Leaving with unsaved ticks (AD-FORM-08)', () => {
     const input = screen.getByRole('textbox', { name: /From/ });
     fireEvent.change(input, { target: { value: '12/Oct/2026' } });
     fireEvent.blur(input);
-    const dialog = await screen.findByRole('dialog', { name: 'Discard changes?' });
+    const dialog = await screen.findByRole('alertdialog', { name: 'Discard changes?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
-    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
     expect(ticked(eligible(employees.E008, services.HAIRCUT))).toBe(true);
     fireEvent.change(input, { target: { value: '13/Oct/2026' } });
     fireEvent.blur(input);
     fireEvent.click(
-      within(await screen.findByRole('dialog', { name: 'Discard changes?' })).getByRole('button', {
-        name: 'Discard',
-      }),
+      within(await screen.findByRole('alertdialog', { name: 'Discard changes?' })).getByRole(
+        'button',
+        {
+          name: 'Discard',
+        },
+      ),
     );
-    expect(push).toHaveBeenCalledWith(
-      `/settings/eligibility?branch=${branches.B3}&from=2026-10-13`,
+    // The guard has its own history entry while the page is dirty, so Discard replaces the address.
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(
+        `/settings/eligibility?branch=${branches.B3}&from=2026-10-13`,
+      ),
     );
   });
 

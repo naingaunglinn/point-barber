@@ -17,8 +17,21 @@ import {
 // matrix of 05/Oct/2026: Ko Aung and Ko Min ticked for the three services from 01/Sep/2026, Ma Thida
 // (INVITED) with no cell.
 const M = eligibilityMatrixSchema.parse(ELIGIBILITY_MATRIX_B3);
-const [KYAW_ZIN, HNIN, AUNG, MIN, THIDA] = M.employees.map((employee) => employee.employee_id);
-const [HAIRCUT, SHAVE, WASH] = M.services.map((service) => service.service_id);
+const idAt = (list: readonly string[], index: number): string => {
+  const id = list[index];
+  if (id === undefined) throw new Error(`no id at ${index}`);
+  return id;
+};
+const employeeIds = M.employees.map((employee) => employee.employee_id);
+const serviceIds = M.services.map((service) => service.service_id);
+const KYAW_ZIN = idAt(employeeIds, 0);
+const HNIN = idAt(employeeIds, 1);
+const AUNG = idAt(employeeIds, 2);
+const MIN = idAt(employeeIds, 3);
+const THIDA = idAt(employeeIds, 4);
+const HAIRCUT = idAt(serviceIds, 0);
+const SHAVE = idAt(serviceIds, 1);
+const WASH = idAt(serviceIds, 2);
 
 describe('stateOf', () => {
   it('reads the loaded cells: Ko Aung × Haircut ticked, Ma Thida × Haircut not', () => {
