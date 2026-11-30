@@ -387,7 +387,11 @@ export const rosterSchema = z.strictObject({
 export type Roster = z.infer<typeof rosterSchema>;
 
 /** A single-day write's answer: the shift and the warnings of the change (P2.SHF.03 / 04 / 05). */
-export const shiftWrittenSchema = shiftSchema.extend({ warnings: z.array(scheduleWarningSchema) });
+export const shiftWrittenSchema = shiftSchema.extend({
+  /** Set on a removed shift (P2.SHF.05 — the spec scenario "A day off on Friday"). */
+  archived_at: wireDateTime.optional(),
+  warnings: z.array(scheduleWarningSchema),
+});
 
 export type ShiftWritten = z.infer<typeof shiftWrittenSchema>;
 
