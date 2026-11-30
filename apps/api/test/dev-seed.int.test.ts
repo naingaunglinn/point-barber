@@ -256,8 +256,7 @@ describe('pnpm db:seed (tasks 3.6–3.8)', () => {
   it('module 090 gives the Part 4 codes to roles created before Part 4, once', async () => {
     // A role set as the Part 1 seed left it: drop the Part 4 links of Manager and Barber.
     // hard-delete: CG-TEST-09 — test set-up: a role as a build before the module left it; a role-permission link is a join row, not a transactional record
-    await prisma.$executeRaw`
-      DELETE FROM role_permissions rp USING roles r, permissions p
+    await prisma.$executeRaw`DELETE FROM role_permissions rp USING roles r, permissions p
       WHERE rp.role_id = r.id AND rp.permission_id = p.id AND r.name_en IN ('Manager', 'Barber')
         AND p.module IN ('visit', 'sale', 'payment', 'discount')`;
     await runSeed(t.app, FIXTURES);
@@ -276,8 +275,7 @@ describe('pnpm db:seed (tasks 3.6–3.8)', () => {
   // add-customer-management task 1.3 — Part 3 §7 · spec-fixtures §9.
   it('module 170 gives the customer codes to roles created before Part 3, once', async () => {
     // hard-delete: CG-TEST-09 — test set-up: a role as a build before the module left it; a role-permission link is a join row, not a transactional record
-    await prisma.$executeRaw`
-      DELETE FROM role_permissions rp USING roles r, permissions p
+    await prisma.$executeRaw`DELETE FROM role_permissions rp USING roles r, permissions p
       WHERE rp.role_id = r.id AND rp.permission_id = p.id AND r.name_en IN ('Manager', 'Barber')
         AND p.module = 'customer'`;
     await runSeed(t.app, FIXTURES);
@@ -299,8 +297,7 @@ describe('pnpm db:seed (tasks 3.6–3.8)', () => {
   // add-service-catalogue task 1.4 — design D3.
   it('module 100 gives service.view and service.update to a Manager role created before Part 2, once', async () => {
     // hard-delete: CG-TEST-09 — test set-up: a role as a build before the module left it; a role-permission link is a join row, not a transactional record
-    await prisma.$executeRaw`
-      DELETE FROM role_permissions rp USING roles r, permissions p
+    await prisma.$executeRaw`DELETE FROM role_permissions rp USING roles r, permissions p
       WHERE rp.role_id = r.id AND rp.permission_id = p.id AND r.name_en = 'Manager'
         AND p.module = 'service'`;
     await runSeed(t.app, FIXTURES);
@@ -384,8 +381,7 @@ describe('fixture 190-product-catalogue (add-product-catalogue task 1.6)', () =>
 
   it('gives product.view and supplier.view to a Manager role created before Part 6, once', async () => {
     // hard-delete: CG-TEST-09 — test set-up: a role as a build before the module left it; a role-permission link is a join row, not a transactional record
-    await prisma.$executeRaw`
-      DELETE FROM role_permissions rp USING roles r, permissions p
+    await prisma.$executeRaw`DELETE FROM role_permissions rp USING roles r, permissions p
       WHERE rp.role_id = r.id AND rp.permission_id = p.id AND r.name_en = 'Manager'
         AND p.module IN ('product', 'supplier', 'stock_adjustment_reason')`;
     await runSeed(t.app, FIXTURES);
@@ -434,8 +430,7 @@ describe('add-service-eligibility · services-pricing · Two eligibility codes e
 
   it('module 130 gives the two codes to a Manager role created before them, once', async () => {
     // hard-delete: CG-TEST-09 — test set-up: a role as a build before the module left it; a role-permission link is a join row, not a transactional record
-    await prisma.$executeRaw`
-      DELETE FROM role_permissions rp USING roles r, permissions p
+    await prisma.$executeRaw`DELETE FROM role_permissions rp USING roles r, permissions p
       WHERE rp.role_id = r.id AND rp.permission_id = p.id AND r.name_en = 'Manager'
         AND p.module = 'eligibility'`;
     await runSeed(t.app, FIXTURES);
@@ -485,8 +480,7 @@ describe('add-schedule-patterns · scheduling · Two schedule codes exist', () =
   it('module 310 gives the two codes to a Manager role created before them, once', async () => {
     // A Manager role as a build before this change left it: no schedule link.
     // hard-delete: CG-TEST-09 — test set-up: a role as a build before the module left it; a role-permission link is a join row, not a transactional record
-    await prisma.$executeRaw`
-      DELETE FROM role_permissions rp USING roles r, permissions p
+    await prisma.$executeRaw`DELETE FROM role_permissions rp USING roles r, permissions p
       WHERE rp.role_id = r.id AND rp.permission_id = p.id AND r.name_en = 'Manager'
         AND p.module = 'schedule'`;
     await runSeed(t.app, FIXTURES);
