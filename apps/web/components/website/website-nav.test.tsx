@@ -45,13 +45,14 @@ const railLinks = () =>
   [...document.querySelectorAll('[data-slot="rail"] a')].map((a) => a.getAttribute('href'));
 
 describe('the Website rail module and the More list', () => {
+  // The admin and the manager also hold `branch.view`, so Settings › Branches follows Website in the rail.
   it.each([
-    ['U Kyaw Zin', kyawZin],
-    ['Ma Hnin', maHnin],
-    ['a website reader', reader],
+    ['U Kyaw Zin', kyawZin, ['/today', '/website', '/settings/branches']],
+    ['Ma Hnin', maHnin, ['/today', '/website', '/settings/branches']],
+    ['a website reader', reader, ['/today', '/website']],
   ])(
     'Scenario: %s — Website is in the rail between Today and Settings, and in More',
-    async (_who, me) => {
+    async (_who, me, rail) => {
       render(me(), <MoreScreen />);
       const list = await screen.findByTestId('more-website');
       expect(within(list).getByRole('heading', { name: 'Website' })).toBeTruthy();
@@ -61,7 +62,7 @@ describe('the Website rail module and the More list', () => {
       expect(within(list).getByTestId('more-website-branches').getAttribute('href')).toBe(
         '/website/branches',
       );
-      expect(railLinks()).toStrictEqual(['/today', '/website']);
+      expect(railLinks()).toStrictEqual(rail);
       const module = document.querySelector('[data-slot="rail"] a[href="/website"]');
       expect(module?.getAttribute('aria-current')).toBe('page');
       expect(within(module as HTMLElement).getByText('Website')).toBeTruthy();

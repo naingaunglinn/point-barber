@@ -75,7 +75,7 @@
       "title": "Delete this closure?",
       "consequence": "The website stops showing it."
     },
-    "affected": "{count, plural, one {Saved. # booking falls on these dates — call the customer to move or cancel it.} other {Saved. # bookings fall on these dates — call the customers to move or cancel them.}}",
+    "affected": "Saved. {count} bookings fall on these dates — call the customers to move or cancel them.",
     "truncated": "Showing the first {shown} of {total} bookings.",
     "booking": "{time} · {barber}"
   }
