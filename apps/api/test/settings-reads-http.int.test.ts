@@ -130,8 +130,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'receipt.printer_width_mm',
     ]);
     // 12 + the 2 company-only keys of add-customer-management (D9) + the nine company-only site.* keys
-    // (add-website-management).
-    expect(items.filter((item) => item.definition.scope === 'company')).toHaveLength(23);
+    // (add-website-management) + the write-off reason key (add-product-lines).
+    expect(items.filter((item) => item.definition.scope === 'company')).toHaveLength(24);
   });
 });
 
@@ -211,7 +211,7 @@ describe('add-settings-store · settings · The settings list shows each key wit
     const res = await get('E002', '');
     expect(res.status).toBe(200);
     const items = settingListSchema.parse(res.body).items;
-    expect(items).toHaveLength(26);
+    expect(items).toHaveLength(27);
     expect(itemOf({ items }, 'home_service.transport_fee_amount')).toMatchObject({
       company_value: 2000,
       effective: 2000,
