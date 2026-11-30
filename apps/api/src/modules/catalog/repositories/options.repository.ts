@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { LocationType, ServiceStatus } from '@point/shared';
+import { LocationType, ServiceStatus, businessDateOf } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
 
@@ -9,7 +9,7 @@ import type { Tx } from '../../../common/database/transaction-runner.js';
 // service row, then the options rows, the variants, the price rows (API-IDEM-06 · CG-DB-08).
 
 const day = (date: string): Date => new Date(`${date}T00:00:00Z`);
-const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
+const isoDay = (date: Date): string => businessDateOf(date);
 
 export interface LockedService {
   readonly id: string;

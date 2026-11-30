@@ -1,4 +1,4 @@
-import { ErrorCode } from '@point/shared';
+import { ErrorCode, businessDateOf } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -71,6 +71,7 @@ const audits = async () =>
 const hairColourBody = async () => setOf(await view(services.HAIR_COLOUR));
 const activeVariants = (service: string) =>
   t.prisma.service_variants.count({ where: { service_id: service, archived_at: null } });
+const dayOf = (date: Date | null) => (date === null ? null : businessDateOf(date));
 const problem = (res: { status: number; body: { code?: string } }) => [res.status, res.body.code];
 
 describe('The limits and the names (task 2.2 · P2.OPT.02 · OS-3 · readings 2 – 4)', () => {
@@ -281,7 +282,7 @@ describe('The variants are regenerated and keep what is unchanged (task 2.3 · P
     expect(brown.archived_at).not.toBeNull();
     for (const variant of [hc.variants.BROWN_SHORT, hc.variants.BROWN_MEDIUM]) {
       const row = await b3Price(variant);
-      expect(row.effective_to?.toISOString().slice(0, 10)).toBe('2026-10-05');
+      expect(dayOf(row.effective_to)).toBe('2026-10-05');
       expect(row.archived_at).toBeNull();
     }
     expect(Number((await b3Price(hc.variants.BLACK_SHORT)).price_amount)).toBe(25000);
@@ -340,10 +341,7 @@ describe('The variants are regenerated and keep what is unchanged (task 2.3 · P
     const res = await put(ADMIN, services.HAIR_COLOUR, body);
     expect(res.body.warnings[0].params.count).toBe(2);
     const row = await t.prisma.service_prices.findUniqueOrThrow({ where: { id: old } });
-    expect([row.archived_at, row.effective_to?.toISOString().slice(0, 10)]).toStrictEqual([
-      null,
-      '2026-08-31',
-    ]);
+    expect([row.archived_at, dayOf(row.effective_to)]).toStrictEqual([null, '2026-08-31']);
   });
 });
 
@@ -467,9 +465,7 @@ describe('A simple service becomes an option service through the options write (
       where: { service_id: services.HAIR_WASH },
       orderBy: { branch_id: 'asc' },
     });
-    expect(
-      rows.map((r) => [r.effective_to?.toISOString().slice(0, 10), r.archived_at]),
-    ).toStrictEqual([
+    expect(rows.map((r) => [dayOf(r.effective_to), r.archived_at])).toStrictEqual([
       ['2026-10-05', null],
       ['2026-10-05', null],
       ['2026-10-05', null],
