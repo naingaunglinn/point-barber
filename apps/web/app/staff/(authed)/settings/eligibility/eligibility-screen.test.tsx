@@ -66,7 +66,7 @@ const sent = (): EligibilitySetRequest[] =>
 /** The B3 matrix after Ma Thida's two ticks: 8 cells (Scenario: Ma Hnin sets up Ma Thida). */
 function withThida(): EligibilityMatrix {
   const cell = (service: string, homeAllowed: boolean) => ({
-    employee_id: employees.E009,
+    employee_id: employees.E008,
     branch_id: branches.B3,
     service_id: service,
     home_allowed: homeAllowed,
@@ -176,25 +176,25 @@ describe('Scenario: Ma Hnin sets up Ma Thida (AD-CMP-04 · AD-TOAST-01 · P2.ELG
       [TODAY]: json(200, ELIGIBILITY_MATRIX_B3),
       [SET]: json(200, { ...withThida(), warnings: [] }),
     });
-    await screen.findByTestId(`cell-${employees.E009}-${services.HAIRCUT}`);
-    expect(home(employees.E009, services.HAIRCUT).hasAttribute('disabled')).toBe(true);
-    fireEvent.click(eligible(employees.E009, services.HAIRCUT));
-    expect(home(employees.E009, services.HAIRCUT).hasAttribute('disabled')).toBe(false);
-    fireEvent.click(home(employees.E009, services.HAIRCUT));
-    fireEvent.click(eligible(employees.E009, services.SHAVE));
+    await screen.findByTestId(`cell-${employees.E008}-${services.HAIRCUT}`);
+    expect(home(employees.E008, services.HAIRCUT).hasAttribute('disabled')).toBe(true);
+    fireEvent.click(eligible(employees.E008, services.HAIRCUT));
+    expect(home(employees.E008, services.HAIRCUT).hasAttribute('disabled')).toBe(false);
+    fireEvent.click(home(employees.E008, services.HAIRCUT));
+    fireEvent.click(eligible(employees.E008, services.SHAVE));
     fireEvent.click(screen.getByTestId('eligibility-save'));
     await waitFor(() => expect(sent()).toHaveLength(1));
     expect(sent()[0]).toStrictEqual({
       effective_from: '2026-10-05',
       items: [
         {
-          employee_id: employees.E009,
+          employee_id: employees.E008,
           service_id: services.HAIRCUT,
           eligible: true,
           home_allowed: true,
         },
         {
-          employee_id: employees.E009,
+          employee_id: employees.E008,
           service_id: services.SHAVE,
           eligible: true,
           home_allowed: false,
@@ -210,7 +210,7 @@ describe('Scenario: Ma Hnin sets up Ma Thida (AD-CMP-04 · AD-TOAST-01 · P2.ELG
           .filter(ticked),
       ).toHaveLength(8),
     );
-    expect(ticked(home(employees.E009, services.HAIRCUT))).toBe(true);
+    expect(ticked(home(employees.E008, services.HAIRCUT))).toBe(true);
     // The grid replaced by the answer: no further read of the matrix.
     expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('as_of')).length).toBe(1);
   });
@@ -245,17 +245,17 @@ describe('Scenario: Ma Hnin sets up Ma Thida (AD-CMP-04 · AD-TOAST-01 · P2.ELG
     expect(sent()[0]?.items.map((item) => item.employee_id)).toStrictEqual([
       employees.E001,
       employees.E002,
-      employees.E009,
+      employees.E008,
     ]);
   });
 
   it('a whole row ticks every unticked box of the employee and keeps Home', async () => {
     show(ELIGIBILITY_PEOPLE.hnin);
-    await screen.findByTestId(`tick-row-${employees.E009}`);
-    fireEvent.click(screen.getByTestId(`tick-row-${employees.E009}`));
+    await screen.findByTestId(`tick-row-${employees.E008}`);
+    fireEvent.click(screen.getByTestId(`tick-row-${employees.E008}`));
     for (const service of [services.HAIRCUT, services.SHAVE, services.HAIR_WASH]) {
-      expect(ticked(eligible(employees.E009, service))).toBe(true);
-      expect(ticked(home(employees.E009, service))).toBe(false);
+      expect(ticked(eligible(employees.E008, service))).toBe(true);
+      expect(ticked(home(employees.E008, service))).toBe(false);
     }
   });
 
@@ -274,16 +274,16 @@ describe('Scenario: Saved after midnight (AD-FORM-04 · D-PLT-15)', () => {
       [TODAY]: json(200, ELIGIBILITY_MATRIX_B3),
       [SET]: json(422, problem(422, 'effective_date_past')),
     });
-    await screen.findByTestId(`cell-${employees.E009}-${services.HAIRCUT}`);
-    fireEvent.click(eligible(employees.E009, services.HAIRCUT));
+    await screen.findByTestId(`cell-${employees.E008}-${services.HAIRCUT}`);
+    fireEvent.click(eligible(employees.E008, services.HAIRCUT));
     fireEvent.click(screen.getByTestId('eligibility-save'));
     const alert = await screen.findByTestId('eligibility-alert');
     expect(
       within(alert).getByText("Choose today or a later date — a past date can't be used."),
     ).toBeTruthy();
-    expect(ticked(eligible(employees.E009, services.HAIRCUT))).toBe(true);
+    expect(ticked(eligible(employees.E008, services.HAIRCUT))).toBe(true);
     // The next change clears the alert.
-    fireEvent.click(eligible(employees.E009, services.SHAVE));
+    fireEvent.click(eligible(employees.E008, services.SHAVE));
     expect(screen.queryByTestId('eligibility-alert')).toBeNull();
   });
 
@@ -292,8 +292,8 @@ describe('Scenario: Saved after midnight (AD-FORM-04 · D-PLT-15)', () => {
       [TODAY]: json(200, ELIGIBILITY_MATRIX_B3),
       [SET]: json(422, problem(422, 'not_assigned_to_branch')),
     });
-    await screen.findByTestId(`cell-${employees.E009}-${services.HAIRCUT}`);
-    fireEvent.click(eligible(employees.E009, services.HAIRCUT));
+    await screen.findByTestId(`cell-${employees.E008}-${services.HAIRCUT}`);
+    fireEvent.click(eligible(employees.E008, services.HAIRCUT));
     fireEvent.click(screen.getByTestId('eligibility-save'));
     expect(
       await screen.findByText('This person is not assigned to this branch on this date.'),
@@ -304,15 +304,15 @@ describe('Scenario: Saved after midnight (AD-FORM-04 · D-PLT-15)', () => {
 describe('Scenario: Leaving with unsaved ticks (AD-FORM-08)', () => {
   it('asks "Discard changes?" before changing From; Keep editing keeps the tick, Discard goes on', async () => {
     show(ELIGIBILITY_PEOPLE.hnin);
-    await screen.findByTestId(`cell-${employees.E009}-${services.HAIRCUT}`);
-    fireEvent.click(eligible(employees.E009, services.HAIRCUT));
+    await screen.findByTestId(`cell-${employees.E008}-${services.HAIRCUT}`);
+    fireEvent.click(eligible(employees.E008, services.HAIRCUT));
     const input = screen.getByRole('textbox', { name: /From/ });
     fireEvent.change(input, { target: { value: '12/Oct/2026' } });
     fireEvent.blur(input);
     const dialog = await screen.findByRole('dialog', { name: 'Discard changes?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
     expect(push).not.toHaveBeenCalled();
-    expect(ticked(eligible(employees.E009, services.HAIRCUT))).toBe(true);
+    expect(ticked(eligible(employees.E008, services.HAIRCUT))).toBe(true);
     fireEvent.change(input, { target: { value: '13/Oct/2026' } });
     fireEvent.blur(input);
     fireEvent.click(
@@ -327,7 +327,7 @@ describe('Scenario: Leaving with unsaved ticks (AD-FORM-08)', () => {
 
   it('changes the date at once when nothing is ticked', async () => {
     show(ELIGIBILITY_PEOPLE.hnin);
-    await screen.findByTestId(`cell-${employees.E009}-${services.HAIRCUT}`);
+    await screen.findByTestId(`cell-${employees.E008}-${services.HAIRCUT}`);
     const input = screen.getByRole('textbox', { name: /From/ });
     fireEvent.change(input, { target: { value: '12/Oct/2026' } });
     fireEvent.blur(input);
@@ -348,7 +348,7 @@ describe('read-only modes (AD-PERM-02 · owner EL3)', () => {
 
   it('Scenario: A past date is read-only — 6 rows with Ko Naing, no Save, row or column control', async () => {
     search.current = new URLSearchParams({ branch: branches.B3, from: '2026-09-30' });
-    const sixth = { employee_id: employees.E008, display_name: 'Ko Naing' };
+    const sixth = { employee_id: employees.E009, display_name: 'Ko Naing' };
     show(ELIGIBILITY_PEOPLE.hnin, {
       [matrixUrl(branches.B3, '2026-09-30')]: json(200, {
         ...ELIGIBILITY_MATRIX_B3,
@@ -356,7 +356,7 @@ describe('read-only modes (AD-PERM-02 · owner EL3)', () => {
         employees: [...ELIGIBILITY_MATRIX_B3.employees, sixth],
       }),
     });
-    await screen.findByTestId(`cell-${employees.E008}-${services.HAIRCUT}`);
+    await screen.findByTestId(`cell-${employees.E009}-${services.HAIRCUT}`);
     expect(screen.getAllByRole('rowheader')).toHaveLength(6);
     expect(screen.getByText('This date has passed, so the table can only be viewed.')).toBeTruthy();
     noControls();

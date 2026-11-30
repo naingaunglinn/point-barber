@@ -13,6 +13,7 @@ import posEn from '../messages/en/pos.json';
 import pwaEn from '../messages/en/pwa.json';
 import reasonEn from '../messages/en/reason.json';
 import receiptEn from '../messages/en/receipt.json';
+import servicesEn from '../messages/en/services.json';
 import settingsEn from '../messages/en/settings.json';
 import statusEn from '../messages/en/status.json';
 import todayEn from '../messages/en/today.json';
@@ -30,6 +31,7 @@ import posMy from '../messages/my/pos.json';
 import pwaMy from '../messages/my/pwa.json';
 import reasonMy from '../messages/my/reason.json';
 import receiptMy from '../messages/my/receipt.json';
+import servicesMy from '../messages/my/services.json';
 import settingsMy from '../messages/my/settings.json';
 import statusMy from '../messages/my/status.json';
 import todayMy from '../messages/my/today.json';
@@ -55,6 +57,7 @@ const MESSAGES = {
     leaveType: leaveTypeEn,
     eligibility: eligibilityEn,
     pwa: pwaEn,
+    services: servicesEn,
   },
   my: {
     common: commonMy,
@@ -74,6 +77,7 @@ const MESSAGES = {
     leaveType: leaveTypeMy,
     eligibility: eligibilityMy,
     pwa: pwaMy,
+    services: servicesMy,
   },
 } as const;
 

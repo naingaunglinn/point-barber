@@ -1,15 +1,19 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 
 import { CashClosingModule } from '../cash-closing/index.js';
-import { PeopleModule } from '../people/index.js';
 import { PrismaService } from '../../common/database/prisma.service.js';
+import { PeopleModule } from '../people/index.js';
 import { PlatformModule, WebsiteCatalog } from '../platform/index.js';
+import { CatalogAdminController } from './catalog-admin.controller.js';
 import { CatalogController } from './catalog.controller.js';
 import { EligibilityController } from './eligibility.controller.js';
 import { EligibilityLock } from './eligibility/eligibility-lock.js';
 import { EligibilityMatrixReader } from './eligibility/eligibility-matrix.js';
 import { EligibilityWriter } from './eligibility/eligibility-writer.js';
 import { EmployeeEligibilities } from './eligibility/employee-eligibilities.js';
+import { CatalogueOrder } from './catalogue-order.js';
+import { CategoryWrites } from './category-writes/category-writes.js';
+import { CategoryWritesRepository } from './repositories/category-writes.repository.js';
 import { Eligibility } from './eligibility/eligibility.js';
 import { PriceQuote } from './price-quote/price-quote.js';
 import { CatalogRepository } from './repositories/catalog.repository.js';
@@ -25,9 +29,12 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
 // set and an employee's rows (P2.ELG.01 – 03).
 @Module({
   imports: [PlatformModule, PeopleModule, CashClosingModule],
-  controllers: [CatalogController, EligibilityController],
+  controllers: [CatalogController, CatalogAdminController, EligibilityController],
   providers: [
     CatalogRepository,
+    CatalogueOrder,
+    CategoryWrites,
+    CategoryWritesRepository,
     ServiceListRepository,
     PriceQuote,
     Eligibility,

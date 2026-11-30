@@ -45,7 +45,7 @@ describe('P2.ELG.01 — the matrix of a branch', () => {
       EMP.E002,
       EMP.E004,
       EMP.E005,
-      EMP.E009,
+      EMP.E008,
     ]);
     expect(
       res.body.services.map((service: { service_id: string }) => service.service_id),
@@ -95,7 +95,7 @@ describe('P2.ELG.01 — the matrix of a branch', () => {
       EMP.E002,
       EMP.E004,
       EMP.E005,
-      EMP.E009,
+      EMP.E008,
     ]);
   });
 
@@ -131,7 +131,7 @@ describe('P2.ELG.01 — the matrix of a branch', () => {
 
   it('lists an INVITED employee (reading 8) and ignores an archived row (spec requirement 1)', async () => {
     const res = await t.matrix('E002', B3);
-    expect(ids(res.body.employees)).toContain(EMP.E009);
+    expect(ids(res.body.employees)).toContain(EMP.E008);
     const [row] = await t.pair(EMP.E004, SHAVE);
     await s.prisma.employee_service_eligibilities.update({
       where: { id: row?.id ?? '' },

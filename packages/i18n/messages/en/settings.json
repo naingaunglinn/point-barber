@@ -5,8 +5,9 @@
     "additional": "Additional settings",
     "maintenance": "Maintenance mode",
     "branches": "Branches",
-    "leaveTypes": "Leave types",
-    "eligibility": "Eligibility"
+    "services": "Services & categories",
+    "eligibility": "Eligibility",
+    "leaveTypes": "Leave types"
   },
   "company": {
     "title": "Company",

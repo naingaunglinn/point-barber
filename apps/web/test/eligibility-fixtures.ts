@@ -75,7 +75,7 @@ export const ELIGIBILITY_MATRIX_B3 = {
     { employee_id: employees.E002, display_name: 'Ma Hnin' },
     { employee_id: employees.E004, display_name: 'Ko Aung' },
     { employee_id: employees.E005, display_name: 'Ko Min' },
-    { employee_id: employees.E009, display_name: 'Ma Thida' },
+    { employee_id: employees.E008, display_name: 'Ma Thida' },
   ],
   services: [
     { service_id: services.HAIRCUT, name_mm: 'ဆံပင်ညှပ်', name_en: 'Haircut' },

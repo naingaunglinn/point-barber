@@ -119,7 +119,7 @@ describe('who may write a branch (P2.ELG.02 · owner EL2 · API-PERM-07)', () =>
     });
     await s.prisma.role_permissions.delete({ where: { id: link.id } });
     try {
-      const res = await t.set('E002', B3, tick(item(EMP.E009, HAIRCUT)));
+      const res = await t.set('E002', B3, tick(item(EMP.E008, HAIRCUT)));
       expect([res.status, res.body.context]).toStrictEqual([
         403,
         { required: 'eligibility.update' },
@@ -132,7 +132,7 @@ describe('who may write a branch (P2.ELG.02 · owner EL2 · API-PERM-07)', () =>
 
   it('an unknown branch is 404 for the company admin, writing nothing', async () => {
     const before = await written();
-    const res = await t.set('E001', UNKNOWN_ID, tick(item(EMP.E009, HAIRCUT)));
+    const res = await t.set('E001', UNKNOWN_ID, tick(item(EMP.E008, HAIRCUT)));
     expect([res.status, res.body.code]).toStrictEqual([404, 'not_found']);
     expect(await written()).toStrictEqual(before);
   });
@@ -141,7 +141,7 @@ describe('who may write a branch (P2.ELG.02 · owner EL2 · API-PERM-07)', () =>
 describe('the effective date is today or later in Myanmar time (P2-RULE-04 · D-PLT-15)', () => {
   const body = (effective_from: string) => ({
     effective_from,
-    items: [item(EMP.E009, HAIRCUT)],
+    items: [item(EMP.E008, HAIRCUT)],
   });
 
   it('Scenario: Yesterday — 422 effective_date_past, nothing written', async () => {
@@ -165,10 +165,10 @@ describe('the effective date is today or later in Myanmar time (P2-RULE-04 · D-
     const res = await t.set('E002', B3, body('2026-10-12'));
     expect(res.status).toBe(200);
     expect(res.body.as_of).toBe('2026-10-12');
-    expect((await t.pair(EMP.E009, HAIRCUT))[0]?.effective_from).toBe('2026-10-12');
+    expect((await t.pair(EMP.E008, HAIRCUT))[0]?.effective_from).toBe('2026-10-12');
     const far = await t.set('E002', B3, {
       effective_from: '2031-01-01',
-      items: [item(EMP.E009, SHAVE)],
+      items: [item(EMP.E008, SHAVE)],
     });
     expect(far.status).toBe(200);
   });

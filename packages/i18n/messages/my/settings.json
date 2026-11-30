@@ -5,8 +5,9 @@
     "additional": "ထပ်ဆောင်း ဆက်တင်",
     "maintenance": "Maintenance mode",
     "branches": "ဆိုင်ခွဲများ",
-    "leaveTypes": "ခွင့်အမျိုးအစားများ",
-    "eligibility": "ဝန်ဆောင်မှု လုပ်ခွင့်"
+    "services": "ဝန်ဆောင်မှုနှင့် အမျိုးအစားများ",
+    "eligibility": "ဝန်ဆောင်မှု လုပ်ခွင့်",
+    "leaveTypes": "ခွင့်အမျိုးအစားများ"
   },
   "company": {
     "title": "ကုမ္ပဏီ",

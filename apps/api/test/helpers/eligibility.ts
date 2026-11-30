@@ -12,7 +12,7 @@ import { type WalkinHttp, walkinHttp } from './walkin-http.js';
 // fixture rows (module 070) back between tests. Monday 05/Oct/2026 at B3 (spec-fixtures §2 – §3).
 export const { B1, B2, B3 } = FIXTURE_IDS.branches;
 export const { HAIRCUT, SHAVE, HAIR_WASH } = FIXTURE_IDS.services;
-/** E001 U Kyaw Zin · E002 Ma Hnin · E003 Ko Zaw · E004 Ko Aung · E005 Ko Min · E006 Ko Htet · E008 Ko Naing · E009 Ma Thida. */
+/** E001 U Kyaw Zin · E002 Ma Hnin · E003 Ko Zaw · E004 Ko Aung · E005 Ko Min · E006 Ko Htet · E009 Ko Naing · E008 Ma Thida. */
 export const EMP = FIXTURE_IDS.employees;
 export const TODAY = '2026-10-05';
 export const mmt = (local: string): Date => new Date(`${local}+06:30`);
