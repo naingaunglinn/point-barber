@@ -76,6 +76,7 @@ describe('status constants', () => {
       backup_runs: { RUNNING: 1, SUCCESS: 2, FAILED: 3 },
       branches: { INACTIVE: 0, ACTIVE: 1 },
       leave_types: { INACTIVE: 0, ACTIVE: 1 },
+      services: { INACTIVE: 0, ACTIVE: 1 },
     });
   });
 
@@ -91,10 +92,15 @@ describe('status constants', () => {
     expect(STATUS_BY_TABLE.leave_types).toBe(LeaveTypeStatus);
   });
 
-  it('holds the 71 (table, code) pairs of AD-CMP-05, the 2 of branches and the 2 of leave types, codes unique per table', () => {
+  // add-service-catalogue — services.status, the service list's chips and INACTIVE badge (design D11).
+  it('holds services.status as the table `services`', () => {
+    expect(STATUS_BY_TABLE.services).toBe(ServiceStatus);
+  });
+
+  it('holds the 71 (table, code) pairs of AD-CMP-05, the 2 of branches, 2 of leave types and 2 of services, codes unique per table', () => {
     const tables = Object.values(STATUS_BY_TABLE);
-    expect(tables).toHaveLength(21);
-    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(75);
+    expect(tables).toHaveLength(22);
+    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(77);
     for (const codes of tables) {
       const values = Object.values(codes);
       expect(new Set(values).size).toBe(values.length);

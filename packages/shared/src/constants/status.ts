@@ -92,6 +92,13 @@ export type BranchStatus = (typeof BranchStatus)[keyof typeof BranchStatus];
 export const LeaveTypeStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type LeaveTypeStatus = (typeof LeaveTypeStatus)[keyof typeof LeaveTypeStatus];
 
+/**
+ * part2 — services.status (add-service-catalogue design D11): the service list's status chips and
+ * INACTIVE badge, so it has its table in STATUS_BY_TABLE (AD-CMP-05 master data: ACTIVE shows no badge).
+ */
+export const ServiceStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type ServiceStatus = (typeof ServiceStatus)[keyof typeof ServiceStatus];
+
 /** The constants by table name — the key the status map and the language keys use. */
 export const STATUS_BY_TABLE = {
   bookings: BookingStatus,
@@ -117,6 +124,8 @@ export const STATUS_BY_TABLE = {
   branches: BranchStatus,
   // add-leave-types — the leave-type list's status chips and badge (design D9).
   leave_types: LeaveTypeStatus,
+  // add-service-catalogue — the service list's status chips and INACTIVE badge (design D11).
+  services: ServiceStatus,
 } as const;
 
 export type StatusTable = keyof typeof STATUS_BY_TABLE;
@@ -239,10 +248,6 @@ export type ServicePricingMode = (typeof ServicePricingMode)[keyof typeof Servic
 export const ServiceCategoryStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type ServiceCategoryStatus =
   (typeof ServiceCategoryStatus)[keyof typeof ServiceCategoryStatus];
-
-/** part2 — services.status. */
-export const ServiceStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type ServiceStatus = (typeof ServiceStatus)[keyof typeof ServiceStatus];
 
 /** part3 — customers.status. */
 export const CustomerStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
