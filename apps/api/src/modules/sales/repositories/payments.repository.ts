@@ -35,9 +35,21 @@ export interface PaymentRow {
 
 @Injectable()
 export class PaymentsRepository {
-  async ofSale(db: Tx, saleId: string): Promise<PaymentRow[]> {
+  ofSale(db: Tx, saleId: string): Promise<PaymentRow[]> {
+    return this.read(db, { sale_id: saleId });
+  }
+
+  /** The payments of a set of sales in one read (EffectiveSale.ofMany — at most 500 ids, design D5). */
+  ofSales(db: Tx, saleIds: readonly string[]): Promise<PaymentRow[]> {
+    return this.read(db, { sale_id: { in: [...saleIds] } });
+  }
+
+  private async read(
+    db: Tx,
+    where: { sale_id: string } | { sale_id: { in: string[] } },
+  ): Promise<PaymentRow[]> {
     const rows = await db.payments.findMany({
-      where: { sale_id: saleId },
+      where,
       orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
       select: {
         id: true,

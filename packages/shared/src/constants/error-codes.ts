@@ -124,6 +124,14 @@ export const ErrorCode = {
   TIMES_REQUIRED: 'times_required',
   TIMES_NOT_ALLOWED: 'times_not_allowed',
   OVERNIGHT_NOT_ALLOWED: 'overnight_not_allowed',
+  // add-sale-adjustments — Part 4 §11 · API-ERR-02 · design D9 (task 1.2; the texts are proposals for
+  // the owner to read, the brief says "needs text"): a payment or a line an adjustment cannot target
+  // (422), a difference sale of a line that is not a SERVICE or TRANSPORT_FEE (422), and the detach of
+  // the customer of a sale that used a once-per-customer code (422). once_per_customer is added by
+  // add-discount-codes (#24) and is not declared here.
+  ADJUSTMENT_TARGET_INVALID: 'adjustment_target_invalid',
+  DIFFERENCE_LINE_TYPE: 'difference_line_type',
+  CUSTOMER_REQUIRED_FOR_DISCOUNT: 'customer_required_for_discount',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

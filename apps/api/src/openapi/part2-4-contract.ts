@@ -1138,6 +1138,46 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
     },
     required: ['client_request_id', 'resource_type', 'id'],
   },
+  // add-sale-adjustments task 1.5 — the request bodies of P4.ADJ.01, P4.SAL.12, P4.SAL.13 and P4.PAY.07,
+  // copied from part4-visits-sales-payments.yaml: `AdjustmentCreate`, `CustomerCorrectionRequest`,
+  // `DifferenceSaleRequest` and the inline body of `paymentReferenceCorrect` (named here
+  // `PaymentReferenceCorrectRequest`).
+  AdjustmentCreate: {
+    type: 'object',
+    required: ['adjustment_type', 'reason'],
+    properties: {
+      adjustment_type: { type: 'integer', enum: [1, 2, 3, 9] },
+      payment_id: { type: ['string', 'null'], format: 'uuid' },
+      sale_item_id: { type: ['string', 'null'], format: 'uuid' },
+      new_payment_method_id: { type: ['string', 'null'], format: 'uuid' },
+      new_employee_id: { type: ['string', 'null'], format: 'uuid' },
+      external_reference: { type: ['string', 'null'] },
+      reason: { type: 'string' },
+    },
+  },
+  CustomerCorrectionRequest: {
+    type: 'object',
+    required: ['phone', 'reason'],
+    properties: {
+      phone: { type: ['string', 'null'] },
+      name: { type: ['string', 'null'] },
+      reason: { type: 'string' },
+    },
+  },
+  DifferenceSaleRequest: {
+    type: 'object',
+    required: ['sale_item_id', 'amount', 'reason'],
+    properties: {
+      sale_item_id: { type: 'string', format: 'uuid' },
+      amount: { type: 'integer' },
+      reason: { type: 'string' },
+    },
+  },
+  PaymentReferenceCorrectRequest: {
+    type: 'object',
+    required: ['external_reference', 'reason'],
+    properties: { external_reference: { type: 'string' }, reason: { type: 'string' } },
+  },
 };
 
 // add-leave-types task 1.6 — the leave-type schemas and the four P2.LVT operations, copied on 18/Nov/2026

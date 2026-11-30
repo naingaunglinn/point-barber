@@ -25,6 +25,9 @@ import {
   customerSchema,
   customerStatsSchema,
   customerUpdateSchema,
+  adjustmentCreateSchema,
+  customerCorrectionSchema,
+  differenceSaleSchema,
   discountRequestSchema,
   durationRangeSchema,
   grantSchema,
@@ -56,6 +59,7 @@ import {
   saleSchema,
   serviceBranchSchema,
   serviceCategorySchema,
+  referenceCorrectionSchema,
   serviceCreateSchema,
   SETTING_KEY_PATTERN,
   serviceListItemSchema,
@@ -693,6 +697,12 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         // add-service-catalogue task 3.5 — P2.SVC.03; the options item schemas come with #13.
         OptionsView: schema(optionsViewSchema),
         Service: schema(serviceSchema),
+        // add-sale-adjustments task 1.5 — the request bodies of P4.ADJ.01, P4.SAL.12, P4.SAL.13 and
+        // P4.PAY.07; their paths are added with the endpoints (PRs A2 – A8).
+        AdjustmentCreate: schema(adjustmentCreateSchema, 'input'),
+        CustomerCorrectionRequest: schema(customerCorrectionSchema, 'input'),
+        DifferenceSaleRequest: schema(differenceSaleSchema, 'input'),
+        PaymentReferenceCorrectRequest: schema(referenceCorrectionSchema, 'input'),
       },
     },
   };

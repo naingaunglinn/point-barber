@@ -78,6 +78,15 @@ export class SaleItemsRepository {
     });
   }
 
+  /** The lines of a set of sales in one read (EffectiveSale.ofMany — at most 500 ids, design D5). */
+  ofSales(db: Tx, saleIds: readonly string[]): Promise<ItemRow[]> {
+    return db.sale_items.findMany({
+      where: { sale_id: { in: [...saleIds] } },
+      orderBy: [{ sale_id: 'asc' }, { sort_order: 'asc' }],
+      select: ITEM,
+    });
+  }
+
   /** A SERVICE line, quantity 1, list price = unit price (no override in this change). */
   async insertServiceLine(tx: Tx, line: NewServiceLine): Promise<ItemRow> {
     const last = await tx.sale_items.aggregate({

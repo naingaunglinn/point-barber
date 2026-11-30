@@ -82,5 +82,8 @@
   "closes_before_opens": "The closing time must be after the opening time.",
   "times_required": "Enter the opening and closing times.",
   "times_not_allowed": "A closed day has no times.",
-  "overnight_not_allowed": "Opening hours can't run past midnight."
+  "overnight_not_allowed": "Opening hours can't run past midnight.",
+  "adjustment_target_invalid": "This payment or line cannot be corrected here.",
+  "difference_line_type": "A difference sale can only be made for a service or a transport fee.",
+  "customer_required_for_discount": "This sale used a once-per-customer code, so it must keep its customer."
 }

@@ -18,6 +18,22 @@ export type { SaleRow } from './repositories/sales.repository.js';
 export { type SaleViewer, SaleView } from './view/sale-view.js';
 export { SaleViewers } from './view/sale-viewers.js';
 export { PAYMENT_ADD, PAYMENT_VOID, Payments, toPaymentMethodDto } from './payments/payments.js';
+export {
+  ADJUSTMENT_CREATE,
+  PAYMENT_REFERENCE_CORRECT,
+  SALE_CUSTOMER_SET,
+  SALE_DIFFERENCE_CREATE,
+} from './adjustments/adjustment-actions.js';
+export {
+  type EffectiveItem,
+  type EffectivePayment,
+  EffectiveSale,
+  type EffectiveSaleFigures,
+} from './effective/effective-sale.js';
+export {
+  type AdjustmentRow,
+  SaleAdjustmentsRepository,
+} from './repositories/sale-adjustments.repository.js';
 export { CHANGE_RETURN_REASON, SALE_FINISH, SalesFinish } from './finish/sales-finish.js';
 export { RECEIPT_RENDER, type ReceiptRenderData } from './receipts/receipt-render.job.js';
 export {
