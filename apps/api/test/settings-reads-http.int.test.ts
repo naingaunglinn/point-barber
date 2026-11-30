@@ -1,4 +1,4 @@
-import { settingHistoryPageSchema, settingListSchema } from '@point/shared';
+import { REFUND_DAMAGED_REASON_ID, settingHistoryPageSchema, settingListSchema } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -38,8 +38,8 @@ describe('add-settings-store · settings · Setting definitions live in one file
     expect(res.status).toBe(200);
     const items = settingListSchema.parse(res.body).items;
     // 15 keys of add-settings-store + the 2 preferred-barber keys of add-customer-management (D9) + the
-    // nine site.* keys (add-website-management).
-    expect(items).toHaveLength(26);
+    // nine site.* keys (add-website-management) + the write-off reason key (add-product-lines).
+    expect(items).toHaveLength(27);
     for (const item of items) {
       expect([item.key, item.source, item.company_value]).toStrictEqual([
         item.key,
@@ -72,6 +72,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales.tax_enabled': false,
       'closing.cash_difference_tolerance_amount': 0,
       'attendance.default_radius_meters': 100,
+      // add-product-lines task 1.3 — the base-seeded write-off reason.
+      'stock.refund_damaged_reason_id': REFUND_DAMAGED_REASON_ID,
       // add-website-management task 1.3 — Part 8 §17 defaults (spec "Defaults without rows").
       'site.announcement': null,
       'site.cover_attachment_id': null,
