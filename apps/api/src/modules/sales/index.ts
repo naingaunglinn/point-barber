@@ -7,7 +7,12 @@ export { type ActionRights, saleActions } from './actions/sale-actions.js';
 export { SaleLines } from './lines/sale-lines.js';
 export { SALE_ITEM_ADD, SALE_ITEM_REMOVE, Sales, assertSaleOpen } from './lines/sales.js';
 export { assertLateEntryOrder, enteredTime } from './late-entry/late-entry-times.js';
-export type { VisitForSale, VisitsPort } from './ports/visits-port.js';
+export {
+  type VisitForSale,
+  type VisitsPort,
+  isPhoneUnavailableRecorder,
+} from './ports/visits-port.js';
+export { defaultCollectorOf } from './payments/default-collector.js';
 export { VisitsRegistry } from './ports/visits-registry.js';
 export type { SaleRow } from './repositories/sales.repository.js';
 export { type SaleViewer, SaleView } from './view/sale-view.js';
@@ -20,7 +25,6 @@ export {
   toPaymentMethodDto,
 } from './payments/payments.js';
 export { CollectorList } from './collectors/collector-list.js';
-export { defaultCollectorOf } from './payments/default-collector.js';
 export { CHANGE_RETURN_REASON, SALE_FINISH, SalesFinish } from './finish/sales-finish.js';
 export { RECEIPT_RENDER, type ReceiptRenderData } from './receipts/receipt-render.job.js';
 export {
