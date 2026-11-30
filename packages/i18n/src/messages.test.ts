@@ -30,7 +30,12 @@ describe('language files', () => {
       'permission',
       'attachment',
       'leaveType',
+      'employee',
+      'profile',
+      'devices',
+      'team',
       'pwa',
+      'services',
     ]);
   });
 
@@ -62,6 +67,18 @@ describe('language files', () => {
       'update',
       'delete',
     ]);
+  });
+
+  // add-product-catalogue task 1.2 — the label `permission.<code>` of the twelve Part 6 codes (design D13).
+  it.each(LOCALES)('labels the twelve product-catalogue codes in %s', (locale) => {
+    const permission = loadMessages(locale).permission;
+    for (const module of [
+      permission.product,
+      permission.supplier,
+      permission.stock_adjustment_reason,
+    ]) {
+      expect(Object.keys(module)).toStrictEqual(['view', 'create', 'update', 'delete']);
+    }
   });
 
   // ui-foundation "Every visible string comes from the my and en language files" — receipt labels are

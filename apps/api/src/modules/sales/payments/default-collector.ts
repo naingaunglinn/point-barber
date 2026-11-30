@@ -1,20 +1,19 @@
-import { ErrorCode } from '@point/shared';
+import { ProxyReason } from '@point/shared';
 
-import type { Tx } from '../../../common/database/transaction-runner.js';
-import { ProblemException } from '../../../common/http/problem.exception.js';
+import type { PeopleDirectory } from '../../people/index.js';
 import type { VisitForSale } from '../ports/visits-port.js';
-import type { SaleRow } from '../repositories/sales.repository.js';
 
-// The default collector of a sale (requirement `"Collected by" defaults to the performer` · D-VIS-06 ·
-// add-payment-collector-picker design D1 step 7): one helper for `Payments.create` and the collector
-// list, so the payment and the list's `is_default` never differ. It is async because the reason-1
-// recorder of `add-proxy-recording` (#19) needs a read. On `main` every sale belongs to a visit, so the
-// default is the performer; the product-only sale (#57) and the difference sale (#27) add their
-// branches when they land (P4-RULE-12).
+// The collector of a payment sent without `collected_by_employee_id` (P4-RULE-09 · D-VIS-06 / 12 ·
+// add-proxy-recording design D5): on a visit with `proxy_reason` 1 PHONE_UNAVAILABLE the recorder's
+// employee (the employee of `started_by_user_id` — he holds the cash and closes the sale), on every
+// other visit the performer. The one helper `add-payment-collector-picker` (#22) shares for its list.
 export async function defaultCollectorOf(
-  _db: Tx,
-  of: { readonly sale: SaleRow; readonly visit: VisitForSale | null },
+  people: Pick<PeopleDirectory, 'employeeOfUser'>,
+  visit: Pick<VisitForSale, 'proxy_reason' | 'started_by_user_id' | 'performed_by_employee_id'>,
 ): Promise<string> {
-  if (of.visit === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
-  return of.visit.performed_by_employee_id;
+  if (visit.proxy_reason !== ProxyReason.PHONE_UNAVAILABLE) return visit.performed_by_employee_id;
+  const recorder = await people.employeeOfUser(visit.started_by_user_id);
+  // Every staff user has one employee (D-AUTH-07); a reason-1 START checked his assignment.
+  if (recorder === null) throw new Error(`user ${visit.started_by_user_id} has no employee`);
+  return recorder.id;
 }
