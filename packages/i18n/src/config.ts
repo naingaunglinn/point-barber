@@ -26,6 +26,11 @@ export const NAMESPACES = [
   'attachment',
   // add-leave-types task 1.8 — design D10 (texts proposed for the owner's review, S18).
   'leaveType',
+  // add-employee-management task 1.8 — design D13 (texts: the brief's table, owner answer S18).
+  'employee',
+  'profile',
+  'devices',
+  'team',
   // add-pwa-install task 1.5 — design D8 (texts proposed for the owner's review, S18).
   'pwa',
   // add-option-services task 1.5 — `warning.<code>` for the `warnings[]` of a write (texts proposed, S18).

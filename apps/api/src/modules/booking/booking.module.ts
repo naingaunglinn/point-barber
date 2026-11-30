@@ -8,6 +8,8 @@ import { CancelReasonSeed } from './cancel-reasons/cancel-reason-seed.js';
 import { CancelReasonWrites } from './cancel-reasons/cancel-reason-writes.js';
 import { CancelReasonsController } from './cancel-reasons/cancel-reasons.controller.js';
 import { CancelReasons } from './cancel-reasons/cancel-reasons.js';
+import { CustomerStats } from './customers/customer-stats.js';
+import { CustomerTimeline } from './customers/customer-timeline.js';
 import { CustomersController } from './customers/customers.controller.js';
 import { Customers } from './customers/customers.js';
 import { BookingReads } from './reads/booking-reads.js';
@@ -29,6 +31,8 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     CustomersRepository,
     BookingsRepository,
     CustomerBookingsRepository,
+    CustomerStats,
+    CustomerTimeline,
     Customers,
     BookingReads,
     CancelReasonsRepository,
