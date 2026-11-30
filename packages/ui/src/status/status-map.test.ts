@@ -18,15 +18,20 @@ const tones = (table: Record<string, { tone: string }>) =>
 describe('STATUS_MAP', () => {
   // add-branch-management — AD-CMP-05 master data: an ACTIVE branch has no badge, so branches.ACTIVE is
   // the one status constant without an entry (its label is the filter's Active chip).
-  it('has exactly the 72 pairs of the status constants but branches.ACTIVE (71 of AD-CMP-05, branches.INACTIVE)', () => {
+  // add-leave-types — leave_types.ACTIVE likewise (AD-CMP-05 master data, design D9); so is services.ACTIVE
+  // (add-service-catalogue design D11).
+  it('has exactly the 74 pairs of the status constants but branches.ACTIVE, leave_types.ACTIVE and services.ACTIVE', () => {
     const pairs = (map: Record<string, Record<string, unknown>>) =>
       Object.entries(map)
         .flatMap(([table, names]) => Object.keys(names).map((name) => `${table}.${name}`))
         .sort();
     expect(pairs(STATUS_MAP)).toEqual(
-      pairs(STATUS_BY_TABLE).filter((pair) => pair !== 'branches.ACTIVE'),
+      pairs(STATUS_BY_TABLE).filter(
+        (pair) =>
+          pair !== 'branches.ACTIVE' && pair !== 'leave_types.ACTIVE' && pair !== 'services.ACTIVE',
+      ),
     );
-    expect(pairs(STATUS_MAP)).toHaveLength(72);
+    expect(pairs(STATUS_MAP)).toHaveLength(74);
     expect(pairs(STATUS_MAP)).not.toContain('branches.ACTIVE');
   });
 
@@ -85,6 +90,8 @@ describe('STATUS_MAP', () => {
       backup_runs: { RUNNING: 'info', SUCCESS: 'success', FAILED: 'danger' },
       // add-branch-management — INACTIVE muted, ACTIVE no badge (AD-CMP-05 master data).
       branches: { INACTIVE: 'muted' },
+      leave_types: { INACTIVE: 'muted' },
+      services: { INACTIVE: 'muted' },
     });
   });
 
@@ -157,8 +164,9 @@ describe('FLAGS', () => {
       transfer_short: 'warning · triangle-alert',
       transfer_over: 'warning · triangle-alert',
       reopened: 'neutral · rotate-ccw',
+      no_price: 'warning · triangle-alert',
     });
-    expect(Object.keys(FLAGS)).toHaveLength(18);
+    expect(Object.keys(FLAGS)).toHaveLength(19);
   });
 
   it('names the parameter of the flags whose label takes one', () => {
@@ -170,6 +178,7 @@ describe('FLAGS', () => {
       'transfer_short:n',
       'transfer_over:n',
       'reopened:n',
+      'no_price:name',
     ]);
   });
 });

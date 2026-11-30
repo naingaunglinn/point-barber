@@ -84,6 +84,19 @@ export class Attachments {
     return variantObject(row, variant);
   }
 
+  /** The key of a variant object of a row (`original` is the row's own key). */
+  objectKey(row: VariantSource, variant: AttachmentVariant): string {
+    return objectKey(row, variant);
+  }
+
+  /**
+   * The object and content type that answer a variant of a row held by server code — the same rule
+   * as the signed link and the public path (AT3). Checks no read right; use the returned `mime`.
+   */
+  variantObject(row: VariantSource, variant: AttachmentVariant): { key: string; mime: string } {
+    return variantObject(row, variant);
+  }
+
   /** The live rows of an entity (PDF before PNG); inside a transaction, through it. */
   findGenerated(entityType: string, entityId: string): Promise<AttachmentRow[]> {
     return this.repository.liveOf(entityType, entityId);
