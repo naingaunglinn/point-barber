@@ -15,6 +15,7 @@ import receiptEn from '../messages/en/receipt.json';
 import settingsEn from '../messages/en/settings.json';
 import statusEn from '../messages/en/status.json';
 import todayEn from '../messages/en/today.json';
+import warningEn from '../messages/en/warning.json';
 import attachmentMy from '../messages/my/attachment.json';
 import authMy from '../messages/my/auth.json';
 import branchMy from '../messages/my/branch.json';
@@ -31,6 +32,7 @@ import receiptMy from '../messages/my/receipt.json';
 import settingsMy from '../messages/my/settings.json';
 import statusMy from '../messages/my/status.json';
 import todayMy from '../messages/my/today.json';
+import warningMy from '../messages/my/warning.json';
 
 // The messages of one language, one JSON file per namespace (D-PLT-03 · AD-L10N-01 · design D6).
 // The English files define the key set; `pnpm i18n:check` keeps Myanmar equal to it.
@@ -52,6 +54,7 @@ const MESSAGES = {
     attachment: attachmentEn,
     leaveType: leaveTypeEn,
     pwa: pwaEn,
+    warning: warningEn,
   },
   my: {
     common: commonMy,
@@ -70,6 +73,7 @@ const MESSAGES = {
     attachment: attachmentMy,
     leaveType: leaveTypeMy,
     pwa: pwaMy,
+    warning: warningMy,
   },
 } as const;
 

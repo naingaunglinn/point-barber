@@ -4,6 +4,15 @@ import { BRANCHES, COMPANY } from './010-organization.mjs';
 import { JOIN_DATE, PEOPLE } from './020-people.mjs';
 import { ASSIGNMENTS, EFFECTIVE_FROM as BRANCH_FROM } from './030-access.mjs';
 import { BARBER_PRICES, CATEGORY, SERVICES } from './040-services.mjs';
+import {
+  BRANCH as COLOUR_BRANCH,
+  ELIGIBLE as COLOUR_ELIGIBLE,
+  FIRST_ROW as COLOUR_FIRST_ROW,
+  GROUPS as COLOUR_GROUPS,
+  MINUTES as COLOUR_MINUTES,
+  SERVICE as COLOUR_SERVICE,
+  VARIANTS as COLOUR_VARIANTS,
+} from './110-hair-colour.mjs';
 import { LEAVE_TYPES, seed as seedLeaveTypes } from './150-leave-types.mjs';
 import {
   FIRST_ROW as SERVICE_GRANT_ROW,
@@ -227,5 +236,57 @@ describe('fixture 170-customer-grants (add-customer-management task 1.3)', () =>
 
   it('numbers its role_permissions rows in a block of its own (17001 …)', () => {
     expect(CUSTOMER_FIRST_ROW).toBe(17001);
+  });
+});
+
+// add-option-services task 1.4 — Hair colour of docs/plan/spec-fixtures.md §9 · design D3 (module 110). The rows
+// it writes are counted in apps/api/test/dev-seed.int.test.ts.
+describe('fixture 110-hair-colour (add-option-services task 1.4)', () => {
+  it('is Hair colour at B3 for 90 minutes with Colour (Black, Brown) and Length (Short, Medium, Long)', () => {
+    expect(COLOUR_SERVICE).toStrictEqual({
+      key: 'HAIR_COLOUR',
+      name_en: 'Hair colour',
+      name_mm: 'ဆံပင်ဆေးဆိုး',
+    });
+    expect(COLOUR_BRANCH).toBe('B3');
+    expect(COLOUR_MINUTES).toBe(90);
+    expect(
+      COLOUR_GROUPS.map((group) => [
+        group.name_en,
+        group.name_mm,
+        group.values.map((value) => `${value.name_en} / ${value.name_mm}`),
+      ]),
+    ).toStrictEqual([
+      ['Colour', 'အရောင်', ['Black / အနက်', 'Brown / အညို']],
+      ['Length', 'အရှည်', ['Short / တို', 'Medium / အလယ်အလတ်', 'Long / ရှည်']],
+    ]);
+  });
+
+  it('prices five of the six combinations; Brown · Long is not sold', () => {
+    expect(COLOUR_VARIANTS.map((variant) => [variant.values.join(' · '), variant.price])).toStrictEqual([
+      ['BLACK · SHORT', 25000],
+      ['BLACK · MEDIUM', 30000],
+      ['BLACK · LONG', 35000],
+      ['BROWN · SHORT', 28000],
+      ['BROWN · MEDIUM', 33000],
+      ['BROWN · LONG', null],
+    ]);
+  });
+
+  it('is done by Ko Aung and Ko Min, in a block of row numbers of its own (11001 …)', () => {
+    expect(COLOUR_ELIGIBLE).toStrictEqual(['E004', 'E005']);
+    expect(COLOUR_FIRST_ROW).toBe(11001);
+  });
+
+  it('has an id for every group, value and variant, none shared with another row', () => {
+    const ids = [
+      FIXTURE_IDS.services.HAIR_COLOUR,
+      ...Object.values(FIXTURE_IDS.hairColour.groups),
+      ...Object.values(FIXTURE_IDS.hairColour.values),
+      ...Object.values(FIXTURE_IDS.hairColour.variants),
+    ];
+    expect(ids).toHaveLength(14);
+    expect(new Set(ids).size).toBe(14);
+    expect(COLOUR_VARIANTS.every((variant) => FIXTURE_IDS.hairColour.variants[variant.key])).toBe(true);
   });
 });

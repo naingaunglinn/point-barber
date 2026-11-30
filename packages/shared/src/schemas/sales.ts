@@ -135,6 +135,8 @@ export const saleActionsSchema = z.strictObject({
 export const warningSchema = z.strictObject({
   code: z.string(),
   params: z.record(z.string(), z.unknown()).optional(),
+  // Part 2 `Warning.items` — the rows a warning is about (add-option-services OS-4 · owner 26/Nov ★A).
+  items: z.array(z.record(z.string(), z.unknown())).optional(),
 });
 
 /** `SaleDiscount` — the applied discount (a code or an approved request). */
@@ -367,8 +369,17 @@ export const completeRequestSchema = z.object({ completed_at: enteredTime.nullis
 export const saleItemCreateSchema = z.object({
   line_type: z.literal(SaleItemLineType.SERVICE),
   service_id: z.uuid(),
+  // add-option-services — an OPTIONS service needs its variant (P4.SAL.04 · P2-RULE-05); a SIMPLE service ignores it.
+  service_variant_id: z.uuid().nullish(),
   added_reason: reasonText.nullish(),
 });
+
+/**
+ * P4.SAL.05 change the option of a line (add-option-services design D2): `service_variant_id` only —
+ * `quantity` and the booking-origin `reason` come with their own changes. `null` is 422 `variant_required`;
+ * an absent member changes nothing.
+ */
+export const saleItemUpdateSchema = z.object({ service_variant_id: z.uuid().nullish() });
 
 /** `ReasonBody` — line removal, payment void, INCOMPLETE. */
 export const reasonBodySchema = z.object({ reason: reasonText.nullish() });
@@ -427,6 +438,7 @@ export type LateEntry = z.infer<typeof lateEntrySchema>;
 export type StartVisitRequest = z.infer<typeof startVisitRequestSchema>;
 export type CompleteRequest = z.infer<typeof completeRequestSchema>;
 export type SaleItemCreate = z.infer<typeof saleItemCreateSchema>;
+export type SaleItemUpdate = z.infer<typeof saleItemUpdateSchema>;
 export type ReasonBody = z.infer<typeof reasonBodySchema>;
 export type PaymentCreate = z.infer<typeof paymentCreateSchema>;
 export type FinishRequest = z.infer<typeof finishRequestSchema>;

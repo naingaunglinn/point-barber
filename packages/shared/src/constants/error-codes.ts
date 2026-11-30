@@ -101,6 +101,11 @@ export const ErrorCode = {
   CATEGORY_IN_USE: 'category_in_use',
   OPTIONS_REQUIRED: 'options_required',
   USE_OPTIONS_ENDPOINT: 'use_options_endpoint',
+  // add-option-services — Part 2 §13b · API-ERR-02 (task 1.5): 0 or 3 option groups (the catalogue code of
+  // `groups` in a 400 `validation` — reading 3) and a group-count change or an OPTIONS → SIMPLE switch
+  // while a variant is priced (422 — P2-RULE-02). already_exists above is reused.
+  OPTION_GROUPS_LIMIT: 'option_groups_limit',
+  HAS_VARIANT_PRICES: 'has_variant_prices',
   // add-leave-types — Part 2 §13b · API-ERR-02 (task 1.3 — design D4 / D10): an archive refused while a
   // PENDING leave uses the type (P2.LVT.04 — no context). already_exists, conflict and zawgyi_text above
   // are reused.

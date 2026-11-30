@@ -70,6 +70,8 @@
   "category_in_use": "This category still has {count} services that are not archived.",
   "options_required": "A service priced by options needs its options.",
   "use_options_endpoint": "Option pricing is set with the service's options, not here.",
+  "option_groups_limit": "A service can have 1 or 2 option groups.",
+  "has_variant_prices": "This service still has prices on its option combinations. Close those prices first.",
   "leave_type_in_use": "This leave type is used by leave that is still waiting for approval. Decide or cancel that leave first.",
   "last_admin": "You can't switch off the last company admin.",
   "not_multiple_of": "Use steps of 0.5, for example 4.5.",

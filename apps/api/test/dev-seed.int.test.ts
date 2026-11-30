@@ -54,6 +54,11 @@ const TABLES = [
   // add-leave-types (fixture module 150)
   'leave_types',
   'booking_cancel_reasons',
+  // add-option-services (fixture module 110)
+  'service_option_groups',
+  'service_option_values',
+  'service_variants',
+  'service_variant_values',
 ] as const;
 
 async function counts(): Promise<Record<string, number>> {
@@ -111,12 +116,13 @@ describe('pnpm db:seed (tasks 3.6–3.8)', () => {
       employee_roles: 8,
       employee_role_branches: 7,
       service_categories: 1,
-      services: 3,
-      branch_services: 9,
-      service_prices: 10,
+      // 3 simple services + Hair colour (add-option-services module 110): 1 B3 row, 5 priced variants.
+      services: 4,
+      branch_services: 10,
+      service_prices: 15,
       payment_methods: 2,
       customers: 1,
-      employee_service_eligibilities: 12,
+      employee_service_eligibilities: 14,
       branch_opening_hours: 21,
       // add-schedule-patterns module 300 — spec-fixtures §10.1: 6 + 6 + 5 + 2 + 6 + 6.
       schedule_patterns: 31,
@@ -124,6 +130,11 @@ describe('pnpm db:seed (tasks 3.6–3.8)', () => {
       leave_types: 3,
       // add-booking-cancel-reasons — the four presets of the base seed (design D3), no fixture module.
       booking_cancel_reasons: 4,
+      // add-option-services module 110 — design D3: Colour, Length · 2 + 3 values · 2 × 3 variants · 2 values each.
+      service_option_groups: 2,
+      service_option_values: 5,
+      service_variants: 6,
+      service_variant_values: 12,
     });
     await runSeed(t.app, FIXTURES);
     expect(await counts()).toStrictEqual(first);
@@ -157,6 +168,42 @@ describe('pnpm db:seed (tasks 3.6–3.8)', () => {
       { code: 'E001', role: 'Admin', scope: 1, branches: null },
       { code: 'E002', role: 'Manager', scope: 2, branches: 'B3' },
       { code: 'E009', role: 'Barber', scope: 2, branches: 'B3' },
+    ]);
+  });
+
+  it('seeds Hair colour: Colour × Length at B3, 90 minutes, Brown · Long not sold (add-option-services task 1.4)', async () => {
+    const rows = await prisma.$queryRaw<
+      { key: string; label: string; amount: bigint | null; minutes: number }[]
+    >`
+      SELECT v.variant_key AS key,
+             (SELECT string_agg(ov.name_en, ' · ' ORDER BY og.sort_order)
+                FROM service_variant_values vv
+                JOIN service_option_values ov ON ov.id = vv.option_value_id
+                JOIN service_option_groups og ON og.id = ov.option_group_id
+               WHERE vv.service_variant_id = v.id) AS label,
+             p.price_amount AS amount, bs.duration_minutes AS minutes
+      FROM service_variants v
+      JOIN services s ON s.id = v.service_id
+      JOIN branch_services bs ON bs.service_id = s.id
+      LEFT JOIN service_prices p ON p.service_variant_id = v.id AND p.location_type = 1
+      WHERE s.name_en = 'Hair colour' AND s.pricing_mode = 2
+      ORDER BY label`;
+    expect(rows.map((r) => [r.label, r.amount, r.minutes])).toStrictEqual([
+      ['Black · Long', 35000n, 90],
+      ['Black · Medium', 30000n, 90],
+      ['Black · Short', 25000n, 90],
+      ['Brown · Long', null, 90],
+      ['Brown · Medium', 33000n, 90],
+      ['Brown · Short', 28000n, 90],
+    ]);
+    for (const row of rows) expect(row.key).toMatch(/^[0-9a-f-]{36}\|[0-9a-f-]{36}$/);
+    const eligible = await prisma.$queryRaw<{ code: string; branch: string }[]>`
+      SELECT e.employee_code AS code, b.code AS branch FROM employee_service_eligibilities x
+      JOIN services s ON s.id = x.service_id JOIN employees e ON e.id = x.employee_id
+      JOIN branches b ON b.id = x.branch_id WHERE s.name_en = 'Hair colour' ORDER BY e.employee_code`;
+    expect(eligible).toStrictEqual([
+      { code: 'E004', branch: 'B3' },
+      { code: 'E005', branch: 'B3' },
     ]);
   });
 
