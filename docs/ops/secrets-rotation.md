@@ -30,11 +30,14 @@ The owner and both developers decide together which secrets the person knew.
 
 **`INTERNAL_SSR_KEY` (`api` + `web`), `INTERNAL_OPS_KEY` (`api` + `backup`):**
 
-1. Set the new value in `.env`. Each key must stay at least 16 characters, and the two keys must
-   stay different.
+1. Set the new value in `.env`. Each key must stay at least 16 characters, and the three keys
+   (these two and `INTERNAL_REVALIDATE_KEY`) must stay different.
 2. Recreate both holders together:
    - `INTERNAL_SSR_KEY`: `dc up -d api web`
    - `INTERNAL_OPS_KEY`: `dc up -d api backup`
+
+**`INTERNAL_REVALIDATE_KEY` (`api` + `web`):** set the new value in `.env` (at least 16 characters, different
+from the two keys above) and recreate both holders together: `dc up -d api web`.
 
 **`OTP_HMAC_SECRET`, `AUDIT_HASH_SECRET`, `MAIL_PAYLOAD_KEY`** (`api` only — design D18):
 

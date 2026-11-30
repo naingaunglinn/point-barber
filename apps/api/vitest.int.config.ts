@@ -29,6 +29,8 @@ export default defineConfig({
       LOG_LEVEL: 'info',
       INTERNAL_SSR_KEY: 's'.repeat(16),
       INTERNAL_OPS_KEY: 'o'.repeat(16),
+      INTERNAL_REVALIDATE_KEY: 'r'.repeat(16),
+      WEB_INTERNAL_BASE: 'http://web.test:3000',
       APP_VERSION: '0.1.0',
       // add-foundation-auth-access — design D18. Test values only; SMTP_HOST is overridden by the
       // CI job `integration`, which runs a mailpit service (task 2.10).

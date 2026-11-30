@@ -86,6 +86,8 @@ export default defineConfig<CatalogueOptions>({
       SITE_ORIGIN: CATALOGUE_SITE_ORIGIN,
       NEXT_PUBLIC_API_BASE: '/api/v1',
       API_INTERNAL_BASE: 'http://localhost:3001/api/v1',
+      INTERNAL_SSR_KEY: 'ci-only-ssr-key-16',
+      INTERNAL_REVALIDATE_KEY: 'ci-only-revalidate-16',
       APP_ENV: 'test',
     },
   },
