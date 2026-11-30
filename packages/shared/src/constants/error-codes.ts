@@ -64,6 +64,9 @@ export const ErrorCode = {
   // re-flag or archive the no-show reason (`system_code` 1 — D-BKG-17 · P3.CRS.03 / 04). Shared with
   // add-payment-methods-admin, one neutral text (point-sdd #47). already_exists and conflict are reused.
   SYSTEM_ROW: 'system_row',
+  // add-payment-methods-admin — API-ERR-02 · Part 4 §11 · design D5 (task 1.2): a reference format over 200
+  // characters, that does not compile or that holds a nested quantifier (P4.PMT.02 / 03 · PM6).
+  INVALID_REGEX: 'invalid_regex',
   // add-company-profile — API-ERR-02 · Part 1 v1.7 §11b · design D10 (task 1.2): a stale
   // `expected_updated_at` (API-IDEM-04 · CP3) and Zawgyi text refused by the server (API-SHAPE-05).
   CONFLICT: 'conflict',
@@ -96,6 +99,11 @@ export const ErrorCode = {
   // at any branch (D-SCH-02 · Part 2 §13b · add-schedule-patterns design D4); 409. Its text is the one of
   // add-schedule-roster design S18, a ★ proposal for the owner to read.
   SHIFT_OVERLAP: 'shift_overlap',
+  // add-attachments-upload — API-ERR-02 · Part 8 P8-RULE-03 · P8.ATT.05 (task 1.2; texts in the brief):
+  // a file that cannot be linked, context `{ attachment_id, reason }` (422), and the removal of the
+  // file a single-image field still uses, context `{ field }` (409). zawgyi_text above is reused.
+  ATTACHMENT_INVALID: 'attachment_invalid',
+  ATTACHMENT_IN_USE: 'attachment_in_use',
   // add-service-catalogue — Part 2 §13b · API-ERR-02 (task 2.2): a category archive refused while
   // non-archived services use it, context `{ count }` (P2.CAT.04); option pricing sent to the create
   // (P2.SVC.02) or to the update (P2.SVC.04) instead of the options endpoint (P2-RULE-02).
@@ -122,6 +130,15 @@ export const ErrorCode = {
   TIMES_REQUIRED: 'times_required',
   TIMES_NOT_ALLOWED: 'times_not_allowed',
   OVERNIGHT_NOT_ALLOWED: 'overnight_not_allowed',
+  // add-receivables — Part 5 §16 · API-ERR-02 (task 1.3; texts "needs text", English placeholders):
+  // issue to oneself (P5-RULE-11 · owner C2), an employee who is not ACTIVE, a cancel of a receivable
+  // with repayments or a pending line, a repayment above the balance (`context.balance_amount`) and a
+  // reason patch or cancel of a drawer-issued receivable (`context.cash_out_id`).
+  SELF_ISSUE: 'self_issue',
+  EMPLOYEE_INACTIVE: 'employee_inactive',
+  RECEIVABLE_IN_USE: 'receivable_in_use',
+  REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
+  CASH_OUT_LINKED: 'cash_out_linked',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
