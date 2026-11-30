@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "code": "receivable.issued",
+    "category": 3,
+    "mandatory": false,
+    "recipient_rule": 3,
+    "exclude_actor": true,
+    "template_key": "notification.receivable.issued",
+    "link_pattern": "/me/receivables",
+    "toast": false,
+    "emitted_by": "Part 5 · §15"
+  }
+]

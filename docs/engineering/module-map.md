@@ -51,6 +51,7 @@ and fails a repository that writes a table its module does not own.
 | `scheduling`   | `leave_types` — P2.LVT.02 – 04 (reads `leaves` for the archive's PENDING check)                                                                                                                                        | `add-leave-types`            |
 | `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                              | `add-booking-cancel-reasons` |
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                     | `add-website-management`     |
+| `payroll`      | `employee_receivables`, `employee_receivable_repayments` — the cash rows here (`source` "cash"), the payroll rows from row 54                                                                                          | `add-receivables`            |
 | `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items` | `add-product-catalogue`      |
 | `auth`         | `login_otps`, `user_sessions`, `users` (the INVITED row is created by `createInvited`, which `people` calls through its registry)                                                                                      | `add-foundation-auth-access` |
 | `people`       | `branches`                                                                                                                                                                                                             | `add-branch-management`      |
@@ -61,6 +62,14 @@ Two ports carry the Part 4 history to `booking` without an import of `sales` (wa
 figures of a customer; `VisitsPort`, declared by `sales` and implemented by `delivery`, answers the
 visit fields. `add-customer-management` extends both (its design D1): `CustomerActivity` gains the visit
 aggregate, the totals, the recent visits and the timeline entries; `VisitsPort` gains `readMany`.
+
+The receivables of `add-receivables` (design D1, D6) cross three module lines. `ReceivableLedger` is the
+port declared by `cash-closing` and implemented by `payroll` (`PayrollReceivableLedger`, registered in
+`PayrollModule.onModuleInit`): the type 2 cash out issues, re-words and cancels its receivable through
+it in its own transaction, and `cash-closing` never imports `payroll`. `people` gives `payroll` two
+one-row reads through `PeopleDirectory`: `employeeStatus` and `userIdOfEmployee`. `payroll/index.ts`
+exports `ReceivableReads`, `receivableBalance`, `amountDue` and `ReversalCarry` for the payroll run and
+Mark paid, so none of them re-derives a balance.
 
 The website refresh (API-PUB-03 · ADR-006) has one owner: `platform/website` — `SiteContent.touch(tx,
 tags)`, which every writer of website data calls inside its write transaction; it raises
@@ -93,6 +102,11 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 | `schedule:<employee_id>`          | `ScheduleLock.acquire`              | `scheduling`   | exclusive — every writer of one employee's patterns and shifts          | `add-schedule-patterns`      |
 | `empcode:<company_id>`            | `EmployeeCodes.lock`                | `people`       | exclusive — every create that reads the highest employee number         | `add-employee-management`    |
 | `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin   | `add-employee-management`    |
+
+Receivable writes (`add-receivables` design D1) take **only the receivable row lock**
+(`employee_receivables`, `FOR UPDATE`, first): no day lock and no payroll lock. For a cash-out caller
+the order is day lock, cash-out row, receivable row; rows 53 / 54 lock the receivable rows they turn
+into pending or paid lines after the payroll lock, in id order.
 
 Locks are taken in one order per transaction; the order of each write is in its change's design (for
 walk-in checkout: design D4 and D5).

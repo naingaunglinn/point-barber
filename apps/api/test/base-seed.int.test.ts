@@ -216,6 +216,23 @@ describe('add-website-management · website · Website has two permission codes 
   });
 });
 
+// add-receivables task 1.2 — spec "The catalogue gains `receivable.issue`, held by the Admin only"
+// (Part 5 §14 · D-ROLE-08 · D-ROLE-09): the sync gives the company-admin role the three Part 5 codes;
+// the seed Manager and Barber hold neither `receivable.issue` nor any `payroll.*` code.
+describe('add-receivables · payroll · The catalogue gains receivable.issue, held by the Admin only', () => {
+  it('Scenario: Admin holds the three codes, Manager and Barber none', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const pay = (role: string) =>
+      (roles[role]?.codes ?? []).filter(
+        (code) => code.startsWith('payroll.') || code.startsWith('receivable.'),
+      );
+    expect(pay('Admin')).toStrictEqual(['payroll.update', 'payroll.view', 'receivable.issue']);
+    expect(pay('Manager')).toStrictEqual([]);
+    expect(pay('Barber')).toStrictEqual([]);
+  });
+});
+
 // add-leave-types task 1.2 — spec "The leave-type module has four permission codes" (Part 2 §12 ·
 // ADR-011 · ADR-012 · D-ROLE-09 · P1-RULE-12 · design D3): the catalogue sync gives the four codes to
 // the company-admin role; the seed Manager and Barber get none.

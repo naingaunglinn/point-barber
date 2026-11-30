@@ -38,5 +38,12 @@
   "website": {
     "view": "Website ကြည့်ခွင့်",
     "update": "Website ပြင်ခွင့်"
+  },
+  "payroll": {
+    "view": "View payroll",
+    "update": "Edit payroll"
+  },
+  "receivable": {
+    "issue": "Issue and manage advances and loans"
   }
 }

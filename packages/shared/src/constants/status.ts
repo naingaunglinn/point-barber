@@ -236,6 +236,10 @@ export const SaleAdjustmentType = {
 } as const;
 export type SaleAdjustmentType = (typeof SaleAdjustmentType)[keyof typeof SaleAdjustmentType];
 
+/** part5 — employee_receivables.kind; separate balances (D-PAYR-04 · F-P5-06). */
+export const ReceivableKind = { SALARY_ADVANCE: 1, STAFF_LOAN: 2 } as const;
+export type ReceivableKind = (typeof ReceivableKind)[keyof typeof ReceivableKind];
+
 /** part2 — services.pricing_mode (D-SVC-05). */
 export const ServicePricingMode = { SIMPLE: 1, OPTIONS: 2 } as const;
 export type ServicePricingMode = (typeof ServicePricingMode)[keyof typeof ServicePricingMode];

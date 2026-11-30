@@ -380,9 +380,8 @@ describe('fixture 190-product-catalogue (add-product-catalogue task 1.6)', () =>
   });
 
   it('gives product.view and supplier.view to a Manager role created before Part 6, once', async () => {
-    await prisma.$executeRaw`
     // hard-delete: CG-TEST-09 — sets up the database as an older build left it
-      DELETE FROM role_permissions rp USING roles r, permissions p
+    await prisma.$executeRaw`DELETE FROM role_permissions rp USING roles r, permissions p
       WHERE rp.role_id = r.id AND rp.permission_id = p.id AND r.name_en = 'Manager'
         AND p.module IN ('product', 'supplier', 'stock_adjustment_reason')`;
     await runSeed(t.app, FIXTURES);
