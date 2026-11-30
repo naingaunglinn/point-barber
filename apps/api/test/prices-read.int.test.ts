@@ -79,7 +79,10 @@ describe('the guards of P2.PRC.01 and P2.PRC.03 (task 3.1 · P2-RULE-11 · API-P
   });
 
   it('the company admin reads every branch; a missing branch_id is 400 validation', async () => {
-    expect((await api.get(ADMIN, `/services/${services.HAIRCUT}/prices?branch_id=${branches.B1}`)).status).toBe(200);
+    expect(
+      (await api.get(ADMIN, `/services/${services.HAIRCUT}/prices?branch_id=${branches.B1}`))
+        .status,
+    ).toBe(200);
     const res = await api.get(ADMIN, `/services/${services.HAIRCUT}/prices`);
     expect([res.status, res.body.code]).toStrictEqual([400, ErrorCode.VALIDATION]);
   });
@@ -123,7 +126,9 @@ describe('P2.PRC.01 — the grid (tasks 3.2 / 3.3)', () => {
     });
     await addPrice(prisma, { service_id: services.HAIRCUT, amount: 9000n, from: '2026-10-06' });
     const now = (await api.get(ADMIN, gridPath())).body;
-    expect(now.cells.map((cell: { price_amount: number }) => cell.price_amount)).toStrictEqual([8000, 10000]);
+    expect(now.cells.map((cell: { price_amount: number }) => cell.price_amount)).toStrictEqual([
+      8000, 10000,
+    ]);
     expect(now.effective_to).toBe('2026-10-05');
     expect(now.scheduled).toHaveLength(1);
     expect(now.scheduled[0].effective_from).toBe('2026-10-06');
@@ -134,7 +139,9 @@ describe('P2.PRC.01 — the grid (tasks 3.2 / 3.3)', () => {
     expect(later.as_of).toBe('2026-10-06');
     expect(later.effective_from).toBe('2026-10-06');
     expect(later.scheduled).toStrictEqual([]);
-    expect(later.cells.map((cell: { price_amount: number }) => cell.price_amount)).toStrictEqual([9000, 10000]);
+    expect(later.cells.map((cell: { price_amount: number }) => cell.price_amount)).toStrictEqual([
+      9000, 10000,
+    ]);
   });
 
   it('Scenario: An end-only change is a scheduled grid with no cells', async () => {
@@ -167,15 +174,26 @@ describe('P2.PRC.01 — the grid (tasks 3.2 / 3.3)', () => {
       [variants.BROWN_MEDIUM]: 33000,
     });
     for (const cell of res.body.cells) {
-      expect([cell.employee_id, cell.duration_minutes, cell.inherited_from_branch]).toStrictEqual([null, null, false]);
+      expect([cell.employee_id, cell.duration_minutes, cell.inherited_from_branch]).toStrictEqual([
+        null,
+        null,
+        false,
+      ]);
     }
     expect(res.body.effective_from).toBe('2026-09-01');
   });
 
   it('a price of 0 is a price: the cell stays, with amount 0', async () => {
-    await addPrice(prisma, { service_id: services.SHAVE, amount: 0n, from: '2026-10-06', branch_id: branches.B3 });
+    await addPrice(prisma, {
+      service_id: services.SHAVE,
+      amount: 0n,
+      from: '2026-10-06',
+      branch_id: branches.B3,
+    });
     const res = await api.get(ADMIN, gridPath('&as_of=2026-10-06', services.SHAVE));
-    expect(res.body.cells.map((cell: { price_amount: number }) => cell.price_amount)).toStrictEqual([0]);
+    expect(res.body.cells.map((cell: { price_amount: number }) => cell.price_amount)).toStrictEqual(
+      [0],
+    );
   });
 
   it('archived rows are not part of any grid', async () => {
@@ -198,9 +216,17 @@ describe('P2.PRC.01 — the grid (tasks 3.2 / 3.3)', () => {
   });
 
   it('a service not sold at the branch has an empty grid, not an error', async () => {
-    const res = await api.get(ADMIN, `/services/${services.HAIR_COLOUR}/prices?branch_id=${branches.B1}`);
+    const res = await api.get(
+      ADMIN,
+      `/services/${services.HAIR_COLOUR}/prices?branch_id=${branches.B1}`,
+    );
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ cells: [], effective_from: null, effective_to: null, scheduled: [] });
+    expect(res.body).toMatchObject({
+      cells: [],
+      effective_from: null,
+      effective_to: null,
+      scheduled: [],
+    });
   });
 });
 
@@ -232,7 +258,10 @@ describe('P2.PRC.01 — the Home grid (task 3.3)', () => {
     expect(body.cells).toMatchObject([{ price_amount: 8000, inherited_from_branch: true }]);
     expect(body.effective_to).toBe('2026-10-05');
     expect(body.scheduled).toMatchObject([
-      { effective_from: '2026-10-06', cells: [{ price_amount: 12000, inherited_from_branch: false }] },
+      {
+        effective_from: '2026-10-06',
+        cells: [{ price_amount: 12000, inherited_from_branch: false }],
+      },
     ]);
   });
 });
@@ -251,7 +280,9 @@ describe('P2.PRC.03 — the history of a cell (task 3.4 · D-SVC-08)', () => {
     const id = await withdrawn();
     const res = await api.get(ADMIN, historyPath());
     expect(res.status).toBe(200);
-    expect(res.body.items.map((row: { price_amount: number }) => row.price_amount).slice(0, 1)).toStrictEqual([9000]);
+    expect(
+      res.body.items.map((row: { price_amount: number }) => row.price_amount).slice(0, 1),
+    ).toStrictEqual([9000]);
     expect(res.body.items).toHaveLength(3);
     expect(res.body.items[0]).toMatchObject({
       id,
@@ -265,12 +296,14 @@ describe('P2.PRC.03 — the history of a cell (task 3.4 · D-SVC-08)', () => {
     expect(
       res.body.items
         .slice(1)
-        .map((row: { price_amount: number; effective_from: string; effective_to: null; archived_at: null }) => [
-          row.price_amount,
-          row.effective_from,
-          row.effective_to,
-          row.archived_at,
-        ])
+        .map(
+          (row: {
+            price_amount: number;
+            effective_from: string;
+            effective_to: null;
+            archived_at: null;
+          }) => [row.price_amount, row.effective_from, row.effective_to, row.archived_at],
+        )
         .sort(),
     ).toStrictEqual([
       [10000, '2026-09-01', null, null],
@@ -284,7 +317,11 @@ describe('P2.PRC.03 — the history of a cell (task 3.4 · D-SVC-08)', () => {
     await withdrawn();
     const res = await api.get(ADMIN, historyPath(`&employee_id=${koAung}`));
     expect(res.body.items).toHaveLength(1);
-    expect(res.body.items[0]).toMatchObject({ employee_id: koAung, price_amount: 10000, effective_from: '2026-09-01' });
+    expect(res.body.items[0]).toMatchObject({
+      employee_id: koAung,
+      price_amount: 10000,
+      effective_from: '2026-09-01',
+    });
   });
 
   it('a variant filter keeps one option cell; a location filter keeps the Home rows apart', async () => {
@@ -293,7 +330,10 @@ describe('P2.PRC.03 — the history of a cell (task 3.4 · D-SVC-08)', () => {
       `/services/${services.HAIR_COLOUR}/prices/history?branch_id=${branches.B3}&service_variant_id=${hairColour.variants.BLACK_SHORT}`,
     );
     expect(res.body.items).toHaveLength(1);
-    expect(res.body.items[0]).toMatchObject({ service_variant_id: hairColour.variants.BLACK_SHORT, price_amount: 25000 });
+    expect(res.body.items[0]).toMatchObject({
+      service_variant_id: hairColour.variants.BLACK_SHORT,
+      price_amount: 25000,
+    });
     expect((await api.get(ADMIN, historyPath('&location_type=2'))).body.items).toStrictEqual([]);
   });
 

@@ -40,7 +40,9 @@ const date = (value: Date): string => businessDateOf(value);
 export class PriceGridRepository {
   /** True when a service of this id exists, archived or not. */
   async serviceExists(db: Tx, serviceId: string): Promise<boolean> {
-    return (await db.services.findUnique({ where: { id: serviceId }, select: { id: true } })) !== null;
+    return (
+      (await db.services.findUnique({ where: { id: serviceId }, select: { id: true } })) !== null
+    );
   }
 
   /**

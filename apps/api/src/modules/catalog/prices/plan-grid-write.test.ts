@@ -20,10 +20,7 @@ const row = (members: Partial<PriceRow> & Pick<PriceRow, 'price_amount'>): Price
   effective_to: null,
   ...members,
 });
-const cell = (
-  price: number | null,
-  members: Partial<WriteCell> = {},
-): WriteCell => ({
+const cell = (price: number | null, members: Partial<WriteCell> = {}): WriteCell => ({
   service_variant_id: null,
   employee_id: null,
   price_amount: price === null ? null : BigInt(price),
@@ -99,7 +96,9 @@ describe('planGridWrite — values (task 4.1)', () => {
     const scheduled = row({ price_amount: 9000n, effective_from: '2026-10-06' });
     const own = row({ price_amount: 10000n, employee_id: KO_AUNG });
     const result = plan([old, scheduled, own], [cell(9500), aung(10000)]);
-    expect(brief(result.operations)).toStrictEqual([`update ${scheduled.id} = 9500 (null) to null`]);
+    expect(brief(result.operations)).toStrictEqual([
+      `update ${scheduled.id} = 9500 (null) to null`,
+    ]);
   });
 
   it('a write before a later scheduled row: 8,500 from 2026-10-15 ends the 8,000 row 2026-10-14 and runs to 2026-10-31', () => {
@@ -147,7 +146,10 @@ describe('planGridWrite — values (task 4.1)', () => {
   it('a first price of a key (Ko Min 9,000) is an insert; no row to shorten', () => {
     const branch = row({ price_amount: 8000n });
     const own = row({ price_amount: 10000n, employee_id: KO_AUNG });
-    const result = plan([branch, own], [cell(8000), aung(10000), cell(9000, { employee_id: KO_MIN })]);
+    const result = plan(
+      [branch, own],
+      [cell(8000), aung(10000), cell(9000, { employee_id: KO_MIN })],
+    );
     expect(brief(result.operations)).toStrictEqual(['insert ko-min 9000 (null) 2026-10-06..null']);
   });
 
@@ -161,19 +163,36 @@ describe('planGridWrite — values (task 4.1)', () => {
 
   it('the day before a month start and a year start is computed on dates, not on time', () => {
     const branch = row({ price_amount: 8000n });
-    expect(brief(plan([branch], [cell(9000)], '2026-11-01').operations)[0]).toBe(`shorten ${branch.id} → 2026-10-31`);
-    expect(brief(plan([branch], [cell(9000)], '2027-01-01').operations)[0]).toBe(`shorten ${branch.id} → 2026-12-31`);
+    expect(brief(plan([branch], [cell(9000)], '2026-11-01').operations)[0]).toBe(
+      `shorten ${branch.id} → 2026-10-31`,
+    );
+    expect(brief(plan([branch], [cell(9000)], '2027-01-01').operations)[0]).toBe(
+      `shorten ${branch.id} → 2026-12-31`,
+    );
   });
 
   it('applies the operations in the order archive → shorten → update → insert', () => {
     const a = row({ price_amount: 8000n });
     const b = row({ price_amount: 5000n, service_variant_id: 'v1', effective_to: '2026-10-05' });
-    const scheduledB = row({ price_amount: 6000n, service_variant_id: 'v1', effective_from: '2026-10-06' });
+    const scheduledB = row({
+      price_amount: 6000n,
+      service_variant_id: 'v1',
+      effective_from: '2026-10-06',
+    });
     const c = row({ price_amount: 7000n, service_variant_id: 'v2', effective_to: '2026-10-05' });
-    const scheduledC = row({ price_amount: 7500n, service_variant_id: 'v2', effective_from: '2026-10-06' });
+    const scheduledC = row({
+      price_amount: 7500n,
+      service_variant_id: 'v2',
+      effective_from: '2026-10-06',
+    });
     const result = plan(
       [a, b, scheduledB, c, scheduledC],
-      [cell(9000), cell(6500, { service_variant_id: 'v1' }), cell(null, { service_variant_id: 'v2' }), cell(1000, { service_variant_id: 'v3' })],
+      [
+        cell(9000),
+        cell(6500, { service_variant_id: 'v1' }),
+        cell(null, { service_variant_id: 'v2' }),
+        cell(1000, { service_variant_id: 'v3' }),
+      ],
     );
     expect(result.operations.map((operation) => operation.op)).toStrictEqual([
       'archive',
@@ -198,7 +217,9 @@ describe('planGridWrite — null cells, owner SP6 (task 4.2)', () => {
   it('an explicit null cell and a left-out cell mean the same', () => {
     const branch = row({ price_amount: 8000n });
     const own = row({ price_amount: 10000n, employee_id: KO_AUNG });
-    expect(plan([branch, own], [cell(8000), aung(null)])).toStrictEqual(plan([branch, own], [cell(8000)]));
+    expect(plan([branch, own], [cell(8000), aung(null)])).toStrictEqual(
+      plan([branch, own], [cell(8000)]),
+    );
   });
 
   it('emptying a scheduled cell archives the 9,000 row; the 8,000 row already ends 2026-10-05 and stays', () => {
@@ -216,7 +237,9 @@ describe('planGridWrite — null cells, owner SP6 (task 4.2)', () => {
 
   it('emptying a scheduled Home price archives its row only (the shop price is used again)', () => {
     const scheduled = row({ price_amount: 12000n, location_type: 2, effective_from: '2026-10-06' });
-    expect(brief(plan([scheduled], [cell(null)]).operations)).toStrictEqual([`archive ${scheduled.id}`]);
+    expect(brief(plan([scheduled], [cell(null)]).operations)).toStrictEqual([
+      `archive ${scheduled.id}`,
+    ]);
   });
 
   it('one option cell stops: Brown · Short ends 2026-10-05, Black · Short is unchanged', () => {
@@ -224,7 +247,10 @@ describe('planGridWrite — null cells, owner SP6 (task 4.2)', () => {
     const brown = row({ price_amount: 28000n, service_variant_id: 'brown-short' });
     const result = plan(
       [black, brown],
-      [cell(25000, { service_variant_id: 'black-short' }), cell(null, { service_variant_id: 'brown-short' })],
+      [
+        cell(25000, { service_variant_id: 'black-short' }),
+        cell(null, { service_variant_id: 'brown-short' }),
+      ],
     );
     expect(brief(result.operations)).toStrictEqual([`shorten ${brown.id} → 2026-10-05`]);
   });

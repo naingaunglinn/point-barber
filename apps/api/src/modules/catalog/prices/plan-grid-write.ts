@@ -67,7 +67,12 @@ export interface GridWritePlan {
   readonly changes: readonly RowChange[];
 }
 
-const ORDER: Record<PriceOperation['op'], number> = { archive: 0, shorten: 1, update: 2, insert: 3 };
+const ORDER: Record<PriceOperation['op'], number> = {
+  archive: 0,
+  shorten: 1,
+  update: 2,
+  insert: 3,
+};
 
 /** The identity of a cell inside one (branch, service, location). */
 export const cellKey = (variant: string | null, employee: string | null): string =>
@@ -93,7 +98,9 @@ export function planGridWrite(
   archivedAt: string,
 ): GridWritePlan {
   const before = plusDays(from, -1);
-  const written = new Map(cells.map((cell) => [cellKey(cell.service_variant_id, cell.employee_id), cell]));
+  const written = new Map(
+    cells.map((cell) => [cellKey(cell.service_variant_id, cell.employee_id), cell]),
+  );
   const byKey = new Map<string, PriceRow[]>();
   for (const row of rows) {
     const key = cellKey(row.service_variant_id, row.employee_id);
@@ -108,12 +115,19 @@ export function planGridWrite(
     old: RowSnapshot | null,
     next: RowSnapshot,
   ): void => {
-    ops.push({ op, change: { service_variant_id: variant, employee_id: employee, before: old, after: next } });
+    ops.push({
+      op,
+      change: { service_variant_id: variant, employee_id: employee, before: old, after: next },
+    });
   };
 
   for (const key of [...keys].sort()) {
-    const keyRows = (byKey.get(key) ?? []).sort((a, b) => a.effective_from.localeCompare(b.effective_from));
-    const [variant = null, employee = null] = key.split('|').map((part) => (part === '' ? null : part));
+    const keyRows = (byKey.get(key) ?? []).sort((a, b) =>
+      a.effective_from.localeCompare(b.effective_from),
+    );
+    const [variant = null, employee = null] = key
+      .split('|')
+      .map((part) => (part === '' ? null : part));
     const start = keyRows.find((row) => row.effective_from === from);
     const earlier = keyRows.find(
       (row) => row.effective_from < from && (row.effective_to === null || row.effective_to >= from),
@@ -125,7 +139,13 @@ export function planGridWrite(
 
     if (amount === null) {
       if (start !== undefined) {
-        push({ op: 'archive', row: start }, variant, employee, snapshot(start), snapshot(start, archivedAt));
+        push(
+          { op: 'archive', row: start },
+          variant,
+          employee,
+          snapshot(start),
+          snapshot(start, archivedAt),
+        );
       } else if (earlier !== undefined) {
         push(
           { op: 'shorten', row: earlier, effective_to: before },
@@ -139,10 +159,20 @@ export function planGridWrite(
     }
     const duration = cell?.duration_minutes ?? null;
     if (start !== undefined) {
-      if (start.price_amount === amount && start.duration_minutes === duration && start.effective_to === until)
+      if (
+        start.price_amount === amount &&
+        start.duration_minutes === duration &&
+        start.effective_to === until
+      )
         continue;
       push(
-        { op: 'update', row: start, price_amount: amount, duration_minutes: duration, effective_to: until },
+        {
+          op: 'update',
+          row: start,
+          price_amount: amount,
+          duration_minutes: duration,
+          effective_to: until,
+        },
         variant,
         employee,
         snapshot(start),
@@ -156,7 +186,11 @@ export function planGridWrite(
       );
       continue;
     }
-    if (earlier !== undefined && earlier.price_amount === amount && earlier.duration_minutes === duration)
+    if (
+      earlier !== undefined &&
+      earlier.price_amount === amount &&
+      earlier.duration_minutes === duration
+    )
       continue;
     if (earlier !== undefined) {
       push(

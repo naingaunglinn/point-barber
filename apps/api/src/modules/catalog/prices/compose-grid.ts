@@ -25,7 +25,10 @@ export interface ComposedGrid extends GridAt {
   readonly as_of: string;
   /** The day before the first scheduled grid; null when none is scheduled. */
   readonly effective_to: string | null;
-  readonly scheduled: readonly { readonly effective_from: string; readonly cells: readonly GridCell[] }[];
+  readonly scheduled: readonly {
+    readonly effective_from: string;
+    readonly cells: readonly GridCell[];
+  }[];
 }
 
 const effectiveOn = (row: PriceRow, date: string): boolean =>

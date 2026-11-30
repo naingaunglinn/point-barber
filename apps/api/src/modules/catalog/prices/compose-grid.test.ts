@@ -34,7 +34,9 @@ describe('composeGrid — the Shop grid', () => {
       effective_to: null,
       scheduled: [],
     });
-    expect(grid.cells.map((cell) => [cell.employee_id, cell.price_amount, cell.duration_minutes])).toStrictEqual([
+    expect(
+      grid.cells.map((cell) => [cell.employee_id, cell.price_amount, cell.duration_minutes]),
+    ).toStrictEqual([
       [null, 8000n, null],
       [KO_AUNG, 10000n, null],
     ]);
@@ -105,7 +107,10 @@ describe('composeGrid — the Shop grid', () => {
   });
 
   it('a Home row never shapes the Shop grid, and an archived row never reaches the function', () => {
-    const rows = [...shop(), row({ price_amount: 12000n, location_type: 2, effective_from: '2026-10-06' })];
+    const rows = [
+      ...shop(),
+      row({ price_amount: 12000n, location_type: 2, effective_from: '2026-10-06' }),
+    ];
     const grid = composeGrid(rows, { as_of: '2026-10-05', location: 1 });
     expect(grid.scheduled).toStrictEqual([]);
     expect(amounts(grid)).toStrictEqual([8000n, 10000n]);
@@ -127,11 +132,14 @@ describe('composeGrid — the Home grid', () => {
   });
 
   it('12,000 scheduled from 2026-10-06: inherited 8,000 now, 12,000 (not inherited) scheduled', () => {
-    const rows = [...shop(), row({ price_amount: 12000n, location_type: 2, effective_from: '2026-10-06' })];
+    const rows = [
+      ...shop(),
+      row({ price_amount: 12000n, location_type: 2, effective_from: '2026-10-06' }),
+    ];
     const grid = composeGrid(rows, { as_of: '2026-10-05', location: 2 });
-    expect(grid.cells.map((cell) => [cell.price_amount, cell.inherited_from_branch])).toStrictEqual([
-      [8000n, true],
-    ]);
+    expect(grid.cells.map((cell) => [cell.price_amount, cell.inherited_from_branch])).toStrictEqual(
+      [[8000n, true]],
+    );
     expect(grid.effective_to).toBe('2026-10-05');
     expect(grid.scheduled).toHaveLength(1);
     expect(
@@ -146,7 +154,10 @@ describe('composeGrid — the Home grid', () => {
     ];
     const grid = composeGrid(rows, { as_of: '2026-10-05', location: 2 });
     expect(grid.scheduled).toHaveLength(1);
-    expect(grid.scheduled[0]?.cells[0]).toMatchObject({ price_amount: 9000n, inherited_from_branch: true });
+    expect(grid.scheduled[0]?.cells[0]).toMatchObject({
+      price_amount: 9000n,
+      inherited_from_branch: true,
+    });
   });
 
   it('a home row for one option cell leaves the other cells inherited', () => {
@@ -156,7 +167,13 @@ describe('composeGrid — the Home grid', () => {
       row({ service_variant_id: 'a1', price_amount: 40000n, location_type: 2 }),
     ];
     const grid = composeGrid(rows, { as_of: '2026-10-05', location: 2 });
-    expect(grid.cells.map((cell) => [cell.service_variant_id, cell.price_amount, cell.inherited_from_branch])).toStrictEqual([
+    expect(
+      grid.cells.map((cell) => [
+        cell.service_variant_id,
+        cell.price_amount,
+        cell.inherited_from_branch,
+      ]),
+    ).toStrictEqual([
       ['a1', 40000n, false],
       ['a2', 30000n, true],
     ]);

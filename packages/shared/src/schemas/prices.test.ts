@@ -102,9 +102,9 @@ describe('add-service-prices · PriceGridWrite (task 2.1)', () => {
   it('location_type is 1 or 2; the date is a calendar date', () => {
     expect(write([{ price_amount: 1 }], { location_type: 2 }).success).toBe(true);
     expect(write([{ price_amount: 1 }], { location_type: 3 }).success).toBe(false);
-    expect(write([{ price_amount: 1 }], { effective_from: '2026-10-06T00:00:00+06:30' }).success).toBe(
-      false,
-    );
+    expect(
+      write([{ price_amount: 1 }], { effective_from: '2026-10-06T00:00:00+06:30' }).success,
+    ).toBe(false);
     expect(write([{ price_amount: 1 }], { effective_from: '2026-02-30' }).success).toBe(false);
   });
 });
@@ -119,7 +119,9 @@ describe('add-service-prices · queries and the other bodies (task 2.1)', () => 
       priceGridQuerySchema.parse({ branch_id: B3, location_type: '2', as_of: '2026-10-06' }),
     ).toStrictEqual({ branch_id: B3, location_type: 2, as_of: '2026-10-06' });
     expect(priceGridQuerySchema.safeParse({}).success).toBe(false);
-    expect(priceGridQuerySchema.safeParse({ branch_id: B3, location_type: '3' }).success).toBe(false);
+    expect(priceGridQuerySchema.safeParse({ branch_id: B3, location_type: '3' }).success).toBe(
+      false,
+    );
   });
 
   it('the history query: filters, the page size 1 – 100 (default 25) and the cursor', () => {
@@ -129,7 +131,12 @@ describe('add-service-prices · queries and the other bodies (task 2.1)', () => 
       limit: 25,
     });
     expect(
-      priceHistoryQuerySchema.parse({ branch_id: B3, limit: '1', employee_id: KO_AUNG, cursor: 'x' }),
+      priceHistoryQuerySchema.parse({
+        branch_id: B3,
+        limit: '1',
+        employee_id: KO_AUNG,
+        cursor: 'x',
+      }),
     ).toStrictEqual({
       branch_id: B3,
       location_type: 1,
@@ -166,9 +173,9 @@ describe('add-service-prices · queries and the other bodies (task 2.1)', () => 
       service_id: [VARIANT],
       home: true,
     });
-    expect(pickableQuerySchema.parse({ service_id: [VARIANT, B3], date: '2026-10-05' })).toStrictEqual(
-      { service_id: [VARIANT, B3], home: false, date: '2026-10-05' },
-    );
+    expect(
+      pickableQuerySchema.parse({ service_id: [VARIANT, B3], date: '2026-10-05' }),
+    ).toStrictEqual({ service_id: [VARIANT, B3], home: false, date: '2026-10-05' });
     expect(pickableQuerySchema.safeParse({ home: 'yes' }).success).toBe(false);
     expect(pickableQuerySchema.safeParse({ service_id: 'nope' }).success).toBe(false);
   });
