@@ -20,10 +20,10 @@ const json: unknown = JSON.parse(
 /** The modules of Part 1 §10; the codes of later parts are added by their changes (Part 4 §9 below). */
 const PART1_MODULES = new Set(['company', 'branch', 'employee', 'role', 'settings']);
 /**
- * The Part 2 §12 modules on main so far: `schedule` (add-schedule-patterns) and `service`
- * (add-service-catalogue), below.
+ * The Part 2 §12 modules on main so far: `schedule` (add-schedule-patterns), `service` (add-service-catalogue)
+ * and `price` (add-service-prices), below.
  */
-const PART2_MODULES = new Set(['schedule', 'service']);
+const PART2_MODULES = new Set(['price', 'schedule', 'service']);
 /** Part 2 §12 — the `leave_type` module of add-leave-types (below). */
 const PART2_LEAVE_TYPE_MODULES = new Set(['leave_type']);
 const PART4_MODULES = new Set(['visit', 'sale', 'payment', 'discount', 'payment_method']);
