@@ -34,6 +34,8 @@ const PART8_MODULES = new Set(['website']);
  * (add-booking-cancel-reasons), below; `booking.*` come with their changes.
  */
 const PART3_MODULES = new Set(['customer', 'booking_cancel_reason']);
+/** The Part 5 §14 modules on main so far: `payroll` and `receivable` (add-receivables), below. */
+const PART5_MODULES = new Set(['payroll', 'receivable']);
 /** The Part 6 §10 modules of add-product-catalogue (below); `stock`, `purchase` and `transfer` come later. */
 const PART6_MODULES = new Set(['product', 'supplier', 'stock_adjustment_reason']);
 
@@ -107,13 +109,14 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
     ]);
   });
 
-  it('holds nothing but the codes of Parts 1, 2, 3, 4, 6 and 8', () => {
+  it('holds nothing but the codes of Parts 1, 2, 3, 4, 5, 6 and 8', () => {
     const modules = new Set([
       ...PART1_MODULES,
       ...PART2_MODULES,
       ...PART2_LEAVE_TYPE_MODULES,
       ...PART3_MODULES,
       ...PART4_MODULES,
+      ...PART5_MODULES,
       ...PART6_MODULES,
       ...PART8_MODULES,
     ]);
@@ -383,5 +386,30 @@ describe('permissionEntrySchema', () => {
 
   it('refuses a code declared twice', () => {
     expect(permissionCatalogueSchema.safeParse([entry, entry]).success).toBe(false);
+  });
+});
+
+// add-receivables task 1.2 — spec "The catalogue gains `receivable.issue`, held by the Admin only"
+// (Part 5 §14 · ADR-011 · ADR-012 A1-1 · API-PERM-06): `receivable.issue` special · private, and
+// `payroll.view` / `payroll.update` crud · private (the first merge creates them). The sync that gives
+// them to the company-admin role, and the Manager and Barber without them: base-seed.int.test.ts.
+describe('add-receivables · payroll · The catalogue gains receivable.issue, held by the Admin only', () => {
+  it('holds each Part 5 code exactly once, private, with its label key', () => {
+    const part5 = PERMISSIONS.filter((entry) => PART5_MODULES.has(entry.module));
+    expect(
+      part5.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['payroll.view', 'crud · private', 'permission.payroll.view'],
+      ['payroll.update', 'crud · private', 'permission.payroll.update'],
+      ['receivable.issue', 'special · private', 'permission.receivable.issue'],
+    ]);
+    const codes = PERMISSIONS.map((entry) => entry.code);
+    expect(new Set(codes).size).toBe(codes.length);
+  });
+
+  it('types the codes and answers their level', () => {
+    const issue: PermissionCode = 'receivable.issue';
+    expect(permissionLevel(issue)).toBe('private');
+    expect(permissionLevel('payroll.view')).toBe('private');
   });
 });

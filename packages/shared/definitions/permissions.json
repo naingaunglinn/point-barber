@@ -594,6 +594,33 @@
     "description": "website · update (company scope: site content, revalidate, every branch's hours / closures · branch scope: own branches' hours / closures — owner F7) — P8.WEB.02/04/06/07/08/12"
   },
   {
+    "code": "payroll.view",
+    "module": "payroll",
+    "action": "view",
+    "kind": "crud",
+    "level": "private",
+    "label_key": "permission.payroll.view",
+    "description": "payroll · view (receivable reads and balances; salaries, runs and payslips of Part 5) — P5.RCV.01 / 02 / 07, P5-RULE-01"
+  },
+  {
+    "code": "payroll.update",
+    "module": "payroll",
+    "action": "update",
+    "kind": "crud",
+    "level": "private",
+    "label_key": "permission.payroll.update",
+    "description": "payroll · update (Part 5 pay data) — P5-RULE-01"
+  },
+  {
+    "code": "receivable.issue",
+    "module": "receivable",
+    "action": "issue",
+    "kind": "special",
+    "level": "private",
+    "label_key": "permission.receivable.issue",
+    "description": "receivable · issue (issue, change, cash repayment and cancel of an advance or loan; a staff-advance cash out) — P5.RCV.03 – 06, P5-RULE-18"
+  },
+  {
     "code": "product.view",
     "module": "product",
     "action": "view",

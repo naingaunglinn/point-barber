@@ -43,5 +43,12 @@
   "website": {
     "view": "View the website",
     "update": "Edit the website"
+  },
+  "payroll": {
+    "view": "View payroll",
+    "update": "Edit payroll"
+  },
+  "receivable": {
+    "issue": "Issue and manage advances and loans"
   }
 }

@@ -3,36 +3,44 @@ import attachmentEn from '../messages/en/attachment.json';
 import authEn from '../messages/en/auth.json';
 import branchEn from '../messages/en/branch.json';
 import commonEn from '../messages/en/common.json';
+import devicesEn from '../messages/en/devices.json';
 import devuiEn from '../messages/en/devui.json';
+import employeeEn from '../messages/en/employee.json';
 import errorEn from '../messages/en/error.json';
 import leaveTypeEn from '../messages/en/leaveType.json';
 import maintenanceEn from '../messages/en/maintenance.json';
 import permissionEn from '../messages/en/permission.json';
 import posEn from '../messages/en/pos.json';
+import profileEn from '../messages/en/profile.json';
 import pwaEn from '../messages/en/pwa.json';
 import reasonEn from '../messages/en/reason.json';
 import receiptEn from '../messages/en/receipt.json';
 import servicesEn from '../messages/en/services.json';
 import settingsEn from '../messages/en/settings.json';
 import statusEn from '../messages/en/status.json';
+import teamEn from '../messages/en/team.json';
 import todayEn from '../messages/en/today.json';
 import warningEn from '../messages/en/warning.json';
 import attachmentMy from '../messages/my/attachment.json';
 import authMy from '../messages/my/auth.json';
 import branchMy from '../messages/my/branch.json';
 import commonMy from '../messages/my/common.json';
+import devicesMy from '../messages/my/devices.json';
 import devuiMy from '../messages/my/devui.json';
+import employeeMy from '../messages/my/employee.json';
 import errorMy from '../messages/my/error.json';
 import leaveTypeMy from '../messages/my/leaveType.json';
 import maintenanceMy from '../messages/my/maintenance.json';
 import permissionMy from '../messages/my/permission.json';
 import posMy from '../messages/my/pos.json';
+import profileMy from '../messages/my/profile.json';
 import pwaMy from '../messages/my/pwa.json';
 import reasonMy from '../messages/my/reason.json';
 import receiptMy from '../messages/my/receipt.json';
 import servicesMy from '../messages/my/services.json';
 import settingsMy from '../messages/my/settings.json';
 import statusMy from '../messages/my/status.json';
+import teamMy from '../messages/my/team.json';
 import todayMy from '../messages/my/today.json';
 import warningMy from '../messages/my/warning.json';
 
@@ -55,6 +63,10 @@ const MESSAGES = {
     permission: permissionEn,
     attachment: attachmentEn,
     leaveType: leaveTypeEn,
+    employee: employeeEn,
+    profile: profileEn,
+    devices: devicesEn,
+    team: teamEn,
     pwa: pwaEn,
     warning: warningEn,
     services: servicesEn,
@@ -75,6 +87,10 @@ const MESSAGES = {
     permission: permissionMy,
     attachment: attachmentMy,
     leaveType: leaveTypeMy,
+    employee: employeeMy,
+    profile: profileMy,
+    devices: devicesMy,
+    team: teamMy,
     pwa: pwaMy,
     warning: warningMy,
     services: servicesMy,
