@@ -379,8 +379,9 @@ describe('add-product-lines · settings · stock.refund_damaged_reason_id', () =
 
   it('the default is the seeded write-off reason and a UUID (Scenario: The admin sees the default)', () => {
     expect(settingDefault('stock.refund_damaged_reason_id')).toBe(REFUND_DAMAGED_REASON_ID);
-    expect(valueSchema(settingEntry('stock.refund_damaged_reason_id')).safeParse(entry?.default))
-      .toMatchObject({ success: true });
+    expect(
+      valueSchema(settingEntry('stock.refund_damaged_reason_id')).safeParse(entry?.default),
+    ).toMatchObject({ success: true });
   });
 
   it('sits after attendance.default_radius_meters and before the website keys and the dashboard key', () => {

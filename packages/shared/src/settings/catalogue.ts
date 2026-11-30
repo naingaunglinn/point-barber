@@ -32,10 +32,10 @@ type ValueOf<E> = E extends { readonly type: 'number' }
           : E extends { readonly type: 'ref:stock_adjustment_reasons' }
             ? string
             : E extends { readonly key: 'system.maintenance' }
-            ? MaintenanceSetting
-            : E extends { readonly key: 'site.announcement' }
-              ? SiteAnnouncement | null
-              : never;
+              ? MaintenanceSetting
+              : E extends { readonly key: 'site.announcement' }
+                ? SiteAnnouncement | null
+                : never;
 
 /**
  * number / choice → the number (a choice: one of its choices), boolean, `{ mm, en } | null`, a uuid or

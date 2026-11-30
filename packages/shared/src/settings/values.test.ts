@@ -317,4 +317,3 @@ describe('add-product-lines · settings · The write-off reason value is a UUID'
     for (const value of [null, 12, '']) expect(issuesOf(reason, value)).not.toStrictEqual([]);
   });
 });
-

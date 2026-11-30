@@ -154,4 +154,3 @@ describe('errorMessageKey — add-product-lines', () => {
     expect(errorMessageKey(code)).toBe(`error.${code}`);
   });
 });
-

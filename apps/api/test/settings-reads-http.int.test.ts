@@ -1,4 +1,8 @@
-import { REFUND_DAMAGED_REASON_ID, settingHistoryPageSchema, settingListSchema } from '@point/shared';
+import {
+  REFUND_DAMAGED_REASON_ID,
+  settingHistoryPageSchema,
+  settingListSchema,
+} from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 

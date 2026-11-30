@@ -52,7 +52,10 @@ const written = async () => ({
   rows: await s.prisma.settings.count({ where: { key: KEY } }),
   history: await s.prisma.settings_history.count({ where: { settings: { key: KEY } } }),
   audits: await s.prisma.audit_events.count({
-    where: { action: { in: ['settings.set', 'settings.reset'] }, after_data: { path: ['key'], equals: KEY } },
+    where: {
+      action: { in: ['settings.set', 'settings.reset'] },
+      after_data: { path: ['key'], equals: KEY },
+    },
   }),
 });
 
@@ -60,7 +63,11 @@ describe('add-product-lines · settings · The refund write-off reason is a comp
   it('Scenario: The admin sees the default — no row, source default', async () => {
     await clean();
     expect(await item()).toMatchObject({
-      definition: { type: 'ref:stock_adjustment_reasons', module: 'stock', default: REFUND_DAMAGED_REASON_ID },
+      definition: {
+        type: 'ref:stock_adjustment_reasons',
+        module: 'stock',
+        default: REFUND_DAMAGED_REASON_ID,
+      },
       effective: REFUND_DAMAGED_REASON_ID,
       company_value: null,
       source: 'default',
@@ -87,12 +94,18 @@ describe('add-product-lines · settings · The write-off key points only at an A
     await clean();
     const res = await put('E001', { value: ENTRY_ERROR });
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ company_value: ENTRY_ERROR, effective: ENTRY_ERROR, source: 'company' });
+    expect(res.body).toMatchObject({
+      company_value: ENTRY_ERROR,
+      effective: ENTRY_ERROR,
+      source: 'company',
+    });
     const history = await s.prisma.settings_history.findMany({ where: { settings: { key: KEY } } });
     expect(history.map((row) => [row.old_value, row.new_value])).toStrictEqual([
       [null, ENTRY_ERROR],
     ]);
-    const audits = await s.prisma.audit_events.findMany({ where: { action: 'settings.set', after_data: { path: ['key'], equals: KEY } } });
+    const audits = await s.prisma.audit_events.findMany({
+      where: { action: 'settings.set', after_data: { path: ['key'], equals: KEY } },
+    });
     expect(audits).toHaveLength(1);
     expect(audits[0]?.branch_id).toBeNull();
   });
@@ -141,7 +154,11 @@ describe('add-product-lines · settings · The write-off key points only at an A
     const res = await reset('E001');
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ source: 'default', effective: REFUND_DAMAGED_REASON_ID });
-    expect(await s.prisma.audit_events.count({ where: { action: 'settings.reset', after_data: { path: ['key'], equals: KEY } } })).toBe(1);
+    expect(
+      await s.prisma.audit_events.count({
+        where: { action: 'settings.reset', after_data: { path: ['key'], equals: KEY } },
+      }),
+    ).toBe(1);
   });
 
   it('Scenario: Reset while the seeded reason is disabled — 400 reason_inactive, the key stays on Entry error', async () => {
@@ -150,7 +167,10 @@ describe('add-product-lines · settings · The write-off key points only at an A
     await setStatus(REFUND_DAMAGED_REASON_ID, 0);
     const res = await reset('E001');
     expect(res.status).toBe(400);
-    expect(res.body).toMatchObject({ code: 'validation', errors: [{ field: 'value', code: 'reason_inactive' }] });
+    expect(res.body).toMatchObject({
+      code: 'validation',
+      errors: [{ field: 'value', code: 'reason_inactive' }],
+    });
     expect(await item()).toMatchObject({ effective: ENTRY_ERROR, company_value: ENTRY_ERROR });
   });
 
@@ -168,7 +188,10 @@ describe('add-product-lines · settings · The write-off key points only at an A
     let pending: Promise<{ status: number; body: Record<string, unknown> }> | undefined;
     await s.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM stock_adjustment_reasons WHERE id = ${ENTRY_ERROR}::uuid FOR UPDATE`;
-      pending = put('E001', { value: ENTRY_ERROR }).then((res) => ({ status: res.status, body: res.body as Record<string, unknown> }));
+      pending = put('E001', { value: ENTRY_ERROR }).then((res) => ({
+        status: res.status,
+        body: res.body as Record<string, unknown>,
+      }));
       await new Promise((done) => setTimeout(done, 400));
       await tx.$executeRaw`UPDATE stock_adjustment_reasons SET status = 0 WHERE id = ${ENTRY_ERROR}::uuid`;
     });

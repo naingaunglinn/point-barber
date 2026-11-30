@@ -62,7 +62,9 @@ describe('SettingRefs', () => {
   });
 
   it('does nothing for a type that is no ref:', async () => {
-    await expect(new SettingRefs().assertAllowed(tx, { type: 'uuid' }, ID)).resolves.toBeUndefined();
+    await expect(
+      new SettingRefs().assertAllowed(tx, { type: 'uuid' }, ID),
+    ).resolves.toBeUndefined();
   });
 
   it('a table registered twice is a programming error', () => {

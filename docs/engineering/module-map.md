@@ -134,5 +134,10 @@ registers into `platform` at start-up (the audit writer's primary-branch rule, t
 store's ports `CompanyOfSettings`, `UserNames` and `SettingBranches`) and supplies the access guard's
 port `GrantSource`; `auth` reads people only through `PeopleDirectory`.
 
+With `add-product-lines`, `inventory` registers into `platform` the check of the `ref:stock_adjustment_reasons`
+setting type (port `SettingRefs`: the settings write and reset call it inside their transaction; `platform`
+never imports `inventory`, and a `ref:` type without a check stops the start) and the `sync.code_tables` step
+`stock adjustment reasons` (order 35).
+
 Lint cannot see which tables a repository writes. Rule 1's "own tables only" is kept by review; the
 table-ownership guard comes with `add-ci-guard-rails`.

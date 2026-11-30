@@ -68,9 +68,9 @@ describe('add-product-lines · inventory · The refund write-off reason is seede
     await start();
     await start();
     expect(await prisma.stock_adjustment_reasons.findMany()).toStrictEqual(before);
-    expect(await prisma.audit_events.count({ where: { entity_type: 'stock_adjustment_reasons' } })).toBe(
-      0,
-    );
+    expect(
+      await prisma.audit_events.count({ where: { entity_type: 'stock_adjustment_reasons' } }),
+    ).toBe(0);
     expect(await prisma.settings.count()).toBe(0);
   });
 
