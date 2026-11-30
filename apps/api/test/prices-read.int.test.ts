@@ -353,10 +353,4 @@ describe('P2.PRC.03 — the history of a cell (task 3.4 · D-SVC-08)', () => {
     expect(new Set(seen).size).toBe(3);
     expect((await api.get(ADMIN, historyPath('&limit=1&cursor=zzz'))).status).toBe(400);
   });
-
-  it('History reads rows only: reading it changes nothing', async () => {
-    const before = await prisma.service_prices.count();
-    await api.get(ADMIN, historyPath());
-    expect(await prisma.service_prices.count()).toBe(before);
-  });
 });

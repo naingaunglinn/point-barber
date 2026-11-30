@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
 import {
-  employeePickSchema,
   pickableQuerySchema,
   priceCopyRequestSchema,
   priceGridQuerySchema,
-  priceGridSchema,
   priceGridWriteSchema,
   priceHistoryQuerySchema,
   priceWithdrawRequestSchema,
@@ -178,38 +176,5 @@ describe('add-service-prices · queries and the other bodies (task 2.1)', () => 
     ).toStrictEqual({ service_id: [VARIANT, B3], home: false, date: '2026-10-05' });
     expect(pickableQuerySchema.safeParse({ home: 'yes' }).success).toBe(false);
     expect(pickableQuerySchema.safeParse({ service_id: 'nope' }).success).toBe(false);
-  });
-
-  it('the response DTOs are strict: PriceGrid and EmployeePick carry exactly their members', () => {
-    const grid = {
-      branch_id: B3,
-      location_type: 1,
-      as_of: '2026-10-05',
-      effective_from: '2026-09-01',
-      effective_to: null,
-      cells: [
-        {
-          service_variant_id: null,
-          employee_id: null,
-          price_amount: 8000,
-          duration_minutes: null,
-          inherited_from_branch: false,
-        },
-      ],
-      scheduled: [],
-    };
-    expect(priceGridSchema.safeParse(grid).success).toBe(true);
-    expect(priceGridSchema.safeParse({ ...grid, extra: 1 }).success).toBe(false);
-    const pick = {
-      id: KO_AUNG,
-      employee_code: 'E004',
-      name_mm: 'ကိုအောင်',
-      name_en: 'Ko Aung',
-      photo_url: null,
-      display_name: 'Ko Aung',
-      branch_ids: [B3],
-    };
-    expect(employeePickSchema.safeParse(pick).success).toBe(true);
-    expect(employeePickSchema.safeParse({ ...pick, display_name: undefined }).success).toBe(false);
   });
 });

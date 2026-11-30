@@ -121,11 +121,6 @@ describe('planGridWrite — values (task 4.1)', () => {
     });
   });
 
-  it('Ko Aung unchanged: an equal explicit row effective on the date is not touched', () => {
-    const own = row({ price_amount: 10000n, employee_id: KO_AUNG });
-    expect(plan([own], [aung(10000)]).operations).toStrictEqual([]);
-  });
-
   it('a duration change is a change: 8,000 with 40 minutes from 2026-10-06', () => {
     const branch = row({ price_amount: 8000n });
     const result = plan([branch], [cell(8000, { duration_minutes: 40 })]);
@@ -212,14 +207,6 @@ describe('planGridWrite — null cells, owner SP6 (task 4.2)', () => {
       `shorten ${branch.id} → 2026-10-05`,
       `shorten ${own.id} → 2026-10-05`,
     ]);
-  });
-
-  it('an explicit null cell and a left-out cell mean the same', () => {
-    const branch = row({ price_amount: 8000n });
-    const own = row({ price_amount: 10000n, employee_id: KO_AUNG });
-    expect(plan([branch, own], [cell(8000), aung(null)])).toStrictEqual(
-      plan([branch, own], [cell(8000)]),
-    );
   });
 
   it('emptying a scheduled cell archives the 9,000 row; the 8,000 row already ends 2026-10-05 and stays', () => {

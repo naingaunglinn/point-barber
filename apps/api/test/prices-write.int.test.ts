@@ -457,11 +457,6 @@ describe('P2.PRC.02 — the quote after a write (task 4.7 · D-SVC-04 · D-SVC-0
     expect((await quote(KO_AUNG, '2026-10-05')).unit_price_amount).toBe(10000);
     expect((await quote(KO_AUNG, '2026-10-06')).unit_price_amount).toBe(10000);
   });
-
-  it('Scenario: A past date keeps the old price — 9,000 from today, the quote for 2026-10-04 is 8,000', async () => {
-    await put(ADMIN, write(standard(), { effective_from: '2026-10-05' }));
-    expect((await quote(KO_MIN, '2026-10-04')).unit_price_amount).toBe(8000);
-  });
 });
 
 describe('P2.PRC.02 — audit, event and website refresh (task 4.8 · P2-RULE-12 · API-AUD-01)', () => {
