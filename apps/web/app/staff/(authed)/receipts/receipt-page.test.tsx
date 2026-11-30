@@ -31,7 +31,7 @@ const urls = () => fetchMock.mock.calls.map(([url]) => String(url));
 describe('/receipts/sale/[id]', () => {
   const SALE = `/api/v1/sales/${IDS.SALE}/receipt`;
 
-  it('Scenario: A colleague opens Ko Aung\'s receipt — the receipt with its amounts, no sale read', async () => {
+  it("Scenario: A colleague opens Ko Aung's receipt — the receipt with its amounts, no sale read", async () => {
     routeFetch(fetchMock, {
       [`GET ${SALE}?format=json`]: json(
         200,
@@ -65,7 +65,9 @@ describe('/receipts/sale/[id]', () => {
       [`GET ${SALE}?format=pdf`]: pdfFile(),
     });
     renderPos(<ReceiptPage kind="sale" id={IDS.SALE} />);
-    const share = (await screen.findByRole('button', { name: 'View / share PDF' })) as HTMLButtonElement;
+    const share = (await screen.findByRole('button', {
+      name: 'View / share PDF',
+    })) as HTMLButtonElement;
     await waitFor(() => expect(share.disabled).toBe(false));
     fireEvent.click(share);
     expect(open).toHaveBeenCalledWith('blob:receipt', '_blank', 'noopener');

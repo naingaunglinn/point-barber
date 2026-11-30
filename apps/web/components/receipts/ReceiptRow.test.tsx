@@ -24,7 +24,11 @@ const item = (overrides: Partial<ReceiptListItemDto> = {}): ReceiptListItemDto =
 
 describe('ReceiptRow', () => {
   it('a sale — number, 10:42 AM, the barber, a link to the sale receipt, no badge', () => {
-    renderStaff(<ul><ReceiptRow item={item()} /></ul>);
+    renderStaff(
+      <ul>
+        <ReceiptRow item={item()} />
+      </ul>,
+    );
     const link = screen.getByRole('link');
     expect(link.getAttribute('href')).toBe(`/receipts/sale/${SALE}`);
     expect(link.textContent).toContain('B3-2026-OCT-00001');
@@ -41,14 +45,22 @@ describe('ReceiptRow', () => {
       refund_id: REFUND,
       barbers: ['Ko Aung', 'Ko Min'],
     });
-    renderStaff(<ul><ReceiptRow item={refund} /></ul>);
+    renderStaff(
+      <ul>
+        <ReceiptRow item={refund} />
+      </ul>,
+    );
     expect(screen.getByTestId('receipt-refund-badge').textContent).toBe('Refund');
     expect(screen.getByRole('link').getAttribute('href')).toBe(`/receipts/refund/${REFUND}`);
     expect(screen.getByRole('link').textContent).toContain('Ko Aung · Ko Min');
   });
 
   it('a product-only sale has no barbers', () => {
-    renderStaff(<ul><ReceiptRow item={item({ barbers: [] })} /></ul>);
+    renderStaff(
+      <ul>
+        <ReceiptRow item={item({ barbers: [] })} />
+      </ul>,
+    );
     expect(screen.getByRole('link').textContent).toBe('B3-2026-OCT-0000110:42 AM');
   });
 

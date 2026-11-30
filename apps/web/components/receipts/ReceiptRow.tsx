@@ -42,9 +42,7 @@ export function ReceiptRow({ item }: { readonly item: ReceiptListItemDto }) {
           </span>
           <span className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
             <span className="tabular-nums">{formatTime(item.issued_at, format)}</span>
-            {item.barbers.length > 0 && (
-              <DataText>{item.barbers.join(' · ')}</DataText>
-            )}
+            {item.barbers.length > 0 && <DataText>{item.barbers.join(' · ')}</DataText>}
           </span>
         </span>
         <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />

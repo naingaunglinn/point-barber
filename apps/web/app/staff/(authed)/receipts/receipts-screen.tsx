@@ -48,7 +48,7 @@ export function ReceiptsScreen() {
   const [number, setNumber] = useState('');
   const [searching, setSearching] = useState(false);
   const [notFound, setNotFound] = useState(false);
-  const [searchProblem, setSearchProblem] = useState<ScreenProblem | null>(null)
+  const [searchProblem, setSearchProblem] = useState<ScreenProblem | null>(null);
   const messageId = useId();
 
   const search = async () => {
@@ -94,7 +94,12 @@ export function ReceiptsScreen() {
         />
         {searchProblem !== null && <FormAlert problem={searchProblem} />}
         {notFound && (
-          <p id={messageId} role="alert" className="text-sm text-destructive" data-testid="receipt-not-found">
+          <p
+            id={messageId}
+            role="alert"
+            className="text-sm text-destructive"
+            data-testid="receipt-not-found"
+          >
             {t('notFound')}
           </p>
         )}

@@ -43,7 +43,10 @@ let refundNumber: string;
 const me = z.object({ branches_in_scope: z.array(z.object({ id: z.string() })) });
 const services = z.object({ items: z.array(z.object({ id: z.string() })) });
 const methods = z.object({ items: z.array(z.object({ id: z.string(), code: z.string() })) });
-const visit = z.object({ id: z.string(), sale: z.object({ id: z.string(), total_amount: z.number() }) });
+const visit = z.object({
+  id: z.string(),
+  sale: z.object({ id: z.string(), total_amount: z.number() }),
+});
 const finished = z.object({ id: z.string(), receipt_number: z.string() });
 
 /** Ko Aung's walk-in, finished through the API: Haircut, KBZPay 12,000, change 2,000. */
@@ -130,7 +133,9 @@ test.describe('5.1 Ko Min at 360 × 800 — More → Sales → Receipts → the 
       await expect(page.getByTestId('receipt-refund-badge').first()).toBeVisible();
       await expect(list).not.toContainText(/Ks|ကျပ်|\d,\d{3}/);
       // Opening the sale shows the receipt (Ko Min has no `sale.view`) and the stored PDF.
-      const pdf = page.waitForResponse((res) => res.url().includes(`/sales/${sale.id}/receipt?format=pdf`));
+      const pdf = page.waitForResponse((res) =>
+        res.url().includes(`/sales/${sale.id}/receipt?format=pdf`),
+      );
       await page.getByTestId(`receipt-row-${sale.number}`).click();
       await expect(page.getByTestId('receipt-page')).toContainText(sale.number);
       await expect(page.getByTestId('receipt-page')).toContainText(refundNumber);
@@ -166,7 +171,7 @@ test.describe('5.2 Ma Hnin at 1280 × 800 — the rail, Yesterday, the number se
     await context.close();
   });
 
-  test("Ko Htet (Barber · B1) opens the receipt link of B3 and sees the not-found state", async ({
+  test('Ko Htet (Barber · B1) opens the receipt link of B3 and sees the not-found state', async ({
     browser,
   }) => {
     setLanguage(HTET, 'en');

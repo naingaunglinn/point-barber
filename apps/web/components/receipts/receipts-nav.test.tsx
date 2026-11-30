@@ -46,7 +46,8 @@ function RailProbe() {
     </output>
   );
 }
-const rail = async () => JSON.parse((await screen.findByTestId('rail')).textContent) as Record<string, unknown>;
+const rail = async () =>
+  JSON.parse((await screen.findByTestId('rail')).textContent) as Record<string, unknown>;
 
 describe('the rail (useStaffRail)', () => {
   it('Scenario: The rail on a laptop — the Sales module, its sub-navigation Today then Receipts', async () => {
