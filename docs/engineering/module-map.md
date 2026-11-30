@@ -74,6 +74,13 @@ for the settings store (each port and read comes with the part that first uses i
 Part A5 adds the ports `WebsiteDirectory` (`people`: the company, `PeopleDirectory.branchesForWebsite`,
 `PublicPeople.activeProfiles`), `WebsiteCatalog` (`catalog`) and `WebsiteShifts` (`scheduling`).
 
+The public site API of `add-public-website-pages` (P8.PUB.01 – 04) lives in `platform/website/public`
+(`PublicSiteController` with its readers) and reads the same ports: `WebsiteDirectory` gains
+`companyContact` and `publicBranches` (`people`), `WebsiteCatalog` gains `servicesForSite`,
+`branchServices` and `homeAvailableAt` (`catalog` — `PublicCatalog` and `HomeService`, which the booking
+modal reuses). The per-address limit of the public routes, `@PublicLimit`, is in `platform/rate-limit`; it
+asks `StaffSessions`, which `auth` fills at start-up, whether a request carries a valid staff session.
+
 ## Advisory lock keys
 
 Only transaction-level advisory locks, each taken through the one named helper of the module that owns
