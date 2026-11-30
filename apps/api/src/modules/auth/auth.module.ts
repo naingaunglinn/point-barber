@@ -53,7 +53,9 @@ export class AuthModule implements OnModuleInit {
     // API-LIM-01: a request with a valid staff session is not IP-limited on the public paths.
     this.staffSessions.use(async (cookieHeader) => {
       const token = readCookie(cookieHeader, SESSION_COOKIE);
-      return token !== undefined && sessionState(await this.sessions.resolve(token)).kind === 'valid';
+      return (
+        token !== undefined && sessionState(await this.sessions.resolve(token)).kind === 'valid'
+      );
     });
   }
 }

@@ -36,7 +36,10 @@ export interface PublicLimitOptions {
 }
 
 /** Counts the request in `bucket` (60 / min / IP); the guard is bound with the decorator. */
-export const PublicLimit = (bucket: string, options: PublicLimitOptions): MethodDecorator & ClassDecorator =>
+export const PublicLimit = (
+  bucket: string,
+  options: PublicLimitOptions,
+): MethodDecorator & ClassDecorator =>
   applyDecorators(
     SetMetadata(PUBLIC_LIMIT_METADATA, { bucket, ...options }),
     UseGuards(PublicLimitGuard),

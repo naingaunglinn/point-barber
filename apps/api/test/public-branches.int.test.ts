@@ -163,6 +163,7 @@ describe('add-public-website-pages · website · The branch page payload answers
 
   it('a summary has no member beyond the public ones', async () => {
     const list = (await s.raw.get(API)).body as { items: unknown[] };
-    for (const item of list.items) expect(publicBranchSummarySchema.safeParse(item).success).toBe(true);
+    for (const item of list.items)
+      expect(publicBranchSummarySchema.safeParse(item).success).toBe(true);
   });
 });

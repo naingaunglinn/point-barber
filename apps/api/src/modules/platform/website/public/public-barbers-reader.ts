@@ -1,10 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-  PUBLIC_BARBERS_DEFAULT,
-  type PublicBarber,
-  toMmtIso,
-  todayMmt,
-} from '@point/shared';
+import { PUBLIC_BARBERS_DEFAULT, type PublicBarber, toMmtIso, todayMmt } from '@point/shared';
 
 import { Clock } from '../../../../common/clock/clock.js';
 import { SiteContentReader } from '../site-content-reader.js';
@@ -25,7 +20,10 @@ export class PublicBarbersReader {
     private readonly clock: Clock,
   ) {}
 
-  async list(query: { readonly branch?: string; readonly limit?: number }): Promise<PublicBarber[]> {
+  async list(query: {
+    readonly branch?: string;
+    readonly limit?: number;
+  }): Promise<PublicBarber[]> {
     if (!(await this.content.read()).show_barbers) return [];
     const branchCode = query.branch?.toUpperCase();
     const [profiles, publicBranches] = await Promise.all([

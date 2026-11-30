@@ -136,6 +136,8 @@ export class PublicCatalogRepository {
       take: READ_ROW_CEILING + 1,
       select: { service_id: true },
     });
-    return new Set(assertWithinCeiling(rows, 'HomeService.availableAt').map((row) => row.service_id));
+    return new Set(
+      assertWithinCeiling(rows, 'HomeService.availableAt').map((row) => row.service_id),
+    );
   }
 }
