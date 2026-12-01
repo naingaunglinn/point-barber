@@ -26,10 +26,19 @@ export const NAMESPACES = [
   'attachment',
   // add-leave-types task 1.8 — design D10 (texts proposed for the owner's review, S18).
   'leaveType',
+  // add-employee-management task 1.8 — design D13 (texts: the brief's table, owner answer S18).
+  'employee',
+  'profile',
+  'devices',
+  'team',
   // add-pwa-install task 1.5 — design D8 (texts proposed for the owner's review, S18).
   'pwa',
+  // add-receipts-list-lookup task 4.5 — Sales › Receipts (texts proposed in the pull request, owner RL7).
+  'receipts',
   // add-service-catalogue task 7.8 — design D11 (texts proposed for the owner's review, S18).
   'services',
+  // add-booking-cancel-reasons task 4.6 — design D9 (texts proposed for the owner's review, S18).
+  'cancelReason',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
