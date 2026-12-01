@@ -148,6 +148,16 @@ export const ErrorCode = {
   TIMES_REQUIRED: 'times_required',
   TIMES_NOT_ALLOWED: 'times_not_allowed',
   OVERNIGHT_NOT_ALLOWED: 'overnight_not_allowed',
+  // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the
+  // pull request, PL10 ★): a product line or product sale (P4.SAL.03 – 05 · 10 · 11) and the write-off
+  // reason of the settings (P6.RSN.04 · P1.SET.03 / 04). `reason_inactive` is declared above by
+  // add-stock-levels-usage and raised here by the write-off setting; payments_exist and day_closed are above.
+  PRODUCT_NOT_SELLABLE: 'product_not_sellable',
+  QUANTITY_NOT_ALLOWED: 'quantity_not_allowed',
+  SERVICE_REQUIRES_VISIT: 'service_requires_visit',
+  NO_LINES: 'no_lines',
+  USE_VISIT_INCOMPLETE: 'use_visit_incomplete',
+  REASON_IN_USE_BY_SETTING: 'reason_in_use_by_setting',
   // add-receivables — Part 5 §16 · API-ERR-02 (task 1.3; texts "needs text", English placeholders):
   // issue to oneself (P5-RULE-11 · owner C2), an employee who is not ACTIVE, a cancel of a receivable
   // with repayments or a pending line, a repayment above the balance (`context.balance_amount`) and a

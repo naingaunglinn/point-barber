@@ -10,7 +10,8 @@ export const SETTING_KEY_PATTERN = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
 /**
  * The types with a value schema (design D2). Part 1 also names `time` and `ref:<table>`; the change
  * that adds the first key of such a type adds it here with its schema. `uuid`: the two image keys of
- * add-website-management (Part 8 §17).
+ * add-website-management (Part 8 §17). `ref:stock_adjustment_reasons`: the write-off reason of
+ * add-product-lines (design D3 · PL8 ★) — a UUID that the API checks against the table (SettingRefs).
  */
 export const settingTypeSchema = z.enum([
   'number',
@@ -19,6 +20,7 @@ export const settingTypeSchema = z.enum([
   'text_mm_en',
   'json',
   'uuid',
+  'ref:stock_adjustment_reasons',
 ]);
 
 export const settingScopeSchema = z.enum(['company', 'branch']);
