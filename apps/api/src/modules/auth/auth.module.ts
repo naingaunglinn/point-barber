@@ -1,6 +1,6 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 
-import { PeopleModule } from '../people/index.js';
+import { InvitedUsers, PeopleModule } from '../people/index.js';
 import { Jobs, PlatformModule, StaffSessions } from '../platform/index.js';
 import { AuthController } from './auth.controller.js';
 import { GoogleStateStore } from './google/google-state.js';
@@ -12,6 +12,7 @@ import { MeService } from './me/me.service.js';
 import { OtpService } from './otp/otp.service.js';
 import { LoginRepository } from './repositories/login.repository.js';
 import { SessionRepository } from './repositories/session.repository.js';
+import { UserRepository } from './repositories/user.repository.js';
 import { SessionGuard } from './session/session.guard.js';
 import { SESSION_COOKIE, readCookie } from './session/session-cookie.js';
 import { SessionService, sessionState } from './session/session.service.js';
@@ -26,6 +27,7 @@ import { SignInService } from './sign-in/sign-in.service.js';
   providers: [
     SessionRepository,
     LoginRepository,
+    UserRepository,
     SessionService,
     SessionGuard,
     SignInService,
@@ -43,9 +45,16 @@ export class AuthModule implements OnModuleInit {
     private readonly cleanup: AuthCleanup,
     private readonly staffSessions: StaffSessions,
     private readonly sessions: SessionService,
+    private readonly users: UserRepository,
+    private readonly invited: InvitedUsers,
   ) {}
 
   onModuleInit(): void {
+    // The INVITED users row of a new employee: people calls it without importing auth (design D5).
+    this.invited.register({
+      createInvited: (tx, row) => this.users.createInvited(tx, row),
+      emailExists: (tx, email) => this.users.emailExists(tx, email),
+    });
     this.jobs.register(AUTH_CLEANUP, async () => {
       await this.cleanup.run();
     });
