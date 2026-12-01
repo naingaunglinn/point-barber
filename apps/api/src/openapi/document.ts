@@ -67,6 +67,10 @@ import {
   receiptListItemSchema,
   receiptLookupSchema,
   receiptViewSchema,
+  reportCatalogItemSchema,
+  reportResultSchema,
+  metricSchema,
+  reportTableSchema,
   receivableCreateSchema,
   receivableSchema,
   receivableUpdateSchema,
@@ -143,6 +147,112 @@ const ID_PARAMETER = {
   in: 'path',
   required: true,
   schema: { type: 'string', format: 'uuid' },
+};
+
+// add-reports-sales task 1.12 — P8.RPT.01 – .06 as OpenAPI Part 8 lists them (P8.RPT.07, report ⑥, comes with its
+// part). The query parameters are the ones of §12; the request schemas of each report are in packages/shared.
+const REPORT_PARAMETERS = (extra: readonly string[]) => [
+  ...['from', 'to'].map((name) => ({
+    name,
+    in: 'query',
+    schema: { type: 'string', format: 'date' },
+  })),
+  {
+    name: 'branch_id',
+    in: 'query',
+    style: 'form',
+    explode: true,
+    schema: { type: 'array', items: { type: 'string', format: 'uuid' } },
+  },
+  ...extra.map((name) => ({ name, in: 'query', schema: { type: 'string' } })),
+  { name: 'cursor', in: 'query', schema: { type: 'string' } },
+  {
+    name: 'limit',
+    in: 'query',
+    schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+  },
+];
+const reportPath = (
+  operationId: string,
+  summary: string,
+  code: string,
+  extra: readonly string[],
+) => ({
+  get: {
+    tags: ['reports'],
+    operationId,
+    summary,
+    'x-permission': `${code} (branch data)`,
+    parameters: REPORT_PARAMETERS(extra),
+    responses: {
+      '200': { description: 'OK', ...json('ReportResult') },
+      '400': PROBLEM_RESPONSE,
+      '401': PROBLEM_RESPONSE,
+      '403': PROBLEM_RESPONSE,
+      '404': PROBLEM_RESPONSE,
+      '422': PROBLEM_RESPONSE,
+    },
+  },
+});
+const REPORT_PATHS = {
+  '/reports': {
+    get: {
+      tags: ['reports'],
+      operationId: 'reportCatalog',
+      summary: 'Report catalogue (P8.RPT.01) — AD-RPT-04',
+      'x-permission': 'any staff (read scope) — lists only the reports the caller holds a code for',
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  items: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/ReportCatalogItem' },
+                  },
+                },
+                required: ['items'],
+              },
+            },
+          },
+        },
+        '401': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/reports/sales': reportPath('reportSales', '① Sales summary (P8.RPT.02)', 'report_sales.view', [
+    'compare',
+    'group_by',
+    'detail',
+    'sort',
+  ]),
+  '/reports/barber-performance': reportPath(
+    'reportBarberPerformance',
+    '② Barber performance (P8.RPT.03)',
+    'report_barber_performance.view',
+    ['compare', 'detail', 'sort'],
+  ),
+  '/reports/payments': reportPath(
+    'reportPayments',
+    '③ Payments and KBZPay (P8.RPT.04)',
+    'report_payments.view',
+    ['compare', 'verified', 'detail', 'sort'],
+  ),
+  '/reports/discounts-refunds': reportPath(
+    'reportDiscountsRefunds',
+    '④ Discounts and refunds (P8.RPT.05)',
+    'report_discounts_refunds.view',
+    ['compare', 'detail', 'sort'],
+  ),
+  '/reports/closing-cash': reportPath(
+    'reportClosingCash',
+    '⑤ Daily closing and cash (P8.RPT.06)',
+    'report_closing_cash.view',
+    ['difference_state', 'detail', 'sort'],
+  ),
 };
 
 // add-branch-management task 3.12 — P1.BR.02 – 05 as Part 1 v1.7 writes them (owner BR1 – BR3).
@@ -956,6 +1066,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...COMMISSION_PATHS,
       ...CUSTOMER_PATHS,
       ...LEAVE_TYPE_PATHS,
+      ...REPORT_PATHS,
     },
     components: {
       schemas: {
@@ -1078,6 +1189,12 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ReceivableUpdate: schema(receivableUpdateSchema, 'input'),
         RepaymentCreate: schema(repaymentCreateSchema, 'input'),
         OutstandingItem: schema(outstandingItemSchema),
+        // add-reports-sales task 1.3 / 1.12 — P8.RPT.01 – .07 (Part 8 §12): the result shapes.
+        Metric: schema(metricSchema),
+        ReportCatalogItem: schema(reportCatalogItemSchema),
+        ReportResult: schema(reportResultSchema),
+        ReportTable: schema(reportTableSchema),
+
         // add-commission-plans task 1.6 — P5.COM / P5.CPA / P5.CMS (Part 5 §2 – §4); the paths come with the controllers (A2 – A6).
         CommissionPlan: schema(commissionPlanSchema),
         CommissionPlanCreate: schema(commissionPlanCreateSchema, 'input'),
