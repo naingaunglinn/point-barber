@@ -7,6 +7,7 @@ import commonEn from '../messages/en/common.json';
 import customerEn from '../messages/en/customer.json';
 import devicesEn from '../messages/en/devices.json';
 import devuiEn from '../messages/en/devui.json';
+import discountsEn from '../messages/en/discounts.json';
 import eligibilityEn from '../messages/en/eligibility.json';
 import employeeEn from '../messages/en/employee.json';
 import errorEn from '../messages/en/error.json';
@@ -26,6 +27,7 @@ import settingsEn from '../messages/en/settings.json';
 import statusEn from '../messages/en/status.json';
 import teamEn from '../messages/en/team.json';
 import todayEn from '../messages/en/today.json';
+import websiteEn from '../messages/en/website.json';
 import attachmentMy from '../messages/my/attachment.json';
 import authMy from '../messages/my/auth.json';
 import branchMy from '../messages/my/branch.json';
@@ -34,6 +36,7 @@ import commonMy from '../messages/my/common.json';
 import customerMy from '../messages/my/customer.json';
 import devicesMy from '../messages/my/devices.json';
 import devuiMy from '../messages/my/devui.json';
+import discountsMy from '../messages/my/discounts.json';
 import eligibilityMy from '../messages/my/eligibility.json';
 import employeeMy from '../messages/my/employee.json';
 import errorMy from '../messages/my/error.json';
@@ -53,6 +56,7 @@ import settingsMy from '../messages/my/settings.json';
 import statusMy from '../messages/my/status.json';
 import teamMy from '../messages/my/team.json';
 import todayMy from '../messages/my/today.json';
+import websiteMy from '../messages/my/website.json';
 
 // The messages of one language, one JSON file per namespace (D-PLT-03 · AD-L10N-01 · design D6).
 // Keep each map sorted by namespace; new entries go in their sorted place (the order of the imports
@@ -67,6 +71,7 @@ const MESSAGES = {
     customer: customerEn,
     devices: devicesEn,
     devui: devuiEn,
+    discounts: discountsEn,
     eligibility: eligibilityEn,
     employee: employeeEn,
     error: errorEn,
@@ -86,6 +91,7 @@ const MESSAGES = {
     status: statusEn,
     team: teamEn,
     today: todayEn,
+    website: websiteEn,
   },
   my: {
     attachment: attachmentMy,
@@ -96,6 +102,7 @@ const MESSAGES = {
     customer: customerMy,
     devices: devicesMy,
     devui: devuiMy,
+    discounts: discountsMy,
     eligibility: eligibilityMy,
     employee: employeeMy,
     error: errorMy,
@@ -115,6 +122,7 @@ const MESSAGES = {
     status: statusMy,
     team: teamMy,
     today: todayMy,
+    website: websiteMy,
   },
 } as const;
 
