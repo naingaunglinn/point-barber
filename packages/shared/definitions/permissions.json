@@ -234,6 +234,15 @@
     "description": "schedule · view (patterns of others, conflicts) — P2.PAT.01, P2.SHF.07"
   },
   {
+    "code": "schedule.create",
+    "module": "schedule",
+    "action": "create",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.schedule.create",
+    "description": "schedule · create (manual shift) — P2.SHF.03"
+  },
+  {
     "code": "schedule.update",
     "module": "schedule",
     "action": "update",
@@ -241,6 +250,15 @@
     "level": "branch",
     "label_key": "permission.schedule.update",
     "description": "schedule · update (pattern set, edit shift, generate, day reset) — P2.PAT.02, P2.SHF.04/06/08"
+  },
+  {
+    "code": "schedule.delete",
+    "module": "schedule",
+    "action": "delete",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.schedule.delete",
+    "description": "schedule · delete (archive a shift) — P2.SHF.05"
   },
   {
     "code": "leave_type.view",
@@ -934,5 +952,59 @@
     "level": "branch",
     "label_key": "permission.purchase.post",
     "description": "purchase · post a DRAFT (stock in, one expense per branch) — P6.PUR.07"
+  },
+  {
+    "code": "transfer.view",
+    "module": "transfer",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.transfer.view",
+    "description": "transfer · view (list, detail — either branch) — P6.TRF.01/02/04"
+  },
+  {
+    "code": "transfer.create",
+    "module": "transfer",
+    "action": "create",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.transfer.create",
+    "description": "transfer · create a DRAFT at the sending branch — P6.TRF.03"
+  },
+  {
+    "code": "transfer.update",
+    "module": "transfer",
+    "action": "update",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.transfer.update",
+    "description": "transfer · edit a DRAFT header and lines — P6.TRF.05/06"
+  },
+  {
+    "code": "transfer.delete",
+    "module": "transfer",
+    "action": "delete",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.transfer.delete",
+    "description": "transfer · cancel a DRAFT — P6.TRF.09"
+  },
+  {
+    "code": "transfer.send",
+    "module": "transfer",
+    "action": "send",
+    "kind": "special",
+    "level": "branch",
+    "label_key": "permission.transfer.send",
+    "description": "transfer · send (stock leaves the sending branch) — P6.TRF.07"
+  },
+  {
+    "code": "transfer.receive",
+    "module": "transfer",
+    "action": "receive",
+    "kind": "special",
+    "level": "branch",
+    "label_key": "permission.transfer.receive",
+    "description": "transfer · receive (the receiving branch; the receiver needs no code — owner D4) — P6.TRF.08"
   }
 ]

@@ -13,6 +13,7 @@ import {
   MANAGER_PART7_SEED_CODES,
   MANAGER_PART6_PURCHASE_SEED_CODES,
   MANAGER_PART6_STOCK_SEED_CODES,
+  MANAGER_PART6_TRANSFER_SEED_CODES,
   MANAGER_SCHEDULE_SEED_CODES,
   MANAGER_SEED_CODES,
   MANAGER_WEBSITE_SEED_CODES,
@@ -72,6 +73,7 @@ describe('seed roles — Part 4 codes', () => {
       ...MANAGER_PART6_SEED_CODES,
       ...MANAGER_PART7_SEED_CODES,
       ...MANAGER_PART6_STOCK_SEED_CODES,
+      ...MANAGER_PART6_TRANSFER_SEED_CODES,
       ...MANAGER_PART6_PURCHASE_SEED_CODES,
       ...MANAGER_SCHEDULE_SEED_CODES,
       ...MANAGER_WEBSITE_SEED_CODES,
@@ -86,8 +88,13 @@ describe('seed roles — Part 4 codes', () => {
 // API-PERM-06): the Manager seed holds both schedule codes, the Barber seed neither. The roles on an
 // empty database: base-seed.int.test.ts.
 describe('seed roles — Part 2 schedule codes', () => {
-  it('Manager: schedule.view and schedule.update', () => {
-    expect([...MANAGER_SCHEDULE_SEED_CODES]).toStrictEqual(['schedule.view', 'schedule.update']);
+  it('Manager: schedule.view, create, update and delete', () => {
+    expect([...MANAGER_SCHEDULE_SEED_CODES]).toStrictEqual([
+      'schedule.view',
+      'schedule.create',
+      'schedule.update',
+      'schedule.delete',
+    ]);
   });
 
   it('Barber: no schedule code — his own pattern and shifts need none', () => {
@@ -283,6 +290,30 @@ describe('seed roles — Part 6 stock codes', () => {
     expect(codes('Barber').filter((code) => code.startsWith('stock.'))).toStrictEqual([
       'stock.usage',
     ]);
+  });
+});
+
+// add-stock-transfers task 1.2 — inventory "Transfers have six permission codes" (Part 6 §10 · D-ROLE-09): the
+// Manager holds all six, the Barber none (the receiver needs no code — owner D4).
+describe('seed roles — Part 6 transfer codes', () => {
+  it('Manager: the six transfer codes', () => {
+    expect([...MANAGER_PART6_TRANSFER_SEED_CODES]).toStrictEqual([
+      'transfer.view',
+      'transfer.create',
+      'transfer.update',
+      'transfer.delete',
+      'transfer.send',
+      'transfer.receive',
+    ]);
+  });
+
+  it('the seed roles list them for the Manager and for no Barber', () => {
+    const codes = (name: string) =>
+      SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
+        role.codes === 'all' ? [] : [...role.codes],
+      );
+    expect(codes('Manager').filter((code) => code.startsWith('transfer.'))).toHaveLength(6);
+    expect(codes('Barber').filter((code) => code.startsWith('transfer.'))).toStrictEqual([]);
   });
 });
 

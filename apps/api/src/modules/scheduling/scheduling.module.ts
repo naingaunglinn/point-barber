@@ -1,8 +1,11 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 
+import { TargetResolvers } from '../../common/access/resolvers.js';
 import { PrismaService } from '../../common/database/prisma.service.js';
+import { PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
 import { Jobs, PlatformModule, WebsiteShifts } from '../platform/index.js';
+import { AttendanceDetector } from './attendance/attendance-detector.js';
 import { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
 import { LeaveTypesController } from './leave-types/leave-types.controller.js';
 import { LeaveTypes } from './leave-types/leave-types.js';
@@ -15,17 +18,24 @@ import { ScheduleLock } from './patterns/schedule-lock.js';
 import { AttendanceRepository } from './repositories/attendance.repository.js';
 import { LeaveTypesRepository } from './repositories/leave-types.repository.js';
 import { PatternsRepository } from './repositories/patterns.repository.js';
+import { ShiftWritesRepository } from './repositories/shift-writes.repository.js';
 import { ShiftsRepository } from './repositories/shifts.repository.js';
+import { DayResetter } from './shifts/day-reset.js';
 import { GenerateNow } from './shifts/generate-now.js';
+import { ManualDay } from './shifts/manual-day.js';
 import { ScheduleEvents } from './shifts/schedule-events.js';
+import { ShiftAccess } from './shifts/shift-access.js';
 import { ShiftGenerator } from './shifts/shift-generator.js';
 import { ShiftPlanner } from './shifts/shift-planner.js';
+import { ShiftWriter } from './shifts/shift-writer.js';
+import { ShiftWritesController } from './shifts/shift-writes.controller.js';
 import {
   SHIFTS_GENERATE,
   SHIFTS_GENERATE_CRON,
   ShiftsGenerateJob,
 } from './shifts/shifts-generate.job.js';
-import { ShiftsController } from './shifts/shifts.controller.js';
+import { RosterReader } from './shifts/roster-reader.js';
+import { MyShiftsController, ShiftsController } from './shifts/shifts.controller.js';
 import { TodayShifts } from './shifts/today-shifts.js';
 
 // Bounded context `scheduling` (ADR-001 · docs/engineering/module-map.md): Part 2 patterns, shifts,
@@ -36,8 +46,14 @@ import { TodayShifts } from './shifts/today-shifts.js';
 // add-leave-types (design D1): the leave-type master list — LeaveTypes and its repository.
 // add-payment-collector-picker (D4): `Attendance.openRecordsAt` — the open records of a branch (CL1).
 @Module({
-  imports: [PlatformModule, PeopleModule],
-  controllers: [LeaveTypesController, PatternsController, ShiftsController],
+  imports: [PlatformModule, PeopleModule, PayrollModule],
+  controllers: [
+    LeaveTypesController,
+    PatternsController,
+    ShiftsController,
+    MyShiftsController,
+    ShiftWritesController,
+  ],
   providers: [
     PatternsRepository,
     ShiftsRepository,
@@ -51,18 +67,27 @@ import { TodayShifts } from './shifts/today-shifts.js';
     ScheduleEvents,
     ShiftsGenerateJob,
     GenerateNow,
+    RosterReader,
     LeaveTypes,
     LeaveTypesRepository,
     AttendanceRepository,
+    ShiftWritesRepository,
+    ManualDay,
+    AttendanceDetector,
+    ShiftWriter,
+    DayResetter,
+    ShiftAccess,
     Attendance,
     TodayShifts,
   ],
-  exports: [LeaveTypes, BookingsOutsideShift, Attendance, TodayShifts],
+  exports: [LeaveTypes, BookingsOutsideShift, Attendance, AttendanceDetector, TodayShifts],
 })
 export class SchedulingModule implements OnModuleInit {
   constructor(
     private readonly jobs: Jobs,
     private readonly job: ShiftsGenerateJob,
+    private readonly shiftAccess: ShiftAccess,
+    private readonly targets: TargetResolvers,
     private readonly websiteShifts: WebsiteShifts,
     private readonly todayShifts: TodayShifts,
     private readonly prisma: PrismaService,
@@ -76,5 +101,7 @@ export class SchedulingModule implements OnModuleInit {
     /** ADR-002 · design D5: the handler of `shifts.generate` and its nightly cron at 00:30 Myanmar time. */
     this.jobs.register<unknown>(SHIFTS_GENERATE, (data) => this.job.run(data));
     this.jobs.schedule(SHIFTS_GENERATE, SHIFTS_GENERATE_CRON);
+    // add-schedule-roster design D2: the loader behind `params.id→entity.branch_id` of P2.SHF.04 / 05.
+    this.shiftAccess.register(this.targets);
   }
 }
