@@ -19,7 +19,7 @@ import {
 const ID = '01939f5e-0000-7000-8000-000000000001';
 const ID2 = '01939f5e-0000-7000-8000-000000000002';
 const AT = '2026-10-05T10:00:00+06:30';
-const item = (quantity_sent: number) => ({ product_id: ID, quantity_sent });
+const item = (quantity: number) => ({ product_id: ID, quantity_sent: quantity });
 const create = (over: Record<string, unknown> = {}) => ({
   from_branch_id: ID,
   to_branch_id: ID2,
@@ -139,8 +139,8 @@ describe('transferSendSchema and transferCancelSchema', () => {
 });
 
 describe('transferReceiveSchema', () => {
-  const line = (quantity_received: number, difference_reason?: string) => ({
-    items: [{ item_id: ID, quantity_received, difference_reason }],
+  const line = (quantity: number, reason?: string) => ({
+    items: [{ item_id: ID, quantity_received: quantity, difference_reason: reason }],
   });
 
   it.each([

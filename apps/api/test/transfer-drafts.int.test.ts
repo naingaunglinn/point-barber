@@ -52,7 +52,7 @@ interface Dto {
   actions: { can_edit: boolean; can_send: boolean; can_cancel: boolean };
 }
 const dto = (res: { body: unknown }) => res.body as Dto;
-const draft = async (body = t1Body(), caller = who.zaw) => {
+const draft = async (body: object = t1Body(), caller = who.zaw) => {
   const res = await c.post('/stock-transfers', body, caller);
   expect(res.status).toBe(201);
   return dto(res);
