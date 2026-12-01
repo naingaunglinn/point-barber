@@ -31,6 +31,7 @@ afterAll(async () => {
 });
 afterEach(async () => {
   clock.set(WROTE);
+  // hard-delete: CG-TEST-09 — clears the rows a test added
   await t.prisma.payment_methods.deleteMany({ where: { code: { notIn: ['CASH', 'KBZPAY'] } } });
 });
 
@@ -261,7 +262,10 @@ describe('add-payment-methods-admin · payments · Every write leaves one audit 
     });
     expect(update?.actor_user_id).not.toBeNull();
     // A stale PATCH and a no-op write nothing.
-    await patch(kyawZin, kbz.id, { name_en: 'x', expected_updated_at: WROTE.toISOString() });
+    await patch(kyawZin, kbz.id, {
+      name_en: 'x',
+      expected_updated_at: kbz.updated_at.toISOString(),
+    });
     await patch(kyawZin, kbz.id, {
       reference_regex: '^KBZ[0-9]{10}$',
       expected_updated_at: (await methodOf('KBZPAY')).updated_at.toISOString(),

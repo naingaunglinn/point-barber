@@ -39,6 +39,7 @@ afterAll(async () => {
 });
 afterEach(async () => {
   clock.set(WROTE);
+  // hard-delete: CG-TEST-09 — clears the rows a test added
   await t.prisma.payment_methods.deleteMany({ where: { code: { notIn: ['CASH', 'KBZPAY'] } } });
   // The system rows as the seed made them (a scenario that changed one puts it back).
   const seeded = { status: 1, reference_regex: null, updated_at: WROTE };
