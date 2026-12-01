@@ -9,11 +9,13 @@ import { BranchAttendanceQrController } from './attendance/branch-attendance-qr.
 import { QrTokens } from './attendance/qr-tokens.js';
 import { LeaveTypesController } from './leave-types/leave-types.controller.js';
 import { LeaveTypes } from './leave-types/leave-types.js';
+import { Attendance } from './attendance/attendance.js';
 import { PatternSets } from './patterns/pattern-sets.js';
 import { PatternValidator } from './patterns/pattern-validator.js';
 import { PatternWriter } from './patterns/pattern-writer.js';
 import { PatternsController } from './patterns/patterns.controller.js';
 import { ScheduleLock } from './patterns/schedule-lock.js';
+import { AttendanceRepository } from './repositories/attendance.repository.js';
 import { LeaveTypesRepository } from './repositories/leave-types.repository.js';
 import { QrTokensRepository } from './repositories/qr-tokens.repository.js';
 import { PatternsRepository } from './repositories/patterns.repository.js';
@@ -30,6 +32,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
 // add-leave-types (design D1): the leave-type master list — LeaveTypes and its repository.
 // add-attendance-clock (design D1): the branch QR — QrTokens, its repository and the three endpoints; the
 // `AttendanceDetector` seam (#85's file).
+// add-payment-collector-picker (D4): `Attendance.openRecordsAt` — the open records of a branch (CL1).
 @Module({
   imports: [PlatformModule, PeopleModule],
   controllers: [BranchAttendanceQrController, LeaveTypesController, PatternsController],
@@ -48,9 +51,11 @@ import { TodayShifts } from './shifts/today-shifts.js';
     PatternWriter,
     LeaveTypes,
     LeaveTypesRepository,
+    AttendanceRepository,
+    Attendance,
     TodayShifts,
   ],
-  exports: [LeaveTypes, TodayShifts],
+  exports: [LeaveTypes, Attendance, TodayShifts],
 })
 export class SchedulingModule implements OnModuleInit {
   constructor(
