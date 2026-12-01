@@ -10,3 +10,5 @@ export type { BookedBlock, BookedBlocksPort } from './bookings/booked-blocks.js'
 export { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
 // add-schedule-roster (design D1): the re-detection seam that shift writes and leave writes call.
 export { AttendanceDetector, type RedetectInput } from './attendance/attendance-detector.js';
+// add-website-management (design D1): where employees work on a day — first merge creates it.
+export { TodayShifts } from './shifts/today-shifts.js';
