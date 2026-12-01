@@ -31,6 +31,8 @@ import { ServiceListRepository } from './repositories/service-list.repository.js
 import { ServiceWritesRepository } from './repositories/service-writes.repository.js';
 import { ServiceWrites } from './service-writes/service-writes.js';
 import { ServiceCatalog } from './service-list/service-catalog.js';
+import { HomeService, PublicCatalog } from './public-catalog/public-catalog.js';
+import { PublicCatalogRepository } from './repositories/public-catalog.repository.js';
 import { ServiceDetail } from './service-detail/service-detail.js';
 import { PilotCatalogue } from './pilot/pilot-catalogue.js';
 
@@ -72,13 +74,27 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     ServiceCatalog,
     ServiceDetail,
     PilotCatalogue,
+    PublicCatalogRepository,
+    PublicCatalog,
+    HomeService,
   ],
-  exports: [PriceQuote, Eligibility, ServiceCatalog, ServiceDetail, ServiceOptions, PilotCatalogue],
+  exports: [
+    PriceQuote,
+    Eligibility,
+    ServiceCatalog,
+    ServiceDetail,
+    ServiceOptions,
+    PilotCatalogue,
+    PublicCatalog,
+    HomeService,
+  ],
 })
 export class CatalogModule implements OnModuleInit {
   constructor(
     private readonly websiteCatalog: WebsiteCatalog,
     private readonly serviceCatalog: ServiceCatalog,
+    private readonly publicCatalog: PublicCatalog,
+    private readonly homeService: HomeService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -86,6 +102,9 @@ export class CatalogModule implements OnModuleInit {
     // The website management counts the services shown on the site (add-website-management design D1).
     this.websiteCatalog.use({
       countOnWebsite: () => this.serviceCatalog.countOnWebsite(this.prisma),
+      servicesForSite: () => this.publicCatalog.servicesForSite(this.prisma),
+      branchServices: (query) => this.publicCatalog.branchServices(this.prisma, query),
+      homeAvailableAt: (query) => this.homeService.availableAt(this.prisma, query),
     });
   }
 }
