@@ -41,6 +41,13 @@
     "update": "Stock ပြင်ဆင်ရတဲ့ အကြောင်းပြချက် ပြင်ခွင့်",
     "delete": "Stock ပြင်ဆင်ရတဲ့ အကြောင်းပြချက် ပိတ်ခွင့်"
   },
+  "cashout": {
+    "view": "View cash outs and returns",
+    "create": "Record cash outs",
+    "update": "Edit cash outs",
+    "delete": "Cancel cash outs and returns",
+    "return": "Record cash returns"
+  },
   "website": {
     "view": "Website ကြည့်ခွင့်",
     "update": "Website ပြင်ခွင့်"

@@ -37,6 +37,11 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
     expect(res.body.grants).toStrictEqual(
       [
         'branch.view',
+        'cashout.create',
+        'cashout.delete',
+        'cashout.return',
+        'cashout.update',
+        'cashout.view',
         'customer.create',
         'customer.update',
         'customer.view',
@@ -110,6 +115,12 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'stock.update',
         'stock.usage',
         'stock.adjust',
+        // add-cash-outs-returns "Five cash-out permission codes exist at branch level" (Part 7 §10 · D-ROLE-09).
+        'cashout.view',
+        'cashout.create',
+        'cashout.update',
+        'cashout.delete',
+        'cashout.return',
         // add-product-catalogue "The Admin holds the twelve codes" (Part 6 §10 · D-ROLE-09).
         ...['product', 'supplier', 'stock_adjustment_reason'].flatMap((module) =>
           ['view', 'create', 'update', 'delete'].map((action) => `${module}.${action}`),

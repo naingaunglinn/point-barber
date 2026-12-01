@@ -28,6 +28,11 @@ import {
   seed as seedStockGrants,
 } from './200-stock-grants.mjs';
 import {
+  FIRST_ROW as CASHOUT_GRANT_ROW,
+  GRANTS as CASHOUT_GRANTS,
+  seed as seedCashoutGrants,
+} from './210-cashout-grants.mjs';
+import {
   EFFECTIVE_FROM as PATTERN_FROM,
   PATTERN_ROWS,
   PATTERNS,
@@ -337,6 +342,37 @@ describe('fixture 200-stock-grants (add-stock-levels-usage task 1.6)', () => {
       },
     };
     await seedStockGrants(db, { companyId: 'company' });
+    expect(ids).toHaveLength(5);
+    expect(new Set(ids).size).toBe(5);
+  });
+});
+
+// add-cash-outs-returns task 1.8 — module 210: the five cash-out codes on the Manager role (Part 7 §10 ·
+// design D3); dev-seed.int.test.ts runs it on a database.
+describe('fixture 210-cashout-grants (add-cash-outs-returns task 1.8)', () => {
+  it('gives the Manager the five cashout codes and the Barber none', () => {
+    expect(CASHOUT_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      [
+        'Manager',
+        ['cashout.view', 'cashout.create', 'cashout.update', 'cashout.delete', 'cashout.return'],
+      ],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (21001 ...), clear of module 200', () => {
+    expect(CASHOUT_GRANT_ROW).toBe(21001);
+    expect(CASHOUT_GRANT_ROW).toBeGreaterThan(STOCK_GRANT_ROW + STOCK_GRANTS[0].codes.length);
+  });
+
+  it('writes one link per code, each once, with a row id of its own', async () => {
+    const ids = [];
+    const db = {
+      query: async (sql, values) => {
+        expect(sql).toContain('INSERT INTO role_permissions');
+        ids.push(values[0]);
+      },
+    };
+    await seedCashoutGrants(db, { companyId: 'company' });
     expect(ids).toHaveLength(5);
     expect(new Set(ids).size).toBe(5);
   });

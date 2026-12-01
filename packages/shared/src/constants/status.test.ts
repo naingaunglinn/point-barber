@@ -14,10 +14,13 @@ import {
   BranchStatus,
   CancelReasonStatus,
   CancelReasonSystemCode,
+  CashOutAccountingType,
+  CashOutState,
   CompanyStatus,
   CustomerStatus,
   DiscountType,
   EmployeeStatus,
+  ExpenseSource,
   LateEntryReason,
   LeaveTypeStatus,
   LocationType,
@@ -129,6 +132,7 @@ const files = [
   'part3-customers-booking-v3-constraints.sql',
   'part5-commission-payroll-attendance-v1-constraints.sql',
   'part6-inventory-v1-constraints.sql',
+  'part7-finance-closing-v1-constraints.sql',
 ].map((name) => readFileSync(join(source, name), 'utf8'));
 
 /** The values of `CHECK (<column> IN (…))` (or `<column> IS NULL OR <column> IN (…)`). */
@@ -195,6 +199,8 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['PurchaseStatus', PurchaseStatus, 'purchases', 'status'],
     ['StockTransferStatus', StockTransferStatus, 'stock_transfers', 'status'],
     ['StockCountStatus', StockCountStatus, 'stock_counts', 'status'],
+    // add-cash-outs-returns task 1.3
+    ['CashOutAccountingType', CashOutAccountingType, 'cash_outs', 'accounting_type'],
   ] as const)('%s = %s.%s', (_, set, table, column) => {
     expect(sorted(set)).toStrictEqual(checkList(table, column));
   });
@@ -242,5 +248,39 @@ describe('PriceSource (P2-RULE-03 / 05 — an API value, no column)', () => {
       HOME: 3,
       HOME_FALLBACK_BRANCH: 4,
     });
+  });
+});
+
+// add-cash-outs-returns task 1.3 — `ExpenseSource` equals `expenses_source_chk` (source 1 – 6); `CashOutState`
+// is the closed list of the DTO's `state` (OpenAPI Part 7 `CashOut.state`), no column.
+describe('add-cash-outs-returns constants', () => {
+  it('ExpenseSource = expenses.source, 1 to 6', () => {
+    const part7 = files[files.length - 1] ?? '';
+    const between =
+      /ALTER TABLE expenses\s+ADD CONSTRAINT expenses_source_chk\s+CHECK \(source BETWEEN (\d+) AND (\d+)\)/.exec(
+        part7,
+      );
+    const [low, high] = [Number(between?.[1]), Number(between?.[2])];
+    expect(sorted(ExpenseSource)).toStrictEqual(
+      Array.from({ length: high - low + 1 }, (_, index) => low + index),
+    );
+    expect(ExpenseSource).toStrictEqual({
+      MANUAL: 1,
+      CASH_OUT: 2,
+      PAYROLL: 3,
+      PURCHASE: 4,
+      MUST_RETURN_AUTO: 5,
+      CASH_RETURN_REVERSAL: 6,
+    });
+  });
+
+  it('CashOutState holds the five strings of the DTO', () => {
+    expect(Object.values(CashOutState)).toStrictEqual([
+      'done',
+      'outstanding',
+      'charged_to_expense',
+      'returned',
+      'cancelled',
+    ]);
   });
 });

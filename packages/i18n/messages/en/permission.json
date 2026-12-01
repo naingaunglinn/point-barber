@@ -41,6 +41,13 @@
     "update": "Edit stock adjustment reasons",
     "delete": "Disable stock adjustment reasons"
   },
+  "cashout": {
+    "view": "View cash outs and returns",
+    "create": "Record cash outs",
+    "update": "Edit cash outs",
+    "delete": "Cancel cash outs and returns",
+    "return": "Record cash returns"
+  },
   "website": {
     "view": "View the website",
     "update": "Edit the website"

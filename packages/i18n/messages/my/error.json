@@ -93,6 +93,14 @@
   "receivable_in_use": "This advance or loan has repayments or a payroll deduction, so it can't be cancelled.",
   "repayment_exceeds_balance": "The repayment is more than the balance of {balance_amount}.",
   "cash_out_linked": "This advance came from a cash out. Change or cancel it there.",
+  "amount_below_returned": "The amount can't be less than the {returned_amount} already returned.",
+  "cash_out_converted": "This cash out was already charged to expense, so it can't be changed.",
+  "cash_out_has_returns": "This cash out has returns. Cancel them first.",
+  "not_must_return": "Only cash that must be returned can have a return.",
+  "reason_type_change": "Choose a reason of the same type as before.",
+  "return_exceeds_outstanding": "The return is more than the {outstanding_amount} still owed.",
+  "taker_required": "Choose who took the cash, or type a name.",
+  "use_cancel": "An advance or loan can't change its amount or date. Cancel it and record a new one.",
   "discount_request_pending": "A discount request is already waiting for this sale.",
   "self_approval": "You can't approve or reject your own request."
 }

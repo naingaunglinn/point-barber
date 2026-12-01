@@ -40,6 +40,8 @@ const PART5_MODULES = new Set(['payroll', 'receivable']);
 const PART6_MODULES = new Set(['product', 'supplier', 'stock_adjustment_reason']);
 /** The `stock` module of add-stock-levels-usage (below); `stock.count` comes with add-stock-counts. */
 const PART6_STOCK_MODULES = new Set(['stock']);
+/** The `cashout` module of add-cash-outs-returns (below); the other Part 7 modules come with their changes. */
+const PART7_CASHOUT_MODULES = new Set(['cashout']);
 
 const count = <K extends string>(values: readonly K[]) =>
   values.reduce<Record<string, number>>(
@@ -121,6 +123,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART5_MODULES,
       ...PART6_MODULES,
       ...PART6_STOCK_MODULES,
+      ...PART7_CASHOUT_MODULES,
       ...PART8_MODULES,
     ]);
     expect(PERMISSIONS.filter((entry) => !modules.has(entry.module))).toStrictEqual([]);
@@ -355,6 +358,29 @@ describe('add-stock-levels-usage · inventory · Stock has four permission codes
 
   it('types a stock code', () => {
     const code: PermissionCode = 'stock.usage';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-cash-outs-returns task 1.2 — spec "Five cash-out permission codes exist at branch level" (Part 7 §10 ·
+// ADR-011 · ADR-012 · D-ROLE-09): `cashout.view`, `.create`, `.update`, `.delete` are crud, `cashout.return`
+// special, all branch level, each with its label key. The seed roles: base-seed.int.test.ts.
+describe('add-cash-outs-returns · finance-closing · Five cash-out permission codes exist at branch level', () => {
+  it('holds the five codes, each branch level with its label key', () => {
+    const cashout = PERMISSIONS.filter((entry) => PART7_CASHOUT_MODULES.has(entry.module));
+    expect(
+      cashout.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['cashout.view', 'crud · branch', 'permission.cashout.view'],
+      ['cashout.create', 'crud · branch', 'permission.cashout.create'],
+      ['cashout.update', 'crud · branch', 'permission.cashout.update'],
+      ['cashout.delete', 'crud · branch', 'permission.cashout.delete'],
+      ['cashout.return', 'special · branch', 'permission.cashout.return'],
+    ]);
+  });
+
+  it('types a cashout code', () => {
+    const code: PermissionCode = 'cashout.return';
     expect(permissionLevel(code)).toBe('branch');
   });
 });

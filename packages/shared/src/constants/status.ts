@@ -332,3 +332,41 @@ export type MovementType = (typeof MovementType)[keyof typeof MovementType];
  */
 export const StockState = { NEGATIVE: 'negative', LOW: 'low', OK: 'ok' } as const;
 export type StockState = (typeof StockState)[keyof typeof StockState];
+
+// add-cash-outs-returns — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03). `ExpenseSource` and
+// `CashOutAccountingType` are created by whichever change of this one, add-expenses-incomes and
+// add-finance-master-lists merges first (the values are identical in each).
+
+/** part7 — expenses.source (`expenses_source_chk`: 1 – 6); 1 is the only hand-entered one. */
+export const ExpenseSource = {
+  MANUAL: 1,
+  CASH_OUT: 2,
+  PAYROLL: 3,
+  PURCHASE: 4,
+  MUST_RETURN_AUTO: 5,
+  CASH_RETURN_REVERSAL: 6,
+} as const;
+export type ExpenseSource = (typeof ExpenseSource)[keyof typeof ExpenseSource];
+
+/** part7 — cash_out_reasons.accounting_type and cash_outs.accounting_type (D-FIN-08). */
+export const CashOutAccountingType = {
+  EXPENSE: 1,
+  EMPLOYEE_BALANCE: 2,
+  CASH_MOVEMENT: 3,
+  MUST_RETURN: 4,
+} as const;
+export type CashOutAccountingType =
+  (typeof CashOutAccountingType)[keyof typeof CashOutAccountingType];
+
+/**
+ * The computed `state` of a cash out (P7.CSO.01 · design D3): an API value, no column. `done` is types
+ * 1 – 3; the others are type 4 (D-FIN-09) or any cancelled row.
+ */
+export const CashOutState = {
+  DONE: 'done',
+  OUTSTANDING: 'outstanding',
+  CHARGED_TO_EXPENSE: 'charged_to_expense',
+  RETURNED: 'returned',
+  CANCELLED: 'cancelled',
+} as const;
+export type CashOutState = (typeof CashOutState)[keyof typeof CashOutState];

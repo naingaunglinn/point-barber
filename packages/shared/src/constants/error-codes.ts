@@ -146,6 +146,16 @@ export const ErrorCode = {
   RECEIVABLE_IN_USE: 'receivable_in_use',
   REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
   CASH_OUT_LINKED: 'cash_out_linked',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4; texts proposed for the owner, S18): the rules a cash
+  // out or a cash return refuses (P7-RULE-09 – 11). Sorted among themselves; the sorted file of #147 places them.
+  AMOUNT_BELOW_RETURNED: 'amount_below_returned',
+  CASH_OUT_CONVERTED: 'cash_out_converted',
+  CASH_OUT_HAS_RETURNS: 'cash_out_has_returns',
+  NOT_MUST_RETURN: 'not_must_return',
+  REASON_TYPE_CHANGE: 'reason_type_change',
+  RETURN_EXCEEDS_OUTSTANDING: 'return_exceeds_outstanding',
+  TAKER_REQUIRED: 'taker_required',
+  USE_CANCEL: 'use_cancel',
   // add-discount-requests — Part 4 §11 · API-ERR-02 (task 1.1; texts "needs text", English placeholders
   // until the owner writes them): a second request while one waits (409 — P4.DRQ.02, API-IDEM-05) and
   // the requester deciding their own request (422 — P4-RULE-08, owner B7 b). discount_source_exists,

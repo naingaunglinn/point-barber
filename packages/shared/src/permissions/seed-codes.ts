@@ -77,3 +77,16 @@ export const MANAGER_PART6_STOCK_CODES = [
 
 /** Barber — Part 6 §10 seed (D-STK-04): "used up a bottle / box" only; the other three stay with the Manager. */
 export const BARBER_PART6_STOCK_CODES = ['stock.usage'] as const;
+
+/**
+ * Manager — Part 7 §10 seed (add-cash-outs-returns design D3): the five cash-out codes at branch scope
+ * (view, create, update, delete, return); the Barber seed holds none. Fixture module 210 adds them to
+ * a Manager role created before this change.
+ */
+export const MANAGER_PART7_CASHOUT_CODES = [
+  'cashout.view',
+  'cashout.create',
+  'cashout.update',
+  'cashout.delete',
+  'cashout.return',
+] as const;
