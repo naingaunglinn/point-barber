@@ -136,8 +136,10 @@ export async function buildReceivablePayroll(
     data: {
       id: runId,
       company_id: company.id,
-      period_start: seed.period_start === undefined ? monthStart : new Date(`${seed.period_start}T00:00:00Z`),
-      period_end: seed.period_end === undefined ? monthEnd : new Date(`${seed.period_end}T00:00:00Z`),
+      period_start:
+        seed.period_start === undefined ? monthStart : new Date(`${seed.period_start}T00:00:00Z`),
+      period_end:
+        seed.period_end === undefined ? monthEnd : new Date(`${seed.period_end}T00:00:00Z`),
       ...runFields(seed.run_status, at),
       created_by_user_id: ISSUED_BY,
     },
