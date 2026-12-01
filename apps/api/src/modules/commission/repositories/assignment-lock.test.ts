@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Tx } from '../../common/database/transaction-runner.js';
+import type { Tx } from '../../../common/database/transaction-runner.js';
 import { AssignmentLock, assignmentLockKey } from './assignment-lock.js';
 
 // add-commission-plans task 1.7 (design D4 · CG-DB-08) — the advisory key is exactly

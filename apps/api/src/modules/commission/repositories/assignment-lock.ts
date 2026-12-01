@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import type { Tx } from '../../common/database/transaction-runner.js';
+import type { Tx } from '../../../common/database/transaction-runner.js';
 
 // The advisory lock of one employee's assignments (design D4 · CG-DB-08 · module-map.md → Advisory lock
 // keys): a first assignment has no row to lock, and the all-branch / branch conflict is an application

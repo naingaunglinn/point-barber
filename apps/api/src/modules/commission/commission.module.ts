@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 
-import { AssignmentLock } from './assignment-lock.js';
+import { AssignmentLock } from './repositories/assignment-lock.js';
 import { CommissionRegistry } from './ports/commission-registry.js';
 
 // Bounded context `commission` (ADR-001 · docs/engineering/module-map.md): Part 5 commission plans, their
