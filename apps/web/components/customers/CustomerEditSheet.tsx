@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
-import type { UseFormReturn } from 'react-hook-form';
 
 import {
   type AlreadyExistsContext,
@@ -42,7 +41,7 @@ import {
 // "Discard changes?" (the drawer's own prompt, on its close button, Esc or Back). The sheet is mounted only while open, so each opening
 // starts from the stored customer.
 
-type EditForm = UseFormReturn<CustomerFormValues, unknown, CustomerUpdateBody>;
+type EditForm = ReturnType<typeof useAppForm<CustomerFormValues, CustomerUpdateBody>>;
 
 /** A refusal as the sheet shows it; a request that got no answer is `unknown` (the offline banner says why). */
 type Refusal = Pick<Problem, 'code' | 'request_id'>;

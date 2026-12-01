@@ -5,6 +5,7 @@ import { useState, type KeyboardEvent } from 'react';
 
 import type { CustomerDto } from '@point/shared';
 import {
+  Button,
   DataText,
   ErrorState,
   LockBanner,
@@ -71,22 +72,23 @@ function Tabs({ customer }: Readonly<{ customer: CustomerDto }>) {
   };
   return (
     <div className="grid gap-6">
-      <div role="tablist" className="flex gap-2 border-b border-border" onKeyDown={onKeyDown}>
+      <div role="tablist" className="flex gap-2 border-b border-border">
         {TABS.map((name) => (
-          <button
+          <Button
             key={name}
-            type="button"
+            variant="ghost"
             role="tab"
             id={`customer-tab-${name}`}
             aria-selected={tab === name}
             aria-controls="customer-tabpanel"
             tabIndex={tab === name ? 0 : -1}
             data-testid={`customer-tab-${name}`}
-            className="-mb-px min-h-12 border-b-2 border-transparent px-4 font-semibold text-muted-foreground aria-selected:border-primary aria-selected:text-foreground md:min-h-10"
+            className="-mb-px rounded-b-none border-b-2 border-transparent text-muted-foreground aria-selected:border-primary aria-selected:text-foreground"
+            onKeyDown={onKeyDown}
             onClick={() => setTab(name)}
           >
             {t(`detail.tab.${name}`)}
-          </button>
+          </Button>
         ))}
       </div>
       <div role="tabpanel" id="customer-tabpanel" aria-labelledby={`customer-tab-${tab}`}>

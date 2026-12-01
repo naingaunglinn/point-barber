@@ -40,7 +40,7 @@ function Entry({ entry }: Readonly<{ entry: TimelineEntryDto }>) {
     entry.type === 'booking'
       ? localized(
           {
-            services_label_mm: entry.services_label_mm,
+            services_label_mm: entry.services_label_mm ?? '',
             services_label_en: entry.services_label_en,
           },
           'services_label',
