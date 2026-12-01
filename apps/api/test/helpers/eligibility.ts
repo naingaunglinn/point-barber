@@ -69,9 +69,13 @@ export function eligibilityTools(s: SeededApp) {
       // hard-delete: CG-TEST-09 — test set-up: the fixture eligibility rows are restored between tests, so the rows a test wrote are removed
       await s.prisma.employee_service_eligibilities.deleteMany();
       // The eligibility scenarios are about the three simple services; the options service Hair colour of fixture
-      // module 110 (add-option-services) has its own rows, which are left out of the reset.
+      // module 110 (add-option-services) is switched off at B3, so the matrix leaves it, and its rows are left out.
       await s.prisma.employee_service_eligibilities.createMany({
         data: original.filter((row) => row.service_id !== HAIR_COLOUR),
+      });
+      await s.prisma.branch_services.updateMany({
+        where: { branch_id: B3, service_id: HAIR_COLOUR },
+        data: { status: ServiceStatus.INACTIVE },
       });
     },
     /** Switches a service off (or on) at a branch — the matrix leaves it, its rows stay. */

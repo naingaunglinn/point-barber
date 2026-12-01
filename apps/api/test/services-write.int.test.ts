@@ -325,6 +325,7 @@ describe('Create a service (task 5.2 · P2.SVC.02 · SC2 ★ · SC3 ★ · desig
       'Haircut',
       'Shave',
       'Hair wash',
+      'Hair colour',
     ]);
   });
 
@@ -520,6 +521,7 @@ describe('Edit a service (task 5.3 · P2.SVC.04 · API-IDEM-04 · P2-RULE-03 · 
     expect(names((await get(AUNG, `/services?branch_id=${branches.B3}`)).body)).toStrictEqual([
       'Haircut',
       'Hair wash',
+      'Hair colour',
     ]);
     expect(await quote(services.SHAVE)).toMatchObject({
       items: [{ sold: false, reason: ErrorCode.SERVICE_INACTIVE }],
