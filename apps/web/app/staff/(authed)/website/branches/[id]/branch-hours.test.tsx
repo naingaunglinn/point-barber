@@ -46,6 +46,11 @@ function openHours(week: BranchHoursWeek = weekOf(), routes: Record<string, Rout
   routeFetch(fetchMock, {
     'GET /api/v1/website': json(200, overviewOf()),
     [`GET ${HOURS}`]: json(200, week),
+    [`GET /api/v1/website/closures?branch_id=${B3}&limit=100`]: json(200, {
+      items: [],
+      next_cursor: null,
+      total: null,
+    }),
     ...routes,
   });
   return renderPos(<WebsiteBranchScreen id={B3} />, { me: maHnin() });
