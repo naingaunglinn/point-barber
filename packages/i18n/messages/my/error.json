@@ -34,7 +34,7 @@
   "discount_code_invalid": "ဤကုဒ်ကို သုံး၍မရပါ",
   "discount_request_pending": "A discount request is already waiting for this sale.",
   "discount_source_exists": "ဤရောင်းချမှုတွင် အခြား လျှော့ငွေ ရှိပြီးသား",
-  "duplicate_line": "ဒီပစ္စည်းက စာရင်းထဲမှာ ပါပြီးသားပါ။",
+  "duplicate_line": "ဒီပစ္စည်းက တခြား line မှာ ပါပြီးသားပါ။",
   "duplicate_reference": "ဒီ reference ကို {receipt_number} မှာ သုံးပြီးသားပါ။",
   "effective_date_past": "စတင်မယ့်ရက်က ပြီးခဲ့တဲ့ရက် ဖြစ်လို့ မရပါ။",
   "email_invalid": "အီးမေးလ်လိပ်စာ မှန်အောင် ထည့်ပါ။",
