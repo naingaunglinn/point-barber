@@ -28,6 +28,7 @@ afterAll(async () => {
   await t.close();
 });
 afterEach(async () => {
+  // hard-delete: CG-TEST-09 — clears the rows a test added
   await t.prisma.payment_methods.deleteMany({ where: { code: { notIn: ['CASH', 'KBZPAY'] } } });
 });
 
