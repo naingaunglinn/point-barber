@@ -14,6 +14,7 @@ export { BranchCodes } from './directory/branch-codes.js';
 export { type BranchHeader, BranchHeaders } from './directory/branch-headers.js';
 export { DisplayNames } from './directory/display-names.js';
 export { PeopleDirectory } from './directory/people-directory.js';
+export { InvitedUsers } from './employees/invited-users.js';
 export { PublicPeople } from './directory/public-people.js';
 export { RecipientDirectory } from './directory/recipient-directory.js';
 export { PeopleModule } from './people.module.js';

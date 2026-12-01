@@ -11,6 +11,7 @@
     "body": "When a customer arrives, tap ＋ Start."
   },
   "nav": {
-    "start": "Start"
+    "start": "Start",
+    "sales": "Sales"
   }
 }
