@@ -1,7 +1,13 @@
 import { z } from 'zod';
 
-import { EmployeeReceivableStatus } from '../constants/status.js';
-import { codeOf } from '../schemas/wire.js';
+import {
+  CashOutAccountingType,
+  CashOutState,
+  EmployeeReceivableStatus,
+  ExpenseSource,
+  ExpenseStatus,
+} from '../constants/status.js';
+import { codeOf, wireDate } from '../schemas/wire.js';
 
 // The realtime event catalogue (API-RT-02 · add-realtime-gateway design D3). Created by add-receivables
 // task 1.5 with `defineRealtimeEvent` and the one row of this change as add-realtime-gateway defines
@@ -27,6 +33,64 @@ export function defineRealtimeEvent<Shape extends z.ZodRawShape>(entry: {
   return entry;
 }
 
+/** `change` of `expense.updated` (P7 §11; an attachment add is `edited`). Created by whichever of add-expenses-incomes and add-cash-outs-returns merges first. */
+export const FINANCE_CHANGES = ['created', 'edited', 'approved', 'rejected', 'deleted'] as const;
+
+/** add-cash-outs-returns task 2.3 — every write of an expense, any source (P7-RULE-19); no amount. */
+export const expenseUpdated = defineRealtimeEvent({
+  name: 'expense.updated',
+  payload: z.strictObject({
+    expense_id: z.uuid(),
+    branch_id: z.uuid().nullable(),
+    status: codeOf(ExpenseStatus),
+    source: codeOf(ExpenseSource),
+    change: z.enum(FINANCE_CHANGES),
+  }),
+  entity: { type: 'expenses', id_member: 'expense_id' },
+});
+
+const cashOutPayload = z.strictObject({
+  cash_out_id: z.uuid(),
+  branch_id: z.uuid(),
+  business_date: wireDate,
+  accounting_type: codeOf(CashOutAccountingType),
+  state: z.enum(CashOutState),
+});
+
+const cashReturnPayload = z.strictObject({
+  cash_return_id: z.uuid(),
+  cash_out_id: z.uuid(),
+  branch_id: z.uuid(),
+  business_date: wireDate,
+});
+
+/** add-cash-outs-returns task 2.3 · P7 §11: a cash out was recorded (room `branch:<cash out branch>`); no amount, name or note. */
+export const cashOutCreated = defineRealtimeEvent({
+  name: 'cash_out.created',
+  payload: cashOutPayload,
+  entity: { type: 'cash_outs', id_member: 'cash_out_id' },
+});
+
+/** An edit, cancel, return create / cancel or the month-end conversion changed a cash out. */
+export const cashOutUpdated = defineRealtimeEvent({
+  name: 'cash_out.updated',
+  payload: cashOutPayload,
+  entity: { type: 'cash_outs', id_member: 'cash_out_id' },
+});
+
+/** A cash return was recorded (rooms: the returning branch and, when it differs, the cash out's branch). */
+export const cashReturnCreated = defineRealtimeEvent({
+  name: 'cash_return.created',
+  payload: cashReturnPayload,
+  entity: { type: 'cash_returns', id_member: 'cash_return_id' },
+});
+
+export const cashReturnCancelled = defineRealtimeEvent({
+  name: 'cash_return.cancelled',
+  payload: cashReturnPayload,
+  entity: { type: 'cash_returns', id_member: 'cash_return_id' },
+});
+
 /**
  * Part 5 §15 · P5-RULE-19: a receivable was issued, changed, repaid or cancelled. Ids and status only —
  * no amount, no reason: the client refetches the authorised resource.
@@ -41,4 +105,12 @@ export const receivableChanged = defineRealtimeEvent({
   entity: { type: 'employee_receivables', id_member: 'receivable_id' },
 });
 
-export const REALTIME_EVENTS = [receivableChanged] as const;
+/** The catalogue, in alphabetical order. */
+export const REALTIME_EVENTS = [
+  cashOutCreated,
+  cashOutUpdated,
+  cashReturnCancelled,
+  cashReturnCreated,
+  expenseUpdated,
+  receivableChanged,
+] as const;
