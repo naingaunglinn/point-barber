@@ -2,7 +2,7 @@ import { Module, type OnApplicationBootstrap, type OnModuleInit } from '@nestjs/
 import { PERMISSIONS } from '@point/shared';
 
 import { GrantSource } from '../../common/access/grant-set.js';
-import { EMPLOYEE_TARGET, TargetResolvers } from '../../common/access/resolvers.js';
+import { EMPLOYEE_TARGET, TargetResolvers, routeKey } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import {
   Audit,
@@ -12,6 +12,7 @@ import {
   RegisteredGrantSource,
   SettingBranches,
   UserNames,
+  WebsiteDirectory,
   WebsitePeople,
 } from '../platform/index.js';
 import { PeopleGrantSource } from './access/people-grant-source.js';
@@ -27,7 +28,13 @@ import { BranchCodes } from './directory/branch-codes.js';
 import { BranchHeaders } from './directory/branch-headers.js';
 import { DisplayNames } from './directory/display-names.js';
 import { PeopleDirectory } from './directory/people-directory.js';
+import { PublicPeople } from './directory/public-people.js';
+import { EmployeeAssignments } from './employees/employee-assignments.js';
 import { EmployeeCodes } from './employees/employee-codes.js';
+import { InvitedUsers } from './employees/invited-users.js';
+import { EmployeeDirectory } from './employees/employee-directory.js';
+import { Employees } from './employees/employees.js';
+import { EmployeesController } from './employees/employees.controller.js';
 import { OrganizationController } from './organization/organization.controller.js';
 import { AccessRepository } from './repositories/access.repository.js';
 import { AssignmentsRepository } from './repositories/assignments.repository.js';
@@ -37,9 +44,11 @@ import { BranchHeaderRepository } from './repositories/branch-header.repository.
 import { CatalogueRepository } from './repositories/catalogue.repository.js';
 import { CompanyRepository } from './repositories/company.repository.js';
 import { DisplayNameRepository } from './repositories/display-name.repository.js';
+import { EmployeeListRepository } from './repositories/employee-list.repository.js';
 import { EmployeeRepository } from './repositories/employee.repository.js';
 import { PeopleRepository } from './repositories/people.repository.js';
 import { RoleRepository } from './repositories/role.repository.js';
+import { WebsiteRepository } from './repositories/website.repository.js';
 import { CompanyAdmin } from './roles/company-admin.js';
 import { FirstAdmin } from './roles/first-admin.js';
 import { SeedRoles } from './roles/seed-roles.js';
@@ -55,7 +64,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
 // D11).
 @Module({
   imports: [PlatformModule],
-  controllers: [OrganizationController, CompanyController, BranchesController],
+  controllers: [OrganizationController, CompanyController, BranchesController, EmployeesController],
   providers: [
     PeopleRepository,
     AccessRepository,
@@ -69,7 +78,9 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     DisplayNameRepository,
     EmployeeRepository,
     RoleRepository,
+    WebsiteRepository,
     PeopleDirectory,
+    PublicPeople,
     DisplayNames,
     Assignments,
     BranchCodes,
@@ -89,10 +100,17 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     Branches,
     // add-employee-management (design D1 / D5).
     EmployeeCodes,
+    // The INVITED users row is written by auth (add-ci-guards design D5, reading 1).
+    InvitedUsers,
+    EmployeeListRepository,
+    EmployeeDirectory,
+    Employees,
+    EmployeeAssignments,
   ],
   exports: [
     GrantSource,
     PeopleDirectory,
+    PublicPeople,
     DisplayNames,
     Assignments,
     BranchCodes,
@@ -106,6 +124,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     PeopleSeedLock,
     PilotPeople,
     BranchUsage,
+    InvitedUsers,
   ],
 })
 export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
@@ -118,6 +137,7 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly baseSeed: BaseSeed,
     private readonly targets: TargetResolvers,
     private readonly usage: BranchUsage,
+    private readonly invitedUsers: InvitedUsers,
     private readonly companies: CompanyRepository,
     private readonly names: DisplayNameRepository,
     private readonly companyOfSettings: CompanyOfSettings,
@@ -127,11 +147,17 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly grantSource: GrantSource,
     private readonly websitePeople: WebsitePeople,
     private readonly displayNames: DisplayNames,
+    private readonly websiteDirectory: WebsiteDirectory,
+    private readonly publicPeople: PublicPeople,
+    private readonly websiteRepository: WebsiteRepository,
   ) {}
 
   onModuleInit(): void {
     this.audit.usePrimaryBranchOf((employeeId) => this.directory.primaryBranchId(employeeId));
     this.targets.register(EMPLOYEE_TARGET, (id) => this.directory.employeeTarget(id));
+    this.targets.register(routeKey('POST', '/v1/employees/:id/branches/:assignment_id/end'), (id) =>
+      this.directory.assignmentTarget(id),
+    );
     // The settings store: the one company (null before the base seed), the names behind a value
     // or a history line, and whether a branch exists (add-settings-store design D1).
     this.companyOfSettings.use(() => this.companies.companyId());
@@ -151,6 +177,14 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
       employeeDisplayNames: async (employeeIds) =>
         this.displayNames.ofEmployees(employeeIds, await this.displayNames.callerLocale()),
     });
+    // The website management's other reads (design D1): the company, the ACTIVE branches and the public
+    // team.
+    this.websiteDirectory.use({
+      company: () => this.websiteRepository.company(),
+      branchesForWebsite: (ids) => this.directory.branchesForWebsite(ids),
+      activeProfiles: () => this.publicPeople.activeProfiles(),
+      countPublicProfiles: () => this.publicPeople.countPublicProfiles(),
+    });
     // The maintenance gate decides on the same grant rows as the access guard (design D9).
     this.gateGrants.use(this.grantSource);
     // sync.code_tables (design D10): the catalogue first, then the base seed that reads it.
@@ -168,5 +202,6 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
    */
   onApplicationBootstrap(): void {
     this.usage.assertComplete();
+    this.invitedUsers.assertComplete();
   }
 }

@@ -286,6 +286,7 @@ describe('add-late-entry · dates (task 2.3 · P4-RULE-02 / 05 / 13 · LE-1)', (
       expect(live.status).toBe(201);
       expect(live.body.sale.items[0]).toMatchObject({ unit_price_amount: 9000 });
     } finally {
+      // hard-delete: CG-TEST-09 — puts the fixture back for the next test
       await prisma.service_prices.delete({ where: { id: scheduled.id } });
       await prisma.service_prices.update({
         where: { id: current.id },
