@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { LocationType, ServiceStatus, businessDateOf } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
+import { READ_ROW_CEILING, assertWithinCeiling } from '../../../common/limits.js';
 
 // The tables of the options of a service (Part 2 — the catalog module owns `service_option_groups`,
 // `service_option_values`, `service_variants`, `service_variant_values`; `service_prices` is read here and
@@ -76,6 +77,7 @@ export class OptionsRepository {
     const groups = await db.service_option_groups.findMany({
       where: { service_id: serviceId, archived_at: null },
       orderBy: [{ sort_order: 'asc' }, { id: 'asc' }],
+      take: READ_ROW_CEILING + 1,
       select: {
         id: true,
         name_mm: true,
@@ -84,22 +86,26 @@ export class OptionsRepository {
         service_option_values: {
           where: { archived_at: null },
           orderBy: [{ sort_order: 'asc' }, { id: 'asc' }],
+          take: READ_ROW_CEILING + 1,
           select: VALUE_SELECT,
         },
       },
     });
+    assertWithinCeiling(groups, 'OptionsRepository.currentGroups');
     return groups.map(({ service_option_values, ...group }) => ({
       ...group,
-      values: service_option_values,
+      values: assertWithinCeiling(service_option_values, 'OptionsRepository.currentGroups values'),
     }));
   }
 
   /** Names of any values (archived ones included) — the labels of a warning item. */
-  valuesById(db: Tx, ids: readonly string[]): Promise<ValueRow[]> {
-    return db.service_option_values.findMany({
+  async valuesById(db: Tx, ids: readonly string[]): Promise<ValueRow[]> {
+    const rows = await db.service_option_values.findMany({
       where: { id: { in: [...ids] } },
       select: VALUE_SELECT,
+      take: READ_ROW_CEILING + 1,
     });
+    return assertWithinCeiling(rows, 'OptionsRepository.valuesById');
   }
 
   /** The current variants with their value ids in group order (`groupOrder`: group id → position). */
@@ -110,12 +116,14 @@ export class OptionsRepository {
   ): Promise<VariantRow[]> {
     const variants = await db.service_variants.findMany({
       where: { service_id: serviceId, archived_at: null },
+      take: READ_ROW_CEILING + 1,
       select: {
         id: true,
         variant_key: true,
         service_variant_values: { select: { option_value_id: true } },
       },
     });
+    assertWithinCeiling(variants, 'OptionsRepository.currentVariants');
     return variants
       .map((variant) => ({
         id: variant.id,
@@ -150,7 +158,9 @@ export class OptionsRepository {
       },
       select: { service_variant_id: true, branch_id: true },
       orderBy: { branch_id: 'asc' },
+      take: READ_ROW_CEILING + 1,
     });
+    assertWithinCeiling(rows, 'OptionsRepository.soldAtBranches');
     const sold = new Map<string, string[]>();
     for (const row of rows) {
       if (row.service_variant_id === null) continue;
@@ -204,6 +214,19 @@ export class OptionsRepository {
     at: Date,
   ): Promise<void> {
     await tx.service_option_values.update({ where: { id }, data: { ...data, updated_at: at } });
+  }
+
+  /** Parks the rows on a name of their own (`~<id>`, 37 characters) so a rename or a swap cannot collide. */
+  async parkGroupNames(tx: Tx, ids: readonly string[]): Promise<void> {
+    if (ids.length === 0) return;
+    await tx.$executeRaw`
+      UPDATE service_option_groups SET name_mm = '~' || id::text WHERE id = ANY(${[...ids]}::uuid[])`;
+  }
+
+  async parkValueNames(tx: Tx, ids: readonly string[]): Promise<void> {
+    if (ids.length === 0) return;
+    await tx.$executeRaw`
+      UPDATE service_option_values SET name_mm = '~' || id::text WHERE id = ANY(${[...ids]}::uuid[])`;
   }
 
   async archiveGroups(tx: Tx, ids: readonly string[], at: Date): Promise<void> {
@@ -289,15 +312,17 @@ export class OptionsRepository {
             SELECT id FROM service_prices
             WHERE service_id = ${serviceId}::uuid AND service_variant_id IS NULL AND archived_at IS NULL
               AND (effective_to IS NULL OR effective_to >= ${today}::date)
-            ORDER BY id FOR UPDATE`
+            ORDER BY id LIMIT ${READ_ROW_CEILING + 1} FOR UPDATE`
         : await tx.$queryRaw<{ id: string }[]>`
             SELECT id FROM service_prices
             WHERE service_variant_id = ANY(${[...variantIds]}::uuid[]) AND archived_at IS NULL
               AND (effective_to IS NULL OR effective_to >= ${today}::date)
-            ORDER BY id FOR UPDATE`;
+            ORDER BY id LIMIT ${READ_ROW_CEILING + 1} FOR UPDATE`;
+    assertWithinCeiling(ids, 'OptionsRepository.lockOpenPrices');
     const rows = await tx.service_prices.findMany({
       where: { id: { in: ids.map((row) => row.id) } },
       orderBy: { id: 'asc' },
+      take: READ_ROW_CEILING + 1,
       select: {
         id: true,
         service_variant_id: true,

@@ -10,7 +10,17 @@ import { codeOf, wireDate } from './wire.js';
 // `z.object`, so an unknown member is stripped (CG-API-03); responses are strict.
 
 /** The bounds of DB Part 2 v1.3 (`service_option_groups` / `service_option_values` names). */
-export const OptionLimits = { NAME_MAX: 100, GROUPS_MAX: 2 } as const;
+export const OptionLimits = {
+  NAME_MAX: 100,
+  GROUPS_MAX: 2,
+  /**
+   * Values per group and combinations per service (★ chosen in review of #123 — the spec names no number): a
+   * colour × length grid is a dozen to a few dozen cells, and a write generates, locks and prices every one
+   * of them (CG-API-03 · CG-PERF-02).
+   */
+  VALUES_MAX: 50,
+  VARIANTS_MAX: 100,
+} as const;
 
 /** `OptionValue` — one value of a group; array order = `sort_order`. */
 export const optionValueSchema = z.strictObject({
@@ -76,7 +86,8 @@ export const optionsSetSchema = z.object({
               name_en: optionalName,
             }),
           )
-          .min(1),
+          .min(1)
+          .max(OptionLimits.VALUES_MAX),
       }),
     )
     .min(1, limit)
@@ -90,6 +101,16 @@ export const optionsSetSchema = z.object({
       const named = ids.flatMap((id) => (id === undefined ? [] : [id.toLowerCase()]));
       if (new Set(named).size !== named.length)
         ctx.issues.push({ code: 'custom', message: 'an id is listed twice', input: ctx.value });
+      // The product of the value counts is the number of variants the write would generate.
+      const combinations = ctx.value.reduce((product, group) => product * group.values.length, 1);
+      if (combinations > OptionLimits.VARIANTS_MAX)
+        ctx.issues.push({
+          code: 'too_big',
+          maximum: OptionLimits.VARIANTS_MAX,
+          origin: 'number',
+          input: combinations,
+          message: 'too many combinations',
+        });
     }),
 });
 

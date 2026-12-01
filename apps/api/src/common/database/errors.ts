@@ -95,6 +95,15 @@ export function isOptionNameTaken(error: unknown): boolean {
   return index === 'option_groups_name_active' || index === 'option_values_name_active';
 }
 
+/**
+ * A customer whose phone another request took first hit the unique index on
+ * `customers (company_id, phone_normalized)` (P3.CUS.05 · add-customer-management design D5): the
+ * transaction is aborted, so the service reads the holder in a new one and answers 409 already_exists.
+ */
+export function isCustomerPhoneTaken(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'customers_company_id_phone_normalized_idx';
+}
+
 /** The SQLSTATE of a failed query (`55P03` lock_not_available, `23505` …), from the driver adapter. */
 export function sqlStateOf(error: unknown): string | null {
   if (typeof error !== 'object' || error === null) return null;
@@ -114,6 +123,19 @@ export function isFinishedImmutable(error: unknown): boolean {
     { driverAdapterError?: { cause?: { originalMessage?: unknown } } } | undefined;
   const message = meta?.driverAdapterError?.cause?.originalMessage;
   return typeof message === 'string' && message.includes('finished_immutable');
+}
+
+/**
+ * Two writers put overlapping shifts of one person into `schedule_shifts` and the DB EXCLUDE
+ * `schedule_shifts_no_overlap` refused the second — SQLSTATE `23P01` (D-SCH-02 · add-schedule-patterns
+ * design D4): answered 409 `shift_overlap`, the transaction rolled back.
+ */
+export function isShiftOverlap(error: unknown): boolean {
+  if (sqlStateOf(error) !== '23P01') return false;
+  const meta = (error as PrismaLikeError).meta as
+    { driverAdapterError?: { cause?: { originalMessage?: unknown } } } | undefined;
+  const message = meta?.driverAdapterError?.cause?.originalMessage;
+  return typeof message === 'string' && message.includes('schedule_shifts_no_overlap');
 }
 
 /**

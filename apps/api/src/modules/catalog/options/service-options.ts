@@ -183,6 +183,17 @@ export class ServiceOptions {
     const repo = this.repository;
     await repo.archiveValues(tx, groupWrites.archiveValues, now);
     await repo.archiveGroups(tx, groupWrites.archiveGroups, now);
+    // A rename may take the name a sibling is giving up (or swap two names), and the partial unique indexes are
+    // checked per statement: the rows whose name changes first park on a name of their own, then take the
+    // final one (review of #123). The final names were checked unique above.
+    await repo.parkGroupNames(
+      tx,
+      groupWrites.updateGroups.filter((group) => group.nameChanged).map((group) => group.id),
+    );
+    await repo.parkValueNames(
+      tx,
+      groupWrites.updateValues.filter((value) => value.nameChanged).map((value) => value.id),
+    );
     for (const group of groupWrites.updateGroups)
       await repo.updateGroup(tx, group.id, namesOf(group), now);
     for (const value of groupWrites.updateValues)
@@ -308,14 +319,18 @@ export class ServiceOptions {
         .flatMap((group) => group.values)
         .filter((value) => !keptValues.has(value.id))
         .map((value) => value.id),
-      updateGroups: target.filter((group) => {
+      updateGroups: target.flatMap((group) => {
         const stored = storedGroups.get(group.id);
-        return stored !== undefined && differs(stored, group);
+        return stored !== undefined && differs(stored, group)
+          ? [{ ...group, nameChanged: stored.name_mm !== group.name_mm }]
+          : [];
       }),
       updateValues: target.flatMap((group) =>
-        group.values.filter((value) => {
+        group.values.flatMap((value) => {
           const stored = storedValues.get(value.id);
-          return stored !== undefined && differs(stored, value);
+          return stored !== undefined && differs(stored, value)
+            ? [{ ...value, nameChanged: stored.name_mm !== value.name_mm }]
+            : [];
         }),
       ),
       insertGroups: target.filter((group) => group.isNew),

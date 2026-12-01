@@ -168,6 +168,51 @@ describe('The limits and the names (task 2.2 · P2.OPT.02 · OS-3 · readings 2 
     ]);
   });
 
+  it('Scenario: A swap of two names and a chain rename succeed — the names are unique in the end (review of #123)', async () => {
+    const before = await view(services.HAIR_COLOUR);
+    const swap = await hairColourBody();
+    const [black, brown] = swap.groups[0]!.values;
+    swap.groups[0]!.values = [
+      { ...black!, name_mm: brown!.name_mm, name_en: 'Brown' },
+      { ...brown!, name_mm: black!.name_mm, name_en: 'Black' },
+    ];
+    // Short → Medium's name, Medium → a new name: the first update alone would collide.
+    const [short, medium, long] = swap.groups[1]!.values;
+    swap.groups[1]!.values = [
+      { ...short!, name_mm: medium!.name_mm },
+      { ...medium!, name_mm: 'အလွန်ရှည်' },
+      long!,
+    ];
+    const res = await put(ADMIN, services.HAIR_COLOUR, swap);
+    expect(res.status).toBe(200);
+    expect(
+      res.body.groups[0].values.map((v: { id: string; name_en: string }) => [v.id, v.name_en]),
+    ).toStrictEqual([
+      [hc.values.BLACK, 'Brown'],
+      [hc.values.BROWN, 'Black'],
+    ]);
+    expect(res.body.groups[1].values.map((v: { name_mm: string }) => v.name_mm)).toStrictEqual([
+      medium!.name_mm,
+      'အလွန်ရှည်',
+      long!.name_mm,
+    ]);
+    // Names changed, ids and prices did not: the same six variants.
+    expect(res.body.variants.map((v: { id: string }) => v.id)).toStrictEqual(
+      before.variants.map((v) => v.id),
+    );
+    expect((await view(services.HAIR_COLOUR)).variants).toHaveLength(6);
+  });
+
+  it('Scenario: Two groups swap their names in one write', async () => {
+    const body = await hairColourBody();
+    const [colour, length] = body.groups;
+    body.groups = [
+      { ...colour!, name_mm: length!.name_mm },
+      { ...length!, name_mm: colour!.name_mm },
+    ];
+    expect((await put(ADMIN, services.HAIR_COLOUR, body)).status).toBe(200);
+  });
+
   it("Scenario: Perm's group id on Hair colour — 404 not_found, options unchanged", async () => {
     const { groupId, shortId } = await newPerm();
     const body = await hairColourBody();
@@ -517,9 +562,11 @@ describe('A simple service becomes an option service through the options write (
   });
 
   it('Scenario: A simple service with no price row switches without a warning', async () => {
+    // hard-delete: CG-TEST-09 — test cleanup of the price rows the scenario made
     await t.prisma.service_prices.deleteMany({ where: { service_id: services.HAIR_WASH } });
     const res = await put(ADMIN, services.HAIR_WASH, { groups: [length] });
     expect([res.status, res.body.warnings]).toStrictEqual([200, []]);
+    // hard-delete: CG-TEST-09 — test cleanup of the price rows the scenario made
     await t.prisma.service_prices.deleteMany({ where: { service_id: services.HAIR_WASH } });
   });
 });
