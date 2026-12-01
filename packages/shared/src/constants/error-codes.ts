@@ -8,6 +8,8 @@ export const ErrorCode = {
   INTERNAL_ERROR: 'internal_error',
   FORBIDDEN: 'forbidden',
   PHONE_INVALID: 'phone_invalid',
+  PLAN_IN_USE: 'plan_in_use',
+  PLAN_INACTIVE: 'plan_inactive',
   AMOUNT_INVALID: 'amount_invalid',
   // add-stock-levels-usage — Part 6 §12 · API-ERR-02 (task 1.4; texts proposed for the owner, S18):
   // the data rules a stock write refuses (P6-RULE-03): an archived product (P6.STK.02 / 05 / 07), a
@@ -46,6 +48,9 @@ export const ErrorCode = {
   VISIT_NOT_COMPLETED: 'visit_not_completed',
   PAYMENTS_EXIST: 'payments_exist',
   AMOUNT_MISMATCH: 'amount_mismatch',
+  ASSIGNMENT_IN_USE: 'assignment_in_use',
+  ASSIGNMENT_OVERLAP: 'assignment_overlap',
+  ASSIGNMENT_SCOPE_CONFLICT: 'assignment_scope_conflict',
   // FINISH — the change of a non-cash over-transfer above 10,000 Ks (API Part 4 v1.4 §11 — owner WR1).
   CHANGE_TOO_LARGE: 'change_too_large',
   AMOUNT_EXCEEDS_REMAINING: 'amount_exceeds_remaining',
@@ -70,6 +75,7 @@ export const ErrorCode = {
   // re-flag or archive the no-show reason (`system_code` 1 — D-BKG-17 · P3.CRS.03 / 04). Shared with
   // add-payment-methods-admin, one neutral text (point-sdd #47). already_exists and conflict are reused.
   SYSTEM_ROW: 'system_row',
+  TIERS_INVALID: 'tiers_invalid',
   // add-payment-methods-admin — API-ERR-02 · Part 4 §11 · design D5 (task 1.2): a reference format over 200
   // characters, that does not compile or that holds a nested quantifier (P4.PMT.02 / 03 · PM6).
   INVALID_REGEX: 'invalid_regex',
@@ -137,6 +143,16 @@ export const ErrorCode = {
   TIMES_REQUIRED: 'times_required',
   TIMES_NOT_ALLOWED: 'times_not_allowed',
   OVERNIGHT_NOT_ALLOWED: 'overnight_not_allowed',
+  // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the
+  // pull request, PL10 ★): a product line or product sale (P4.SAL.03 – 05 · 10 · 11) and the write-off
+  // reason of the settings (P6.RSN.04 · P1.SET.03 / 04). `reason_inactive` is declared above by
+  // add-stock-levels-usage and raised here by the write-off setting; payments_exist and day_closed are above.
+  PRODUCT_NOT_SELLABLE: 'product_not_sellable',
+  QUANTITY_NOT_ALLOWED: 'quantity_not_allowed',
+  SERVICE_REQUIRES_VISIT: 'service_requires_visit',
+  NO_LINES: 'no_lines',
+  USE_VISIT_INCOMPLETE: 'use_visit_incomplete',
+  REASON_IN_USE_BY_SETTING: 'reason_in_use_by_setting',
   // add-receivables — Part 5 §16 · API-ERR-02 (task 1.3; texts "needs text", English placeholders):
   // issue to oneself (P5-RULE-11 · owner C2), an employee who is not ACTIVE, a cancel of a receivable
   // with repayments or a pending line, a repayment above the balance (`context.balance_amount`) and a
@@ -146,6 +162,10 @@ export const ErrorCode = {
   RECEIVABLE_IN_USE: 'receivable_in_use',
   REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
   CASH_OUT_LINKED: 'cash_out_linked',
+  // add-expenses-incomes — Part 7 §12 · API-ERR-02 (task 1.4): 422 when the decider is the requester
+  // (P7-RULE-15; the key is shared with add-leave-requests, so its text is neutral) and when a cash
+  // manual income has no branch (P7-RULE-16 — an app rule: the check crosses tables).
+  CASH_INCOME_REQUIRES_BRANCH: 'cash_income_requires_branch',
   // add-discount-requests — Part 4 §11 · API-ERR-02 (task 1.1; texts "needs text", English placeholders
   // until the owner writes them): a second request while one waits (409 — P4.DRQ.02, API-IDEM-05) and
   // the requester deciding their own request (422 — P4-RULE-08, owner B7 b). discount_source_exists,
@@ -156,6 +176,18 @@ export const ErrorCode = {
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
+
+/**
+ * `warnings[].code` of a write that succeeded (API-ERR-04 · `Warning` of OpenAPI): never a refusal. The
+ * list grows with each change that returns one; `params` are named in the route's spec.
+ */
+export const WarningCode = {
+  // add-expenses-incomes — Part 7 §12 (task 1.4): the expense or income date is in an earlier month than
+  // today, so that month's P&L changes; `params { date }` (P7-RULE-15, P7-RULE-16).
+  PREVIOUS_MONTH_PNL: 'previous_month_pnl',
+} as const;
+
+export type WarningCode = (typeof WarningCode)[keyof typeof WarningCode];
 
 /** `errors[].code` of a schema failure: the Zod issue name, unchanged (API-ERR-03 v1.6). */
 export const FieldIssueCode = {
