@@ -38,6 +38,45 @@ export class AssignmentsRepository {
     return row !== null;
   }
 
+  /** Assigned to the branch on the date — the assignment only, whatever the employee's status. */
+  async assigned(
+    db: Tx,
+    key: { employee_id: string; branch_id: string; date: string },
+  ): Promise<boolean> {
+    const day = dayOf(key.date);
+    const row = await db.employee_branches.findFirst({
+      where: {
+        employee_id: key.employee_id,
+        branch_id: key.branch_id,
+        effective_from: { lte: day },
+        OR: [{ effective_to: null }, { effective_to: { gte: day } }],
+      },
+      select: { id: true },
+    });
+    return row !== null;
+  }
+
+  /**
+   * The employees assigned to the branch on the date (both ends inclusive), any status — each once.
+   * Bounded by the ceiling: no source caps the staff of a branch (CG-PERF-02 · kind C).
+   */
+  async assignedOn(db: Tx, key: { branch_id: string; date: string }): Promise<string[]> {
+    const day = dayOf(key.date);
+    const rows = await db.employee_branches.findMany({
+      where: {
+        branch_id: key.branch_id,
+        effective_from: { lte: day },
+        OR: [{ effective_to: null }, { effective_to: { gte: day } }],
+      },
+      select: { employee_id: true },
+      distinct: ['employee_id'],
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'AssignmentsRepository.assignedOn').map(
+      (row) => row.employee_id,
+    );
+  }
+
   /**
    * The employee's assignments overlapping `from` … `to` (both inclusive), ended ones included,
    * ordered by effective_from, created_at, id. No source caps how many assignments one employee has

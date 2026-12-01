@@ -39,6 +39,7 @@ export * from './schemas/catalogue-code.js';
 export * from './schemas/company.js';
 export * from './schemas/customers.js';
 export * from './schemas/employees.js';
+export * from './schemas/eligibility.js';
 export * from './schemas/health.js';
 export * from './schemas/inventory-fields.js';
 export * from './schemas/leave-types.js';
