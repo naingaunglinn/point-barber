@@ -26,6 +26,8 @@ export const NAMESPACES = [
   'attachment',
   // add-leave-types task 1.8 — design D10 (texts proposed for the owner's review, S18).
   'leaveType',
+  // add-customer-management task 4.1 — design D12 (texts proposed for the owner's review, S18).
+  'customer',
   // add-employee-management task 1.8 — design D13 (texts: the brief's table, owner answer S18).
   'employee',
   'profile',
