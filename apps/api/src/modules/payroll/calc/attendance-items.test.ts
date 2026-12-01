@@ -129,8 +129,12 @@ describe('lateItems and earlyItems', () => {
 });
 
 describe('absentItems', () => {
-  const absent = (id: string, date: string, shift_id: string | null = null, status = Status.OPEN) =>
-    exception(id, date, ExceptionType.ABSENT, status, null, shift_id);
+  const absent = (
+    id: string,
+    date: string,
+    shift_id: string | null = null,
+    status: number = Status.OPEN,
+  ) => exception(id, date, ExceptionType.ABSENT, status, null, shift_id);
   const none = { records: [], leaves: [], period: SEPTEMBER };
 
   it('a full day, basis 30: 250,000 gives 8,333', () => {
