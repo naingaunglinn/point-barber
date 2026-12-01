@@ -36,6 +36,9 @@ export const TRANSFER_CREATE = 'transfer.create';
 export const TRANSFER_UPDATE = 'transfer.update';
 export const TRANSFER_UPDATE_ITEMS = 'transfer.update_items';
 export const TRANSFER_CANCEL = 'transfer.cancel';
+/** The audit actions of send and receive: declared by their routes now, written by the send / receive part (A3). */
+export const TRANSFER_SEND = 'transfer.send';
+export const TRANSFER_RECEIVE = 'transfer.receive';
 
 export const TRANSFER_ENTITY = 'stock_transfers';
 const notFound = () => new ProblemException(ErrorCode.NOT_FOUND, 404);

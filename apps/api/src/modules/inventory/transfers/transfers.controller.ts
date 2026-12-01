@@ -29,12 +29,12 @@ import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
 import { EMPTY_PAGE, outsideScope } from '../stock/empty-page.js';
 import { callerActor, callerGrants } from '../stock/stock-reach.js';
-import { TransferReads } from './transfer-reads.js';
-import { TRANSFER_RECEIVE, TransferReceive } from './transfer-receive.js';
-import { TRANSFER_SEND, TransferSend } from './transfer-send.js';
+import { TransferReads, notBuilt } from './transfer-reads.js';
 import {
   TRANSFER_CANCEL,
   TRANSFER_CREATE,
+  TRANSFER_RECEIVE,
+  TRANSFER_SEND,
   TRANSFER_UPDATE,
   TRANSFER_UPDATE_ITEMS,
   TransferWrites,
@@ -49,8 +49,6 @@ export class TransfersController {
   constructor(
     private readonly reads: TransferReads,
     private readonly writes: TransferWrites,
-    private readonly sending: TransferSend,
-    private readonly receiving: TransferReceive,
   ) {}
 
   /** P6.TRF.01 — any `transfer.*` code (`transfer.view⁺`), the transfers with a branch in the caller's scope. */
@@ -110,7 +108,7 @@ export class TransfersController {
     @Param('id') id: string,
     @ZBody(transferSendSchema) body: TransferSendBody,
   ): Promise<StockTransferWithWarnings> {
-    return this.sending.send(id, body, callerActor(), callerGrants());
+    return notBuilt('3.2');
   }
 
   /** P6.TRF.08 — `transfer.receive` at the receiving branch, or the named receiver / the branch's staff without a code. */
@@ -126,7 +124,7 @@ export class TransfersController {
     @Param('id') id: string,
     @ZBody(transferReceiveSchema) body: TransferReceiveBody,
   ): Promise<StockTransferWithWarnings> {
-    return this.receiving.receive(id, body, callerActor(), callerGrants());
+    return notBuilt('3.4');
   }
 
   /** P6.TRF.09 — `transfer.delete` at the sending branch. */
