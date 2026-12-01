@@ -5,9 +5,13 @@ import { TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { PeopleModule } from '../people/index.js';
 import { CodeTables, PlatformModule, SettingRefs } from '../platform/index.js';
+import { ProductCategoriesController } from './categories/product-categories.controller.js';
+import { ProductCategoryReads } from './categories/product-category-reads.js';
+import { ProductCategoryWrites } from './categories/product-category-writes.js';
 import { SalesStockRegistry } from './ports/sales-stock-port.js';
 import { AdjustmentReasons } from './reasons/adjustment-reasons.js';
 import { StockAdjustmentReasonSeed } from './reasons/stock-adjustment-reason-seed.js';
+import { ProductCategoriesRepository } from './repositories/product-categories.repository.js';
 import { StockAdjustmentReasonsRepository } from './repositories/stock-adjustment-reasons.repository.js';
 import { StockLedgerRepository } from './repositories/stock-ledger.repository.js';
 import { StockMovementsRepository } from './repositories/stock-movements.repository.js';
@@ -43,6 +47,7 @@ import { Usages } from './stock/usages.js';
     StockUsagesController,
     MyStockUsagesController,
     StockAdjustmentsController,
+    ProductCategoriesController,
   ],
   providers: [
     SalesStockRegistry,
@@ -56,6 +61,9 @@ import { Usages } from './stock/usages.js';
     Adjustments,
     ProductPicker,
     StockAccess,
+    ProductCategoriesRepository,
+    ProductCategoryReads,
+    ProductCategoryWrites,
     StockAdjustmentReasonsRepository,
     StockAdjustmentReasonSeed,
     AdjustmentReasons,
