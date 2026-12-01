@@ -31,6 +31,7 @@ import { PeopleDirectory } from './directory/people-directory.js';
 import { PublicPeople } from './directory/public-people.js';
 import { EmployeeAssignments } from './employees/employee-assignments.js';
 import { EmployeeCodes } from './employees/employee-codes.js';
+import { InvitedUsers } from './employees/invited-users.js';
 import { EmployeeDirectory } from './employees/employee-directory.js';
 import { Employees } from './employees/employees.js';
 import { EmployeesController } from './employees/employees.controller.js';
@@ -99,6 +100,8 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     Branches,
     // add-employee-management (design D1 / D5).
     EmployeeCodes,
+    // The INVITED users row is written by auth (add-ci-guards design D5, reading 1).
+    InvitedUsers,
     EmployeeListRepository,
     EmployeeDirectory,
     Employees,
@@ -121,6 +124,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     PeopleSeedLock,
     PilotPeople,
     BranchUsage,
+    InvitedUsers,
   ],
 })
 export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
@@ -133,6 +137,7 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly baseSeed: BaseSeed,
     private readonly targets: TargetResolvers,
     private readonly usage: BranchUsage,
+    private readonly invitedUsers: InvitedUsers,
     private readonly companies: CompanyRepository,
     private readonly names: DisplayNameRepository,
     private readonly companyOfSettings: CompanyOfSettings,
@@ -197,5 +202,6 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
    */
   onApplicationBootstrap(): void {
     this.usage.assertComplete();
+    this.invitedUsers.assertComplete();
   }
 }

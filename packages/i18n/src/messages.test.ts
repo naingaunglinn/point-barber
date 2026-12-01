@@ -38,6 +38,7 @@ describe('language files', () => {
       'team',
       'pwa',
       'services',
+      'cancelReason',
     ]);
   });
 
