@@ -72,7 +72,12 @@ test.afterAll(() => {
   sql(`UPDATE users SET ui_language = NULL WHERE email IN ('${KYAW_ZIN}', '${PEOPLE.aung}');`);
 });
 
-/** Fills the contacts, the website and the three fixture links, saves, and waits for the 200. */
+/**
+ * Fills the contacts, the website and the three fixture links, saves, and waits for the 200 and for the
+ * form to settle: the 200 comes before the form resets to the saved values, and until then the
+ * unsaved-changes guard still holds its `beforeunload` question, which cancels a reload (net::ERR_ABORTED).
+ * The guard is disarmed once the form is clean again; a `beforeunload` event nobody cancels shows that.
+ */
 async function saveContacts(page: Page): Promise<void> {
   for (const [testId, value] of Object.entries(CONTACTS)) {
     await page.getByTestId(testId).fill(value);
@@ -82,6 +87,16 @@ async function saveContacts(page: Page): Promise<void> {
   );
   await page.getByTestId('company-save').click();
   expect((await saved).status()).toBe(200);
+  await expect(page.getByTestId('company-save')).not.toHaveAttribute('aria-busy', 'true');
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const leaving = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(leaving);
+        return leaving.defaultPrevented;
+      }),
+    )
+    .toBe(false);
 }
 
 /** After a reload the form shows every saved value. */
