@@ -18,6 +18,7 @@ import {
   dbDate,
 } from '../../../common/pilot/pilot-run.js';
 import { Audit, SettingsReader } from '../../platform/index.js';
+import { InvitedUsers } from '../employees/invited-users.js';
 import { CatalogueRepository } from '../repositories/catalogue.repository.js';
 import { CompanyRepository } from '../repositories/company.repository.js';
 
@@ -80,6 +81,7 @@ export class PilotPeople {
     private readonly companies: CompanyRepository,
     private readonly settings: SettingsReader,
     private readonly audit: Audit,
+    private readonly invited: InvitedUsers,
   ) {}
 
   /**
@@ -324,16 +326,7 @@ export class PilotPeople {
   ): Promise<string> {
     const userId = uuidV7(ctx.now.getTime());
     const employeeId = uuidV7(ctx.now.getTime());
-    await tx.users.create({
-      data: {
-        id: userId,
-        email: person.email,
-        status: UserStatus.INVITED,
-        invited_at: ctx.now,
-        created_at: ctx.now,
-        updated_at: ctx.now,
-      },
-    });
+    await this.invited.createInvited(tx, { id: userId, email: person.email, at: ctx.now });
     await tx.employees.create({
       data: {
         id: employeeId,
