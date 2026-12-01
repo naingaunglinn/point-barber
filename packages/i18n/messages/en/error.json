@@ -42,6 +42,7 @@
   "amount_exceeds_remaining": "This amount is more than the amount left to pay.",
   "reference_required": "Enter the reference number.",
   "reference_format": "This reference number is not in the right format.",
+  "refund_exceeds_remaining": "This refund is more than the amount left to refund.",
   "duplicate_reference": "This reference was already used on {receipt_number}.",
   "total_changed": "The total has changed. Check it and finish again.",
   "invalid_transition": "This can no longer be changed here.",

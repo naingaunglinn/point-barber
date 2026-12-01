@@ -39,7 +39,7 @@ import {
 // holds (SaleDiscount, DiscountRequest, SaleAdjustment, CommissionEstimate) are written whole so the
 // Sale equals its contract; in this change they are always null or empty.
 
-const paymentMethodRefSchema = z.strictObject({
+export const paymentMethodRefSchema = z.strictObject({
   id: z.uuid(),
   code: z.string(),
   name_mm: z.string(),

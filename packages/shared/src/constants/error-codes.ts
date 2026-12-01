@@ -51,6 +51,8 @@ export const ErrorCode = {
   AMOUNT_EXCEEDS_REMAINING: 'amount_exceeds_remaining',
   REFERENCE_REQUIRED: 'reference_required',
   REFERENCE_FORMAT: 'reference_format',
+  // P4.RFD.02 · Part 4 §11 — a refund above a line's or the sale's remaining amount (add-refunds D6).
+  REFUND_EXCEEDS_REMAINING: 'refund_exceeds_remaining',
   DUPLICATE_REFERENCE: 'duplicate_reference',
   TOTAL_CHANGED: 'total_changed',
   INVALID_TRANSITION: 'invalid_transition',
