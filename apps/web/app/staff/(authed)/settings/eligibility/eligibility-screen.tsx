@@ -170,7 +170,7 @@ export function EligibilityScreen() {
   }
 
   return (
-    <div className="grid w-full gap-6" data-testid="eligibility-screen">
+    <div className="grid w-full min-w-0 grid-cols-1 gap-6" data-testid="eligibility-screen">
       <title>{t('title')}</title>
       <PageHeader
         title={t('title')}

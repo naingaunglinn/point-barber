@@ -65,7 +65,7 @@ export function EligibilityGrid({
   const date = (value: BusinessDate) => formatDate(value, { locale });
 
   return (
-    <div data-slot="eligibility-grid" className="rounded-lg border border-border">
+    <div data-slot="eligibility-grid" className="min-w-0 max-w-full rounded-lg border border-border">
       <Table aria-label={t('label')}>
         <TableHeader className="sticky top-0 z-20 bg-background">
           <TableRow>
