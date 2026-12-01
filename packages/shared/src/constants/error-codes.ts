@@ -190,6 +190,8 @@ export const ErrorCode = {
   REFERENCE_FORMAT: 'reference_format',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   REFERENCE_REQUIRED: 'reference_required',
+  // add-refunds — Part 4 §11 · P4.RFD.02 (D6)
+  REFUND_EXCEEDS_REMAINING: 'refund_exceeds_remaining',
   // add-receivables — Part 5 §16 · API-ERR-02 · P5-RULE-11 (task 1.3)
   REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
   // add-stock-transfers — API-ERR-02 · Part 6 §12 · P6-RULE-09 (task 1.3)
