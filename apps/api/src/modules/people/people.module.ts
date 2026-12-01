@@ -9,6 +9,7 @@ import {
   CodeTables,
   CompanyOfSettings,
   PlatformModule,
+  RecipientDirectory,
   RegisteredGrantSource,
   SettingBranches,
   UploaderNames,
@@ -48,6 +49,7 @@ import { DisplayNameRepository } from './repositories/display-name.repository.js
 import { EmployeeListRepository } from './repositories/employee-list.repository.js';
 import { EmployeeRepository } from './repositories/employee.repository.js';
 import { PeopleRepository } from './repositories/people.repository.js';
+import { RecipientsRepository } from './repositories/recipients.repository.js';
 import { RoleRepository } from './repositories/role.repository.js';
 import { WebsiteRepository } from './repositories/website.repository.js';
 import { CompanyAdmin } from './roles/company-admin.js';
@@ -80,6 +82,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     EmployeeRepository,
     RoleRepository,
     WebsiteRepository,
+    RecipientsRepository,
     PeopleDirectory,
     PublicPeople,
     DisplayNames,
@@ -152,6 +155,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly websiteDirectory: WebsiteDirectory,
     private readonly publicPeople: PublicPeople,
     private readonly websiteRepository: WebsiteRepository,
+    private readonly recipientDirectory: RecipientDirectory,
+    private readonly recipients: RecipientsRepository,
   ) {}
 
   onModuleInit(): void {
@@ -191,6 +196,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
       activeProfiles: () => this.publicPeople.activeProfiles(),
       countPublicProfiles: () => this.publicPeople.countPublicProfiles(),
     });
+    // The recipient queries of the notifications emit (add-notifications-inbox design D1 · D4).
+    this.recipientDirectory.use(this.recipients);
     // The maintenance gate decides on the same grant rows as the access guard (design D9).
     this.gateGrants.use(this.grantSource);
     // sync.code_tables (design D10): the catalogue first, then the base seed that reads it.

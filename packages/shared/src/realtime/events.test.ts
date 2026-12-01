@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { EmployeeReceivableStatus } from '../constants/status.js';
 
-import { REALTIME_EVENTS, receivableChanged } from './events.js';
+import {
+  notificationCreated,
+  notificationReadAll,
+  notificationUpdated,
+  REALTIME_EVENTS,
+  receivableChanged,
+} from './events.js';
 import { moneyMember } from './guards.js';
 
 // add-receivables task 1.5 — spec "`receivable.changed` goes to the employee and the payroll holders"
@@ -34,5 +40,49 @@ describe('add-receivables · the receivable.changed catalogue row (task 1.5)', (
     expect(names).toStrictEqual(['receivable_id', 'employee_id', 'status']);
     for (const name of names) expect(moneyMember(name, 1)).toBe(false);
     expect(names.some((name) => name.endsWith('_amount'))).toBe(false);
+  });
+});
+
+// add-notifications-inbox task 1.4 — the three bell events (design D11): counts and ids only, no text,
+// no amount member, and no recipient room inside the payload.
+describe('add-notifications-inbox · the notification events (task 1.4)', () => {
+  const entries = [notificationCreated, notificationUpdated, notificationReadAll];
+
+  it('are registered once each', () => {
+    for (const entry of entries) {
+      expect(REALTIME_EVENTS.filter((item) => item.name === entry.name)).toHaveLength(1);
+    }
+  });
+
+  it('accept the locked payloads and nothing else', () => {
+    const created = {
+      notification_id: ID,
+      type_code: 'booking.new',
+      category: 1,
+      unread_count: 3,
+      toast: true,
+    };
+    expect(notificationCreated.payload.safeParse(created).success).toBe(true);
+    expect(notificationCreated.payload.safeParse({ ...created, text: 'New booking' }).success).toBe(
+      false,
+    );
+    const updated = { notification_id: ID, change: 'read', unread_count: 2 };
+    expect(notificationUpdated.payload.safeParse(updated).success).toBe(true);
+    expect(notificationUpdated.payload.safeParse({ ...updated, change: 'moved' }).success).toBe(
+      false,
+    );
+    expect(notificationReadAll.payload.safeParse({ unread_count: 0 }).success).toBe(true);
+    expect(notificationReadAll.payload.safeParse({ unread_count: 0, rooms: [] }).success).toBe(
+      false,
+    );
+  });
+
+  it('name no member like an amount and carry no text', () => {
+    for (const entry of entries) {
+      for (const name of Object.keys(entry.payload.shape)) {
+        expect(moneyMember(name, 1)).toBe(false);
+        expect(['text', 'title', 'body', 'message']).not.toContain(name);
+      }
+    }
   });
 });

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Room } from '@point/shared';
 
 import { TransactionScope } from '../database/transaction-scope.js';
 import { BackgroundTasks } from '../http/background-tasks.js';
@@ -10,6 +11,11 @@ import { BackgroundTasks } from '../http/background-tasks.js';
 export interface DomainEvent {
   readonly name: string;
   readonly payload: Readonly<Record<string, unknown>>;
+  /**
+   * The realtime rooms that receive the event (API-RT-01 · add-notifications-inbox design D11): top-level,
+   * never inside `payload`, and optional — the `visit.*` and `sale.*` events carry none.
+   */
+  readonly rooms?: readonly Room[];
 }
 
 type Handler = (event: DomainEvent) => Promise<void> | void;

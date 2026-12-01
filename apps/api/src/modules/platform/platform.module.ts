@@ -3,6 +3,7 @@ import type { Logger } from 'pino';
 
 import { TargetResolvers } from '../../common/access/resolvers.js';
 import { AppConfig } from '../../common/config/config.js';
+import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { LOGGER } from '../../common/logging/logger.js';
 import {
   AttachmentPolicies,
@@ -25,11 +26,19 @@ import { Idempotency } from './idempotency/idempotency.service.js';
 import { IdempotentInterceptor } from './idempotency/idempotent.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { MailModule } from './mail/mail.module.js';
+import { NotificationCatalogue } from './notifications/notification-catalogue.js';
+import { NotificationOnceLock } from './notifications/notification-once-lock.js';
+import { NotificationTypesSync } from './notifications/notification-types-sync.js';
+import { Notifications } from './notifications/notifications.js';
+import { RecipientDirectory } from './notifications/recipient-directory.js';
+import { RecipientRules } from './notifications/recipient-rules.js';
 import { Observability } from './observability/observability.js';
 import { RateLimiter } from './rate-limit/rate-limiter.js';
 import { AttachmentsRepository } from './repositories/attachments.repository.js';
 import { BranchClosuresRepository } from './repositories/branch-closures.repository.js';
 import { IdempotencyRepository } from './repositories/idempotency.repository.js';
+import { NotificationTypesRepository } from './repositories/notification-types.repository.js';
+import { NotificationsRepository } from './repositories/notifications.repository.js';
 import { OpeningHoursRepository } from './repositories/opening-hours.repository.js';
 import { MaintenanceGate, StoreMaintenanceGate } from './settings/maintenance-gate.js';
 import { CompanyOfSettings } from './settings/ports.js';
@@ -154,6 +163,15 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SharePreviewReader,
     BookingQrReader,
     WebsiteRevalidate,
+    // add-notifications-inbox A1 — the emit port, the catalogue and its sync, the bell's reads (design D1).
+    NotificationCatalogue,
+    NotificationTypesRepository,
+    NotificationsRepository,
+    NotificationTypesSync,
+    NotificationOnceLock,
+    RecipientDirectory,
+    RecipientRules,
+    Notifications,
     RateLimiter,
     Observability,
     // ADR-013: one headless Chromium per API process, launched on first use (design D10).
@@ -189,6 +207,9 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     DocumentRenderer,
     Idempotency,
     IdempotentInterceptor,
+    Notifications,
+    NotificationCatalogue,
+    RecipientDirectory,
     OpeningHours,
     SiteContent,
     WebsitePeople,
@@ -215,11 +236,18 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly fields: SingleImageFields,
     private readonly publicRules: PublicMediaRules,
     private readonly company: CompanyOfSettings,
+    private readonly codeTables: CodeTables,
+    private readonly runner: TransactionRunner,
+    private readonly typesSync: NotificationTypesSync,
   ) {}
 
   onModuleInit(): void {
     this.closureAccess.register(this.targets);
     registerUploadPolicies(this.policies, () => this.company.id());
+    // The catalogue file into notification_types (add-notifications-inbox design D3).
+    this.codeTables.contribute('notification types', 40, () =>
+      this.runner.run((tx) => this.typesSync.run(tx)),
+    );
   }
 
   /** After every module's `onModuleInit` the registries of the attachments module accept no more (design D8). */

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { EmployeeReceivableStatus } from '../constants/status.js';
+import { NotificationCategory } from '../shapes.js';
 import { codeOf } from '../schemas/wire.js';
 
 // The realtime event catalogue (API-RT-02 Â· add-realtime-gateway design D3). Created by add-receivables
@@ -41,4 +42,41 @@ export const receivableChanged = defineRealtimeEvent({
   entity: { type: 'employee_receivables', id_member: 'receivable_id' },
 });
 
-export const REALTIME_EVENTS = [receivableChanged] as const;
+/**
+ * Part 8 §15 · add-notifications-inbox D11: the bell of one user changed. One event per user, to the room
+ * `user:<id>` (`rooms` of the DomainEvent, never in the payload); counts and ids only, no text.
+ */
+export const notificationCreated = defineRealtimeEvent({
+  name: 'notification.created',
+  payload: z.strictObject({
+    notification_id: z.uuid(),
+    type_code: z.string(),
+    category: codeOf(NotificationCategory),
+    unread_count: z.int().min(0),
+    toast: z.boolean(),
+  }),
+  entity: null,
+});
+
+export const notificationUpdated = defineRealtimeEvent({
+  name: 'notification.updated',
+  payload: z.strictObject({
+    notification_id: z.uuid(),
+    change: z.enum(['read', 'deleted']),
+    unread_count: z.int().min(0),
+  }),
+  entity: null,
+});
+
+export const notificationReadAll = defineRealtimeEvent({
+  name: 'notification.read_all',
+  payload: z.strictObject({ unread_count: z.int().min(0) }),
+  entity: null,
+});
+
+export const REALTIME_EVENTS = [
+  receivableChanged,
+  notificationCreated,
+  notificationUpdated,
+  notificationReadAll,
+] as const;
