@@ -165,13 +165,12 @@ describe('add-purchases · inventory · Posting needs purchase.post at every lin
     ]);
   });
 
-  it('a branch-scope poster is out of scope for the three-branch P2 and passes the guard on P1', async () => {
+  it('a branch-scope poster is out of scope for the three-branch P2 and passes the guard on P1 (the handler is part A2)', async () => {
     const out = await c.post(`/purchases/${p2}/post`, body, poster);
     expect([out.status, codeOf(out)]).toStrictEqual([403, 'out_of_scope']);
-    const ok = await c.post(`/purchases/${p1}/post`, body, poster);
-    expect([ok.status, codeOf(ok)]).toStrictEqual([409, 'total_changed']);
-    const admin = await c.post(`/purchases/${p1}/post`, body, who.kyawZin);
-    expect([admin.status, codeOf(admin)]).toStrictEqual([409, 'total_changed']);
+    // The post itself is built by part A2 (task 3.2): the guard passes the poster and the Admin, the handler throws.
+    reached(await c.post(`/purchases/${p1}/post`, body, poster));
+    reached(await c.post(`/purchases/${p1}/post`, body, who.kyawZin));
     expect(await written(s.prisma)).toStrictEqual(before);
   });
 });
