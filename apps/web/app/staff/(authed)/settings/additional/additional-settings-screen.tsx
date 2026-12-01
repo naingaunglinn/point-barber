@@ -35,7 +35,10 @@ type Module =
 function groupsOf(items: readonly SettingView[]): { module: Module; items: SettingView[] }[] {
   const groups: { module: Module; items: SettingView[] }[] = [];
   for (const item of items) {
-    const module = item.definition.module as Module;
+    // The payroll rules (add-payroll-runs) share the group of the attendance ones: Payroll & attendance.
+    const module = (
+      item.definition.module === 'payroll' ? 'attendance' : item.definition.module
+    ) as Module;
     const last = groups.at(-1);
     if (last?.module === module) last.items.push(item);
     else groups.push({ module, items: [item] });

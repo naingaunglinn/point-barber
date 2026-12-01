@@ -249,7 +249,13 @@ describe('add-receivables · payroll · The catalogue gains receivable.issue, he
       (roles[role]?.codes ?? []).filter(
         (code) => code.startsWith('payroll.') || code.startsWith('receivable.'),
       );
-    expect(pay('Admin')).toStrictEqual(['payroll.update', 'payroll.view', 'receivable.issue']);
+    expect(pay('Admin')).toStrictEqual([
+      'payroll.create',
+      'payroll.delete',
+      'payroll.update',
+      'payroll.view',
+      'receivable.issue',
+    ]);
     expect(pay('Manager')).toStrictEqual([]);
     expect(pay('Barber')).toStrictEqual([]);
   });

@@ -15,6 +15,8 @@ const CATALOGUE = {
   'role.update': { level: 'company' },
   'customer.update': { level: 'shared' },
   'payroll.view': { level: 'private' },
+  'payroll.create': { level: 'private' },
+  'payroll.delete': { level: 'private' },
 } as const;
 
 const B1 = '0199a3f2-0000-7000-8000-0000000000b1';
@@ -33,7 +35,9 @@ const manager = can(
   me(all(2, [B3], ['booking.create', 'booking.delete', 'service.update', 'customer.update'])),
 );
 const barber = can(me([])); // Ko Aung
-const branchHolder = can(me(all(2, [B3], ['role.update', 'payroll.view'])));
+const branchHolder = can(
+  me(all(2, [B3], ['role.update', 'payroll.view', 'payroll.create', 'payroll.delete'])),
+);
 
 describe('can — level branch', () => {
   it('any grant passes without a branch; with a branch the grant must reach it', () => {
@@ -86,6 +90,15 @@ describe('can — level private', () => {
     expect(branchHolder('payroll.view', { branchId: B3 })).toBe(false);
     expect(admin('payroll.view')).toBe(true);
     expect(admin('payroll.view', { branchId: B3 })).toBe(true);
+  });
+
+  // add-payroll-runs task 1.2 — a branch-scope holder of the two new codes is refused at any branch.
+  it('payroll.create and payroll.delete: a branch-scope holder is refused, the company-scope Admin passes', () => {
+    for (const code of ['payroll.create', 'payroll.delete'] as const) {
+      expect(branchHolder(code)).toBe(false);
+      expect(branchHolder(code, { branchId: B3 })).toBe(false);
+      expect(admin(code)).toBe(true);
+    }
   });
 });
 

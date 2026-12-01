@@ -165,7 +165,9 @@ describe('add-settings-store · settings · Setting definitions live in one file
  * The entries of this change and its note: every module but the later changes' (website, stock — each
  * has its own block below).
  */
-const STORE = SETTINGS.filter((entry) => entry.module !== 'website' && entry.module !== 'stock');
+const STORE = SETTINGS.filter(
+  (entry) => entry.module !== 'website' && entry.module !== 'stock' && entry.module !== 'payroll',
+);
 
 // Design D3 — the fourteen entries, and attendance.default_radius_meters of add-branch-management,
 // which merged after this change (design D3 note · add-branch-management design D5), and
@@ -431,5 +433,68 @@ describe('add-product-lines · settings · stock.refund_damaged_reason_id', () =
     expect(
       SETTINGS.filter((candidate) => candidate.client_readable).map((candidate) => candidate.key),
     ).not.toContain('stock.refund_damaged_reason_id');
+  });
+});
+
+// add-payroll-runs task 1.4 — settings spec "Ten payroll rules are company settings with the defaults of
+// Part 5" (API Part 5 §17 · D-PAYR-01 · D-PAYR-05 · D-PAYR-08): module payroll, company scope only (a branch
+// write is 400 `setting_scope`), not client-readable, label and help keys of their own key.
+describe('add-payroll-runs · settings · Ten payroll rules are company settings', () => {
+  const PAYROLL = SETTINGS.filter((entry) => entry.module === 'payroll');
+  const valueOf = (key: SettingKey) => valueSchema(settingEntry(key), {});
+
+  it('Scenario: Defaults — the ten keys and their values', () => {
+    expect(Object.fromEntries(PAYROLL.map((entry) => [entry.key, entry.default]))).toStrictEqual({
+      'payroll.absent_daily_rate_basis': 1,
+      'payroll.absent_deduction_enabled': false,
+      'payroll.branch_allocation_basis': 1,
+      'payroll.early_leave_deduction_amount': 0,
+      'payroll.early_leave_deduction_mode': 0,
+      'payroll.late_count_to_absent': 0,
+      'payroll.late_deduction_amount': 0,
+      'payroll.late_deduction_mode': 0,
+      'payroll.period_type': 1,
+      'payroll.unpaid_leave_deduction_enabled': false,
+    });
+  });
+
+  it('Scenario: No branch override — company scope, server-side only, texts of the key', () => {
+    for (const entry of PAYROLL) {
+      expect(entry).toMatchObject({
+        scope: 'company',
+        client_readable: false,
+        label_key: `settings.${entry.key}.label`,
+        help_key: `settings.${entry.key}.help`,
+        impact_key: null,
+      });
+      expect(entry).not.toHaveProperty('read_only');
+    }
+  });
+
+  it('the choice sets and the amount limits of Part 5 §17', () => {
+    expect(Object.fromEntries(PAYROLL.map((entry) => [entry.key, entry.validation]))).toStrictEqual(
+      {
+        'payroll.absent_daily_rate_basis': { choices: [1, 2, 3] },
+        'payroll.absent_deduction_enabled': {},
+        'payroll.branch_allocation_basis': { choices: [1, 2, 3] },
+        'payroll.early_leave_deduction_amount': { unit: 'MMK', min: 0 },
+        'payroll.early_leave_deduction_mode': { choices: [0, 1, 2] },
+        'payroll.late_count_to_absent': { min: 0 },
+        'payroll.late_deduction_amount': { unit: 'MMK', min: 0 },
+        'payroll.late_deduction_mode': { choices: [0, 1, 2] },
+        'payroll.period_type': { choices: [1, 2, 3, 4] },
+        'payroll.unpaid_leave_deduction_enabled': {},
+      },
+    );
+  });
+
+  it('Scenario: Invalid values — 5, -1 and 1.5 are refused, the valid ones pass', () => {
+    expect(valueOf('payroll.period_type').safeParse(5).success).toBe(false);
+    expect(valueOf('payroll.late_deduction_amount').safeParse(-1).success).toBe(false);
+    expect(valueOf('payroll.late_count_to_absent').safeParse(1.5).success).toBe(false);
+    expect(valueOf('payroll.late_deduction_mode').safeParse(3).success).toBe(false);
+    expect(valueOf('payroll.period_type').safeParse(2).success).toBe(true);
+    expect(valueOf('payroll.late_deduction_amount').safeParse(100).success).toBe(true);
+    expect(valueOf('payroll.late_count_to_absent').safeParse(3).success).toBe(true);
   });
 });

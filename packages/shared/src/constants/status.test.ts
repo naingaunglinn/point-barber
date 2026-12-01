@@ -9,11 +9,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   AdjustmentReasonStatus,
+  AllocationBasis,
   AttachmentKind,
   AuditSource,
   BranchStatus,
   CancelReasonStatus,
   CancelReasonSystemCode,
+  CommissionResultLineKind,
   CompanyStatus,
   CustomerStatus,
   DiscountType,
@@ -27,6 +29,12 @@ import {
   LoginMethod,
   MovementType,
   PaymentMethodKind,
+  PayrollAttendanceItemType,
+  PayrollLineKind,
+  PayrollLineSource,
+  PayrollPeriodType,
+  PayrollSystemCode,
+  PayrollWarningCode,
   PaymentMethodStatus,
   PriceSource,
   ProductCategoryStatus,
@@ -201,6 +209,17 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['PurchaseStatus', PurchaseStatus, 'purchases', 'status'],
     ['StockTransferStatus', StockTransferStatus, 'stock_transfers', 'status'],
     ['StockCountStatus', StockCountStatus, 'stock_counts', 'status'],
+    // add-payroll-runs task 1.3 — the Part 5 run, line, item and result-line codes
+    ['PayrollPeriodType', PayrollPeriodType, 'payroll_runs', 'period_type'],
+    ['PayrollLineKind', PayrollLineKind, 'payroll_lines', 'kind'],
+    ['PayrollLineSource', PayrollLineSource, 'payroll_lines', 'source'],
+    [
+      'PayrollAttendanceItemType',
+      PayrollAttendanceItemType,
+      'payroll_attendance_items',
+      'item_type',
+    ],
+    ['CommissionResultLineKind', CommissionResultLineKind, 'commission_result_lines', 'kind'],
   ] as const)('%s = %s.%s', (_, set, table, column) => {
     expect(sorted(set)).toStrictEqual(checkList(table, column));
   });
@@ -291,6 +310,50 @@ describe('expense constants = the CHECK lists of DB Part 7', () => {
       'payroll_reopen',
       'cash_return',
       'cancel_cash_return',
+    ]);
+  });
+});
+
+// add-payroll-runs task 1.3 — the two codes whose CHECK is not a plain IN list (system_code BETWEEN 1 AND 8,
+// the allocation basis inside a longer CHECK), and the warning codes (an API value, no column).
+describe('payroll constants of DB Part 5', () => {
+  const part5 = readFileSync(
+    join(source, 'part5-commission-payroll-attendance-v1-constraints.sql'),
+    'utf8',
+  );
+
+  it('PayrollSystemCode = payroll_line_categories.system_code, 1 to 8, EARNING 1 – 2', () => {
+    const between = /system_code IS NULL OR system_code BETWEEN (d+) AND (d+)/.exec(part5);
+    expect(sorted(PayrollSystemCode)).toStrictEqual(
+      Array.from(
+        { length: Number(between?.[2]) - Number(between?.[1]) + 1 },
+        (_, index) => Number(between?.[1]) + index,
+      ),
+    );
+    expect(PayrollSystemCode.COMMISSION).toBe(2);
+    expect(PayrollSystemCode.COMMISSION_REVERSAL).toBe(3);
+  });
+
+  it('AllocationBasis = payroll_entry_branch_allocations.basis, 1 to 4', () => {
+    const list = /allocated_gross_amount >= 0 AND basis IN (([0-9, ]+))/.exec(part5);
+    expect(sorted(AllocationBasis)).toStrictEqual(list?.[1]?.split(',').map(Number));
+  });
+
+  it('PayrollWarningCode holds the thirteen codes of P5-RULE-06 #7', () => {
+    expect(Object.values(PayrollWarningCode).sort()).toStrictEqual([
+      'capped',
+      'closings_open',
+      'employees_left',
+      'no_salary',
+      'open_exceptions',
+      'override_dropped',
+      'override_stale',
+      'pending_leaves',
+      'period_gap',
+      'period_not_ended',
+      'reopened_not_recalculated',
+      'resigned',
+      'stale',
     ]);
   });
 });
