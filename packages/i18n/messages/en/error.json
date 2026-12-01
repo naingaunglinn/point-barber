@@ -34,7 +34,7 @@
   "discount_code_invalid": "This code cannot be used",
   "discount_request_pending": "A discount request is already waiting for this sale.",
   "discount_source_exists": "This sale already has another discount",
-  "duplicate_line": "This product is already on the transfer.",
+  "duplicate_line": "This product is already on another line.",
   "duplicate_reference": "This reference was already used on {receipt_number}.",
   "effective_date_past": "The start date can't be in the past.",
   "email_invalid": "Enter a valid email address.",
