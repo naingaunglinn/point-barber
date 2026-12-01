@@ -447,6 +447,46 @@ describe('add-service-eligibility · services-pricing · Two eligibility codes e
   });
 });
 
+// add-stock-levels-usage task 1.6 — fixture module 200 (design D3): the four stock codes on a Manager role and
+// `stock.usage` on a Barber role created before this change. The refusal under APP_ENV=production is the
+// seed guard's, for every module: seed-guard.test.ts.
+describe('fixture 200-stock-grants (add-stock-levels-usage task 1.6)', () => {
+  const stockLinks = () =>
+    prisma.$queryRaw<{ role: string; code: string }[]>`
+      SELECT r.name_en AS role, p.code FROM role_permissions rp
+      JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
+      WHERE p.module = 'stock' AND r.name_en IN ('Manager', 'Barber')
+      ORDER BY r.name_en, p.code`;
+
+  it('leaves a fresh database as the base seed made it, and a second run adds nothing', async () => {
+    await runSeed(t.app, FIXTURES);
+    const first = await stockLinks();
+    await runSeed(t.app, FIXTURES);
+    expect(await stockLinks()).toStrictEqual(first);
+    expect(first).toStrictEqual([
+      { role: 'Barber', code: 'stock.usage' },
+      { role: 'Manager', code: 'stock.adjust' },
+      { role: 'Manager', code: 'stock.update' },
+      { role: 'Manager', code: 'stock.usage' },
+      { role: 'Manager', code: 'stock.view' },
+    ]);
+  });
+
+  it('gives the codes to roles created before this change, once', async () => {
+    // hard-delete: CG-TEST-09 — the links of a role created before this change, so the module adds them again
+    await prisma.role_permissions.deleteMany({
+      where: {
+        permissions: { module: 'stock' },
+        roles: { name_en: { in: ['Manager', 'Barber'] } },
+      },
+    });
+    expect(await stockLinks()).toStrictEqual([]);
+    await runSeed(t.app, FIXTURES);
+    await runSeed(t.app, FIXTURES);
+    expect(await stockLinks()).toHaveLength(5);
+  });
+});
+
 // add-schedule-patterns task 1.6 — spec "Two schedule codes exist" (Part 2 §12 · ADR-012 · D-ROLE-09) and
 // the weekly patterns of spec-fixtures §10.1 (fixture modules 300 and 310).
 describe('add-schedule-patterns · scheduling · Two schedule codes exist', () => {
