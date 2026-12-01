@@ -154,3 +154,11 @@ describe('errorMessageKey — add-product-lines', () => {
     expect(errorMessageKey(code)).toBe(`error.${code}`);
   });
 });
+
+// add-discount-requests task 1.1 — the two Part 4 §11 codes this change declares.
+describe('errorMessageKey — add-discount-requests', () => {
+  it.each(['discount_request_pending', 'self_approval'])('%s → error.%s', (code) => {
+    expect(Object.values(ErrorCode)).toContain(code);
+    expect(errorMessageKey(code)).toBe(`error.${code}`);
+  });
+});

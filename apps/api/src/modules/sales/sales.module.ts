@@ -27,6 +27,7 @@ import { ReceiptViews } from './receipts/receipt-views.js';
 import { ReceiptsController } from './receipts/receipts.controller.js';
 import { VisitsRegistry } from './ports/visits-registry.js';
 import { CustomerActivityRepository } from './repositories/customer-activity.repository.js';
+import { DiscountRequestsRepository } from './repositories/discount-requests.repository.js';
 import { PaymentMethodsRepository } from './repositories/payment-methods.repository.js';
 import { PaymentsRepository } from './repositories/payments.repository.js';
 import { ReceiptListRepository } from './repositories/receipt-list.repository.js';
@@ -59,6 +60,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     PaymentMethodsRepository,
     SalesRepository,
     SaleItemsRepository,
+    DiscountRequestsRepository,
     PaymentsRepository,
     RefundsRepository,
     ReceiptListRepository,
