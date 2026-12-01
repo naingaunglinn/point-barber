@@ -54,6 +54,9 @@ and fails a repository that writes a table its module does not own.
 | `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                              | `add-booking-cancel-reasons` |
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                     | `add-website-management`     |
 | `payroll`      | `employee_receivables`, `employee_receivable_repayments` — the cash rows here (`source` "cash"), the payroll rows from row 54                                                                                          | `add-receivables`            |
+| `commission`   | `commission_plans`, `commission_plan_tiers`, `employee_commission_plans` — P5.COM / P5.CPA (the three writes), the base-seed plan "Point ပုံမှန်"                                                                      | `add-commission-plans`       |
+| `payroll`      | nothing new — reads `commission_results`, `payroll_runs` (the `AssignmentUsage` and `PayrollLockPort` implementations)                                                                                                 | `add-commission-plans`       |
+| `sales`        | nothing new — reads `sales`, `sale_items`, `refund_items`, `sale_adjustments` (the `CommissionableSales` implementation, one grouped read)                                                                             | `add-commission-plans`       |
 | `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items` | `add-product-catalogue`      |
 | `inventory`    | `branch_stock_levels`, `stock_movements` — the level cache and the append-only ledger, written only by `StockLedger.post` (D-STK-06)                                                                                   | `add-stock-levels-usage`     |
 | `auth`         | `login_otps`, `user_sessions`, `users` (the INVITED row is created by `createInvited`, which `people` calls through its registry)                                                                                      | `add-foundation-auth-access` |
@@ -75,6 +78,13 @@ it in its own transaction, and `cash-closing` never imports `payroll`. `people` 
 one-row reads through `PeopleDirectory`: `employeeStatus` and `userIdOfEmployee`. `payroll/index.ts`
 exports `ReceivableReads`, `receivableBalance`, `amountDue` and `ReversalCarry` for the payroll run and
 Mark paid, so none of them re-derives a balance.
+
+The commission plans of `add-commission-plans` (design D1) cross two module lines without an import of
+`sales` or `payroll` by `commission`. It declares three ports, kept in `CommissionRegistry`:
+`CommissionableSales` (implemented by `sales`, registered in `SalesModule.onModuleInit`),
+`AssignmentUsage` and `PayrollLockPort` (implemented by `payroll`, registered in
+`PayrollModule.onModuleInit`). `payroll` and `sales` import `commission` to register; `commission`
+imports neither.
 
 `add-stock-levels-usage` (design D1, SL4) adds the port `SalesStockPort` — `openProductSales` (the open sales
 that hold a product) and `referenceLabels` (the receipt and RF numbers of a movement's reference). It is
@@ -119,18 +129,19 @@ takes it through `CashIncomeDayGate`.
 Only transaction-level advisory locks, each taken through the one named helper of the module that owns
 it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the change that adds it.
 
-| Key                               | Helper                              | Module         | Mode                                                                    | Added by                     |
-| --------------------------------- | ----------------------------------- | -------------- | ----------------------------------------------------------------------- | ---------------------------- |
-| `idem:<key>`                      | `Idempotency.run`                   | `platform`     | try, exclusive                                                          | `add-foundation-auth-access` |
-| `point:code_tables`               | catalogue sync (`sync.code_tables`) | `people`       | exclusive                                                               | `add-foundation-auth-access` |
-| `day:<branch_id>:<business_date>` | `DayLock.assertOpen`                | `cash-closing` | shared (P7-RULE-02); the exclusive close comes with `add-daily-closing` | `add-walkin-visit-checkout`  |
-| `payroll:<company_id>`            | `PayrollLock.assertNotFinalized`    | `payroll`      | shared (P5-RULE-10); finalize / reopen come with payroll                | `add-walkin-visit-checkout`  |
-| `payref:<method_id>:<reference>`  | `PaymentReferenceLock`              | `sales`        | exclusive                                                               | `add-walkin-visit-checkout`  |
-| `receipt:<entity_id>`             | `ReceiptFilesLock.acquire`          | `platform`     | exclusive                                                               | `add-walkin-visit-checkout`  |
-| `schedule:<employee_id>`          | `ScheduleLock.acquire`              | `scheduling`   | exclusive — every writer of one employee's patterns and shifts          | `add-schedule-patterns`      |
-| `empcode:<company_id>`            | `EmployeeCodes.lock`                | `people`       | exclusive — every create that reads the highest employee number         | `add-employee-management`    |
-| `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin   | `add-employee-management`    |
-| `eligibility:<branch_id>`         | `EligibilityLock.acquire`           | `catalog`      | exclusive — every P2.ELG.02 of one branch                               | `add-service-eligibility`    |
+| Key                               | Helper                              | Module         | Mode                                                                                                 | Added by                     |
+| --------------------------------- | ----------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `idem:<key>`                      | `Idempotency.run`                   | `platform`     | try, exclusive                                                                                       | `add-foundation-auth-access` |
+| `point:code_tables`               | catalogue sync (`sync.code_tables`) | `people`       | exclusive                                                                                            | `add-foundation-auth-access` |
+| `day:<branch_id>:<business_date>` | `DayLock.assertOpen`                | `cash-closing` | shared (P7-RULE-02); the exclusive close comes with `add-daily-closing`                              | `add-walkin-visit-checkout`  |
+| `payroll:<company_id>`            | `PayrollLock.assertNotFinalized`    | `payroll`      | shared (P5-RULE-10); finalize / reopen come with payroll                                             | `add-walkin-visit-checkout`  |
+| `payref:<method_id>:<reference>`  | `PaymentReferenceLock`              | `sales`        | exclusive                                                                                            | `add-walkin-visit-checkout`  |
+| `receipt:<entity_id>`             | `ReceiptFilesLock.acquire`          | `platform`     | exclusive                                                                                            | `add-walkin-visit-checkout`  |
+| `schedule:<employee_id>`          | `ScheduleLock.acquire`              | `scheduling`   | exclusive — every writer of one employee's patterns and shifts                                       | `add-schedule-patterns`      |
+| `empcode:<company_id>`            | `EmployeeCodes.lock`                | `people`       | exclusive — every create that reads the highest employee number                                      | `add-employee-management`    |
+| `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin                                | `add-employee-management`    |
+| `eligibility:<branch_id>`         | `EligibilityLock.acquire`           | `catalog`      | exclusive — every P2.ELG.02 of one branch                                                            | `add-service-eligibility`    |
+| `commission:<employee_id>`        | `AssignmentLock.acquire`            | `commission`   | exclusive — every write of one employee's assignments (after the payroll lock, before the row locks) | `add-commission-plans`       |
 
 Receivable writes (`add-receivables` design D1) take **only the receivable row lock**
 (`employee_receivables`, `FOR UPDATE`, first): no day lock and no payroll lock. For a cash-out caller
@@ -180,6 +191,11 @@ registers into `platform` at start-up (the audit writer's primary-branch rule, t
 store's ports `CompanyOfSettings`, `UserNames` and `SettingBranches`; with `add-attachments-upload` the
 uploader names `UploaderNames`) and supplies the access guard's
 port `GrantSource`; `auth` reads people only through `PeopleDirectory`.
+
+With `add-product-lines`, `inventory` registers into `platform` the check of the `ref:stock_adjustment_reasons`
+setting type (port `SettingRefs`: the settings write and reset call it inside their transaction; `platform`
+never imports `inventory`, and a `ref:` type without a check stops the start) and the `sync.code_tables` step
+`stock adjustment reasons` (order 35).
 
 `people` declares the registry `InvitedUsers` for the INVITED `users` row of a new employee, and
 `auth` registers `createInvited(tx, row)` in `onModuleInit` (the `BranchUsage` pattern), so `people`

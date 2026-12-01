@@ -255,6 +255,27 @@ describe('add-receivables · payroll · The catalogue gains receivable.issue, he
   });
 });
 
+// add-commission-plans task 1.2 — spec "Five private permission codes, seeded to the Admin role only"
+// (Part 5 §14 · D-ROLE-08 · D-ROLE-09): the sync gives the company-admin role all five `commission.*`
+// codes; the seed Manager and Barber hold none.
+describe('add-commission-plans · commission · Five private permission codes, seeded to the Admin role only', () => {
+  it('Scenario: Admin holds the five codes, Manager and Barber none', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const commission = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('commission.'));
+    expect(commission('Admin')).toStrictEqual([
+      'commission.assign',
+      'commission.create',
+      'commission.delete',
+      'commission.update',
+      'commission.view',
+    ]);
+    expect(commission('Manager')).toStrictEqual([]);
+    expect(commission('Barber')).toStrictEqual([]);
+  });
+});
+
 // add-service-eligibility task 1.2 — spec "Two eligibility codes exist and the Manager seed holds both"
 // (Part 2 §12 · D-ROLE-09 · API-PERM-06 · ADR-011 · ADR-012): the first start gives the Manager both
 // codes, the Barber neither, and the company-admin role both through the catalogue sync.
