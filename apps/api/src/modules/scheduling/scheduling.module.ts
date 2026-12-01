@@ -25,7 +25,8 @@ import {
   SHIFTS_GENERATE_CRON,
   ShiftsGenerateJob,
 } from './shifts/shifts-generate.job.js';
-import { ShiftsController } from './shifts/shifts.controller.js';
+import { RosterReader } from './shifts/roster-reader.js';
+import { MyShiftsController, ShiftsController } from './shifts/shifts.controller.js';
 import { TodayShifts } from './shifts/today-shifts.js';
 
 // Bounded context `scheduling` (ADR-001 · docs/engineering/module-map.md): Part 2 patterns, shifts,
@@ -37,7 +38,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
 // add-payment-collector-picker (D4): `Attendance.openRecordsAt` — the open records of a branch (CL1).
 @Module({
   imports: [PlatformModule, PeopleModule],
-  controllers: [LeaveTypesController, PatternsController, ShiftsController],
+  controllers: [LeaveTypesController, PatternsController, ShiftsController, MyShiftsController],
   providers: [
     PatternsRepository,
     ShiftsRepository,
@@ -51,6 +52,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     ScheduleEvents,
     ShiftsGenerateJob,
     GenerateNow,
+    RosterReader,
     LeaveTypes,
     LeaveTypesRepository,
     AttendanceRepository,
