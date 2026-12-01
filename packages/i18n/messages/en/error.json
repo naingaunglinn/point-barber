@@ -93,5 +93,7 @@
   "previous_day_open": "[needs text] previous_day_open",
   "open_sales_exist": "[needs text] open_sales_exist",
   "closing_changed": "[needs text] closing_changed",
-  "verification_not_required": "[needs text] verification_not_required"
+  "verification_not_required": "[needs text] verification_not_required",
+  "discount_request_pending": "A discount request is already waiting for this sale.",
+  "self_approval": "You can't approve or reject your own request."
 }

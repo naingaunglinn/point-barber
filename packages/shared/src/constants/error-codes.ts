@@ -148,6 +148,13 @@ export const ErrorCode = {
   OPEN_SALES_EXIST: 'open_sales_exist',
   CLOSING_CHANGED: 'closing_changed',
   VERIFICATION_NOT_REQUIRED: 'verification_not_required',
+  // add-discount-requests — Part 4 §11 · API-ERR-02 (task 1.1; texts "needs text", English placeholders
+  // until the owner writes them): a second request while one waits (409 — P4.DRQ.02, API-IDEM-05) and
+  // the requester deciding their own request (422 — P4-RULE-08, owner B7 b). discount_source_exists,
+  // invalid_transition, total_changed, amount_mismatch and reason_required belong to other changes and
+  // are kept, not declared twice.
+  DISCOUNT_REQUEST_PENDING: 'discount_request_pending',
+  SELF_APPROVAL: 'self_approval',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
