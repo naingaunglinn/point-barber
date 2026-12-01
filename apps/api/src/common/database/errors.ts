@@ -149,3 +149,12 @@ export function isClosureOverlap(error: unknown): boolean {
     typeof error === 'object' && error !== null ? (error as PrismaLikeError).message : null;
   return typeof message === 'string' && message.includes('branch_closures_no_overlap');
 }
+
+/**
+ * A second PENDING request for one sale hit the partial unique index `discount_requests_one_pending`
+ * (P4.DRQ.02 · P4-RULE-08 · add-discount-requests D3): answered 409 discount_request_pending — the
+ * final word behind the sale row lock (API-IDEM-05).
+ */
+export function isDiscountRequestPending(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'discount_requests_one_pending';
+}

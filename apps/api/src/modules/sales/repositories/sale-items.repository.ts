@@ -29,6 +29,8 @@ export interface ItemRow {
   readonly removed_at: Date | null;
   readonly removed_by_user_id: string | null;
   readonly removed_reason: string | null;
+  /** Written once by the insert; `approvedLineIds` compares it with a decision time (P4-RULE-06). */
+  readonly created_at: Date;
 }
 
 export interface NewServiceLine {
@@ -66,6 +68,7 @@ const ITEM = {
   removed_at: true,
   removed_by_user_id: true,
   removed_reason: true,
+  created_at: true,
 } as const;
 
 @Injectable()
