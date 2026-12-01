@@ -76,6 +76,67 @@ export function negateMoney(amount: Mmk): Mmk {
   return -amount as Mmk;
 }
 
+/** The smaller of two amounts — a discount is cut to the eligible amount with `minMoney(discount, eligible)`. */
+export function minMoney(a: Mmk, b: Mmk): Mmk {
+  return a <= b ? a : b;
+}
+
+/** The rounding units of `sales.discount_round_to_amount` (design D12 · owner B6). */
+export const DISCOUNT_ROUND_TO_CHOICES = [1, 50, 100, 500] as const;
+
+/**
+ * A percent of an amount, rounded to the nearest multiple of `roundTo`, a tie going up (P4-RULE-06 ·
+ * design D4): `floor((amount × percent + 50 × R) / (100 × R)) × R`, bigint division of a non-negative
+ * number. 11,000 at 15 % → 1,650 → 1,700 (R = 100). Throws unless `roundTo` is 1, 50, 100 or 500 and
+ * `percent` is a whole number of 0 – 100.
+ */
+export function percentOfRounded(amount: Mmk, percent: number, roundTo: number): Mmk {
+  if (!DISCOUNT_ROUND_TO_CHOICES.some((choice) => choice === roundTo)) {
+    throw new RangeError(`The rounding unit must be 1, 50, 100 or 500, got ${roundTo}`);
+  }
+  if (!Number.isInteger(percent) || percent < 0 || percent > 100) {
+    throw new RangeError(`A percent must be a whole number of 0 – 100, got ${percent}`);
+  }
+  if (amount < 0n)
+    throw new RangeError(`An amount to take a percent of must be ≥ 0, got ${amount}`);
+  const unit = BigInt(roundTo);
+  return (((amount * BigInt(percent) + 50n * unit) / (100n * unit)) * unit) as Mmk;
+}
+
+/**
+ * Splits `total` over `weights` by the largest-remainder method (P4-RULE-06 · D-PAY-04 · design D4):
+ * each share starts at floor(total × w / W), the kyats left over go one each to the largest remainders,
+ * a tie to the lower index. Σ shares = total; every share is within 1 kyat of the exact proportion.
+ * Weights are ≥ 0; all-zero weights (or none) share nothing, which needs `total` = 0.
+ */
+export function allocateLargestRemainder(total: Mmk, weights: readonly Mmk[]): Mmk[] {
+  if (total < 0n || weights.some((weight) => weight < 0n)) {
+    throw new RangeError('A total and its weights must be ≥ 0');
+  }
+  const sum = sumMoney(weights);
+  if (sum === 0n) {
+    if (total !== 0n) throw new RangeError('A total above 0 needs a weight above 0');
+    return weights.map(() => 0n as Mmk);
+  }
+  const shares = weights.map((weight) => (total * weight) / sum);
+  const rests = weights.map((weight) => (total * weight) % sum);
+  let left = total - shares.reduce((a, b) => a + b, 0n);
+  const order = weights
+    .map((_, index) => index)
+    .sort((a, b) => {
+      const rest = rests[a] as bigint;
+      const other = rests[b] as bigint;
+      if (rest === other) return a - b;
+      return rest > other ? -1 : 1;
+    });
+  for (const index of order) {
+    if (left === 0n) break;
+    shares[index] = (shares[index] as bigint) + 1n;
+    left -= 1n;
+  }
+  return shares as Mmk[];
+}
+
 const MAX_RATE_HUNDREDTHS = 10_000n;
 
 /**

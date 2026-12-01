@@ -7,6 +7,7 @@ import commonEn from '../messages/en/common.json';
 import customerEn from '../messages/en/customer.json';
 import devicesEn from '../messages/en/devices.json';
 import devuiEn from '../messages/en/devui.json';
+import discountsEn from '../messages/en/discounts.json';
 import eligibilityEn from '../messages/en/eligibility.json';
 import employeeEn from '../messages/en/employee.json';
 import errorEn from '../messages/en/error.json';
@@ -33,6 +34,7 @@ import commonMy from '../messages/my/common.json';
 import customerMy from '../messages/my/customer.json';
 import devicesMy from '../messages/my/devices.json';
 import devuiMy from '../messages/my/devui.json';
+import discountsMy from '../messages/my/discounts.json';
 import eligibilityMy from '../messages/my/eligibility.json';
 import employeeMy from '../messages/my/employee.json';
 import errorMy from '../messages/my/error.json';
@@ -65,6 +67,7 @@ const MESSAGES = {
     customer: customerEn,
     devices: devicesEn,
     devui: devuiEn,
+    discounts: discountsEn,
     eligibility: eligibilityEn,
     employee: employeeEn,
     error: errorEn,
@@ -93,6 +96,7 @@ const MESSAGES = {
     customer: customerMy,
     devices: devicesMy,
     devui: devuiMy,
+    discounts: discountsMy,
     eligibility: eligibilityMy,
     employee: employeeMy,
     error: errorMy,
