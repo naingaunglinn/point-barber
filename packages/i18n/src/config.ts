@@ -37,6 +37,8 @@ export const NAMESPACES = [
   'pwa',
   // add-receipts-list-lookup task 4.5 — Sales › Receipts (texts proposed in the pull request, owner RL7).
   'receipts',
+  // add-service-eligibility task 4.6 — Settings › Eligibility (texts proposed for the owner's review, S18).
+  'eligibility',
   // add-service-catalogue task 7.8 — design D11 (texts proposed for the owner's review, S18).
   'services',
   // add-booking-cancel-reasons task 4.6 — design D9 (texts proposed for the owner's review, S18).
