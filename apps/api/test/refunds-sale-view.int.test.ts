@@ -53,7 +53,7 @@ beforeAll(async () => {
   await api.complete(MIN, c.id);
   await api.pay(MIN, c.sale.id, {
     payment_method_id: kbzpay,
-    amount: c.sale.total_amount + 2_000,
+    amount: 10_000,
     external_reference: 'KBZ0001234568',
   });
   const doneC = await api.finish(MIN, c.sale.id, { expected_total_amount: c.sale.total_amount });
