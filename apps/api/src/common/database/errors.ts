@@ -85,6 +85,25 @@ export function isCancelReasonNameTaken(error: unknown): boolean {
   return uniqueViolationIndex(error) === 'booking_cancel_reasons_name_active';
 }
 
+/**
+ * A customer whose phone another request took first hit the unique index on
+ * `customers (company_id, phone_normalized)` (P3.CUS.05 · add-customer-management design D5): the
+ * transaction is aborted, so the service reads the holder in a new one and answers 409 already_exists.
+ */
+export function isCustomerPhoneTaken(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'customers_company_id_phone_normalized_idx';
+}
+
+/**
+ * A second payment method with a code the company already has, or a second non-archived one with its
+ * Myanmar name, hit payment_methods_company_id_code_idx / payment_methods_name_active (P4.PMT.02 / 03 ·
+ * add-payment-methods-admin design D3): the final word behind the service's pre-checks, 409 already_exists.
+ */
+export function isPaymentMethodTaken(error: unknown): boolean {
+  const index = uniqueViolationIndex(error);
+  return index === 'payment_methods_company_id_code_idx' || index === 'payment_methods_name_active';
+}
+
 /** The SQLSTATE of a failed query (`55P03` lock_not_available, `23505` …), from the driver adapter. */
 export function sqlStateOf(error: unknown): string | null {
   if (typeof error !== 'object' || error === null) return null;
@@ -129,4 +148,13 @@ export function isClosureOverlap(error: unknown): boolean {
   const message =
     typeof error === 'object' && error !== null ? (error as PrismaLikeError).message : null;
   return typeof message === 'string' && message.includes('branch_closures_no_overlap');
+}
+
+/**
+ * A second PENDING request for one sale hit the partial unique index `discount_requests_one_pending`
+ * (P4.DRQ.02 · P4-RULE-08 · add-discount-requests D3): answered 409 discount_request_pending — the
+ * final word behind the sale row lock (API-IDEM-05).
+ */
+export function isDiscountRequestPending(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'discount_requests_one_pending';
 }

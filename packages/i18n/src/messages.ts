@@ -2,7 +2,9 @@ import type { Locale } from './config';
 import attachmentEn from '../messages/en/attachment.json';
 import authEn from '../messages/en/auth.json';
 import branchEn from '../messages/en/branch.json';
+import cancelReasonEn from '../messages/en/cancelReason.json';
 import commonEn from '../messages/en/common.json';
+import customerEn from '../messages/en/customer.json';
 import devicesEn from '../messages/en/devices.json';
 import devuiEn from '../messages/en/devui.json';
 import employeeEn from '../messages/en/employee.json';
@@ -15,6 +17,7 @@ import profileEn from '../messages/en/profile.json';
 import pwaEn from '../messages/en/pwa.json';
 import reasonEn from '../messages/en/reason.json';
 import receiptEn from '../messages/en/receipt.json';
+import receiptsEn from '../messages/en/receipts.json';
 import servicesEn from '../messages/en/services.json';
 import settingsEn from '../messages/en/settings.json';
 import statusEn from '../messages/en/status.json';
@@ -23,7 +26,9 @@ import todayEn from '../messages/en/today.json';
 import attachmentMy from '../messages/my/attachment.json';
 import authMy from '../messages/my/auth.json';
 import branchMy from '../messages/my/branch.json';
+import cancelReasonMy from '../messages/my/cancelReason.json';
 import commonMy from '../messages/my/common.json';
+import customerMy from '../messages/my/customer.json';
 import devicesMy from '../messages/my/devices.json';
 import devuiMy from '../messages/my/devui.json';
 import employeeMy from '../messages/my/employee.json';
@@ -36,6 +41,7 @@ import profileMy from '../messages/my/profile.json';
 import pwaMy from '../messages/my/pwa.json';
 import reasonMy from '../messages/my/reason.json';
 import receiptMy from '../messages/my/receipt.json';
+import receiptsMy from '../messages/my/receipts.json';
 import servicesMy from '../messages/my/services.json';
 import settingsMy from '../messages/my/settings.json';
 import statusMy from '../messages/my/status.json';
@@ -51,6 +57,7 @@ const MESSAGES = {
     error: errorEn,
     reason: reasonEn,
     receipt: receiptEn,
+    receipts: receiptsEn,
     devui: devuiEn,
     auth: authEn,
     today: todayEn,
@@ -61,12 +68,14 @@ const MESSAGES = {
     permission: permissionEn,
     attachment: attachmentEn,
     leaveType: leaveTypeEn,
+    customer: customerEn,
     employee: employeeEn,
     profile: profileEn,
     devices: devicesEn,
     team: teamEn,
     pwa: pwaEn,
     services: servicesEn,
+    cancelReason: cancelReasonEn,
   },
   my: {
     common: commonMy,
@@ -74,6 +83,7 @@ const MESSAGES = {
     error: errorMy,
     reason: reasonMy,
     receipt: receiptMy,
+    receipts: receiptsMy,
     devui: devuiMy,
     auth: authMy,
     today: todayMy,
@@ -84,12 +94,14 @@ const MESSAGES = {
     permission: permissionMy,
     attachment: attachmentMy,
     leaveType: leaveTypeMy,
+    customer: customerMy,
     employee: employeeMy,
     profile: profileMy,
     devices: devicesMy,
     team: teamMy,
     pwa: pwaMy,
     services: servicesMy,
+    cancelReason: cancelReasonMy,
   },
 } as const;
 
