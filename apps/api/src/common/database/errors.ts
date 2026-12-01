@@ -94,6 +94,16 @@ export function isCustomerPhoneTaken(error: unknown): boolean {
   return uniqueViolationIndex(error) === 'customers_company_id_phone_normalized_idx';
 }
 
+/**
+ * A second payment method with a code the company already has, or a second non-archived one with its
+ * Myanmar name, hit payment_methods_company_id_code_idx / payment_methods_name_active (P4.PMT.02 / 03 ·
+ * add-payment-methods-admin design D3): the final word behind the service's pre-checks, 409 already_exists.
+ */
+export function isPaymentMethodTaken(error: unknown): boolean {
+  const index = uniqueViolationIndex(error);
+  return index === 'payment_methods_company_id_code_idx' || index === 'payment_methods_name_active';
+}
+
 /** The SQLSTATE of a failed query (`55P03` lock_not_available, `23505` …), from the driver adapter. */
 export function sqlStateOf(error: unknown): string | null {
   if (typeof error !== 'object' || error === null) return null;

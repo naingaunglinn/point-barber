@@ -9,13 +9,19 @@ import { InventoryModule, SalesStockRegistry } from '../inventory/index.js';
 import { PayrollModule } from '../payroll/index.js';
 import { BranchUsage, PeopleModule } from '../people/index.js';
 import { CodeTables, Jobs, PlatformModule } from '../platform/index.js';
+import { SchedulingModule } from '../scheduling/index.js';
+import { CollectorList } from './collectors/collector-list.js';
 import { SaleAccess } from './access/sale-access.js';
 import { SalesCustomerActivity } from './customer-activity/sales-customer-activity.js';
 import { ReceiptNumbers } from './finish/receipt-numbers.js';
 import { SalesFinish } from './finish/sales-finish.js';
 import { SaleLines } from './lines/sale-lines.js';
 import { Sales } from './lines/sales.js';
+import { PaymentMethods } from './payments/payment-methods.js';
 import { Payments } from './payments/payments.js';
+import { PaymentMethodReads } from './payment-methods/payment-method-reads.js';
+import { PaymentMethodWrites } from './payment-methods/payment-method-writes.js';
+import { PaymentMethodsController } from './payment-methods/payment-methods.controller.js';
 import { ReceiptBarbers } from './receipts/receipt-barbers.js';
 import { ReceiptFiles } from './receipts/receipt-files.js';
 import { ReceiptList } from './receipts/receipt-list.js';
@@ -60,11 +66,15 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     CatalogModule,
     CashClosingModule,
     PayrollModule,
+    SchedulingModule,
     InventoryModule,
   ],
-  controllers: [SalesController, ReceiptsController, DiscountCodesController],
+  controllers: [SalesController, PaymentMethodsController, ReceiptsController, DiscountCodesController],
   providers: [
     PaymentMethodsRepository,
+    PaymentMethodReads,
+    PaymentMethodWrites,
+    PaymentMethods,
     DiscountCodesRepository,
     DiscountCodes,
     SalesRepository,
@@ -83,6 +93,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     SaleLines,
     SaleView,
     Payments,
+    CollectorList,
     ReceiptNumbers,
     SalesFinish,
     ReceiptFiles,
@@ -99,6 +110,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
   ],
   exports: [
     PaymentMethodSeed,
+    PaymentMethods,
     VisitsRegistry,
     Sales,
     SaleLines,
