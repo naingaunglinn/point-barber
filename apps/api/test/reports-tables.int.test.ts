@@ -79,6 +79,21 @@ describe('add-reports-sales · reports-dashboards · ReportTables.page', () => {
     ).rejects.toMatchObject({ code: 'validation' });
   });
 
+  it('answers a malformed cursor with 400 validation, never 500 — a bad id, a value of the wrong type, plain text', async () => {
+    const forged = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    for (const cursor of [
+      forged({ s: '-total', v: '40000', id: 'y' }),
+      forged({ s: '-total', v: 'abc', id: id(2) }),
+      forged({ s: '-total', v: 40_000, id: id(2) }),
+      'not-base64-json',
+    ]) {
+      await expect(snapshot((tx) => ReportTables.page(tx, spec, { cursor }))).rejects.toMatchObject({
+        code: 'validation',
+        status: 400,
+      });
+    }
+  });
+
   it('sends the same number of statements for any data: one page, one count, one totals', async () => {
     const sent = await statementsOf(() =>
       snapshot((tx) => ReportTables.page(tx, spec, { limit: 2 })),
