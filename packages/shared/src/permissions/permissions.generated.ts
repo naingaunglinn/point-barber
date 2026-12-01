@@ -854,4 +854,23 @@ export const PERMISSION_ENTRIES = [
     label_key: 'permission.income.approve',
     description: 'income · approve — P7.INC.05 / 06',
   },
+  {
+    code: 'eligibility.view',
+    module: 'eligibility',
+    action: 'view',
+    kind: 'crud',
+    level: 'branch',
+    label_key: 'permission.eligibility.view',
+    description: "eligibility · view (a branch's matrix, an employee's rows) — P2.ELG.01 / 03",
+  },
+  {
+    code: 'eligibility.update',
+    module: 'eligibility',
+    action: 'update',
+    kind: 'crud',
+    level: 'branch',
+    label_key: 'permission.eligibility.update',
+    description:
+      'eligibility · update (bulk set of who may do which service, from a date) — P2.ELG.02',
+  },
 ] as const;

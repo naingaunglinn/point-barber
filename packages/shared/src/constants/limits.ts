@@ -21,3 +21,10 @@ export const FINANCE_DESCRIPTION_MAX = 2_000;
 export const FINANCE_REASON_MAX = 1_000;
 /** OpenAPI Part 7 `attachment_ids`: 1 to 10 files on one expense or income (P8-RULE-03). */
 export const FINANCE_ATTACHMENTS_MAX = 10;
+
+/**
+ * add-service-eligibility — the most items one P2.ELG.02 set carries (CG-API-03): the cells of a branch's
+ * matrix (employees × services), which the matrix read caps at the same ceiling as every unbounded-by-the-
+ * spec read (READ_ROW_CEILING); each item takes a row lock inside the 30 s transaction.
+ */
+export const ELIGIBILITY_SET_MAX_ITEMS = 1_000;
