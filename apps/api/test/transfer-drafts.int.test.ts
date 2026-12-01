@@ -352,6 +352,43 @@ describe('add-stock-transfers · inventory · Replace the draft lines by id', ()
   });
 });
 
+describe('add-stock-transfers · inventory · Replace the draft lines by id — products swapped between kept lines', () => {
+  it('Scenario: L1 Pomade and L2 Shampoo swap products — 200, both ids kept, no unique violation', async () => {
+    const t = await draft(
+      t1Body({
+        items: [
+          { product_id: products.POMADE, quantity_sent: 2 },
+          { product_id: products.SHAMPOO, quantity_sent: 3 },
+        ],
+      }),
+    );
+    const [l1, l2] = [...t.items].sort((a, b) => a.id.localeCompare(b.id));
+    expect([l1, l2].every((line) => line !== undefined)).toBe(true);
+    const swapped = await c.put(
+      `/stock-transfers/${t.id}/items`,
+      {
+        items: [
+          { id: l1?.id, product_id: l2?.product.id, quantity_sent: 2 },
+          { id: l2?.id, product_id: l1?.product.id, quantity_sent: 3 },
+        ],
+        expected_updated_at: t.updated_at,
+      },
+      who.zaw,
+    );
+    expect(swapped.status).toBe(200);
+    const byId = new Map(dto(swapped).items.map((line) => [line.id, line]));
+    expect(byId.get(l1?.id ?? '')).toMatchObject({
+      product: { id: l2?.product.id },
+      quantity_sent: 2,
+    });
+    expect(byId.get(l2?.id ?? '')).toMatchObject({
+      product: { id: l1?.product.id },
+      quantity_sent: 3,
+    });
+    expect(byId.size).toBe(2);
+  });
+});
+
 describe('add-stock-transfers · inventory · Cancel a draft with a reason', () => {
   it('Scenario: Ko Zaw cancels a wrong draft — 200 CANCELLED with the reason in the audit row; again → 200 and no new row', async () => {
     const t = await draft(

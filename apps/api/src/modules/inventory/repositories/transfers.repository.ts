@@ -28,6 +28,8 @@ export interface NewTransferItem {
   readonly id: string;
   readonly product_id: string;
   readonly quantity_sent: number;
+  /** A line inserted again keeps its creation time; a new one takes the call's. */
+  readonly created_at?: Date;
 }
 
 @Injectable()
@@ -81,7 +83,7 @@ export class TransfersRepository {
         stock_transfer_id: transferId,
         product_id: item.product_id,
         quantity_sent: item.quantity_sent,
-        created_at: at,
+        created_at: item.created_at ?? at,
         updated_at: at,
       })),
     });

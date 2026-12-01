@@ -181,23 +181,34 @@ export class TransferWrites {
       const keptIds = new Set(
         body.items.flatMap((item) => (item.id === undefined ? [] : [item.id])),
       );
-      // Deleted first, so a product moved from a removed line to a new one meets no unique violation.
-      await this.repository.deleteItems(
-        tx,
-        before.filter((line) => !keptIds.has(line.id)).map((line) => line.id),
-      );
+      // The unique index (transfer, product) is not deferrable: a kept line that takes another product (a swap of
+      // two lines, or a product freed by a removed line) is deleted and inserted again with its id and creation time,
+      // after every removed line is gone — so no statement meets a duplicate. Quantity-only changes stay updates.
+      const moved = body.items.flatMap((item) => {
+        const line = item.id === undefined ? undefined : kept.get(item.id);
+        return line !== undefined && line.product_id !== item.product_id ? [{ line, item }] : [];
+      });
+      await this.repository.deleteItems(tx, [
+        ...before.filter((line) => !keptIds.has(line.id)).map((line) => line.id),
+        ...moved.map(({ line }) => line.id),
+      ]);
       for (const item of body.items) {
         const line = item.id === undefined ? undefined : kept.get(item.id);
-        if (line === undefined) continue;
-        if (line.product_id !== item.product_id || line.quantity_sent !== item.quantity_sent) {
-          await this.repository.updateItem(
-            tx,
-            line.id,
-            { product_id: item.product_id, quantity_sent: item.quantity_sent },
-            at,
-          );
+        if (line?.product_id === item.product_id && line.quantity_sent !== item.quantity_sent) {
+          await this.repository.updateItem(tx, line.id, { quantity_sent: item.quantity_sent }, at);
         }
       }
+      await this.repository.insertItems(
+        tx,
+        id,
+        moved.map(({ line, item }) => ({
+          id: line.id,
+          product_id: item.product_id,
+          quantity_sent: item.quantity_sent,
+          created_at: line.created_at,
+        })),
+        at,
+      );
       await this.repository.insertItems(
         tx,
         id,
