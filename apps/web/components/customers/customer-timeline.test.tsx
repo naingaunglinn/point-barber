@@ -14,7 +14,12 @@ import {
 } from '../../test/customer-fixtures';
 import { renderPos, routeFetch } from '../../test/pos-render';
 import { json, problem } from '../../test/render';
-import { CustomerTimeline } from './CustomerTimeline';
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => `/customers/${CUSTOMER_IDS.MA_SU}`,
+  useSearchParams: () => new URLSearchParams(),
+}));
+const { CustomerTimeline } = await import('./CustomerTimeline');
 
 // add-customer-management task 4.7 — "The timeline lists bookings, visits and visit-less sales newest first"
 // (P3.CUS.09 · AD-CMP-11 · AD-CUS-02 · design D10 / D11): the 12/Oct booking first with "Haircut, Shave" and
