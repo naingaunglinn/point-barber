@@ -6,6 +6,8 @@ import {
   ErrorCode,
   type FieldError,
   isZawgyi,
+  type Mmk,
+  moneyToWire,
   validateTiers,
 } from '@point/shared';
 
@@ -76,8 +78,8 @@ export function planImage(plan: PlanWithTiers): Record<string, unknown> {
     status: plan.status,
     tiers: plan.tiers.map((tier) => ({
       tier_order: tier.tier_order,
-      from_amount: Number(tier.from_amount),
-      to_amount: tier.to_amount === null ? null : Number(tier.to_amount),
+      from_amount: moneyToWire(tier.from_amount as Mmk),
+      to_amount: tier.to_amount === null ? null : moneyToWire(tier.to_amount as Mmk),
       rate_percent: Number(tier.rate_percent.toString()),
     })),
   };
