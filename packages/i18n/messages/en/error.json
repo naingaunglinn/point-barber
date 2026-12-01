@@ -3,6 +3,8 @@
   "date_invalid": "Enter a valid date, for example 05/Oct/2026.",
   "phone_invalid": "Enter a valid phone number.",
   "amount_invalid": "Enter a whole amount in kyats.",
+  "product_archived": "This product is archived, so its stock can't be changed.",
+  "reason_inactive": "This reason is switched off. Choose another reason.",
   "reason_required": "Enter a reason.",
   "file_too_large": "The file is larger than {max_mb} MB.",
   "file_type_not_allowed": "This file type is not allowed. Allowed: {allowed}.",
@@ -58,6 +60,7 @@
   "zawgyi_text": "This text is in Zawgyi. Please type it in Unicode.",
   "already_exists": "This already exists. Check the value and try again.",
   "branch_in_use": "This branch still has {active_assignments} assigned staff, {open_bookings} open bookings and {open_sales} open sales.",
+  "branch_required": "Choose the branch you are working at.",
   "customer_has_active_bookings": "This customer has {count} booked or started bookings. Cancel or finish them first.",
   "setting_scope": "This setting can't be changed here.",
   "maintenance": "The system is under maintenance. Please try again later.",
@@ -91,6 +94,7 @@
   "repayment_exceeds_balance": "The repayment is more than the balance of {balance_amount}.",
   "cash_out_linked": "This advance came from a cash out. Change or cancel it there.",
   "reason_in_use": "This reason is used by {cash_out_count} cash outs, so its type can't be changed.",
-  "reason_inactive": "This reason is switched off.",
-  "system_category_not_allowed": "This category is used by the system, so it can't be chosen for a reason."
+  "system_category_not_allowed": "This category is used by the system, so it can't be chosen for a reason.",
+  "discount_request_pending": "A discount request is already waiting for this sale.",
+  "self_approval": "You can't approve or reject your own request."
 }
