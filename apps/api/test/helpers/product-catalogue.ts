@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { ProductCategoryStatus, ProductStatus, ScopeType } from '@point/shared';
+import { ProductCategoryStatus, ProductStatus, SaleStatus, ScopeType } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import type { PrismaService } from '../../src/common/database/prisma.service.js';
@@ -162,18 +162,27 @@ const FIXTURE_PRODUCTS = [
  */
 export async function clearStockRows(prisma: PrismaService): Promise<void> {
   const sales = await prisma.sales.findMany({
-    where: { sale_items: { some: { product_id: { not: null } } } },
+    where: { status: SaleStatus.OPEN, sale_items: { some: { product_id: { not: null } } } },
     select: { id: true },
   });
   const saleIds = sales.map((sale) => sale.id);
+  // hard-delete: CG-TEST-09 — scenario rows the builders inserted, not history
   await prisma.sale_items.deleteMany({ where: { sale_id: { in: saleIds } } });
+  // hard-delete: CG-TEST-09 — scenario rows the builders inserted, not history
   await prisma.sales.deleteMany({ where: { id: { in: saleIds } } });
+  // hard-delete: CG-TEST-09 — scenario rows the builders inserted, not history
   await prisma.stock_count_items.deleteMany();
+  // hard-delete: CG-TEST-09 — scenario rows the builders inserted, not history
   await prisma.stock_counts.deleteMany();
+  // hard-delete: CG-TEST-09 — scenario rows the builders inserted, not history
   await prisma.purchase_items.deleteMany();
+  // hard-delete: CG-TEST-09 — scenario rows the builders inserted, not history
   await prisma.purchases.deleteMany();
+  // hard-delete: CG-TEST-09 — scenario rows the builders inserted, not history
   await prisma.stock_transfer_items.deleteMany();
+  // hard-delete: CG-TEST-09 — scenario rows the builders inserted, not history
   await prisma.stock_transfers.deleteMany();
+  // hard-delete: CG-TEST-09 — scenario rows the builders inserted, not history
   await prisma.branch_stock_levels.deleteMany();
 }
 
@@ -184,6 +193,7 @@ export async function clearStockRows(prisma: PrismaService): Promise<void> {
  */
 export async function resetProducts(prisma: PrismaService): Promise<void> {
   await clearStockRows(prisma);
+  // hard-delete: CG-TEST-09 — scenario rows the builders inserted, not history
   await prisma.products.deleteMany({ where: { id: { notIn: Object.values(PRODUCT) } } });
   await resetCategories(prisma);
   // First every fixture product to a name and SKU of its own, so a test that swapped them cannot make the
