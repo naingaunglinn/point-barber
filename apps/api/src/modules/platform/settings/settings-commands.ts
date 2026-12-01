@@ -4,6 +4,7 @@ import {
   type SettingKey,
   type SettingView,
   isSettingKey,
+  settingDefault,
   settingEntry,
   valueSchema,
 } from '@point/shared';
@@ -14,6 +15,7 @@ import { ProblemException } from '../../../common/http/problem.exception.js';
 import { RequestContext } from '../../../common/http/request-context.js';
 import { toFieldErrors } from '../../../common/http/zod-issues.js';
 import { SettingBranches } from './ports.js';
+import { SettingRefs } from './setting-refs.js';
 import { SettingsReader } from './settings-reader.js';
 import { SettingsStore } from './settings-store.js';
 import { SettingsWrites } from './settings-writes.js';
@@ -24,7 +26,10 @@ import { SettingsWrites } from './settings-writes.js';
 // not read-only (400 setting_scope — system.maintenance; the tax and service-charge switches and rates
 // are written here since add-tax-service-charge) · a branch override is only for a branch-scoped key (400 setting_scope) · the
 // branch exists (404) · the value passes its schema (400 validation at `value`, `value.mm`, `value.en`).
-// One transaction per write; the answer is the key's SettingView after it.
+// A `ref:<table>` value (add-product-lines design D10 · PL4 ★) is checked inside the transaction by the
+// owner's registered check (SettingRefs), before the settings row is locked: 400 `validation`
+// `errors[0]` = `{ field: "value", code: <issue code> }` for a row that may not be chosen — on a set, and
+// on a reset to the default. One transaction per write; the answer is the key's SettingView after it.
 
 const notFound = () => new ProblemException(ErrorCode.NOT_FOUND, 404);
 const settingScope = () => new ProblemException(ErrorCode.SETTING_SCOPE, 400);
@@ -42,6 +47,7 @@ export class SettingsCommands {
     private readonly writes: SettingsWrites,
     private readonly store: SettingsStore,
     private readonly branches: SettingBranches,
+    private readonly refs: SettingRefs,
     private readonly reader: SettingsReader,
   ) {}
 
@@ -67,6 +73,7 @@ export class SettingsCommands {
           ),
         });
       }
+      await this.refs.assertAllowed(tx, settingEntry(known), parsed.data);
       await this.writes.write(tx, {
         key: known,
         value: parsed.data,
@@ -87,9 +94,14 @@ export class SettingsCommands {
     const branchId = body?.branch_id ?? null;
     const known = await this.writable(key, branchId);
     const actorUserId = actor();
-    await this.runner.run((tx) =>
-      this.writes.reset(tx, { key: known, branchId, action: 'settings.reset', actorUserId }),
-    );
+    const entry = settingEntry(known);
+    // What the reset stores: the default for the company value, the company effective value for a branch's.
+    const parent =
+      branchId === null ? settingDefault(known) : (await this.reader.effective([known]))[known];
+    await this.runner.run(async (tx) => {
+      await this.refs.assertAllowed(tx, entry, parent);
+      return this.writes.reset(tx, { key: known, branchId, action: 'settings.reset', actorUserId });
+    });
     return this.store.view(grants, known, branchId ?? undefined);
   }
 
