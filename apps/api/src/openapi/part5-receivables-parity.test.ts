@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { expectParity } from '../../test/helpers/openapi-parity.js';
 import { buildOpenApiDocument } from './document.js';
 import { RECEIVABLE_OPERATIONS, RECEIVABLE_SCHEMAS } from './part5-receivables-contract.js';
 
@@ -12,63 +13,6 @@ type Schema = Record<string, unknown>;
 
 const document = buildOpenApiDocument('0.1.0');
 const generated = (document.components as { schemas: Record<string, Schema> }).schemas;
-
-interface Shape {
-  readonly types: string[];
-  readonly format?: string;
-  readonly values?: unknown[];
-  readonly properties?: Record<string, Schema>;
-  readonly required: string[];
-  readonly items?: Schema;
-}
-
-function shapeOf(schema: Schema): Shape {
-  const union = (schema.oneOf ?? schema.anyOf) as Schema[] | undefined;
-  if (union !== undefined) {
-    const branches = union.map(shapeOf);
-    const [value] = branches.filter((branch) => !branch.types.includes('null'));
-    return {
-      ...value,
-      types: [...new Set(branches.flatMap((branch) => branch.types))].sort(),
-      required: value?.required ?? [],
-    };
-  }
-  const types = Array.isArray(schema.type)
-    ? [...(schema.type as string[])].sort()
-    : typeof schema.type === 'string'
-      ? [schema.type]
-      : [];
-  const values = ('const' in schema ? [schema.const] : (schema.enum as unknown[] | undefined))
-    ?.filter((value) => value !== null)
-    .sort();
-  return {
-    types,
-    format: typeof schema.format === 'string' ? schema.format : undefined,
-    values,
-    properties: schema.properties as Record<string, Schema> | undefined,
-    required: (schema.required as string[] | undefined) ?? [],
-    items: schema.items as Schema | undefined,
-  };
-}
-
-function expectParity(contractIn: Schema, generatedIn: Schema, path: string): void {
-  const contract = shapeOf(contractIn);
-  const actual = shapeOf(generatedIn);
-  expect(actual.types, `${path} type`).toStrictEqual(contract.types);
-  if (contract.format !== undefined) expect(actual.format, `${path} format`).toBe(contract.format);
-  if (contract.values !== undefined)
-    expect(actual.values, `${path} enum`).toStrictEqual(contract.values);
-  if (contract.items !== undefined)
-    expectParity(contract.items, actual.items as Schema, `${path}[]`);
-  if (contract.properties === undefined) return;
-  expect(actual.required, `${path} required`).toEqual(expect.arrayContaining(contract.required));
-  const members = actual.properties ?? {};
-  expect(Object.keys(members).sort(), `${path} members`).toStrictEqual(
-    Object.keys(contract.properties).sort(),
-  );
-  for (const [name, member] of Object.entries(contract.properties))
-    expectParity(member, members[name] as Schema, `${path}.${name}`);
-}
 
 describe('add-receivables task 1.6 — the receivable schemas = OpenAPI Part 5', () => {
   it.each(Object.keys(RECEIVABLE_SCHEMAS))('%s', (name) => {
