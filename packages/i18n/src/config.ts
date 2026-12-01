@@ -18,6 +18,7 @@ export const NAMESPACES = [
   'customer',
   'devices',
   'devui',
+  'discounts',
   'eligibility',
   'employee',
   'error',
@@ -36,6 +37,7 @@ export const NAMESPACES = [
   'team',
   'today',
   'warning',
+  'website',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 

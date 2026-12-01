@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import type { SettingView } from '@point/shared';
@@ -8,6 +9,7 @@ import { ErrorState, PageHeader, Skeleton } from '@point/ui';
 import { SettingRow } from '../../../../../components/settings/additional/SettingRow';
 import { screenProblem } from '../../../../../lib/pos/problem';
 import { useCan } from '../../../../../lib/session/grants';
+import { WEBSITE_CODES } from '../../../../../lib/website/access';
 import { RefusedPage } from '../../../../../lib/session/main-query-state';
 import { useSettings } from '../../../../../lib/settings/queries';
 
@@ -17,7 +19,10 @@ import { useSettings } from '../../../../../lib/settings/queries';
 // D9) — the order of settings.json — each row with its control or its value as text. A user without any
 // `settings.*` code gets the no-access page and no value is loaded. A failed first load shows the error
 // state; a failed load in the background (window focus) keeps the rows already shown, so what was typed
-// into them stays. The page title is the screen's name (WCAG 2.4.2 · AD-A11Y-01).
+// into them stays. The page title is the screen's name (WCAG 2.4.2 · AD-A11Y-01). The Website group's nine
+// `site.*` rows are read-only (`editable: false`); a link under its title opens Website › Site content, where
+// they are edited (spec "The nine `site.*` keys are settings written only through the website" · AD-SET-01) —
+// shown to a holder of a `website.*` code, the others would meet the 403 page.
 
 type Module =
   | 'booking'
@@ -74,6 +79,15 @@ export function AdditionalSettingsScreen() {
             <h2 id={`settings-group-${group.module}`} className="pt-4 text-lg font-semibold">
               {t(`group.${group.module}`)}
             </h2>
+            {group.module === 'website' && WEBSITE_CODES.some((code) => can(code)) ? (
+              <Link
+                href="/website/content"
+                className="inline-block pt-2 font-semibold text-primary underline"
+                data-testid="settings-site-edit-link"
+              >
+                {t('site.edit_link')}
+              </Link>
+            ) : null}
             {group.items.map((view) => (
               <SettingRow key={view.key} view={view} />
             ))}

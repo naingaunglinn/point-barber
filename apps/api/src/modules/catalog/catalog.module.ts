@@ -45,6 +45,7 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     CatalogAdminController,
     CatalogOptionsController,
     EligibilityController,
+    PricesController,
   ],
   providers: [
     CatalogRepository,
