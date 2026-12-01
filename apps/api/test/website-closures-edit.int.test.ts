@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { BookingStatus, toMmtIsoMillis } from '@point/shared';
+import { BookingStatus, businessDateOf, toMmtIsoMillis } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -35,7 +35,9 @@ beforeAll(async () => {
 });
 afterAll(() => s.close());
 beforeEach(async () => {
+  // hard-delete: CG-TEST-09 — each test starts without bookings
   await s.prisma.bookings.deleteMany();
+  // hard-delete: CG-TEST-09 — each test starts without closures
   await s.prisma.branch_closures.deleteMany();
 });
 
@@ -120,7 +122,7 @@ describe('add-website-management · website · A closure is edited according to 
     expect(res.body.closure).toMatchObject({ id, end_date: '2026-10-05', state: 'current' });
     expect(res.body.closure.start_date).toBe('2026-10-04');
     const row = await rowOf(id);
-    expect(row.end_date.toISOString().slice(0, 10)).toBe('2026-10-05');
+    expect(businessDateOf(row.end_date)).toBe('2026-10-05');
     expect(toMmtIsoMillis(row.updated_at)).toBe('2026-10-05T10:00:00.000+06:30');
     expect(before).toBe('2026-10-01T09:00:00.000+06:30');
     const rows = await audits('website.closure_update', id);
@@ -137,7 +139,7 @@ describe('add-website-management · website · A closure is edited according to 
     const mark = marks();
     const res = await edit('E002', id, { start_date: '2026-10-05' });
     expect([res.status, res.body.code]).toStrictEqual([422, 'closure_started']);
-    expect((await rowOf(id)).start_date.toISOString().slice(0, 10)).toBe('2026-10-04');
+    expect(businessDateOf((await rowOf(id)).start_date)).toBe('2026-10-04');
     expect(await effectsSince(mark)).toStrictEqual(NO_EFFECTS);
     expect(await audits('website.closure_update', id)).toHaveLength(0);
   });
@@ -182,7 +184,7 @@ describe('add-website-management · website · A closure is edited according to 
       end_date: '2026-10-14',
     });
     expect([res.status, res.body.code]).toStrictEqual([409, 'conflict']);
-    expect((await rowOf(id)).end_date.toISOString().slice(0, 10)).toBe('2026-10-13');
+    expect(businessDateOf((await rowOf(id)).end_date)).toBe('2026-10-13');
     expect(await effectsSince(mark)).toStrictEqual(NO_EFFECTS);
   });
 
@@ -270,7 +272,7 @@ describe('add-website-management · website · A closure is edited according to 
       expected_updated_at: '2026-10-01T09:00:00.000+06:30',
     });
     expect(unknown.status).toBe(404);
-    expect((await rowOf(id)).end_date.toISOString().slice(0, 10)).toBe('2026-10-13');
+    expect(businessDateOf((await rowOf(id)).end_date)).toBe('2026-10-13');
   });
 
   it('Scenario: A Zawgyi notice is 400 zawgyi_text and a missing expected_updated_at is 400', async () => {
