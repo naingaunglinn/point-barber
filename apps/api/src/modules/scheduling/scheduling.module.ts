@@ -1,12 +1,13 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 
-import { PeopleModule } from '../people/index.js';
 import { PrismaService } from '../../common/database/prisma.service.js';
-import { PlatformModule, WebsiteShifts } from '../platform/index.js';
+import { PeopleModule } from '../people/index.js';
+import { Jobs, PlatformModule, WebsiteShifts } from '../platform/index.js';
 import { AttendanceDetector } from './attendance/attendance-detector.js';
 import { BranchAttendanceQr } from './attendance/branch-attendance-qr.js';
 import { BranchAttendanceQrController } from './attendance/branch-attendance-qr.controller.js';
 import { QrTokens } from './attendance/qr-tokens.js';
+import { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
 import { LeaveTypesController } from './leave-types/leave-types.controller.js';
 import { LeaveTypes } from './leave-types/leave-types.js';
 import { Attendance } from './attendance/attendance.js';
@@ -20,8 +21,16 @@ import { LeaveTypesRepository } from './repositories/leave-types.repository.js';
 import { QrTokensRepository } from './repositories/qr-tokens.repository.js';
 import { PatternsRepository } from './repositories/patterns.repository.js';
 import { ShiftsRepository } from './repositories/shifts.repository.js';
+import { GenerateNow } from './shifts/generate-now.js';
+import { ScheduleEvents } from './shifts/schedule-events.js';
 import { ShiftGenerator } from './shifts/shift-generator.js';
 import { ShiftPlanner } from './shifts/shift-planner.js';
+import {
+  SHIFTS_GENERATE,
+  SHIFTS_GENERATE_CRON,
+  ShiftsGenerateJob,
+} from './shifts/shifts-generate.job.js';
+import { ShiftsController } from './shifts/shifts.controller.js';
 import { TodayShifts } from './shifts/today-shifts.js';
 
 // Bounded context `scheduling` (ADR-001 · docs/engineering/module-map.md): Part 2 patterns, shifts,
@@ -35,7 +44,12 @@ import { TodayShifts } from './shifts/today-shifts.js';
 // add-payment-collector-picker (D4): `Attendance.openRecordsAt` — the open records of a branch (CL1).
 @Module({
   imports: [PlatformModule, PeopleModule],
-  controllers: [BranchAttendanceQrController, LeaveTypesController, PatternsController],
+  controllers: [
+    BranchAttendanceQrController,
+    LeaveTypesController,
+    PatternsController,
+    ShiftsController,
+  ],
   providers: [
     AttendanceDetector,
     BranchAttendanceQr,
@@ -49,16 +63,22 @@ import { TodayShifts } from './shifts/today-shifts.js';
     ShiftPlanner,
     ShiftGenerator,
     PatternWriter,
+    BookingsOutsideShift,
+    ScheduleEvents,
+    ShiftsGenerateJob,
+    GenerateNow,
     LeaveTypes,
     LeaveTypesRepository,
     AttendanceRepository,
     Attendance,
     TodayShifts,
   ],
-  exports: [LeaveTypes, Attendance, TodayShifts],
+  exports: [LeaveTypes, BookingsOutsideShift, Attendance, TodayShifts],
 })
 export class SchedulingModule implements OnModuleInit {
   constructor(
+    private readonly jobs: Jobs,
+    private readonly job: ShiftsGenerateJob,
     private readonly websiteShifts: WebsiteShifts,
     private readonly todayShifts: TodayShifts,
     private readonly prisma: PrismaService,
@@ -69,5 +89,8 @@ export class SchedulingModule implements OnModuleInit {
     this.websiteShifts.use({
       branchesOf: (query) => this.todayShifts.branchesOf(this.prisma, query),
     });
+    /** ADR-002 · design D5: the handler of `shifts.generate` and its nightly cron at 00:30 Myanmar time. */
+    this.jobs.register<unknown>(SHIFTS_GENERATE, (data) => this.job.run(data));
+    this.jobs.schedule(SHIFTS_GENERATE, SHIFTS_GENERATE_CRON);
   }
 }

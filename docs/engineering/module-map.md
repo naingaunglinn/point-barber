@@ -55,11 +55,15 @@ and fails a repository that writes a table its module does not own.
 | `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                              | `add-booking-cancel-reasons` |
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                     | `add-website-management`     |
 | `payroll`      | `employee_receivables`, `employee_receivable_repayments` — the cash rows here (`source` "cash"), the payroll rows from row 54                                                                                          | `add-receivables`            |
+| `commission`   | `commission_plans`, `commission_plan_tiers`, `employee_commission_plans` — P5.COM / P5.CPA (the three writes), the base-seed plan "Point ပုံမှန်"                                                                      | `add-commission-plans`       |
+| `payroll`      | nothing new — reads `commission_results`, `payroll_runs` (the `AssignmentUsage` and `PayrollLockPort` implementations)                                                                                                 | `add-commission-plans`       |
+| `sales`        | nothing new — reads `sales`, `sale_items`, `refund_items`, `sale_adjustments` (the `CommissionableSales` implementation, one grouped read)                                                                             | `add-commission-plans`       |
 | `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items` | `add-product-catalogue`      |
 | `inventory`    | `branch_stock_levels`, `stock_movements` — the level cache and the append-only ledger, written only by `StockLedger.post` (D-STK-06)                                                                                   | `add-stock-levels-usage`     |
 | `auth`         | `login_otps`, `user_sessions`, `users` (the INVITED row is created by `createInvited`, which `people` calls through its registry)                                                                                      | `add-foundation-auth-access` |
 | `people`       | `branches`                                                                                                                                                                                                             | `add-branch-management`      |
 | `people`       | `employees`, `employee_roles`, `permissions`, `role_permissions`, `roles`                                                                                                                                              | `add-foundation-auth-access` |
+| `finance`      | `expenses`, `manual_incomes` (add-expenses-incomes) · reads the expense and income categories, `payment_methods` (through the port `PaymentMethodLookup`) and `attachments` (through `Attachments`)                    | `add-expenses-incomes`       |
 | `catalog`      | `employee_service_eligibilities` — the P2.ELG.02 bulk set (insert, close, archive; first writer outside the seeds; `catalog` owns the table — add-service-eligibility design D1 · ADR-001 rule 1)                      | `add-service-eligibility`    |
 
 Two ports carry the Part 4 history to `booking` without an import of `sales` (walk-in design D1):
@@ -75,6 +79,13 @@ it in its own transaction, and `cash-closing` never imports `payroll`. `people` 
 one-row reads through `PeopleDirectory`: `employeeStatus` and `userIdOfEmployee`. `payroll/index.ts`
 exports `ReceivableReads`, `receivableBalance`, `amountDue` and `ReversalCarry` for the payroll run and
 Mark paid, so none of them re-derives a balance.
+
+The commission plans of `add-commission-plans` (design D1) cross two module lines without an import of
+`sales` or `payroll` by `commission`. It declares three ports, kept in `CommissionRegistry`:
+`CommissionableSales` (implemented by `sales`, registered in `SalesModule.onModuleInit`),
+`AssignmentUsage` and `PayrollLockPort` (implemented by `payroll`, registered in
+`PayrollModule.onModuleInit`). `payroll` and `sales` import `commission` to register; `commission`
+imports neither.
 
 `add-stock-levels-usage` (design D1, SL4) adds the port `SalesStockPort` — `openProductSales` (the open sales
 that hold a product) and `referenceLabels` (the receipt and RF numbers of a movement's reference). It is
@@ -97,6 +108,23 @@ for the settings store (each port and read comes with the part that first uses i
 Part A5 adds the ports `WebsiteDirectory` (`people`: the company, `PeopleDirectory.branchesForWebsite`,
 `PublicPeople.activeProfiles`), `WebsiteCatalog` (`catalog`) and `WebsiteShifts` (`scheduling`).
 
+The expense and manual income ledgers of `add-expenses-incomes` (design D1) live in `finance`. `cash-closing`
+imports `finance` (categories, the cash-drawer read), so `finance` reaches everything else through ports it
+declares in `finance/index.ts`, and the other module registers its implementation in `onModuleInit`; `finance`
+imports nothing from `cash-closing` or `sales` (a test pins it). A port with no implementation answers an empty
+map; the three that a tested path needs throw at start.
+
+| Port (declared in `finance`)   | Implemented by                                     | Purpose                                                  | Change                 |
+| ------------------------------ | -------------------------------------------------- | -------------------------------------------------------- | ---------------------- |
+| `CashIncomeDayGate.assertOpen` | `cash-closing` (a wrapper of `DayLock.assertOpen`) | the day lock of a cash income (P7-RULE-16)               | `add-expenses-incomes` |
+| `PurchaseLabels.describe`      | `inventory` (`add-purchases`)                      | the description of the purchase expense (P7-RULE-15)     | `add-expenses-incomes` |
+| `PayrollRunLinks.runIds`       | `payroll` (`add-payroll-finalize-pay`)             | `links.payroll_run_id` of a source 3 row                 | `add-expenses-incomes` |
+| `CashOutDates.origins`         | `cash-closing` (`add-cash-outs-returns`)           | `links.original_expense.cash_out_date` of a source 6 row | `add-expenses-incomes` |
+| `PaymentMethodLookup.find`     | `sales` (a wrapper of `PaymentMethods.find`)       | the method check of an income create or edit             | `add-expenses-incomes` |
+
+The change adds no advisory lock key: the day lock is `day:<branch_id>:<business_date>` above, and a cash income
+takes it through `CashIncomeDayGate`.
+
 ## Advisory lock keys
 
 Only transaction-level advisory locks, each taken through the one named helper of the module that owns
@@ -115,6 +143,7 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 | `empcode:<company_id>`            | `EmployeeCodes.lock`                | `people`       | exclusive — every create that reads the highest employee number                                           | `add-employee-management`    |
 | `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin                                     | `add-employee-management`    |
 | `eligibility:<branch_id>`         | `EligibilityLock.acquire`           | `catalog`      | exclusive — every P2.ELG.02 of one branch                                                                 | `add-service-eligibility`    |
+| `commission:<employee_id>`        | `AssignmentLock.acquire`            | `commission`   | exclusive — every write of one employee's assignments (after the payroll lock, before the row locks)      | `add-commission-plans`       |
 
 Receivable writes (`add-receivables` design D1) take **only the receivable row lock**
 (`employee_receivables`, `FOR UPDATE`, first): no day lock and no payroll lock. For a cash-out caller
@@ -164,6 +193,11 @@ registers into `platform` at start-up (the audit writer's primary-branch rule, t
 store's ports `CompanyOfSettings`, `UserNames` and `SettingBranches`; with `add-attachments-upload` the
 uploader names `UploaderNames`) and supplies the access guard's
 port `GrantSource`; `auth` reads people only through `PeopleDirectory`.
+
+With `add-product-lines`, `inventory` registers into `platform` the check of the `ref:stock_adjustment_reasons`
+setting type (port `SettingRefs`: the settings write and reset call it inside their transaction; `platform`
+never imports `inventory`, and a `ref:` type without a check stops the start) and the `sync.code_tables` step
+`stock adjustment reasons` (order 35).
 
 `people` declares the registry `InvitedUsers` for the INVITED `users` row of a new employee, and
 `auth` registers `createInvited(tx, row)` in `onModuleInit` (the `BranchUsage` pattern), so `people`

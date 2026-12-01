@@ -4,6 +4,11 @@ import { BRANCHES, COMPANY } from './010-organization.mjs';
 import { JOIN_DATE, PEOPLE } from './020-people.mjs';
 import { ASSIGNMENTS, EFFECTIVE_FROM as BRANCH_FROM } from './030-access.mjs';
 import { BARBER_PRICES, CATEGORY, SERVICES } from './040-services.mjs';
+import {
+  FIRST_ROW as COMMISSION_FIRST_ROW,
+  GRANTS as COMMISSION_GRANTS,
+  seed as seedCommissionRoles,
+} from './320-commission-plans.mjs';
 import { LEAVE_TYPES, seed as seedLeaveTypes } from './150-leave-types.mjs';
 import {
   CATEGORIES as PRODUCT_CATEGORIES,
@@ -321,6 +326,46 @@ describe('fixture 190-product-catalogue (add-product-catalogue task 1.6)', () =>
   it('numbers its role_permissions rows in a block of its own (19001 …)', () => {
     expect(PRODUCT_GRANT_ROW).toBe(19001);
     expect(PRODUCT_GRANT_ROW).toBeGreaterThan(SERVICE_GRANT_ROW + SERVICE_GRANTS[0].codes.length);
+  });
+});
+
+// add-commission-plans task 1.9 — module 320: the two test roles of design D10; the seed Manager and Barber
+// get nothing. dev-seed.int.test.ts runs it on a database.
+describe('fixture 320-commission-plans (add-commission-plans task 1.9)', () => {
+  it('holds "Commission editor" with the five codes and "Commission viewer" with commission.view', () => {
+    expect(COMMISSION_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      [
+        'Commission editor',
+        [
+          'commission.view',
+          'commission.create',
+          'commission.update',
+          'commission.delete',
+          'commission.assign',
+        ],
+      ],
+      ['Commission viewer', ['commission.view']],
+    ]);
+  });
+
+  it('writes the two roles with their fixed ids and six role links', async () => {
+    const written = [];
+    const db = {
+      query: async (sql, values) => {
+        written.push([sql.trim().split(/\s+/)[2], values[0]]);
+      },
+    };
+    await seedCommissionRoles(db, { companyId: 'company' });
+    expect(written.filter(([table]) => table === 'roles')).toStrictEqual([
+      ['roles', FIXTURE_IDS.roles.COMMISSION_EDITOR],
+      ['roles', FIXTURE_IDS.roles.COMMISSION_VIEWER],
+    ]);
+    expect(written.filter(([table]) => table === 'role_permissions')).toHaveLength(6);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (32001 ...)', () => {
+    expect(COMMISSION_FIRST_ROW).toBe(32001);
+    expect(COMMISSION_FIRST_ROW).toBeGreaterThan(PRODUCT_GRANT_ROW + 2);
   });
 });
 

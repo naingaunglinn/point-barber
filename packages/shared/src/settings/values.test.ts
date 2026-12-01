@@ -325,3 +325,22 @@ describe('add-attendance-clock · attendance · Four company settings control th
     }
   });
 });
+
+// add-product-lines task 1.3 — the value of `ref:stock_adjustment_reasons` is a UUID (design D3); that it
+// names an ACTIVE reason is the API's check (SettingRefs). A failure is the Zod issue at `value`.
+describe('add-product-lines · settings · The write-off reason value is a UUID', () => {
+  const reason = schemaOf('stock.refund_damaged_reason_id');
+  const ENTRY_ERROR = '0199a3f2-0000-7000-8014-000000000003';
+
+  it('a UUID passes', () => {
+    expect(reason.parse(ENTRY_ERROR)).toBe(ENTRY_ERROR);
+  });
+
+  it('Scenario: Not a UUID — "damaged" is invalid_format', () => {
+    expect(issuesOf(reason, 'damaged')).toMatchObject([{ code: 'invalid_format', path: [] }]);
+  });
+
+  it('null, a number and an empty string are refused', () => {
+    for (const value of [null, 12, '']) expect(issuesOf(reason, value)).not.toStrictEqual([]);
+  });
+});
