@@ -36,7 +36,9 @@ afterAll(() => s.close());
 
 beforeEach(async () => {
   received.length = 0;
+  // hard-delete: CG-TEST-09 — clears the test tables before each case
   await s.prisma.employee_receivable_repayments.deleteMany();
+  // hard-delete: CG-TEST-09 — clears the test tables before each case
   await s.prisma.employee_receivables.deleteMany();
 });
 

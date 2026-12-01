@@ -44,10 +44,15 @@ beforeAll(async () => {
 afterAll(() => s.close());
 
 beforeEach(async () => {
+  // hard-delete: CG-TEST-09 — clears the test tables before each case
   await s.prisma.employee_receivable_repayments.deleteMany();
+  // hard-delete: CG-TEST-09 — clears the test tables before each case
   await s.prisma.payroll_lines.deleteMany();
+  // hard-delete: CG-TEST-09 — clears the test tables before each case
   await s.prisma.payroll_entries.deleteMany();
+  // hard-delete: CG-TEST-09 — clears the test tables before each case
   await s.prisma.payroll_runs.deleteMany();
+  // hard-delete: CG-TEST-09 — clears the test tables before each case
   await s.prisma.employee_receivables.deleteMany();
   ids.min = await buildReceivable(s.prisma, {
     employee_id: employees.E005,
