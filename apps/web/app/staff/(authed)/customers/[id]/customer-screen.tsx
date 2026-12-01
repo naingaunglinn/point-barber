@@ -166,7 +166,9 @@ function CustomerPage({ id }: Readonly<{ id: string }>) {
       </div>
     );
   }
-  return <Detail customer={customer.data} reload={() => customer.refetch({ throwOnError: true })} />;
+  return (
+    <Detail customer={customer.data} reload={() => customer.refetch({ throwOnError: true })} />
+  );
 }
 
 /** The page: without a customer code the forbidden page, and no request is made. */

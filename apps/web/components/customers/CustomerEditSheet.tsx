@@ -223,7 +223,10 @@ function EditSheetBody({
           >
             <p className="text-destructive">{t('customer.form.phoneTaken')}</p>
             <div>
-              <Button onClick={() => onOpen(taken.customer_id)} data-testid="customer-open-existing">
+              <Button
+                onClick={() => onOpen(taken.customer_id)}
+                data-testid="customer-open-existing"
+              >
                 {t('customer.form.open')}
               </Button>
             </div>

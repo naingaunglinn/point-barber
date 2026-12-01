@@ -54,10 +54,7 @@ function activeBookingsOf(refusal: Refusal): ActiveBookingsContext | null {
   return parsed.success ? parsed.data : null;
 }
 
-export function useCustomerActions(
-  customer: CustomerDto,
-  onEdit: () => void,
-): CustomerActions {
+export function useCustomerActions(customer: CustomerDto, onEdit: () => void): CustomerActions {
   const t = useTranslations('customer');
   const access = useCustomerAccess();
   const setStatus = useSetCustomerStatus(customer.id);

@@ -126,7 +126,11 @@ describe('The Edit sheet (task 4.8)', () => {
   });
 
   it('sends the phone only when its number changed, and empty notes as null', async () => {
-    const saved = customerOf({ phone: '09 7712 9999', phone_normalized: '+95977129999', notes: null });
+    const saved = customerOf({
+      phone: '09 7712 9999',
+      phone_normalized: '+95977129999',
+      notes: null,
+    });
     serve([MA_SU, saved], { [PATCH]: json(200, saved) });
     await openSheet();
     type(input('phone'), '09 7712 9999');
@@ -184,7 +188,11 @@ describe('The Edit sheet (task 4.8)', () => {
       [PATCH]: json(
         409,
         problem(409, 'already_exists', {
-          context: { customer_id: CUSTOMER_IDS.DAW_MYA, status: CustomerStatus.ACTIVE, archived: false },
+          context: {
+            customer_id: CUSTOMER_IDS.DAW_MYA,
+            status: CustomerStatus.ACTIVE,
+            archived: false,
+          },
         }),
       ),
     });
@@ -293,10 +301,7 @@ describe('The status actions (task 4.9)', () => {
 
   it('Scenario: 409 customer_has_active_bookings — the count stays inside the dialog and the customer stays Active', async () => {
     serve([MA_SU], {
-      [ARCHIVE]: json(
-        409,
-        problem(409, 'customer_has_active_bookings', { context: { count: 2 } }),
-      ),
+      [ARCHIVE]: json(409, problem(409, 'customer_has_active_bookings', { context: { count: 2 } })),
     });
     renderPos(<CustomerScreen id={ID} />, { me: PEOPLE.kyawZin });
     await screen.findByTestId('customer-deactivate');
@@ -311,7 +316,9 @@ describe('The status actions (task 4.9)', () => {
       'This customer has 2 booked or started bookings. Cancel or finish them first.',
     );
     expect(badge()).toBeNull();
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Keep customer' }));
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Keep customer' }),
+    );
     await flush();
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });

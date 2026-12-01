@@ -165,7 +165,9 @@ describe('The customer page — tabs (task 4.7)', () => {
     fireEvent.click(screen.getByTestId('customer-tab-history'));
     await screen.findByTestId('customer-timeline');
     expect(screen.queryByTestId('customer-overview')).toBeNull();
-    await vi.waitFor(() => expect(screen.getAllByTestId('customer-timeline-entry')).toHaveLength(1));
+    await vi.waitFor(() =>
+      expect(screen.getAllByTestId('customer-timeline-entry')).toHaveLength(1),
+    );
     fireEvent.keyDown(screen.getByRole('tablist'), { key: 'ArrowLeft' });
     expect(await screen.findByTestId('customer-overview')).toBeTruthy();
   });

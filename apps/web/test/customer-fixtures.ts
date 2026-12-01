@@ -204,7 +204,10 @@ export const saleEntry = (): TimelineEntryDto =>
   });
 
 /** A page of the timeline as P3.CUS.09 answers it. */
-export const timelinePage = (items: readonly TimelineEntryDto[], nextCursor: string | null = null) => ({
+export const timelinePage = (
+  items: readonly TimelineEntryDto[],
+  nextCursor: string | null = null,
+) => ({
   items,
   next_cursor: nextCursor,
   total: null,
