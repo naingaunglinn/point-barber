@@ -70,6 +70,42 @@ const PART1: Record<string, Schema> = {
       },
     },
   },
+  // add-jobs-panel task 2.6 — the inline response of GET /system/jobs (P1.SYS.05), Part 1 v1.9. The two
+  // wording differences of the brief ("Contradictions" 2 and 4): `schedule` is absent, never null, and
+  // `backups[].kind` is the string of the enum, not a smallint.
+  SystemJobs: {
+    type: 'object',
+    required: ['items', 'backups'],
+    properties: {
+      items: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['name', 'failures_24h', 'queued'],
+          properties: {
+            name: { type: 'string' },
+            schedule: { type: 'string' },
+            last_success_at: dateTime,
+            last_failure_at: dateTime,
+            failures_24h: { type: 'integer' },
+            queued: { type: 'integer' },
+          },
+        },
+      },
+      backups: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['kind'],
+          properties: {
+            kind: { type: 'string', enum: ['daily', 'weekly', 'restore_test'] },
+            last_success_at: dateTime,
+            last_failure_at: dateTime,
+          },
+        },
+      },
+    },
+  },
   Company: {
     type: 'object',
     required: ['id', 'name_mm', 'status'],
@@ -693,5 +729,23 @@ describe('add-employee-management task 1.7 — the employee schemas = OpenAPI Pa
         String(scope_type),
       ).toBe(ok);
     }
+  });
+});
+
+describe('add-jobs-panel task 2.6 — GET /system/jobs = OpenAPI Part 1 (P1.SYS.05)', () => {
+  it('SystemJobs', () => {
+    expectParity(PART1.SystemJobs as Schema, generated.SystemJobs as Schema, 'SystemJobs');
+  });
+
+  it('the operation is systemJobs, answers 200 SystemJobs and lists 401 and 403', () => {
+    const paths = document.paths as Record<string, Record<string, Schema>>;
+    const get = paths['/system/jobs']?.get as Schema;
+    expect(get.operationId).toBe('systemJobs');
+    expect(get['x-permission']).toBe('settings.view+ with company scope');
+    const responses = get.responses as Record<string, Schema>;
+    expect(Object.keys(responses).sort()).toStrictEqual(['200', '401', '403']);
+    expect((responses['200']?.content as Schema)['application/json'] as Schema).toStrictEqual({
+      schema: { $ref: '#/components/schemas/SystemJobs' },
+    });
   });
 });

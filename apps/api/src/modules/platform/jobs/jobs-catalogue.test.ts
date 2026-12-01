@@ -1,0 +1,42 @@
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import { JOB_CATALOGUE } from '@point/shared';
+import { describe, expect, it } from 'vitest';
+
+import type { AppConfig } from '../../../common/config/config.js';
+import type { ErrorReporter } from '../../../common/observability/error-reporter.js';
+import { Jobs } from './jobs.service.js';
+
+// add-jobs-panel tasks 1.1 / 1.5 — every queue of db/scripts/queues.mjs has a catalogue row (a queue
+// `reports.nightly` without one fails and is named), and `Jobs.schedule` refuses a name or cron outside it.
+const here = dirname(fileURLToPath(import.meta.url));
+const queuesFile = resolve(here, '../../../../../../db/scripts/queues.mjs');
+
+describe('add-jobs-panel · the catalogue and the queues', () => {
+  it('has a row for every queue of QUEUES', async () => {
+    const { QUEUES } = (await import(pathToFileURL(queuesFile).href)) as {
+      QUEUES: Record<string, unknown>;
+    };
+    const missing = Object.keys(QUEUES).filter((queue) => !(queue in JOB_CATALOGUE));
+    expect(missing, `queues without a JOB_CATALOGUE row: ${missing.join(', ')}`).toStrictEqual([]);
+    expect(Object.keys(QUEUES)).toHaveLength(6);
+  });
+});
+
+describe('add-jobs-panel · Jobs.schedule', () => {
+  const jobs = new Jobs(
+    { env: { DATABASE_URL: 'postgres://u:p@localhost:1/none', JOBS_IN_API: false } } as AppConfig,
+    {} as ErrorReporter,
+    { error: () => undefined } as never,
+  );
+
+  it('accepts auth.cleanup at 0 * * * *', () => {
+    expect(() => jobs.schedule('auth.cleanup', '0 * * * *')).not.toThrow();
+  });
+
+  it('refuses a cron that is not the catalogue one and a name outside it', () => {
+    expect(() => jobs.schedule('auth.cleanup', '0 2 * * *')).toThrow(/not in the job catalogue/);
+    expect(() => jobs.schedule('reports.nightly', '0 * * * *')).toThrow(/reports\.nightly/);
+  });
+});

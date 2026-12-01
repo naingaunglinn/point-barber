@@ -88,6 +88,7 @@ import {
   settingViewSchema,
   signedUrlSchema,
   socialLinksSchema,
+  systemJobsSchema,
   systemStatusSchema,
   timelineEntrySchema,
   upcomingBookingSchema,
@@ -770,6 +771,21 @@ export function buildOpenApiDocument(version: string): JsonSchema {
           },
         },
       },
+      // add-jobs-panel task 2.6 — P1.SYS.05 (Part 1 v1.9).
+      '/system/jobs': {
+        get: {
+          tags: ['system'],
+          operationId: 'systemJobs',
+          summary:
+            'Background job and backup status for the admin Jobs panel (P1.SYS.05) — settings.view+',
+          'x-permission': 'settings.view+ with company scope',
+          responses: {
+            '200': { description: 'OK', ...json('SystemJobs') },
+            '401': PROBLEM_RESPONSE,
+            '403': PROBLEM_RESPONSE,
+          },
+        },
+      },
       '/system/status': {
         get: {
           tags: ['system'],
@@ -832,6 +848,8 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         MeResponse: schema(meResponseSchema),
         Problem: schema(problemSchema),
         SystemStatus: schema(systemStatusSchema),
+        // add-jobs-panel task 2.6 — P1.SYS.05.
+        SystemJobs: schema(systemJobsSchema),
         // add-company-profile tasks 1.5 / 2.10 — P1.CO.01 / P1.CO.02.
         Company: schema(companySchema),
         CompanyUpdate: schema(companyUpdateSchema),
