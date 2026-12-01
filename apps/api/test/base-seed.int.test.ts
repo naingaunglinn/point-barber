@@ -56,15 +56,27 @@ const MANAGER = [
   'payment.verify',
   'discount.view',
   'discount.approve',
-  // Part 2 §12 (add-schedule-patterns task 1.3).
+  // Part 2 §12 (add-schedule-patterns task 1.3 · add-schedule-roster task 1.2).
   'schedule.view',
+  'schedule.create',
   'schedule.update',
+  'schedule.delete',
   // Part 8 §14 (add-website-management task 1.2).
   'website.view',
   'website.update',
+  // Part 2 §12 (add-service-eligibility task 1.2).
+  'eligibility.view',
+  'eligibility.update',
   // Part 6 §10 (add-product-catalogue task 1.3).
   'product.view',
   'supplier.view',
+  // Part 7 §10 (add-expenses-incomes task 1.2).
+  'expense.view',
+  'expense.create',
+  'expense.update',
+  'income.view',
+  'income.create',
+  'income.update',
   // Part 6 §10 (add-stock-levels-usage task 1.3).
   'stock.view',
   'stock.update',
@@ -200,16 +212,17 @@ describe('add-foundation-auth-access · access · The first start creates the se
   });
 });
 
-// add-schedule-patterns task 1.3 — spec "Two schedule codes exist" (Part 2 §12 · ADR-011 · ADR-012 ·
-// D-ROLE-09 · P1-RULE-12).
-describe('add-schedule-patterns · scheduling · Two schedule codes exist', () => {
+// add-schedule-patterns task 1.3 and add-schedule-roster task 1.2 — specs "Two schedule codes exist" and
+// "Two more schedule codes exist" (Part 2 §12 · ADR-011 · ADR-012 · D-ROLE-09 · P1-RULE-12).
+describe('add-schedule-roster · scheduling · Two more schedule codes exist', () => {
   it('Scenario: After the catalogue sync', async () => {
     await firstStart();
     const roles = await roleCodes();
     const schedule = (role: string) =>
       (roles[role]?.codes ?? []).filter((code) => code.startsWith('schedule.'));
-    expect(schedule('Admin')).toStrictEqual(['schedule.update', 'schedule.view']);
-    expect(schedule('Manager')).toStrictEqual(['schedule.update', 'schedule.view']);
+    const four = ['schedule.create', 'schedule.delete', 'schedule.update', 'schedule.view'];
+    expect(schedule('Admin')).toStrictEqual(four);
+    expect(schedule('Manager')).toStrictEqual(four);
     expect(schedule('Barber')).toStrictEqual([]);
   });
 });
@@ -242,6 +255,42 @@ describe('add-receivables · payroll · The catalogue gains receivable.issue, he
     expect(pay('Admin')).toStrictEqual(['payroll.update', 'payroll.view', 'receivable.issue']);
     expect(pay('Manager')).toStrictEqual([]);
     expect(pay('Barber')).toStrictEqual([]);
+  });
+});
+
+// add-commission-plans task 1.2 — spec "Five private permission codes, seeded to the Admin role only"
+// (Part 5 §14 · D-ROLE-08 · D-ROLE-09): the sync gives the company-admin role all five `commission.*`
+// codes; the seed Manager and Barber hold none.
+describe('add-commission-plans · commission · Five private permission codes, seeded to the Admin role only', () => {
+  it('Scenario: Admin holds the five codes, Manager and Barber none', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const commission = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('commission.'));
+    expect(commission('Admin')).toStrictEqual([
+      'commission.assign',
+      'commission.create',
+      'commission.delete',
+      'commission.update',
+      'commission.view',
+    ]);
+    expect(commission('Manager')).toStrictEqual([]);
+    expect(commission('Barber')).toStrictEqual([]);
+  });
+});
+
+// add-service-eligibility task 1.2 — spec "Two eligibility codes exist and the Manager seed holds both"
+// (Part 2 §12 · D-ROLE-09 · API-PERM-06 · ADR-011 · ADR-012): the first start gives the Manager both
+// codes, the Barber neither, and the company-admin role both through the catalogue sync.
+describe('add-service-eligibility · services-pricing · Two eligibility codes exist and the Manager seed holds both', () => {
+  it('Scenario: The seed roles of a new company', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const eligibility = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('eligibility.'));
+    expect(eligibility('Admin')).toStrictEqual(['eligibility.update', 'eligibility.view']);
+    expect(eligibility('Manager')).toStrictEqual(['eligibility.update', 'eligibility.view']);
+    expect(eligibility('Barber')).toStrictEqual([]);
   });
 });
 
@@ -424,6 +473,30 @@ describe('add-product-catalogue · inventory · The product catalogue has twelve
     expect(catalogueCodes(roles.Admin?.codes)).toStrictEqual(ALL_TWELVE);
     expect(catalogueCodes(roles.Manager?.codes)).toStrictEqual([]);
     expect(catalogueCodes(roles.Barber?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-expenses-incomes task 1.2 — finance-closing "Ten expense and income permission codes exist at mixed
+// level" (Part 7 §10 · D-ROLE-09): the Admin holds all ten, the Manager six, the Barber none.
+describe('add-expenses-incomes · finance-closing · Ten expense and income permission codes', () => {
+  const ledger = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => /^(expense|income)\./.test(code));
+
+  it('Scenario: Admin holds ten, Manager six, Barber none — a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(ledger(roles.Admin?.codes)).toHaveLength(10);
+    expect(ledger(roles.Manager?.codes)).toStrictEqual(
+      [
+        'expense.create',
+        'expense.update',
+        'expense.view',
+        'income.create',
+        'income.update',
+        'income.view',
+      ].sort(),
+    );
+    expect(ledger(roles.Barber?.codes)).toStrictEqual([]);
   });
 });
 

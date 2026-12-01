@@ -19,6 +19,11 @@ import {
   categoryCreateSchema,
   categoryUpdateSchema,
   commissionEstimateSchema,
+  commissionPlanCreateSchema,
+  commissionPlanNewVersionSchema,
+  commissionPlanSchema,
+  commissionPlanUpdateSchema,
+  commissionPreviewItemSchema,
   companySchema,
   companyUpdateSchema,
   customerArchiveSchema,
@@ -47,8 +52,13 @@ import {
   meResponseSchema,
   paymentMethodCreateSchema,
   paymentMethodSchema,
+  collectorSchema,
+  paymentCollectorChangeSchema,
   paymentMethodUpdateSchema,
   paymentSchema,
+  planAssignmentCreateSchema,
+  planAssignmentSchema,
+  planAssignmentUpdateSchema,
   publicRatingSchema,
   problemSchema,
   quoteItemSchema,
@@ -218,6 +228,59 @@ const CANCEL_REASON_LIST = {
     },
   },
 };
+// add-commission-plans A2 — P5.COM.01 and P5.COM.02 as OpenAPI Part 5 writes them; the other ten operations
+// come with their controllers (A3 – A6).
+const COMMISSION_PATHS = {
+  '/commission-plans': {
+    get: {
+      tags: ['commission'],
+      operationId: 'commissionPlanList',
+      summary: 'Commission plans with their tiers and in-use flags (P5.COM.01)',
+      'x-permission': 'commission.view+ (private: company scope only)',
+      parameters: [
+        {
+          name: 'status',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [0, 1] } },
+          description: 'Repeatable; default 1',
+          style: 'form',
+          explode: true,
+        },
+        { name: 'include_archived', in: 'query', schema: { type: 'boolean', default: false } },
+      ],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/CommissionPlan' } },
+                },
+                required: ['items'],
+              },
+            },
+          },
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+    post: {
+      tags: ['commission'],
+      operationId: 'commissionPlanCreate',
+      summary: 'Create a commission plan with its tiers (P5.COM.02)',
+      'x-permission': 'commission.create (private: company scope only)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('CommissionPlanCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('CommissionPlan') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 const CANCEL_REASON_PATHS = {
   '/booking-cancel-reasons': {
     get: {
@@ -818,6 +881,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       },
       ...SETTINGS_PATHS,
       ...CANCEL_REASON_PATHS,
+      ...COMMISSION_PATHS,
       ...CUSTOMER_PATHS,
       ...LEAVE_TYPE_PATHS,
     },
@@ -859,6 +923,9 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ActiveBookingsContext: schema(activeBookingsContextSchema),
         DiscountRequest: schema(discountRequestSchema),
         DurationRange: schema(durationRangeSchema),
+        // add-payment-collector-picker task 1.2 — P4.SAL.14 / P4.PAY.04 (Part 4 v1.3).
+        Collector: schema(collectorSchema),
+        PaymentCollectorChange: schema(paymentCollectorChangeSchema, 'input'),
         Payment: schema(paymentSchema),
         PaymentMethod: schema(paymentMethodSchema),
         // add-payment-methods-admin task 1.5 — the request bodies of P4.PMT.02 / 03; their paths come
@@ -934,6 +1001,15 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ReceivableUpdate: schema(receivableUpdateSchema, 'input'),
         RepaymentCreate: schema(repaymentCreateSchema, 'input'),
         OutstandingItem: schema(outstandingItemSchema),
+        // add-commission-plans task 1.6 — P5.COM / P5.CPA / P5.CMS (Part 5 §2 – §4); the paths come with the controllers (A2 – A6).
+        CommissionPlan: schema(commissionPlanSchema),
+        CommissionPlanCreate: schema(commissionPlanCreateSchema, 'input'),
+        CommissionPlanUpdate: schema(commissionPlanUpdateSchema, 'input'),
+        CommissionPlanNewVersion: schema(commissionPlanNewVersionSchema, 'input'),
+        PlanAssignment: schema(planAssignmentSchema),
+        PlanAssignmentCreate: schema(planAssignmentCreateSchema, 'input'),
+        PlanAssignmentUpdate: schema(planAssignmentUpdateSchema, 'input'),
+        CommissionPreviewItem: schema(commissionPreviewItemSchema),
       },
     },
   };
