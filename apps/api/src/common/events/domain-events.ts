@@ -11,7 +11,7 @@ import { BackgroundTasks } from '../http/background-tasks.js';
 export interface DomainEvent {
   readonly name: string;
   readonly payload: Readonly<Record<string, unknown>>;
-  /** The realtime rooms the event is delivered to (add-realtime-gateway design D2); none = not sent. */
+  /** The realtime rooms the event is delivered to (API-RT-01) — a top-level member, never in `payload`. */
   readonly rooms?: readonly Room[];
 }
 
