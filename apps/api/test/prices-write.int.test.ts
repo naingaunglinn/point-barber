@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { ErrorCode, businessDateOf } from '@point/shared';
+import { ErrorCode, type Mmk, businessDateOf, moneyToWire } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -76,7 +76,7 @@ async function rowsOf(service = services.HAIRCUT, branch = branches.B3) {
   return rows.map((row) => [
     row.employee_id === null ? 'branch' : row.employee_id === KO_AUNG ? 'aung' : 'other',
     row.location_type,
-    Number(row.price_amount),
+    moneyToWire(row.price_amount as Mmk),
     day(row.effective_from),
     day(row.effective_to),
   ]);
@@ -163,7 +163,7 @@ describe('P2.PRC.02 — values (task 4.1 / 4.5)', () => {
         archived_at: null,
       },
     });
-    expect(after.map((row) => [row.id, Number(row.price_amount)])).toStrictEqual([
+    expect(after.map((row) => [row.id, moneyToWire(row.price_amount as Mmk)])).toStrictEqual([
       [scheduled?.id, 9500],
     ]);
     expect((await rowsOf())[0]).toStrictEqual(['branch', 1, 8000, '2026-09-01', '2026-10-05']);
