@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { SORT_ORDER_MAX } from '../constants/payment-methods.js';
+
 // The field building blocks of the Part 6 master schemas (add-product-catalogue design D8 · API-ERR-03):
 // the trimmed bilingual names, the optional texts whose blank is null (D-DB-04), the `sort_order` integer
 // and the body of an order request. A failed bound is the Zod issue name (`too_small` / `too_big` /
@@ -8,9 +10,6 @@ import { z } from 'zod';
 
 /** The largest value of a PostgreSQL `integer` column (DB Part 6): 2,147,483,647. */
 export const INT32_MAX = 2_147_483_647;
-
-/** `sort_order` integer column: 0 … 2,147,483,647 (DB Part 6). */
-export const SORT_ORDER_MAX = INT32_MAX;
 
 /** The most ids an order request may carry: the ceiling of the locked read, `READ_ROW_CEILING` (CG-API-03). */
 export const ORDER_IDS_MAX = 1_000;

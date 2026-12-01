@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
+import { SORT_ORDER_MAX } from '../constants/payment-methods.js';
 import { ProductCategoryStatus } from '../constants/status.js';
-import { ORDER_IDS_MAX, SORT_ORDER_MAX, idsOrderSchema } from './inventory-fields.js';
+import { ORDER_IDS_MAX, idsOrderSchema } from './inventory-fields.js';
 import {
   ProductCategoryLimits,
   productCategoryCreateSchema as create,
