@@ -12,6 +12,8 @@ export { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
 // read of add-attendance-clock (#47), created here until #47 merges.
 export { Attendance } from './attendance/attendance.js';
 export type { OpenAttendanceRecord } from './repositories/attendance.repository.js';
+// add-schedule-roster (design D1): the re-detection seam that shift writes and leave writes call.
+export { AttendanceDetector, type RedetectInput } from './attendance/attendance-detector.js';
 // add-website-management (design D1): where employees work on a day — first merge creates it.
 export { TodayShifts } from './shifts/today-shifts.js';
 // add-stock-levels-usage (design D9 · SL1 ★): the open clock-in record of an employee (`Attendance.openRecordOf`)

@@ -1,0 +1,50 @@
+{
+  "title": "Discount codes",
+  "column": {
+    "code": "Code",
+    "name": "Name",
+    "value": "Value",
+    "branches": "Branches",
+    "validity": "Valid",
+    "used": "Used",
+    "status": "Status"
+  },
+  "chip": {
+    "public": "Public",
+    "internal": "Internal",
+    "oncePerCustomer": "Once per customer"
+  },
+  "branches": {
+    "all": "All branches"
+  },
+  "limit": {
+    "none": "No limit"
+  },
+  "action": {
+    "add": "Add discount code",
+    "edit": "Edit",
+    "archive": "Archive",
+    "restore": "Restore",
+    "showArchived": "Show archived"
+  },
+  "form": {
+    "code": "Code",
+    "nameMm": "Name (Myanmar)",
+    "nameEn": "Name (English)",
+    "type": "Type",
+    "percent": "Percent",
+    "amount": "Amount",
+    "validFrom": "Valid from",
+    "validTo": "Valid to",
+    "branches": "Branches",
+    "public": "Public",
+    "oncePerCustomer": "Once per customer",
+    "maxUses": "Total uses allowed",
+    "status": "Status"
+  },
+  "confirm": {
+    "archive": "This code will stop working at the checkout. Sales already made keep it.",
+    "restore": "This code will work at the checkout again."
+  },
+  "empty": "No discount codes yet. An Admin can add the first one."
+}
