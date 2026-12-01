@@ -1,3 +1,4 @@
+import { UiLanguage } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import type { Test } from 'supertest';
 
@@ -28,6 +29,11 @@ export interface Callers {
 
 /** U Kyaw Zin (Admin), Ma Hnin (Manager B3), Ko Zaw (Manager B1), Ko Aung and Ko Min (Barbers B3), Ko Htet (Barber B1). */
 export async function signInPeople(s: SeededApp): Promise<Callers> {
+  // The scenarios name people in English ("Ko Min"); a name is shown in the caller's language (AD-L10N-03).
+  await s.prisma.users.updateMany({
+    where: { id: { in: Object.values(FIXTURE_IDS.users) } },
+    data: { ui_language: UiLanguage.EN },
+  });
   const [kyawZin, hnin, zaw, aung, min, htet] = await Promise.all(
     (['E001', 'E002', 'E003', 'E004', 'E005', 'E006'] as const).map((person) => s.signIn(person)),
   );
