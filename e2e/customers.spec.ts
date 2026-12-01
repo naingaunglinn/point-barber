@@ -83,13 +83,16 @@ test.afterAll(async () => {
   removeKoPhyo();
 });
 
-async function maSuId(): Promise<string> {
-  const res = await hninApi.get('/api/v1/customers?q=7712%203456');
+/** The one customer a search finds, through the API (the screens are not used to look him up). */
+async function idOfSearch(query: string): Promise<string> {
+  const res = await hninApi.get(`/api/v1/customers?q=${query}`);
   const { items } = await readJson(listBody, res);
   const first = items[0];
-  if (first === undefined) throw new Error('Ma Su is not in the customer list');
+  if (first === undefined) throw new Error(`No customer matches ${query}`);
   return first.id;
 }
+
+const maSuId = (): Promise<string> => idOfSearch('7712%203456');
 
 async function statsOfMaSu(): Promise<{ visits: number; total: number }> {
   const res = await hninApi.get(`/api/v1/customers/${await maSuId()}`);
@@ -194,32 +197,29 @@ test.describe('5.3 U Kyaw Zin deactivates, archives and restores at 1280 × 800'
     browser,
   }) => {
     const id = await maSuId();
+    const phyoId = await idOfSearch('4500%201122');
     const { context, page } = await pageAs(browser, admin, DESKTOP);
+    const row = (customerId: string) => page.getByTestId(`customer-row-${customerId}`);
     await page.goto(`/customers/${id}`);
     await page.getByTestId('customer-deactivate').click();
     await expect(page.getByTestId('customer-status-badge')).toBeVisible();
     await expect(page.getByTestId('customer-reactivate')).toBeVisible();
 
+    // The default list is the Active customers only; the Inactive chip shows Ma Su (by id, so a search
+    // typed before the page hydrates cannot change the answer).
     await page.goto('/customers');
-    await page.getByRole('searchbox').fill('7712 3456');
-    await expect(rows(page)).toHaveCount(0);
+    await expect(page.getByTestId('customers-list')).toBeVisible();
+    await expect(row(phyoId)).toBeVisible();
+    await expect(row(id)).toHaveCount(0);
     await chip(page, 1).click();
-    await expect(page.getByTestId(`customer-row-${id}`)).toBeVisible();
+    await expect(row(id)).toBeVisible();
 
     await page.goto(`/customers/${id}`);
     await page.getByTestId('customer-reactivate').click();
     await expect(page.getByTestId('customer-deactivate')).toBeVisible();
     await expect(page.getByTestId('customer-status-badge')).toHaveCount(0);
 
-    await page.goto('/customers');
-    await page.getByRole('searchbox').fill('4500 1122');
-    await page
-      .getByTestId('customers-list')
-      .locator('[data-testid^="customer-row-"]')
-      .first()
-      .click();
-    await expect(page.getByTestId('customer-header')).toBeVisible();
-    const phyoUrl = page.url();
+    await page.goto(`/customers/${phyoId}`);
     await moreMenu(page).click();
     await page.getByTestId('customer-archive').click();
     const dialog = page.getByRole('alertdialog');
@@ -229,12 +229,12 @@ test.describe('5.3 U Kyaw Zin deactivates, archives and restores at 1280 × 800'
     await expect(page.getByTestId('customer-edit')).toHaveCount(0);
 
     await page.goto('/customers');
-    await page.getByRole('searchbox').fill('4500 1122');
-    await expect(rows(page)).toHaveCount(0);
+    await expect(row(id)).toBeVisible();
+    await expect(row(phyoId)).toHaveCount(0);
     await page.getByTestId('customer-filter-archived').click();
-    await expect(rows(page)).toHaveCount(1);
+    await expect(row(phyoId)).toBeVisible();
 
-    await page.goto(new URL(phyoUrl).pathname);
+    await page.goto(`/customers/${phyoId}`);
     await page.getByTestId('customer-restore').click();
     await expect(page.getByTestId('customer-archive')).toHaveCount(0);
     await moreMenu(page).click();
