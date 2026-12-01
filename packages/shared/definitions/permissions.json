@@ -666,6 +666,42 @@
     "description": "supplier · delete (archive / restore) — P6.SUP.06/07"
   },
   {
+    "code": "stock.view",
+    "module": "stock",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.stock.view",
+    "description": "stock · view (levels, movements, counts) — P6.STK.01/03/04, P6.CNT.01/03"
+  },
+  {
+    "code": "stock.update",
+    "module": "stock",
+    "action": "update",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.stock.update",
+    "description": "stock · update (branch threshold override — owner D6; recompute) — P6.STK.02/08"
+  },
+  {
+    "code": "stock.usage",
+    "module": "stock",
+    "action": "usage",
+    "kind": "special",
+    "level": "branch",
+    "label_key": "permission.stock.usage",
+    "description": "stock · \"used up a bottle / box\" (D-STK-04) — P6.STK.05"
+  },
+  {
+    "code": "stock.adjust",
+    "module": "stock",
+    "action": "adjust",
+    "kind": "special",
+    "level": "branch",
+    "label_key": "permission.stock.adjust",
+    "description": "stock · manual adjustment with reason (owner D9) — P6.STK.07"
+  },
+  {
     "code": "stock_adjustment_reason.view",
     "module": "stock_adjustment_reason",
     "action": "view",
@@ -700,5 +736,23 @@
     "level": "company",
     "label_key": "permission.stock_adjustment_reason.delete",
     "description": "stock_adjustment_reason · delete (disable / enable — never deleted, D-STK-05) — P6.RSN.04"
+  },
+  {
+    "code": "eligibility.view",
+    "module": "eligibility",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.eligibility.view",
+    "description": "eligibility · view (a branch's matrix, an employee's rows) — P2.ELG.01 / 03"
+  },
+  {
+    "code": "eligibility.update",
+    "module": "eligibility",
+    "action": "update",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.eligibility.update",
+    "description": "eligibility · update (bulk set of who may do which service, from a date) — P2.ELG.02"
   }
 ]
