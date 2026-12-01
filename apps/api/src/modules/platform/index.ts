@@ -29,7 +29,10 @@ export { Idempotency, type IdempotentSpec } from './idempotency/idempotency.serv
 export { Idempotent, IdempotencyKey } from './idempotency/idempotent.js';
 export { type JobAttempt, type JobHandler, Jobs } from './jobs/jobs.service.js';
 export { Mail } from './mail/mail.service.js';
+export { publicImagePath } from './website/public/public-image-path.js';
 export { PlatformModule } from './platform.module.js';
+export { PublicLimit, PublicLimitGuard } from './rate-limit/public-limit.js';
+export { StaffSessions } from './rate-limit/staff-sessions.js';
 export { RateLimiter, type RateLimitResult } from './rate-limit/rate-limiter.js';
 export { MaintenanceGate } from './settings/maintenance-gate.js';
 export {
@@ -68,12 +71,15 @@ export { type OpeningDay, OpeningHours } from './website/opening-hours.js';
 export { WebsitePeople } from './website/website-people.js';
 export {
   type ShiftBranch,
+  type PublicBranchServiceGroup,
   type WebsiteBranch,
   type WebsiteBranchName,
   type WebsiteCatalogReads,
   type WebsiteCompany,
+  type WebsiteCompanyContact,
   type WebsiteDirectoryReads,
   type WebsiteProfile,
+  type WebsitePublicBranch,
   type WebsiteShiftReads,
   WebsiteCatalog,
   WebsiteDirectory,

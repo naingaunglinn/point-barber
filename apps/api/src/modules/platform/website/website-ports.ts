@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { PublicService, PublicServiceGroup } from '@point/shared';
 
 // What the website management reads from the other modules (add-website-management design D1 ·
 // ADR-001 rule 1): `people`, `catalog` and `scheduling` build on `platform`, so each registers its read
@@ -45,8 +46,32 @@ export interface WebsiteProfile {
   readonly branches: readonly WebsiteBranchName[];
 }
 
+/** The company's public contact data (D-WEB-03): never a staff phone or e-mail. */
+export interface WebsiteCompanyContact extends WebsiteCompany {
+  readonly phone: string | null;
+  readonly email: string | null;
+  readonly address_mm: string | null;
+  readonly address_en: string | null;
+  readonly website_url: string | null;
+  /** The stored `social_links` (`SocialLinks`), `{}` when none. */
+  readonly social_links: Readonly<Record<string, unknown>>;
+}
+
+/** An ACTIVE public branch with the members of `PublicBranch` (add-public-website-pages design D1). */
+export interface WebsitePublicBranch extends WebsiteBranch {
+  readonly phone: string | null;
+  readonly email: string | null;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  readonly social_links: Readonly<Record<string, unknown>>;
+}
+
 export interface WebsiteDirectoryReads {
   company(): Promise<WebsiteCompany>;
+  /** The company with its contact members (P8.PUB.01). */
+  companyContact(): Promise<WebsiteCompanyContact>;
+  /** The ACTIVE branches with `is_public`, ordered by code (P8.PUB.01 – 03). */
+  publicBranches(): Promise<WebsitePublicBranch[]>;
   /** The ACTIVE branches, ordered by code; every one when `ids` is undefined. */
   branchesForWebsite(ids?: readonly string[]): Promise<WebsiteBranch[]>;
   /** The ACTIVE employees ordered by `employee_code`. */
@@ -65,6 +90,14 @@ export class WebsiteDirectory implements WebsiteDirectoryReads {
 
   company(): Promise<WebsiteCompany> {
     return this.registered().company();
+  }
+
+  companyContact(): Promise<WebsiteCompanyContact> {
+    return this.registered().companyContact();
+  }
+
+  publicBranches(): Promise<WebsitePublicBranch[]> {
+    return this.registered().publicBranches();
   }
 
   branchesForWebsite(ids?: readonly string[]): Promise<WebsiteBranch[]> {
@@ -89,6 +122,21 @@ export class WebsiteDirectory implements WebsiteDirectoryReads {
 export interface WebsiteCatalogReads {
   /** ACTIVE, non-archived services with `show_on_website`. */
   countOnWebsite(): Promise<number>;
+  /** P8.PUB.01 — the services overview, never a price (`PublicCatalog.servicesForSite`). */
+  servicesForSite(): Promise<PublicServiceGroup[]>;
+  /** P8.PUB.03 — the services sold at a branch, with prices only when `withPrices` (`PublicCatalog.branchServices`). */
+  branchServices(query: {
+    readonly branch_id: string;
+    readonly date: string;
+    readonly withPrices: boolean;
+  }): Promise<PublicBranchServiceGroup[]>;
+  /** The P3.PUB.01 `home_available` rule at a branch on a date (`HomeService.availableAt`). */
+  homeAvailableAt(query: { readonly branch_id: string; readonly date: string }): Promise<boolean>;
+}
+
+export interface PublicBranchServiceGroup {
+  readonly category: PublicServiceGroup['category'];
+  readonly items: PublicService[];
 }
 
 @Injectable()
@@ -100,9 +148,29 @@ export class WebsiteCatalog implements WebsiteCatalogReads {
   }
 
   countOnWebsite(): Promise<number> {
+    return this.registered().countOnWebsite();
+  }
+
+  servicesForSite(): Promise<PublicServiceGroup[]> {
+    return this.registered().servicesForSite();
+  }
+
+  branchServices(query: {
+    readonly branch_id: string;
+    readonly date: string;
+    readonly withPrices: boolean;
+  }): Promise<PublicBranchServiceGroup[]> {
+    return this.registered().branchServices(query);
+  }
+
+  homeAvailableAt(query: { readonly branch_id: string; readonly date: string }): Promise<boolean> {
+    return this.registered().homeAvailableAt(query);
+  }
+
+  private registered(): WebsiteCatalogReads {
     if (this.reads === undefined)
       throw new Error('WebsiteCatalog: nothing registered (CatalogModule not loaded)');
-    return this.reads.countOnWebsite();
+    return this.reads;
   }
 }
 
