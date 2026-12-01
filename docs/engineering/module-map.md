@@ -39,9 +39,11 @@ and fails a repository that writes a table its module does not own.
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | `delivery`     | `visits`                                                                                                                                                                                                               | `add-walkin-visit-checkout`  |
 | `sales`        | `sales`, `sale_items`, `receipt_counters`, `payment_methods`, `payments`, `refunds`                                                                                                                                    | `add-walkin-visit-checkout`  |
+| `sales`        | `discount_requests`                                                                                                                                                                                                    | `add-discount-requests`      |
 | `booking`      | `customers`                                                                                                                                                                                                            | `add-walkin-visit-checkout`  |
 | `booking`      | nothing new — reads `bookings`, `booking_items`, `booking_cancel_reasons` (customer statistics, timeline, archive guard)                                                                                               | `add-customer-management`    |
 | `platform`     | `attachments` (generated rows only — receipts)                                                                                                                                                                         | `add-walkin-visit-checkout`  |
+| `platform`     | `attachments` — the staging rows of an upload (`POST /v1/attachments`); the generated rows are above                                                                                                                   | `add-attachments-upload`     |
 | `platform`     | `settings` (insert / update, never delete) · `settings_history` (written only by the trigger `settings_history_trg`)                                                                                                   | `add-settings-store`         |
 | `catalog`      | `service_categories`, `services`, `branch_services`, `service_prices` (close only) · reads `employee_service_eligibilities`                                                                                            | `add-service-catalogue`      |
 | `cash-closing` | nothing yet — reads `daily_closings`                                                                                                                                                                                   | `add-walkin-visit-checkout`  |
@@ -53,6 +55,7 @@ and fails a repository that writes a table its module does not own.
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                     | `add-website-management`     |
 | `payroll`      | `employee_receivables`, `employee_receivable_repayments` — the cash rows here (`source` "cash"), the payroll rows from row 54                                                                                          | `add-receivables`            |
 | `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items` | `add-product-catalogue`      |
+| `inventory`    | `branch_stock_levels`, `stock_movements` — the level cache and the append-only ledger, written only by `StockLedger.post` (D-STK-06)                                                                                   | `add-stock-levels-usage`     |
 | `auth`         | `login_otps`, `user_sessions`, `users` (the INVITED row is created by `createInvited`, which `people` calls through its registry)                                                                                      | `add-foundation-auth-access` |
 | `people`       | `branches`                                                                                                                                                                                                             | `add-branch-management`      |
 | `people`       | `employees`, `employee_roles`, `permissions`, `role_permissions`, `roles`                                                                                                                                              | `add-foundation-auth-access` |
@@ -70,6 +73,12 @@ it in its own transaction, and `cash-closing` never imports `payroll`. `people` 
 one-row reads through `PeopleDirectory`: `employeeStatus` and `userIdOfEmployee`. `payroll/index.ts`
 exports `ReceivableReads`, `receivableBalance`, `amountDue` and `ReversalCarry` for the payroll run and
 Mark paid, so none of them re-derives a balance.
+
+`add-stock-levels-usage` (design D1, SL4) adds the port `SalesStockPort` — `openProductSales` (the open sales
+that hold a product) and `referenceLabels` (the receipt and RF numbers of a movement's reference). It is
+declared by `inventory` and implemented by `sales` (`SalesStockAdapter`, registered in
+`SalesModule.onModuleInit` through `SalesStockRegistry`), because later `sales` code calls
+`StockLedger.post` and so imports `inventory`: `inventory` never imports `sales` (`import-x/no-cycle`).
 
 The website refresh (API-PUB-03 · ADR-006) has one owner: `platform/website` — `SiteContent.touch(tx,
 tags)`, which every writer of website data calls inside its write transaction; it raises
@@ -148,7 +157,8 @@ What enforces them at build time (design D10):
 What crosses the two modules of `add-foundation-auth-access` without an import cycle: `people`
 registers into `platform` at start-up (the audit writer's primary-branch rule, the steps of
 `sync.code_tables`, the `employee` target of the access guard; with `add-settings-store` the settings
-store's ports `CompanyOfSettings`, `UserNames` and `SettingBranches`) and supplies the access guard's
+store's ports `CompanyOfSettings`, `UserNames` and `SettingBranches`; with `add-attachments-upload` the
+uploader names `UploaderNames`) and supplies the access guard's
 port `GrantSource`; `auth` reads people only through `PeopleDirectory`.
 
 `people` declares the registry `InvitedUsers` for the INVITED `users` row of a new employee, and
