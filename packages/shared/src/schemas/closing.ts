@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { DailyClosingStatus } from '../constants/status.js';
+import { DailyClosingStatus, RefundKind } from '../constants/status.js';
 
 import { warningSchema } from './sales.js';
 import {
@@ -85,7 +85,7 @@ export const openSaleSchema = z.strictObject({
 export const cashRefundLineSchema = z.strictObject({
   refund_id: z.uuid(),
   refund_receipt_number: z.string(),
-  kind: z.union([z.literal(1), z.literal(2)]),
+  kind: z.literal([RefundKind.SALE_REFUND, RefundKind.OVERPAYMENT_RETURN]),
   amount: wireAmount,
   refunded_at: wireDateTime,
 });

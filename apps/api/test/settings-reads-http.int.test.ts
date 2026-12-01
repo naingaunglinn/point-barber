@@ -38,8 +38,8 @@ describe('add-settings-store · settings · Setting definitions live in one file
     expect(res.status).toBe(200);
     const items = settingListSchema.parse(res.body).items;
     // 15 keys of add-settings-store + the 2 preferred-barber keys of add-customer-management (D9) + the
-    // nine site.* keys (add-website-management).
-    expect(items).toHaveLength(26);
+    // nine site.* keys (add-website-management) + closing.opening_float_amount (add-daily-closing).
+    expect(items).toHaveLength(27);
     for (const item of items) {
       expect([item.key, item.source, item.company_value]).toStrictEqual([
         item.key,
@@ -123,6 +123,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'home_service.transport_fee_amount',
       'home_service.travel_minutes',
       'receipt.printer_width_mm',
+      'closing.opening_float_amount',
     ]);
     // 12 + the 2 company-only keys of add-customer-management (D9) + the nine company-only site.* keys
     // (add-website-management).
@@ -206,7 +207,7 @@ describe('add-settings-store · settings · The settings list shows each key wit
     const res = await get('E002', '');
     expect(res.status).toBe(200);
     const items = settingListSchema.parse(res.body).items;
-    expect(items).toHaveLength(26);
+    expect(items).toHaveLength(27);
     expect(itemOf({ items }, 'home_service.transport_fee_amount')).toMatchObject({
       company_value: 2000,
       effective: 2000,
