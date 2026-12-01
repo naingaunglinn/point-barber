@@ -198,7 +198,17 @@ describe('the leaver and the pending lines (spec "…cannot exceed the balance a
     expect([res.body.balance_amount, res.body.status]).toStrictEqual([0, 1]);
     await s.prisma.payroll_runs.update({
       where: { id: runId },
-      data: { status: PayrollRunStatus.DRAFT },
+      // payroll_runs_status_fields_chk and payroll_runs_reopen_chk: a reopened draft has no stamps.
+      data: {
+        status: PayrollRunStatus.DRAFT,
+        calculated_at: null,
+        finalized_at: null,
+        finalized_by_user_id: null,
+        reopen_count: 1,
+        last_reopened_at: new Date('2026-10-02T09:00:00+06:30'),
+        last_reopened_by_user_id: FIXTURE_IDS.users.E001,
+        last_reopen_reason: 'Reopened for a correction',
+      },
     });
     expect((await api.get('E001', `/${id}`)).body.balance_amount).toBe(180_000);
   });

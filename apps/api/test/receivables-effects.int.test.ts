@@ -99,8 +99,10 @@ describe('audit (spec "Each receivable write leaves one audit row…")', () => {
     const stamp = (await api.get('E001', `/${id}`)).body.updated_at as string;
     await api.patch('E001', `/${id}`, { installment_amount: 5_000, expected_updated_at: stamp });
     expect(await audits('receivable.update', id)).toHaveLength(0);
+    const before = await s.prisma.audit_events.count({ where: { action: 'receivable.issue' } });
     expect((await issue(randomUUID(), employees.E001)).status).toBe(422);
-    expect(await s.prisma.audit_events.count({ where: { action: 'receivable.issue' } })).toBe(0);
+    const after = await s.prisma.audit_events.count({ where: { action: 'receivable.issue' } });
+    expect(after - before).toBe(0);
   });
 });
 
