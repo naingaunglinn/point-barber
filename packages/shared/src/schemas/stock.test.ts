@@ -85,8 +85,8 @@ describe('adjustmentCreateSchema (P6.STK.07)', () => {
   const body = { branch_id: B3, product_id: POMADE, reason_id: DAMAGED };
 
   it('quantity_delta: ±1 and ±100,000 pass, ±100,001 are refused, 0 is refused', () => {
-    for (const quantity_delta of [-100_000, -1, 1, 100_000])
-      expect(passes(adjustmentCreateSchema, { ...body, quantity_delta })).toBe(true);
+    for (const delta of [-100_000, -1, 1, 100_000])
+      expect(passes(adjustmentCreateSchema, { ...body, quantity_delta: delta })).toBe(true);
     expect(issuesOf(adjustmentCreateSchema, { ...body, quantity_delta: -100_001 })).toMatchObject([
       { code: 'too_small', minimum: -100_000, path: ['quantity_delta'] },
     ]);
