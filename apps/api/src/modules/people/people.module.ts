@@ -11,6 +11,7 @@ import {
   PlatformModule,
   RegisteredGrantSource,
   SettingBranches,
+  UploaderNames,
   UserNames,
   WebsiteDirectory,
   WebsitePeople,
@@ -31,6 +32,7 @@ import { PeopleDirectory } from './directory/people-directory.js';
 import { PublicPeople } from './directory/public-people.js';
 import { EmployeeAssignments } from './employees/employee-assignments.js';
 import { EmployeeCodes } from './employees/employee-codes.js';
+import { InvitedUsers } from './employees/invited-users.js';
 import { EmployeeDirectory } from './employees/employee-directory.js';
 import { Employees } from './employees/employees.js';
 import { EmployeesController } from './employees/employees.controller.js';
@@ -99,6 +101,8 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     Branches,
     // add-employee-management (design D1 / D5).
     EmployeeCodes,
+    // The INVITED users row is written by auth (add-ci-guards design D5, reading 1).
+    InvitedUsers,
     EmployeeListRepository,
     EmployeeDirectory,
     Employees,
@@ -121,6 +125,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     PeopleSeedLock,
     PilotPeople,
     BranchUsage,
+    InvitedUsers,
   ],
 })
 export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
@@ -133,10 +138,12 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly baseSeed: BaseSeed,
     private readonly targets: TargetResolvers,
     private readonly usage: BranchUsage,
+    private readonly invitedUsers: InvitedUsers,
     private readonly companies: CompanyRepository,
     private readonly names: DisplayNameRepository,
     private readonly companyOfSettings: CompanyOfSettings,
     private readonly userNames: UserNames,
+    private readonly uploaderNames: UploaderNames,
     private readonly settingBranches: SettingBranches,
     private readonly gateGrants: RegisteredGrantSource,
     private readonly grantSource: GrantSource,
@@ -157,6 +164,10 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     // or a history line, and whether a branch exists (add-settings-store design D1).
     this.companyOfSettings.use(() => this.companies.companyId());
     this.userNames.use((userIds) => this.names.namesOfUsers(userIds));
+    // `uploaded_by.display_name` of an attachment (P8.ATT.01): the employee's name in the caller's language.
+    this.uploaderNames.use(async (userIds) =>
+      this.displayNames.ofUsers(userIds, await this.displayNames.callerLocale()),
+    );
     this.settingBranches.use(
       async (branchId) => (await this.directory.branchSummaries([branchId])).length === 1,
     );
@@ -197,5 +208,6 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
    */
   onApplicationBootstrap(): void {
     this.usage.assertComplete();
+    this.invitedUsers.assertComplete();
   }
 }

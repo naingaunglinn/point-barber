@@ -14,7 +14,7 @@ import { type MessageTree, settingDefinitionProblems, settingTextProblems } from
 
 // add-settings-store tasks 1.1 – 1.3 — the definition file (D-PLT-16 · P1-RULE-08 · design D2 / D3):
 // the entry shape, the key pattern of the DB CHECK, unique keys, every default within its own
-// validation, the typed copy kept current, and the fifteen entries (design D3, and its note).
+// validation, the typed copy kept current, and the sixteen entries (design D3, and its note).
 const shared = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const definitionsFile = join(shared, 'definitions/settings.json');
 const json = z
@@ -157,19 +157,23 @@ describe('add-settings-store · settings · Setting definitions live in one file
 const STORE = SETTINGS.filter((entry) => entry.module !== 'website');
 
 // Design D3 — the fourteen entries, and attendance.default_radius_meters of add-branch-management,
-// which merged after this change (design D3 note · add-branch-management design D5).
+// which merged after this change (design D3 note · add-branch-management design D5), and
+// schedule.cross_branch_gap_minutes of add-schedule-patterns (task 1.4 · Schedule & leave).
 describe('add-settings-store · settings · The settings of this change and their defaults', () => {
-  it('holds the fifteen keys of design D3 and its note in AD-SET-01 group order, by key inside a module', () => {
+  it('holds the keys of design D3, its notes and add-schedule-patterns in AD-SET-01 group order, by key inside a module', () => {
     expect(STORE.map((entry) => `${entry.module} ${entry.key}`)).toStrictEqual([
       'booking booking.advance_window_days',
       'booking booking.slot_interval_minutes',
       'booking home_service.transport_fee_amount',
       'booking home_service.travel_minutes',
+      'schedule schedule.cross_branch_gap_minutes',
       'sales receipt.auto_print',
       'sales receipt.printer_width_mm',
       'sales receipt.thank_you_text',
       'sales sales.service_charge_enabled',
+      'sales sales.service_charge_rate',
       'sales sales.tax_enabled',
+      'sales sales.tax_rate',
       'closing closing.cash_difference_tolerance_amount',
       'attendance attendance.default_radius_meters',
       'dashboard dashboard.show_own_earnings_all',
@@ -188,6 +192,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'booking.advance_window_days': 14,
       'sales.tax_enabled': false, // D-PAY-08 — OFF
       'sales.service_charge_enabled': false, // D-PAY-08 — OFF
+      'sales.service_charge_rate': 0, // add-tax-service-charge D6 — a rate of 0 charges nothing
+      'sales.tax_rate': 0,
       'closing.cash_difference_tolerance_amount': 0,
       'home_service.transport_fee_amount': 0, // 0 = the shop pays (D-SVC-06)
       'system.default_language': 1, // 1 MY (D-PLT-03)
@@ -196,6 +202,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'receipt.auto_print': false, // REC-37
       'dashboard.show_own_earnings_all': false, // D-DSH-03
       'home_service.travel_minutes': 30, // D-SCH-03
+      'schedule.cross_branch_gap_minutes': 60, // D-SCH-02 (add-schedule-patterns)
       // New in this change: no thank-you line (owner SS1); maintenance off (D-PLT-08).
       'receipt.thank_you_text': null,
       'system.maintenance': { enabled: false },
@@ -238,19 +245,24 @@ describe('add-settings-store · settings · The settings of this change and thei
     ]);
   });
 
-  it('read-only: system.maintenance (P1.SYS.03) and the tax and service-charge switches (owner SS4)', () => {
+  it('read-only: only system.maintenance (P1.SYS.03); the tax and service-charge switches are writable (add-tax-service-charge D6)', () => {
     expect(
       STORE.filter((entry) => 'read_only' in entry && entry.read_only).map((entry) => entry.key),
-    ).toStrictEqual(['sales.service_charge_enabled', 'sales.tax_enabled', 'system.maintenance']);
+    ).toStrictEqual(['system.maintenance']);
   });
 
-  it('an impact note on the slot interval, the advance window, the transport fee and the tolerance', () => {
+  it('an impact note on the slot interval, the advance window, the transport fee, the four tax and service-charge keys and the tolerance', () => {
     expect(
       STORE.filter((entry) => entry.impact_key !== null).map((entry) => entry.key),
     ).toStrictEqual([
       'booking.advance_window_days',
       'booking.slot_interval_minutes',
       'home_service.transport_fee_amount', // owner SS3 = C, 02/Nov/2026
+      // add-tax-service-charge D6 — owner texts of 26/Nov/2026.
+      'sales.service_charge_enabled',
+      'sales.service_charge_rate',
+      'sales.tax_enabled',
+      'sales.tax_rate',
       'closing.cash_difference_tolerance_amount',
     ]);
   });
@@ -261,11 +273,14 @@ describe('add-settings-store · settings · The settings of this change and thei
       'booking.slot_interval_minutes': { unit: 'minutes', choices: [5, 10, 15, 30] },
       'home_service.transport_fee_amount': { unit: 'MMK', min: 0 },
       'home_service.travel_minutes': { unit: 'minutes', min: 0 },
+      'schedule.cross_branch_gap_minutes': { unit: 'minutes', min: 0 },
       'receipt.auto_print': {},
       'receipt.printer_width_mm': { unit: 'mm', choices: [58, 80] },
       'receipt.thank_you_text': { max_length: 200, nullable: true },
       'sales.service_charge_enabled': {},
+      'sales.service_charge_rate': { unit: '%', min: 0, max: 100 },
       'sales.tax_enabled': {},
+      'sales.tax_rate': { unit: '%', min: 0, max: 100 },
       'closing.cash_difference_tolerance_amount': { unit: 'MMK', min: 0 },
       'attendance.default_radius_meters': { min: 10, max: 2000 },
       'dashboard.show_own_earnings_all': {},
@@ -282,6 +297,27 @@ describe('add-settings-store · settings · The settings of this change and thei
         min_key: 'customer.preferred_barber_min_visits',
       },
     });
+  });
+
+  it('Scenario: The two rates are company settings of whole percent from 0 to 100, not client-readable (D6)', () => {
+    for (const key of ['sales.service_charge_rate', 'sales.tax_rate'] as const) {
+      const entry = SETTINGS.find((candidate) => candidate.key === key);
+      expect(entry).toMatchObject({
+        module: 'sales',
+        type: 'number',
+        default: 0,
+        scope: 'company',
+        client_readable: false,
+        validation: { unit: '%', min: 0, max: 100 },
+        impact_key: `settings.${key}.impact`,
+      });
+      expect(entry).not.toHaveProperty('read_only');
+    }
+    for (const key of ['sales.service_charge_enabled', 'sales.tax_enabled'] as const) {
+      const entry = SETTINGS.find((candidate) => candidate.key === key);
+      expect(entry).not.toHaveProperty('read_only');
+      expect(entry).toMatchObject({ client_readable: true, impact_key: `settings.${key}.impact` });
+    }
   });
 
   it('a default is handed out as a copy, so a caller cannot change it', () => {

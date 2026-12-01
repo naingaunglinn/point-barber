@@ -31,19 +31,21 @@ The API parts are in point-sdd [`docs/api/`](../../../point-sdd/docs/api/).
 
 A module writes only its own tables (rule 1 below). A module reads another module's table only
 through that module's `index.ts`, or in its own repository when the owning change says so. Each change
-adds rows for the tables it first writes. The list starts with `add-walkin-visit-checkout`; the tables
-written by earlier changes (`people`, `auth`, `platform`) are not listed yet — the table-ownership
-guard of `add-ci-guard-rails` completes the list before it reads it.
+adds rows for the tables it first writes. The list starts with `add-walkin-visit-checkout`; the rows of
+`auth` and `people` were added by `add-ci-guards`, whose guard `check-table-ownership` reads this list
+and fails a repository that writes a table its module does not own.
 
 | Module         | Writes                                                                                                                                                                                                                 | Added by                     |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | `delivery`     | `visits`                                                                                                                                                                                                               | `add-walkin-visit-checkout`  |
 | `sales`        | `sales`, `sale_items`, `receipt_counters`, `payment_methods`, `payments`, `refunds`                                                                                                                                    | `add-walkin-visit-checkout`  |
+| `sales`        | `discount_requests`                                                                                                                                                                                                    | `add-discount-requests`      |
 | `booking`      | `customers`                                                                                                                                                                                                            | `add-walkin-visit-checkout`  |
 | `booking`      | nothing new — reads `bookings`, `booking_items`, `booking_cancel_reasons` (customer statistics, timeline, archive guard)                                                                                               | `add-customer-management`    |
 | `platform`     | `attachments` (generated rows only — receipts)                                                                                                                                                                         | `add-walkin-visit-checkout`  |
+| `platform`     | `attachments` — the staging rows of an upload (`POST /v1/attachments`); the generated rows are above                                                                                                                   | `add-attachments-upload`     |
 | `platform`     | `settings` (insert / update, never delete) · `settings_history` (written only by the trigger `settings_history_trg`)                                                                                                   | `add-settings-store`         |
-| `catalog`      | `service_categories`, `services`, `branch_services`, `service_prices` (close only) · reads `employee_service_eligibilities`                                                                                            | `add-service-catalogue`      |
+| `catalog`      | `service_categories`, `services`, `branch_services`, `service_prices` (close only)                                                                                                                                     | `add-service-catalogue`      |
 | `cash-closing` | nothing yet — reads `daily_closings`                                                                                                                                                                                   | `add-walkin-visit-checkout`  |
 | `payroll`      | nothing yet — reads `payroll_runs`                                                                                                                                                                                     | `add-walkin-visit-checkout`  |
 | `people`       | `companies` (the profile — P1.CO.02)                                                                                                                                                                                   | `add-company-profile`        |
@@ -53,6 +55,11 @@ guard of `add-ci-guard-rails` completes the list before it reads it.
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                     | `add-website-management`     |
 | `payroll`      | `employee_receivables`, `employee_receivable_repayments` — the cash rows here (`source` "cash"), the payroll rows from row 54                                                                                          | `add-receivables`            |
 | `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items` | `add-product-catalogue`      |
+| `inventory`    | `branch_stock_levels`, `stock_movements` — the level cache and the append-only ledger, written only by `StockLedger.post` (D-STK-06)                                                                                   | `add-stock-levels-usage`     |
+| `auth`         | `login_otps`, `user_sessions`, `users` (the INVITED row is created by `createInvited`, which `people` calls through its registry)                                                                                      | `add-foundation-auth-access` |
+| `people`       | `branches`                                                                                                                                                                                                             | `add-branch-management`      |
+| `people`       | `employees`, `employee_roles`, `permissions`, `role_permissions`, `roles`                                                                                                                                              | `add-foundation-auth-access` |
+| `catalog`      | `employee_service_eligibilities` — the P2.ELG.02 bulk set (insert, close, archive; first writer outside the seeds; `catalog` owns the table — add-service-eligibility design D1 · ADR-001 rule 1)                      | `add-service-eligibility`    |
 
 Two ports carry the Part 4 history to `booking` without an import of `sales` (walk-in design D1):
 `CustomerActivity`, declared by `booking` and implemented by `sales`, answers the visit and sale
@@ -67,6 +74,12 @@ it in its own transaction, and `cash-closing` never imports `payroll`. `people` 
 one-row reads through `PeopleDirectory`: `employeeStatus` and `userIdOfEmployee`. `payroll/index.ts`
 exports `ReceivableReads`, `receivableBalance`, `amountDue` and `ReversalCarry` for the payroll run and
 Mark paid, so none of them re-derives a balance.
+
+`add-stock-levels-usage` (design D1, SL4) adds the port `SalesStockPort` — `openProductSales` (the open sales
+that hold a product) and `referenceLabels` (the receipt and RF numbers of a movement's reference). It is
+declared by `inventory` and implemented by `sales` (`SalesStockAdapter`, registered in
+`SalesModule.onModuleInit` through `SalesStockRegistry`), because later `sales` code calls
+`StockLedger.post` and so imports `inventory`: `inventory` never imports `sales` (`import-x/no-cycle`).
 
 The website refresh (API-PUB-03 · ADR-006) has one owner: `platform/website` — `SiteContent.touch(tx,
 tags)`, which every writer of website data calls inside its write transaction; it raises
@@ -99,6 +112,7 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 | `schedule:<employee_id>`          | `ScheduleLock.acquire`              | `scheduling`   | exclusive — every writer of one employee's patterns and shifts          | `add-schedule-patterns`      |
 | `empcode:<company_id>`            | `EmployeeCodes.lock`                | `people`       | exclusive — every create that reads the highest employee number         | `add-employee-management`    |
 | `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin   | `add-employee-management`    |
+| `eligibility:<branch_id>`         | `EligibilityLock.acquire`           | `catalog`      | exclusive — every P2.ELG.02 of one branch                               | `add-service-eligibility`    |
 
 Receivable writes (`add-receivables` design D1) take **only the receivable row lock**
 (`employee_receivables`, `FOR UPDATE`, first): no day lock and no payroll lock. For a cash-out caller
@@ -145,8 +159,14 @@ What enforces them at build time (design D10):
 What crosses the two modules of `add-foundation-auth-access` without an import cycle: `people`
 registers into `platform` at start-up (the audit writer's primary-branch rule, the steps of
 `sync.code_tables`, the `employee` target of the access guard; with `add-settings-store` the settings
-store's ports `CompanyOfSettings`, `UserNames` and `SettingBranches`) and supplies the access guard's
+store's ports `CompanyOfSettings`, `UserNames` and `SettingBranches`; with `add-attachments-upload` the
+uploader names `UploaderNames`) and supplies the access guard's
 port `GrantSource`; `auth` reads people only through `PeopleDirectory`.
 
-Lint cannot see which tables a repository writes. Rule 1's "own tables only" is kept by review; the
-table-ownership guard comes with `add-ci-guard-rails`.
+`people` declares the registry `InvitedUsers` for the INVITED `users` row of a new employee, and
+`auth` registers `createInvited(tx, row)` in `onModuleInit` (the `BranchUsage` pattern), so `people`
+imports nothing from `auth` and `auth` owns every write to `users` (`add-ci-guards`).
+
+Lint cannot see which tables a repository writes. Rule 1's "own tables only" is kept by the guard
+`check-table-ownership` (`tools/guards/`, `add-ci-guards`), which reads the list above, and by review
+for writes outside a `repositories/` file.

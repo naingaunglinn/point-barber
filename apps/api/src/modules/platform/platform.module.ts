@@ -9,8 +9,12 @@ import {
   PublicMediaRules,
   SingleImageFields,
 } from './attachments/attachment-registries.js';
+import { AttachmentReads } from './attachments/attachment-reads.js';
+import { AttachmentUploads } from './attachments/attachment-uploads.js';
+import { AttachmentsController } from './attachments/attachments.controller.js';
 import { Attachments } from './attachments/attachments.service.js';
 import { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
+import { UploaderNames } from './attachments/uploader-names.js';
 import { registerUploadPolicies } from './attachments/upload-policies.js';
 import { Audit } from './audit/audit.service.js';
 import { AuditedInterceptor } from './audit/audited.js';
@@ -25,6 +29,7 @@ import { Observability } from './observability/observability.js';
 import { RateLimiter } from './rate-limit/rate-limiter.js';
 import { AttachmentsRepository } from './repositories/attachments.repository.js';
 import { BranchClosuresRepository } from './repositories/branch-closures.repository.js';
+import { IdempotencyRepository } from './repositories/idempotency.repository.js';
 import { OpeningHoursRepository } from './repositories/opening-hours.repository.js';
 import { MaintenanceGate, StoreMaintenanceGate } from './settings/maintenance-gate.js';
 import { CompanyOfSettings } from './settings/ports.js';
@@ -92,6 +97,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     StatusController,
     MaintenanceController,
     SettingsWriteController,
+    AttachmentsController,
     // add-website-management — mounted part by part (website/not-built.ts): A2 the hours, A3 the
     // closures' list and create (the edit and the archive answer 501 until A4).
     WebsiteHoursController,
@@ -108,14 +114,18 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     MaintenanceMode,
     AttachmentsRepository,
     Attachments,
-    // add-attachments-upload — the three registries of design D8.
+    // add-attachments-upload — the upload, the reads and the three registries of design D8.
+    AttachmentUploads,
+    AttachmentReads,
     AttachmentPolicies,
     SingleImageFields,
     PublicMediaRules,
+    UploaderNames,
     ReceiptFilesLock,
     Audit,
     AuditedInterceptor,
     CodeTables,
+    IdempotencyRepository,
     Idempotency,
     IdempotentInterceptor,
     OpeningHoursRepository,
@@ -171,6 +181,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     AttachmentPolicies,
     SingleImageFields,
     PublicMediaRules,
+    UploaderNames,
     ReceiptFilesLock,
     Audit,
     AuditedInterceptor,

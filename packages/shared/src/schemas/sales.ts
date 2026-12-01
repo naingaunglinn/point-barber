@@ -134,12 +134,38 @@ const methodNameEn = z
  */
 const methodReferenceRegex = z.preprocess(blankAsNull, z.string().nullable()).optional();
 
+/**
+ * `status` once or repeated, 0 or 1 only (`?status=` or a blank is a 400, never status 0): any other value
+ * is one `invalid_value` issue at `status` itself, not at `status[n]` (as `customerListQuerySchema` does),
+ * which the spec's "A status outside 0 and 1" scenario requires.
+ */
+const METHOD_STATUS_BY_TEXT: ReadonlyMap<string, number> = new Map([
+  ['0', PaymentMethodStatus.INACTIVE],
+  ['1', PaymentMethodStatus.ACTIVE],
+]);
+const methodStatusFilter = z
+  .union([z.string(), z.array(z.string())])
+  .transform((value, ctx) => {
+    const codes: number[] = [];
+    for (const text of typeof value === 'string' ? [value] : value) {
+      const code = METHOD_STATUS_BY_TEXT.get(text);
+      if (code === undefined) {
+        ctx.issues.push({
+          code: 'invalid_value',
+          values: [...METHOD_STATUS_BY_TEXT.values()],
+          input: value,
+        });
+        return z.NEVER;
+      }
+      codes.push(code);
+    }
+    return codes;
+  })
+  .default([PaymentMethodStatus.ACTIVE]);
+
 /** P4.PMT.01 query: `status` repeatable, 0 or 1, default ACTIVE only; `include_archived` default false. */
 export const paymentMethodListQuerySchema = z.object({
-  // Digits only: `?status=` or a blank is a 400, never status 0 (INACTIVE).
-  status: repeated(
-    z.string().regex(/^\d+$/).transform(Number).pipe(codeOf(PaymentMethodStatus)),
-  ).default([PaymentMethodStatus.ACTIVE]),
+  status: methodStatusFilter,
   include_archived: z.stringbool({ truthy: ['true'], falsy: ['false'] }).default(false),
 });
 
@@ -209,9 +235,10 @@ export const collectorSchema = z.strictObject({
 export const collectorListSchema = z.strictObject({ items: z.array(collectorSchema) });
 
 /**
- * `Warning` — e.g. `not_eligible`, `customer_restored`, `future_bookings`; never a refusal. One schema
- * for every part: `items` (the rows a warning names, e.g. Part 1's future bookings) is optional (owner,
- * 26/Nov/2026: Part 4's copy gains it in the next consolidation).
+ * `Warning` — e.g. `not_eligible`, `customer_restored`, `future_bookings`, `shift_kept_attendance`; never a
+ * refusal. One schema for every part: `items` (the rows a warning names, e.g. Part 1's future bookings
+ * or the records a warning is about) is optional (owner decisions 26/Nov/2026, point-sdd #40 — one
+ * shared `Warning`; Part 4's copy gains it in the next consolidation).
  */
 export const warningSchema = z.strictObject({
   code: z.string(),

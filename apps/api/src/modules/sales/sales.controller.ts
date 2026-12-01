@@ -5,7 +5,6 @@ import {
   type FinishRequest,
   type PaymentCollectorChange,
   type PaymentCreate,
-  type PaymentMethodDto,
   type ReasonBody,
   type ReceiptQuery,
   type ReceiptViewDto,
@@ -160,13 +159,6 @@ export class SalesController {
   @Can('sale.finish_override', { branch: SALE_BRANCH, orSelf: 'sale.checkoutActors' })
   collectorsOf(@Param('id') id: string): Promise<CollectorListDto> {
     return this.collectors.of(id);
-  }
-
-  /** P4.PMT.01 — the ACTIVE methods in `sort_order` (Cash first), for every staff member. */
-  @Get('payment-methods')
-  @Staff()
-  methods(): Promise<{ items: PaymentMethodDto[] }> {
-    return this.payments.activeMethods();
   }
 
   /** P4.RCP.01 — the receipt of a FINISHED sale: JSON, or the stored PDF / PNG. */
