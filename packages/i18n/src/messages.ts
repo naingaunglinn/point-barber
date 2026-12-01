@@ -15,6 +15,7 @@ import permissionEn from '../messages/en/permission.json';
 import posEn from '../messages/en/pos.json';
 import profileEn from '../messages/en/profile.json';
 import pwaEn from '../messages/en/pwa.json';
+import notificationEn from '../messages/en/notification.json';
 import reasonEn from '../messages/en/reason.json';
 import receiptEn from '../messages/en/receipt.json';
 import receiptsEn from '../messages/en/receipts.json';
@@ -39,6 +40,7 @@ import permissionMy from '../messages/my/permission.json';
 import posMy from '../messages/my/pos.json';
 import profileMy from '../messages/my/profile.json';
 import pwaMy from '../messages/my/pwa.json';
+import notificationMy from '../messages/my/notification.json';
 import reasonMy from '../messages/my/reason.json';
 import receiptMy from '../messages/my/receipt.json';
 import receiptsMy from '../messages/my/receipts.json';
@@ -55,6 +57,7 @@ const MESSAGES = {
     common: commonEn,
     status: statusEn,
     error: errorEn,
+    notification: notificationEn,
     reason: reasonEn,
     receipt: receiptEn,
     receipts: receiptsEn,
@@ -81,6 +84,7 @@ const MESSAGES = {
     common: commonMy,
     status: statusMy,
     error: errorMy,
+    notification: notificationMy,
     reason: reasonMy,
     receipt: receiptMy,
     receipts: receiptsMy,

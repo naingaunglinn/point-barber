@@ -9,5 +9,27 @@
     "link_pattern": "/me/receivables",
     "toast": false,
     "emitted_by": "Part 5 · §15"
+  },
+  {
+    "code": "login.new_device",
+    "category": 6,
+    "mandatory": true,
+    "recipient_rule": 3,
+    "exclude_actor": false,
+    "template_key": "notification.login.new_device",
+    "link_pattern": null,
+    "toast": false,
+    "emitted_by": "Part 1 · D-AUTH-05"
+  },
+  {
+    "code": "job.failed",
+    "category": 6,
+    "mandatory": true,
+    "recipient_rule": 1,
+    "related_code": "settings.update",
+    "template_key": "notification.job.failed",
+    "link_pattern": null,
+    "toast": false,
+    "emitted_by": "Part 1 · ADR-002"
   }
 ]
