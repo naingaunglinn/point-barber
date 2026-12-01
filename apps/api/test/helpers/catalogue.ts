@@ -106,9 +106,13 @@ export async function catalogueBuilder(prisma: PrismaService): Promise<Catalogue
       }
     },
     async cleanup() {
+      // hard-delete: CG-TEST-09 — removes the rows this test made
       await prisma.service_prices.deleteMany({ where: { service_id: { in: services } } });
+      // hard-delete: CG-TEST-09 — removes the rows this test made
       await prisma.branch_services.deleteMany({ where: { service_id: { in: services } } });
+      // hard-delete: CG-TEST-09 — removes the rows this test made
       await prisma.services.deleteMany({ where: { id: { in: services } } });
+      // hard-delete: CG-TEST-09 — removes the rows this test made
       await prisma.service_categories.deleteMany({ where: { id: { in: categories } } });
       services.length = 0;
       categories.length = 0;
