@@ -1,3 +1,4 @@
+import { type Mmk, moneyToWire } from '@point/shared';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { buildAssignment, buildCommissionPlan, FLAT_TIERS } from './builders/commission.js';
@@ -56,8 +57,8 @@ const tiersOf = async (planId: string) =>
     })
   ).map((row) => [
     row.tier_order,
-    Number(row.from_amount),
-    row.to_amount === null ? null : Number(row.to_amount),
+    moneyToWire(row.from_amount as Mmk),
+    row.to_amount === null ? null : moneyToWire(row.to_amount as Mmk),
     Number(row.rate_percent),
   ]);
 const planV2 = () => buildCommissionPlan(t.prisma, { name: 'Point v2', at: WROTE });

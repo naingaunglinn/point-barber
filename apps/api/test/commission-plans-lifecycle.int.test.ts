@@ -1,3 +1,4 @@
+import { type Mmk, moneyToWire } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
@@ -52,8 +53,8 @@ const tiersOf = async (planId: string) =>
     })
   ).map((row) => [
     row.tier_order,
-    Number(row.from_amount),
-    row.to_amount === null ? null : Number(row.to_amount),
+    moneyToWire(row.from_amount as Mmk),
+    row.to_amount === null ? null : moneyToWire(row.to_amount as Mmk),
     Number(row.rate_percent),
   ]);
 const archivedAt = new Date('2026-10-01T09:00:00+06:30');
