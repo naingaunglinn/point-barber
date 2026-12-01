@@ -91,3 +91,13 @@ describe('attachment texts', () => {
     expect(t('error.attachment_invalid', { reason: 'unknown' })).toBe(texts.at(-1));
   });
 });
+
+// add-discount-requests task 1.1 — each new error code has its `error.<code>` slot in both languages.
+describe('discount request error codes', () => {
+  it.each(LOCALES)('discount_request_pending and self_approval have a text in %s', (locale) => {
+    const t = createTranslator({ locale, messages: loadMessages(locale) });
+    for (const code of ['discount_request_pending', 'self_approval'] as const) {
+      expect(t(`error.${code}`)).toMatch(/\S/);
+    }
+  });
+});

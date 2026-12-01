@@ -18,6 +18,8 @@ export const ErrorCode = {
   ATTACHMENT_IN_USE: 'attachment_in_use',
   // add-branch-management — API-ERR-02 · Part 1 §11b · P1.BR.02 · P1-RULE-09 (task 1.1)
   BRANCH_IN_USE: 'branch_in_use',
+  // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-06 (task 1.4; usage branch not found)
+  BRANCH_REQUIRED: 'branch_required',
   // add-receivables — Part 5 §16 · API-ERR-02 · P5-RULE-11 (task 1.3)
   CASH_OUT_LINKED: 'cash_out_linked',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
@@ -50,6 +52,8 @@ export const ErrorCode = {
   DATE_IN_PAST: 'date_in_past',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   DAY_CLOSED: 'day_closed',
+  // add-discount-requests — Part 4 §11 · API-ERR-02 · P4.DRQ.02 · API-IDEM-05 (task 1.1; 409)
+  DISCOUNT_REQUEST_PENDING: 'discount_request_pending',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   DUPLICATE_REFERENCE: 'duplicate_reference',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · P2-RULE-04 (A3; text a ★ proposal, owner standing rule 01/Nov/2026)
@@ -116,10 +120,14 @@ export const ErrorCode = {
   PAYROLL_FINALIZED: 'payroll_finalized',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   PHONE_INVALID: 'phone_invalid',
+  // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-03 · P6.STK.02 / 05 / 07 (task 1.4)
+  PRODUCT_ARCHIVED: 'product_archived',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
   RANGE_TOO_LONG: 'range_too_long',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
   RATE_LIMITED: 'rate_limited',
+  // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-03 · P6.STK.05 / 07 (task 1.4)
+  REASON_INACTIVE: 'reason_inactive',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   REASON_REQUIRED: 'reason_required',
   // add-receivables — Part 5 §16 · API-ERR-02 · P5-RULE-11 (task 1.3)
@@ -134,6 +142,8 @@ export const ErrorCode = {
   SEGMENT_OVERLAP: 'segment_overlap',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · D-SCH-02 (task 2.2)
   SELF_ACTION: 'self_action',
+  // add-discount-requests — Part 4 §11 · API-ERR-02 · P4-RULE-08 · owner B7 b (task 1.1; 422)
+  SELF_APPROVAL: 'self_approval',
   // add-receivables — Part 5 §16 · API-ERR-02 · P5-RULE-11 (task 1.3)
   SELF_ISSUE: 'self_issue',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)

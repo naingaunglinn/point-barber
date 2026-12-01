@@ -15,6 +15,7 @@ export const NAMESPACES = [
   'branch',
   'cancelReason',
   'common',
+  'customer',
   'devices',
   'devui',
   'employee',

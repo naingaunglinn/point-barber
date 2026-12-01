@@ -4,6 +4,7 @@ import authEn from '../messages/en/auth.json';
 import branchEn from '../messages/en/branch.json';
 import cancelReasonEn from '../messages/en/cancelReason.json';
 import commonEn from '../messages/en/common.json';
+import customerEn from '../messages/en/customer.json';
 import devicesEn from '../messages/en/devices.json';
 import devuiEn from '../messages/en/devui.json';
 import employeeEn from '../messages/en/employee.json';
@@ -27,6 +28,7 @@ import authMy from '../messages/my/auth.json';
 import branchMy from '../messages/my/branch.json';
 import cancelReasonMy from '../messages/my/cancelReason.json';
 import commonMy from '../messages/my/common.json';
+import customerMy from '../messages/my/customer.json';
 import devicesMy from '../messages/my/devices.json';
 import devuiMy from '../messages/my/devui.json';
 import employeeMy from '../messages/my/employee.json';
@@ -56,6 +58,7 @@ const MESSAGES = {
     branch: branchEn,
     cancelReason: cancelReasonEn,
     common: commonEn,
+    customer: customerEn,
     devices: devicesEn,
     devui: devuiEn,
     employee: employeeEn,
@@ -81,6 +84,7 @@ const MESSAGES = {
     branch: branchMy,
     cancelReason: cancelReasonMy,
     common: commonMy,
+    customer: customerMy,
     devices: devicesMy,
     devui: devuiMy,
     employee: employeeMy,
