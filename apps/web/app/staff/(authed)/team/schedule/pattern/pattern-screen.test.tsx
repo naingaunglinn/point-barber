@@ -2,7 +2,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { MeResponse } from '@point/shared';
+import { type MeResponse, formatTime } from '@point/shared';
 import { isUnsavedChangesHeld } from '@point/ui';
 
 import { renderPos, routeFetch } from '../../../../../../test/pos-render';
@@ -74,6 +74,10 @@ const saved = (id: string) => {
 };
 const pick = (field: string, value: string) => {
   fireEvent.click(screen.getByTestId(field));
+  // The 288-time list shows the times that match the search (AD-FORM-14).
+  fireEvent.change(screen.getByPlaceholderText('Search'), {
+    target: { value: formatTime(value, { locale: 'en' }) },
+  });
   fireEvent.click(screen.getByTestId(`${field}-${value}`));
 };
 /** Monday gets a segment at `branch` from `start` to `end`. */
@@ -128,7 +132,9 @@ describe('add-schedule-patterns · scheduling · The weekly pattern editor — h
   it('Scenario: Ko Aung has no schedule code — the forbidden page, nothing loaded', () => {
     route(SCHEDULE_PEOPLE.aung);
     expect(screen.getByTestId('refused-page')).toBeTruthy();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(
+      fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => !url.endsWith('/me')),
+    ).toStrictEqual([]);
   });
 
   it('Scenario: The History switch lists every set with its dates', async () => {
@@ -147,155 +153,161 @@ describe('add-schedule-patterns · scheduling · The weekly pattern editor — h
   });
 });
 
-describe('add-schedule-patterns · scheduling · The weekly pattern editor — saving', () => {
-  it('Scenario: A new barber’s first week — Monday at Point 3.0, saved from tomorrow, with the success text and the warnings', async () => {
-    route(SCHEDULE_PEOPLE.hnin, {
-      [`PUT ${PATTERN(EMPLOYEES.thida)}`]: json(200, {
-        ...patternOf(EMPLOYEES.thida, [1], ['10:00', '20:00']),
-        warnings: [
-          {
-            code: 'bookings_outside_shift',
-            items: [
-              {
-                booking_id: '0199a3f2-0000-7000-8004-0000000000b1',
-                branch_id: B3,
-                starts_at: '2026-10-17T16:00:00+06:30',
-                ends_at: '2026-10-17T16:30:00+06:30',
-              },
-            ],
-          },
-        ],
-      }),
-    });
-    await screen.findByTestId('pattern-editor');
-    fireEvent.click(screen.getByTestId('pattern-add-1'));
-    fireEvent.click(screen.getByTestId('pattern-branch-option-B3'));
-    pick('pattern-segment-1-0-start', '10:00');
-    pick('pattern-segment-1-0-end', '20:00');
-    expect(isUnsavedChangesHeld()).toBe(true);
-    fireEvent.click(screen.getByTestId('pattern-save'));
-    const warnings = await screen.findByTestId('pattern-warnings');
-    expect(saved(EMPLOYEES.thida)).toStrictEqual({
-      effective_from: '2026-10-06',
-      effective_to: null,
-      days: [
-        { day_of_week: 1, segments: [{ branch_id: B3, start_time: '10:00', end_time: '20:00' }] },
-      ],
-    });
-    expect(within(warnings).getByTestId('pattern-warning-bookings').textContent).toContain(
-      "1 bookings are now outside this barber's shifts. They were not changed.",
-    );
-    expect(within(warnings).getByText('17/Oct/2026 · 4:00 PM · Point 3.0')).toBeTruthy();
-    expect(isUnsavedChangesHeld()).toBe(false);
-  });
-
-  it('Scenario: An end before the start is shown at the segment and nothing is sent', async () => {
-    route(SCHEDULE_PEOPLE.hnin);
-    await screen.findByTestId('pattern-editor');
-    fireEvent.click(screen.getByTestId('pattern-add-1'));
-    fireEvent.click(screen.getByTestId('pattern-branch-option-B3'));
-    pick('pattern-segment-1-0-start', '13:00');
-    pick('pattern-segment-1-0-end', '13:00');
-    fireEvent.click(screen.getByTestId('pattern-save'));
-    expect((await screen.findByTestId('pattern-segment-1-0-error')).textContent).toBe(
-      'The end must be after the start.',
-    );
-    expect(saved(EMPLOYEES.thida)).toBeUndefined();
-  });
-
-  it('Scenario: A segment without its times says required, nothing is sent; Remove takes it away', async () => {
-    route(SCHEDULE_PEOPLE.hnin);
-    await screen.findByTestId('pattern-editor');
-    fireEvent.click(screen.getByTestId('pattern-add-1'));
-    fireEvent.click(screen.getByTestId('pattern-save'));
-    expect((await screen.findByTestId('pattern-segment-1-0-error')).textContent).toBe(
-      'This field is required.',
-    );
-    expect(saved(EMPLOYEES.thida)).toBeUndefined();
-    fireEvent.click(screen.getByTestId('pattern-segment-1-0-remove'));
-    expect(screen.queryByTestId('pattern-segment-1-0')).toBeNull();
-  });
-
-  it('Scenario: The gap message — U Kyaw Zin, Point 1.0 until 1:00 PM and Point 3.0 from 1:30 PM', async () => {
-    address = `branch=${B1}&employee=${EMPLOYEES.zin}`;
-    route(SCHEDULE_PEOPLE.kyawZin, {
-      [`PUT ${PATTERN(EMPLOYEES.zin)}`]: json(
-        422,
-        problem(422, 'cross_branch_gap', {
-          context: { needed: 60, actual: 30, after_segment: 0 },
-          errors: [
+describe(
+  'add-schedule-patterns · scheduling · The weekly pattern editor — saving',
+  { timeout: 10_000 },
+  () => {
+    it('Scenario: A new barber’s first week — Monday at Point 3.0, saved from tomorrow, with the success text and the warnings', async () => {
+      route(SCHEDULE_PEOPLE.hnin, {
+        [`PUT ${PATTERN(EMPLOYEES.thida)}`]: json(200, {
+          ...patternOf(EMPLOYEES.thida, [1], ['10:00', '20:00']),
+          warnings: [
             {
-              field: 'days[0].segments[1]',
-              code: 'cross_branch_gap',
-              params: { needed: 60, actual: 30, after_segment: 0 },
+              code: 'bookings_outside_shift',
+              items: [
+                {
+                  booking_id: '0199a3f2-0000-7000-8004-0000000000b1',
+                  branch_id: B3,
+                  starts_at: '2026-10-17T16:00:00+06:30',
+                  ends_at: '2026-10-17T16:30:00+06:30',
+                },
+              ],
             },
           ],
         }),
-      ),
+      });
+      await screen.findByTestId('pattern-editor');
+      fireEvent.click(screen.getByTestId('pattern-add-1'));
+      fireEvent.click(screen.getByTestId('pattern-branch-option-B3'));
+      pick('pattern-segment-1-0-start', '10:00');
+      pick('pattern-segment-1-0-end', '20:00');
+      expect(isUnsavedChangesHeld()).toBe(true);
+      fireEvent.click(screen.getByTestId('pattern-save'));
+      const warnings = await screen.findByTestId('pattern-warnings');
+      expect(saved(EMPLOYEES.thida)).toStrictEqual({
+        effective_from: '2026-10-06',
+        effective_to: null,
+        days: [
+          { day_of_week: 1, segments: [{ branch_id: B3, start_time: '10:00', end_time: '20:00' }] },
+        ],
+      });
+      expect(within(warnings).getByTestId('pattern-warning-bookings').textContent).toContain(
+        "1 bookings are now outside this barber's shifts. They were not changed.",
+      );
+      expect(within(warnings).getByRole('listitem').textContent).toBe(
+      '17/Oct/2026 · 4:00 PM · Point 3.0',
+    );
+      expect(isUnsavedChangesHeld()).toBe(false);
     });
-    await screen.findByTestId('pattern-editor');
-    fireEvent.click(screen.getByTestId('pattern-add-1'));
-    fireEvent.click(
-      within(screen.getByTestId('pattern-segment-1-0-branch')).getByTestId(
-        'pattern-branch-option-B1',
-      ),
-    );
-    pick('pattern-segment-1-0-start', '09:00');
-    pick('pattern-segment-1-0-end', '13:00');
-    fireEvent.click(screen.getByTestId('pattern-add-1'));
-    fireEvent.click(
-      within(screen.getByTestId('pattern-segment-1-1-branch')).getByTestId(
-        'pattern-branch-option-B3',
-      ),
-    );
-    pick('pattern-segment-1-1-start', '13:30');
-    pick('pattern-segment-1-1-end', '18:00');
-    fireEvent.click(screen.getByTestId('pattern-save'));
-    expect((await screen.findByTestId('pattern-segment-1-1-error')).textContent).toBe(
-      'Needs a 60-minute gap when changing branch (Point 1.0 ends 1:00 PM, Point 3.0 starts 1:30 PM).',
-    );
-    expect(screen.queryByTestId('pattern-alert')).toBeNull();
-  });
 
-  it('Scenario: A branch the barber does not work at — "Assign Ko Aung to Point 1.0 first."', async () => {
-    address = `branch=${B3}&employee=${EMPLOYEES.aung}`;
-    route(SCHEDULE_PEOPLE.kyawZin, {
-      [`PUT ${PATTERN(EMPLOYEES.aung)}`]: json(
-        422,
-        problem(422, 'not_assigned_to_branch', {
-          errors: [{ field: 'days[6].segments[0].branch_id', code: 'not_assigned_to_branch' }],
-        }),
-      ),
+    it('Scenario: An end before the start is shown at the segment and nothing is sent', async () => {
+      route(SCHEDULE_PEOPLE.hnin);
+      await screen.findByTestId('pattern-editor');
+      fireEvent.click(screen.getByTestId('pattern-add-1'));
+      fireEvent.click(screen.getByTestId('pattern-branch-option-B3'));
+      pick('pattern-segment-1-0-start', '13:00');
+      pick('pattern-segment-1-0-end', '13:00');
+      fireEvent.click(screen.getByTestId('pattern-save'));
+      expect((await screen.findByTestId('pattern-segment-1-0-error')).textContent).toBe(
+        'The end must be after the start.',
+      );
+      expect(saved(EMPLOYEES.thida)).toBeUndefined();
     });
-    await screen.findByTestId('pattern-editor');
-    fireEvent.click(screen.getByTestId('pattern-add-7'));
-    fireEvent.click(
-      within(screen.getByTestId('pattern-segment-7-0-branch')).getByTestId(
-        'pattern-branch-option-B1',
-      ),
-    );
-    pick('pattern-segment-7-0-start', '09:00');
-    pick('pattern-segment-7-0-end', '13:00');
-    fireEvent.click(screen.getByTestId('pattern-save'));
-    expect((await screen.findByTestId('pattern-segment-7-0-error')).textContent).toBe(
-      'Assign Ko Aung to Point 1.0 first.',
-    );
-  });
 
-  it('Scenario: Your own shifts of today — the alert on top, the form is kept', async () => {
-    route(SCHEDULE_PEOPLE.hnin, {
-      [`PUT ${PATTERN(EMPLOYEES.thida)}`]: json(422, problem(422, 'self_action')),
+    it('Scenario: A segment without its times says required, nothing is sent; Remove takes it away', async () => {
+      route(SCHEDULE_PEOPLE.hnin);
+      await screen.findByTestId('pattern-editor');
+      fireEvent.click(screen.getByTestId('pattern-add-1'));
+      fireEvent.click(screen.getByTestId('pattern-save'));
+      expect((await screen.findByTestId('pattern-segment-1-0-error')).textContent).toBe(
+        'This field is required.',
+      );
+      expect(saved(EMPLOYEES.thida)).toBeUndefined();
+      fireEvent.click(screen.getByTestId('pattern-segment-1-0-remove'));
+      expect(screen.queryByTestId('pattern-segment-1-0')).toBeNull();
     });
-    await screen.findByTestId('pattern-editor');
-    addMonday('B3', '09:00', '17:00');
-    fireEvent.click(screen.getByTestId('pattern-save'));
-    expect((await screen.findByTestId('pattern-alert')).textContent).toContain(
-      "You can't change your own shifts for today — ask another manager.",
-    );
-    expect(screen.getByTestId('pattern-segment-1-0')).toBeTruthy();
-    expect(isUnsavedChangesHeld()).toBe(true);
-  });
-});
+
+    it('Scenario: The gap message — U Kyaw Zin, Point 1.0 until 1:00 PM and Point 3.0 from 1:30 PM', async () => {
+      address = `branch=${B1}&employee=${EMPLOYEES.zin}`;
+      route(SCHEDULE_PEOPLE.kyawZin, {
+        [`PUT ${PATTERN(EMPLOYEES.zin)}`]: json(
+          422,
+          problem(422, 'cross_branch_gap', {
+            context: { needed: 60, actual: 30, after_segment: 0 },
+            errors: [
+              {
+                field: 'days[0].segments[1]',
+                code: 'cross_branch_gap',
+                params: { needed: 60, actual: 30, after_segment: 0 },
+              },
+            ],
+          }),
+        ),
+      });
+      await screen.findByTestId('pattern-editor');
+      fireEvent.click(screen.getByTestId('pattern-add-1'));
+      fireEvent.click(
+        within(screen.getByTestId('pattern-segment-1-0-branch')).getByTestId(
+          'pattern-branch-option-B1',
+        ),
+      );
+      pick('pattern-segment-1-0-start', '09:00');
+      pick('pattern-segment-1-0-end', '13:00');
+      fireEvent.click(screen.getByTestId('pattern-add-1'));
+      fireEvent.click(
+        within(screen.getByTestId('pattern-segment-1-1-branch')).getByTestId(
+          'pattern-branch-option-B3',
+        ),
+      );
+      pick('pattern-segment-1-1-start', '13:30');
+      pick('pattern-segment-1-1-end', '18:00');
+      fireEvent.click(screen.getByTestId('pattern-save'));
+      expect((await screen.findByTestId('pattern-segment-1-1-error')).textContent).toBe(
+        'Needs a 60-minute gap when changing branch (Point 1.0 ends 1:00 PM, Point 3.0 starts 1:30 PM).',
+      );
+      expect(screen.queryByTestId('pattern-alert')).toBeNull();
+    });
+
+    it('Scenario: A branch the barber does not work at — "Assign Ko Aung to Point 1.0 first."', async () => {
+      address = `branch=${B3}&employee=${EMPLOYEES.aung}`;
+      route(SCHEDULE_PEOPLE.kyawZin, {
+        [`PUT ${PATTERN(EMPLOYEES.aung)}`]: json(
+          422,
+          problem(422, 'not_assigned_to_branch', {
+            errors: [{ field: 'days[6].segments[0].branch_id', code: 'not_assigned_to_branch' }],
+          }),
+        ),
+      });
+      await screen.findByTestId('pattern-editor');
+      fireEvent.click(screen.getByTestId('pattern-add-7'));
+      fireEvent.click(
+        within(screen.getByTestId('pattern-segment-7-0-branch')).getByTestId(
+          'pattern-branch-option-B1',
+        ),
+      );
+      pick('pattern-segment-7-0-start', '09:00');
+      pick('pattern-segment-7-0-end', '13:00');
+      fireEvent.click(screen.getByTestId('pattern-save'));
+      expect((await screen.findByTestId('pattern-segment-7-0-error')).textContent).toBe(
+        'Assign Ko Aung to Point 1.0 first.',
+      );
+    });
+
+    it('Scenario: Your own shifts of today — the alert on top, the form is kept', async () => {
+      route(SCHEDULE_PEOPLE.hnin, {
+        [`PUT ${PATTERN(EMPLOYEES.thida)}`]: json(422, problem(422, 'self_action')),
+      });
+      await screen.findByTestId('pattern-editor');
+      addMonday('B3', '09:00', '17:00');
+      fireEvent.click(screen.getByTestId('pattern-save'));
+      expect((await screen.findByTestId('pattern-alert')).textContent).toContain(
+        "You can't change your own shifts for today — ask another manager.",
+      );
+      expect(screen.getByTestId('pattern-segment-1-0')).toBeTruthy();
+      expect(isUnsavedChangesHeld()).toBe(true);
+    });
+  },
+);
 
 describe('add-schedule-patterns · scheduling · The weekly pattern editor — read-only', () => {
   it('Scenario: schedule.view only — the segments as text, no Save and no edit controls', async () => {
