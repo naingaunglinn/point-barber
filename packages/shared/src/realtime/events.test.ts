@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import {
   CashOutAccountingType,
@@ -115,6 +116,8 @@ describe('add-cash-outs-returns · the cash-out catalogue rows (task 2.3)', () =
       cashReturnCancelled,
       expenseUpdated,
     ])
-      for (const name of Object.keys(event.payload.shape)) expect(moneyMember(name, 1)).toBe(false);
+      for (const [name, member] of Object.entries(event.payload.shape))
+        // A string member (an enum such as `change`) is not money; only a number can be.
+        expect(moneyMember(name, member instanceof z.ZodNumber ? 1 : 'x')).toBe(false);
   });
 });
