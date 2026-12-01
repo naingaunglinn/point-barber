@@ -6,8 +6,11 @@ import {
   type PaymentMethodDto,
   PaymentMethodKind,
   PaymentMethodStatus,
+  type PaymentMethodOrder,
   type PaymentMethodUpdate,
+  SYSTEM_PAYMENT_METHOD_CODES,
   isZawgyi,
+  toMmtIso,
 } from '@point/shared';
 
 import { Clock } from '../../../common/clock/clock.js';
@@ -30,6 +33,9 @@ import { ReferenceFormat } from './reference-format.js';
 
 export const PAYMENT_METHOD_CREATE = 'payment_method.create';
 export const PAYMENT_METHOD_UPDATE = 'payment_method.update';
+export const PAYMENT_METHOD_ARCHIVE = 'payment_method.archive';
+export const PAYMENT_METHOD_RESTORE = 'payment_method.restore';
+export const PAYMENT_METHOD_REORDER = 'payment_method.reorder';
 const ENTITY = 'payment_methods';
 
 const EDITABLE = [
@@ -166,6 +172,93 @@ export class PaymentMethodWrites {
       after,
     });
     return toPaymentMethodDto(row);
+  }
+
+  /**
+   * P4.PMT.04 - set `archived_at` to now and leave `status` (PM2). CASH and KBZPAY: 409 `system_row`;
+   * an archived row: 200 as it is, no write, no audit row; unknown: 404 (D4 · D6 · D8).
+   */
+  async archive(tx: Tx, id: string): Promise<PaymentMethodDto> {
+    const stored = await this.lockedOrNotFound(tx, id);
+    if (SYSTEM_PAYMENT_METHOD_CODES.includes(stored.code))
+      throw new ProblemException(ErrorCode.SYSTEM_ROW, 409);
+    if (stored.archived_at !== null) {
+      this.audit.skip();
+      return toPaymentMethodDto(stored);
+    }
+    const at = this.clock.now();
+    const row = await this.repository.update(tx, id, { archived_at: at }, at);
+    await this.emitState(PAYMENT_METHOD_ARCHIVE, id, { archived_at: toMmtIso(at) });
+    return toPaymentMethodDto(row);
+  }
+
+  /**
+   * P4.PMT.05 - clear `archived_at`; `status` and `sort_order` stay. A row that is not archived: 200 as it
+   * is, no audit row; a name now held by a non-archived method: 409 `already_exists` (D4 · D8).
+   */
+  async restore(tx: Tx, id: string): Promise<PaymentMethodDto> {
+    const stored = await this.lockedOrNotFound(tx, id);
+    if (stored.archived_at === null) {
+      this.audit.skip();
+      return toPaymentMethodDto(stored);
+    }
+    if (await this.repository.nameTaken(tx, stored.name_mm, id))
+      throw new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
+    const row = await this.repository.update(tx, id, { archived_at: null }, this.clock.now());
+    await this.emitState(PAYMENT_METHOD_RESTORE, id, { archived_at: null });
+    return toPaymentMethodDto(row);
+  }
+
+  /**
+   * P4.PMT.06 - every non-archived row is locked in `id` order and `ids` must equal that set exactly (else
+   * 400 `validation` on `ids`, nothing written); then `sort_order` = position 1 to n. The audit row holds
+   * both id orders (D4 · D8).
+   */
+  async reorder(tx: Tx, body: PaymentMethodOrder): Promise<PaymentMethodDto[]> {
+    const locked = await this.repository.lockNonArchived(tx);
+    const byId = new Map(locked.map((row) => [row.id, row]));
+    const rows = body.ids
+      .map((id) => byId.get(id))
+      .filter((row): row is PaymentMethodListRow => row !== undefined);
+    if (rows.length !== body.ids.length || new Set(body.ids).size !== locked.length)
+      throw new ProblemException(ErrorCode.VALIDATION, 400, {
+        errors: [{ field: 'ids', code: 'invalid_value' }],
+      });
+    const now = this.clock.now();
+    const items: PaymentMethodListRow[] = [];
+    for (const [index, row] of rows.entries()) {
+      items.push(
+        row.sort_order === index + 1
+          ? row
+          : await this.repository.update(tx, row.id, { sort_order: index + 1 }, now),
+      );
+    }
+    await this.audit.emit({
+      action: PAYMENT_METHOD_REORDER,
+      entity_type: ENTITY,
+      entity_id: null,
+      branch_id: null,
+      before: { ids: locked.map((row) => row.id) },
+      after: { ids: body.ids },
+    });
+    return items.map(toPaymentMethodDto);
+  }
+
+  private async lockedOrNotFound(tx: Tx, id: string): Promise<PaymentMethodListRow> {
+    const stored = isUuid(id) ? await this.repository.lockById(tx, id) : null;
+    if (stored === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+    return stored;
+  }
+
+  private emitState(action: string, id: string, after: Record<string, unknown>): Promise<void> {
+    return this.audit.emit({
+      action,
+      entity_type: ENTITY,
+      entity_id: id,
+      branch_id: null,
+      before: null,
+      after,
+    });
   }
 
   private async stored(tx: Tx, id: string): Promise<PaymentMethodListRow> {
