@@ -252,7 +252,6 @@ describe('add-customer-management task 1.7 — the customer schemas = OpenAPI Pa
   });
 });
 
-<<<<<<< HEAD
 // add-discount-codes task 2.13 — P4.DSC.01 – 07 and P4.SAL.08 / 09: the four code schemas, the apply body
 // and the nine operations equal OpenAPI Part 4 (API-ERR-03).
 describe('add-discount-codes · DiscountCode* and the nine P4 operations = OpenAPI Part 4', () => {
@@ -281,7 +280,8 @@ describe('add-discount-codes · DiscountCode* and the nine P4 operations = OpenA
         expect(refOf(answer?.content?.['application/json']?.schema), key).toBe(contract.answer);
     }
   });
-=======
+});
+
 // add-schedule-patterns A4 — the one shared `Warning` carries the optional `items` (owner decision
 // 26/Nov/2026, point-sdd #40): `shift_kept_attendance` lists `{ shift_id, shift_date }` items.
 describe('the shared Warning carries optional items', () => {
@@ -301,5 +301,4 @@ describe('the shared Warning carries optional items', () => {
       expectParity(PART2_4_SCHEMAS.Warning as Schema, { ...warning, properties: rest }, 'Warning');
     }).toThrow(/Warning members/);
   });
->>>>>>> origin/feature/add-discount-codes/a2
 });
