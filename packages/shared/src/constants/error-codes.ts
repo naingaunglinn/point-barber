@@ -11,6 +11,12 @@ export const ErrorCode = {
   PLAN_IN_USE: 'plan_in_use',
   PLAN_INACTIVE: 'plan_inactive',
   AMOUNT_INVALID: 'amount_invalid',
+  // add-stock-levels-usage — Part 6 §12 · API-ERR-02 (task 1.4; texts proposed for the owner, S18):
+  // the data rules a stock write refuses (P6-RULE-03): an archived product (P6.STK.02 / 05 / 07), a
+  // disabled reason (P6.STK.05 / 07) and a usage whose branch is not found, context `{ branch_ids }`
+  // (P6-RULE-06). Placed in sorted order beside their neighbours.
+  PRODUCT_ARCHIVED: 'product_archived',
+  REASON_INACTIVE: 'reason_inactive',
   REASON_REQUIRED: 'reason_required',
   FILE_TOO_LARGE: 'file_too_large',
   FILE_TYPE_NOT_ALLOWED: 'file_type_not_allowed',
@@ -82,6 +88,7 @@ export const ErrorCode = {
   // already_exists is shared with the catalogue changes (first merge declares it — design D10).
   ALREADY_EXISTS: 'already_exists',
   BRANCH_IN_USE: 'branch_in_use',
+  BRANCH_REQUIRED: 'branch_required',
   // add-customer-management — Part 3 §9 · API-ERR-02 (task 1.4): an archive refused while BOOKED /
   // STARTED bookings exist, context `{ count }` (P3.CUS.07 · P3-RULE-02). already_exists, conflict and
   // zawgyi_text above are reused.
@@ -93,12 +100,18 @@ export const ErrorCode = {
   MAINTENANCE: 'maintenance',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 (task 2.2; texts proposed in design S18): segment
   // times out of order or overlapping (field codes of a 400 `validation`), the cross-branch travel gap
-  // (D-SCH-02) and an own change of today's shifts (422 everywhere — owner C11). effective_date_past
-  // waits for its text.
+  // (D-SCH-02) and an own change of today's shifts (422 everywhere — owner C11).
   SEGMENT_OVERLAP: 'segment_overlap',
   END_BEFORE_START: 'end_before_start',
   CROSS_BRANCH_GAP: 'cross_branch_gap',
   SELF_ACTION: 'self_action',
+  // An effective date before today (P2-RULE-04) — shared with the dated writes of #14 / #15; its text is a
+  // ★ proposal under the owner's standing rule of 01/Nov/2026 (add-schedule-patterns A3).
+  EFFECTIVE_DATE_PAST: 'effective_date_past',
+  // Two writers raced into the DB EXCLUDE `schedule_shifts_no_overlap` — one person's shifts never overlap,
+  // at any branch (D-SCH-02 · Part 2 §13b · add-schedule-patterns design D4); 409. Its text is the one of
+  // add-schedule-roster design S18, a ★ proposal for the owner to read.
+  SHIFT_OVERLAP: 'shift_overlap',
   // add-attachments-upload — API-ERR-02 · Part 8 P8-RULE-03 · P8.ATT.05 (task 1.2; texts in the brief):
   // a file that cannot be linked, context `{ attachment_id, reason }` (422), and the removal of the
   // file a single-image field still uses, context `{ field }` (409). zawgyi_text above is reused.
@@ -139,6 +152,13 @@ export const ErrorCode = {
   RECEIVABLE_IN_USE: 'receivable_in_use',
   REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
   CASH_OUT_LINKED: 'cash_out_linked',
+  // add-discount-requests — Part 4 §11 · API-ERR-02 (task 1.1; texts "needs text", English placeholders
+  // until the owner writes them): a second request while one waits (409 — P4.DRQ.02, API-IDEM-05) and
+  // the requester deciding their own request (422 — P4-RULE-08, owner B7 b). discount_source_exists,
+  // invalid_transition, total_changed, amount_mismatch and reason_required belong to other changes and
+  // are kept, not declared twice.
+  DISCOUNT_REQUEST_PENDING: 'discount_request_pending',
+  SELF_APPROVAL: 'self_approval',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

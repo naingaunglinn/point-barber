@@ -22,6 +22,7 @@ import {
   LeaveTypeStatus,
   LocationType,
   LoginMethod,
+  MovementType,
   PaymentMethodKind,
   PaymentMethodStatus,
   PriceSource,
@@ -44,6 +45,7 @@ import {
   ServiceCategoryStatus,
   ServiceStatus,
   StockCountStatus,
+  StockState,
   StockTransferStatus,
   SupplierStatus,
   UiLanguage,
@@ -78,6 +80,8 @@ describe('status constants', () => {
       branches: { INACTIVE: 0, ACTIVE: 1 },
       leave_types: { INACTIVE: 0, ACTIVE: 1 },
       services: { INACTIVE: 0, ACTIVE: 1 },
+      booking_cancel_reasons: { INACTIVE: 0, ACTIVE: 1 },
+      customers: { INACTIVE: 0, ACTIVE: 1 },
     });
   });
 
@@ -98,10 +102,15 @@ describe('status constants', () => {
     expect(STATUS_BY_TABLE.services).toBe(ServiceStatus);
   });
 
-  it('holds the 71 (table, code) pairs of AD-CMP-05, the 2 of branches, 2 of leave types and 2 of services, codes unique per table', () => {
+  // add-customer-management — customers.status likewise (design D11).
+  it('holds customers.status (part3) as the table `customers`', () => {
+    expect(STATUS_BY_TABLE.customers).toBe(CustomerStatus);
+  });
+
+  it('holds the 71 (table, code) pairs of AD-CMP-05 and the 2 each of branches, leave_types, services, booking_cancel_reasons and customers, codes unique per table', () => {
     const tables = Object.values(STATUS_BY_TABLE);
-    expect(tables).toHaveLength(22);
-    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(77);
+    expect(tables).toHaveLength(24);
+    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(81);
     for (const codes of tables) {
       const values = Object.values(codes);
       expect(new Set(values).size).toBe(values.length);
@@ -191,6 +200,40 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['StockCountStatus', StockCountStatus, 'stock_counts', 'status'],
   ] as const)('%s = %s.%s', (_, set, table, column) => {
     expect(sorted(set)).toStrictEqual(checkList(table, column));
+  });
+});
+
+// add-stock-levels-usage task 1.4 — `MovementType` equals `stock_movements_type_chk` (movement_type BETWEEN 1
+// AND 8, F-P6-05), and `StockState` holds the three states of P6-RULE-04 · research E6.
+describe('MovementType = stock_movements.movement_type', () => {
+  it('names exactly the values the CHECK BETWEEN allows, 1 – 8', () => {
+    const between = /stock_movements_type_chk CHECK \(movement_type BETWEEN (\d+) AND (\d+)\)/;
+    const match = files.map((sql) => between.exec(sql)).find((found) => found !== null);
+    if (match?.[1] === undefined || match[2] === undefined)
+      throw new Error('no movement_type CHECK');
+    const allowed = Array.from(
+      { length: Number(match[2]) - Number(match[1]) + 1 },
+      (_, index) => Number(match[1]) + index,
+    );
+    expect(sorted(MovementType)).toStrictEqual(allowed);
+    expect(allowed).toHaveLength(8);
+  });
+
+  it('names the eight types of DB Part 6 in order', () => {
+    expect(MovementType).toStrictEqual({
+      PURCHASE_IN: 1,
+      TRANSFER_OUT: 2,
+      TRANSFER_IN: 3,
+      SALE_OUT: 4,
+      SALE_RETURN_IN: 5,
+      USAGE_OUT: 6,
+      COUNT_ADJUST: 7,
+      MANUAL_ADJUST: 8,
+    });
+  });
+
+  it('StockState: negative, low, ok', () => {
+    expect(Object.values(StockState)).toStrictEqual(['negative', 'low', 'ok']);
   });
 });
 

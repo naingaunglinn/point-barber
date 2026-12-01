@@ -28,6 +28,11 @@ import {
   GRANTS as CUSTOMER_GRANTS,
 } from './170-customer-grants.mjs';
 import {
+  FIRST_ROW as STOCK_GRANT_ROW,
+  GRANTS as STOCK_GRANTS,
+  seed as seedStockGrants,
+} from './200-stock-grants.mjs';
+import {
   EFFECTIVE_FROM as PATTERN_FROM,
   PATTERN_ROWS,
   PATTERNS,
@@ -350,5 +355,34 @@ describe('fixture 320-commission-plans (add-commission-plans task 1.9)', () => {
   it('numbers its role_permissions rows in a block of its own (32001 ...)', () => {
     expect(COMMISSION_FIRST_ROW).toBe(32001);
     expect(COMMISSION_FIRST_ROW).toBeGreaterThan(PRODUCT_GRANT_ROW + 2);
+  });
+});
+
+// add-stock-levels-usage task 1.6 — module 200: the four stock codes on the Manager role and `stock.usage`
+// on the Barber role (Part 6 §10 · design D3); dev-seed.int.test.ts runs it on a database.
+describe('fixture 200-stock-grants (add-stock-levels-usage task 1.6)', () => {
+  it('gives the Manager the four stock codes and the Barber stock.usage', () => {
+    expect(STOCK_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['stock.view', 'stock.update', 'stock.usage', 'stock.adjust']],
+      ['Barber', ['stock.usage']],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (20001 …), clear of module 190', () => {
+    expect(STOCK_GRANT_ROW).toBe(20001);
+    expect(STOCK_GRANT_ROW).toBeGreaterThan(PRODUCT_GRANT_ROW + PRODUCT_GRANTS[0].codes.length);
+  });
+
+  it('writes one link per code, each once, with a row id of its own', async () => {
+    const ids = [];
+    const db = {
+      query: async (sql, values) => {
+        expect(sql).toContain('INSERT INTO role_permissions');
+        ids.push(values[0]);
+      },
+    };
+    await seedStockGrants(db, { companyId: 'company' });
+    expect(ids).toHaveLength(5);
+    expect(new Set(ids).size).toBe(5);
   });
 });

@@ -99,6 +99,22 @@ export type LeaveTypeStatus = (typeof LeaveTypeStatus)[keyof typeof LeaveTypeSta
 export const ServiceStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type ServiceStatus = (typeof ServiceStatus)[keyof typeof ServiceStatus];
 
+/**
+ * part3 — booking_cancel_reasons.status; INACTIVE = no longer offered, past bookings keep it. The INACTIVE
+ * badge of Settings › Cancel reasons (add-booking-cancel-reasons design D9 · AD-CMP-05 master data: ACTIVE
+ * shows no badge), so it has its table in STATUS_BY_TABLE.
+ */
+export const CancelReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type CancelReasonStatus = (typeof CancelReasonStatus)[keyof typeof CancelReasonStatus];
+
+/**
+ * part3 — customers.status. The status chips of the customer list and its INACTIVE badge (add-customer-
+ * management design D11 · AD-CMP-05 master data: ACTIVE shows no badge, as for branches), so it has its
+ * table in STATUS_BY_TABLE. An archived customer keeps its status; its badge is a derived state.
+ */
+export const CustomerStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type CustomerStatus = (typeof CustomerStatus)[keyof typeof CustomerStatus];
+
 /** The constants by table name — the key the status map and the language keys use. */
 export const STATUS_BY_TABLE = {
   bookings: BookingStatus,
@@ -126,6 +142,10 @@ export const STATUS_BY_TABLE = {
   leave_types: LeaveTypeStatus,
   // add-service-catalogue — the service list's status chips and INACTIVE badge (design D11).
   services: ServiceStatus,
+  // add-booking-cancel-reasons — the INACTIVE badge of the cancel-reason list (design D9).
+  booking_cancel_reasons: CancelReasonStatus,
+  // add-customer-management — the customer list's status chips and badge (design D11).
+  customers: CustomerStatus,
 } as const;
 
 export type StatusTable = keyof typeof STATUS_BY_TABLE;
@@ -253,20 +273,13 @@ export const ServiceCategoryStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type ServiceCategoryStatus =
   (typeof ServiceCategoryStatus)[keyof typeof ServiceCategoryStatus];
 
-/** part3 — customers.status. */
-export const CustomerStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type CustomerStatus = (typeof CustomerStatus)[keyof typeof CustomerStatus];
-
 /** part8 — attachments.kind; a receipt PDF / PNG is a DOCUMENT (add-walkin-visit-checkout design D10). */
 export const AttachmentKind = { DOCUMENT: 1, IMAGE: 2, IMPORT_FILE: 3 } as const;
 export type AttachmentKind = (typeof AttachmentKind)[keyof typeof AttachmentKind];
 
 // add-booking-cancel-reasons — DB Part 3 v3 `booking_cancel_reasons` (task 1.3 · design D3 · D-DB-03).
-// Not in STATUS_BY_TABLE; each set equals the CHECK list of its column in db/source (status.test.ts).
-
-/** part3 — booking_cancel_reasons.status; INACTIVE = no longer offered, past bookings keep it. */
-export const CancelReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type CancelReasonStatus = (typeof CancelReasonStatus)[keyof typeof CancelReasonStatus];
+// `CancelReasonStatus` is above, in STATUS_BY_TABLE; each set equals the CHECK list of its column in
+// db/source (status.test.ts).
 
 /**
  * part3 — booking_cancel_reasons.system_code; NULL = a reason the admin made. NO_SHOW = the locked row
@@ -298,3 +311,28 @@ export type SupplierStatus = (typeof SupplierStatus)[keyof typeof SupplierStatus
 export const AdjustmentReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type AdjustmentReasonStatus =
   (typeof AdjustmentReasonStatus)[keyof typeof AdjustmentReasonStatus];
+
+// add-stock-levels-usage — DB Part 6 v1.2 (task 1.4 · design D3 · D-DB-03).
+
+/**
+ * part6 — stock_movements.movement_type (F-P6-05): the CHECK `stock_movements_type_chk` allows 1 – 8, and
+ * the sign and the one reference of each type are fixed by `stock_movements_type_refs_chk` (status.test.ts).
+ */
+export const MovementType = {
+  PURCHASE_IN: 1,
+  TRANSFER_OUT: 2,
+  TRANSFER_IN: 3,
+  SALE_OUT: 4,
+  SALE_RETURN_IN: 5,
+  USAGE_OUT: 6,
+  COUNT_ADJUST: 7,
+  MANUAL_ADJUST: 8,
+} as const;
+export type MovementType = (typeof MovementType)[keyof typeof MovementType];
+
+/**
+ * The `state` of a branch's stock of a product (P6-RULE-04 · research E6): negative below 0, low at or below
+ * the effective threshold, ok otherwise. An API value, no column.
+ */
+export const StockState = { NEGATIVE: 'negative', LOW: 'low', OK: 'ok' } as const;
+export type StockState = (typeof StockState)[keyof typeof StockState];

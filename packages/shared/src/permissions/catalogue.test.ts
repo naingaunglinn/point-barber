@@ -40,6 +40,8 @@ const PART5_MODULES = new Set(['payroll', 'receivable']);
 const PART5_COMMISSION_MODULES = new Set(['commission']);
 /** The Part 6 §10 modules of add-product-catalogue (below); `stock`, `purchase` and `transfer` come later. */
 const PART6_MODULES = new Set(['product', 'supplier', 'stock_adjustment_reason']);
+/** The `stock` module of add-stock-levels-usage (below); `stock.count` comes with add-stock-counts. */
+const PART6_STOCK_MODULES = new Set(['stock']);
 
 const count = <K extends string>(values: readonly K[]) =>
   values.reduce<Record<string, number>>(
@@ -121,6 +123,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART5_MODULES,
       ...PART5_COMMISSION_MODULES,
       ...PART6_MODULES,
+      ...PART6_STOCK_MODULES,
       ...PART8_MODULES,
     ]);
     expect(PERMISSIONS.filter((entry) => !modules.has(entry.module))).toStrictEqual([]);
@@ -334,6 +337,28 @@ describe('add-product-catalogue · inventory · The product catalogue has twelve
   it('types a Part 6 code', () => {
     const code: PermissionCode = 'stock_adjustment_reason.delete';
     expect(permissionLevel(code)).toBe('company');
+  });
+});
+
+// add-stock-levels-usage task 1.3 — spec "Stock has four permission codes of this change" (Part 6 §10 · ADR-011 ·
+// ADR-012 · API-PERM-06 · D-STK-04): `stock.view` and `stock.update` are crud, `stock.usage` and `stock.adjust`
+// special, all at branch level, each with its label key. The seed roles: base-seed.int.test.ts.
+describe('add-stock-levels-usage · inventory · Stock has four permission codes of this change', () => {
+  it('holds the four codes, each branch level with its label key', () => {
+    const stock = PERMISSIONS.filter((entry) => PART6_STOCK_MODULES.has(entry.module));
+    expect(
+      stock.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['stock.view', 'crud · branch', 'permission.stock.view'],
+      ['stock.update', 'crud · branch', 'permission.stock.update'],
+      ['stock.usage', 'special · branch', 'permission.stock.usage'],
+      ['stock.adjust', 'special · branch', 'permission.stock.adjust'],
+    ]);
+  });
+
+  it('types a stock code', () => {
+    const code: PermissionCode = 'stock.usage';
+    expect(permissionLevel(code)).toBe('branch');
   });
 });
 
