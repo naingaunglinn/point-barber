@@ -7,6 +7,7 @@ import { uuidV7 } from '../../../common/http/uuid-v7.js';
 import { Audit } from '../../platform/index.js';
 import { CatalogueRepository } from '../repositories/catalogue.repository.js';
 import { CompanyRepository } from '../repositories/company.repository.js';
+import { InvitedUsers } from '../employees/invited-users.js';
 import { EmployeeRepository } from '../repositories/employee.repository.js';
 import { CompanyAdmin } from './company-admin.js';
 
@@ -36,6 +37,7 @@ export class FirstAdmin {
     private readonly catalogue: CatalogueRepository,
     private readonly companies: CompanyRepository,
     private readonly employees: EmployeeRepository,
+    private readonly invited: InvitedUsers,
     private readonly companyAdmin: CompanyAdmin,
     private readonly audit: Audit,
     private readonly clock: Clock,
@@ -58,7 +60,7 @@ export class FirstAdmin {
       );
     }
     const email = input.email.trim().toLowerCase();
-    if (await this.employees.emailExists(tx, email)) {
+    if (await this.invited.emailExists(tx, email)) {
       throw new FirstAdminRefused('the e-mail address belongs to a user already');
     }
     if (await this.employees.codeExists(tx, companyId, input.code)) {
@@ -73,11 +75,11 @@ export class FirstAdmin {
       assignmentId: id(),
       companyId,
       roleId: adminRole.id,
-      email,
       code: input.code,
       nameMm: input.nameMm,
       nameEn: input.nameEn ?? null,
     };
+    await this.invited.createInvited(tx, { id: rows.userId, email, at: now });
     await this.employees.insertInvitedWithRole(tx, rows, now);
     this.audit.emitSystem({
       action: 'employee.create',

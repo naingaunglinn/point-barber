@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { ELIGIBILITY_SET_MAX_ITEMS } from '../constants/limits.js';
 import { warningSchema } from './sales.js';
 import { wireDate } from './wire.js';
 
@@ -23,10 +24,10 @@ export const eligibilitySetItemSchema = z.object({
   home_allowed: z.boolean().optional(),
 });
 
-/** P2.ELG.02 body — at least one item; an empty list is a 400 `validation` (API-DATA-10). */
+/** P2.ELG.02 body — 1 … `ELIGIBILITY_SET_MAX_ITEMS` items; an empty or longer list is a 400 `validation` (API-DATA-10 · CG-API-03). */
 export const eligibilitySetRequestSchema = z.object({
   effective_from: wireDate,
-  items: z.array(eligibilitySetItemSchema).min(1),
+  items: z.array(eligibilitySetItemSchema).min(1).max(ELIGIBILITY_SET_MAX_ITEMS),
 });
 
 /** P2.ELG.03 query: the rows effective on `as_of` (default today), or every non-archived row. */

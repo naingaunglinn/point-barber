@@ -7,7 +7,8 @@
     "branches": "Branches",
     "services": "Services & categories",
     "eligibility": "Eligibility",
-    "leaveTypes": "Leave types"
+    "leaveTypes": "Leave types",
+    "cancelReasons": "Cancel reasons"
   },
   "company": {
     "title": "Company",

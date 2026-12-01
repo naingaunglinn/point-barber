@@ -1,4 +1,4 @@
-import { eligibilitySetResponseSchema } from '@point/shared';
+import { ELIGIBILITY_SET_MAX_ITEMS, eligibilitySetResponseSchema } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -128,6 +128,17 @@ describe('the checks of a tick (tasks 3.7 · P2-RULE-06 · readings 2 and 3)', (
     const unknown = '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5e70';
     expect((await set([item(unknown, HAIRCUT)])).body.code).toBe('not_assigned_to_branch');
     expect((await set([item(EMP.E008, unknown)])).body.code).toBe('not_sold_here');
+  });
+
+  it('a set of more than the bound is 400 validation on items and writes nothing (CG-API-03)', async () => {
+    const rows = await t.rowCount();
+    const many = Array.from({ length: ELIGIBILITY_SET_MAX_ITEMS + 1 }, () =>
+      item(EMP.E008, HAIRCUT),
+    );
+    const res = await set(many);
+    expect([res.status, res.body.code]).toStrictEqual([400, 'validation']);
+    expect(res.body.errors).toMatchObject([{ field: 'items', code: 'too_big' }]);
+    expect(await t.rowCount()).toBe(rows);
   });
 
   it('Scenario: No items — 400 validation, and a schema error comes before a 422', async () => {

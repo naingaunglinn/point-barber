@@ -37,6 +37,7 @@ describe('language files', () => {
       'pwa',
       'eligibility',
       'services',
+      'cancelReason',
     ]);
   });
 

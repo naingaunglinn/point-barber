@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { ServiceStatus } from '@point/shared';
+import { ServiceStatus, businessDateOf } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import type { Response } from 'supertest';
 
@@ -27,7 +27,7 @@ export interface PairRow {
 }
 
 const dateOf = (value: Date | null): string | null =>
-  value === null ? null : value.toISOString().slice(0, 10);
+  value === null ? null : businessDateOf(value);
 
 export function eligibilityTools(s: SeededApp) {
   const api: WalkinHttp = walkinHttp(s);

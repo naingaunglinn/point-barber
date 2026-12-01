@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
+import { ELIGIBILITY_SET_MAX_ITEMS } from '../constants/limits.js';
 import {
   eligibilityMatrixQuerySchema as matrixQuery,
   eligibilityMatrixSchema,
@@ -40,6 +41,23 @@ describe('eligibilitySetRequestSchema (P2.ELG.02)', () => {
     expect(fails(setRequest, { effective_from: '2026-10-05', items: [] })).toStrictEqual([
       'items:too_small',
     ]);
+  });
+
+  it('accepts the bound and refuses one item more (CG-API-03)', () => {
+    const item = { employee_id: EMPLOYEE, service_id: SERVICE, eligible: true };
+    const items = (count: number) => Array.from({ length: count }, () => item);
+    expect(
+      setRequest.safeParse({
+        effective_from: '2026-10-05',
+        items: items(ELIGIBILITY_SET_MAX_ITEMS),
+      }).success,
+    ).toBe(true);
+    expect(
+      fails(setRequest, {
+        effective_from: '2026-10-05',
+        items: items(ELIGIBILITY_SET_MAX_ITEMS + 1),
+      }),
+    ).toStrictEqual(['items:too_big']);
   });
 
   it('refuses a missing eligible, a missing date and a date that is not a calendar date', () => {
