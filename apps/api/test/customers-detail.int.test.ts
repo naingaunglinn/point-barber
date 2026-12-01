@@ -204,6 +204,7 @@ describe('add-customer-management · customers · a role without any customer co
       where: { name_en: 'Barber', archived_at: null },
       select: { id: true },
     });
+    // hard-delete: CG-TEST-09 — takes the customer codes from the Barber role for this scenario
     await s.prisma.role_permissions.deleteMany({
       where: { role_id: barber.id, permission_id: { in: codes.map((code) => code.id) } },
     });
