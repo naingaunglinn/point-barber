@@ -214,6 +214,7 @@
     "cover_attachment_id": {
       "label": "Cover image"
     },
+    "edit_link": "Edit in Website › Site content",
     "hero_subtitle": {
       "label": "Hero subtitle"
     },

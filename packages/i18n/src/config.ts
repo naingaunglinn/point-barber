@@ -39,6 +39,8 @@ export const NAMESPACES = [
   'services',
   // add-booking-cancel-reasons task 4.6 — design D9 (texts proposed for the owner's review, S18).
   'cancelReason',
+  // add-website-management task 8.5 / 7.x — design D16 (texts proposed for the owner's review, S18).
+  'website',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 
