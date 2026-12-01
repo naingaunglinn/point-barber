@@ -6,6 +6,7 @@ import {
   RoleStatus,
   ScopeType,
   UserStatus,
+  businessDateOf,
 } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
@@ -17,6 +18,7 @@ import {
   dbDate,
 } from '../../../common/pilot/pilot-run.js';
 import { Audit, SettingsReader } from '../../platform/index.js';
+import { InvitedUsers } from '../employees/invited-users.js';
 import { CatalogueRepository } from '../repositories/catalogue.repository.js';
 import { CompanyRepository } from '../repositories/company.repository.js';
 
@@ -79,6 +81,7 @@ export class PilotPeople {
     private readonly companies: CompanyRepository,
     private readonly settings: SettingsReader,
     private readonly audit: Audit,
+    private readonly invited: InvitedUsers,
   ) {}
 
   /**
@@ -162,7 +165,7 @@ export class PilotPeople {
       });
       if (employee === null) continue;
       const key = person.employee_code;
-      const joined = employee.join_date?.toISOString().slice(0, 10) ?? null;
+      const joined = employee.join_date === null ? null : businessDateOf(employee.join_date);
       for (const [column, stored, file] of [
         ['name_mm', employee.name_mm, person.name_mm],
         ['name_en', employee.name_en, person.name_en ?? null],
@@ -323,16 +326,7 @@ export class PilotPeople {
   ): Promise<string> {
     const userId = uuidV7(ctx.now.getTime());
     const employeeId = uuidV7(ctx.now.getTime());
-    await tx.users.create({
-      data: {
-        id: userId,
-        email: person.email,
-        status: UserStatus.INVITED,
-        invited_at: ctx.now,
-        created_at: ctx.now,
-        updated_at: ctx.now,
-      },
-    });
+    await this.invited.createInvited(tx, { id: userId, email: person.email, at: ctx.now });
     await tx.employees.create({
       data: {
         id: employeeId,

@@ -1,24 +1,61 @@
 import { Injectable } from '@nestjs/common';
 import {
+  type CursorPage,
+  type CustomerDto,
+  type CustomerListItemDto,
+  type CustomerArchiveBody,
+  type CustomerCreateBody,
+  type CustomerListQuery,
   type CustomerLookupDto,
+  type CustomerStatusBody,
   CustomerStatus,
+  type CustomerTimelineQuery,
+  type CustomerUpdateBody,
   type E164,
   ErrorCode,
+  type FieldError,
   type Mmk,
+  type SaleStatus,
+  type VisitStatus,
+  archiveNoteOf,
+  isZawgyi,
   maskPhone,
+  normalizeCustomerMembers,
   normalizeDigits,
   normalizePhone,
+  parseCustomerQuery,
+  type TimelineEntryDto,
   toMmtIso,
+  toMmtIsoMillis,
 } from '@point/shared';
 
 import type { ReadScope } from '../../../common/access/read-scope.js';
 import { Clock } from '../../../common/clock/clock.js';
-import type { SqlPiece, Tx } from '../../../common/database/transaction-runner.js';
+import { isCustomerPhoneTaken } from '../../../common/database/errors.js';
+import {
+  type SqlPiece,
+  TransactionRunner,
+  type Tx,
+} from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
-import { uuidV7 } from '../../../common/http/uuid-v7.js';
+import { isUuid, uuidV7 } from '../../../common/http/uuid-v7.js';
 import { CurrentCompany } from '../../people/index.js';
 import { Audit } from '../../platform/index.js';
-import { type CustomerRow, CustomersRepository } from '../repositories/customers.repository.js';
+import { CustomerBookingsRepository } from '../repositories/customer-bookings.repository.js';
+import {
+  type CustomerListRow,
+  type CustomerRow,
+  CustomersRepository,
+} from '../repositories/customers.repository.js';
+import { decodeListCursor, decodeTimelineCursor, encodeListCursor } from './customer-cursors.js';
+import {
+  type ChangedMember,
+  type StoredCustomer,
+  changedMembers,
+  sameMillisecond,
+} from './changed-members.js';
+import { CustomerStats } from './customer-stats.js';
+import { CustomerTimeline } from './customer-timeline.js';
 import type { RecentVisit } from './preferred-barber.js';
 
 // One customer identity function (P3-RULE-01 · D-CUS-02 / 03 · add-walkin-visit-checkout design D1):
@@ -31,6 +68,9 @@ import type { RecentVisit } from './preferred-barber.js';
 export const CUSTOMER_CREATE = 'customer.create';
 export const CUSTOMER_RESTORE = 'customer.restore';
 export const CUSTOMER_REACTIVATE = 'customer.reactivate';
+export const CUSTOMER_UPDATE = 'customer.update';
+export const CUSTOMER_DEACTIVATE = 'customer.deactivate';
+export const CUSTOMER_ARCHIVE = 'customer.archive';
 
 export interface CustomerRef {
   readonly id: string;
@@ -71,7 +111,98 @@ export interface CustomerActivity {
     scope: ReadScope,
     window: number,
   ): Promise<readonly RecentVisit[]>;
+  /**
+   * The visits of the customer's sales and the FINISHED visit-less sales strictly older than `before`
+   * (`(at, id)`), newest first, at most `take` — cut in SQL (design D10 · R6 · CG-PERF-02).
+   */
+  timelineEntries(
+    db: Tx,
+    customerId: string,
+    scope: ReadScope,
+    before: { readonly at: Date; readonly id: string } | null,
+    take: number,
+  ): Promise<readonly ActivityEntry[]>;
 }
+
+/** A timeline entry of `sales`: a visit at `started_at`, a visit-less FINISHED sale at `finished_at`. */
+export type ActivityEntry =
+  | {
+      readonly type: 'visit';
+      readonly id: string;
+      readonly at: Date;
+      readonly branch_id: string;
+      readonly status: VisitStatus;
+      readonly employee_id: string;
+      /** Set only once the sale is FINISHED. */
+      readonly receipt_number: string | null;
+      readonly total_amount: Mmk | null;
+    }
+  | {
+      readonly type: 'sale';
+      readonly id: string;
+      readonly at: Date;
+      readonly branch_id: string;
+      readonly status: SaleStatus;
+      readonly receipt_number: string;
+      readonly total_amount: Mmk;
+    };
+
+const notFound = (): ProblemException => new ProblemException(ErrorCode.NOT_FOUND, 404);
+
+/** The members checked for Zawgyi after the schema passed (API-SHAPE-05 · design D4). */
+const ZAWGYI_MEMBERS = ['name', 'notes'] as const;
+
+/** Every member with Zawgyi text, one `errors[]` item each (`code` zawgyi_text); none → no throw. */
+function assertNoZawgyi(members: { readonly name?: string; readonly notes?: string | null }): void {
+  const errors: FieldError[] = [];
+  for (const member of ZAWGYI_MEMBERS) {
+    const value = members[member];
+    if (typeof value === 'string' && isZawgyi(value)) {
+      errors.push({ field: member, code: ErrorCode.ZAWGYI_TEXT });
+    }
+  }
+  if (errors.length > 0) throw new ProblemException(ErrorCode.ZAWGYI_TEXT, 400, { errors });
+}
+
+/** The `before_data` / `after_data` of an update: the changed members, `phone` always with its E.164 form. */
+function auditMembers(
+  changes: readonly ChangedMember[],
+  stored: StoredCustomer,
+  side: 'before' | 'after',
+): Record<string, string | null> {
+  const members: Record<string, string | null> = {};
+  for (const change of changes) members[change.member] = change[side];
+  if ('phone' in members && !('phone_normalized' in members)) {
+    members.phone_normalized = stored.phone_normalized;
+  }
+  return members;
+}
+
+/** 409 `already_exists` with the holder of the phone: its id, status and archive flag, never its name. */
+const phoneTaken = (holder: {
+  readonly id: string;
+  readonly status: number;
+  readonly archived_at: Date | null;
+}): ProblemException =>
+  new ProblemException(ErrorCode.ALREADY_EXISTS, 409, {
+    context: {
+      customer_id: holder.id,
+      status: holder.status,
+      archived: holder.archived_at !== null,
+    },
+  });
+
+/** `CustomerListItem` — the counts are the caller's read scope's (P3.CUS.01 · P3-RULE-03). */
+const toListItem = (row: CustomerListRow): CustomerListItemDto => ({
+  id: row.id,
+  name: row.name,
+  phone: row.phone,
+  phone_normalized: row.phone_normalized,
+  status: row.status,
+  archived_at: row.archived_at === null ? null : toMmtIso(row.archived_at),
+  last_visit_at: row.last_visit_at === null ? null : toMmtIso(row.last_visit_at),
+  visit_count: row.visit_count,
+});
 
 const ref = (row: CustomerRow): CustomerRef => ({
   id: row.id,
@@ -90,6 +221,10 @@ export class Customers {
     private readonly company: CurrentCompany,
     private readonly audit: Audit,
     private readonly clock: Clock,
+    private readonly stats: CustomerStats,
+    private readonly timelines: CustomerTimeline,
+    private readonly runner: TransactionRunner,
+    private readonly bookings: CustomerBookingsRepository,
   ) {}
 
   /** Called once by the sales module at start-up; booking never imports sales. */
@@ -206,10 +341,7 @@ export class Customers {
     const row = await this.repository.findByPhone(db, await this.company.id(db), normalized);
     if (row === null) return { customer: null };
     if (row.archived_at !== null) return { customer: null, archived: true };
-    if (this.activity === undefined) {
-      throw new Error('Customers: no CustomerActivity registered (SalesModule not loaded)');
-    }
-    const lastVisit = await this.activity.lastVisitAt(db, row.id, scope);
+    const lastVisit = await this.port().lastVisitAt(db, row.id, scope);
     return {
       customer: {
         id: row.id,
@@ -221,5 +353,293 @@ export class Customers {
         upcoming_bookings: [],
       },
     };
+  }
+
+  /**
+   * P3.CUS.01 — the company's customers by status (default ACTIVE), archived ones on request, `q`
+   * by name or phone (owner CM1); sorted, keyset-paged, `total` of the filter (design D3).
+   */
+  async list(
+    db: Tx,
+    query: CustomerListQuery,
+    scope: ReadScope,
+  ): Promise<CursorPage<CustomerListItemDto>> {
+    const filter = {
+      companyId: await this.company.id(db),
+      status: query.status,
+      includeArchived: query.include_archived,
+      query: parseCustomerQuery(query.q),
+    };
+    const after = query.cursor === undefined ? null : decodeListCursor(query.cursor, query.sort);
+    const visits = this.port().visitAggregate(scope);
+    const rows = await this.repository.listPage(db, filter, query.sort, after, query.limit, visits);
+    const items = rows.slice(0, query.limit);
+    const last = items.at(-1);
+    const key =
+      query.sort === 'name'
+        ? null
+        : query.sort === '-created_at'
+          ? last?.created_key
+          : last?.visit_key;
+    return {
+      items: items.map(toListItem),
+      next_cursor:
+        rows.length > query.limit && last !== undefined
+          ? encodeListCursor({ sort: query.sort, key, name: last.name, id: last.id })
+          : null,
+      total: await this.repository.listTotal(db, filter),
+    };
+  }
+
+  /** P3.CUS.04 — any customer of the company, archived ones included; statistics in the scope. */
+  async detail(db: Tx, id: string, scope: ReadScope): Promise<CustomerDto> {
+    const row = await this.customerOf(db, id);
+    const { stats, upcoming } = await this.stats.of(db, this.port(), id, scope, this.clock.now());
+    return {
+      id: row.id,
+      name: row.name,
+      phone: row.phone,
+      phone_normalized: row.phone_normalized,
+      status: row.status as CustomerDto['status'],
+      archived_at: row.archived_at === null ? null : toMmtIso(row.archived_at),
+      last_visit_at: stats.last_visit_at,
+      visit_count: stats.visit_count,
+      notes: row.notes,
+      stats,
+      upcoming_bookings: upcoming,
+      created_at: toMmtIso(row.created_at),
+      // The edit stamp carries milliseconds (design D8 · API-IDEM-04).
+      updated_at: toMmtIsoMillis(row.updated_at),
+    };
+  }
+
+  /** P3.CUS.09 — bookings, visits and visit-less sales in the scope, newest first (design D10). */
+  async timeline(
+    db: Tx,
+    id: string,
+    query: CustomerTimelineQuery,
+    scope: ReadScope,
+  ): Promise<CursorPage<TimelineEntryDto>> {
+    await this.customerOf(db, id);
+    const before = query.cursor === undefined ? null : decodeTimelineCursor(query.cursor);
+    return this.timelines.page(db, this.port(), id, scope, before, query.limit);
+  }
+
+  /**
+   * P3.CUS.03 — a new ACTIVE customer (design D5 step 1): the phone is normalised and the text checked
+   * before the insert; a phone that exists answers 409 with its holder, nothing stored. `insertNew`
+   * does not abort the transaction, so the holder is read in it.
+   */
+  create(body: CustomerCreateBody, scope: ReadScope): Promise<CustomerDto> {
+    return this.runner.run(async (tx) => {
+      const members = normalizeCustomerMembers(body);
+      const normalized = normalizePhone(body.phone);
+      if (normalized === 'phone_invalid') throw new ProblemException(ErrorCode.PHONE_INVALID, 400);
+      assertNoZawgyi(members);
+      const now = this.clock.now();
+      const companyId = await this.company.id(tx);
+      const id = uuidV7(now.getTime());
+      const row = {
+        id,
+        company_id: companyId,
+        name: body.name,
+        // Stored as typed, but with Western digits (AD-FMT-10).
+        phone: normalizeDigits(body.phone).trim(),
+        phone_normalized: normalized,
+        notes: members.notes ?? null,
+        at: now,
+      };
+      if (!(await this.repository.insertNew(tx, row))) {
+        const holder = await this.repository.findByPhone(tx, companyId, normalized);
+        if (holder === null)
+          throw new Error('Customers.create: the phone conflicted but has no holder');
+        throw phoneTaken(holder);
+      }
+      await this.audit.emit({
+        action: CUSTOMER_CREATE,
+        entity_type: 'customers',
+        entity_id: id,
+        // The stored members (API-AUD-01): what the row holds now.
+        after: {
+          name: row.name,
+          phone: row.phone,
+          phone_normalized: row.phone_normalized,
+          notes: row.notes,
+          status: CustomerStatus.ACTIVE,
+        },
+      });
+      return this.detail(tx, id, scope);
+    });
+  }
+
+  /**
+   * P3.CUS.05 — only the members sent (design D5 step 2): the row is locked first, then the stale
+   * check (D8), the phone, the text, the diff (D7). A phone another customer holds answers 409 with its
+   * holder — checked under the lock, and again from the unique index when a FINISH took the number while
+   * this transaction waited (that violation aborts the transaction, so the holder is read in a new one).
+   */
+  async update(id: string, body: CustomerUpdateBody, scope: ReadScope): Promise<CustomerDto> {
+    let wanted: string | undefined;
+    try {
+      return await this.runner.run(async (tx) => {
+        const stored = await this.locked(tx, id);
+        if (stored.archived_at !== null) {
+          throw new ProblemException(ErrorCode.INVALID_TRANSITION, 409);
+        }
+        if (!sameMillisecond(stored.updated_at, body.expected_updated_at)) {
+          throw new ProblemException(ErrorCode.CONFLICT, 409);
+        }
+        const members = normalizeCustomerMembers(body);
+        let normalized: E164 | undefined;
+        if (members.phone !== undefined) {
+          const phone = normalizePhone(members.phone);
+          if (phone === 'phone_invalid') throw new ProblemException(ErrorCode.PHONE_INVALID, 400);
+          normalized = phone;
+        }
+        assertNoZawgyi(members);
+        const write = {
+          ...members,
+          ...(normalized === undefined ? {} : { phone_normalized: normalized }),
+        };
+        const changes = changedMembers(stored, write);
+        if (changes.length === 0) {
+          // Nothing changed: no UPDATE, no audit row, the stored updated_at (D7).
+          this.audit.skip();
+          return this.detail(tx, id, scope);
+        }
+        if (normalized !== undefined && normalized !== stored.phone_normalized) {
+          wanted = normalized;
+          const holder = await this.repository.findByPhone(
+            tx,
+            await this.company.id(tx),
+            normalized,
+          );
+          if (holder !== null && holder.id !== id) throw phoneTaken(holder);
+        }
+        await this.repository.updateMembers(tx, id, write, this.clock.now());
+        await this.audit.emit({
+          action: CUSTOMER_UPDATE,
+          entity_type: 'customers',
+          entity_id: id,
+          // A phone change always carries both members (D7), the E.164 form even when only the typing differs.
+          before: auditMembers(changes, stored, 'before'),
+          after: auditMembers(changes, stored, 'after'),
+        });
+        return this.detail(tx, id, scope);
+      });
+    } catch (error) {
+      if (!isCustomerPhoneTaken(error) || wanted === undefined) throw error;
+      const phone = wanted;
+      const holder = await this.runner.run(async (tx) => {
+        this.audit.skip();
+        return this.repository.findByPhone(tx, await this.company.id(tx), phone);
+      });
+      if (holder === null) throw error;
+      throw phoneTaken(holder);
+    }
+  }
+
+  /**
+   * P3.CUS.06 — Inactive or Active (design D5 step 3): an archived customer is refused (owner CM5), the
+   * same status again writes nothing. The `customer.deactivate` / `customer.reactivate` row follows the
+   * new status.
+   */
+  setStatus(id: string, body: CustomerStatusBody, scope: ReadScope): Promise<CustomerDto> {
+    return this.runner.run(async (tx) => {
+      const stored = await this.locked(tx, id);
+      if (stored.archived_at !== null) {
+        throw new ProblemException(ErrorCode.INVALID_TRANSITION, 409);
+      }
+      if (stored.status === body.status) {
+        this.audit.skip();
+        return this.detail(tx, id, scope);
+      }
+      await this.repository.setStatus(tx, id, body.status, this.clock.now());
+      await this.audit.emit({
+        action: body.status === CustomerStatus.INACTIVE ? CUSTOMER_DEACTIVATE : CUSTOMER_REACTIVATE,
+        entity_type: 'customers',
+        entity_id: id,
+        before: { status: stored.status },
+        after: { status: body.status },
+      });
+      return this.detail(tx, id, scope);
+    });
+  }
+
+  /**
+   * P3.CUS.07 — hides the customer (design D5 step 4): after the row lock the BOOKED and STARTED
+   * bookings at every branch are counted, and any refuses with 409 and the count (R1). Archiving an
+   * archived customer writes nothing. The note is the audit `reason` and stored nowhere else (owner CM4).
+   */
+  archive(id: string, body: CustomerArchiveBody, scope: ReadScope): Promise<CustomerDto> {
+    return this.runner.run(async (tx) => {
+      const stored = await this.locked(tx, id);
+      if (stored.archived_at !== null) {
+        this.audit.skip();
+        return this.detail(tx, id, scope);
+      }
+      const count = await this.bookings.activeCount(tx, id);
+      if (count > 0) {
+        throw new ProblemException(ErrorCode.CUSTOMER_HAS_ACTIVE_BOOKINGS, 409, {
+          context: { count },
+        });
+      }
+      await this.repository.setArchived(tx, id, this.clock.now());
+      await this.audit.emit({
+        action: CUSTOMER_ARCHIVE,
+        entity_type: 'customers',
+        entity_id: id,
+        before: { archived: false },
+        after: { archived: true },
+        reason: archiveNoteOf(body),
+      });
+      return this.detail(tx, id, scope);
+    });
+  }
+
+  /**
+   * P3.CUS.08 — an archived customer back as ACTIVE (design D5 step 5); a customer who is not archived
+   * answers 200 and nothing is written. The audit row has the shape the walk-in FINISH writes.
+   */
+  restore(id: string, scope: ReadScope): Promise<CustomerDto> {
+    return this.runner.run(async (tx) => {
+      const stored = await this.locked(tx, id);
+      if (stored.archived_at === null) {
+        this.audit.skip();
+        return this.detail(tx, id, scope);
+      }
+      await this.repository.reactivate(tx, id, this.clock.now());
+      await this.audit.emit({
+        action: CUSTOMER_RESTORE,
+        entity_type: 'customers',
+        entity_id: id,
+        before: { status: stored.status, archived: true },
+        after: { status: CustomerStatus.ACTIVE, archived: false },
+      });
+      return this.detail(tx, id, scope);
+    });
+  }
+
+  /** The customer's row locked FOR UPDATE (design D5); 404 for an id that is no customer. */
+  private async locked(tx: Tx, id: string) {
+    if (!isUuid(id)) throw notFound();
+    const row = await this.repository.lockById(tx, await this.company.id(tx), id);
+    if (row === null) throw notFound();
+    return row;
+  }
+
+  /** The company's customer of `id`; 404 for an id that is no uuid or names no customer. */
+  private async customerOf(db: Tx, id: string) {
+    if (!isUuid(id)) throw notFound();
+    const row = await this.repository.byId(db, await this.company.id(db), id);
+    if (row === null) throw notFound();
+    return row;
+  }
+
+  private port(): CustomerActivity {
+    if (this.activity === undefined) {
+      throw new Error('Customers: no CustomerActivity registered (SalesModule not loaded)');
+    }
+    return this.activity;
   }
 }

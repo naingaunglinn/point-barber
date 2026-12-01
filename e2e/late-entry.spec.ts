@@ -3,6 +3,7 @@ import type { APIRequestContext, Page } from '@playwright/test';
 import { expect, test } from './fixtures.js';
 import { meClock, readJson } from './helpers/json.js';
 import { restartApi, sql } from './helpers/stack.js';
+import { utcDateOf } from './helpers/utc-date.js';
 import {
   MOBILE,
   PEOPLE,
@@ -38,7 +39,7 @@ test.beforeAll(async ({ playwright }) => {
   // server_time is written in +06:30: its date part is the Myanmar date (D-PLT-15).
   const today = new Date(`${me.system.server_time.slice(0, 10)}T00:00:00Z`);
   const day = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-  const iso = day.toISOString().slice(0, 10);
+  const iso = utcDateOf(day);
   const [y, m, d] = iso.split('-');
   yesterday = { iso, typed: `${d}/${MONTHS[Number(m) - 1]}/${y}` };
 });
@@ -153,6 +154,7 @@ test.describe('5.2 Without the code, and on a closed day', () => {
     ).trim();
     const [rowId, roleId, permissionId] = kept.split(',');
     expect(rowId, 'the seed Barber role holds sale.late_entry').toBeTruthy();
+    // hard-delete: CG-TEST-09 — puts the fixture back for the next test
     sql(`DELETE FROM role_permissions WHERE id = '${rowId}';`);
     try {
       const { context, page } = await pageAs(browser, aung, MOBILE);
@@ -195,6 +197,7 @@ test.describe('5.2 Without the code, and on a closed day', () => {
       await expect(page.getByTestId('visit-in-progress')).toHaveCount(0);
       await context.close();
     } finally {
+      // hard-delete: CG-TEST-09 — puts the fixture back for the next test
       sql(`DELETE FROM daily_closings WHERE id = '${closing}';`);
     }
   });

@@ -51,7 +51,32 @@ export {
   StorageService,
   type StoredObjectInfo,
 } from './storage/storage.service.js';
+export {
+  BranchClosures,
+  type ClosedDate,
+  type ClosedDatesQuery,
+} from './website/branch-closures.js';
+export {
+  type BookedInRange,
+  type BookedRange,
+  ClosureBookings,
+  type ClosureBookingReads,
+} from './website/closure-bookings.js';
 export { type OpeningDay, OpeningHours } from './website/opening-hours.js';
+export { WebsitePeople } from './website/website-people.js';
+export {
+  type ShiftBranch,
+  type WebsiteBranch,
+  type WebsiteBranchName,
+  type WebsiteCatalogReads,
+  type WebsiteCompany,
+  type WebsiteDirectoryReads,
+  type WebsiteProfile,
+  type WebsiteShiftReads,
+  WebsiteCatalog,
+  WebsiteDirectory,
+  WebsiteShifts,
+} from './website/website-ports.js';
 export {
   SITE_CONTENT_CHANGED,
   SITE_REVALIDATE,

@@ -94,6 +94,21 @@ describe('scrubEvent (task 3.4)', () => {
   });
 });
 
+// add-receivables task 1.6 — P5-RULE-19 · CG-OBS-03: the Sentry `beforeSend` drops the amounts and the
+// reason of a receivable from `extra` and `contexts`.
+describe('scrubEvent · receivable amounts and reason (add-receivables task 1.6)', () => {
+  const KEYS = ['principal_amount', 'installment_amount', 'amount', 'reason', 'balance_amount'];
+
+  it.each(KEYS)('drops %s from extra and contexts', (key) => {
+    const scrubbed = scrubEvent({
+      extra: { [key]: 'PAY-1', kept: 1 },
+      contexts: { [key]: 'PAY-2', runtime: { name: 'node' } },
+    });
+    expect(scrubbed.extra).toStrictEqual({ kept: 1 });
+    expect(scrubbed.contexts).toStrictEqual({ runtime: { name: 'node' } });
+  });
+});
+
 // add-attachments-upload task 3.10 — "Links, keys and file contents never reach a log or an audit row"
 // (CG-SEC-10 · design D9): a presigned link in a message or a log field loses its signature.
 describe('redactSignedUrls (add-attachments-upload task 3.10)', () => {

@@ -66,13 +66,23 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
   it('serves under /api/v1 with the two paths of this change and the company of add-company-profile', () => {
     expect(document.servers).toStrictEqual([{ url: '/api/v1' }]);
     expect(Object.keys(document.paths as object).sort()).toStrictEqual([
-      // add-booking-cancel-reasons A2 — P3.CRS.01 / 02.
+      // add-booking-cancel-reasons A2 / A3 — P3.CRS.01 – 05.
       '/booking-cancel-reasons',
+      '/booking-cancel-reasons/order',
+      '/booking-cancel-reasons/{id}',
+      '/booking-cancel-reasons/{id}/archive',
       // add-branch-management task 3.12 — P1.BR.02 – 05.
       '/branches',
       '/branches/{id}',
       '/branches/{id}/status',
       '/company',
+      // add-customer-management task 3.13 — P3.CUS.01 and P3.CUS.03 – 09.
+      '/customers',
+      '/customers/{id}',
+      '/customers/{id}/archive',
+      '/customers/{id}/restore',
+      '/customers/{id}/status',
+      '/customers/{id}/timeline',
       '/health',
       // add-leave-types task 2.11 — P2.LVT.01 – 04.
       '/leave-types',
@@ -90,6 +100,19 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
     ]);
   });
 
+  // add-customer-management task 3.13 — the eight operations with Part 3's operation ids.
+  it('the customer paths carry the eight operations of Part 3', () => {
+    const paths = document.paths as Record<string, Record<string, { operationId?: string }>>;
+    expect(paths['/customers']?.get?.operationId).toBe('customerList');
+    expect(paths['/customers']?.post?.operationId).toBe('customerCreate');
+    expect(paths['/customers/{id}']?.get?.operationId).toBe('customerGet');
+    expect(paths['/customers/{id}']?.patch?.operationId).toBe('customerUpdate');
+    expect(paths['/customers/{id}/status']?.post?.operationId).toBe('customerSetStatus');
+    expect(paths['/customers/{id}/archive']?.post?.operationId).toBe('customerArchive');
+    expect(paths['/customers/{id}/restore']?.post?.operationId).toBe('customerRestore');
+    expect(paths['/customers/{id}/timeline']?.get?.operationId).toBe('customerTimeline');
+  });
+
   // add-branch-management task 3.12 — the operations of P1.BR.02 – 05 with Part 1's operation ids.
   it('the branch paths carry the four operations of Part 1 v1.7', () => {
     const paths = document.paths as Record<string, Record<string, { operationId?: string }>>;
@@ -104,6 +127,14 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
     const paths = document.paths as Record<string, Record<string, { operationId?: string }>>;
     expect(paths['/booking-cancel-reasons']?.get?.operationId).toBe('cancelReasonList');
     expect(paths['/booking-cancel-reasons']?.post?.operationId).toBe('cancelReasonCreate');
+    // A3 — P3.CRS.03 – 05.
+    expect(paths['/booking-cancel-reasons/order']?.put?.operationId).toBe('cancelReasonReorder');
+    expect(paths['/booking-cancel-reasons/{id}']?.patch?.operationId).toBe('cancelReasonUpdate');
+    expect(paths['/booking-cancel-reasons/{id}/archive']?.post?.operationId).toBe(
+      'cancelReasonArchive',
+    );
+    expect(schemas.CancelReasonUpdate?.required).toStrictEqual(['expected_updated_at']);
+    expect(schemas.CancelReasonOrder?.required).toStrictEqual(['ids']);
     expect(schemas.CancelReason?.required).toEqual(
       expect.arrayContaining([
         'id',

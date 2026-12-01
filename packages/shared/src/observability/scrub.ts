@@ -7,7 +7,7 @@
 /**
  * Keys whose values never reach a log line or an error report, wherever they appear (CG-OBS-03 ·
  * CG-SEC-06 · add-foundation-auth-access D7 / D8): the mail job's template parameters, tokens,
- * cookies and the internal key.
+ * cookies and the internal key; the amounts and the reason of a receivable (add-receivables).
  */
 export const REDACTED_KEYS = [
   'params',
@@ -16,6 +16,13 @@ export const REDACTED_KEYS = [
   'set-cookie',
   'authorization',
   'x-internal-key',
+  // add-receivables task 1.6 · P5-RULE-19 · CG-OBS-03: an advance or loan is pay data — its amounts and
+  // its reason never reach a log line or an error report.
+  'principal_amount',
+  'installment_amount',
+  'amount',
+  'reason',
+  'balance_amount',
   // The members of a presigned bucket link (CG-SEC-10 · add-attachments-upload design D9).
   'x-amz-signature',
   'x-amz-credential',

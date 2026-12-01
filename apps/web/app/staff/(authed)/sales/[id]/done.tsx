@@ -1,18 +1,15 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
 
 import { type SaleDto, type VisitDto, formatDateTime } from '@point/shared';
-import { FormAlert, LockBanner, useFormat } from '@point/ui';
+import { FormAlert, LockBanner, useFormat, useGuardedRouter } from '@point/ui';
 
 import { FinishedSale } from '../../../../../components/pos/FinishedSale';
 import { SaleLines } from '../../../../../components/pos/SaleLines';
 import { SuccessPanel } from '../../../../../components/pos/SuccessPanel';
-import { shareReceiptPdf } from '../../../../../components/pos/share-receipt';
-import { type ScreenProblem, screenProblem } from '../../../../../lib/pos/problem';
 import { useReceipt, useReceiptPdf } from '../../../../../lib/pos/queries';
+import { useSharePdf } from '../../../../../lib/receipts/use-share-pdf';
 
 // The end states of a sale (AD-POS-13 · AD-DET-03 · AD-RCPT-01 / 02 · add-walkin-visit-checkout tasks
 // 13.5 – 13.7): right after FINISH the success panel ("Next customer" → Today, no auto-redirect); a
@@ -22,33 +19,7 @@ import { useReceipt, useReceiptPdf } from '../../../../../lib/pos/queries';
 // CANCELLED sale is read-only with its reason.
 
 function useShare(sale: SaleDto) {
-  const pdf = useReceiptPdf(sale.id);
-  const [asked, setAsked] = useState(false);
-  const [problem, setProblem] = useState<ScreenProblem | null>(null);
-  // The blob URLs handed to a new tab: kept while the screen is open (the tab may still be reading one),
-  // revoked when it leaves.
-  const opened = useRef<string[]>([]);
-  useEffect(() => {
-    const urls = opened.current;
-    return () => {
-      for (const url of urls.splice(0)) URL.revokeObjectURL(url);
-    };
-  }, []);
-  const share = () => {
-    setProblem(null);
-    if (pdf.data === undefined) {
-      setAsked(true);
-      void pdf.refetch();
-      return;
-    }
-    // Nothing is awaited before the share sheet or the new tab opens (see share-receipt.ts).
-    shareReceiptPdf(pdf.data, `${sale.receipt_number ?? sale.id}.pdf`, navigator, (url) => {
-      opened.current.push(url);
-      window.open(url, '_blank', 'noopener');
-    }).catch((error: unknown) => setProblem(screenProblem(error)));
-  };
-  const failed = asked && pdf.isError && !pdf.isFetching ? screenProblem(pdf.error) : null;
-  return { sharing: pdf.isFetching, problem: problem ?? failed, share };
+  return useSharePdf(useReceiptPdf(sale.id), `${sale.receipt_number ?? sale.id}.pdf`);
 }
 
 export function Finished({
@@ -58,7 +29,7 @@ export function Finished({
   readonly sale: SaleDto;
   readonly justFinished: boolean;
 }) {
-  const router = useRouter();
+  const router = useGuardedRouter();
   const receipt = useReceipt(sale.id, !justFinished);
   const { sharing, problem, share } = useShare(sale);
   return (
