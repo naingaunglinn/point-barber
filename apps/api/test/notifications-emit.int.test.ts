@@ -78,7 +78,7 @@ afterAll(async () => {
 afterEach(async () => {
   events.length = 0;
   vi.restoreAllMocks();
-  // hard-delete: CG-TEST-09 — each scenario starts with no notification rows
+  // hard-delete: CG-TEST-09 â€” each scenario starts with no notification rows
   await t.prisma.notifications.deleteMany();
   await t.prisma.notification_types.updateMany({ data: { enabled: true } });
 });

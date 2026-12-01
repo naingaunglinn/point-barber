@@ -163,7 +163,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SharePreviewReader,
     BookingQrReader,
     WebsiteRevalidate,
-    // add-notifications-inbox A1 — the emit port, the catalogue and its sync, the bell's reads (design D1).
+    // add-notifications-inbox A1 â€” the emit port, the catalogue and its sync, the bell's reads (design D1).
     NotificationCatalogue,
     NotificationTypesRepository,
     NotificationsRepository,

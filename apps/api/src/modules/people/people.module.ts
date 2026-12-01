@@ -196,7 +196,7 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
       activeProfiles: () => this.publicPeople.activeProfiles(),
       countPublicProfiles: () => this.publicPeople.countPublicProfiles(),
     });
-    // The recipient queries of the notifications emit (add-notifications-inbox design D1 · D4).
+    // The recipient queries of the notifications emit (add-notifications-inbox design D1 Â· D4).
     this.recipientDirectory.use(this.recipients);
     // The maintenance gate decides on the same grant rows as the access guard (design D9).
     this.gateGrants.use(this.grantSource);

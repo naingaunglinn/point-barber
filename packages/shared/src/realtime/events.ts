@@ -43,7 +43,7 @@ export const receivableChanged = defineRealtimeEvent({
 });
 
 /**
- * Part 8 §15 · add-notifications-inbox D11: the bell of one user changed. One event per user, to the room
+ * Part 8 Â§15 Â· add-notifications-inbox D11: the bell of one user changed. One event per user, to the room
  * `user:<id>` (`rooms` of the DomainEvent, never in the payload); counts and ids only, no text.
  */
 export const notificationCreated = defineRealtimeEvent({

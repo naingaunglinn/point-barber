@@ -12,8 +12,8 @@ export interface DomainEvent {
   readonly name: string;
   readonly payload: Readonly<Record<string, unknown>>;
   /**
-   * The realtime rooms that receive the event (API-RT-01 · add-notifications-inbox design D11): top-level,
-   * never inside `payload`, and optional — the `visit.*` and `sale.*` events carry none.
+   * The realtime rooms that receive the event (API-RT-01 Â· add-notifications-inbox design D11): top-level,
+   * never inside `payload`, and optional â€” the `visit.*` and `sale.*` events carry none.
    */
   readonly rooms?: readonly Room[];
 }
