@@ -44,6 +44,7 @@ export {
   SettingsReader,
   type SettingValues,
 } from './settings/settings-reader.js';
+export { type RefCheck, SettingRefs } from './settings/setting-refs.js';
 export { TodayBranch } from './settings/today-branch.js';
 export { InMemoryStorageService } from './storage/in-memory-storage.service.js';
 export {
@@ -62,6 +63,7 @@ export {
   ClosureBookings,
   type ClosureBookingReads,
 } from './website/closure-bookings.js';
+export { BookingOptionsCache } from './website/booking-options-cache.js';
 export { type OpeningDay, OpeningHours } from './website/opening-hours.js';
 export { WebsitePeople } from './website/website-people.js';
 export {

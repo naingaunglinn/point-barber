@@ -27,10 +27,16 @@ export const MANAGER_PART4_CODES = [
 export const BARBER_PART4_CODES = ['sale.late_entry', 'sale.create'] as const;
 
 /**
- * Manager — the two schedule codes of add-schedule-patterns (Part 2 §12: Admin; Manager); the Barber
- * seed role gets none. `schedule.create` / `schedule.delete` come with add-schedule-roster.
+ * Manager — the four schedule codes (Part 2 §12: Admin; Manager): `schedule.view` and `schedule.update` of
+ * add-schedule-patterns, `schedule.create` and `schedule.delete` of add-schedule-roster; the Barber seed
+ * role gets none.
  */
-export const MANAGER_SCHEDULE_CODES = ['schedule.view', 'schedule.update'] as const;
+export const MANAGER_SCHEDULE_CODES = [
+  'schedule.view',
+  'schedule.create',
+  'schedule.update',
+  'schedule.delete',
+] as const;
 
 /**
  * Manager — Part 2 §12 "Seed: Manager (v1.3)" (add-service-catalogue design D3): the catalogue read and
@@ -70,6 +76,20 @@ export const MANAGER_ELIGIBILITY_CODES = ['eligibility.view', 'eligibility.updat
  * module 190 adds them to roles created before Part 6.
  */
 export const MANAGER_PART6_CATALOGUE_CODES = ['product.view', 'supplier.view'] as const;
+
+/**
+ * Manager — Part 7 §10 seed (add-expenses-incomes design D3): the expense and manual income ledgers, view,
+ * create and update at branch scope; `delete` and `approve` stay with the Admin, the Barber holds none.
+ * Spread into the Manager set of `SeedRoles` like `MANAGER_PART7_CASHOUT_CODES` of add-cash-outs-returns.
+ */
+export const MANAGER_PART7_EXPENSE_INCOME_CODES = [
+  'expense.view',
+  'expense.create',
+  'expense.update',
+  'income.view',
+  'income.create',
+  'income.update',
+] as const;
 
 /**
  * Manager — Part 6 §10 seed (add-stock-levels-usage design D3): the four stock codes for the Manager's

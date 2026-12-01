@@ -127,6 +127,22 @@
   "cancelled": {
     "locked": "Marked incomplete {datetime} by {name}: {reason}"
   },
+  "discount": {
+    "add": "Add discount",
+    "codeLabel": "Discount code",
+    "codeList": "Codes you can use",
+    "apply": "Apply",
+    "remove": "Remove",
+    "phoneRequired": "This code needs the customer's phone number",
+    "reason": {
+      "not_found": "This code was not found",
+      "inactive": "This code is turned off",
+      "not_started": "This code has not started yet",
+      "expired": "This code has expired",
+      "not_valid_here": "This code is not valid at this branch",
+      "exhausted": "This code has been fully used"
+    }
+  },
   "collector": {
     "change": "Change",
     "title": "Who collected the money?",
