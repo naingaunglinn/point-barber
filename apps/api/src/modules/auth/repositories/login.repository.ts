@@ -155,6 +155,7 @@ export class LoginRepository {
 
   /** `auth.cleanup` (ADR-002): codes past their expiry are deleted; returns how many. */
   async deleteExpiredCodes(now: Date): Promise<number> {
+    // hard-delete: ADR-002 auth.cleanup (expired login_otps purge)
     const { count } = await this.prisma.login_otps.deleteMany({
       where: { expires_at: { lt: now } },
     });

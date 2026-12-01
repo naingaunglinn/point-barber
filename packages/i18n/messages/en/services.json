@@ -1,0 +1,25 @@
+{
+  "list": {
+    "title": "Services",
+    "new": "New service",
+    "search": "Search services",
+    "column": {
+      "name": "Name",
+      "category": "Category",
+      "mode": "Pricing",
+      "branches": "Branches",
+      "duration": "Duration",
+      "status": "Status"
+    },
+    "mode": {
+      "simple": "Simple",
+      "options": "Options"
+    },
+    "duration": {
+      "single": "{n} min",
+      "range": "{min}–{max} min"
+    },
+    "none": "—",
+    "emptyFiltered": "No services match this filter."
+  }
+}
