@@ -64,6 +64,13 @@ export const MANAGER_WEBSITE_CODES = ['website.view', 'website.update'] as const
 export const MANAGER_CLOSING_CODES = ['closing.view', 'closing.close'] as const;
 
 /**
+ * Manager — the two eligibility codes of add-service-eligibility (Part 2 §12: Admin; Manager — branch
+ * scope, the path branch only — owner EL2); the Barber seed role gets none. Fixture module 130 adds them
+ * to roles created before.
+ */
+export const MANAGER_ELIGIBILITY_CODES = ['eligibility.view', 'eligibility.update'] as const;
+
+/**
  * Manager — Part 6 §10 seed (add-product-catalogue design D3): the product and supplier masters,
  * read-only. The other ten codes of the module stay with the Admin; the Barber holds none. Fixture
  * module 190 adds them to roles created before Part 6.

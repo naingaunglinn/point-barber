@@ -6,6 +6,7 @@ import {
   BARBER_PART6_STOCK_SEED_CODES,
   BARBER_SEED_CODES,
   MANAGER_CLOSING_SEED_CODES,
+  MANAGER_ELIGIBILITY_SEED_CODES,
   MANAGER_PART2_SEED_CODES,
   MANAGER_PART3_SEED_CODES,
   MANAGER_PART4_SEED_CODES,
@@ -192,6 +193,39 @@ describe('seed roles — Part 8 website codes', () => {
       ...MANAGER_SCHEDULE_SEED_CODES,
     ];
     expect(others.filter((code) => code.startsWith('website.'))).toStrictEqual([]);
+  });
+});
+
+// add-service-eligibility task 1.2 — spec "Two eligibility codes exist and the Manager seed holds both"
+// (Part 2 §12 · D-ROLE-09 · API-PERM-06): the Manager seed holds both, the Barber seed neither. The
+// roles on an empty database: base-seed.int.test.ts.
+describe('seed roles — Part 2 eligibility codes', () => {
+  it('Manager: eligibility.view and eligibility.update', () => {
+    expect([...MANAGER_ELIGIBILITY_SEED_CODES]).toStrictEqual([
+      'eligibility.view',
+      'eligibility.update',
+    ]);
+  });
+
+  it('Barber: no eligibility code', () => {
+    const barber = [...BARBER_PART3_SEED_CODES, ...BARBER_SEED_CODES];
+    expect(barber.filter((code) => code.startsWith('eligibility.'))).toStrictEqual([]);
+  });
+
+  it('the other Manager sets hold no eligibility code of their own', () => {
+    const others = [
+      ...MANAGER_SEED_CODES,
+      ...MANAGER_PART2_SEED_CODES,
+      ...MANAGER_PART3_SEED_CODES,
+      ...MANAGER_PART4_SEED_CODES,
+      ...MANAGER_SCHEDULE_SEED_CODES,
+      ...MANAGER_WEBSITE_SEED_CODES,
+    ];
+    expect(others.filter((code) => code.startsWith('eligibility.'))).toStrictEqual([]);
+  });
+
+  it('names only codes of the catalogue', () => {
+    for (const code of MANAGER_ELIGIBILITY_SEED_CODES) expect(known.has(code)).toBe(true);
   });
 });
 

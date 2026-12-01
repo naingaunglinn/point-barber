@@ -75,3 +75,32 @@ export function maxMoney(a: Mmk, b: Mmk): Mmk {
 export function negateMoney(amount: Mmk): Mmk {
   return -amount as Mmk;
 }
+
+const MAX_RATE_HUNDREDTHS = 10_000n;
+
+/**
+ * A rate in hundredths of a percent from a whole percent (10 % → 1,000n, 100 % → 10,000n). Throws unless the
+ * percent is a whole number from 0 to 100 (TS-2 = A — add-tax-service-charge design D1).
+ */
+export function ratePercentToHundredths(percent: number): bigint {
+  if (!Number.isInteger(percent) || percent < 0 || percent > 100) {
+    throw new RangeError(`A rate must be a whole percent from 0 to 100, got ${percent}`);
+  }
+  return BigInt(percent) * 100n;
+}
+
+/**
+ * A percentage of a whole-kyat amount, rounded half up to the whole kyat with integer arithmetic only
+ * (D-PAY-08 · P4-RULE-06 · add-tax-service-charge design D1): `(base × rate + 5,000) / 10,000`, where the
+ * rate is in hundredths of a percent (1,000n = 10 %). 12,100 at 500 → 605; 11,550 at 500 → 578 (577.5 up).
+ * Throws unless the base is ≥ 0 and the rate is from 0 to 10,000.
+ */
+export function chargeOf(base: Mmk, rateHundredths: bigint): Mmk {
+  if (base < 0n) throw new RangeError(`The base of a charge must be ≥ 0, got ${base}`);
+  if (rateHundredths < 0n || rateHundredths > MAX_RATE_HUNDREDTHS) {
+    throw new RangeError(
+      `A rate must be from 0 to 10,000 hundredths of a percent, got ${rateHundredths}`,
+    );
+  }
+  return ((base * rateHundredths + 5_000n) / 10_000n) as Mmk;
+}
