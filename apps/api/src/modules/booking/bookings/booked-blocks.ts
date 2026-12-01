@@ -1,3 +1,4 @@
+import { businessDateOf } from '@point/shared';
 import { Injectable } from '@nestjs/common';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
@@ -22,7 +23,7 @@ export class BookedBlocks implements BookedBlocksPort {
       booked_employee_id: row.booked_employee_id,
       branch_id: row.branch_id,
       status: row.status,
-      business_date: row.business_date.toISOString().slice(0, 10),
+      business_date: businessDateOf(row.business_date),
       starts_at: row.starts_at,
       ends_at: row.ends_at,
       block_starts_at: row.block_starts_at,
