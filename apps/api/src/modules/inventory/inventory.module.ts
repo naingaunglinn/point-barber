@@ -3,6 +3,7 @@ import { ErrorCode } from '@point/shared';
 
 import { TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
+import { FinanceModule, PurchaseLabelsRegistry } from '../finance/index.js';
 import { PeopleModule } from '../people/index.js';
 import { CodeTables, PlatformModule, SettingRefs } from '../platform/index.js';
 import { ProductCategoriesController } from './categories/product-categories.controller.js';
@@ -22,6 +23,14 @@ import { StockReadsRepository } from './repositories/stock-reads.repository.js';
 import { StockAdjustmentReasonsRepository } from './repositories/stock-adjustment-reasons.repository.js';
 import { StockLedgerRepository } from './repositories/stock-ledger.repository.js';
 import { StockMovementsRepository } from './repositories/stock-movements.repository.js';
+import { PurchaseAccess } from './purchases/purchase-access.js';
+import { PurchaseChecks } from './purchases/purchase-checks.js';
+import { PurchaseDtos } from './purchases/purchase-dtos.js';
+import { PurchaseLabelsAdapter } from './purchases/purchase-labels-adapter.js';
+import { PurchasePost } from './purchases/purchase-post.js';
+import { PurchaseWrites } from './purchases/purchase-writes.js';
+import { PurchasesController } from './purchases/purchases.controller.js';
+import { PurchasesRepository } from './repositories/purchases.repository.js';
 import { Adjustments } from './stock/adjustments.js';
 import { LowStock } from './stock/low-stock.js';
 import { ProductPickerController } from './stock/product-picker.controller.js';
@@ -43,10 +52,12 @@ import { Usages } from './stock/usages.js';
 // stock routes and the port `SalesStockPort` (its design D1); the other stock parts come with #57 – #60.
 // `ProductPickerController` stays first in `controllers`: `GET /v1/products/picker` must be registered
 // before any `GET /v1/products/:id`.
+// add-purchases adds the purchase routes (P6.PUR.01 – 08, `purchases/`), imports `finance` for `Expenses.createAuto`
+// and implements its port `PurchaseLabels`.
 // add-product-lines adds the base-seed write-off reason (design D3) and the check that the setting
 // `stock.refund_damaged_reason_id` points only at an ACTIVE reason (design D10).
 @Module({
-  imports: [PlatformModule, PeopleModule],
+  imports: [PlatformModule, PeopleModule, FinanceModule],
   controllers: [
     ProductPickerController,
     StockLevelsController,
@@ -56,6 +67,7 @@ import { Usages } from './stock/usages.js';
     StockAdjustmentsController,
     ProductCategoriesController,
     ProductsController,
+    PurchasesController,
   ],
   providers: [
     SalesStockRegistry,
@@ -81,6 +93,13 @@ import { Usages } from './stock/usages.js';
     StockAdjustmentReasonsRepository,
     StockAdjustmentReasonSeed,
     AdjustmentReasons,
+    PurchasesRepository,
+    PurchaseChecks,
+    PurchaseDtos,
+    PurchaseWrites,
+    PurchasePost,
+    PurchaseAccess,
+    PurchaseLabelsAdapter,
   ],
   exports: [SalesStockRegistry, StockLedger, LowStock, StockMovements, AdjustmentReasons],
 })
@@ -93,6 +112,9 @@ export class InventoryModule implements OnModuleInit {
     private readonly reasonSeed: StockAdjustmentReasonSeed,
     private readonly settingRefs: SettingRefs,
     private readonly reasons: AdjustmentReasons,
+    private readonly purchaseAccess: PurchaseAccess,
+    private readonly purchaseLabels: PurchaseLabelsAdapter,
+    private readonly labelsRegistry: PurchaseLabelsRegistry,
   ) {}
 
   onModuleInit(): void {
@@ -107,5 +129,8 @@ export class InventoryModule implements OnModuleInit {
       (tx, id) => this.reasons.lockActiveShared(tx, id),
       ErrorCode.REASON_INACTIVE,
     );
+    this.purchaseAccess.register(this.targets);
+    // `finance` declares the port; the description of a purchase expense needs the invoice and the supplier.
+    this.labelsRegistry.use(this.purchaseLabels);
   }
 }
