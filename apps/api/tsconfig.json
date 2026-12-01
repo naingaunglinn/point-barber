@@ -10,5 +10,5 @@
     "customConditions": ["source"],
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "vitest*.config.ts"]
+  "include": ["src/**/*.ts", "scripts/perf-dataset/**/*.ts", "test/**/*.ts", "vitest*.config.ts"]
 }
