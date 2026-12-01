@@ -59,6 +59,7 @@ and fails a repository that writes a table its module does not own.
 | `auth`         | `login_otps`, `user_sessions`, `users` (the INVITED row is created by `createInvited`, which `people` calls through its registry)                                                                                      | `add-foundation-auth-access` |
 | `people`       | `branches`                                                                                                                                                                                                             | `add-branch-management`      |
 | `people`       | `employees`, `employee_roles`, `permissions`, `role_permissions`, `roles`                                                                                                                                              | `add-foundation-auth-access` |
+| `finance`      | `expenses`, `manual_incomes` (add-expenses-incomes) · reads the expense and income categories, `payment_methods` (through the port `PaymentMethodLookup`) and `attachments` (through `Attachments`)                    | `add-expenses-incomes`       |
 | `catalog`      | `employee_service_eligibilities` — the P2.ELG.02 bulk set (insert, close, archive; first writer outside the seeds; `catalog` owns the table — add-service-eligibility design D1 · ADR-001 rule 1)                      | `add-service-eligibility`    |
 
 Two ports carry the Part 4 history to `booking` without an import of `sales` (walk-in design D1):
@@ -95,6 +96,23 @@ for the settings store (each port and read comes with the part that first uses i
 `add-schedule-patterns`; the first change to merge creates it).
 Part A5 adds the ports `WebsiteDirectory` (`people`: the company, `PeopleDirectory.branchesForWebsite`,
 `PublicPeople.activeProfiles`), `WebsiteCatalog` (`catalog`) and `WebsiteShifts` (`scheduling`).
+
+The expense and manual income ledgers of `add-expenses-incomes` (design D1) live in `finance`. `cash-closing`
+imports `finance` (categories, the cash-drawer read), so `finance` reaches everything else through ports it
+declares in `finance/index.ts`, and the other module registers its implementation in `onModuleInit`; `finance`
+imports nothing from `cash-closing` or `sales` (a test pins it). A port with no implementation answers an empty
+map; the three that a tested path needs throw at start.
+
+| Port (declared in `finance`)   | Implemented by                                     | Purpose                                                  | Change                 |
+| ------------------------------ | -------------------------------------------------- | -------------------------------------------------------- | ---------------------- |
+| `CashIncomeDayGate.assertOpen` | `cash-closing` (a wrapper of `DayLock.assertOpen`) | the day lock of a cash income (P7-RULE-16)               | `add-expenses-incomes` |
+| `PurchaseLabels.describe`      | `inventory` (`add-purchases`)                      | the description of the purchase expense (P7-RULE-15)     | `add-expenses-incomes` |
+| `PayrollRunLinks.runIds`       | `payroll` (`add-payroll-finalize-pay`)             | `links.payroll_run_id` of a source 3 row                 | `add-expenses-incomes` |
+| `CashOutDates.origins`         | `cash-closing` (`add-cash-outs-returns`)           | `links.original_expense.cash_out_date` of a source 6 row | `add-expenses-incomes` |
+| `PaymentMethodLookup.find`     | `sales` (a wrapper of `PaymentMethods.find`)       | the method check of an income create or edit             | `add-expenses-incomes` |
+
+The change adds no advisory lock key: the day lock is `day:<branch_id>:<business_date>` above, and a cash income
+takes it through `CashIncomeDayGate`.
 
 ## Advisory lock keys
 
