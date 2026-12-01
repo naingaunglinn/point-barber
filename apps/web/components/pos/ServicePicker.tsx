@@ -14,6 +14,8 @@ import { Button, ReasonDialog, SearchInput, Sheet, useFormat } from '@point/ui';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { isUnpricedAt } from './start-chips';
+
 // The service picker of a visit (AD-POS-05 · P2.SVC.01 · P2.PRC.06 · services-pricing spec "The services
 // sold at a branch" · add-walkin-visit-checkout task 11.4): a bottom sheet with a search field and the
 // categories in their order — no "Frequent here" section (no usage ranking in V1). Only services sold at
@@ -33,6 +35,8 @@ export interface ServicePickerProps {
   readonly quote: readonly QuoteItemDto[] | undefined;
   /** True while the add request runs. */
   readonly pending: boolean;
+  /** The branch of the sale: a service with no price there is not offered (design D12). */
+  readonly branchId?: string;
   /** The visit is COMPLETED: an added service needs `added_reason` (P4.SAL.04). */
   readonly askReason?: boolean;
   readonly onPick: (serviceId: string, addedReason?: string) => void | Promise<unknown>;
@@ -54,6 +58,7 @@ export function ServicePicker({
   categories,
   quote,
   pending,
+  branchId,
   askReason = false,
   onPick,
 }: ServicePickerProps) {
@@ -64,7 +69,10 @@ export function ServicePicker({
   const [search, setSearch] = useState('');
   const [asking, setAsking] = useState<ServiceListItemDto | null>(null);
   const simple = (services ?? []).filter(
-    (service) => service.pricing_mode === ServicePricingMode.SIMPLE && matches(service, search),
+    (service) =>
+      service.pricing_mode === ServicePricingMode.SIMPLE &&
+      !isUnpricedAt(service, branchId) &&
+      matches(service, search),
   );
   const groups = (categories ?? [])
     .map((category) => ({

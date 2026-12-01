@@ -125,6 +125,7 @@ describe('add-public-website-pages · website · The branch page payload answers
       const branch = publicBranchSchema.parse((await s.raw.get(`${API}/B1`)).body);
       expect(branch.closures.map((closure) => closure.start_date)).toStrictEqual(['2026-10-04']);
     } finally {
+      // hard-delete: CG-TEST-09 — remove the closure this test created
       await s.prisma.branch_closures.delete({ where: { id } });
     }
   });
@@ -152,6 +153,7 @@ describe('add-public-website-pages · website · The branch page payload answers
 
   it('hours are empty when not set', async () => {
     const rows = await s.prisma.branch_opening_hours.findMany({ where: { branch_id: B1 } });
+    // hard-delete: CG-TEST-09 — the test needs the branch without opening hours (restored in finally)
     await s.prisma.branch_opening_hours.deleteMany({ where: { branch_id: B1 } });
     try {
       const branch = publicBranchSchema.parse((await s.raw.get(`${API}/B1`)).body);
@@ -163,6 +165,7 @@ describe('add-public-website-pages · website · The branch page payload answers
 
   it('a summary has no member beyond the public ones', async () => {
     const list = (await s.raw.get(API)).body as { items: unknown[] };
-    for (const item of list.items) expect(publicBranchSummarySchema.safeParse(item).success).toBe(true);
+    for (const item of list.items)
+      expect(publicBranchSummarySchema.safeParse(item).success).toBe(true);
   });
 });

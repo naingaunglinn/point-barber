@@ -1,9 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-  PUBLIC_CLOSURE_DAYS_AHEAD,
-  type PublicBranchSummary,
-  plusDays,
-} from '@point/shared';
+import { PUBLIC_CLOSURE_DAYS_AHEAD, type PublicBranchSummary, plusDays } from '@point/shared';
 
 import { BranchClosuresRepository } from '../../repositories/branch-closures.repository.js';
 import { OpeningHours } from '../opening-hours.js';
@@ -24,7 +20,10 @@ export class PublicSummaries {
   ) {}
 
   /** The summaries of `branches` (any order kept) on business date `today`. */
-  async of(branches: readonly WebsitePublicBranch[], today: string): Promise<PublicBranchSummary[]> {
+  async of(
+    branches: readonly WebsitePublicBranch[],
+    today: string,
+  ): Promise<PublicBranchSummary[]> {
     if (branches.length === 0) return [];
     const closures = await this.closures.touching(
       branches.map((branch) => branch.id),

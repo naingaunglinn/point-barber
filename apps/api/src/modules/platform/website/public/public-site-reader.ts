@@ -54,7 +54,9 @@ export class PublicSiteReader {
         seo_title: content.seo_title,
         seo_description: content.seo_description,
         announcement:
-          announcement !== null && announcement.start_date <= today && today <= announcement.end_date
+          announcement !== null &&
+          announcement.start_date <= today &&
+          today <= announcement.end_date
             ? {
                 text_mm: announcement.text_mm,
                 text_en: announcement.text_en ?? null,

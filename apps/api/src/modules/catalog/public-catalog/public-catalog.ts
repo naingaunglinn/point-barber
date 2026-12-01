@@ -63,18 +63,15 @@ export class PublicCatalog {
   /** P8.PUB.01 — categories in catalogue order with their services sold at a public branch (PS3 ★). */
   async servicesForSite(db: Tx): Promise<PublicServiceGroup[]> {
     const rows = await this.repository.sitServices(db);
-    return byCategory(
-      rows,
-      (row): PublicOverviewService => ({
-        service_id: row.id,
-        name_mm: row.name_mm,
-        name_en: row.name_en,
-        public_description_mm: row.public_description_mm,
-        public_description_en: row.public_description_en,
-        image_url: publicImagePath(row.image_attachment_id),
-        ...durationOf(row.branch_services.map((sold) => sold.duration_minutes)),
-      }),
-    ).map((group) => ({ category: named(group.category), items: group.items }));
+    return byCategory(rows, (row): PublicOverviewService => ({
+      service_id: row.id,
+      name_mm: row.name_mm,
+      name_en: row.name_en,
+      public_description_mm: row.public_description_mm,
+      public_description_en: row.public_description_en,
+      image_url: publicImagePath(row.image_attachment_id),
+      ...durationOf(row.branch_services.map((sold) => sold.duration_minutes)),
+    })).map((group) => ({ category: named(group.category), items: group.items }));
   }
 
   /** P8.PUB.03 — the services sold at a branch; price members only with `withPrices` (D4). */
@@ -166,7 +163,10 @@ export class HomeService {
   constructor(private readonly repository: PublicCatalogRepository) {}
 
   /** A service sold here with an ACTIVE barber assigned here whose eligibility has `home_allowed` on `date`. */
-  async availableAt(db: Tx, query: { readonly branch_id: string; readonly date: string }): Promise<boolean> {
+  async availableAt(
+    db: Tx,
+    query: { readonly branch_id: string; readonly date: string },
+  ): Promise<boolean> {
     return (await this.repository.homeEligibleServiceIds(db, query.branch_id, query.date)).size > 0;
   }
 }

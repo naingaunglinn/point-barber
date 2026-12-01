@@ -12,7 +12,8 @@ export class StaffSessions {
   }
 
   async hasValidSession(cookieHeader: string | undefined): Promise<boolean> {
-    if (this.check === undefined) throw new Error('StaffSessions: nothing registered (AuthModule not loaded)');
+    if (this.check === undefined)
+      throw new Error('StaffSessions: nothing registered (AuthModule not loaded)');
     return this.check(cookieHeader);
   }
 }

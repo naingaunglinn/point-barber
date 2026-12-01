@@ -65,7 +65,9 @@ export class PublicBranchReader {
       services,
       home_service: {
         available: homeAvailable,
-        ...(fee === undefined ? {} : { transport_fee_amount: fee['home_service.transport_fee_amount'] }),
+        ...(fee === undefined
+          ? {}
+          : { transport_fee_amount: fee['home_service.transport_fee_amount'] }),
       },
       prices_shown: prices,
       barbers,

@@ -2,8 +2,13 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 
 import { CashClosingModule } from '../cash-closing/index.js';
 import { PrismaService } from '../../common/database/prisma.service.js';
+import { PeopleModule } from '../people/index.js';
 import { PlatformModule, WebsiteCatalog } from '../platform/index.js';
+import { CatalogAdminController } from './catalog-admin.controller.js';
 import { CatalogController } from './catalog.controller.js';
+import { CatalogueOrder } from './catalogue-order.js';
+import { CategoryWrites } from './category-writes/category-writes.js';
+import { CategoryWritesRepository } from './repositories/category-writes.repository.js';
 import { Eligibility } from './eligibility/eligibility.js';
 import { PriceQuote } from './price-quote/price-quote.js';
 import { CatalogRepository } from './repositories/catalog.repository.js';
@@ -18,10 +23,13 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
 // services, options, prices, eligibility. add-walkin-visit-checkout adds the price quote, the
 // eligibility lookup and the operational reads of the POS.
 @Module({
-  imports: [PlatformModule, CashClosingModule],
-  controllers: [CatalogController],
+  imports: [PlatformModule, PeopleModule, CashClosingModule],
+  controllers: [CatalogController, CatalogAdminController],
   providers: [
     CatalogRepository,
+    CatalogueOrder,
+    CategoryWrites,
+    CategoryWritesRepository,
     ServiceListRepository,
     PriceQuote,
     Eligibility,

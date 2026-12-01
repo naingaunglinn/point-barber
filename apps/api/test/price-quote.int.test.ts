@@ -223,6 +223,7 @@ describe('PriceQuote.quote — a scheduled price', () => {
       ).toBe(9000n);
     } finally {
       // The fixture price is put back for the tests after this one (review of #20).
+      // hard-delete: CG-TEST-09 — puts the fixture back for the next test
       await prisma.service_prices.delete({ where: { id: scheduled } });
       await prisma.service_prices.update({
         where: { id: current.id },
@@ -277,6 +278,7 @@ describe('PriceQuote.assertQuotable — the date window of P2.PRC.06', () => {
         correction_path: 'reopen',
       });
     } finally {
+      // hard-delete: CG-TEST-09 — puts the fixture back for the next test
       await prisma.daily_closings.delete({ where: { id: closing } });
     }
   });
