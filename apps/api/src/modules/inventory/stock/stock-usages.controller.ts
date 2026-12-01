@@ -10,7 +10,8 @@ import {
 
 import { Can, Self } from '../../../common/access/declarations.js';
 import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
-import { IdempotencyKey, Idempotent } from '../../platform/index.js';
+import { Audited, IdempotencyKey, Idempotent } from '../../platform/index.js';
+import { STOCK_USAGE } from './audit-actions.js';
 import { StockMovements } from './stock-movements.js';
 import { assertUsageBranch, callerActor, callerGrants } from './stock-reach.js';
 import { Usages } from './usages.js';
@@ -28,6 +29,7 @@ export class StockUsagesController {
   @Post()
   @Can('stock.usage', { level: 'shared' })
   @Idempotent()
+  @Audited({ actions: [STOCK_USAGE] })
   record(
     @ZBody(usageCreateSchema) body: UsageCreate,
     @IdempotencyKey() key: string,
@@ -35,7 +37,7 @@ export class StockUsagesController {
     if (body.branch_id !== undefined && body.branch_id !== null) {
       assertUsageBranch(callerGrants(), body.branch_id);
     }
-    return this.usages.record(body, key, callerActor());
+    return this.usages.record(body, key, callerActor(), callerGrants());
   }
 }
 

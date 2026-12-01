@@ -3,9 +3,11 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 import { TargetResolvers } from '../../common/access/resolvers.js';
 import { PeopleModule } from '../people/index.js';
 import { PlatformModule } from '../platform/index.js';
+import { SchedulingModule } from '../scheduling/index.js';
 import { SalesStockRegistry } from './ports/sales-stock-port.js';
 import { StockLedgerRepository } from './repositories/stock-ledger.repository.js';
 import { StockMovementsRepository } from './repositories/stock-movements.repository.js';
+import { StockReadsRepository } from './repositories/stock-reads.repository.js';
 import { Adjustments } from './stock/adjustments.js';
 import { LowStock } from './stock/low-stock.js';
 import { ProductPickerController } from './stock/product-picker.controller.js';
@@ -17,7 +19,9 @@ import { StockLevelsController } from './stock/stock-levels.controller.js';
 import { StockLevels } from './stock/stock-levels.js';
 import { StockMovementsController } from './stock/stock-movements.controller.js';
 import { StockMovements } from './stock/stock-movements.js';
+import { StockViews } from './stock/stock-views.js';
 import { MyStockUsagesController, StockUsagesController } from './stock/stock-usages.controller.js';
+import { UsageBranch } from './stock/usage-branch.js';
 import { Usages } from './stock/usages.js';
 
 // Bounded context `inventory` (ADR-001 · docs/engineering/module-map.md): API Part 6 — the product
@@ -28,7 +32,7 @@ import { Usages } from './stock/usages.js';
 // `ProductPickerController` stays first in `controllers`: `GET /v1/products/picker` must be registered
 // before any `GET /v1/products/:id`.
 @Module({
-  imports: [PlatformModule, PeopleModule],
+  imports: [PlatformModule, PeopleModule, SchedulingModule],
   controllers: [
     ProductPickerController,
     StockLevelsController,
@@ -41,10 +45,13 @@ import { Usages } from './stock/usages.js';
     SalesStockRegistry,
     StockLedgerRepository,
     StockMovementsRepository,
+    StockReadsRepository,
     LowStock,
     StockLedger,
     StockLevels,
     StockMovements,
+    StockViews,
+    UsageBranch,
     Usages,
     Adjustments,
     ProductPicker,

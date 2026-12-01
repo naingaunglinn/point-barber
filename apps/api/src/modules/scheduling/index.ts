@@ -6,3 +6,8 @@ export { LeaveTypes } from './leave-types/leave-types.js';
 export type { LeaveTypeRow } from './leave-types/leave-type-mapper.js';
 // add-website-management (design D1): where employees work on a day — first merge creates it.
 export { TodayShifts } from './shifts/today-shifts.js';
+// add-stock-levels-usage (design D9 · SL1 ★): the open clock-in record and the active shifts of employees —
+// first merge creates them, exactly as add-attendance-clock (#47) and add-schedule-patterns (#30) name them.
+export { Attendance } from './attendance/attendance.js';
+export type { OpenAttendanceRecord } from './repositories/attendance.repository.js';
+export { type ActiveShift, ShiftsRepository } from './repositories/shifts.repository.js';

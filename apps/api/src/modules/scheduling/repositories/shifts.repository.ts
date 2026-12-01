@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { BranchStatus } from '@point/shared';
+import { BranchStatus, businessDateOf } from '@point/shared';
 import { z } from 'zod';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
@@ -27,6 +27,17 @@ const shiftSchema = z.object({
 
 /** A stored shift of an employee, archived ones included. */
 export type StoredShift = z.infer<typeof shiftSchema>;
+
+/** A non-archived shift of an employee at a branch (`ShiftsRepository.activeShifts`). */
+export interface ActiveShift {
+  readonly id: string;
+  readonly employee_id: string;
+  readonly branch_id: string;
+  /** The Myanmar date of the shift, `YYYY-MM-DD`. */
+  readonly shift_date: string;
+  readonly starts_at: Date;
+  readonly ends_at: Date;
+}
 
 /** A non-archived shift at a public ACTIVE branch. */
 export interface ShiftBranchRow {
@@ -106,6 +117,49 @@ export class ShiftsRepository {
                 ${row.starts_at}, ${row.ends_at}, ${SHIFT_SOURCE.PATTERN},
                 ${row.schedule_pattern_id}::uuid, ${at}, ${at})`;
     }
+  }
+
+  /**
+   * The non-archived shifts of `employeeIds` dated `from` … `to` (Myanmar dates, both inclusive), at the
+   * branch when one is given, by date and start (add-schedule-patterns design D2 · D7: the one read of
+   * shifts — add-stock-levels-usage design D9 reads it for the usage branch). Created here by the first
+   * change that needs it; the roster reads of add-schedule-patterns (A6) use it as it is. One query.
+   */
+  async activeShifts(
+    db: Tx,
+    query: {
+      readonly employee_ids: readonly string[];
+      readonly branch_id?: string;
+      readonly from: string;
+      readonly to: string;
+    },
+  ): Promise<ActiveShift[]> {
+    if (query.employee_ids.length === 0) return [];
+    const rows = await db.schedule_shifts.findMany({
+      where: {
+        employee_id: { in: [...query.employee_ids] },
+        ...(query.branch_id === undefined ? {} : { branch_id: query.branch_id }),
+        shift_date: {
+          gte: new Date(`${query.from}T00:00:00.000Z`),
+          lte: new Date(`${query.to}T00:00:00.000Z`),
+        },
+        archived_at: null,
+      },
+      orderBy: [{ shift_date: 'asc' }, { starts_at: 'asc' }, { id: 'asc' }],
+      take: READ_ROW_CEILING + 1,
+      select: {
+        id: true,
+        employee_id: true,
+        branch_id: true,
+        shift_date: true,
+        starts_at: true,
+        ends_at: true,
+      },
+    });
+    return assertWithinCeiling(rows, 'ShiftsRepository.activeShifts').map((row) => ({
+      ...row,
+      shift_date: businessDateOf(row.shift_date),
+    }));
   }
 
   // The website's read (add-website-management design D1 · D8 · P8.WEB.09).
