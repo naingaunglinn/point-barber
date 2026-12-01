@@ -18,7 +18,7 @@ const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const hook = join(repo, '.githooks/pre-push');
 const ZERO = '0'.repeat(40);
 const TYPECHECK = 'pnpm run typecheck';
-const FULL = 'pnpm run test';
+const lint = (...files) => `pnpm exec eslint --no-warn-ignored ${files.join(' ')}`;
 // Every child process gets the environment without Git's own variables. When this suite runs inside a
 // real `git push` (the hook's full run), Git has set GIT_DIR, GIT_INDEX_FILE and others; passed on, they
 // would point the sandbox's `git init`, `commit` and `update-ref` at the developer's repository
@@ -94,10 +94,10 @@ function push(box, line) {
 
 const branch = (box) => `refs/heads/work ${box.sha} refs/heads/work ${ZERO}`;
 
-// Technical guarantee, no spec scenario: the pre-push check of design D17 (task 7.7), narrowed to the
-// tests related to the change by the owner's decision of 18/Nov/2026 (point-sdd #40, 6967910510 item 5).
-// CI's `static` and `unit` jobs still run everything.
-describe('.githooks/pre-push (design D17 · task 7.7 · owner 18/Nov/2026)', () => {
+// Technical guarantee, no spec scenario: the pre-push check of design D17 (task 7.7). The owner took the
+// tests out of it on 30/Nov/2026 (point-sdd #40, 7269419151 and 7271283456): typecheck and lint of the
+// changed source files only; CI's `static`, `unit`, `integration` and `e2e` jobs run everything.
+describe('.githooks/pre-push (design D17 · task 7.7 · owner 30/Nov/2026)', () => {
   it('is committed executable, because Git on Linux and macOS skips a hook that is not', () => {
     const { stdout } = spawnSync('git', ['ls-files', '--stage', '.githooks/pre-push'], {
       cwd: repo,
@@ -105,6 +105,11 @@ describe('.githooks/pre-push (design D17 · task 7.7 · owner 18/Nov/2026)', () 
       env: cleanEnv,
     });
     expect(stdout).toMatch(/^100755 /);
+  });
+
+  it('never runs a test suite (owner 30/Nov/2026)', () => {
+    const text = readFileSync(hook, 'utf8');
+    expect(text).not.toMatch(/pnpm (run )?test|vitest/);
   });
 
   // Run, not read: the hook needs `sh`, which Git for Windows brings but a test on Windows cannot
@@ -118,21 +123,18 @@ describe('.githooks/pre-push (design D17 · task 7.7 · owner 18/Nov/2026)', () 
       });
     });
 
-    it('changed source files run the typecheck, then only the tests related to them', () => {
+    it('changed source files run the typecheck, then ESLint on those files only', () => {
       const box = sandbox({
         'packages/shared/src/time/day.ts': 'export const day = 1;\n',
         'apps/web/lib/x.tsx': 'export const X = 1;\n',
       });
       expect(push(box, branch(box))).toEqual({
         status: 0,
-        calls: [
-          TYPECHECK,
-          'pnpm exec vitest related --run --passWithNoTests apps/web/lib/x.tsx packages/shared/src/time/day.ts',
-        ],
+        calls: [TYPECHECK, lint('apps/web/lib/x.tsx', 'packages/shared/src/time/day.ts')],
       });
     });
 
-    it('JSON and Markdown only run the typecheck; CI runs the tests that read them', () => {
+    it('JSON and Markdown only run the typecheck; CI checks them', () => {
       const box = sandbox({
         'packages/i18n/messages/en/error.json': '{}\n',
         'docs/notes.md': 'text\n',
@@ -143,21 +145,27 @@ describe('.githooks/pre-push (design D17 · task 7.7 · owner 18/Nov/2026)', () 
     it.each([
       ['a TypeScript setting', 'tsconfig.base.json'],
       ['the lockfile', 'pnpm-lock.yaml'],
-      ['a Vitest setting', 'apps/api/vitest.int.config.ts'],
       ['the hook itself', '.githooks/pre-push'],
-      ['a tool its tests read from disk', 'tools/guards/check-example.mjs'],
-    ])('%s runs the full suite', (_what, path) => {
+    ])('%s runs the typecheck and no test suite', (_what, path) => {
       const box = sandbox({ [path]: 'x\n' });
-      expect(push(box, branch(box))).toEqual({ status: 0, calls: [TYPECHECK, FULL] });
+      expect(push(box, branch(box))).toEqual({ status: 0, calls: [TYPECHECK] });
     });
 
-    it('without a merge base with origin/main, the full suite runs', () => {
+    it('a tool script is linted like any other source file', () => {
+      const box = sandbox({ 'tools/guards/check-example.mjs': 'export const x = 1;\n' });
+      expect(push(box, branch(box))).toEqual({
+        status: 0,
+        calls: [TYPECHECK, lint('tools/guards/check-example.mjs')],
+      });
+    });
+
+    it('without a merge base with origin/main, only the typecheck runs', () => {
       const box = sandbox({ 'a.ts': 'export const a = 1;\n' });
       git(box.dir, 'update-ref', '-d', 'refs/remotes/origin/main');
-      expect(push(box, branch(box))).toEqual({ status: 0, calls: [TYPECHECK, FULL] });
+      expect(push(box, branch(box))).toEqual({ status: 0, calls: [TYPECHECK] });
     });
 
-    it('a failing typecheck stops the push before any test runs', () => {
+    it('a failing typecheck stops the push before the lint', () => {
       const box = sandbox({ 'a.ts': 'export const a = 1;\n' });
       writeFileSync(
         join(box.bin, 'pnpm'),
@@ -166,6 +174,17 @@ describe('.githooks/pre-push (design D17 · task 7.7 · owner 18/Nov/2026)', () 
       const result = push(box, branch(box));
       expect(result.status).not.toBe(0);
       expect(result.calls).toEqual([TYPECHECK]);
+    });
+
+    it('a failing lint stops the push', () => {
+      const box = sandbox({ 'a.ts': 'export const a = 1;\n' });
+      writeFileSync(
+        join(box.bin, 'pnpm'),
+        '#!/bin/sh\necho "pnpm $*" >> "$PNPM_LOG"\n[ "$2" = eslint ] && exit 1\nexit 0\n',
+      );
+      const result = push(box, branch(box));
+      expect(result.status).not.toBe(0);
+      expect(result.calls).toEqual([TYPECHECK, lint('a.ts')]);
     });
   });
 });

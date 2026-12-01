@@ -109,6 +109,7 @@ describe('add-booking-cancel-reasons · booking · Every company starts with the
   it('without a system row the no-show row alone comes back, after the last non-archived row', async () => {
     await start();
     // The planner's second branch: rows exist, none with system_code 1; "Other" (4) is archived.
+    // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.booking_cancel_reasons.deleteMany({ where: { system_code: NO_SHOW } });
     await prisma.booking_cancel_reasons.updateMany({
       where: { name_mm: 'Other' },

@@ -52,6 +52,7 @@ afterEach(async () => {
   t.clock?.set(new Date(NOW));
   await build.cleanup();
   // The categories the endpoints created (their services were removed above or never existed).
+  // hard-delete: CG-TEST-09 — removes the rows this test made
   await t.prisma.service_categories.deleteMany({
     where: { id: { not: serviceCategories.SERVICES } },
   });
