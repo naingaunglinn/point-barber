@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CustomerStatus } from '@point/shared';
@@ -7,8 +7,10 @@ import { CustomerStatus } from '@point/shared';
 import {
   CUSTOMER_IDS,
   PEOPLE,
+  bookingEntry,
   customerOf,
   maSuForAdmin,
+  timelinePage,
 } from '../../../../../test/customer-fixtures';
 import { renderPos, routeFetch } from '../../../../../test/pos-render';
 import { json, problem } from '../../../../../test/render';
@@ -147,5 +149,24 @@ describe('The customer page — states and the page guard', () => {
       "You don't have access to this page. Ask an admin if you need it.",
     );
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('The customer page — tabs (task 4.7)', () => {
+  it('shows Overview and History; History loads the timeline only when opened', async () => {
+    routeFetch(fetchMock, {
+      [DETAIL]: json(200, customerOf()),
+      [`${DETAIL}/timeline?limit=25`]: json(200, timelinePage([bookingEntry()])),
+    });
+    renderPos(<CustomerScreen id={CUSTOMER_IDS.MA_SU} />, { me: PEOPLE.hnin });
+    await screen.findByTestId('customer-overview');
+    expect(screen.getByTestId('customer-tab-overview').getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByTestId('customer-timeline')).toBeNull();
+    fireEvent.click(screen.getByTestId('customer-tab-history'));
+    await screen.findByTestId('customer-timeline');
+    expect(screen.queryByTestId('customer-overview')).toBeNull();
+    await vi.waitFor(() => expect(screen.getAllByTestId('customer-timeline-entry')).toHaveLength(1));
+    fireEvent.keyDown(screen.getByRole('tablist'), { key: 'ArrowLeft' });
+    expect(await screen.findByTestId('customer-overview')).toBeTruthy();
   });
 });
