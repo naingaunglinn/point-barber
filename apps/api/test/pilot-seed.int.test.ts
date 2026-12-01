@@ -319,6 +319,7 @@ describe('add-pilot-data-seed · organization · Fixture data is refused (brief 
 describe('add-pilot-data-seed · organization · The base seed of a build with the walk-in slice must be present (brief S6)', () => {
   it('a database without KBZPAY is refused', async () => {
     await pilotDatabase();
+    // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.payment_methods.deleteMany({ where: { code: 'KBZPAY' } });
     const before = await counts();
     expect((await apply()).status).toBe(1);
@@ -331,6 +332,7 @@ describe('add-pilot-data-seed · organization · The base seed of a build with t
     const lateEntry = await prisma.permissions.findFirstOrThrow({
       where: { code: 'sale.late_entry' },
     });
+    // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.role_permissions.deleteMany({
       where: { role_id: barber.id, permission_id: lateEntry.id },
     });
