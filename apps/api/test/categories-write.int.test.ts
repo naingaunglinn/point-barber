@@ -52,6 +52,7 @@ afterEach(async () => {
   t.clock?.set(new Date(NOW));
   await build.cleanup();
   // The categories the endpoints created (their services were removed above or never existed).
+  // hard-delete: CG-TEST-09 — removes the rows this test made
   await t.prisma.service_categories.deleteMany({
     where: { id: { not: serviceCategories.SERVICES } },
   });
@@ -404,12 +405,12 @@ describe('Edit a category (task 4.3 · P2.CAT.03 · API-IDEM-04 · Recorded read
 });
 
 describe('Archive a category (task 4.4 · P2.CAT.04 · D-DAT-05 · design D4)', () => {
-  it('Scenario: Services is in use — 409 category_in_use with count 3, nothing changes', async () => {
+  it('Scenario: Services is in use — 409 category_in_use with count 4 (Haircut, Shave, Hair wash and the options service Hair colour of fixture 110), nothing changes', async () => {
     const res = await post(ADMIN, `/service-categories/${serviceCategories.SERVICES}/archive`);
     expect([res.status, res.body.code, res.body.context]).toStrictEqual([
       409,
       ErrorCode.CATEGORY_IN_USE,
-      { count: 3 },
+      { count: 4 },
     ]);
     expect((await current(serviceCategories.SERVICES)).archived_at).toBeNull();
     expect(await audits('category.archive')).toHaveLength(0);
