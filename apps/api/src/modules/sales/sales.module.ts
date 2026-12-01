@@ -69,7 +69,12 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     SchedulingModule,
     InventoryModule,
   ],
-  controllers: [SalesController, PaymentMethodsController, ReceiptsController, DiscountCodesController],
+  controllers: [
+    SalesController,
+    PaymentMethodsController,
+    ReceiptsController,
+    DiscountCodesController,
+  ],
   providers: [
     PaymentMethodsRepository,
     PaymentMethodReads,
