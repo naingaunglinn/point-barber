@@ -45,7 +45,7 @@ and fails a repository that writes a table its module does not own.
 | `platform`     | `attachments` (generated rows only — receipts)                                                                                                                                                                         | `add-walkin-visit-checkout`  |
 | `platform`     | `attachments` — the staging rows of an upload (`POST /v1/attachments`); the generated rows are above                                                                                                                   | `add-attachments-upload`     |
 | `platform`     | `settings` (insert / update, never delete) · `settings_history` (written only by the trigger `settings_history_trg`)                                                                                                   | `add-settings-store`         |
-| `catalog`      | `service_categories`, `services`, `branch_services`, `service_prices` (close only) · reads `employee_service_eligibilities`                                                                                            | `add-service-catalogue`      |
+| `catalog`      | `service_categories`, `services`, `branch_services`, `service_prices` (close only)                                                                                                                                     | `add-service-catalogue`      |
 | `cash-closing` | nothing yet — reads `daily_closings`                                                                                                                                                                                   | `add-walkin-visit-checkout`  |
 | `payroll`      | nothing yet — reads `payroll_runs`                                                                                                                                                                                     | `add-walkin-visit-checkout`  |
 | `people`       | `companies` (the profile — P1.CO.02)                                                                                                                                                                                   | `add-company-profile`        |
@@ -61,6 +61,7 @@ and fails a repository that writes a table its module does not own.
 | `people`       | `employees`, `employee_roles`, `permissions`, `role_permissions`, `roles`                                                                                                                                              | `add-foundation-auth-access` |
 | `finance`      | `expense_categories`, `income_categories` — the P7.CAT writes and the base-seed step `system expense categories` (order 50); exports the port `ExpenseCategoryUsage` and `StarterCategories`                           | `add-finance-master-lists`   |
 | `cash-closing` | `cash_out_reasons` — the P7.COR writes and the base-seed step `cash-out reasons` (order 60); reads `cash_outs` (used count); implements `ExpenseCategoryUsage`                                                         | `add-finance-master-lists`   |
+| `catalog`      | `employee_service_eligibilities` — the P2.ELG.02 bulk set (insert, close, archive; first writer outside the seeds; `catalog` owns the table — add-service-eligibility design D1 · ADR-001 rule 1)                      | `add-service-eligibility`    |
 
 Two ports carry the Part 4 history to `booking` without an import of `sales` (walk-in design D1):
 `CustomerActivity`, declared by `booking` and implemented by `sales`, answers the visit and sale
@@ -113,6 +114,7 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 | `schedule:<employee_id>`          | `ScheduleLock.acquire`              | `scheduling`   | exclusive — every writer of one employee's patterns and shifts          | `add-schedule-patterns`      |
 | `empcode:<company_id>`            | `EmployeeCodes.lock`                | `people`       | exclusive — every create that reads the highest employee number         | `add-employee-management`    |
 | `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin   | `add-employee-management`    |
+| `eligibility:<branch_id>`         | `EligibilityLock.acquire`           | `catalog`      | exclusive — every P2.ELG.02 of one branch                               | `add-service-eligibility`    |
 
 Receivable writes (`add-receivables` design D1) take **only the receivable row lock**
 (`employee_receivables`, `FOR UPDATE`, first): no day lock and no payroll lock. For a cash-out caller

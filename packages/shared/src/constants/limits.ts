@@ -16,3 +16,10 @@ export const CANCEL_REASONS_MAX_ROWS = 100;
  * READ_ROW_CEILING, which no master list may pass (design D7); the service still checks the exact set.
  */
 export const FINANCE_LISTS_MAX_ROWS = 1_000;
+
+/**
+ * add-service-eligibility — the most items one P2.ELG.02 set carries (CG-API-03): the cells of a branch's
+ * matrix (employees × services), which the matrix read caps at the same ceiling as every unbounded-by-the-
+ * spec read (READ_ROW_CEILING); each item takes a row lock inside the 30 s transaction.
+ */
+export const ELIGIBILITY_SET_MAX_ITEMS = 1_000;

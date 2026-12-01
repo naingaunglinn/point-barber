@@ -6,12 +6,18 @@ import { PeopleModule } from '../people/index.js';
 import { PlatformModule, WebsiteCatalog } from '../platform/index.js';
 import { CatalogAdminController } from './catalog-admin.controller.js';
 import { CatalogController } from './catalog.controller.js';
+import { EligibilityController } from './eligibility.controller.js';
+import { EligibilityLock } from './eligibility/eligibility-lock.js';
+import { EligibilityMatrixReader } from './eligibility/eligibility-matrix.js';
+import { EligibilityWriter } from './eligibility/eligibility-writer.js';
+import { EmployeeEligibilities } from './eligibility/employee-eligibilities.js';
 import { CatalogueOrder } from './catalogue-order.js';
 import { CategoryWrites } from './category-writes/category-writes.js';
 import { CategoryWritesRepository } from './repositories/category-writes.repository.js';
 import { Eligibility } from './eligibility/eligibility.js';
 import { PriceQuote } from './price-quote/price-quote.js';
 import { CatalogRepository } from './repositories/catalog.repository.js';
+import { EligibilityRepository } from './repositories/eligibility.repository.js';
 import { ServiceListRepository } from './repositories/service-list.repository.js';
 import { ServiceWritesRepository } from './repositories/service-writes.repository.js';
 import { ServiceWrites } from './service-writes/service-writes.js';
@@ -21,10 +27,11 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
 
 // Bounded context `catalog` (ADR-001 · docs/engineering/module-map.md): Part 2 service categories,
 // services, options, prices, eligibility. add-walkin-visit-checkout adds the price quote, the
-// eligibility lookup and the operational reads of the POS.
+// eligibility lookup and the operational reads of the POS; add-service-eligibility the matrix, the bulk
+// set and an employee's rows (P2.ELG.01 – 03).
 @Module({
   imports: [PlatformModule, PeopleModule, CashClosingModule],
-  controllers: [CatalogController, CatalogAdminController],
+  controllers: [CatalogController, CatalogAdminController, EligibilityController],
   providers: [
     CatalogRepository,
     CatalogueOrder,
@@ -35,6 +42,11 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     ServiceWrites,
     PriceQuote,
     Eligibility,
+    EligibilityRepository,
+    EligibilityLock,
+    EligibilityMatrixReader,
+    EligibilityWriter,
+    EmployeeEligibilities,
     ServiceCatalog,
     ServiceDetail,
     PilotCatalogue,

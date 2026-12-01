@@ -23,7 +23,7 @@ const PART1_MODULES = new Set(['company', 'branch', 'employee', 'role', 'setting
  * The Part 2 §12 modules on main so far: `schedule` (add-schedule-patterns) and `service`
  * (add-service-catalogue), below.
  */
-const PART2_MODULES = new Set(['schedule', 'service']);
+const PART2_MODULES = new Set(['schedule', 'service', 'eligibility']);
 /** Part 2 §12 — the `leave_type` module of add-leave-types (below). */
 const PART2_LEAVE_TYPE_MODULES = new Set(['leave_type']);
 const PART4_MODULES = new Set(['visit', 'sale', 'payment', 'discount', 'payment_method']);
@@ -40,6 +40,8 @@ const PART5_MODULES = new Set(['payroll', 'receivable']);
 const PART6_MODULES = new Set(['product', 'supplier', 'stock_adjustment_reason']);
 /** The `stock` module of add-stock-levels-usage (below); `stock.count` comes with add-stock-counts. */
 const PART6_STOCK_MODULES = new Set(['stock']);
+/** The Part 7 §10 modules of add-finance-master-lists: the cash-out reason and the finance category lists. */
+const PART7_FINANCE_LIST_MODULES = new Set(['cashout_reason', 'finance_category']);
 
 const count = <K extends string>(values: readonly K[]) =>
   values.reduce<Record<string, number>>(
@@ -121,6 +123,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART5_MODULES,
       ...PART6_MODULES,
       ...PART6_STOCK_MODULES,
+      ...PART7_FINANCE_LIST_MODULES,
       ...PART8_MODULES,
     ]);
     expect(PERMISSIONS.filter((entry) => !modules.has(entry.module))).toStrictEqual([]);
@@ -306,6 +309,25 @@ describe('add-website-management · website · Website has two permission codes 
   it('types a website code', () => {
     const code: PermissionCode = 'website.update';
     expect(permissionLevel(code)).toBe('mixed');
+  });
+});
+
+// add-service-eligibility task 1.1 — spec "Two eligibility codes exist and the Manager seed holds both"
+// (Part 2 §12 · ADR-011 · ADR-012): kind `crud`, level `branch`, the label key `permission.<code>`.
+describe('add-service-eligibility · services-pricing · Two eligibility codes exist and the Manager seed holds both', () => {
+  it('Scenario: The catalogue', () => {
+    const eligibility = PERMISSIONS.filter((entry) => entry.module === 'eligibility');
+    expect(
+      eligibility.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['eligibility.view', 'crud · branch', 'permission.eligibility.view'],
+      ['eligibility.update', 'crud · branch', 'permission.eligibility.update'],
+    ]);
+  });
+
+  it('types an eligibility code', () => {
+    const code: PermissionCode = 'eligibility.update';
+    expect(permissionLevel(code)).toBe('branch');
   });
 });
 
