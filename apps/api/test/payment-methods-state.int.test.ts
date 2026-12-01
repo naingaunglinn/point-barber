@@ -239,6 +239,12 @@ describe('add-payment-methods-admin · payments · Every write leaves one audit 
     const wave = await add('WAVE');
     expect((await post(kyawZin, '', { code: 'WV', name_mm: 'Wv', kind: 2 })).status).toBe(201);
     expect(await audits('payment_method.create')).toHaveLength(1);
+    // The seed gives KBZPAY this pattern already; clear it so the PATCH below is a real change.
+    const seededPattern = (await methodOf('KBZPAY')).reference_regex;
+    await t.prisma.payment_methods.updateMany({
+      where: { code: 'KBZPAY' },
+      data: { reference_regex: null, updated_at: new Date(WROTE.getTime() - 86_400_000) },
+    });
     const kbz = await methodOf('KBZPAY');
     const set = await patch(kyawZin, kbz.id, {
       reference_regex: '^KBZ[0-9]{10}$',
@@ -277,6 +283,10 @@ describe('add-payment-methods-admin · payments · Every write leaves one audit 
     }
     expect((await audits('payment_method.archive'))[0]?.after_data).toMatchObject({
       archived_at: expect.stringMatching(/\+06:30$/),
+    });
+    await t.prisma.payment_methods.updateMany({
+      where: { code: 'KBZPAY' },
+      data: { reference_regex: seededPattern },
     });
   });
 });
