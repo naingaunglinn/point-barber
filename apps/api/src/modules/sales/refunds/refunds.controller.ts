@@ -8,7 +8,7 @@ import {
 } from '@point/shared';
 
 import { AccessContext } from '../../../common/access/access-context.js';
-import { Can, CanView } from '../../../common/access/declarations.js';
+import { Can, Staff } from '../../../common/access/declarations.js';
 import { toReadScope } from '../../../common/access/read-scope.js';
 import { PrismaService } from '../../../common/database/prisma.service.js';
 import { ZQuery } from '../../../common/http/zod-validation.pipe.js';
@@ -24,13 +24,13 @@ export class RefundsController {
     private readonly refunds: Refunds,
   ) {}
 
-  /** P4.RFD.01 — the refunds of the caller's branches, newest first. */
+  /** P4.RFD.01 — the refunds of the branches `sale.view` reaches (not any other `sale.*` code), newest first. */
   @Get()
-  @CanView('sale')
+  @Staff()
   list(
     @ZQuery(refundListQuerySchema) query: RefundListQuery,
   ): Promise<CursorPage<RefundListItemDto>> {
-    return this.refunds.list(this.prisma, toReadScope(AccessContext.scope()), query);
+    return this.refunds.list(this.prisma, toReadScope(AccessContext.requireCodeScope('sale.view')), query);
   }
 
   /** P4.RFD.03 — one refund with its items. */

@@ -3,7 +3,7 @@ import { ErrorCode } from '@point/shared';
 import { RequestContext } from '../http/request-context.js';
 import { ProblemException } from '../http/problem.exception.js';
 import { decide } from './decide.js';
-import type { AccessModule } from './declarations.js';
+import type { AccessCode, AccessModule } from './declarations.js';
 import type { Scope } from './grant-set.js';
 
 // What the access guard hands to the handler (design D11): the scope a `@Staff()` read or a
@@ -39,5 +39,19 @@ export const AccessContext = {
       });
     }
     return scope;
+  },
+
+  /**
+   * The branches one code reaches, for a `@Staff()` list that needs that code itself and not any code of
+   * its module (add-refunds D2: `sale.view`, not `sale.refund`): 403 `forbidden` with `context.required`
+   * = the code for a caller who does not hold it.
+   */
+  requireCodeScope(code: AccessCode): Scope {
+    const grants = RequestContext.current()?.grants;
+    if (grants === undefined) throw new Error('AccessContext.requireCodeScope: the guard set no grants');
+    if (!grants.has(code)) {
+      throw new ProblemException(ErrorCode.FORBIDDEN, 403, { context: { required: code } });
+    }
+    return grants.branches(code);
   },
 };

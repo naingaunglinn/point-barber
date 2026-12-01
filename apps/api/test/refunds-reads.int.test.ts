@@ -220,10 +220,11 @@ describe('GET /v1/refunds — the list (task 2.3)', () => {
     expect(page((await list(ADMIN)).body).items.length).toBeLessThanOrEqual(25);
   });
 
-  it('Scenario: No sale.view — Ko Aung is 403 forbidden for the list and the detail', async () => {
+  it('Scenario: No sale.view — Ko Aung (Barber, holds sale.create) is 403 forbidden for the list and the detail', async () => {
     const res = await list(AUNG);
     expect(res.status).toBe(403);
-    expect(res.body).toMatchObject({ code: 'forbidden' });
+    // Another sale.* code does not open the list: it needs sale.view itself (P4.RFD.01, design D2).
+    expect(res.body).toMatchObject({ code: 'forbidden', context: { required: 'sale.view' } });
     expect((await api.get(AUNG, `/refunds/${shaveRefundId}`)).status).toBe(403);
   });
 });
