@@ -89,16 +89,23 @@ export async function createPerm(prisma: PrismaService): Promise<PermService> {
 
 /** Removes a service made by `createPerm`, with everything it holds. */
 export async function removeService(prisma: PrismaService, serviceId: string): Promise<void> {
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_prices.deleteMany({ where: { service_id: serviceId } });
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_variant_values.deleteMany({
     where: { service_variants: { service_id: serviceId } },
   });
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_variants.deleteMany({ where: { service_id: serviceId } });
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_option_values.deleteMany({
     where: { service_option_groups: { service_id: serviceId } },
   });
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_option_groups.deleteMany({ where: { service_id: serviceId } });
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.branch_services.deleteMany({ where: { service_id: serviceId } });
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.services.deleteMany({ where: { id: serviceId } });
 }
 
@@ -161,14 +168,19 @@ export function setOf(view: Pick<OptionsViewDto, 'groups'>): OptionsBody {
  */
 export async function resetHairColour(prisma: PrismaService): Promise<void> {
   const id = services.HAIR_COLOUR;
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_prices.deleteMany({ where: { service_id: id } });
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_variant_values.deleteMany({
     where: { service_variants: { service_id: id } },
   });
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_variants.deleteMany({ where: { service_id: id } });
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_option_values.deleteMany({
     where: { service_option_groups: { service_id: id } },
   });
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_option_groups.deleteMany({ where: { service_id: id } });
   const company = await prisma.companies.findFirstOrThrow();
   const { seed } = fixtureModule.parse(await import(FIXTURE_110));
@@ -180,16 +192,21 @@ export async function resetHairColour(prisma: PrismaService): Promise<void> {
 
 /** Hair wash / Haircut back to SIMPLE with their price rows open and no options (after SIMPLE → OPTIONS). */
 export async function restoreSimple(prisma: PrismaService, serviceId: string): Promise<void> {
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_variant_values.deleteMany({
     where: { service_variants: { service_id: serviceId } },
   });
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_prices.deleteMany({
     where: { service_id: serviceId, NOT: { service_variant_id: null } },
   });
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_variants.deleteMany({ where: { service_id: serviceId } });
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_option_values.deleteMany({
     where: { service_option_groups: { service_id: serviceId } },
   });
+  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_option_groups.deleteMany({ where: { service_id: serviceId } });
   await prisma.service_prices.updateMany({
     where: { service_id: serviceId },
