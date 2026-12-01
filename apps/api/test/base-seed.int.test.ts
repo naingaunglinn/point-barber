@@ -178,6 +178,7 @@ describe('add-foundation-auth-access · access · The first start creates the se
     const update = await prisma.permissions.findUniqueOrThrow({
       where: { code: 'settings.update' },
     });
+    // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.role_permissions.deleteMany({
       where: { role_id: manager?.id, permission_id: update.id },
     });
@@ -212,6 +213,23 @@ describe('add-website-management · website · Website has two permission codes 
     expect(website('Admin')).toStrictEqual(['website.update', 'website.view']);
     expect(website('Manager')).toStrictEqual(['website.update', 'website.view']);
     expect(website('Barber')).toStrictEqual([]);
+  });
+});
+
+// add-receivables task 1.2 — spec "The catalogue gains `receivable.issue`, held by the Admin only"
+// (Part 5 §14 · D-ROLE-08 · D-ROLE-09): the sync gives the company-admin role the three Part 5 codes;
+// the seed Manager and Barber hold neither `receivable.issue` nor any `payroll.*` code.
+describe('add-receivables · payroll · The catalogue gains receivable.issue, held by the Admin only', () => {
+  it('Scenario: Admin holds the three codes, Manager and Barber none', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const pay = (role: string) =>
+      (roles[role]?.codes ?? []).filter(
+        (code) => code.startsWith('payroll.') || code.startsWith('receivable.'),
+      );
+    expect(pay('Admin')).toStrictEqual(['payroll.update', 'payroll.view', 'receivable.issue']);
+    expect(pay('Manager')).toStrictEqual([]);
+    expect(pay('Barber')).toStrictEqual([]);
   });
 });
 
@@ -347,7 +365,9 @@ describe('add-service-catalogue · services-pricing · The service module has fo
     await firstStart();
     // The database as a deploy before this change left it: no service code, no link to one.
     const before = { permissions: { module: 'service' } };
+    // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.role_permissions.deleteMany({ where: before });
+    // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.permissions.deleteMany({ where: { module: 'service' } });
     expect(serviceCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
     await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
@@ -380,9 +400,11 @@ describe('add-product-catalogue · inventory · The product catalogue has twelve
     await firstStart();
     // The database as a deploy before this change left it: no such code, no link to one.
     const modules = ['product', 'supplier', 'stock_adjustment_reason'];
+    // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.role_permissions.deleteMany({
       where: { permissions: { module: { in: modules } } },
     });
+    // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.permissions.deleteMany({ where: { module: { in: modules } } });
     expect(catalogueCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
     await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
