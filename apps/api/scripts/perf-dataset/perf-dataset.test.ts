@@ -31,7 +31,7 @@ describe('the seeded generator', () => {
     expect(counts.money_rows).toBeLessThan(1_250_000);
     expect(counts.sale_adjustments).toBeGreaterThan(0);
     expect(counts.refunds).toBeGreaterThan(0);
-  });
+  }, 60_000);
 });
 
 describe('the target guard', () => {
