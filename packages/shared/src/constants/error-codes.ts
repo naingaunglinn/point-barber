@@ -139,6 +139,13 @@ export const ErrorCode = {
   RECEIVABLE_IN_USE: 'receivable_in_use',
   REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
   CASH_OUT_LINKED: 'cash_out_linked',
+  // add-discount-requests — Part 4 §11 · API-ERR-02 (task 1.1; texts "needs text", English placeholders
+  // until the owner writes them): a second request while one waits (409 — P4.DRQ.02, API-IDEM-05) and
+  // the requester deciding their own request (422 — P4-RULE-08, owner B7 b). discount_source_exists,
+  // invalid_transition, total_changed, amount_mismatch and reason_required belong to other changes and
+  // are kept, not declared twice.
+  DISCOUNT_REQUEST_PENDING: 'discount_request_pending',
+  SELF_APPROVAL: 'self_approval',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
