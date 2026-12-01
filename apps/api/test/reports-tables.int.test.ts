@@ -87,10 +87,12 @@ describe('add-reports-sales · reports-dashboards · ReportTables.page', () => {
       forged({ s: '-total', v: 40_000, id: id(2) }),
       'not-base64-json',
     ]) {
-      await expect(snapshot((tx) => ReportTables.page(tx, spec, { cursor }))).rejects.toMatchObject({
-        code: 'validation',
-        status: 400,
-      });
+      await expect(snapshot((tx) => ReportTables.page(tx, spec, { cursor }))).rejects.toMatchObject(
+        {
+          code: 'validation',
+          status: 400,
+        },
+      );
     }
   });
 

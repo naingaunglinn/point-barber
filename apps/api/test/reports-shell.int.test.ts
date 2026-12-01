@@ -228,17 +228,23 @@ describe('add-reports-sales · reports-dashboards · Every report reads one read
     const sortOrder = async (tx: Tx) =>
       Number(
         (
-          await tx.$queryRaw<{ n: number }[]>`SELECT sort_order AS n FROM payment_methods WHERE code = 'CASH'`
+          await tx.$queryRaw<
+            { n: number }[]
+          >`SELECT sort_order AS n FROM payment_methods WHERE code = 'CASH'`
         )[0]?.n,
       );
     const seenCounts: number[] = [];
     await runner.snapshot(async (tx) => {
       seenCounts.push(await sortOrder(tx));
-      await t.prisma.$executeRaw`UPDATE payment_methods SET sort_order = sort_order + 100 WHERE code = 'CASH'`;
+      await t.prisma
+        .$executeRaw`UPDATE payment_methods SET sort_order = sort_order + 100 WHERE code = 'CASH'`;
       seenCounts.push(await sortOrder(tx));
     });
-    const after = await t.prisma.$queryRaw<{ n: number }[]>`SELECT sort_order AS n FROM payment_methods WHERE code = 'CASH'`;
-    await t.prisma.$executeRaw`UPDATE payment_methods SET sort_order = sort_order - 100 WHERE code = 'CASH'`;
+    const after = await t.prisma.$queryRaw<
+      { n: number }[]
+    >`SELECT sort_order AS n FROM payment_methods WHERE code = 'CASH'`;
+    await t.prisma
+      .$executeRaw`UPDATE payment_methods SET sort_order = sort_order - 100 WHERE code = 'CASH'`;
     expect(after[0]?.n).toBe((seenCounts[0] ?? 0) + 100);
     expect(seenCounts[1]).toBe(seenCounts[0]);
   });
