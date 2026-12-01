@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  isDiscountCodeTaken,
-  isDiscountRequestPending,
-  isLeaveTypeNameTaken,
-} from './errors.js';
+import { isDiscountCodeTaken, isDiscountRequestPending, isLeaveTypeNameTaken } from './errors.js';
 
 // add-leave-types design D5 — the matcher behind 409 already_exists on a leave type's name.
 const violation = (index: string, code = 'P2002') => ({
