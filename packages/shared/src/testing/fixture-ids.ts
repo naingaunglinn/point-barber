@@ -96,6 +96,8 @@ export const FIXTURE_IDS = {
     LOST: id('014', '2'),
     ENTRY_ERROR: id('014', '3'),
   },
+  // add-commission-plans — the two test roles of fixture module 320.
+  roles: { COMMISSION_EDITOR: id('015', '1'), COMMISSION_VIEWER: id('015', '2') },
 } as const;
 
 /** The id of row `n` (1, 2, …) of a fixture table whose rows have no code of their own. */
