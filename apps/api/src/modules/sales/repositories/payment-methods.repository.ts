@@ -45,6 +45,9 @@ export interface PaymentMethodMembers {
   readonly requires_verification?: boolean;
   readonly reference_regex?: string | null;
   readonly status?: number;
+  /** Written by archive / restore (P4.PMT.04 / 05) and reorder (P4.PMT.06), never by a PATCH. */
+  readonly archived_at?: Date | null;
+  readonly sort_order?: number;
 }
 
 const LIST = {

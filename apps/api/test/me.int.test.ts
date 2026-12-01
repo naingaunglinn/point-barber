@@ -42,8 +42,16 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'customer.view',
         'discount.approve',
         'discount.view',
+        'eligibility.update',
+        'eligibility.view',
         'employee.rating_update',
         'employee.view',
+        'expense.create',
+        'expense.update',
+        'expense.view',
+        'income.create',
+        'income.update',
+        'income.view',
         'payment.verify',
         'payment.view',
         'product.view',
@@ -132,6 +140,10 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
     expect(
       catalogue.map((grant) => grant.code).filter((code) => code.startsWith('website.')),
     ).toStrictEqual(['website.update', 'website.view']);
+    // services-pricing "Two eligibility codes exist" — the company admin holds both (add-service-eligibility).
+    expect(
+      catalogue.map((grant) => grant.code).filter((code) => code.startsWith('eligibility.')),
+    ).toStrictEqual(['eligibility.update', 'eligibility.view']);
     for (const grant of catalogue) expect(grant).toMatchObject({ scope_type: 1, branch_ids: [] });
     expect((res.body.branches_in_scope as { id: string }[]).map((b) => b.id)).toStrictEqual([
       B1,
@@ -168,7 +180,8 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
       ).toMatchObject([{ code: 'stock.usage' }]);
       // services-pricing "The Barber holds none" (add-service-catalogue design D3) and the Barber seed holds
       // no website code either (add-website-management task 1.2 — Part 8 §14), nor a product, supplier or
-      // adjustment-reason code (add-product-catalogue "The Barber holds none" — Part 6 §10).
+      // adjustment-reason code (add-product-catalogue "The Barber holds none" — Part 6 §10), nor an
+      // eligibility code (add-service-eligibility task 1.2 — Part 2 §12).
       expect(
         (body.grants as { code: string }[]).filter((g) =>
           [
@@ -177,6 +190,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
             'product.',
             'supplier.',
             'stock_adjustment_reason.',
+            'eligibility.',
             'transfer.',
           ].some((prefix) => g.code.startsWith(prefix)),
         ),

@@ -1,12 +1,14 @@
-import { Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
 import {
   PaymentMethodStatus,
   type PaymentMethodDto,
   type PaymentMethodListQuery,
   type PaymentMethodCreate,
+  type PaymentMethodOrder,
   type PaymentMethodUpdate,
   paymentMethodCreateSchema,
   paymentMethodListQuerySchema,
+  paymentMethodOrderSchema,
   paymentMethodUpdateSchema,
 } from '@point/shared';
 
@@ -20,7 +22,10 @@ import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
 import { PaymentMethodReads } from './payment-method-reads.js';
 import {
+  PAYMENT_METHOD_ARCHIVE,
   PAYMENT_METHOD_CREATE,
+  PAYMENT_METHOD_REORDER,
+  PAYMENT_METHOD_RESTORE,
   PAYMENT_METHOD_UPDATE,
   PaymentMethodWrites,
 } from './payment-method-writes.js';
@@ -77,6 +82,16 @@ export class PaymentMethodsController {
     return this.runner.run((tx) => this.writes.create(tx, body));
   }
 
+  /** P4.PMT.06 — `payment_method.update` at company scope; registered before `…/:id` (D2). */
+  @Put('order')
+  @Can('payment_method.update', { level: 'company' })
+  @Audited({ actions: [PAYMENT_METHOD_REORDER] })
+  async reorder(
+    @ZBody(paymentMethodOrderSchema) body: PaymentMethodOrder,
+  ): Promise<{ items: PaymentMethodDto[] }> {
+    return { items: await this.runner.run((tx) => this.writes.reorder(tx, body)) };
+  }
+
   /** P4.PMT.03 — company master: `payment_method.update` at company scope (`order` joins before it). */
   @Patch(':id')
   @Can('payment_method.update', { level: 'company' })
@@ -86,5 +101,23 @@ export class PaymentMethodsController {
     @ZBody(paymentMethodUpdateSchema) body: PaymentMethodUpdate,
   ): Promise<PaymentMethodDto> {
     return this.runner.run((tx) => this.writes.update(tx, id, body));
+  }
+
+  /** P4.PMT.04 — `payment_method.delete` at company scope; 200, not 201. */
+  @Post(':id/archive')
+  @HttpCode(200)
+  @Can('payment_method.delete', { level: 'company' })
+  @Audited({ actions: [PAYMENT_METHOD_ARCHIVE] })
+  archive(@Param('id') id: string): Promise<PaymentMethodDto> {
+    return this.runner.run((tx) => this.writes.archive(tx, id));
+  }
+
+  /** P4.PMT.05 — `payment_method.delete` at company scope; 200. */
+  @Post(':id/restore')
+  @HttpCode(200)
+  @Can('payment_method.delete', { level: 'company' })
+  @Audited({ actions: [PAYMENT_METHOD_RESTORE] })
+  restore(@Param('id') id: string): Promise<PaymentMethodDto> {
+    return this.runner.run((tx) => this.writes.restore(tx, id));
   }
 }
