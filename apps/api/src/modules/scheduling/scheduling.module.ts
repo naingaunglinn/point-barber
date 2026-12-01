@@ -34,7 +34,8 @@ import {
   SHIFTS_GENERATE_CRON,
   ShiftsGenerateJob,
 } from './shifts/shifts-generate.job.js';
-import { ShiftsController } from './shifts/shifts.controller.js';
+import { RosterReader } from './shifts/roster-reader.js';
+import { MyShiftsController, ShiftsController } from './shifts/shifts.controller.js';
 import { TodayShifts } from './shifts/today-shifts.js';
 
 // Bounded context `scheduling` (ADR-001 · docs/engineering/module-map.md): Part 2 patterns, shifts,
@@ -48,7 +49,13 @@ import { TodayShifts } from './shifts/today-shifts.js';
 // `ShiftsRepository.activeShifts`, both exported for it.
 @Module({
   imports: [PlatformModule, PeopleModule, PayrollModule],
-  controllers: [LeaveTypesController, PatternsController, ShiftsController, ShiftWritesController],
+  controllers: [
+    LeaveTypesController,
+    PatternsController,
+    ShiftsController,
+    MyShiftsController,
+    ShiftWritesController,
+  ],
   providers: [
     PatternsRepository,
     ShiftsRepository,
@@ -62,6 +69,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     ScheduleEvents,
     ShiftsGenerateJob,
     GenerateNow,
+    RosterReader,
     LeaveTypes,
     LeaveTypesRepository,
     AttendanceRepository,

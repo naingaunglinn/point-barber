@@ -104,3 +104,17 @@ export const MANAGER_PART6_STOCK_CODES = [
 
 /** Barber — Part 6 §10 seed (D-STK-04): "used up a bottle / box" only; the other three stay with the Manager. */
 export const BARBER_PART6_STOCK_CODES = ['stock.usage'] as const;
+
+/**
+ * Manager — Part 6 §10 seed (add-stock-transfers design D9 · owner D2 / D4): all six transfer codes for the
+ * Manager's branches; the Barber holds none (the receiver needs no code — owner D4). Fixture module 220 adds
+ * them to a Manager role created before this change.
+ */
+export const MANAGER_PART6_TRANSFER_CODES = [
+  'transfer.view',
+  'transfer.create',
+  'transfer.update',
+  'transfer.delete',
+  'transfer.send',
+  'transfer.receive',
+] as const;

@@ -60,6 +60,7 @@ and fails a repository that writes a table its module does not own.
 | `sales`        | nothing new — reads `sales`, `sale_items`, `refund_items`, `sale_adjustments` (the `CommissionableSales` implementation, one grouped read)                                                                             | `add-commission-plans`       |
 | `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items` | `add-product-catalogue`      |
 | `inventory`    | `branch_stock_levels`, `stock_movements` — the level cache and the append-only ledger, written only by `StockLedger.post` (D-STK-06)                                                                                   | `add-stock-levels-usage`     |
+| `inventory`    | `stock_transfers`, `stock_transfer_items` — the transfer document and its lines (drafts, send, receive; P6.TRF.01 – 09)                                                                                                | `add-stock-transfers`        |
 | `auth`         | `login_otps`, `user_sessions`, `users` (the INVITED row is created by `createInvited`, which `people` calls through its registry)                                                                                      | `add-foundation-auth-access` |
 | `people`       | `branches`                                                                                                                                                                                                             | `add-branch-management`      |
 | `people`       | `employees`, `employee_roles`, `permissions`, `role_permissions`, `roles`                                                                                                                                              | `add-foundation-auth-access` |
@@ -107,6 +108,13 @@ for the settings store (each port and read comes with the part that first uses i
 `add-schedule-patterns`; the first change to merge creates it).
 Part A5 adds the ports `WebsiteDirectory` (`people`: the company, `PeopleDirectory.branchesForWebsite`,
 `PublicPeople.activeProfiles`), `WebsiteCatalog` (`catalog`) and `WebsiteShifts` (`scheduling`).
+
+The public site API of `add-public-website-pages` (P8.PUB.01 – 04) lives in `platform/website/public`
+(`PublicSiteController` with its readers) and reads the same ports: `WebsiteDirectory` gains
+`companyContact` and `publicBranches` (`people`), `WebsiteCatalog` gains `servicesForSite`,
+`branchServices` and `homeAvailableAt` (`catalog` — `PublicCatalog` and `HomeService`, which the booking
+modal reuses). The per-address limit of the public routes, `@PublicLimit`, is in `platform/rate-limit`; it
+asks `StaffSessions`, which `auth` fills at start-up, whether a request carries a valid staff session.
 
 The expense and manual income ledgers of `add-expenses-incomes` (design D1) live in `finance`. `cash-closing`
 imports `finance` (categories, the cash-drawer read), so `finance` reaches everything else through ports it
