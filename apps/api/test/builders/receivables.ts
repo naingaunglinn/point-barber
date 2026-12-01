@@ -136,8 +136,10 @@ export async function buildReceivablePayroll(
     data: {
       id: runId,
       company_id: company.id,
-      period_start: seed.period_start === undefined ? monthStart : new Date(`${seed.period_start}T00:00:00Z`),
-      period_end: seed.period_end === undefined ? monthEnd : new Date(`${seed.period_end}T00:00:00Z`),
+      period_start:
+        seed.period_start === undefined ? monthStart : new Date(`${seed.period_start}T00:00:00Z`),
+      period_end:
+        seed.period_end === undefined ? monthEnd : new Date(`${seed.period_end}T00:00:00Z`),
       ...runFields(seed.run_status, at),
       created_by_user_id: ISSUED_BY,
     },
@@ -191,6 +193,45 @@ export async function buildCashRepayment(
       received_at: new Date(`${receivedAt}+06:30`),
       received_by_user_id: ISSUED_BY,
       note: 'Cash',
+    },
+  });
+  return id;
+}
+
+/** The type 2 cash out (EMPLOYEE_BALANCE) a drawer-issued receivable points to — its reason made once. */
+export async function buildCashOut(
+  prisma: PrismaService,
+  employeeId: string,
+  amount: number,
+): Promise<string> {
+  const employee = await prisma.employees.findUniqueOrThrow({ where: { id: employeeId } });
+  const reason =
+    (await prisma.cash_out_reasons.findFirst({
+      where: { company_id: employee.company_id, accounting_type: 2 },
+    })) ??
+    (await prisma.cash_out_reasons.create({
+      data: {
+        id: randomUUID(),
+        company_id: employee.company_id,
+        name_mm: 'Staff advance',
+        accounting_type: 2,
+        receivable_kind: ReceivableKind.SALARY_ADVANCE,
+      },
+    }));
+  const id = randomUUID();
+  const at = new Date('2026-10-05T09:30:00+06:30');
+  await prisma.cash_outs.create({
+    data: {
+      id,
+      client_request_id: randomUUID(),
+      branch_id: FIXTURE_IDS.branches.B3,
+      reason_id: reason.id,
+      accounting_type: 2,
+      amount: BigInt(amount),
+      employee_id: employeeId,
+      occurred_at: at,
+      business_date: new Date('2026-10-05T00:00:00Z'),
+      recorded_by_user_id: ISSUED_BY,
     },
   });
   return id;
