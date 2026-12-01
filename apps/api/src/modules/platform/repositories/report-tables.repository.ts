@@ -60,7 +60,16 @@ function encodeCursor(value: CursorValue): string {
   return Buffer.from(JSON.stringify(value), 'utf8').toString('base64url');
 }
 
-function decodeCursor(cursor: string, sort: string): CursorValue {
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** What the text of a sort value must look like before it is cast back to the column type (a bad cursor is 400, never 500). */
+const VALUE_SHAPE: Readonly<Record<SortType, RegExp>> = {
+  bigint: /^-?\d{1,18}$/,
+  date: /^\d{4}-\d{2}-\d{2}$/,
+  timestamptz: /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d{1,6})?([+-]\d{2}(:?\d{2})?|Z)?$/,
+  text: /^[\s\S]*$/,
+};
+
+function decodeCursor(cursor: string, sort: string, type: SortType): CursorValue {
   try {
     const parsed: unknown = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
     if (
@@ -71,7 +80,9 @@ function decodeCursor(cursor: string, sort: string): CursorValue {
       's' in parsed &&
       typeof parsed.v === 'string' &&
       typeof parsed.id === 'string' &&
-      parsed.s === sort
+      parsed.s === sort &&
+      UUID.test(parsed.id) &&
+      VALUE_SHAPE[type].test(parsed.v)
     ) {
       return { s: sort, v: parsed.v, id: parsed.id };
     }
@@ -118,7 +129,7 @@ export const ReportTables = {
       query.cursor === undefined
         ? Prisma.sql`TRUE`
         : (() => {
-            const at = decodeCursor(query.cursor, sort);
+            const at = decodeCursor(query.cursor, sort, sortColumn.type);
             const compare = Prisma.raw(descending ? '<' : '>');
             return Prisma.sql`(${column}, rows.id) ${compare} (${at.v}::${Prisma.raw(sortColumn.type)}, ${at.id}::uuid)`;
           })();

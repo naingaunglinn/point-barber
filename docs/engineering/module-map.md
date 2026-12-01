@@ -51,6 +51,7 @@ and fails a repository that writes a table its module does not own.
 | `people`       | `companies` (the profile — P1.CO.02)                                                                                                                                                                                   | `add-company-profile`        |
 | `scheduling`   | `schedule_patterns`, `schedule_shifts` — the pattern save and the job `shifts.generate` (queue in `db/scripts/migrate.mjs`)                                                                                            | `add-schedule-patterns`      |
 | `scheduling`   | `leave_types` — P2.LVT.02 – 04 (reads `leaves` for the archive's PENDING check)                                                                                                                                        | `add-leave-types`            |
+| `scheduling`   | `schedule_shifts` — the single-day writes P2.SHF.03 / 04 / 05 / 08 (reads `leaves`, `bookings` through its port)                                                                                                       | `add-schedule-roster`        |
 | `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                              | `add-booking-cancel-reasons` |
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                     | `add-website-management`     |
 | `payroll`      | `employee_receivables`, `employee_receivable_repayments` — the cash rows here (`source` "cash"), the payroll rows from row 54                                                                                          | `add-receivables`            |
@@ -59,6 +60,7 @@ and fails a repository that writes a table its module does not own.
 | `sales`        | nothing new — reads `sales`, `sale_items`, `refund_items`, `sale_adjustments` (the `CommissionableSales` implementation, one grouped read)                                                                             | `add-commission-plans`       |
 | `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items` | `add-product-catalogue`      |
 | `inventory`    | `branch_stock_levels`, `stock_movements` — the level cache and the append-only ledger, written only by `StockLedger.post` (D-STK-06)                                                                                   | `add-stock-levels-usage`     |
+| `inventory`    | `stock_transfers`, `stock_transfer_items` — the transfer document and its lines (drafts, send, receive; P6.TRF.01 – 09)                                                                                                | `add-stock-transfers`        |
 | `auth`         | `login_otps`, `user_sessions`, `users` (the INVITED row is created by `createInvited`, which `people` calls through its registry)                                                                                      | `add-foundation-auth-access` |
 | `people`       | `branches`                                                                                                                                                                                                             | `add-branch-management`      |
 | `people`       | `employees`, `employee_roles`, `permissions`, `role_permissions`, `roles`                                                                                                                                              | `add-foundation-auth-access` |
@@ -118,6 +120,13 @@ for the settings store (each port and read comes with the part that first uses i
 Part A5 adds the ports `WebsiteDirectory` (`people`: the company, `PeopleDirectory.branchesForWebsite`,
 `PublicPeople.activeProfiles`), `WebsiteCatalog` (`catalog`) and `WebsiteShifts` (`scheduling`).
 
+The public site API of `add-public-website-pages` (P8.PUB.01 – 04) lives in `platform/website/public`
+(`PublicSiteController` with its readers) and reads the same ports: `WebsiteDirectory` gains
+`companyContact` and `publicBranches` (`people`), `WebsiteCatalog` gains `servicesForSite`,
+`branchServices` and `homeAvailableAt` (`catalog` — `PublicCatalog` and `HomeService`, which the booking
+modal reuses). The per-address limit of the public routes, `@PublicLimit`, is in `platform/rate-limit`; it
+asks `StaffSessions`, which `auth` fills at start-up, whether a request carries a valid staff session.
+
 The expense and manual income ledgers of `add-expenses-incomes` (design D1) live in `finance`. `cash-closing`
 imports `finance` (categories, the cash-drawer read), so `finance` reaches everything else through ports it
 declares in `finance/index.ts`, and the other module registers its implementation in `onModuleInit`; `finance`
@@ -161,6 +170,12 @@ into pending or paid lines after the payroll lock, in id order.
 
 Locks are taken in one order per transaction; the order of each write is in its change's design (for
 walk-in checkout: design D4 and D5).
+
+The single-day shift writes of `add-schedule-roster` (P2.SHF.03 / 04 / 05 / 08 — design D3 · D4) take
+`payroll:<company_id>` (shared, first), then `schedule:<employee_id>` (exclusive), then the
+`schedule_shifts` rows of the date `FOR UPDATE` (API-IDEM-06 · CG-DB-08). Every check that reads other
+rows runs after the schedule lock; the checks that need only the request, the loaded shift and the
+clock run before the locks.
 
 ## Inside a module
 

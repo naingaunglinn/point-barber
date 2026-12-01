@@ -74,6 +74,11 @@ import {
   receivableCreateSchema,
   receivableSchema,
   receivableUpdateSchema,
+  refundCreateSchema,
+  refundItemCreateSchema,
+  refundItemSchema,
+  refundListItemSchema,
+  refundSchema,
   refundSummarySchema,
   removeRequestSchema,
   repaymentCreateSchema,
@@ -338,6 +343,126 @@ const CANCEL_REASON_LIST = {
     },
   },
 };
+// add-commission-plans A2 / A3 — P5.COM.01, 02 and 04 – 07 as OpenAPI Part 5 writes them; the detail and the
+// six assignment and preview operations come with their controllers (A4 – A6).
+const COMMISSION_PATHS = {
+  '/commission-plans/{id}': {
+    patch: {
+      tags: ['commission'],
+      operationId: 'commissionPlanUpdate',
+      summary:
+        'Edit a plan: names, description, status, tiers of a never-assigned plan (P5.COM.04)',
+      'x-permission': 'commission.update (private: company scope only)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      requestBody: { required: true, ...json('CommissionPlanUpdate') },
+      responses: {
+        '200': { description: 'OK', ...json('CommissionPlan') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/commission-plans/{id}/new-version': {
+    post: {
+      tags: ['commission'],
+      operationId: 'commissionPlanNewVersion',
+      summary: 'Copy a plan as a new plan (P5.COM.05)',
+      'x-permission': 'commission.create (private: company scope only)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      requestBody: { required: false, ...json('CommissionPlanNewVersion') },
+      responses: {
+        '201': { description: 'Created', ...json('CommissionPlan') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/commission-plans/{id}/archive': {
+    post: {
+      tags: ['commission'],
+      operationId: 'commissionPlanArchive',
+      summary: 'Archive a plan (P5.COM.06)',
+      'x-permission': 'commission.delete (private: company scope only)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('CommissionPlan') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/commission-plans/{id}/restore': {
+    post: {
+      tags: ['commission'],
+      operationId: 'commissionPlanRestore',
+      summary: 'Restore an archived plan (P5.COM.07)',
+      'x-permission': 'commission.delete (private: company scope only)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('CommissionPlan') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/commission-plans': {
+    get: {
+      tags: ['commission'],
+      operationId: 'commissionPlanList',
+      summary: 'Commission plans with their tiers and in-use flags (P5.COM.01)',
+      'x-permission': 'commission.view+ (private: company scope only)',
+      parameters: [
+        {
+          name: 'status',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [0, 1] } },
+          description: 'Repeatable; default 1',
+          style: 'form',
+          explode: true,
+        },
+        { name: 'include_archived', in: 'query', schema: { type: 'boolean', default: false } },
+      ],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/CommissionPlan' } },
+                },
+                required: ['items'],
+              },
+            },
+          },
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+    post: {
+      tags: ['commission'],
+      operationId: 'commissionPlanCreate',
+      summary: 'Create a commission plan with its tiers (P5.COM.02)',
+      'x-permission': 'commission.create (private: company scope only)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('CommissionPlanCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('CommissionPlan') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 const CANCEL_REASON_PATHS = {
   '/booking-cancel-reasons': {
     get: {
@@ -938,6 +1063,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       },
       ...SETTINGS_PATHS,
       ...CANCEL_REASON_PATHS,
+      ...COMMISSION_PATHS,
       ...CUSTOMER_PATHS,
       ...LEAVE_TYPE_PATHS,
       ...REPORT_PATHS,
@@ -996,6 +1122,11 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ReceiptListItem: schema(receiptListItemSchema),
         ReceiptLookup: schema(receiptLookupSchema),
         ReceiptView: schema(receiptViewSchema),
+        Refund: schema(refundSchema),
+        RefundCreate: schema(refundCreateSchema, 'input'),
+        RefundItem: schema(refundItemSchema),
+        RefundItemCreate: schema(refundItemCreateSchema, 'input'),
+        RefundListItem: schema(refundListItemSchema),
         RefundSummary: schema(refundSummarySchema),
         RequestLookup: schema(requestLookupSchema),
         Sale: schema(saleSchema),

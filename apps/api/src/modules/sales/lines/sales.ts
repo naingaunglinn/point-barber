@@ -6,6 +6,7 @@ import {
   SaleItemLineType,
   SaleStatus,
   type WarningDto,
+  ratePercentToHundredths,
 } from '@point/shared';
 
 import type { Actor } from '../../../common/access/actor.js';
@@ -14,11 +15,12 @@ import type { Tx } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { uuidV7 } from '../../../common/http/uuid-v7.js';
 import { Eligibility, PriceQuote } from '../../catalog/index.js';
+import { SettingsReader } from '../../platform/index.js';
 import type { VisitForSale } from '../ports/visits-port.js';
 import { PaymentsRepository } from '../repositories/payments.repository.js';
 import { SaleItemsRepository } from '../repositories/sale-items.repository.js';
 import { type SaleRow, SalesRepository } from '../repositories/sales.repository.js';
-import { type SaleTotals, computeSaleTotals } from '../totals/sale-totals.js';
+import { type ChargeRates, type SaleTotals, computeSaleTotals } from '../totals/sale-totals.js';
 
 // The sale side of a visit (add-walkin-visit-checkout design D1 / D4): the OPEN sale START creates, its
 // service lines priced by the quote and snapshotted (P4-RULE-04 / 05 · D-SVC-04 / 08), the totals rule
@@ -37,6 +39,7 @@ export class Sales {
     private readonly payments: PaymentsRepository,
     private readonly quotes: PriceQuote,
     private readonly eligibility: Eligibility,
+    private readonly settings: SettingsReader,
     private readonly clock: Clock,
   ) {}
 
@@ -176,10 +179,30 @@ export class Sales {
     return totals;
   }
 
+  /**
+   * The two rates in force now, in hundredths of a percent: one read of four keys (CG-PERF-02), 0n for a
+   * switch that is OFF (add-tax-service-charge D3 · "A switch that is OFF charges nothing").
+   */
+  private async chargeRates(): Promise<ChargeRates> {
+    const values = await this.settings.effective([
+      'sales.service_charge_enabled',
+      'sales.service_charge_rate',
+      'sales.tax_enabled',
+      'sales.tax_rate',
+    ]);
+    return {
+      service_charge: values['sales.service_charge_enabled']
+        ? ratePercentToHundredths(values['sales.service_charge_rate'])
+        : 0n,
+      tax: values['sales.tax_enabled'] ? ratePercentToHundredths(values['sales.tax_rate']) : 0n,
+    };
+  }
+
   async totalsOf(db: Tx, saleId: string): Promise<SaleTotals> {
-    const [lines, payments] = await Promise.all([
+    const [lines, payments, charges] = await Promise.all([
       this.items.ofSale(db, saleId),
       this.payments.ofSale(db, saleId),
+      this.chargeRates(),
     ]);
     return computeSaleTotals(
       lines.map((line) => ({
@@ -192,6 +215,7 @@ export class Sales {
         is_cash: payment.method.is_cash,
         voided: payment.voided_at !== null,
       })),
+      charges,
     );
   }
 }

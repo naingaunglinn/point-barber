@@ -2,7 +2,7 @@ import { type Metric, type ReportCommonQuery, reportCommonQuerySchema } from '@p
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { TransactionRunner } from '../src/common/database/transaction-runner.js';
+import { type Tx, TransactionRunner } from '../src/common/database/transaction-runner.js';
 import {
   type ReportDefinition,
   ReportRegistry,
@@ -223,27 +223,30 @@ describe('add-reports-sales · reports-dashboards · Every report reads one read
 
   it('Scenario: One snapshot — a row another connection commits between two reads stays out', async () => {
     const runner = t.app.get(TransactionRunner);
-    // A scratch table of this test database (a fresh copy, dropped with it); the writer is the pool's own connection.
-    await t.prisma.$executeRawUnsafe('CREATE TABLE report_snapshot_probe (n int)');
+    // A committed change of another connection (the pool's own) must not show inside the snapshot: the CASH
+    // method's sort order is read, changed outside, and read again (restored afterwards).
+    const sortOrder = async (tx: Tx) =>
+      Number(
+        (
+          await tx.$queryRaw<
+            { n: number }[]
+          >`SELECT sort_order AS n FROM payment_methods WHERE code = 'CASH'`
+        )[0]?.n,
+      );
     const seenCounts: number[] = [];
     await runner.snapshot(async (tx) => {
-      const count = async () =>
-        Number(
-          (
-            await tx.$queryRaw<
-              { n: bigint }[]
-            >`SELECT count(*)::bigint AS n FROM report_snapshot_probe`
-          )[0]?.n,
-        );
-      seenCounts.push(await count());
-      await t.prisma.$executeRawUnsafe('INSERT INTO report_snapshot_probe VALUES (1)');
-      seenCounts.push(await count());
+      seenCounts.push(await sortOrder(tx));
+      await t.prisma
+        .$executeRaw`UPDATE payment_methods SET sort_order = sort_order + 100 WHERE code = 'CASH'`;
+      seenCounts.push(await sortOrder(tx));
     });
-    expect(seenCounts).toStrictEqual([0, 0]);
-    const after = await t.prisma.$queryRawUnsafe<{ n: bigint }[]>(
-      'SELECT count(*)::bigint AS n FROM report_snapshot_probe',
-    );
-    expect(after[0]?.n).toBe(1n);
+    const after = await t.prisma.$queryRaw<
+      { n: number }[]
+    >`SELECT sort_order AS n FROM payment_methods WHERE code = 'CASH'`;
+    await t.prisma
+      .$executeRaw`UPDATE payment_methods SET sort_order = sort_order - 100 WHERE code = 'CASH'`;
+    expect(after[0]?.n).toBe((seenCounts[0] ?? 0) + 100);
+    expect(seenCounts[1]).toBe(seenCounts[0]);
   });
 
   it('Scenario: Timeout — a statement over the limit answers 422 report_timeout and writes nothing', async () => {
