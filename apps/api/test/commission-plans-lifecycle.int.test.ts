@@ -117,6 +117,17 @@ describe('add-commission-plans · commission · New version of a plan', () => {
     expect(res.body).toMatchObject({ name_mm: 'Flat 12.5 v2', name_en: 'Flat v2' });
   });
 
+  it('Scenario: A default name past 150 characters is 400 validation, not a database error', async () => {
+    const { planId } = await buildCommissionPlan(t.prisma, {
+      name: 'Long',
+      nameEn: 'e'.repeat(150),
+      tiers: FLAT_TIERS,
+    });
+    const res = await post(`${planId}/new-version`);
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({ code: 'validation', errors: [{ field: 'name_en' }] });
+  });
+
   it('Scenario: commission.create is required — a holder of another code gets 403 forbidden', async () => {
     const res = await post(`${await pointId()}/new-version`, {}, viewer);
     expect(res.status).toBe(403);

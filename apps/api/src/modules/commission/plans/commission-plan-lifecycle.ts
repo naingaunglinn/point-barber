@@ -5,6 +5,7 @@ import {
   CommissionLimits,
   CommissionPlanStatus,
   ErrorCode,
+  type FieldError,
 } from '@point/shared';
 
 import { Clock } from '../../../common/clock/clock.js';
@@ -62,11 +63,6 @@ export class CommissionPlanLifecycle {
     const source = isUuid(id) ? await this.repository.lockForShare(tx, companyId, id) : null;
     if (source === null) throw notFound();
     const nameMm = body.name_mm ?? `${source.name_mm}${VERSION_SUFFIX}`;
-    if (nameMm.length > CommissionLimits.NAME_MAX) {
-      throw new ProblemException(ErrorCode.VALIDATION, 400, {
-        errors: [{ field: 'name_mm', code: 'too_big' }],
-      });
-    }
     if (await this.repository.nameTaken(tx, companyId, nameMm)) {
       throw new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
     }
@@ -76,6 +72,16 @@ export class CommissionPlanLifecycle {
         : body.name_mm === undefined && source.name_en !== null
           ? `${source.name_en}${VERSION_SUFFIX}`
           : source.name_en;
+    // The default names add " v2": past the column limit it is a 400, never a database error.
+    const tooLong: FieldError[] = [
+      { field: 'name_mm', text: nameMm },
+      { field: 'name_en', text: nameEn },
+    ]
+      .filter(({ text }) => text !== null && text.length > CommissionLimits.NAME_MAX)
+      .map(({ field }) => ({ field, code: 'too_big' }));
+    if (tooLong.length > 0) {
+      throw new ProblemException(ErrorCode.VALIDATION, 400, { errors: tooLong });
+    }
     const tiers: TierInsert[] =
       sent ??
       source.tiers.map((tier) => ({
