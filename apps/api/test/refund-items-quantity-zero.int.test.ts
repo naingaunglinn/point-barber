@@ -1,64 +1,62 @@
 import { randomUUID } from 'node:crypto';
 
-import { type Mmk, RefundKind, SaleItemLineType } from '@point/shared';
+import { RefundKind } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { PrismaService } from '../src/common/database/prisma.service.js';
-import { finishedSale } from './builders/sales.js';
-import { type FreshDatabase, freshDatabase } from './helpers/databases.js';
+import { type SeededApp, seededApp } from './helpers/seeded.js';
+import { walkinHttp } from './helpers/walkin-http.js';
 
 // add-refunds task 1.7 — the migration `refund_items_quantity_zero` (DB Part 4 v1.4 · RF-7): a refund
 // item with quantity 0 and amount above 0 is stored (a price-only product refund); quantity -1 and
-// amount 0 are still refused by `refund_items_amount_chk`. On a fresh copy of the migrated database.
+// amount 0 are still refused by `refund_items_amount_chk`. On the seeded application (the fixture branches
+// and services exist), whose database is a fresh copy of the migrated template.
 
-let db: FreshDatabase;
-let owner: PrismaService;
+let s: SeededApp;
 let refundId: string;
 let saleItemId: string;
 
 beforeAll(async () => {
-  db = await freshDatabase();
-  owner = new PrismaService({ env: { DATABASE_URL: db.ownerUrl } } as never);
   const at = new Date('2026-10-05T10:42:00+06:30');
-  const { saleId } = await finishedSale(owner, {
-    branch: FIXTURE_IDS.branches.B3,
-    receipt: 'B3-2026-OCT-00004',
-    total: 15_000n as Mmk,
-    finishedAt: at,
-    refunds: [
-      {
-        kind: RefundKind.SALE_REFUND,
-        amount: 3_000n as Mmk,
-        receipt: 'B3-RF-2026-OCT-00002',
-        at,
-      },
-    ],
+  s = await seededApp(at);
+  const api = walkinHttp(s);
+  // A real FINISHED sale of Ko Aung (a line cannot be added to a finished sale).
+  const visit = await api.start('E004', [FIXTURE_IDS.services.SHAVE]);
+  await api.complete('E004', visit.id);
+  const cash = (await s.prisma.payment_methods.findFirstOrThrow({ where: { code: 'CASH' } })).id;
+  await api.pay('E004', visit.sale.id, {
+    payment_method_id: cash,
+    amount: visit.sale.total_amount,
   });
-  saleItemId = randomUUID();
-  await owner.sale_items.create({
+  const sale = await api.finish('E004', visit.sale.id, {
+    expected_total_amount: visit.sale.total_amount,
+  });
+  saleItemId = sale.items[0]?.id ?? '';
+  refundId = randomUUID();
+  await s.prisma.refunds.create({
     data: {
-      id: saleItemId,
-      sale_id: saleId,
-      sort_order: 1,
-      line_type: SaleItemLineType.SERVICE,
-      service_id: FIXTURE_IDS.services.SHAVE,
-      performed_by_employee_id: FIXTURE_IDS.employees.E005,
-      description_mm: 'Shave',
-      quantity: 1,
-      list_price_amount: 3_000,
-      unit_price_amount: 3_000,
+      id: refundId,
+      client_request_id: randomUUID(),
+      sale_id: sale.id,
+      branch_id: FIXTURE_IDS.branches.B3,
+      kind: RefundKind.SALE_REFUND,
+      payment_method_id: cash,
+      amount: 500,
+      reason: 'Price corrected',
+      refund_receipt_number: 'B3-RF-2026-OCT-00002',
+      receipt_year: 2026,
+      receipt_month: 10,
+      receipt_seq: 2,
+      business_date: new Date('2026-10-05T00:00:00Z'),
+      refunded_at: at,
+      refunded_by_user_id: FIXTURE_IDS.users.E001,
     },
   });
-  refundId = (await owner.refunds.findFirstOrThrow({ where: { sale_id: saleId } })).id;
-});
-afterAll(async () => {
-  await owner.$disconnect();
-  await db.drop();
-});
+}, 120_000);
+afterAll(() => s.close());
 
 const insert = (quantity: number, amount: number) =>
-  owner.refund_items.create({
+  s.prisma.refund_items.create({
     data: { id: randomUUID(), refund_id: refundId, sale_item_id: saleItemId, quantity, amount },
   });
 
@@ -74,7 +72,7 @@ describe('refund_items_amount_chk after the migration', () => {
   });
 
   it('is quantity >= 0 AND amount > 0', async () => {
-    const [row] = await owner.$queryRaw<{ definition: string }[]>`
+    const [row] = await s.prisma.$queryRaw<{ definition: string }[]>`
       SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
       WHERE conname = 'refund_items_amount_chk'`;
     expect(row?.definition).toBe('CHECK (((quantity >= 0) AND (amount > 0)))');
