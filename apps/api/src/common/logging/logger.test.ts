@@ -103,3 +103,40 @@ describe('logger redaction · receivable amounts and reason (task 1.6)', () => {
     });
   });
 });
+
+// add-attendance-clock task 2.4 — P5-RULE-17 · CG-OBS-03 · owner AC-S1 = A: the scanned branch QR token
+// and the phone's position never reach a log line, at the top level or nested up to three levels deep.
+describe('logger redaction · branch QR token and positions (add-attendance-clock task 2.4)', () => {
+  const KEYS = [
+    'qr_token',
+    'latitude',
+    'longitude',
+    'clock_in_latitude',
+    'clock_in_longitude',
+    'clock_out_latitude',
+    'clock_out_longitude',
+  ];
+
+  it.each(KEYS)('never prints the value of %s at any depth up to three levels', (key) => {
+    const value = `POS-${key}-16.8004`;
+    const text = loggedText({
+      [key]: value,
+      body: { [key]: value },
+      req: { body: { [key]: value } },
+      d: { e: { f: { [key]: value } } },
+    });
+    expect(text).not.toContain(value);
+    expect(text).toContain('[redacted]');
+  });
+
+  it('keeps the ids and the distance of a clock log object readable', () => {
+    expect(
+      logged({ record_id: 'r1', branch_id: 'b3', distance_meters: 44, latitude: 16.8004 }),
+    ).toMatchObject({
+      record_id: 'r1',
+      branch_id: 'b3',
+      distance_meters: 44,
+      latitude: '[redacted]',
+    });
+  });
+});

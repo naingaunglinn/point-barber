@@ -22,6 +22,8 @@ import {
   cancelReasonUpdateSchema,
   categoryCreateSchema,
   categoryUpdateSchema,
+  clockInSchema,
+  clockOutSchema,
   commissionEstimateSchema,
   companySchema,
   companyUpdateSchema,

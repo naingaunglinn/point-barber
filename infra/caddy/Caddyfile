@@ -27,13 +27,16 @@
 		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' {$CADDY_CSP_CONNECT}; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		-Server
 	}
-	# JSON to stdout; the query string is cut from the logged URI (same reason as the API, D5).
+	# JSON to stdout; the query string is cut from the logged URI (same reason as the API, D5) and from the
+	# Referer header: the clock page `/clock?t=<token>` is same-origin, so its own requests carry the
+	# token in the Referer (add-attendance-clock design D8 · P5-RULE-17 · CG-OBS-03).
 	log {
 		output stdout
 		format filter {
 			wrap json
 			fields {
 				request>uri regexp "\?.*$" ""
+				request>headers>Referer regexp "\?.*$" ""
 				request>headers>X-Internal-Key delete
 			}
 		}
