@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ErrorCode } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
-import { SaleLines } from '../../sales/index.js';
+import { SalesStockRegistry } from '../ports/sales-stock-port.js';
 import { StockReadsRepository } from '../repositories/stock-reads.repository.js';
 
 // P6.PRD.06 — what stops a product from being archived (design D6 · P6-RULE-05 · research E8): stock left
@@ -29,7 +29,10 @@ export type ArchiveRefusal =
 
 @Injectable()
 export class ProductArchiveGuard {
-  constructor(private readonly stock: StockReadsRepository) {}
+  constructor(
+    private readonly stock: StockReadsRepository,
+    private readonly registry: SalesStockRegistry,
+  ) {}
 
   /**
    * `null` when the product may be archived. The caller holds the product row FOR UPDATE; the level rows are
@@ -45,7 +48,7 @@ export class ProductArchiveGuard {
       };
     }
     const documents = await this.stock.openDocuments(tx, productId);
-    const sales = await SaleLines.openProductSales(tx, productId);
+    const sales = await this.registry.sales.openProductSales(tx, productId);
     if (documents.purchases + documents.transfers + documents.counts + sales > 0) {
       return {
         code: ErrorCode.PRODUCT_IN_OPEN_DOCUMENTS,

@@ -4,7 +4,6 @@ import {
   type Mmk,
   type SaleItemCreate,
   SaleItemLineType,
-  SaleStatus,
   VisitStatus,
   type WarningDto,
   moneyToWire,
@@ -32,20 +31,6 @@ export class SaleLines {
     private readonly audit: Audit,
     private readonly registry: VisitsRegistry,
   ) {}
-
-  /**
-   * How many OPEN sales hold a line of the product that has not been removed (add-product-catalogue
-   * design D1 / D6 — the archive guard of P6.PRD.06). A static read of the `sales` tables, so `inventory`
-   * needs no provider of this module.
-   */
-  static openProductSales(db: Pick<Tx, 'sales'>, productId: string): Promise<number> {
-    return db.sales.count({
-      where: {
-        status: SaleStatus.OPEN,
-        sale_items: { some: { product_id: productId, removed_at: null } },
-      },
-    });
-  }
 
   private async visitOf(tx: Tx, visitId: string | null): Promise<VisitForSale> {
     const visit = visitId === null ? null : await this.registry.visits.read(tx, visitId);

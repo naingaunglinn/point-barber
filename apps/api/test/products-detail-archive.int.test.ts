@@ -15,7 +15,7 @@ import {
 import { PC, PRODUCT, auditTracker, resetProducts } from './helpers/product-catalogue.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 
-// add-product-catalogue tasks 4.7 (the detail), 4.9 (SaleLines.openProductSales), 4.10 and 4.12 — inventory
+// add-product-catalogue tasks 4.7 (the detail), 4.9 (SalesStockPort.openProductSales), 4.10 and 4.12 — inventory
 // "Read one product with its stock per branch", "A product is not archived while stock remains or is in
 // transit", "… while an open document has it", "Archive a product" and the restore rules of PC6 ★
 // (P6.PRD.04 · 06 · 07 · design D5 / D6). Builder rows for the stock tables; Monday 05/Oct/2026, 10:00 AM.
