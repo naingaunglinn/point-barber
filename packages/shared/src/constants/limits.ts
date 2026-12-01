@@ -1,6 +1,9 @@
 // Limits fixed in code that the API and the app both read (API-LIM-03 "fixed limits" · CG-ARCH-09):
 // code, not a setting and not an environment variable.
 
+/** Export files are kept this long, then `exports.purge` removes them (D-DAT-02 · P8-RULE-08 · add-jobs-panel D5). */
+export const EXPORT_FILE_RETENTION_HOURS = 24;
+
 /** Staff API requests one session may make in SESSION_REQUEST_WINDOW_SECONDS (API-LIM-03). */
 export const SESSION_REQUEST_LIMIT = 600;
 export const SESSION_REQUEST_WINDOW_SECONDS = 60;
