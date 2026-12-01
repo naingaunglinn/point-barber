@@ -17,8 +17,9 @@ import { useMe } from '../../../../lib/session/use-me';
 // More — the last item of the phone's bottom navigation (AD-NAV-01 · AD-LAY-03 · AD-NAV-07 ·
 // add-walkin-visit-checkout task 10.1, owner 28/Oct/2026): the items of the user menu that exist now — who
 // is signed in, the MM / EN switch (saved on the account, AD-L10N-06) and Sign out. On a phone the top bar
-// has no user menu, so this is where they live; the modules of later changes join this menu. The Settings
-// list (AD-NAV-02 · add-company-profile design D8 · proposal reading 13) holds the Settings screens the
+// has no user menu, so this is where they live; the modules of later changes join this menu. The Sales
+// section (add-receipts-list-lookup owner RL4) holds Receipts, open to everyone (no code), above Settings. The
+// Settings list (AD-NAV-02 · add-company-profile design D8 · proposal reading 13) holds the Settings screens the
 // user may open; it is not shown when there is none. The Website list (add-website-management — owner
 // WM1 ★: on a phone Website sits in More) works the same way.
 export function MoreScreen() {
@@ -26,6 +27,8 @@ export function MoreScreen() {
   const t = useTranslations('auth.landing');
   const tSettings = useTranslations('settings.nav');
   const tWebsite = useTranslations('website.nav');
+  const tToday = useTranslations('today.nav');
+  const tReceipts = useTranslations('receipts');
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
   const me = useMe().data;
@@ -33,6 +36,7 @@ export function MoreScreen() {
   const signOut = useSignOut();
   const settings = useSettingsScreens();
   const website = useWebsiteScreens();
+  const salesHeading = useId();
   if (me === undefined) return null;
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-6" data-testid="more">
@@ -45,6 +49,23 @@ export function MoreScreen() {
           {localized(me.employee, 'name', locale)}
         </p>
       </section>
+      <nav aria-labelledby={salesHeading} className="grid gap-1" data-testid="more-sales">
+        <h2 id={salesHeading} className="text-sm text-muted-foreground">
+          {tToday('sales')}
+        </h2>
+        <ul className="grid divide-y divide-border rounded-md border border-border">
+          <li>
+            <Link
+              href="/receipts"
+              data-testid="more-sales-receipts"
+              className="flex min-h-12 items-center justify-between gap-2 px-3 font-semibold break-words hover:bg-muted"
+            >
+              <span>{tReceipts('title')}</span>
+              <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            </Link>
+          </li>
+        </ul>
+      </nav>
       <ScreenList heading={tWebsite('title')} screens={website} testId="more-website" />
       <ScreenList heading={tSettings('title')} screens={settings} testId="more-settings" />
       <LanguageSwitch value={locale} onChange={setLanguage} />
