@@ -192,6 +192,11 @@ store's ports `CompanyOfSettings`, `UserNames` and `SettingBranches`; with `add-
 uploader names `UploaderNames`) and supplies the access guard's
 port `GrantSource`; `auth` reads people only through `PeopleDirectory`.
 
+With `add-product-lines`, `inventory` registers into `platform` the check of the `ref:stock_adjustment_reasons`
+setting type (port `SettingRefs`: the settings write and reset call it inside their transaction; `platform`
+never imports `inventory`, and a `ref:` type without a check stops the start) and the `sync.code_tables` step
+`stock adjustment reasons` (order 35).
+
 `people` declares the registry `InvitedUsers` for the INVITED `users` row of a new employee, and
 `auth` registers `createInvited(tx, row)` in `onModuleInit` (the `BranchUsage` pattern), so `people`
 imports nothing from `auth` and `auth` owns every write to `users` (`add-ci-guards`).

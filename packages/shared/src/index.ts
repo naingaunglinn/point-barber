@@ -59,6 +59,7 @@ export * from './schemas/stock.js';
 export * from './schemas/system-status.js';
 export * from './schemas/wire.js';
 export * from './schemas/website.js';
+export * from './seed/ids.js';
 export * from './settings/catalogue.js';
 export * from './settings/definitions.js';
 export * from './settings/entry.js';
