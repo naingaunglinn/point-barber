@@ -56,9 +56,11 @@ const MANAGER = [
   'payment.verify',
   'discount.view',
   'discount.approve',
-  // Part 2 §12 (add-schedule-patterns task 1.3).
+  // Part 2 §12 (add-schedule-patterns task 1.3 · add-schedule-roster task 1.2).
   'schedule.view',
+  'schedule.create',
   'schedule.update',
+  'schedule.delete',
   // Part 8 §14 (add-website-management task 1.2).
   'website.view',
   'website.update',
@@ -210,16 +212,17 @@ describe('add-foundation-auth-access · access · The first start creates the se
   });
 });
 
-// add-schedule-patterns task 1.3 — spec "Two schedule codes exist" (Part 2 §12 · ADR-011 · ADR-012 ·
-// D-ROLE-09 · P1-RULE-12).
-describe('add-schedule-patterns · scheduling · Two schedule codes exist', () => {
+// add-schedule-patterns task 1.3 and add-schedule-roster task 1.2 — specs "Two schedule codes exist" and
+// "Two more schedule codes exist" (Part 2 §12 · ADR-011 · ADR-012 · D-ROLE-09 · P1-RULE-12).
+describe('add-schedule-roster · scheduling · Two more schedule codes exist', () => {
   it('Scenario: After the catalogue sync', async () => {
     await firstStart();
     const roles = await roleCodes();
     const schedule = (role: string) =>
       (roles[role]?.codes ?? []).filter((code) => code.startsWith('schedule.'));
-    expect(schedule('Admin')).toStrictEqual(['schedule.update', 'schedule.view']);
-    expect(schedule('Manager')).toStrictEqual(['schedule.update', 'schedule.view']);
+    const four = ['schedule.create', 'schedule.delete', 'schedule.update', 'schedule.view'];
+    expect(schedule('Admin')).toStrictEqual(four);
+    expect(schedule('Manager')).toStrictEqual(four);
     expect(schedule('Barber')).toStrictEqual([]);
   });
 });

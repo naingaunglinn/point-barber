@@ -68,7 +68,7 @@
   "otp_format": "Enter the 8-digit code.",
   "otp_invalid": "That code is not right or has expired.",
   "out_of_scope": "This is outside your branches.",
-  "outside_window": "This date is too far ahead.",
+  "outside_window": "This date is outside the allowed dates.",
   "overnight_not_allowed": "Opening hours can't run past midnight.",
   "payments_exist": "This sale has payments — void them first.",
   "payroll_finalized": "Payroll for this period is finalized — ask the admin to add a manual payroll line.",
