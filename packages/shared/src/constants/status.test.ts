@@ -78,6 +78,7 @@ describe('status constants', () => {
       leave_types: { INACTIVE: 0, ACTIVE: 1 },
       services: { INACTIVE: 0, ACTIVE: 1 },
       booking_cancel_reasons: { INACTIVE: 0, ACTIVE: 1 },
+      customers: { INACTIVE: 0, ACTIVE: 1 },
     });
   });
 
@@ -98,10 +99,15 @@ describe('status constants', () => {
     expect(STATUS_BY_TABLE.services).toBe(ServiceStatus);
   });
 
-  it('holds the 71 (table, code) pairs of AD-CMP-05 and the 2 each of branches, leave_types, services and booking_cancel_reasons, codes unique per table', () => {
+  // add-customer-management — customers.status likewise (design D11).
+  it('holds customers.status (part3) as the table `customers`', () => {
+    expect(STATUS_BY_TABLE.customers).toBe(CustomerStatus);
+  });
+
+  it('holds the 71 (table, code) pairs of AD-CMP-05 and the 2 each of branches, leave_types, services, booking_cancel_reasons and customers, codes unique per table', () => {
     const tables = Object.values(STATUS_BY_TABLE);
-    expect(tables).toHaveLength(23);
-    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(79);
+    expect(tables).toHaveLength(24);
+    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(81);
     for (const codes of tables) {
       const values = Object.values(codes);
       expect(new Set(values).size).toBe(values.length);
