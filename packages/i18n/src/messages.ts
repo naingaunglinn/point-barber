@@ -13,6 +13,7 @@ import employeeEn from '../messages/en/employee.json';
 import errorEn from '../messages/en/error.json';
 import leaveTypeEn from '../messages/en/leaveType.json';
 import maintenanceEn from '../messages/en/maintenance.json';
+import meEn from '../messages/en/me.json';
 import permissionEn from '../messages/en/permission.json';
 import posEn from '../messages/en/pos.json';
 import profileEn from '../messages/en/profile.json';
@@ -20,6 +21,7 @@ import pwaEn from '../messages/en/pwa.json';
 import reasonEn from '../messages/en/reason.json';
 import receiptEn from '../messages/en/receipt.json';
 import receiptsEn from '../messages/en/receipts.json';
+import scheduleEn from '../messages/en/schedule.json';
 import servicesEn from '../messages/en/services.json';
 import settingsEn from '../messages/en/settings.json';
 import statusEn from '../messages/en/status.json';
@@ -40,6 +42,7 @@ import employeeMy from '../messages/my/employee.json';
 import errorMy from '../messages/my/error.json';
 import leaveTypeMy from '../messages/my/leaveType.json';
 import maintenanceMy from '../messages/my/maintenance.json';
+import meMy from '../messages/my/me.json';
 import permissionMy from '../messages/my/permission.json';
 import posMy from '../messages/my/pos.json';
 import profileMy from '../messages/my/profile.json';
@@ -47,6 +50,7 @@ import pwaMy from '../messages/my/pwa.json';
 import reasonMy from '../messages/my/reason.json';
 import receiptMy from '../messages/my/receipt.json';
 import receiptsMy from '../messages/my/receipts.json';
+import scheduleMy from '../messages/my/schedule.json';
 import servicesMy from '../messages/my/services.json';
 import settingsMy from '../messages/my/settings.json';
 import statusMy from '../messages/my/status.json';
@@ -73,6 +77,7 @@ const MESSAGES = {
     error: errorEn,
     leaveType: leaveTypeEn,
     maintenance: maintenanceEn,
+    me: meEn,
     permission: permissionEn,
     pos: posEn,
     profile: profileEn,
@@ -80,6 +85,7 @@ const MESSAGES = {
     reason: reasonEn,
     receipt: receiptEn,
     receipts: receiptsEn,
+    schedule: scheduleEn,
     services: servicesEn,
     settings: settingsEn,
     status: statusEn,
@@ -102,6 +108,7 @@ const MESSAGES = {
     error: errorMy,
     leaveType: leaveTypeMy,
     maintenance: maintenanceMy,
+    me: meMy,
     permission: permissionMy,
     pos: posMy,
     profile: profileMy,
@@ -109,6 +116,7 @@ const MESSAGES = {
     reason: reasonMy,
     receipt: receiptMy,
     receipts: receiptsMy,
+    schedule: scheduleMy,
     services: servicesMy,
     settings: settingsMy,
     status: statusMy,
