@@ -35,6 +35,7 @@ describe('language files', () => {
       'devices',
       'team',
       'pwa',
+      'receipts',
       'services',
       'cancelReason',
     ]);
