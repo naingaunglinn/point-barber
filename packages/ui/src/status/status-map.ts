@@ -113,6 +113,8 @@ export const STATUS_MAP = {
   leave_types: { INACTIVE: muted },
   // add-service-catalogue — AD-CMP-05 master data, as branches: ACTIVE shows no badge (design D11).
   services: { INACTIVE: muted },
+  // add-booking-cancel-reasons — AD-CMP-05 master data, as branches: ACTIVE shows no badge (design D9).
+  booking_cancel_reasons: { INACTIVE: muted },
 } as const satisfies Record<string, Record<string, StatusStyle>>;
 
 /**

@@ -2,6 +2,7 @@ import type { Locale } from './config';
 import attachmentEn from '../messages/en/attachment.json';
 import authEn from '../messages/en/auth.json';
 import branchEn from '../messages/en/branch.json';
+import cancelReasonEn from '../messages/en/cancelReason.json';
 import commonEn from '../messages/en/common.json';
 import devicesEn from '../messages/en/devices.json';
 import devuiEn from '../messages/en/devui.json';
@@ -24,6 +25,7 @@ import warningEn from '../messages/en/warning.json';
 import attachmentMy from '../messages/my/attachment.json';
 import authMy from '../messages/my/auth.json';
 import branchMy from '../messages/my/branch.json';
+import cancelReasonMy from '../messages/my/cancelReason.json';
 import commonMy from '../messages/my/common.json';
 import devicesMy from '../messages/my/devices.json';
 import devuiMy from '../messages/my/devui.json';
@@ -70,6 +72,7 @@ const MESSAGES = {
     pwa: pwaEn,
     warning: warningEn,
     services: servicesEn,
+    cancelReason: cancelReasonEn,
   },
   my: {
     common: commonMy,
@@ -94,6 +97,7 @@ const MESSAGES = {
     pwa: pwaMy,
     warning: warningMy,
     services: servicesMy,
+    cancelReason: cancelReasonMy,
   },
 } as const;
 
