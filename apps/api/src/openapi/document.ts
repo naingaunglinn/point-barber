@@ -3,15 +3,19 @@ import {
   alreadyExistsContextSchema,
   attachmentSchema,
   attachmentUploadSchema,
+  branchAssignSchema,
   branchAssignmentSchema,
   branchCreateSchema,
+  branchEndSchema,
   branchInUseContextSchema,
   branchSchema,
   branchStatusSchema,
   branchSummarySchema,
   branchUpdateSchema,
   cancelReasonCreateSchema,
+  cancelReasonOrderSchema,
   cancelReasonSchema,
+  cancelReasonUpdateSchema,
   categoryCreateSchema,
   categoryUpdateSchema,
   commissionEstimateSchema,
@@ -25,23 +29,41 @@ import {
   customerUpdateSchema,
   discountRequestSchema,
   durationRangeSchema,
+  employeeCreateSchema,
+  employeeListItemSchema,
+  employeeSchema,
+  employeeStatusSchema,
+  employeeUpdateSchema,
   grantSchema,
   healthSchema,
   leaveTypeCreateSchema,
   leaveTypeSchema,
   leaveTypeUpdateSchema,
   maintenanceBodySchema,
+  optionsViewSchema,
+  outstandingItemSchema,
   meResponseSchema,
+  paymentMethodCreateSchema,
   paymentMethodSchema,
+  paymentMethodUpdateSchema,
   paymentSchema,
+  publicRatingSchema,
   problemSchema,
   quoteItemSchema,
   quoteSchema,
   receiptLineSchema,
+  receiptListItemSchema,
+  receiptLookupSchema,
   receiptViewSchema,
+  receivableCreateSchema,
+  receivableSchema,
+  receivableUpdateSchema,
   refundSummarySchema,
   removeRequestSchema,
+  repaymentCreateSchema,
   requestLookupSchema,
+  revokeAllSchema,
+  roleAssignmentSchema,
   saleActionsSchema,
   saleAdjustmentSchema,
   saleDiscountSchema,
@@ -52,7 +74,9 @@ import {
   serviceCreateSchema,
   SETTING_KEY_PATTERN,
   serviceListItemSchema,
+  serviceSchema,
   serviceUpdateSchema,
+  sessionSchema,
   settingDefinitionSchema,
   settingHistoryItemSchema,
   settingPutBodySchema,
@@ -63,6 +87,7 @@ import {
   systemStatusSchema,
   timelineEntrySchema,
   upcomingBookingSchema,
+  userAccessSchema,
   visitSchema,
   warningSchema,
 } from '@point/shared';
@@ -175,8 +200,22 @@ const X_REQUESTED_WITH = {
   description: 'CSRF guard for cookie-authenticated mutations (API-AUTH-02)',
 };
 
-// add-booking-cancel-reasons A2 — P3.CRS.01 / 02 as API Part 3 v1.2 and OpenAPI Part 3 1.2.0 write them
-// (owner CR1); P3.CRS.03 – 05 join with A3.
+// add-booking-cancel-reasons A2 / A3 — P3.CRS.01 – 05 as API Part 3 v1.2 and OpenAPI Part 3 1.2.0 write
+// them (owner CR1).
+const CANCEL_REASON_LIST = {
+  description: 'OK',
+  content: {
+    'application/json': {
+      schema: {
+        type: 'object',
+        properties: {
+          items: { type: 'array', items: { $ref: '#/components/schemas/CancelReason' } },
+        },
+        required: ['items'],
+      },
+    },
+  },
+};
 const CANCEL_REASON_PATHS = {
   '/booking-cancel-reasons': {
     get: {
@@ -196,23 +235,7 @@ const CANCEL_REASON_PATHS = {
         },
         { name: 'include_archived', in: 'query', schema: { type: 'boolean', default: false } },
       ],
-      responses: {
-        '200': {
-          description: 'OK',
-          content: {
-            'application/json': {
-              schema: {
-                type: 'object',
-                properties: {
-                  items: { type: 'array', items: { $ref: '#/components/schemas/CancelReason' } },
-                },
-                required: ['items'],
-              },
-            },
-          },
-        },
-        default: PROBLEM_RESPONSE,
-      },
+      responses: { '200': CANCEL_REASON_LIST, default: PROBLEM_RESPONSE },
     },
     post: {
       tags: ['cancel-reasons'],
@@ -223,6 +246,46 @@ const CANCEL_REASON_PATHS = {
       requestBody: { required: true, ...json('CancelReasonCreate') },
       responses: {
         '201': { description: 'Created', ...json('CancelReason') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/booking-cancel-reasons/order': {
+    put: {
+      tags: ['cancel-reasons'],
+      operationId: 'cancelReasonReorder',
+      summary: 'Reorder (P3.CRS.05)',
+      'x-permission': 'booking_cancel_reason.update (company master: company scope)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('CancelReasonOrder') },
+      responses: { '200': CANCEL_REASON_LIST, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/booking-cancel-reasons/{id}': {
+    patch: {
+      tags: ['cancel-reasons'],
+      operationId: 'cancelReasonUpdate',
+      summary: 'Edit a cancel reason (P3.CRS.03)',
+      'x-permission': 'booking_cancel_reason.update (company master: company scope)',
+      description: 'System row (system_code 1): only the names may change — 409 system_row.',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('CancelReasonUpdate') },
+      responses: {
+        '200': { description: 'OK', ...json('CancelReason') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/booking-cancel-reasons/{id}/archive': {
+    post: {
+      tags: ['cancel-reasons'],
+      operationId: 'cancelReasonArchive',
+      summary: 'Archive a cancel reason (P3.CRS.04)',
+      'x-permission': 'booking_cancel_reason.delete (company master: company scope)',
+      description: 'System row → 409 system_row.',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      responses: {
+        '200': { description: 'OK', ...json('CancelReason') },
         default: PROBLEM_RESPONSE,
       },
     },
@@ -594,10 +657,16 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         DurationRange: schema(durationRangeSchema),
         Payment: schema(paymentSchema),
         PaymentMethod: schema(paymentMethodSchema),
+        // add-payment-methods-admin task 1.5 — the request bodies of P4.PMT.02 / 03; their paths come
+        // with the controller (A2 – A4).
+        PaymentMethodCreate: schema(paymentMethodCreateSchema, 'input'),
+        PaymentMethodUpdate: schema(paymentMethodUpdateSchema, 'input'),
         Category: schema(serviceCategorySchema),
         Quote: schema(quoteSchema),
         QuoteItem: schema(quoteItemSchema),
         ReceiptLine: schema(receiptLineSchema),
+        ReceiptListItem: schema(receiptListItemSchema),
+        ReceiptLookup: schema(receiptLookupSchema),
         ReceiptView: schema(receiptViewSchema),
         RefundSummary: schema(refundSummarySchema),
         RequestLookup: schema(requestLookupSchema),
@@ -624,6 +693,9 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         // add-booking-cancel-reasons A2 — P3.CRS.01 / 02 (Part 3 §11 `CancelReason`).
         CancelReason: schema(cancelReasonSchema),
         CancelReasonCreate: schema(cancelReasonCreateSchema, 'input'),
+        // A3 — P3.CRS.03 / 05 request bodies.
+        CancelReasonUpdate: schema(cancelReasonUpdateSchema, 'input'),
+        CancelReasonOrder: schema(cancelReasonOrderSchema, 'input'),
         // add-leave-types task 2.11 — P2.LVT.01 – 04 (Part 2 v1.6 · OpenAPI 1.6.0 · owner LT1).
         LeaveType: schema(leaveTypeSchema),
         LeaveTypeCreate: schema(leaveTypeCreateSchema),
@@ -635,6 +707,29 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ServiceBranch: schema(serviceBranchSchema),
         ServiceCreate: schema(serviceCreateSchema, 'input'),
         ServiceUpdate: schema(serviceUpdateSchema, 'input'),
+        // add-employee-management task 1.7 — the Part 1 v1.8 employee DTOs and bodies (EM2); their
+        // paths are added with the endpoints. `Warning` is the one shared schema.
+        Employee: schema(employeeSchema),
+        EmployeeCreate: schema(employeeCreateSchema, 'input'),
+        EmployeeListItem: schema(employeeListItemSchema),
+        EmployeeUpdate: schema(employeeUpdateSchema, 'input'),
+        RoleAssignment: schema(roleAssignmentSchema),
+        Session: schema(sessionSchema),
+        UserAccess: schema(userAccessSchema),
+        EmployeeStatusRequest: schema(employeeStatusSchema, 'input'),
+        BranchAssignRequest: schema(branchAssignSchema, 'input'),
+        BranchEndRequest: schema(branchEndSchema, 'input'),
+        PublicRatingRequest: schema(publicRatingSchema, 'input'),
+        RevokeAllRequest: schema(revokeAllSchema, 'input'),
+        // add-service-catalogue task 3.5 — P2.SVC.03; the options item schemas come with #13.
+        OptionsView: schema(optionsViewSchema),
+        Service: schema(serviceSchema),
+        // add-receivables task 1.6 — P5.RCV.01 – 08 (Part 5 §8); the paths come with the controllers (A2 – A4).
+        Receivable: schema(receivableSchema),
+        ReceivableCreate: schema(receivableCreateSchema, 'input'),
+        ReceivableUpdate: schema(receivableUpdateSchema, 'input'),
+        RepaymentCreate: schema(repaymentCreateSchema, 'input'),
+        OutstandingItem: schema(outstandingItemSchema),
       },
     },
   };

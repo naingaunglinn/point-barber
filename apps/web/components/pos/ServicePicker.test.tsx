@@ -96,6 +96,14 @@ describe('ServicePicker (task 11.4)', () => {
     expect(screen.queryByText(/Frequent/)).toBeNull();
   });
 
+  it('add-service-catalogue task 7.4 — a service with no price at the sale’s branch is not offered', () => {
+    const B3 = '0199a3f2-0000-7000-8001-0000000000b3';
+    const kids = { ...service(5, 'Kids haircut', 'ကလေးဆံပင်ညှပ်', 20), unpriced_branch_ids: [B3] };
+    picker({ services: [...SERVICES, kids], branchId: B3 });
+    expect(screen.queryByText('Kids haircut')).toBeNull();
+    expect(screen.getByText('Haircut')).toBeTruthy();
+  });
+
   it('an option service is not offered in this change', () => {
     picker();
     expect(screen.queryByText('Colour')).toBeNull();
