@@ -114,7 +114,7 @@ describe('scrubEvent · receivable amounts and reason (add-receivables task 1.6)
 // positions never reach an error report. The web app keeps no breadcrumbs (maxBreadcrumbs 0) and
 // `scrubEvent` drops any that arrive, so the `t` parameter of a navigation breadcrumb cannot leave either.
 describe('scrubEvent · branch QR token and positions (add-attendance-clock task 2.4)', () => {
-  const TOKEN = 'k3J9xQw2LmN8pRt5VbYc7ZaD1fGhE4sUoI6yXnTq0Ae';
+  const TOKEN = `${'Tq7x'.repeat(10)}Tq7`;
   const KEYS = [
     'qr_token',
     'latitude',

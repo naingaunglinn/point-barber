@@ -179,7 +179,7 @@ test.describe('add-attendance-clock · attendance · An attendance QR token neve
     await expect
       .poll(() => {
         line =
-          compose('logs --no-color --no-log-prefix caddy')
+          compose('logs --no-color --no-log-prefix --since 2m --tail 400 caddy')
             .split('\n')
             .find((entry) => entry.includes(requestId)) ?? '';
         return line !== '';
