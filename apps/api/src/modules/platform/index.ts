@@ -49,6 +49,7 @@ export {
   type SettingWriteResult,
   SettingsWrites,
 } from './settings/settings-writes.js';
+export { type RefCheck, SettingRefs } from './settings/setting-refs.js';
 export { TodayBranch } from './settings/today-branch.js';
 export { InMemoryStorageService } from './storage/in-memory-storage.service.js';
 export {

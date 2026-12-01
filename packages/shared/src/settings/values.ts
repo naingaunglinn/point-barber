@@ -126,6 +126,9 @@ export function valueSchema(entry: ValueSchemaEntry, bounds: ValueBounds = {}): 
     }
     case 'uuid':
       return validation.nullable === true ? z.uuid().nullable() : z.uuid();
+    case 'ref:stock_adjustment_reasons':
+      // A UUID here; that it names an ACTIVE row of the table is the API's check (SettingRefs).
+      return z.uuid();
     case 'json': {
       const schema = JSON_SCHEMAS[entry.key];
       if (schema === undefined)

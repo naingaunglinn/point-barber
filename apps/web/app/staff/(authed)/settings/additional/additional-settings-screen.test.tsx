@@ -88,6 +88,8 @@ describe('add-settings-store · settings · The Additional settings screen', () 
       'Closing',
       'Payroll',
       'Payroll & attendance',
+      // add-product-lines — the write-off reason key (AD-SET-01: Stock follows Payroll & attendance).
+      'Stock',
       'Website',
       'Dashboard',
       'System',
