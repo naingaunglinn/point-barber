@@ -36,7 +36,12 @@ describe('add-schedule-patterns · scheduling · My schedule', () => {
       [`GET ${URL}`]: json(
         200,
         rosterOf(WORKING, [
-          { branch_id: B3, date: '2026-10-10', notice_mm: 'ပိတ်ရက်', notice_en: 'Closed for the festival' },
+          {
+            branch_id: B3,
+            date: '2026-10-10',
+            notice_mm: 'ပိတ်ရက်',
+            notice_en: 'Closed for the festival',
+          },
         ]),
       ),
     });

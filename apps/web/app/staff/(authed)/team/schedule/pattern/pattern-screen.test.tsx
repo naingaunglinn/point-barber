@@ -195,8 +195,8 @@ describe(
         "1 bookings are now outside this barber's shifts. They were not changed.",
       );
       expect(within(warnings).getByRole('listitem').textContent).toBe(
-      '17/Oct/2026 · 4:00 PM · Point 3.0',
-    );
+        '17/Oct/2026 · 4:00 PM · Point 3.0',
+      );
       expect(isUnsavedChangesHeld()).toBe(false);
     });
 
