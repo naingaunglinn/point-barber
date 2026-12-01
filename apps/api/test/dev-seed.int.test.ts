@@ -548,16 +548,15 @@ describe('add-schedule-patterns · scheduling · Two schedule codes exist', () =
 
   it('Scenario: The fixture Manager', async () => {
     await runSeed(t.app, FIXTURES);
-    // Ma Hnin both codes for B3 only, Ko Zaw for B1 only; Ko Aung (Barber) neither.
+    // Ma Hnin the four codes for B3 only, Ko Zaw for B1 only; Ko Aung (Barber) none.
+    const four = ['schedule.create', 'schedule.delete', 'schedule.update', 'schedule.view'];
     expect(await scheduleGrants()).toStrictEqual([
-      { code: 'E002', permission: 'schedule.update', scope: 2, branches: 'B3' },
-      { code: 'E002', permission: 'schedule.view', scope: 2, branches: 'B3' },
-      { code: 'E003', permission: 'schedule.update', scope: 2, branches: 'B1' },
-      { code: 'E003', permission: 'schedule.view', scope: 2, branches: 'B1' },
+      ...four.map((permission) => ({ code: 'E002', permission, scope: 2, branches: 'B3' })),
+      ...four.map((permission) => ({ code: 'E003', permission, scope: 2, branches: 'B1' })),
     ]);
   });
 
-  it('module 310 gives the two codes to a Manager role created before them, once', async () => {
+  it('module 310 gives the four codes to a Manager role created before them, once', async () => {
     // A Manager role as a build before this change left it: no schedule link.
     // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.$executeRaw`DELETE FROM role_permissions rp USING roles r, permissions p
@@ -571,6 +570,8 @@ describe('add-schedule-patterns · scheduling · Two schedule codes exist', () =
       WHERE p.module = 'schedule' AND r.name_en IN ('Manager', 'Barber')
       ORDER BY r.name_en, p.code`;
     expect(rows).toStrictEqual([
+      { role: 'Manager', code: 'schedule.create' },
+      { role: 'Manager', code: 'schedule.delete' },
       { role: 'Manager', code: 'schedule.update' },
       { role: 'Manager', code: 'schedule.view' },
     ]);

@@ -213,17 +213,19 @@ describe('add-booking-cancel-reasons · booking · Four cancel-reason permission
   });
 });
 
-// add-schedule-patterns task 1.2 — spec "Two schedule codes exist" (Part 2 §12 · ADR-011 · ADR-012):
-// `schedule.view` and `schedule.update`, kind crud, level branch. `schedule.create` / `schedule.delete`
-// come with add-schedule-roster.
-describe('add-schedule-patterns · scheduling · Two schedule codes exist', () => {
-  it('holds the two codes of this change with their kind, level and label key', () => {
+// add-schedule-patterns task 1.2 and add-schedule-roster task 1.1 — specs "Two schedule codes exist" and
+// "Two more schedule codes exist" (Part 2 §12 · ADR-011 · ADR-012): `schedule.view`, `schedule.update` and
+// `schedule.create`, `schedule.delete`, kind crud, level branch.
+describe('add-schedule-patterns · scheduling · The schedule codes exist', () => {
+  it('holds the four codes with their kind, level and label key', () => {
     const schedule = PERMISSIONS.filter((entry) => entry.module === 'schedule');
     expect(
       schedule.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
     ).toStrictEqual([
       ['schedule.view', 'crud · branch', 'permission.schedule.view'],
+      ['schedule.create', 'crud · branch', 'permission.schedule.create'],
       ['schedule.update', 'crud · branch', 'permission.schedule.update'],
+      ['schedule.delete', 'crud · branch', 'permission.schedule.delete'],
     ]);
   });
 

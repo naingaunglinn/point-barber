@@ -86,8 +86,13 @@ describe('seed roles — Part 4 codes', () => {
 // API-PERM-06): the Manager seed holds both schedule codes, the Barber seed neither. The roles on an
 // empty database: base-seed.int.test.ts.
 describe('seed roles — Part 2 schedule codes', () => {
-  it('Manager: schedule.view and schedule.update', () => {
-    expect([...MANAGER_SCHEDULE_SEED_CODES]).toStrictEqual(['schedule.view', 'schedule.update']);
+  it('Manager: schedule.view, create, update and delete', () => {
+    expect([...MANAGER_SCHEDULE_SEED_CODES]).toStrictEqual([
+      'schedule.view',
+      'schedule.create',
+      'schedule.update',
+      'schedule.delete',
+    ]);
   });
 
   it('Barber: no schedule code — his own pattern and shifts need none', () => {
