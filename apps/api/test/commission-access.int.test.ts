@@ -13,6 +13,8 @@ type Caller = { readonly cookie: string };
 type Actor = 'kyawZin' | 'hnin' | 'aung' | 'zawB1' | 'viewer' | 'assignOnly';
 let t: SeededApp;
 const actors = {} as Record<Actor, Caller>;
+// A fixed list: `it.each` reads it when the file is collected, before `beforeAll` fills `actors`.
+const ACTORS: readonly Actor[] = ['kyawZin', 'hnin', 'aung', 'zawB1', 'viewer', 'assignOnly'];
 
 const POINT = 'Point ပုံမှန်';
 
@@ -92,10 +94,10 @@ const MATRIX: readonly Row[] = [
 describe('add-commission-plans · commission · Commission data is private — company scope only', () => {
   for (const row of MATRIX) {
     describe(row.name, () => {
-      it.each(Object.keys(actors) as Actor[])('%s', async (actor) => {
+      it.each(ACTORS)('%s', async (actor) => {
         const res = await row.call(
           actors[actor],
-          MATRIX.indexOf(row) * 100 + Object.keys(actors).indexOf(actor),
+          MATRIX.indexOf(row) * 100 + ACTORS.indexOf(actor),
         );
         const want = row.expected[actor];
         expect(res.status).toBe(want.status);
