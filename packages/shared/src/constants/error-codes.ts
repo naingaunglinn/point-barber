@@ -167,6 +167,16 @@ export const ErrorCode = {
   RECEIVABLE_IN_USE: 'receivable_in_use',
   REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
   CASH_OUT_LINKED: 'cash_out_linked',
+  // add-service-prices — Part 2 §13b · API-ERR-02 (task 2.2; texts proposed for the owner, S18): a price
+  // write dated before today in Myanmar time (P2-RULE-04 · P2.PRC.02 — `effective_date_past`, declared above by
+  // add-schedule-patterns, is reused with its text), a withdraw of a grid that has started (P2.PRC.05), a barber
+  // price on an option service or at home (D-SVC-05), a variant that is not an active variant of the service
+  // (owner SP5) and the price-exclusion race (DB `service_prices_no_overlap` — API-IDEM-05). not_sold_here,
+  // variant_required and not_assigned_to_branch above are reused.
+  GRID_EFFECTIVE: 'grid_effective',
+  OVERRIDE_NOT_ALLOWED: 'override_not_allowed',
+  VARIANT_NOT_OF_SERVICE: 'variant_not_of_service',
+  PRICE_OVERLAP: 'price_overlap',
   // add-expenses-incomes — Part 7 §12 · API-ERR-02 (task 1.4): 422 when the decider is the requester
   // (P7-RULE-15; the key is shared with add-leave-requests, so its text is neutral) and when a cash
   // manual income has no branch (P7-RULE-16 — an app rule: the check crosses tables).
