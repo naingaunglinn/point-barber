@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createCan } from './can.js';
+import { PERMISSIONS } from './catalogue.js';
 import type { MeGrants } from './grants.js';
 
 // ui-foundation · "can() mirrors the grants of /me by data level" (AD-PERM-03 · AD-PERM-05 ·
@@ -104,5 +105,35 @@ describe('can — types', () => {
     // @ts-expect-error — a company-level code is not checked per branch.
     manager('role.update', { branchId: B3 });
     expect(true).toBe(true);
+  });
+});
+
+// add-commission-plans task 1.2 — spec "Commission data is private — company scope only" (ADR-012 ·
+// P5-RULE-01): with the real catalogue, a branch-scope holder of a commission code gets false, a
+// company-scope holder true, and the seed Manager and Barber (no code) false.
+describe('can — the five commission codes (private)', () => {
+  const real = createCan(
+    Object.fromEntries(PERMISSIONS.map((entry) => [entry.code, { level: entry.level }])),
+  );
+  const CODES = [
+    'commission.view',
+    'commission.create',
+    'commission.update',
+    'commission.delete',
+    'commission.assign',
+  ] as const;
+
+  it.each(CODES)('%s: false at branch scope, true at company scope', (code) => {
+    const zaw = real(me(all(2, [B1], [...CODES]))); // Ko Zaw, "Commission editor" at B1
+    const kyawZin = real(me(all(1, [], [...CODES])));
+    expect(zaw(code)).toBe(false);
+    expect(zaw(code, { branchId: B1 })).toBe(false);
+    expect(kyawZin(code)).toBe(true);
+    expect(kyawZin(code, { branchId: B3 })).toBe(true);
+  });
+
+  it('a Manager or a Barber without the codes is false', () => {
+    expect(real(me(all(2, [B3], ['booking.create'])))('commission.view')).toBe(false);
+    expect(real(me([]))('commission.view')).toBe(false);
   });
 });

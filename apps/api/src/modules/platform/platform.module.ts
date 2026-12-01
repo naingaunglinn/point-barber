@@ -9,8 +9,12 @@ import {
   PublicMediaRules,
   SingleImageFields,
 } from './attachments/attachment-registries.js';
+import { AttachmentReads } from './attachments/attachment-reads.js';
+import { AttachmentUploads } from './attachments/attachment-uploads.js';
+import { AttachmentsController } from './attachments/attachments.controller.js';
 import { Attachments } from './attachments/attachments.service.js';
 import { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
+import { UploaderNames } from './attachments/uploader-names.js';
 import { registerUploadPolicies } from './attachments/upload-policies.js';
 import { Audit } from './audit/audit.service.js';
 import { AuditedInterceptor } from './audit/audited.js';
@@ -95,6 +99,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     StatusController,
     MaintenanceController,
     SettingsWriteController,
+    AttachmentsController,
     // add-website-management — mounted part by part (website/not-built.ts): A2 the hours, A3 the
     // closures' list and create, A4 the edit and the archive.
     WebsiteHoursController,
@@ -111,10 +116,13 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     MaintenanceMode,
     AttachmentsRepository,
     Attachments,
-    // add-attachments-upload — the three registries of design D8.
+    // add-attachments-upload — the upload, the reads and the three registries of design D8.
+    AttachmentUploads,
+    AttachmentReads,
     AttachmentPolicies,
     SingleImageFields,
     PublicMediaRules,
+    UploaderNames,
     ReceiptFilesLock,
     Audit,
     AuditedInterceptor,
@@ -178,6 +186,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     AttachmentPolicies,
     SingleImageFields,
     PublicMediaRules,
+    UploaderNames,
     ReceiptFilesLock,
     Audit,
     AuditedInterceptor,

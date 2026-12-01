@@ -104,6 +104,11 @@ export {
   type DataTableProps,
 } from './components/DataTable/DataTable';
 export { DateInput, type DateInputProps } from './components/DateInput/DateInput';
+export {
+  EligibilityGrid,
+  type EligibilityGridCell,
+  type EligibilityGridProps,
+} from './components/EligibilityGrid/EligibilityGrid';
 export { EmployeeChip, type EmployeeChipProps } from './components/EmployeeChip/EmployeeChip';
 export { EmptyState, type EmptyStateProps } from './components/EmptyState/EmptyState';
 export {

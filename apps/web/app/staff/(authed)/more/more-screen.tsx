@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId } from 'react';
@@ -11,6 +11,7 @@ import { Button, LanguageSwitch, PageHeader } from '@point/ui';
 
 import { useSettingsScreens } from '../../../../components/settings/settings-nav';
 import { useWebsiteScreens } from '../../../../components/website/website-nav';
+import { useCustomerAccess } from '../../../../lib/customers/access';
 import { useSetLanguage, useSignOut } from '../../../../lib/session/session-layer';
 import { useMe } from '../../../../lib/session/use-me';
 
@@ -21,12 +22,14 @@ import { useMe } from '../../../../lib/session/use-me';
 // section (add-receipts-list-lookup owner RL4) holds Receipts, open to everyone (no code), above Settings. The
 // Settings list (AD-NAV-02 · add-company-profile design D8 · proposal reading 13) holds the Settings screens the
 // user may open; it is not shown when there is none. The Website list (add-website-management — owner
-// WM1 ★: on a phone Website sits in More) works the same way.
+// WM1 ★: on a phone Website sits in More) works the same way. Customers (add-customer-management design D11 ·
+// AD-NAV-02) has its entry here for every holder of a `customer.*` code.
 export function MoreScreen() {
   const tCommon = useTranslations('common.action');
   const t = useTranslations('auth.landing');
   const tSettings = useTranslations('settings.nav');
   const tWebsite = useTranslations('website.nav');
+  const tCustomer = useTranslations('customer.nav');
   const tToday = useTranslations('today.nav');
   const tReceipts = useTranslations('receipts');
   const raw = useLocale();
@@ -35,6 +38,7 @@ export function MoreScreen() {
   const setLanguage = useSetLanguage();
   const signOut = useSignOut();
   const settings = useSettingsScreens();
+  const customers = useCustomerAccess().any;
   const website = useWebsiteScreens();
   const salesHeading = useId();
   if (me === undefined) return null;
@@ -66,6 +70,25 @@ export function MoreScreen() {
           </li>
         </ul>
       </nav>
+      {customers ? (
+        <nav
+          aria-label={tCustomer('title')}
+          className="grid gap-1"
+          data-testid="more-customers-nav"
+        >
+          <Link
+            href="/customers"
+            data-testid="more-customers"
+            className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
+          >
+            <span className="flex items-center gap-2">
+              <Users aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+              {tCustomer('title')}
+            </span>
+            <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+          </Link>
+        </nav>
+      ) : null}
       <ScreenList heading={tWebsite('title')} screens={website} testId="more-website" />
       <ScreenList heading={tSettings('title')} screens={settings} testId="more-settings" />
       <LanguageSwitch value={locale} onChange={setLanguage} />

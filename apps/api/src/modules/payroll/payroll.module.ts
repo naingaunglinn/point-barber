@@ -1,14 +1,26 @@
-import { Module } from '@nestjs/common';
+import { Module, type OnModuleInit } from '@nestjs/common';
 
+import { CommissionModule, CommissionRegistry } from '../commission/index.js';
 import { PeopleModule } from '../people/index.js';
 import { PayrollLock } from './payroll-lock/payroll-lock.js';
 import { PayrollRunsRepository } from './repositories/payroll-runs.repository.js';
 
 // Bounded context `payroll` (ADR-001 · docs/engineering/module-map.md): Part 5 salaries, payroll runs,
 // payslips, receivables. add-walkin-visit-checkout adds only PayrollLock, the gate other modules call.
+// `commission` imports nothing of `payroll`: `payroll` registers the class as the `PayrollLockPort` at
+// start-up (add-commission-plans design D1).
 @Module({
-  imports: [PeopleModule],
+  imports: [PeopleModule, CommissionModule],
   providers: [PayrollRunsRepository, PayrollLock],
   exports: [PayrollLock],
 })
-export class PayrollModule {}
+export class PayrollModule implements OnModuleInit {
+  constructor(
+    private readonly commission: CommissionRegistry,
+    private readonly lock: PayrollLock,
+  ) {}
+
+  onModuleInit(): void {
+    this.commission.useLock(this.lock);
+  }
+}
