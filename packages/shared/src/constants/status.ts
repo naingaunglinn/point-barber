@@ -107,6 +107,14 @@ export type ServiceStatus = (typeof ServiceStatus)[keyof typeof ServiceStatus];
 export const CancelReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type CancelReasonStatus = (typeof CancelReasonStatus)[keyof typeof CancelReasonStatus];
 
+/**
+ * part3 — customers.status. The status chips of the customer list and its INACTIVE badge (add-customer-
+ * management design D11 · AD-CMP-05 master data: ACTIVE shows no badge, as for branches), so it has its
+ * table in STATUS_BY_TABLE. An archived customer keeps its status; its badge is a derived state.
+ */
+export const CustomerStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type CustomerStatus = (typeof CustomerStatus)[keyof typeof CustomerStatus];
+
 /** The constants by table name — the key the status map and the language keys use. */
 export const STATUS_BY_TABLE = {
   bookings: BookingStatus,
@@ -260,10 +268,6 @@ export type ServicePricingMode = (typeof ServicePricingMode)[keyof typeof Servic
 export const ServiceCategoryStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type ServiceCategoryStatus =
   (typeof ServiceCategoryStatus)[keyof typeof ServiceCategoryStatus];
-
-/** part3 — customers.status. */
-export const CustomerStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type CustomerStatus = (typeof CustomerStatus)[keyof typeof CustomerStatus];
 
 /** part8 — attachments.kind; a receipt PDF / PNG is a DOCUMENT (add-walkin-visit-checkout design D10). */
 export const AttachmentKind = { DOCUMENT: 1, IMAGE: 2, IMPORT_FILE: 3 } as const;
