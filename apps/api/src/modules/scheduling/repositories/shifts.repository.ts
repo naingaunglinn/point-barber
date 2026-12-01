@@ -25,11 +25,21 @@ const shiftSchema = z.object({
   archived: z.boolean(),
 });
 
+const activeShiftSchema = z.object({
+  branch_id: z.uuid(),
+  shift_date: z.string(),
+  starts_at: z.date(),
+  ends_at: z.date(),
+});
+
+/** An active shift of an employee: branch, date and instants. */
+export type ActiveShift = z.infer<typeof activeShiftSchema>;
+
 /** A stored shift of an employee, archived ones included. */
 export type StoredShift = z.infer<typeof shiftSchema>;
 
 /** A non-archived shift of an employee at a branch (`ShiftsRepository.activeShifts`). */
-export interface ActiveShift {
+export interface ActiveEmployeeShift {
   readonly id: string;
   readonly employee_id: string;
   readonly branch_id: string;
@@ -133,7 +143,7 @@ export class ShiftsRepository {
       readonly from: string;
       readonly to: string;
     },
-  ): Promise<ActiveShift[]> {
+  ): Promise<ActiveEmployeeShift[]> {
     if (query.employee_ids.length === 0) return [];
     const rows = await db.schedule_shifts.findMany({
       where: {
@@ -160,6 +170,33 @@ export class ShiftsRepository {
       ...row,
       shift_date: businessDateOf(row.shift_date),
     }));
+  }
+
+  /** The employee's active shifts on `dates`, by date and start — the booking warning's yardstick (D8). */
+  async activeOn(tx: Tx, employeeId: string, dates: readonly string[]): Promise<ActiveShift[]> {
+    if (dates.length === 0) return [];
+    const rows = await tx.$queryRaw<unknown[]>`
+      SELECT branch_id, shift_date::text AS shift_date, starts_at, ends_at
+      FROM schedule_shifts
+      WHERE employee_id = ${employeeId}::uuid AND archived_at IS NULL
+        AND shift_date = ANY(${dates}::date[])
+      ORDER BY shift_date, starts_at, id`;
+    return z.array(activeShiftSchema).parse(rows);
+  }
+
+  /** The branches of the active shifts dated `from` … `to`, per employee (P2.SHF.06 · owner PT6). */
+  async branchesOf(
+    db: Tx,
+    employeeIds: readonly string[],
+    from: string,
+    to: string,
+  ): Promise<{ employee_id: string; branch_id: string }[]> {
+    if (employeeIds.length === 0) return [];
+    const rows = await db.$queryRaw<unknown[]>`
+      SELECT DISTINCT employee_id, branch_id FROM schedule_shifts
+      WHERE employee_id = ANY(${employeeIds}::uuid[]) AND archived_at IS NULL
+        AND shift_date BETWEEN ${from}::date AND ${to}::date`;
+    return z.array(z.object({ employee_id: z.uuid(), branch_id: z.uuid() })).parse(rows);
   }
 
   // The website's read (add-website-management design D1 · D8 · P8.WEB.09).
