@@ -33,6 +33,7 @@ export const NAMESPACES = [
   'reason',
   'receipt',
   'receipts',
+  'schedule',
   'services',
   'settings',
   'status',

@@ -307,6 +307,13 @@ export const CancelReasonSystemCode = { NO_SHOW: 1 } as const;
 export type CancelReasonSystemCode =
   (typeof CancelReasonSystemCode)[keyof typeof CancelReasonSystemCode];
 
+// add-stock-transfers — DB Part 6 v1.2 `stock_transfers.receiver_type` (task 1.3 · design D9 · D-DB-03); the
+// CHECK-equality test is in status.test.ts (stock_transfers_receiver_chk).
+
+/** part6 — stock_transfers.receiver_type: one named employee, or every active staff member of the receiving branch. */
+export const ReceiverType = { EMPLOYEE: 1, BRANCH_STAFF: 2 } as const;
+export type ReceiverType = (typeof ReceiverType)[keyof typeof ReceiverType];
+
 // add-product-catalogue — DB Part 6 v1.2 (task 1.4 · design D3 · D-DB-03). Not in STATUS_BY_TABLE (the web
 // groups of this change add their chips there); each set equals the CHECK list of its column in db/source
 // (status.test.ts). The purchase, transfer and count constants (`PurchaseStatus`, `StockTransferStatus`,

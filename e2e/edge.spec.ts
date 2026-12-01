@@ -81,7 +81,8 @@ test.describe('add-repo-scaffold · platform-runtime · Public host forwards onl
   });
 
   test('Scenario: The public API prefix is forwarded', async ({ site }) => {
-    await expectApi404(await site.get('/api/v1/public/site'));
+    // /api/v1/public/site is a real route now (add-public-website-pages), so the probe is a path the API does not have.
+    await expectApi404(await site.get('/api/v1/public/no-such-route'));
   });
 
   test('Scenario: A staff login path is refused at the edge', async ({ site }) => {

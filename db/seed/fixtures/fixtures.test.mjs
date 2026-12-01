@@ -37,6 +37,11 @@ import {
   seed as seedStockGrants,
 } from './200-stock-grants.mjs';
 import {
+  FIRST_ROW as TRANSFER_GRANT_ROW,
+  GRANTS as TRANSFER_GRANTS,
+  seed as seedTransferGrants,
+} from './220-transfer-grants.mjs';
+import {
   EFFECTIVE_FROM as PATTERN_FROM,
   PATTERN_ROWS,
   PATTERNS,
@@ -421,6 +426,44 @@ describe('fixture 200-stock-grants (add-stock-levels-usage task 1.6)', () => {
   });
 });
 
+// add-stock-transfers task 1.5 — module 220: the six transfer codes on the Manager role (Part 6 §10 · design D9);
+// dev-seed.int.test.ts runs it on a database.
+describe('fixture 220-transfer-grants (add-stock-transfers task 1.5)', () => {
+  it('gives the Manager the six transfer codes and the Barber none', () => {
+    expect(TRANSFER_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      [
+        'Manager',
+        [
+          'transfer.view',
+          'transfer.create',
+          'transfer.update',
+          'transfer.delete',
+          'transfer.send',
+          'transfer.receive',
+        ],
+      ],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (22001 …), clear of module 200', () => {
+    expect(TRANSFER_GRANT_ROW).toBe(22001);
+    expect(TRANSFER_GRANT_ROW).toBeGreaterThan(STOCK_GRANT_ROW + STOCK_GRANTS[0].codes.length);
+  });
+
+  it('writes one link per code, each once, with a row id of its own', async () => {
+    const ids = [];
+    const db = {
+      query: async (sql, values) => {
+        expect(sql).toContain('INSERT INTO role_permissions');
+        ids.push(values[0]);
+      },
+    };
+    await seedTransferGrants(db, { companyId: 'company' });
+    expect(ids).toHaveLength(6);
+    expect(new Set(ids).size).toBe(6);
+  });
+});
+
 // add-attendance-clock task 1.2 — fixture module 320: the two branch QR codes on the fixture Manager
 // role and the positions of B1 and B3 (B2 stays without). Who holds the codes on a seeded database:
 // apps/api/test/dev-seed.int.test.ts.
@@ -455,34 +498,5 @@ describe('fixture 320-attendance-clock (add-attendance-clock task 1.2)', () => {
     const updates = sql.filter((text) => text.includes('UPDATE branches'));
     expect(updates).toHaveLength(2);
     for (const text of updates) expect(text).toContain('latitude IS NULL AND longitude IS NULL');
-  });
-});
-
-// add-stock-levels-usage task 1.6 — module 200: the four stock codes on the Manager role and `stock.usage`
-// on the Barber role (Part 6 §10 · design D3); dev-seed.int.test.ts runs it on a database.
-describe('fixture 200-stock-grants (add-stock-levels-usage task 1.6)', () => {
-  it('gives the Manager the four stock codes and the Barber stock.usage', () => {
-    expect(STOCK_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
-      ['Manager', ['stock.view', 'stock.update', 'stock.usage', 'stock.adjust']],
-      ['Barber', ['stock.usage']],
-    ]);
-  });
-
-  it('numbers its role_permissions rows in a block of its own (20001 …), clear of module 190', () => {
-    expect(STOCK_GRANT_ROW).toBe(20001);
-    expect(STOCK_GRANT_ROW).toBeGreaterThan(PRODUCT_GRANT_ROW + PRODUCT_GRANTS[0].codes.length);
-  });
-
-  it('writes one link per code, each once, with a row id of its own', async () => {
-    const ids = [];
-    const db = {
-      query: async (sql, values) => {
-        expect(sql).toContain('INSERT INTO role_permissions');
-        ids.push(values[0]);
-      },
-    };
-    await seedStockGrants(db, { companyId: 'company' });
-    expect(ids).toHaveLength(5);
-    expect(new Set(ids).size).toBe(5);
   });
 });

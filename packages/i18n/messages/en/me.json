@@ -1,6 +1,7 @@
 {
   "nav": {
     "attendance": "My attendance",
-    "clock": "Clock in/out"
+    "clock": "Clock in/out",
+    "schedule": "My schedule"
   }
 }
