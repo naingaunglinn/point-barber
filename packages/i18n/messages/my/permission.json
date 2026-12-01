@@ -45,5 +45,12 @@
   },
   "receivable": {
     "issue": "Issue and manage advances and loans"
+  },
+  "commission": {
+    "view": "View commission plans",
+    "create": "Create commission plans",
+    "update": "Edit commission plans",
+    "delete": "Archive commission plans",
+    "assign": "Assign commission plans to employees"
   }
 }

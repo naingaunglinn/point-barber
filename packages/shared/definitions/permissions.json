@@ -594,6 +594,51 @@
     "description": "receivable · issue (issue, change, cash repayment and cancel of an advance or loan; a staff-advance cash out) — P5.RCV.03 – 06, P5-RULE-18"
   },
   {
+    "code": "commission.view",
+    "module": "commission",
+    "action": "view",
+    "kind": "crud",
+    "level": "private",
+    "label_key": "permission.commission.view",
+    "description": "commission · view (plan and assignment reads, the month preview; any commission.* code is enough to read) — P5.COM.01 / 03, P5.CPA.01, P5.CMS.01"
+  },
+  {
+    "code": "commission.create",
+    "module": "commission",
+    "action": "create",
+    "kind": "crud",
+    "level": "private",
+    "label_key": "permission.commission.create",
+    "description": "commission · create (a plan, a new version of a plan) — P5.COM.02 / 05"
+  },
+  {
+    "code": "commission.update",
+    "module": "commission",
+    "action": "update",
+    "kind": "crud",
+    "level": "private",
+    "label_key": "permission.commission.update",
+    "description": "commission · update (a plan's names, description, status and tiers) — P5.COM.04"
+  },
+  {
+    "code": "commission.delete",
+    "module": "commission",
+    "action": "delete",
+    "kind": "crud",
+    "level": "private",
+    "label_key": "permission.commission.delete",
+    "description": "commission · delete (archive and restore a plan) — P5.COM.06 / 07"
+  },
+  {
+    "code": "commission.assign",
+    "module": "commission",
+    "action": "assign",
+    "kind": "special",
+    "level": "private",
+    "label_key": "permission.commission.assign",
+    "description": "commission · assign (set, end and withdraw the plan of an employee) — P5.CPA.02 / 03 / 04"
+  },
+  {
     "code": "product.view",
     "module": "product",
     "action": "view",

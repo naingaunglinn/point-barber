@@ -1,0 +1,12 @@
+// Public surface of the `commission` module (CG-ARCH-01 · ADR-001 rule 1): other modules import only from
+// here. `payroll` and `sales` register their ports through `CommissionRegistry`.
+export { AssignmentLock, assignmentLockKey } from './assignment-lock.js';
+export { CommissionModule } from './commission.module.js';
+export type {
+  AssignmentUsage,
+  CommissionableRequest,
+  CommissionableSales,
+  PayrollLockPort,
+} from './ports/commission-ports.js';
+export { PAYROLL_LOCK_PORT } from './ports/commission-ports.js';
+export { CommissionRegistry } from './ports/commission-registry.js';

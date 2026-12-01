@@ -36,6 +36,8 @@ const PART8_MODULES = new Set(['website']);
 const PART3_MODULES = new Set(['customer', 'booking_cancel_reason']);
 /** The Part 5 §14 modules on main so far: `payroll` and `receivable` (add-receivables), below. */
 const PART5_MODULES = new Set(['payroll', 'receivable']);
+/** The Part 5 §14 module of add-commission-plans (below): `commission`. */
+const PART5_COMMISSION_MODULES = new Set(['commission']);
 /** The Part 6 §10 modules of add-product-catalogue (below); `stock`, `purchase` and `transfer` come later. */
 const PART6_MODULES = new Set(['product', 'supplier', 'stock_adjustment_reason']);
 
@@ -117,6 +119,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART3_MODULES,
       ...PART4_MODULES,
       ...PART5_MODULES,
+      ...PART5_COMMISSION_MODULES,
       ...PART6_MODULES,
       ...PART8_MODULES,
     ]);
@@ -390,5 +393,33 @@ describe('add-receivables · payroll · The catalogue gains receivable.issue, he
     const issue: PermissionCode = 'receivable.issue';
     expect(permissionLevel(issue)).toBe('private');
     expect(permissionLevel('payroll.view')).toBe('private');
+  });
+});
+
+// add-commission-plans task 1.2 — spec "Five private permission codes, seeded to the Admin role only"
+// (Part 5 §14 · D-ROLE-08 · AD-PERM-07): four `crud` codes and `commission.assign` special, all private,
+// each with its label key. The sync that gives them to the company-admin role, and the Manager and Barber
+// without them: base-seed.int.test.ts. The catalogue total depends on what else has merged, so only this
+// module's rows are counted.
+describe('add-commission-plans · commission · Five private permission codes', () => {
+  it('holds the five commission codes exactly once, private, with their label keys', () => {
+    const rows = PERMISSIONS.filter((entry) => PART5_COMMISSION_MODULES.has(entry.module));
+    expect(
+      rows.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['commission.view', 'crud · private', 'permission.commission.view'],
+      ['commission.create', 'crud · private', 'permission.commission.create'],
+      ['commission.update', 'crud · private', 'permission.commission.update'],
+      ['commission.delete', 'crud · private', 'permission.commission.delete'],
+      ['commission.assign', 'special · private', 'permission.commission.assign'],
+    ]);
+    const codes = PERMISSIONS.map((entry) => entry.code);
+    expect(new Set(codes).size).toBe(codes.length);
+  });
+
+  it('types the codes and answers their level', () => {
+    const assign: PermissionCode = 'commission.assign';
+    expect(permissionLevel(assign)).toBe('private');
+    expect(permissionLevel('commission.view')).toBe('private');
   });
 });

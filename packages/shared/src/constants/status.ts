@@ -240,6 +240,10 @@ export type SaleAdjustmentType = (typeof SaleAdjustmentType)[keyof typeof SaleAd
 export const ReceivableKind = { SALARY_ADVANCE: 1, STAFF_LOAN: 2 } as const;
 export type ReceivableKind = (typeof ReceivableKind)[keyof typeof ReceivableKind];
 
+/** part5 — commission_plans.status; INACTIVE keeps working for existing assignments (D-COM-01). */
+export const CommissionPlanStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type CommissionPlanStatus = (typeof CommissionPlanStatus)[keyof typeof CommissionPlanStatus];
+
 /** part2 — services.pricing_mode (D-SVC-05). */
 export const ServicePricingMode = { SIMPLE: 1, OPTIONS: 2 } as const;
 export type ServicePricingMode = (typeof ServicePricingMode)[keyof typeof ServicePricingMode];
