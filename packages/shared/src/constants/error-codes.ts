@@ -8,6 +8,8 @@ export const ErrorCode = {
   INTERNAL_ERROR: 'internal_error',
   FORBIDDEN: 'forbidden',
   PHONE_INVALID: 'phone_invalid',
+  PLAN_IN_USE: 'plan_in_use',
+  PLAN_INACTIVE: 'plan_inactive',
   AMOUNT_INVALID: 'amount_invalid',
   // add-stock-levels-usage — Part 6 §12 · API-ERR-02 (task 1.4; texts proposed for the owner, S18):
   // the data rules a stock write refuses (P6-RULE-03): an archived product (P6.STK.02 / 05 / 07), a
@@ -46,6 +48,9 @@ export const ErrorCode = {
   VISIT_NOT_COMPLETED: 'visit_not_completed',
   PAYMENTS_EXIST: 'payments_exist',
   AMOUNT_MISMATCH: 'amount_mismatch',
+  ASSIGNMENT_IN_USE: 'assignment_in_use',
+  ASSIGNMENT_OVERLAP: 'assignment_overlap',
+  ASSIGNMENT_SCOPE_CONFLICT: 'assignment_scope_conflict',
   // FINISH — the change of a non-cash over-transfer above 10,000 Ks (API Part 4 v1.4 §11 — owner WR1).
   CHANGE_TOO_LARGE: 'change_too_large',
   AMOUNT_EXCEEDS_REMAINING: 'amount_exceeds_remaining',
@@ -70,6 +75,7 @@ export const ErrorCode = {
   // re-flag or archive the no-show reason (`system_code` 1 — D-BKG-17 · P3.CRS.03 / 04). Shared with
   // add-payment-methods-admin, one neutral text (point-sdd #47). already_exists and conflict are reused.
   SYSTEM_ROW: 'system_row',
+  TIERS_INVALID: 'tiers_invalid',
   // add-payment-methods-admin — API-ERR-02 · Part 4 §11 · design D5 (task 1.2): a reference format over 200
   // characters, that does not compile or that holds a nested quantifier (P4.PMT.02 / 03 · PM6).
   INVALID_REGEX: 'invalid_regex',

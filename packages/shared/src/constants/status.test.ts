@@ -34,6 +34,7 @@ import {
   PurchaseStatus,
   ProxyReason,
   ReceiptCounterKind,
+  CommissionPlanStatus,
   ReceivableKind,
   RefundKind,
   RevokeReason,
@@ -170,6 +171,8 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['ReceiptCounterKind', ReceiptCounterKind, 'receipt_counters', 'kind'],
     // add-receivables task 1.4
     ['ReceivableKind', ReceivableKind, 'employee_receivables', 'kind'],
+    // add-commission-plans task 1.3
+    ['CommissionPlanStatus', CommissionPlanStatus, 'commission_plans', 'status'],
     // add-walkin-visit-checkout tasks 2.2 – 2.4 (the enums of the response DTOs)
     ['ProxyReason', ProxyReason, 'visits', 'proxy_reason'],
     ['LateEntryReason', LateEntryReason, 'visits', 'late_entry_reason'],

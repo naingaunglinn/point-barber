@@ -94,7 +94,10 @@ async function expectedRoleCodes(): Promise<Record<string, string[]>> {
     const module: unknown = await import(pathToFileURL(join(FIXTURES, file)).href);
     if (typeof module !== 'object' || module === null || !('GRANTS' in module)) continue;
     for (const grant of fixtureGrants.parse(module.GRANTS)) {
-      for (const code of grant.codes) roles.get(grant.role)?.add(code);
+      // A module may also create a role of its own (320: the two commission test roles).
+      const held = roles.get(grant.role) ?? new Set<string>();
+      roles.set(grant.role, held);
+      for (const code of grant.codes) held.add(code);
     }
   }
   return Object.fromEntries([...roles].map(([role, codes]) => [role, [...codes].sort()]));
@@ -111,7 +114,8 @@ describe('pnpm db:seed (tasks 3.6–3.8)', () => {
       users: 9,
       employees: 9,
       employee_branches: 11,
-      roles: 3,
+      // The three seed roles and the two test roles of add-commission-plans module 320.
+      roles: 5,
       // One row per code of expectedRoleCodes(); the next test checks them code by code.
       role_permissions: roleCodes.reduce((sum, codes) => sum + codes.length, 0),
       employee_roles: 8,

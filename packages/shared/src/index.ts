@@ -1,3 +1,4 @@
+export * from './commission/tiers.js';
 export * from './constants/attachments.js';
 export * from './constants/error-codes.js';
 export * from './constants/http-status.js';
@@ -35,6 +36,7 @@ export * from './schemas/branches.js';
 export * from './schemas/cancel-reasons.js';
 export * from './schemas/catalog.js';
 export * from './schemas/catalogue-code.js';
+export * from './schemas/commission.js';
 export * from './schemas/company.js';
 export * from './schemas/customers.js';
 export * from './schemas/employees.js';
