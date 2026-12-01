@@ -85,6 +85,7 @@ describe('add-settings-store · settings · The Additional settings screen', () 
       'Booking',
       'Sales & payments',
       'Closing',
+      'Payroll',
       'Payroll & attendance',
       'Website',
       'Dashboard',

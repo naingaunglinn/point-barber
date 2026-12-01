@@ -245,9 +245,9 @@ describe('add-settings-store · settings · The settings of this change and thei
     expect(
       STORE.filter((entry) => 'read_only' in entry && entry.read_only).map((entry) => entry.key),
     ).toStrictEqual([
-      'payroll.manual_allocation',
       'sales.service_charge_enabled',
       'sales.tax_enabled',
+      'payroll.manual_allocation',
       'system.maintenance',
     ]);
   });

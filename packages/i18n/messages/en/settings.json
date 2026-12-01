@@ -18,7 +18,6 @@
     },
     "phone": "Phone",
     "email": "Email",
-    "payroll": "Payroll",
     "website": "Website",
     "link": {
       "help": "Starts with https://",
@@ -44,6 +43,7 @@
     "booking": "Booking",
     "sales": "Sales & payments",
     "closing": "Closing",
+    "payroll": "Payroll",
     "attendance": "Payroll & attendance",
     "website": "Website",
     "dashboard": "Dashboard",

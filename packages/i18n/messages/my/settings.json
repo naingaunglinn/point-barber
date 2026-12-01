@@ -18,7 +18,6 @@
     },
     "phone": "ဖုန်း",
     "email": "Email",
-    "payroll": "Payroll",
     "website": "Website",
     "link": {
       "help": "https:// နဲ့ စပါ",
@@ -44,6 +43,7 @@
     "booking": "ကြိုတင်ချိန်းဆိုမှု",
     "sales": "ရောင်းချမှုနဲ့ ငွေပေးချေမှု",
     "closing": "နေ့စဉ်စာရင်းပိတ်",
+    "payroll": "လစာ",
     "attendance": "လစာနဲ့ တက်ရောက်မှု",
     "website": "Website",
     "dashboard": "Dashboard",
