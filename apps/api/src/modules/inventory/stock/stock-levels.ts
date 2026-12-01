@@ -52,11 +52,7 @@ export class StockLevels {
    * means no stale check. The same value again writes nothing and leaves no audit row. Low stock is
    * re-evaluated on the row at once.
    */
-  setThreshold(
-    branchId: string,
-    productId: string,
-    body: StockLevelUpdate,
-  ): Promise<StockLevel> {
+  setThreshold(branchId: string, productId: string, body: StockLevelUpdate): Promise<StockLevel> {
     // The guard passed the path as sent; an id that is not a UUID names nothing.
     if (!isUuid(branchId) || !isUuid(productId)) {
       throw new ProblemException(ErrorCode.NOT_FOUND, 404);

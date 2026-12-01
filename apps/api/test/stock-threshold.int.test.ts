@@ -168,15 +168,27 @@ describe("add-stock-levels-usage · inventory · A branch's manager overrides th
   });
 
   it('Scenario: An archived product — 422 product_archived; an unknown product or branch, and a non-id — 404', async () => {
-    await prisma.products.update({ where: { id: products.HAIR_COLOUR_BLACK }, data: { archived_at: NOW } });
+    await prisma.products.update({
+      where: { id: products.HAIR_COLOUR_BLACK },
+      data: { archived_at: NOW },
+    });
     const archived = await patch(hnin, branches.B3, products.HAIR_COLOUR_BLACK, {
       low_stock_threshold: 1,
     });
-    await prisma.products.update({ where: { id: products.HAIR_COLOUR_BLACK }, data: { archived_at: null } });
+    await prisma.products.update({
+      where: { id: products.HAIR_COLOUR_BLACK },
+      data: { archived_at: null },
+    });
     expect(archived.status).toBe(422);
     expect(archived.body).toMatchObject({ code: 'product_archived' });
-    expect((await patch(hnin, branches.B3, randomUUID(), { low_stock_threshold: 1 })).status).toBe(404);
-    expect((await patch(kyawZin, randomUUID(), products.POMADE, { low_stock_threshold: 1 })).status).toBe(404);
-    expect((await patch(kyawZin, branches.B3, 'not-an-id', { low_stock_threshold: 1 })).status).toBe(404);
+    expect((await patch(hnin, branches.B3, randomUUID(), { low_stock_threshold: 1 })).status).toBe(
+      404,
+    );
+    expect(
+      (await patch(kyawZin, randomUUID(), products.POMADE, { low_stock_threshold: 1 })).status,
+    ).toBe(404);
+    expect(
+      (await patch(kyawZin, branches.B3, 'not-an-id', { low_stock_threshold: 1 })).status,
+    ).toBe(404);
   });
 });

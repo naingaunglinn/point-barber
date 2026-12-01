@@ -14,10 +14,7 @@ import { Clock } from '../../../common/clock/clock.js';
 import { type Tx, TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { Audit, Idempotency } from '../../platform/index.js';
-import {
-  type MovementRow,
-  StockReadsRepository,
-} from '../repositories/stock-reads.repository.js';
+import { type MovementRow, StockReadsRepository } from '../repositories/stock-reads.repository.js';
 import { STOCK_USAGE, auditAfter } from './audit-actions.js';
 import { assertNoteIsUnicode } from './note-text.js';
 import { StockLedger } from './stock-ledger.js';
@@ -88,7 +85,9 @@ export class Usages {
     }
 
     // Locks first (D4: the product row, then the level row), every data check after them.
-    const [level] = await this.ledger.lock(tx, [{ branch_id: branchId, product_id: body.product_id }]);
+    const [level] = await this.ledger.lock(tx, [
+      { branch_id: branchId, product_id: body.product_id },
+    ]);
     if (level === undefined) throw new Error('StockLedger.lock returned no row');
     if (level.product_archived_at !== null) {
       throw new ProblemException(ErrorCode.PRODUCT_ARCHIVED, 422);

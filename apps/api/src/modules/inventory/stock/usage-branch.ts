@@ -51,11 +51,16 @@ export class UsageBranch {
   /** `branch_id` of the request, or the one the caller works at (D9). `today` is the Myanmar date. */
   resolve(
     db: Tx,
-    query: { readonly employee_id: string; readonly branch_id?: string | null; readonly today: string },
+    query: {
+      readonly employee_id: string;
+      readonly branch_id?: string | null;
+      readonly today: string;
+    },
   ): Promise<string> {
     const { employee_id: employeeId, today } = query;
     return resolveUsageBranch(query.branch_id, {
-      openRecordBranch: async () => (await this.attendance.openRecordOf(db, employeeId))?.branch_id ?? null,
+      openRecordBranch: async () =>
+        (await this.attendance.openRecordOf(db, employeeId))?.branch_id ?? null,
       shiftBranches: async () => {
         const rows = await this.shifts.activeShifts(db, {
           employee_ids: [employeeId],
@@ -75,7 +80,9 @@ export class UsageBranch {
             code: await this.branchCodes.codeOf(db, id),
           })),
         );
-        return coded.sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0)).map((row) => row.id);
+        return coded
+          .sort((a, b) => (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))
+          .map((row) => row.id);
       },
     });
   }

@@ -76,9 +76,7 @@ export function toStockMovement(input: {
     balance_after: input.balance_after,
     reference: null,
     adjustment_reason:
-      reason === null
-        ? null
-        : { id: reason.id, name_mm: reason.name_mm, name_en: reason.name_en },
+      reason === null ? null : { id: reason.id, name_mm: reason.name_mm, name_en: reason.name_en },
     note: movement.note,
     occurred_at: toMmtIsoMillis(movement.occurred_at),
     business_date: businessDateOf(movement.business_date),

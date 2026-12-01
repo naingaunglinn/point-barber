@@ -46,8 +46,11 @@ const send = (caller: { cookie: string }, body: object, key = randomUUID()): Tes
     .set('Idempotency-Key', key)
     .send(body);
 const quantity = async (branch: string, product: string): Promise<number | null> =>
-  (await prisma.branch_stock_levels.findFirst({ where: { branch_id: branch, product_id: product } }))
-    ?.quantity_on_hand ?? null;
+  (
+    await prisma.branch_stock_levels.findFirst({
+      where: { branch_id: branch, product_id: product },
+    })
+  )?.quantity_on_hand ?? null;
 const movements = () => prisma.stock_movements.count();
 
 describe('add-stock-levels-usage · inventory · The usage branch is the clock-in branch, else the single shift branch, else the only assigned branch', () => {

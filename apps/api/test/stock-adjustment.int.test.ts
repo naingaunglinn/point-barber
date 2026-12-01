@@ -14,8 +14,7 @@ import { type SeededApp, seededApp } from './helpers/seeded.js';
 // 05/Oct/2026 10:00 AM MMT; opening stock B3 Pomade 5, Hair colour black 3, Shampoo 3; B1 Pomade 2.
 const { branches, products, stockAdjustmentReasons: reasons } = FIXTURE_IDS;
 const NOW = new Date('2026-10-05T10:00:00+06:30');
-const ZAWGYI =
-  'အမွတ္ ၃၊ စမ္းသပ္လမ္း';
+const ZAWGYI = 'အမွတ္ ၃၊ စမ္းသပ္လမ္း';
 
 let s: SeededApp;
 let prisma: PrismaService;
@@ -47,8 +46,11 @@ const adjust = (
   });
 };
 const quantity = async (branch: string, product: string): Promise<number | null> =>
-  (await prisma.branch_stock_levels.findFirst({ where: { branch_id: branch, product_id: product } }))
-    ?.quantity_on_hand ?? null;
+  (
+    await prisma.branch_stock_levels.findFirst({
+      where: { branch_id: branch, product_id: product },
+    })
+  )?.quantity_on_hand ?? null;
 const movements = () => prisma.stock_movements.count();
 const audits = (entityId?: string) =>
   prisma.audit_events.count({
@@ -121,7 +123,10 @@ describe('add-stock-levels-usage · inventory · A manager records a manual adju
     expect(under.body).toMatchObject({
       errors: [{ field: 'quantity_delta', code: 'too_small', params: { minimum: -100_000 } }],
     });
-    const edge = await adjust(hnin, { product_id: products.HAIR_COLOUR_BLACK, quantity_delta: 100_000 });
+    const edge = await adjust(hnin, {
+      product_id: products.HAIR_COLOUR_BLACK,
+      quantity_delta: 100_000,
+    });
     expect(edge.status).toBe(201);
     expect(await quantity(branches.B3, products.HAIR_COLOUR_BLACK)).toBe(100_003);
   });
@@ -155,9 +160,15 @@ describe('add-stock-levels-usage · inventory · A manager records a manual adju
   });
 
   it('Scenario: A disabled reason, an archived product, an unknown reason or product — nothing written', async () => {
-    await prisma.stock_adjustment_reasons.update({ where: { id: reasons.LOST }, data: { status: 0 } });
+    await prisma.stock_adjustment_reasons.update({
+      where: { id: reasons.LOST },
+      data: { status: 0 },
+    });
     const disabled = await refused(() => adjust(hnin, { reason_id: reasons.LOST }));
-    await prisma.stock_adjustment_reasons.update({ where: { id: reasons.LOST }, data: { status: 1 } });
+    await prisma.stock_adjustment_reasons.update({
+      where: { id: reasons.LOST },
+      data: { status: 1 },
+    });
     expect(disabled.status).toBe(422);
     expect(disabled.body).toMatchObject({ code: 'reason_inactive' });
 

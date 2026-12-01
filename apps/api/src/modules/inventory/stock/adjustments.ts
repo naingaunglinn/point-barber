@@ -12,10 +12,7 @@ import { Clock } from '../../../common/clock/clock.js';
 import { type Tx, TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { Audit, Idempotency } from '../../platform/index.js';
-import {
-  type MovementRow,
-  StockReadsRepository,
-} from '../repositories/stock-reads.repository.js';
+import { type MovementRow, StockReadsRepository } from '../repositories/stock-reads.repository.js';
 import { STOCK_ADJUST, auditAfter } from './audit-actions.js';
 import { assertNoteIsUnicode } from './note-text.js';
 import { StockLedger } from './stock-ledger.js';

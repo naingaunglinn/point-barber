@@ -18,8 +18,7 @@ import { type SeededApp, seededApp } from './helpers/seeded.js';
 const { branches, products, employees, users, stockAdjustmentReasons } = FIXTURE_IDS;
 const NOW = new Date('2026-10-05T10:00:00+06:30');
 // A note typed with a Zawgyi keyboard (detector probability ≥ 0.95).
-const ZAWGYI =
-  'အမွတ္ ၃၊ စမ္းသပ္လမ္း';
+const ZAWGYI = 'အမွတ္ ၃၊ စမ္းသပ္လမ္း';
 
 let s: SeededApp;
 let prisma: PrismaService;
@@ -41,12 +40,18 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => s.close());
 
-const send = (caller: { cookie: string }, body: object, key: string | null = randomUUID()): Test => {
+const send = (
+  caller: { cookie: string },
+  body: object,
+  key: string | null = randomUUID(),
+): Test => {
   const request = s.http.post('/api/v1/stock-usages').set('Cookie', caller.cookie);
   return (key === null ? request : request.set('Idempotency-Key', key)).send(body);
 };
 const level = (branch: string, product: string) =>
-  prisma.branch_stock_levels.findFirstOrThrow({ where: { branch_id: branch, product_id: product } });
+  prisma.branch_stock_levels.findFirstOrThrow({
+    where: { branch_id: branch, product_id: product },
+  });
 const quantity = async (branch: string, product: string) =>
   (await level(branch, product)).quantity_on_hand;
 const movementCount = () => prisma.stock_movements.count();
@@ -183,7 +188,10 @@ describe('add-stock-levels-usage · inventory · Usage refuses only archived pro
     prisma.products.update({ where: { id }, data: { status: 1, archived_at: null } });
 
   it('Scenario: An INACTIVE product that is not archived is accepted (inactive leftovers)', async () => {
-    await prisma.products.update({ where: { id: products.HAIR_COLOUR_BLACK }, data: { status: 0 } });
+    await prisma.products.update({
+      where: { id: products.HAIR_COLOUR_BLACK },
+      data: { status: 0 },
+    });
     const res = await send(aung, { product_id: products.HAIR_COLOUR_BLACK });
     await restore(products.HAIR_COLOUR_BLACK);
     expect(res.status).toBe(201);
@@ -208,7 +216,10 @@ describe('add-stock-levels-usage · inventory · Usage refuses only archived pro
       data: { status: 0 },
     });
     const disabled = await refused(() =>
-      send(aung, { product_id: products.SHAMPOO, adjustment_reason_id: stockAdjustmentReasons.LOST }),
+      send(aung, {
+        product_id: products.SHAMPOO,
+        adjustment_reason_id: stockAdjustmentReasons.LOST,
+      }),
     );
     await prisma.stock_adjustment_reasons.update({
       where: { id: stockAdjustmentReasons.LOST },
