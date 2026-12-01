@@ -19,6 +19,10 @@ import {
   GRANTS as SERVICE_GRANTS,
 } from './100-part2-service-grants.mjs';
 import {
+  FIRST_ROW as ELIGIBILITY_GRANT_ROW,
+  GRANTS as ELIGIBILITY_GRANTS,
+} from './130-eligibility-grants.mjs';
+import {
   FIRST_ROW as CUSTOMER_FIRST_ROW,
   GRANTS as CUSTOMER_GRANTS,
 } from './170-customer-grants.mjs';
@@ -315,6 +319,26 @@ describe('fixture 190-product-catalogue (add-product-catalogue task 1.6)', () =>
   it('numbers its role_permissions rows in a block of its own (19001 …)', () => {
     expect(PRODUCT_GRANT_ROW).toBe(19001);
     expect(PRODUCT_GRANT_ROW).toBeGreaterThan(SERVICE_GRANT_ROW + SERVICE_GRANTS[0].codes.length);
+  });
+});
+
+// add-service-eligibility task 1.3 — module 130 adds the Part 2 eligibility codes to the fixture Manager
+// role (Part 2 §12 · design D3); dev-seed.int.test.ts runs it on a database whose Manager role lacks them.
+describe('fixture 130-eligibility-grants (add-service-eligibility task 1.3)', () => {
+  it('gives the Manager eligibility.view and eligibility.update; the Barber role none', () => {
+    expect(ELIGIBILITY_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['eligibility.view', 'eligibility.update']],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own, between modules 100 and 170', () => {
+    expect(ELIGIBILITY_GRANT_ROW).toBe(13001);
+    expect(ELIGIBILITY_GRANT_ROW).toBeGreaterThan(
+      SERVICE_GRANT_ROW + SERVICE_GRANTS[0].codes.length,
+    );
+    expect(ELIGIBILITY_GRANT_ROW + ELIGIBILITY_GRANTS[0].codes.length).toBeLessThan(
+      CUSTOMER_FIRST_ROW,
+    );
   });
 });
 
