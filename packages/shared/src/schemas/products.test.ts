@@ -79,6 +79,13 @@ describe('productCreateSchema (P6.PRD.03)', () => {
     expect(
       create.parse({ ...wax, default_low_stock_threshold: null }).default_low_stock_threshold,
     ).toBeNull();
+    expect(
+      create.parse({ ...wax, default_low_stock_threshold: 2_147_483_647 })
+        .default_low_stock_threshold,
+    ).toBe(2_147_483_647);
+    expect(fails(create, { ...wax, default_low_stock_threshold: 2_147_483_648 })).toStrictEqual([
+      'default_low_stock_threshold:too_big',
+    ]);
     expect(fails(create, { ...wax, default_low_stock_threshold: 1.5 })).toStrictEqual([
       'default_low_stock_threshold:invalid_type',
     ]);

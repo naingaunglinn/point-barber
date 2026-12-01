@@ -5,6 +5,7 @@ import type { Tx } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { RequestContext } from '../../../common/http/request-context.js';
 import { Audit } from '../audit/audit.service.js';
+import { IdempotencyRepository } from '../repositories/idempotency.repository.js';
 
 // The idempotency helper (API-IDEM-01 / 02 · CG-IDEM-02 · D-DB-12 · add-foundation-auth-access
 // design D14). The service calls it as the first statement of its transaction:
@@ -26,12 +27,14 @@ export interface IdempotentSpec<R> {
 
 @Injectable()
 export class Idempotency {
-  constructor(private readonly audit: Audit) {}
+  constructor(
+    private readonly audit: Audit,
+    private readonly locks: IdempotencyRepository,
+  ) {}
 
   async run<R>(tx: Tx, spec: IdempotentSpec<R>): Promise<{ replayed: boolean; row: R }> {
-    const [lock] = await tx.$queryRaw<{ taken: boolean }[]>`
-      SELECT pg_try_advisory_xact_lock(hashtextextended(${`idem:${spec.key}`}, 0)) AS taken`;
-    if (lock?.taken !== true) throw new ProblemException(ErrorCode.IDEMPOTENCY_IN_PROGRESS, 409);
+    if (!(await this.locks.tryLock(tx, spec.key)))
+      throw new ProblemException(ErrorCode.IDEMPOTENCY_IN_PROGRESS, 409);
 
     const existing = await spec.find();
     if (existing === null) return { replayed: false, row: await spec.create() };
