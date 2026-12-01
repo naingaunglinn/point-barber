@@ -139,10 +139,6 @@ export const ErrorCode = {
   RECEIVABLE_IN_USE: 'receivable_in_use',
   REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
   CASH_OUT_LINKED: 'cash_out_linked',
-  // add-service-eligibility — Part 2 §13b · API-ERR-02 (task 2.2; text proposed for the owner, S18): an
-  // effective date before today in Myanmar time (P2-RULE-04 · P2.ELG.02). `add-service-prices` imports it.
-  // not_assigned_to_branch and not_sold_here above are reused.
-  EFFECTIVE_DATE_PAST: 'effective_date_past',
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];

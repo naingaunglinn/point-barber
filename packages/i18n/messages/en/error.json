@@ -89,6 +89,5 @@
   "employee_inactive": "This employee is not active.",
   "receivable_in_use": "This advance or loan has repayments or a payroll deduction, so it can't be cancelled.",
   "repayment_exceeds_balance": "The repayment is more than the balance of {balance_amount}.",
-  "cash_out_linked": "This advance came from a cash out. Change or cancel it there.",
-  "effective_date_past": "Choose today or a later date — a past date can't be used."
+  "cash_out_linked": "This advance came from a cash out. Change or cancel it there."
 }
