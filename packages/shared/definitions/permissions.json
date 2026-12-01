@@ -666,6 +666,42 @@
     "description": "supplier · delete (archive / restore) — P6.SUP.06/07"
   },
   {
+    "code": "stock.view",
+    "module": "stock",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.stock.view",
+    "description": "stock · view (levels, movements, counts) — P6.STK.01/03/04, P6.CNT.01/03"
+  },
+  {
+    "code": "stock.update",
+    "module": "stock",
+    "action": "update",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.stock.update",
+    "description": "stock · update (branch threshold override — owner D6; recompute) — P6.STK.02/08"
+  },
+  {
+    "code": "stock.usage",
+    "module": "stock",
+    "action": "usage",
+    "kind": "special",
+    "level": "branch",
+    "label_key": "permission.stock.usage",
+    "description": "stock · \"used up a bottle / box\" (D-STK-04) — P6.STK.05"
+  },
+  {
+    "code": "stock.adjust",
+    "module": "stock",
+    "action": "adjust",
+    "kind": "special",
+    "level": "branch",
+    "label_key": "permission.stock.adjust",
+    "description": "stock · manual adjustment with reason (owner D9) — P6.STK.07"
+  },
+  {
     "code": "stock_adjustment_reason.view",
     "module": "stock_adjustment_reason",
     "action": "view",

@@ -4,6 +4,7 @@ import { ErrorCode } from '@point/shared';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { PeopleModule } from '../people/index.js';
 import { CodeTables, PlatformModule, SettingRefs } from '../platform/index.js';
+import { SalesStockRegistry } from './ports/sales-stock-port.js';
 import { AdjustmentReasons } from './reasons/adjustment-reasons.js';
 import { StockAdjustmentReasonSeed } from './reasons/stock-adjustment-reason-seed.js';
 import { StockAdjustmentReasonsRepository } from './repositories/stock-adjustment-reasons.repository.js';
@@ -11,13 +12,20 @@ import { StockAdjustmentReasonsRepository } from './repositories/stock-adjustmen
 // Bounded context `inventory` (ADR-001 · docs/engineering/module-map.md): API Part 6 — the product
 // catalogue (categories, products, suppliers, adjustment reasons), stock levels and movements,
 // purchases, transfers and counts. add-product-catalogue creates the module (design D1) and adds the
-// catalogue's controllers and services group by group; the stock parts come with #56 – #60.
+// catalogue's controllers and services group by group; add-stock-levels-usage adds the port
+// `SalesStockPort` (its design D1 — part A1), then `StockLedger` and the stock routes (part A2); the
+// other stock parts come with #57 – #60.
 // add-product-lines adds the base-seed write-off reason (design D3) and the check that the setting
 // `stock.refund_damaged_reason_id` points only at an ACTIVE reason (design D10).
 @Module({
   imports: [PlatformModule, PeopleModule],
-  providers: [StockAdjustmentReasonsRepository, StockAdjustmentReasonSeed, AdjustmentReasons],
-  exports: [AdjustmentReasons],
+  providers: [
+    SalesStockRegistry,
+    StockAdjustmentReasonsRepository,
+    StockAdjustmentReasonSeed,
+    AdjustmentReasons,
+  ],
+  exports: [SalesStockRegistry, AdjustmentReasons],
 })
 export class InventoryModule implements OnModuleInit {
   constructor(

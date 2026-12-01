@@ -9,6 +9,12 @@ export const ErrorCode = {
   FORBIDDEN: 'forbidden',
   PHONE_INVALID: 'phone_invalid',
   AMOUNT_INVALID: 'amount_invalid',
+  // add-stock-levels-usage — Part 6 §12 · API-ERR-02 (task 1.4; texts proposed for the owner, S18):
+  // the data rules a stock write refuses (P6-RULE-03): an archived product (P6.STK.02 / 05 / 07), a
+  // disabled reason (P6.STK.05 / 07) and a usage whose branch is not found, context `{ branch_ids }`
+  // (P6-RULE-06). Placed in sorted order beside their neighbours.
+  PRODUCT_ARCHIVED: 'product_archived',
+  REASON_INACTIVE: 'reason_inactive',
   REASON_REQUIRED: 'reason_required',
   FILE_TOO_LARGE: 'file_too_large',
   FILE_TYPE_NOT_ALLOWED: 'file_type_not_allowed',
@@ -76,6 +82,7 @@ export const ErrorCode = {
   // already_exists is shared with the catalogue changes (first merge declares it — design D10).
   ALREADY_EXISTS: 'already_exists',
   BRANCH_IN_USE: 'branch_in_use',
+  BRANCH_REQUIRED: 'branch_required',
   // add-customer-management — Part 3 §9 · API-ERR-02 (task 1.4): an archive refused while BOOKED /
   // STARTED bookings exist, context `{ count }` (P3.CUS.07 · P3-RULE-02). already_exists, conflict and
   // zawgyi_text above are reused.
