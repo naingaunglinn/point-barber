@@ -418,8 +418,8 @@ describe('add-stock-transfers · inventory · The soak: sends and receives on th
 });
 
 // Task 3.6 — the in-transit reads with T1 SENT. Both assertions need a part that is not on this branch's base:
-// TODO(add-stock-levels-usage task 4.2): `StockLevels.list` is still a `notBuilt` stub, so P6.STK.01 cannot answer
-// B3 Pomade 5 with `incoming_quantity` 5; TODO(add-product-catalogue #133): the archive route (409
+// TODO #40 (add-stock-levels-usage task 4.2): `StockLevels.list` is still a `notBuilt` stub, so P6.STK.01 cannot answer
+// B3 Pomade 5 with `incoming_quantity` 5; TODO #133 (add-product-catalogue, P6.PRD.06): the archive route (409
 // `product_has_stock` with `in_transit_quantity` 5) is on `main` but not yet in this stack. Listed under
 // Departures; each becomes a live test once its part is merged into the base.
 describe('add-stock-transfers · inventory · Send moves the stock out — T1 is still in transit', () => {

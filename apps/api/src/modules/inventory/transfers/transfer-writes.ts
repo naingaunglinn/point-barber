@@ -93,7 +93,11 @@ export class TransferWrites {
           created_by_user_id: actor.user_id,
           at,
         },
-        body.items.map((item) => ({ id: uuidV7(at.getTime()), ...item })),
+        body.items.map((item) => ({
+          id: uuidV7(at.getTime()),
+          product_id: item.product_id,
+          quantity_sent: item.quantity_sent,
+        })),
       );
       const row = await this.stored(tx, id);
       await this.audit.emit({
