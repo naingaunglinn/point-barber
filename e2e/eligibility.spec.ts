@@ -120,9 +120,9 @@ test.describe('add-service-eligibility · services-pricing · Settings › Eligi
         (el: { scrollWidth: number; clientWidth: number }) => el.scrollWidth > el.clientWidth,
       ),
     ).toBe(true);
-    await card.evaluate((el: { scrollLeft: number; scrollWidth: number }) => {
-      el.scrollLeft = el.scrollWidth;
-    });
+    await card.evaluate((el: { scrollLeft: number; scrollWidth: number }) =>
+      Object.assign(el, { scrollLeft: el.scrollWidth }),
+    );
     await expect(firstRow).toBeInViewport();
     await phone.context.close();
 
