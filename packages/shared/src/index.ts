@@ -66,6 +66,7 @@ export * from './schemas/settings.js';
 export * from './schemas/stock.js';
 export * from './schemas/suppliers.js';
 export * from './schemas/system-status.js';
+export * from './schemas/transfers.js';
 export * from './schemas/wire.js';
 export * from './schemas/website.js';
 export * from './seed/ids.js';
