@@ -178,6 +178,7 @@ describe('add-foundation-auth-access · access · The first start creates the se
     const update = await prisma.permissions.findUniqueOrThrow({
       where: { code: 'settings.update' },
     });
+    // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.role_permissions.deleteMany({
       where: { role_id: manager?.id, permission_id: update.id },
     });
@@ -386,7 +387,9 @@ describe('add-service-catalogue · services-pricing · The service module has fo
     await firstStart();
     // The database as a deploy before this change left it: no service code, no link to one.
     const before = { permissions: { module: 'service' } };
+    // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.role_permissions.deleteMany({ where: before });
+    // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.permissions.deleteMany({ where: { module: 'service' } });
     expect(serviceCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
     await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
@@ -419,9 +422,11 @@ describe('add-product-catalogue · inventory · The product catalogue has twelve
     await firstStart();
     // The database as a deploy before this change left it: no such code, no link to one.
     const modules = ['product', 'supplier', 'stock_adjustment_reason'];
+    // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.role_permissions.deleteMany({
       where: { permissions: { module: { in: modules } } },
     });
+    // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.permissions.deleteMany({ where: { module: { in: modules } } });
     expect(catalogueCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
     await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
