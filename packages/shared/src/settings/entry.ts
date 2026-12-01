@@ -26,7 +26,7 @@ export const settingTypeSchema = z.enum([
 export const settingScopeSchema = z.enum(['company', 'branch']);
 
 /** `validation.unit` (design D2). */
-export const settingUnitSchema = z.enum(['MMK', 'minutes', 'days', 'MB', 'mm']);
+export const settingUnitSchema = z.enum(['MMK', 'minutes', 'days', 'MB', 'mm', '%']);
 
 export const settingValidationSchema = z.strictObject({
   unit: settingUnitSchema.optional(),
