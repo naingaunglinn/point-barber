@@ -59,6 +59,14 @@ describe('errorMessageKey — add-finance-master-lists', () => {
   );
 });
 
+// add-product-catalogue task 2.5 — the two Part 6 §12 codes this change raises (API-ERR-02); the context
+// members are `branches[]` / `in_transit_quantity` and `purchases` / `transfers` / `counts` / `sales`.
+describe('errorMessageKey — add-product-catalogue', () => {
+  it.each(['product_has_stock', 'product_in_open_documents'])('%s → error.%s', (code) => {
+    expect(errorMessageKey(code)).toBe(`error.${code}`);
+  });
+});
+
 describe('fieldMessageKey — the table of design D9', () => {
   it('a catalogue code named by the schema → error.<that code>', () => {
     for (const code of ['phone_invalid', 'amount_invalid', 'reason_required', 'date_invalid']) {
@@ -147,6 +155,23 @@ describe('errorMessageKey — add-customer-management', () => {
     expect(errorMessageKey('customer_has_active_bookings')).toBe(
       'error.customer_has_active_bookings',
     );
+  });
+});
+
+// add-product-lines task 1.4 — Part 4 §11 · Part 6 §12 · design D11: the codes this change raises and the
+// write-off reason's field code, each shown through `error.<code>`.
+describe('errorMessageKey — add-product-lines', () => {
+  it.each([
+    'product_not_sellable',
+    'quantity_not_allowed',
+    'service_requires_visit',
+    'no_lines',
+    'use_visit_incomplete',
+    'reason_in_use_by_setting',
+    'reason_inactive',
+  ])('%s → error.%s', (code) => {
+    expect(Object.values(ErrorCode)).toContain(code);
+    expect(errorMessageKey(code)).toBe(`error.${code}`);
   });
 });
 
