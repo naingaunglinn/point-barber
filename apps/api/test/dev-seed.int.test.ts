@@ -478,8 +478,7 @@ describe('add-service-prices · services-pricing · fixture module 140', () => {
 
   it('module 140 gives price.view to a Manager role created before it, once', async () => {
     // hard-delete: CG-TEST-09 — a Manager role as a build before the price codes left it
-    await prisma.$executeRaw`
-      DELETE FROM role_permissions rp USING roles r, permissions p
+    await prisma.$executeRaw`DELETE FROM role_permissions rp USING roles r, permissions p
       WHERE rp.role_id = r.id AND rp.permission_id = p.id AND r.name_en = 'Manager'
         AND p.module = 'price'`;
     await runSeed(t.app, FIXTURES);
