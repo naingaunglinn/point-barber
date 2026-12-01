@@ -19,7 +19,12 @@ const common = {
   to: wireDate.optional(),
   branch_id: uuidList,
   cursor: z.string().min(1).optional(),
-  limit: z.coerce.number().int().min(1).max(REPORT_PAGE_LIMIT_MAX).default(REPORT_PAGE_LIMIT_DEFAULT),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(REPORT_PAGE_LIMIT_MAX)
+    .default(REPORT_PAGE_LIMIT_DEFAULT),
 };
 
 const lineType = repeated(
@@ -82,7 +87,10 @@ export const closingCashQuerySchema = z.object({
 export const expensesPnlQuerySchema = z.object({
   ...common,
   category_id: uuidList,
-  paid_via: z.coerce.number().pipe(z.union([z.literal(1), z.literal(2), z.literal(3)])).optional(),
+  paid_via: z.coerce
+    .number()
+    .pipe(z.union([z.literal(1), z.literal(2), z.literal(3)]))
+    .optional(),
   detail: z.enum(['expenses']).optional(),
 });
 

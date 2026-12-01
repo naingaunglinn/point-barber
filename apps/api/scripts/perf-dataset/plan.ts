@@ -4,7 +4,7 @@ import {
   CLOSING_MINUTE,
   DAY_JITTER,
   OPENING_MINUTE,
-  POMADE_AMOUNT,
+  POMADE_PRICE,
   RATIO,
   SALES_PER_BRANCH_DAY,
   SERVICE_PRICES,
@@ -22,7 +22,10 @@ export type ServiceKey = (typeof SERVICE_PRICES)[number]['key'];
 
 /** The fixture staff of each branch (spec-fixtures §2): who performs, and who else may collect or record. */
 export const BRANCH_STAFF: Readonly<
-  Record<BranchKey, { readonly barbers: readonly PersonKey[]; readonly others: readonly PersonKey[] }>
+  Record<
+    BranchKey,
+    { readonly barbers: readonly PersonKey[]; readonly others: readonly PersonKey[] }
+  >
 > = {
   B1: { barbers: ['E006'], others: ['E003', 'E001'] },
   B2: { barbers: ['E007'], others: ['E001'] },
@@ -33,7 +36,7 @@ export const BRANCH_KEYS: readonly BranchKey[] = ['B1', 'B2', 'B3'];
 export interface LinePlan {
   readonly kind: 'service' | 'product';
   readonly service: ServiceKey | null;
-  readonly amount: number;
+  readonly price: number;
   readonly discount: number;
 }
 
@@ -82,17 +85,17 @@ export function planBranchDay(
     const performer = productOnly ? null : prng.pick(staff.barbers);
     const coded = !productOnly && prng.chance(RATIO.codeUse);
     const lines: LinePlan[] = productOnly
-      ? [{ kind: 'product', service: null, amount: POMADE_AMOUNT, discount: 0 }]
+      ? [{ kind: 'product', service: null, price: POMADE_PRICE, discount: 0 }]
       : Array.from({ length: 1 + prng.int(3) }, () => {
           const price = prng.pick(SERVICE_PRICES);
           return {
             kind: 'service',
             service: price.key,
-            amount: price.amount,
-            discount: coded ? Math.round(price.amount / 10) : 0,
+            price: price.price,
+            discount: coded ? Math.round(price.price / 10) : 0,
           };
         });
-    const total = lines.reduce((sum, line) => sum + line.amount - line.discount, 0);
+    const total = lines.reduce((sum, line) => sum + line.price - line.discount, 0);
     const split = total >= 2 && prng.chance(RATIO.secondPayment);
     const pays = split ? [Math.floor(total / 2), total - Math.floor(total / 2)] : [total];
     const payments = pays.map((amount): PaymentPlan => {
@@ -108,7 +111,8 @@ export function planBranchDay(
       };
     });
     const refundDays = 1 + prng.int(3);
-    const refund = !productOnly && prng.chance(RATIO.refund) && plusDays(date, refundDays) <= lastDate;
+    const refund =
+      !productOnly && prng.chance(RATIO.refund) && plusDays(date, refundDays) <= lastDate;
     const roll = prng.next();
     return {
       branch,

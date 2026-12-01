@@ -32,15 +32,15 @@ describe('resolveReportPeriod', () => {
   });
 
   it('refuses a `to` after today with date_in_future', () => {
-    expect(resolveReportPeriod({ from: '2026-10-01', to: '2026-10-06' }, plain, TODAY)).toStrictEqual(
-      { ok: false, code: 'date_in_future' },
-    );
+    expect(
+      resolveReportPeriod({ from: '2026-10-01', to: '2026-10-06' }, plain, TODAY),
+    ).toStrictEqual({ ok: false, code: 'date_in_future' });
   });
 
   it('refuses `from` after `to` with validation', () => {
-    expect(resolveReportPeriod({ from: '2026-10-05', to: '2026-10-01' }, plain, TODAY)).toStrictEqual(
-      { ok: false, code: 'validation' },
-    );
+    expect(
+      resolveReportPeriod({ from: '2026-10-05', to: '2026-10-01' }, plain, TODAY),
+    ).toStrictEqual({ ok: false, code: 'validation' });
   });
 
   it('the Myanmar midnight edge: 23:59 on 05/Oct and 00:00 on 06/Oct both accept their own day', () => {

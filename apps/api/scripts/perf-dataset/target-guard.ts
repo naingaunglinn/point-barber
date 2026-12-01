@@ -17,9 +17,7 @@ export function assertSafeTarget(input: TargetInput): string {
   }
   const name = decodeURIComponent(new URL(input.databaseUrl).pathname.replace(/^\//, ''));
   if (!ALLOWED_DATABASE.test(name)) {
-    throw new Error(
-      `perf-dataset: refused — database "${name}" is not point_perf or point_test_*`,
-    );
+    throw new Error(`perf-dataset: refused — database "${name}" is not point_perf or point_test_*`);
   }
   return name;
 }

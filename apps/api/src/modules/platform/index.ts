@@ -44,7 +44,13 @@ export {
 export { ReportRegistry } from './reports/report-registry.js';
 export { ReportRunner } from './reports/report-runner.js';
 export { ReportScope } from './reports/report-scope.js';
-export { ReportTables, type PageQuery, type SortColumn, type SortType, type TableSpec } from './reports/report-tables.js';
+export {
+  ReportTables,
+  type PageQuery,
+  type SortColumn,
+  type SortType,
+  type TableSpec,
+} from './repositories/report-tables.repository.js';
 export { MaintenanceGate } from './settings/maintenance-gate.js';
 export {
   CompanyOfSettings,

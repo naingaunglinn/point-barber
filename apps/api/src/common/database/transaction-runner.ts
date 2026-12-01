@@ -85,7 +85,9 @@ export class TransactionRunner {
    */
   async snapshot<T>(work: (tx: Tx) => Promise<T>, options: SnapshotOptions = {}): Promise<T> {
     if (TransactionScope.current() !== undefined) {
-      throw new Error('TransactionRunner.snapshot called while already inside TransactionRunner.run');
+      throw new Error(
+        'TransactionRunner.snapshot called while already inside TransactionRunner.run',
+      );
     }
     const timeoutMs = options.timeoutMs ?? REPORT_STATEMENT_TIMEOUT_MS;
     try {

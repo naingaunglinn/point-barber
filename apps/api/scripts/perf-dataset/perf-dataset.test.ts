@@ -38,12 +38,18 @@ describe('the target guard', () => {
   const url = (database: string) => `postgresql://point_app:x@127.0.0.1:5432/${database}`;
 
   it('accepts point_perf and point_test_* and returns the name', () => {
-    expect(assertSafeTarget({ nodeEnv: 'development', databaseUrl: url('point_perf') })).toBe('point_perf');
-    expect(assertSafeTarget({ nodeEnv: undefined, databaseUrl: url('point_test_run1') })).toBe('point_test_run1');
+    expect(assertSafeTarget({ nodeEnv: 'development', databaseUrl: url('point_perf') })).toBe(
+      'point_perf',
+    );
+    expect(assertSafeTarget({ nodeEnv: undefined, databaseUrl: url('point_test_run1') })).toBe(
+      'point_test_run1',
+    );
   });
 
   it('refuses production, whatever the database', () => {
-    expect(() => assertSafeTarget({ nodeEnv: 'production', databaseUrl: url('point_perf') })).toThrow(/production/);
+    expect(() =>
+      assertSafeTarget({ nodeEnv: 'production', databaseUrl: url('point_perf') }),
+    ).toThrow(/production/);
     expect(() =>
       assertSafeTarget({ nodeEnv: 'test', appEnv: 'production', databaseUrl: url('point_perf') }),
     ).toThrow(/production/);
@@ -51,7 +57,9 @@ describe('the target guard', () => {
 
   it('refuses any other database', () => {
     for (const name of ['point', 'point_prod', 'point_it_template', 'point_perf2', 'point_test_']) {
-      expect(() => assertSafeTarget({ nodeEnv: 'test', databaseUrl: url(name) })).toThrow(/not point_perf/);
+      expect(() => assertSafeTarget({ nodeEnv: 'test', databaseUrl: url(name) })).toThrow(
+        /not point_perf/,
+      );
     }
   });
 });

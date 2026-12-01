@@ -86,7 +86,11 @@ function plain(row: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(row).map(([name, value]) => [
       name,
-      typeof value === 'bigint' ? Number(value) : value instanceof Date ? value.toISOString() : value,
+      typeof value === 'bigint'
+        ? Number(value)
+        : value instanceof Date
+          ? value.toISOString()
+          : value,
     ]),
   );
 }
@@ -161,7 +165,9 @@ export const ReportTables = {
     totals: Record<string, unknown> | null = null,
   ): ReportTable {
     if (rows.length > REPORT_BREAKDOWN_MAX_ROWS) {
-      throw new Error(`ReportTables: breakdown ${key} has more than ${REPORT_BREAKDOWN_MAX_ROWS} rows`);
+      throw new Error(
+        `ReportTables: breakdown ${key} has more than ${REPORT_BREAKDOWN_MAX_ROWS} rows`,
+      );
     }
     return {
       key,

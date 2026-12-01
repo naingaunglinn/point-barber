@@ -153,9 +153,18 @@ const REPORT_PARAMETERS = (extra: readonly string[]) => [
   },
   ...extra.map((name) => ({ name, in: 'query', schema: { type: 'string' } })),
   { name: 'cursor', in: 'query', schema: { type: 'string' } },
-  { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 } },
+  {
+    name: 'limit',
+    in: 'query',
+    schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+  },
 ];
-const reportPath = (operationId: string, summary: string, code: string, extra: readonly string[]) => ({
+const reportPath = (
+  operationId: string,
+  summary: string,
+  code: string,
+  extra: readonly string[],
+) => ({
   get: {
     tags: ['reports'],
     operationId,
@@ -187,7 +196,10 @@ const REPORT_PATHS = {
               schema: {
                 type: 'object',
                 properties: {
-                  items: { type: 'array', items: { $ref: '#/components/schemas/ReportCatalogItem' } },
+                  items: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/ReportCatalogItem' },
+                  },
                 },
                 required: ['items'],
               },
@@ -198,11 +210,36 @@ const REPORT_PATHS = {
       },
     },
   },
-  '/reports/sales': reportPath('reportSales', '① Sales summary (P8.RPT.02)', 'report_sales.view', ['compare', 'group_by', 'detail', 'sort']),
-  '/reports/barber-performance': reportPath('reportBarberPerformance', '② Barber performance (P8.RPT.03)', 'report_barber_performance.view', ['compare', 'detail', 'sort']),
-  '/reports/payments': reportPath('reportPayments', '③ Payments and KBZPay (P8.RPT.04)', 'report_payments.view', ['compare', 'verified', 'detail', 'sort']),
-  '/reports/discounts-refunds': reportPath('reportDiscountsRefunds', '④ Discounts and refunds (P8.RPT.05)', 'report_discounts_refunds.view', ['compare', 'detail', 'sort']),
-  '/reports/closing-cash': reportPath('reportClosingCash', '⑤ Daily closing and cash (P8.RPT.06)', 'report_closing_cash.view', ['difference_state', 'detail', 'sort']),
+  '/reports/sales': reportPath('reportSales', '① Sales summary (P8.RPT.02)', 'report_sales.view', [
+    'compare',
+    'group_by',
+    'detail',
+    'sort',
+  ]),
+  '/reports/barber-performance': reportPath(
+    'reportBarberPerformance',
+    '② Barber performance (P8.RPT.03)',
+    'report_barber_performance.view',
+    ['compare', 'detail', 'sort'],
+  ),
+  '/reports/payments': reportPath(
+    'reportPayments',
+    '③ Payments and KBZPay (P8.RPT.04)',
+    'report_payments.view',
+    ['compare', 'verified', 'detail', 'sort'],
+  ),
+  '/reports/discounts-refunds': reportPath(
+    'reportDiscountsRefunds',
+    '④ Discounts and refunds (P8.RPT.05)',
+    'report_discounts_refunds.view',
+    ['compare', 'detail', 'sort'],
+  ),
+  '/reports/closing-cash': reportPath(
+    'reportClosingCash',
+    '⑤ Daily closing and cash (P8.RPT.06)',
+    'report_closing_cash.view',
+    ['difference_state', 'detail', 'sort'],
+  ),
 };
 
 // add-branch-management task 3.12 — P1.BR.02 – 05 as Part 1 v1.7 writes them (owner BR1 – BR3).

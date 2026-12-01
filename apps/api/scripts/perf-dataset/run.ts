@@ -33,7 +33,9 @@ try {
       `· ratios ${JSON.stringify(RATIO)}`,
   );
   const counts = await generateDataset({ db, seed, days, endDate, log: console.log });
-  console.log(`perf-dataset: wrote ${JSON.stringify({ ...counts, total_amount: String(counts.total_amount) })}`);
+  console.log(
+    `perf-dataset: wrote ${JSON.stringify({ ...counts, total_kyats: String(counts.total_kyats) })}`,
+  );
 } finally {
   await db.$disconnect();
 }

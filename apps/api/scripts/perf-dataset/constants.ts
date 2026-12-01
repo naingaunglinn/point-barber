@@ -44,8 +44,8 @@ export const BATCH_SALES = 2_000;
 
 /** Fixture prices (spec-fixtures §3) — the lines are priced as the fixture services and the Pomade product. */
 export const SERVICE_PRICES = [
-  { key: 'HAIRCUT', amount: 10_000 },
-  { key: 'SHAVE', amount: 3_000 },
-  { key: 'HAIR_WASH', amount: 2_000 },
+  { key: 'HAIRCUT', price: 10_000 },
+  { key: 'SHAVE', price: 3_000 },
+  { key: 'HAIR_WASH', price: 2_000 },
 ] as const;
-export const POMADE_AMOUNT = 12_000;
+export const POMADE_PRICE = 12_000;

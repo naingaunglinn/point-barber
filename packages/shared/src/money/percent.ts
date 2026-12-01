@@ -19,7 +19,7 @@ export function ratePercent(part: bigint, whole: bigint): number | null {
 }
 
 function percentOf(numerator: bigint, denominator: bigint): number {
-  const negative = (numerator < 0n) !== (denominator < 0n);
+  const negative = numerator < 0n !== denominator < 0n;
   const top = (numerator < 0n ? -numerator : numerator) * 10_000n;
   const bottom = denominator < 0n ? -denominator : denominator;
   let hundredths = top / bottom;

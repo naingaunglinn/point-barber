@@ -10,13 +10,26 @@ import { buildOpenApiDocument } from './document.js';
 type Schema = Record<string, unknown>;
 const doc = buildOpenApiDocument('0.1.0') as unknown as {
   components: { schemas: Record<string, Schema> };
-  paths: Record<string, Record<string, { operationId: string; responses: Record<string, unknown> }>>;
+  paths: Record<
+    string,
+    Record<string, { operationId: string; responses: Record<string, unknown> }>
+  >;
 };
 
 const date = { type: 'string', format: 'date' };
 const SHAPES: Record<string, Schema> = {
   ReportCatalogItem: {
-    required: ['key', 'number', 'path', 'code', 'level', 'default_preset', 'filters', 'details', 'export_allowed'],
+    required: [
+      'key',
+      'number',
+      'path',
+      'code',
+      'level',
+      'default_preset',
+      'filters',
+      'details',
+      'export_allowed',
+    ],
     properties: {
       key: { type: 'string' },
       number: { type: 'integer' },
@@ -63,7 +76,19 @@ const SHAPES: Record<string, Schema> = {
             key: { type: 'string' },
             type: {
               type: 'string',
-              enum: ['string', 'money', 'count', 'percent', 'date', 'datetime', 'minutes', 'quantity', 'employee', 'branch', 'boolean'],
+              enum: [
+                'string',
+                'money',
+                'count',
+                'percent',
+                'date',
+                'datetime',
+                'minutes',
+                'quantity',
+                'employee',
+                'branch',
+                'boolean',
+              ],
             },
             label_key: { type: 'string' },
           },
@@ -76,7 +101,17 @@ const SHAPES: Record<string, Schema> = {
     },
   },
   ReportResult: {
-    required: ['report_key', 'period', 'scope', 'filters', 'summary', 'breakdowns', 'detail', 'flags', 'notes'],
+    required: [
+      'report_key',
+      'period',
+      'scope',
+      'filters',
+      'summary',
+      'breakdowns',
+      'detail',
+      'flags',
+      'notes',
+    ],
     properties: {
       report_key: { type: 'string' },
       period: { required: ['from', 'to'], properties: { from: date, to: date } },
@@ -95,12 +130,19 @@ const SHAPES: Record<string, Schema> = {
         type: 'array',
         items: {
           required: ['code', 'count'],
-          properties: { code: { type: 'string' }, count: { type: 'integer' }, amount: { type: ['integer', 'null'] } },
+          properties: {
+            code: { type: 'string' },
+            count: { type: 'integer' },
+            amount: { type: ['integer', 'null'] },
+          },
         },
       },
       notes: {
         type: 'array',
-        items: { required: ['code'], properties: { code: { type: 'string' }, params: { type: 'object' } } },
+        items: {
+          required: ['code'],
+          properties: { code: { type: 'string' }, params: { type: 'object' } },
+        },
       },
       generated_at: { type: 'string', format: 'date-time' },
     },
@@ -149,7 +191,9 @@ function expectParity(contractIn: Schema, generatedIn: Schema, path: string): vo
   );
   const expected = contract.properties as Record<string, Schema>;
   const members = (actual.properties ?? {}) as Record<string, Schema>;
-  expect(Object.keys(members).sort(), `${path} members`).toStrictEqual(Object.keys(expected).sort());
+  expect(Object.keys(members).sort(), `${path} members`).toStrictEqual(
+    Object.keys(expected).sort(),
+  );
   for (const [name, member] of Object.entries(expected))
     expectParity(member, members[name] as Schema, `${path}.${name}`);
 }

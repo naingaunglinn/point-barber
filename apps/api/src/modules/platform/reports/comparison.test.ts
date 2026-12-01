@@ -34,7 +34,9 @@ describe('Comparison', () => {
   it('metric() fills the comparison; a missing previous metric gives previous_value null', () => {
     const current = { key: 'net', value: 39_000, unit: 'money' as const, comparison: null };
     const period = { from: '2026-10-04', to: '2026-10-04' };
-    expect(Comparison.metric(current, { ...current, value: 8_000 }, period).comparison).toStrictEqual({
+    expect(
+      Comparison.metric(current, { ...current, value: 8_000 }, period).comparison,
+    ).toStrictEqual({
       previous_value: 8_000,
       change_percent: 387.5,
       previous_from: '2026-10-04',

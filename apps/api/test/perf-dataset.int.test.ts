@@ -29,8 +29,10 @@ describe('add-reports-sales · perf dataset · a 7-day run', () => {
     expect(first.sales).toBeGreaterThan(3_000);
     const stored = await a.prisma.$queryRaw<{ n: bigint; total: bigint }[]>`
       SELECT count(*)::bigint AS n, sum(total_amount)::bigint AS total FROM sales WHERE status = 2`;
-    expect(stored[0]).toStrictEqual({ n: BigInt(first.sales), total: first.total_amount });
-    const items = await a.prisma.$queryRaw<{ n: bigint }[]>`SELECT count(*)::bigint AS n FROM sale_items`;
+    expect(stored[0]).toStrictEqual({ n: BigInt(first.sales), total: first.total_kyats });
+    const items = await a.prisma.$queryRaw<
+      { n: bigint }[]
+    >`SELECT count(*)::bigint AS n FROM sale_items`;
     expect(Number(items[0]?.n)).toBe(first.sale_items);
   });
 
@@ -45,7 +47,15 @@ describe('add-reports-sales · perf dataset · a 7-day run', () => {
   });
 
   it('receipt numbers are unique and the counters hold the last sequence of each branch-month', async () => {
-    const rows = await a.prisma.$queryRaw<{ branch_id: string; receipt_year: number; receipt_month: number; seq: number; last_seq: number }[]>`
+    const rows = await a.prisma.$queryRaw<
+      {
+        branch_id: string;
+        receipt_year: number;
+        receipt_month: number;
+        seq: number;
+        last_seq: number;
+      }[]
+    >`
       SELECT s.branch_id, s.receipt_year, s.receipt_month, max(s.receipt_seq)::int AS seq, c.last_seq
       FROM sales s JOIN receipt_counters c ON c.branch_id = s.branch_id AND c.kind = 1
         AND c.receipt_year = s.receipt_year AND c.receipt_month = s.receipt_month

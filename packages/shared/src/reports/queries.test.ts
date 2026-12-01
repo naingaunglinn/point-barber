@@ -34,7 +34,9 @@ describe('the common report query', () => {
 
   it('branch_id: one value and a repeated one both become a list; a non-uuid fails', () => {
     expect(reportCommonQuerySchema.parse({ branch_id: BRANCH }).branch_id).toStrictEqual([BRANCH]);
-    expect(reportCommonQuerySchema.parse({ branch_id: [BRANCH, BRANCH] }).branch_id).toHaveLength(2);
+    expect(reportCommonQuerySchema.parse({ branch_id: [BRANCH, BRANCH] }).branch_id).toHaveLength(
+      2,
+    );
     expect(reportCommonQuerySchema.safeParse({ branch_id: 'B3' }).success).toBe(false);
   });
 

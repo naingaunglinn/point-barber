@@ -59,10 +59,10 @@ describe('add-reports-sales · reports-dashboards · ReportTables.page', () => {
   });
 
   it('sorts ascending with the opposite key and ends with next_cursor null', async () => {
-    const page = await snapshot((tx) =>
-      ReportTables.page(tx, spec, { sort: 'total', limit: 100 }),
-    );
-    expect(page.rows.map((row) => row.total)).toStrictEqual([5_000, 10_000, 20_000, 40_000, 40_000]);
+    const page = await snapshot((tx) => ReportTables.page(tx, spec, { sort: 'total', limit: 100 }));
+    expect(page.rows.map((row) => row.total)).toStrictEqual([
+      5_000, 10_000, 20_000, 40_000, 40_000,
+    ]);
     expect(page.next_cursor).toBeNull();
     expect(page.columns[1]).toMatchObject({ label_key: 'report.probe.total' });
   });
@@ -71,9 +71,7 @@ describe('add-reports-sales · reports-dashboards · ReportTables.page', () => {
     await expect(
       snapshot((tx) => ReportTables.page(tx, spec, { sort: 'customer_phone' })),
     ).rejects.toMatchObject({ code: 'validation', status: 400 });
-    const first = await snapshot((tx) =>
-      ReportTables.page(tx, spec, { limit: 1 }),
-    );
+    const first = await snapshot((tx) => ReportTables.page(tx, spec, { limit: 1 }));
     await expect(
       snapshot((tx) =>
         ReportTables.page(tx, spec, { sort: 'total', cursor: first.next_cursor ?? '' }),
@@ -82,7 +80,9 @@ describe('add-reports-sales · reports-dashboards · ReportTables.page', () => {
   });
 
   it('sends the same number of statements for any data: one page, one count, one totals', async () => {
-    const sent = await statementsOf(() => snapshot((tx) => ReportTables.page(tx, spec, { limit: 2 })));
+    const sent = await statementsOf(() =>
+      snapshot((tx) => ReportTables.page(tx, spec, { limit: 2 })),
+    );
     // BEGIN, SET TRANSACTION, the timeout, the three queries, COMMIT.
     expect(sent.filter((sql) => /FROM rows|FROM \(VALUES/.test(sql))).toHaveLength(3);
   });

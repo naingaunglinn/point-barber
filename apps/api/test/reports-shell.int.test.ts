@@ -3,7 +3,11 @@ import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { TransactionRunner } from '../src/common/database/transaction-runner.js';
-import { type ReportDefinition, ReportRegistry, ReportRunner } from '../src/modules/platform/index.js';
+import {
+  type ReportDefinition,
+  ReportRegistry,
+  ReportRunner,
+} from '../src/modules/platform/index.js';
 import type { RunInput } from '../src/modules/platform/reports/report-runner.js';
 import { type SeededApp, seededApp } from './helpers/seeded.js';
 import { statementsOf } from './helpers/statements.js';
@@ -34,9 +38,7 @@ const probe: ReportDefinition<ReportCommonQuery> = {
   async summary({ db, period }): Promise<readonly Metric[]> {
     const rows = await db.$queryRaw<{ n: bigint }[]>`
       SELECT count(*)::bigint AS n FROM generate_series(${period.from}::date, ${period.to}::date, '1 day') AS d`;
-    return [
-      { key: 'days', value: Number(rows[0]?.n ?? 0n), unit: 'count', comparison: null },
-    ];
+    return [{ key: 'days', value: Number(rows[0]?.n ?? 0n), unit: 'count', comparison: null }];
   },
   async run(ctx) {
     runs += 1;
@@ -127,7 +129,7 @@ describe('add-reports-sales · reports-dashboards · The catalogue lists the bui
     });
   });
 
-  it('Scenario: Barber\'s catalogue is empty', async () => {
+  it("Scenario: Barber's catalogue is empty", async () => {
     const res = await get('E004', '');
     expect(res.status).toBe(200);
     expect(res.body).toStrictEqual({ items: [] });
@@ -135,9 +137,9 @@ describe('add-reports-sales · reports-dashboards · The catalogue lists the bui
 
   it('Scenario: A report not yet built — the route answers 404 not_found, the list has no such item', async () => {
     const list = await get('E001', '');
-    expect((list.body as { items: { key: string }[] }).items.map((item) => item.key)).toStrictEqual([
-      'sales',
-    ]);
+    expect((list.body as { items: { key: string }[] }).items.map((item) => item.key)).toStrictEqual(
+      ['sales'],
+    );
     const res = await get('E001', '/barber-performance?from=2026-10-01&to=2026-10-05');
     expect(res.status).toBe(404);
     expect(res.body).toMatchObject({ code: 'not_found' });
@@ -227,8 +229,11 @@ describe('add-reports-sales · reports-dashboards · Every report reads one read
     await runner.snapshot(async (tx) => {
       const count = async () =>
         Number(
-          (await tx.$queryRaw<{ n: bigint }[]>`SELECT count(*)::bigint AS n FROM report_snapshot_probe`)[0]
-            ?.n,
+          (
+            await tx.$queryRaw<
+              { n: bigint }[]
+            >`SELECT count(*)::bigint AS n FROM report_snapshot_probe`
+          )[0]?.n,
         );
       seenCounts.push(await count());
       await t.prisma.$executeRawUnsafe('INSERT INTO report_snapshot_probe VALUES (1)');

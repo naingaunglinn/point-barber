@@ -1,7 +1,7 @@
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { effectiveSaleCtes } from '../src/modules/sales/reports/effective-sale.sql.js';
+import { effectiveSaleCtes } from '../src/modules/sales/repositories/effective-sale.repository.js';
 import { Prisma } from '../src/generated/prisma/client.js';
 import { seedSalesScenario, type Scenario } from './builders/report-scenario.js';
 import { type SeededApp, seededApp } from './helpers/seeded.js';
@@ -32,7 +32,9 @@ interface Figures {
 
 /** The sums of FINISHED sales of the branches on the dates, as the reports will count them (lines net of discount). */
 async function figures(branchIds: string[], from: string, to: string): Promise<Figures> {
-  const [sums] = await s.prisma.$queryRaw<{ services: bigint; products: bigint; sales: bigint; visits: bigint }[]>`
+  const [sums] = await s.prisma.$queryRaw<
+    { services: bigint; products: bigint; sales: bigint; visits: bigint }[]
+  >`
     SELECT coalesce(sum(si.line_total_amount) FILTER (WHERE si.line_type = 1), 0)::bigint AS services,
            coalesce(sum(si.line_total_amount) FILTER (WHERE si.line_type = 2), 0)::bigint AS products,
            count(DISTINCT sa.id)::bigint AS sales,
@@ -44,13 +46,22 @@ async function figures(branchIds: string[], from: string, to: string): Promise<F
     SELECT coalesce(sum(amount), 0)::bigint AS refunds FROM refunds
     WHERE kind = 1 AND branch_id = ANY(${branchIds}::uuid[])
       AND business_date BETWEEN ${from}::date AND ${to}::date`;
-  return { ...(sums ?? { services: 0n, products: 0n, sales: 0n, visits: 0n }), refunds: refund?.refunds ?? 0n };
+  return {
+    ...(sums ?? { services: 0n, products: 0n, sales: 0n, visits: 0n }),
+    refunds: refund?.refunds ?? 0n,
+  };
 }
 
 describe('add-reports-sales · scenario rows · the worked figures of design.md hold', () => {
   it('B3 on 05/Oct: services 35,000, products 12,000, refunds 8,000, net 39,000, 4 sales, 3 service visits', async () => {
     const f = await figures([B3], '2026-10-05', '2026-10-05');
-    expect(f).toStrictEqual({ services: 35_000n, products: 12_000n, refunds: 8_000n, sales: 4n, visits: 3n });
+    expect(f).toStrictEqual({
+      services: 35_000n,
+      products: 12_000n,
+      refunds: 8_000n,
+      sales: 4n,
+      visits: 3n,
+    });
     expect(f.services + f.products - f.refunds).toBe(39_000n);
   });
 
@@ -96,7 +107,9 @@ describe('add-reports-sales · scenario rows · the worked figures of design.md 
 describe('add-reports-sales · effective sale · effectiveSaleCtes (design D8 · reading 13)', () => {
   const effective = async (saleId: string) => {
     const ids = Prisma.sql`SELECT ${saleId}::uuid`;
-    return s.prisma.$queryRaw<{ item: string; performer: string; method: string; collector: string }[]>`
+    return s.prisma.$queryRaw<
+      { item: string; performer: string; method: string; collector: string }[]
+    >`
       WITH ${effectiveSaleCtes(ids)}
       SELECT si.id AS item,
              COALESCE(ep.value_id, si.performed_by_employee_id) AS performer,
@@ -141,14 +154,36 @@ describe('add-reports-sales · effective sale · effectiveSaleCtes (design D8 ·
         },
       });
     const item = sale.items[1] ?? '';
-    await make('00000000-0000-7000-8000-000000000001', { adjustment_type: 2, sale_item_id: item, new_employee_id: employees.E005 });
-    await make('00000000-0000-7000-8000-000000000002', { adjustment_type: 2, sale_item_id: item, new_employee_id: employees.E006 });
-    await make('00000000-0000-7000-8000-000000000003', { adjustment_type: 3, payment_id: sale.payments[0] ?? '', new_employee_id: employees.E002 });
-    await make('00000000-0000-7000-8000-000000000004', { adjustment_type: 1, payment_id: sale.payments[0] ?? '', new_payment_method_id: cash });
+    await make('00000000-0000-7000-8000-000000000001', {
+      adjustment_type: 2,
+      sale_item_id: item,
+      new_employee_id: employees.E005,
+    });
+    await make('00000000-0000-7000-8000-000000000002', {
+      adjustment_type: 2,
+      sale_item_id: item,
+      new_employee_id: employees.E006,
+    });
+    await make('00000000-0000-7000-8000-000000000003', {
+      adjustment_type: 3,
+      payment_id: sale.payments[0] ?? '',
+      new_employee_id: employees.E002,
+    });
+    await make('00000000-0000-7000-8000-000000000004', {
+      adjustment_type: 1,
+      payment_id: sale.payments[0] ?? '',
+      new_payment_method_id: cash,
+    });
     const rowsOf = await effective(sale.saleId);
     // Line 1 (Haircut) keeps Ko Aung; line 2 (Shave) goes to Ko Htet — the later id of the tie.
-    expect(rowsOf.map((row) => row.performer)).toStrictEqual([employees.E004, employees.E006, employees.E004]);
-    expect(rowsOf.every((row) => row.method === cash && row.collector === employees.E002)).toBe(true);
+    expect(rowsOf.map((row) => row.performer)).toStrictEqual([
+      employees.E004,
+      employees.E006,
+      employees.E004,
+    ]);
+    expect(rowsOf.every((row) => row.method === cash && row.collector === employees.E002)).toBe(
+      true,
+    );
     // Another sale is untouched by the first one's adjustments.
     expect((await effective(rows.s4.saleId))[0]?.performer).toBe(employees.E004);
   });
