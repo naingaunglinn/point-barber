@@ -8,5 +8,9 @@ export type { LeaveTypeRow } from './leave-types/leave-type-mapper.js';
 // registers it through `BookingsOutsideShift.use` — and the warning of a shift change.
 export type { BookedBlock, BookedBlocksPort } from './bookings/booked-blocks.js';
 export { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
+// add-payment-collector-picker (design D4 · owner CL1): the open attendance records of a branch — the
+// read of add-attendance-clock (#47), created here until #47 merges.
+export { Attendance } from './attendance/attendance.js';
+export type { OpenAttendanceRecord } from './repositories/attendance.repository.js';
 // add-website-management (design D1): where employees work on a day — first merge creates it.
 export { TodayShifts } from './shifts/today-shifts.js';

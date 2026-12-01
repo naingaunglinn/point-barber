@@ -47,6 +47,8 @@ import {
   meResponseSchema,
   paymentMethodCreateSchema,
   paymentMethodSchema,
+  collectorSchema,
+  paymentCollectorChangeSchema,
   paymentMethodUpdateSchema,
   paymentSchema,
   publicRatingSchema,
@@ -859,6 +861,9 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ActiveBookingsContext: schema(activeBookingsContextSchema),
         DiscountRequest: schema(discountRequestSchema),
         DurationRange: schema(durationRangeSchema),
+        // add-payment-collector-picker task 1.2 — P4.SAL.14 / P4.PAY.04 (Part 4 v1.3).
+        Collector: schema(collectorSchema),
+        PaymentCollectorChange: schema(paymentCollectorChangeSchema, 'input'),
         Payment: schema(paymentSchema),
         PaymentMethod: schema(paymentMethodSchema),
         // add-payment-methods-admin task 1.5 — the request bodies of P4.PMT.02 / 03; their paths come
