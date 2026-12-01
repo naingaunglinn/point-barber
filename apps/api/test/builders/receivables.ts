@@ -4,6 +4,7 @@ import { EmployeeReceivableStatus, PayrollRunStatus, ReceivableKind } from '@poi
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import type { PrismaService } from '../../src/common/database/prisma.service.js';
+import type { Prisma } from '../../src/generated/prisma/client.js';
 
 // add-receivables task 2.3 — receivables typed by the tests, never seeded; and the payroll rows a
 // receivable's balance reads: a run in any status, the employee's entry, one ADVANCE / LOAN line and an
@@ -85,6 +86,34 @@ async function category(prisma: PrismaService, companyId: string, loan: boolean)
   return id;
 }
 
+/** The fields payroll_runs_status_fields_chk and payroll_runs_reopen_chk ask for each run status. */
+function runFields(
+  status: PayrollSeed['run_status'],
+  at: Date,
+): Partial<Prisma.payroll_runsUncheckedCreateInput> {
+  const by = ISSUED_BY;
+  const calculated = { calculated_at: at, calculated_by_user_id: by, rules_snapshot: {} };
+  const finalized = { finalized_at: at, finalized_by_user_id: by };
+  const published = { published_at: at, published_by_user_id: by };
+  const paid = { paid_at: at, paid_by_user_id: by };
+  if (status === PayrollRunStatus.DRAFT) {
+    // A draft that already has lines was reopened (a first draft has no entries).
+    return {
+      status,
+      reopen_count: 1,
+      last_reopened_at: at,
+      last_reopened_by_user_id: by,
+      last_reopen_reason: 'Reopened for a correction',
+    };
+  }
+  if (status === PayrollRunStatus.CALCULATED) return { status, ...calculated };
+  if (status === PayrollRunStatus.FINALIZED) return { status, ...calculated, ...finalized };
+  if (status === PayrollRunStatus.PUBLISHED) {
+    return { status, ...calculated, ...finalized, ...published };
+  }
+  return { status, ...calculated, ...finalized, ...published, ...paid };
+}
+
 /** A run, the entry of the employee and one ADVANCE / LOAN line of the receivable. */
 export async function buildReceivablePayroll(
   prisma: PrismaService,
@@ -104,10 +133,7 @@ export async function buildReceivablePayroll(
       company_id: company.id,
       period_start: new Date(`${seed.period_start ?? '2026-09-01'}T00:00:00Z`),
       period_end: new Date(`${seed.period_end ?? '2026-09-30'}T00:00:00Z`),
-      status: seed.run_status,
-      rules_snapshot: {},
-      calculated_at: at,
-      calculated_by_user_id: ISSUED_BY,
+      ...runFields(seed.run_status, at),
       created_by_user_id: ISSUED_BY,
     },
   });
