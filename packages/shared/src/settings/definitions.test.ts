@@ -171,7 +171,9 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales receipt.printer_width_mm',
       'sales receipt.thank_you_text',
       'sales sales.service_charge_enabled',
+      'sales sales.service_charge_rate',
       'sales sales.tax_enabled',
+      'sales sales.tax_rate',
       'closing closing.cash_difference_tolerance_amount',
       'attendance attendance.default_radius_meters',
       // add-attendance-clock task 1.4 — Part 5 §17: the clock switches and limits, by key.
@@ -195,6 +197,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'booking.advance_window_days': 14,
       'sales.tax_enabled': false, // D-PAY-08 — OFF
       'sales.service_charge_enabled': false, // D-PAY-08 — OFF
+      'sales.service_charge_rate': 0, // add-tax-service-charge D6 — a rate of 0 charges nothing
+      'sales.tax_rate': 0,
       'closing.cash_difference_tolerance_amount': 0,
       'home_service.transport_fee_amount': 0, // 0 = the shop pays (D-SVC-06)
       'system.default_language': 1, // 1 MY (D-PLT-03)
@@ -251,19 +255,24 @@ describe('add-settings-store · settings · The settings of this change and thei
     ]);
   });
 
-  it('read-only: system.maintenance (P1.SYS.03) and the tax and service-charge switches (owner SS4)', () => {
+  it('read-only: only system.maintenance (P1.SYS.03); the tax and service-charge switches are writable (add-tax-service-charge D6)', () => {
     expect(
       STORE.filter((entry) => 'read_only' in entry && entry.read_only).map((entry) => entry.key),
-    ).toStrictEqual(['sales.service_charge_enabled', 'sales.tax_enabled', 'system.maintenance']);
+    ).toStrictEqual(['system.maintenance']);
   });
 
-  it('an impact note on the slot interval, the advance window, the transport fee and the tolerance', () => {
+  it('an impact note on the slot interval, the advance window, the transport fee, the four tax and service-charge keys and the tolerance', () => {
     expect(
       STORE.filter((entry) => entry.impact_key !== null).map((entry) => entry.key),
     ).toStrictEqual([
       'booking.advance_window_days',
       'booking.slot_interval_minutes',
       'home_service.transport_fee_amount', // owner SS3 = C, 02/Nov/2026
+      // add-tax-service-charge D6 — owner texts of 26/Nov/2026.
+      'sales.service_charge_enabled',
+      'sales.service_charge_rate',
+      'sales.tax_enabled',
+      'sales.tax_rate',
       'closing.cash_difference_tolerance_amount',
     ]);
   });
@@ -279,7 +288,9 @@ describe('add-settings-store · settings · The settings of this change and thei
       'receipt.printer_width_mm': { unit: 'mm', choices: [58, 80] },
       'receipt.thank_you_text': { max_length: 200, nullable: true },
       'sales.service_charge_enabled': {},
+      'sales.service_charge_rate': { unit: '%', min: 0, max: 100 },
       'sales.tax_enabled': {},
+      'sales.tax_rate': { unit: '%', min: 0, max: 100 },
       'closing.cash_difference_tolerance_amount': { unit: 'MMK', min: 0 },
       'attendance.default_radius_meters': { min: 10, max: 2000 },
       'attendance.gps_required': {},
@@ -300,6 +311,27 @@ describe('add-settings-store · settings · The settings of this change and thei
         min_key: 'customer.preferred_barber_min_visits',
       },
     });
+  });
+
+  it('Scenario: The two rates are company settings of whole percent from 0 to 100, not client-readable (D6)', () => {
+    for (const key of ['sales.service_charge_rate', 'sales.tax_rate'] as const) {
+      const entry = SETTINGS.find((candidate) => candidate.key === key);
+      expect(entry).toMatchObject({
+        module: 'sales',
+        type: 'number',
+        default: 0,
+        scope: 'company',
+        client_readable: false,
+        validation: { unit: '%', min: 0, max: 100 },
+        impact_key: `settings.${key}.impact`,
+      });
+      expect(entry).not.toHaveProperty('read_only');
+    }
+    for (const key of ['sales.service_charge_enabled', 'sales.tax_enabled'] as const) {
+      const entry = SETTINGS.find((candidate) => candidate.key === key);
+      expect(entry).not.toHaveProperty('read_only');
+      expect(entry).toMatchObject({ client_readable: true, impact_key: `settings.${key}.impact` });
+    }
   });
 
   it('a default is handed out as a copy, so a caller cannot change it', () => {

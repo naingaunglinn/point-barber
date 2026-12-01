@@ -6,6 +6,7 @@ import {
   BARBER_PART6_STOCK_SEED_CODES,
   BARBER_SEED_CODES,
   MANAGER_ATTENDANCE_QR_SEED_CODES,
+  MANAGER_ELIGIBILITY_SEED_CODES,
   MANAGER_PART2_SEED_CODES,
   MANAGER_PART3_SEED_CODES,
   MANAGER_PART4_SEED_CODES,
@@ -193,6 +194,70 @@ describe('seed roles — Part 8 website codes', () => {
       ...MANAGER_SCHEDULE_SEED_CODES,
     ];
     expect(others.filter((code) => code.startsWith('website.'))).toStrictEqual([]);
+  });
+});
+
+// add-service-eligibility task 1.2 — spec "Two eligibility codes exist and the Manager seed holds both"
+// (Part 2 §12 · D-ROLE-09 · API-PERM-06): the Manager seed holds both, the Barber seed neither. The
+// roles on an empty database: base-seed.int.test.ts.
+describe('seed roles — Part 2 eligibility codes', () => {
+  it('Manager: eligibility.view and eligibility.update', () => {
+    expect([...MANAGER_ELIGIBILITY_SEED_CODES]).toStrictEqual([
+      'eligibility.view',
+      'eligibility.update',
+    ]);
+  });
+
+  it('Barber: no eligibility code', () => {
+    const barber = [...BARBER_PART3_SEED_CODES, ...BARBER_SEED_CODES];
+    expect(barber.filter((code) => code.startsWith('eligibility.'))).toStrictEqual([]);
+  });
+
+  it('the other Manager sets hold no eligibility code of their own', () => {
+    const others = [
+      ...MANAGER_SEED_CODES,
+      ...MANAGER_PART2_SEED_CODES,
+      ...MANAGER_PART3_SEED_CODES,
+      ...MANAGER_PART4_SEED_CODES,
+      ...MANAGER_SCHEDULE_SEED_CODES,
+      ...MANAGER_WEBSITE_SEED_CODES,
+    ];
+    expect(others.filter((code) => code.startsWith('eligibility.'))).toStrictEqual([]);
+  });
+
+  it('names only codes of the catalogue', () => {
+    for (const code of MANAGER_ELIGIBILITY_SEED_CODES) expect(known.has(code)).toBe(true);
+  });
+});
+
+// add-stock-levels-usage task 1.3 — inventory "Stock has four permission codes of this change" (Part 6 §10 ·
+// D-ROLE-09 · D-STK-04): the Manager holds all four, the Barber `stock.usage` only. The roles on an empty
+// database: base-seed.int.test.ts.
+describe('seed roles — Part 6 stock codes', () => {
+  it('Manager: stock.view, stock.update, stock.usage and stock.adjust', () => {
+    expect([...MANAGER_PART6_STOCK_SEED_CODES]).toStrictEqual([
+      'stock.view',
+      'stock.update',
+      'stock.usage',
+      'stock.adjust',
+    ]);
+  });
+
+  it('Barber: stock.usage and none of the other three', () => {
+    expect([...BARBER_PART6_STOCK_SEED_CODES]).toStrictEqual(['stock.usage']);
+    const others = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
+    expect(others.filter((code) => code.startsWith('stock.'))).toStrictEqual([]);
+  });
+
+  it('the seed roles list them: Manager four, Barber one', () => {
+    const codes = (name: string) =>
+      SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
+        role.codes === 'all' ? [] : [...role.codes],
+      );
+    expect(codes('Manager').filter((code) => code.startsWith('stock.'))).toHaveLength(4);
+    expect(codes('Barber').filter((code) => code.startsWith('stock.'))).toStrictEqual([
+      'stock.usage',
+    ]);
   });
 });
 

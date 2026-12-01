@@ -169,19 +169,14 @@ describe('client_request_id indexes → 409 idempotency_in_progress (API-IDEM-05
   });
 
   it('another unique index is still a 500 (a bug — the API refuses bad input first)', async () => {
+    // income_categories_name_active: no mapper entry yet (payment_methods_* now answer 409).
     const method = await prisma.payment_methods.findUniqueOrThrow({ where: { id: ids.method } });
-    const error = await errorOf(() =>
-      prisma.payment_methods.create({
-        data: {
-          id: randomUUID(),
-          company_id: method.company_id,
-          code: method.code,
-          name_mm: `Duplicate code ${randomUUID().slice(0, 8)}`,
-          kind: PaymentMethodKind.CASH,
-          sort_order: 98,
-        },
-      }),
-    );
-    expect(sent(error).status).toBe(500);
+    const name = `Income ${randomUUID().slice(0, 8)}`;
+    const income = () =>
+      prisma.income_categories.create({
+        data: { id: randomUUID(), company_id: method.company_id, name_mm: name },
+      });
+    await income();
+    expect(sent(await errorOf(income)).status).toBe(500);
   });
 });
