@@ -198,9 +198,10 @@ export const saleActionsSchema = z.strictObject({
 });
 
 /**
- * `Warning` — e.g. `not_eligible`, `customer_restored`, `future_bookings`; never a refusal. One schema
- * for every part: `items` (the rows a warning names, e.g. Part 1's future bookings) is optional (owner,
- * 26/Nov/2026: Part 4's copy gains it in the next consolidation).
+ * `Warning` — e.g. `not_eligible`, `customer_restored`, `future_bookings`, `shift_kept_attendance`; never a
+ * refusal. One schema for every part: `items` (the rows a warning names, e.g. Part 1's future bookings
+ * or the records a warning is about) is optional (owner decisions 26/Nov/2026, point-sdd #40 — one
+ * shared `Warning`; Part 4's copy gains it in the next consolidation).
  */
 export const warningSchema = z.strictObject({
   code: z.string(),
