@@ -41,6 +41,14 @@
     "update": "Edit stock adjustment reasons",
     "delete": "Disable stock adjustment reasons"
   },
+  "transfer": {
+    "view": "View stock transfers",
+    "create": "Draft stock transfers",
+    "update": "Edit draft stock transfers",
+    "delete": "Cancel draft stock transfers",
+    "send": "Send stock transfers",
+    "receive": "Receive stock transfers"
+  },
   "website": {
     "view": "View the website",
     "update": "Edit the website"
@@ -74,5 +82,9 @@
   "eligibility": {
     "view": "View who may do which service",
     "update": "Change who may do which service"
+  },
+  "schedule": {
+    "view": "Schedule — view",
+    "update": "Schedule — update"
   }
 }

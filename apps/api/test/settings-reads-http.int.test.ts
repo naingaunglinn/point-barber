@@ -76,6 +76,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'receipt.auto_print': false,
       'receipt.printer_width_mm': 58,
       'receipt.thank_you_text': null,
+      'sales.discount_round_to_amount': 100,
       'sales.service_charge_enabled': false,
       'sales.service_charge_rate': 0,
       'sales.tax_enabled': false,
