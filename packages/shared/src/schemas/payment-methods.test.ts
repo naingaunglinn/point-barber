@@ -172,8 +172,8 @@ describe('paymentMethodListQuerySchema (P4.PMT.01)', () => {
   });
 
   it('Scenario: A status outside 0 and 1 is invalid_value; a blank one is refused too', () => {
-    expect(fails(listQuery, { status: '2' })).toStrictEqual(['status.0:invalid_value']);
-    expect(fails(listQuery, { status: ['1', '2'] })).toStrictEqual(['status.1:invalid_value']);
+    expect(fails(listQuery, { status: '2' })).toStrictEqual(['status:invalid_value']);
+    expect(fails(listQuery, { status: ['1', '2'] })).toStrictEqual(['status:invalid_value']);
     expect(fails(listQuery, { status: '' })).toHaveLength(1);
   });
 });
