@@ -228,6 +228,59 @@ const CANCEL_REASON_LIST = {
     },
   },
 };
+// add-commission-plans A2 — P5.COM.01 and P5.COM.02 as OpenAPI Part 5 writes them; the other ten operations
+// come with their controllers (A3 – A6).
+const COMMISSION_PATHS = {
+  '/commission-plans': {
+    get: {
+      tags: ['commission'],
+      operationId: 'commissionPlanList',
+      summary: 'Commission plans with their tiers and in-use flags (P5.COM.01)',
+      'x-permission': 'commission.view+ (private: company scope only)',
+      parameters: [
+        {
+          name: 'status',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [0, 1] } },
+          description: 'Repeatable; default 1',
+          style: 'form',
+          explode: true,
+        },
+        { name: 'include_archived', in: 'query', schema: { type: 'boolean', default: false } },
+      ],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/CommissionPlan' } },
+                },
+                required: ['items'],
+              },
+            },
+          },
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+    post: {
+      tags: ['commission'],
+      operationId: 'commissionPlanCreate',
+      summary: 'Create a commission plan with its tiers (P5.COM.02)',
+      'x-permission': 'commission.create (private: company scope only)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('CommissionPlanCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('CommissionPlan') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 const CANCEL_REASON_PATHS = {
   '/booking-cancel-reasons': {
     get: {
@@ -828,6 +881,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       },
       ...SETTINGS_PATHS,
       ...CANCEL_REASON_PATHS,
+      ...COMMISSION_PATHS,
       ...CUSTOMER_PATHS,
       ...LEAVE_TYPE_PATHS,
     },

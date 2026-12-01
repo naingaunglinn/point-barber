@@ -26,6 +26,15 @@ export class PayrollRunsRepository {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtextextended(${`payroll:${companyId}`}, 0))`;
   }
 
+  /** The frozen run with the latest period end: the frozen period of the company (P5-RULE-10). */
+  async lastFrozenRun(db: Tx, companyId: string): Promise<FinalizedRun | null> {
+    return db.payroll_runs.findFirst({
+      where: { company_id: companyId, status: { in: FROZEN } },
+      orderBy: { period_end: 'desc' },
+      select: { id: true, period_start: true, period_end: true, status: true },
+    });
+  }
+
   /** The first frozen run whose period contains one of `dates` (Myanmar calendar dates). */
   async frozenRunCovering(
     db: Tx,
