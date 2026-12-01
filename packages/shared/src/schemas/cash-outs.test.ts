@@ -85,9 +85,9 @@ describe('cashOutCreateSchema', () => {
   });
 
   it('bounds the instalment at 1 and refuses a fraction', () => {
-    const receivable = (installment_amount: number) => ({
+    const receivable = (instalment: number) => ({
       ...base,
-      receivable: { installment_amount },
+      receivable: { installment_amount: instalment },
     });
     expect(cashOutCreateSchema.safeParse(receivable(1)).success).toBe(true);
     expect(cashOutCreateSchema.safeParse(receivable(0)).success).toBe(false);
