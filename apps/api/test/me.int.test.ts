@@ -171,9 +171,14 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
       // adjustment-reason code (add-product-catalogue "The Barber holds none" — Part 6 §10).
       expect(
         (body.grants as { code: string }[]).filter((g) =>
-          ['service.', 'website.', 'product.', 'supplier.', 'stock_adjustment_reason.', 'transfer.'].some(
-            (prefix) => g.code.startsWith(prefix),
-          ),
+          [
+            'service.',
+            'website.',
+            'product.',
+            'supplier.',
+            'stock_adjustment_reason.',
+            'transfer.',
+          ].some((prefix) => g.code.startsWith(prefix)),
         ),
       ).toStrictEqual([]);
     }

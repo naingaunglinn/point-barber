@@ -56,7 +56,9 @@ export class TransfersController {
   /** P6.TRF.01 — any `transfer.*` code (`transfer.view⁺`), the transfers with a branch in the caller's scope. */
   @Get()
   @CanView('transfer')
-  list(@ZQuery(transferListQuerySchema) query: TransferListQuery): Promise<CursorPage<TransferListItem>> {
+  list(
+    @ZQuery(transferListQuerySchema) query: TransferListQuery,
+  ): Promise<CursorPage<TransferListItem>> {
     const scope = toReadScope(AccessContext.scope());
     if (outsideScope(scope, query.branch_id)) return Promise.resolve(EMPTY_PAGE);
     return this.reads.list(query, scope);
@@ -81,7 +83,10 @@ export class TransfersController {
   @Patch(':id')
   @Can('transfer.update', { branch: 'params.id→entity.from_branch_id', scopeError: 'out_of_scope' })
   @Audited({ actions: [TRANSFER_UPDATE] })
-  update(@Param('id') id: string, @ZBody(transferUpdateSchema) body: TransferUpdate): Promise<StockTransfer> {
+  update(
+    @Param('id') id: string,
+    @ZBody(transferUpdateSchema) body: TransferUpdate,
+  ): Promise<StockTransfer> {
     return this.writes.updateHeader(id, body, callerActor(), callerGrants());
   }
 
@@ -101,7 +106,10 @@ export class TransfersController {
   @HttpCode(200)
   @Can('transfer.send', { branch: 'params.id→entity.from_branch_id', scopeError: 'out_of_scope' })
   @Audited({ actions: [TRANSFER_SEND] })
-  send(@Param('id') id: string, @ZBody(transferSendSchema) body: TransferSendBody): Promise<StockTransferWithWarnings> {
+  send(
+    @Param('id') id: string,
+    @ZBody(transferSendSchema) body: TransferSendBody,
+  ): Promise<StockTransferWithWarnings> {
     return this.sending.send(id, body, callerActor(), callerGrants());
   }
 
@@ -126,7 +134,10 @@ export class TransfersController {
   @HttpCode(200)
   @Can('transfer.delete', { branch: 'params.id→entity.from_branch_id', scopeError: 'out_of_scope' })
   @Audited({ actions: [TRANSFER_CANCEL] })
-  cancel(@Param('id') id: string, @ZBody(transferCancelSchema) body: TransferCancel): Promise<StockTransfer> {
+  cancel(
+    @Param('id') id: string,
+    @ZBody(transferCancelSchema) body: TransferCancel,
+  ): Promise<StockTransfer> {
     return this.writes.cancel(id, body, callerActor(), callerGrants());
   }
 }
@@ -138,7 +149,9 @@ export class MyTransfersController {
 
   @Get()
   @Self()
-  list(@ZQuery(myTransfersQuerySchema) query: MyTransfersQuery): Promise<{ items: TransferListItem[] }> {
+  list(
+    @ZQuery(myTransfersQuerySchema) query: MyTransfersQuery,
+  ): Promise<{ items: TransferListItem[] }> {
     return this.reads.listOwn(callerActor(), query);
   }
 }

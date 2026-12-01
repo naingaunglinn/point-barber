@@ -40,7 +40,11 @@ beforeAll(async () => {
   t1 = ((await c.post('/stock-transfers', t1Body(), who.zaw)).body as { id: string }).id;
   t2 = ((await c.post('/stock-transfers', t2Body(), who.hnin)).body as { id: string }).id;
   sentB2B3 = (
-    await sentTransfer(s.prisma, { from: branches.B2, to: branches.B3, items: [{ product: products.POMADE, quantity: 1 }] })
+    await sentTransfer(s.prisma, {
+      from: branches.B2,
+      to: branches.B3,
+      items: [{ product: products.POMADE, quantity: 1 }],
+    })
   ).transferId;
   before = await written(s.prisma);
 }, 60_000);
@@ -51,23 +55,59 @@ type Who = keyof Callers;
 const unknownLine = { items: [{ product_id: UNKNOWN_ID, quantity_sent: 1 }] };
 
 // [name, request, allowed callers, the status an allowed caller meets, required code for the rest]
-const sendingRoutes: [string, (id: string, caller: Callers[Who]) => ReturnType<TransferClient['get']>, string, number][] = [
-  ['edit', (id, who_) => c.patch(`/stock-transfers/${id}`, { expected_updated_at: STALE }, who_), 'transfer.update', 409],
-  ['replace lines', (id, who_) => c.put(`/stock-transfers/${id}/items`, { ...unknownLine, expected_updated_at: STALE }, who_), 'transfer.update', 409],
-  ['send', (id, who_) => c.post(`/stock-transfers/${id}/send`, { expected_updated_at: STALE }, who_), 'transfer.send', 409],
-  ['cancel', (id, who_) => c.post(`/stock-transfers/${id}/cancel`, { reason: ' ' }, who_), 'transfer.delete', 400],
+const sendingRoutes: [
+  string,
+  (id: string, caller: Callers[Who]) => ReturnType<TransferClient['get']>,
+  string,
+  number,
+][] = [
+  [
+    'edit',
+    (id, who_) => c.patch(`/stock-transfers/${id}`, { expected_updated_at: STALE }, who_),
+    'transfer.update',
+    409,
+  ],
+  [
+    'replace lines',
+    (id, who_) =>
+      c.put(`/stock-transfers/${id}/items`, { ...unknownLine, expected_updated_at: STALE }, who_),
+    'transfer.update',
+    409,
+  ],
+  [
+    'send',
+    (id, who_) => c.post(`/stock-transfers/${id}/send`, { expected_updated_at: STALE }, who_),
+    'transfer.send',
+    409,
+  ],
+  [
+    'cancel',
+    (id, who_) => c.post(`/stock-transfers/${id}/cancel`, { reason: ' ' }, who_),
+    'transfer.delete',
+    400,
+  ],
 ];
 
 describe('add-stock-transfers · inventory · Draft writes, send and cancel need the code at the sending branch', () => {
-  it.each(sendingRoutes)('%s: the B1 manager and the Admin pass; the B3 manager is out of scope; barbers lack the code', async (_name, request, required, allowed) => {
-    for (const person of ['kyawZin', 'zaw'] as const) expect((await request(t1, who[person])).status).toBe(allowed);
-    const out = await request(t1, who.hnin);
-    expect([out.status, (out.body as { code: string }).code]).toStrictEqual([403, 'out_of_scope']);
-    for (const person of ['aung', 'min', 'htet'] as const) {
-      const res = await request(t1, who[person]);
-      expect([res.status, res.body]).toMatchObject([403, { code: 'forbidden', context: { required } }]);
-    }
-  });
+  it.each(sendingRoutes)(
+    '%s: the B1 manager and the Admin pass; the B3 manager is out of scope; barbers lack the code',
+    async (_name, request, required, allowed) => {
+      for (const person of ['kyawZin', 'zaw'] as const)
+        expect((await request(t1, who[person])).status).toBe(allowed);
+      const out = await request(t1, who.hnin);
+      expect([out.status, (out.body as { code: string }).code]).toStrictEqual([
+        403,
+        'out_of_scope',
+      ]);
+      for (const person of ['aung', 'min', 'htet'] as const) {
+        const res = await request(t1, who[person]);
+        expect([res.status, res.body]).toMatchObject([
+          403,
+          { code: 'forbidden', context: { required } },
+        ]);
+      }
+    },
+  );
 
   it('create: the B1 manager and the Admin pass at B1; the B3 manager is out of scope; barbers lack transfer.create', async () => {
     const body = t1Body(unknownLine);
@@ -78,27 +118,39 @@ describe('add-stock-transfers · inventory · Draft writes, send and cancel need
     expect([out.status, (out.body as { code: string }).code]).toStrictEqual([403, 'out_of_scope']);
     for (const person of ['aung', 'min', 'htet'] as const) {
       const res = await c.post('/stock-transfers', body, who[person]);
-      expect([res.status, res.body]).toMatchObject([403, { code: 'forbidden', context: { required: 'transfer.create' } }]);
+      expect([res.status, res.body]).toMatchObject([
+        403,
+        { code: 'forbidden', context: { required: 'transfer.create' } },
+      ]);
     }
   });
 });
 
 describe('add-stock-transfers · inventory · The named receiver, the receiving branch’s staff or a transfer.receive holder receives', () => {
   const receive = (id: string, caller: Callers[Who]) =>
-    c.post(`/stock-transfers/${id}/receive`, { items: [{ item_id: randomUUID(), quantity_received: 1 }] }, caller);
+    c.post(
+      `/stock-transfers/${id}/receive`,
+      { items: [{ item_id: randomUUID(), quantity_received: 1 }] },
+      caller,
+    );
 
   it('T1 (Ko Aung): Ko Aung, Ma Hnin and the Admin reach it; Ko Zaw is out of scope; Ko Min and Ko Htet lack the code', async () => {
-    for (const person of ['aung', 'hnin', 'kyawZin'] as const) expect((await receive(t1, who[person])).status).toBe(409);
+    for (const person of ['aung', 'hnin', 'kyawZin'] as const)
+      expect((await receive(t1, who[person])).status).toBe(409);
     const out = await receive(t1, who.zaw);
     expect([out.status, (out.body as { code: string }).code]).toStrictEqual([403, 'out_of_scope']);
     for (const person of ['min', 'htet'] as const) {
       const res = await receive(t1, who[person]);
-      expect([res.status, res.body]).toMatchObject([403, { code: 'forbidden', context: { required: 'transfer.receive' } }]);
+      expect([res.status, res.body]).toMatchObject([
+        403,
+        { code: 'forbidden', context: { required: 'transfer.receive' } },
+      ]);
     }
   });
 
   it('T2 (all B1 staff): Ko Htet and Ko Zaw reach it; Ma Hnin holds the code for B3 only; Ko Aung is not B1 staff', async () => {
-    for (const person of ['htet', 'zaw'] as const) expect((await receive(t2, who[person])).status).toBe(409);
+    for (const person of ['htet', 'zaw'] as const)
+      expect((await receive(t2, who[person])).status).toBe(409);
     expect((await receive(t2, who.hnin)).status).toBe(403);
     expect((await receive(t2, who.aung)).status).toBe(403);
   });
@@ -106,18 +158,25 @@ describe('add-stock-transfers · inventory · The named receiver, the receiving 
 
 describe('add-stock-transfers · inventory · The transfer reads need a transfer code at either branch', () => {
   it('the list: any transfer code passes, a barber gets 403 forbidden naming transfer.view', async () => {
-    for (const person of ['kyawZin', 'hnin', 'zaw'] as const) expect((await c.get('/stock-transfers', who[person])).status).toBe(200);
+    for (const person of ['kyawZin', 'hnin', 'zaw'] as const)
+      expect((await c.get('/stock-transfers', who[person])).status).toBe(200);
     for (const person of ['aung', 'min', 'htet'] as const) {
       const res = await c.get('/stock-transfers', who[person]);
-      expect([res.status, res.body]).toMatchObject([403, { code: 'forbidden', context: { required: 'transfer.view' } }]);
+      expect([res.status, res.body]).toMatchObject([
+        403,
+        { code: 'forbidden', context: { required: 'transfer.view' } },
+      ]);
     }
   });
 
   it('one transfer: either branch, or the receiver without a code; a transfer between two other branches is 404', async () => {
-    for (const person of ['kyawZin', 'hnin', 'zaw', 'aung'] as const) expect((await c.get(`/stock-transfers/${t1}`, who[person])).status).toBe(200);
-    for (const person of ['min', 'htet'] as const) expect((await c.get(`/stock-transfers/${t1}`, who[person])).status).toBe(403);
+    for (const person of ['kyawZin', 'hnin', 'zaw', 'aung'] as const)
+      expect((await c.get(`/stock-transfers/${t1}`, who[person])).status).toBe(200);
+    for (const person of ['min', 'htet'] as const)
+      expect((await c.get(`/stock-transfers/${t1}`, who[person])).status).toBe(403);
     expect((await c.get(`/stock-transfers/${sentB2B3}`, who.zaw)).status).toBe(404);
-    for (const person of ['hnin', 'aung', 'min'] as const) expect((await c.get(`/stock-transfers/${sentB2B3}`, who[person])).status).toBe(200);
+    for (const person of ['hnin', 'aung', 'min'] as const)
+      expect((await c.get(`/stock-transfers/${sentB2B3}`, who[person])).status).toBe(200);
     expect((await c.get(`/stock-transfers/${UNKNOWN_ID}`, who.kyawZin)).status).toBe(404);
     expect((await c.get('/stock-transfers/not-an-id', who.kyawZin)).status).toBe(404);
   });

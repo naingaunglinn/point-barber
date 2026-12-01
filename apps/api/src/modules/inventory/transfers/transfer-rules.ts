@@ -39,7 +39,10 @@ export function totalsOf(lines: readonly QuantityLine[]) {
   let over = 0;
   for (const line of lines) {
     sent += line.quantity_sent;
-    received = line.quantity_received === null || received === null ? null : received + line.quantity_received;
+    received =
+      line.quantity_received === null || received === null
+        ? null
+        : received + line.quantity_received;
     const difference = lineDifference(line);
     if (difference !== null && difference < 0) short -= difference;
     if (difference !== null && difference > 0) over += difference;
@@ -55,7 +58,10 @@ export function listFlags(row: {
 }): TransferFlag[] {
   if (row.status === StockTransferStatus.SENT) return ['in_transit'];
   if (row.status !== StockTransferStatus.RECEIVED) return [];
-  return [...(row.short_lines > 0 ? (['short'] as const) : []), ...(row.over_lines > 0 ? (['over'] as const) : [])];
+  return [
+    ...(row.short_lines > 0 ? (['short'] as const) : []),
+    ...(row.over_lines > 0 ? (['over'] as const) : []),
+  ];
 }
 
 const validation = (errors: FieldError[]) =>
@@ -96,7 +102,10 @@ export function assertEveryLineOnce(lineIds: readonly string[], body: TransferRe
  * D7 step 2: a line whose quantity differs needs a reason — 400 `reason_required`, one `errors[]` item per line
  * (`items[n].difference_reason`, n = the position in the body).
  */
-export function assertReasons(lines: readonly (QuantityLine & { id: string })[], body: TransferReceive): void {
+export function assertReasons(
+  lines: readonly (QuantityLine & { id: string })[],
+  body: TransferReceive,
+): void {
   const byId = new Map(lines.map((line) => [line.id, line]));
   const errors: FieldError[] = body.items.flatMap((item, index) => {
     const line = byId.get(item.item_id);

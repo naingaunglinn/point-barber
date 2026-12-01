@@ -126,7 +126,12 @@ export class TransfersRepository {
   async updateItem(
     tx: Tx,
     id: string,
-    data: { product_id?: string; quantity_sent?: number; quantity_received?: number; difference_reason?: string | null },
+    data: {
+      product_id?: string;
+      quantity_sent?: number;
+      quantity_received?: number;
+      difference_reason?: string | null;
+    },
     at: Date,
   ): Promise<void> {
     await tx.stock_transfer_items.update({ where: { id }, data: { ...data, updated_at: at } });
@@ -153,12 +158,18 @@ export class TransfersRepository {
 
   /** The user ids of an employee list: the sender's and receiver's rooms, the creator and sender of a receive. */
   async userOfEmployee(db: Tx, employeeId: string): Promise<string | null> {
-    const row = await db.employees.findUnique({ where: { id: employeeId }, select: { user_id: true } });
+    const row = await db.employees.findUnique({
+      where: { id: employeeId },
+      select: { user_id: true },
+    });
     return row?.user_id ?? null;
   }
 
   /** P6.TRF.01 — one page, the scope and filters in SQL, the derived columns in the same query (D8). */
-  async page(db: Tx, filter: TransferPageFilter): Promise<{ rows: TransferListRow[]; total: number }> {
+  async page(
+    db: Tx,
+    filter: TransferPageFilter,
+  ): Promise<{ rows: TransferListRow[]; total: number }> {
     const where = this.where(filter);
     const after =
       filter.after === undefined
@@ -210,8 +221,7 @@ export class TransfersRepository {
   /** The scope, `branch_id` + `direction` (TR8), the dates of the latest step (TR4), `status` and `flag` (D8). */
   private where(filter: TransferPageFilter): Prisma.Sql {
     const parts: Prisma.Sql[] = [Prisma.sql`t.status IN (${Prisma.join([...filter.statuses])})`];
-    const ids = (list: readonly string[]) =>
-      Prisma.sql`ANY(${[...list]}::uuid[])`;
+    const ids = (list: readonly string[]) => Prisma.sql`ANY(${[...list]}::uuid[])`;
     if (filter.branch_id !== undefined) {
       const id = filter.branch_id;
       parts.push(
@@ -232,10 +242,14 @@ export class TransfersRepository {
       );
     }
     if (filter.from !== undefined) {
-      parts.push(Prisma.sql`(${LATEST_STEP} AT TIME ZONE 'Asia/Yangon')::date >= ${filter.from}::date`);
+      parts.push(
+        Prisma.sql`(${LATEST_STEP} AT TIME ZONE 'Asia/Yangon')::date >= ${filter.from}::date`,
+      );
     }
     if (filter.to !== undefined) {
-      parts.push(Prisma.sql`(${LATEST_STEP} AT TIME ZONE 'Asia/Yangon')::date <= ${filter.to}::date`);
+      parts.push(
+        Prisma.sql`(${LATEST_STEP} AT TIME ZONE 'Asia/Yangon')::date <= ${filter.to}::date`,
+      );
     }
     if (filter.flag === 'in_transit') parts.push(Prisma.sql`t.status = 2`);
     if (filter.flag === 'short') parts.push(Prisma.sql`t.status = 3 AND agg.short_lines > 0`);

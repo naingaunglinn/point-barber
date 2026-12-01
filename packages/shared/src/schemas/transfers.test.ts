@@ -43,7 +43,9 @@ describe('transferCreateSchema', () => {
     [100_000, []],
     [100_001, ['items.0.quantity_sent:too_big']],
   ])('quantity_sent %i', (quantity, expected) => {
-    expect(issues(transferCreateSchema, create({ items: [item(quantity)] }))).toStrictEqual(expected);
+    expect(issues(transferCreateSchema, create({ items: [item(quantity)] }))).toStrictEqual(
+      expected,
+    );
   });
 
   it('refuses an empty items list', () => {
@@ -101,11 +103,14 @@ describe('transferUpdateSchema', () => {
 
 describe('transferItemsReplaceSchema', () => {
   it('needs a line and the token; a line may carry its id', () => {
-    expect(issues(transferItemsReplaceSchema, { items: [], expected_updated_at: AT })).toStrictEqual(
-      ['items:too_small'],
-    );
     expect(
-      issues(transferItemsReplaceSchema, { items: [{ id: ID2, ...item(4) }], expected_updated_at: AT }),
+      issues(transferItemsReplaceSchema, { items: [], expected_updated_at: AT }),
+    ).toStrictEqual(['items:too_small']);
+    expect(
+      issues(transferItemsReplaceSchema, {
+        items: [{ id: ID2, ...item(4) }],
+        expected_updated_at: AT,
+      }),
     ).toStrictEqual([]);
     expect(issues(transferItemsReplaceSchema, { items: [item(4)] })).toStrictEqual([
       'expected_updated_at:invalid_type',
@@ -173,9 +178,9 @@ describe('the list queries', () => {
     expect(transferListQuerySchema.safeParse({ flag: 'late' }).success).toBe(false);
     expect(transferListQuerySchema.safeParse({ limit: '101' }).success).toBe(false);
     const range = transferListQuerySchema.safeParse({ from: '2026-10-05', to: '2026-10-04' });
-    expect(range.success ? [] : range.error.issues.map((i) => `${i.path.join('.')}:${i.message}`)).toStrictEqual(
-      ['to:code:end_before_start'],
-    );
+    expect(
+      range.success ? [] : range.error.issues.map((i) => `${i.path.join('.')}:${i.message}`),
+    ).toStrictEqual(['to:code:end_before_start']);
   });
 
   it('my transfers: status optional, repeatable', () => {

@@ -205,7 +205,11 @@ export const stockTransferSchema = z.strictObject({
   received_by: userRefSchema.nullable(),
   cancelled_at: wireDateTime.nullable(),
   can_receive: z.boolean(),
-  actions: z.strictObject({ can_edit: z.boolean(), can_send: z.boolean(), can_cancel: z.boolean() }),
+  actions: z.strictObject({
+    can_edit: z.boolean(),
+    can_send: z.boolean(),
+    can_cancel: z.boolean(),
+  }),
   updated_at: wireDateTime,
 });
 export type StockTransfer = z.infer<typeof stockTransferSchema>;

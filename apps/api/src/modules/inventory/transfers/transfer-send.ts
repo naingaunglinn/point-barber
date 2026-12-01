@@ -42,12 +42,20 @@ export class TransferSend {
     private readonly clock: Clock,
   ) {}
 
-  send(id: string, body: TransferSendBody, actor: Actor, grants: GrantSet): Promise<StockTransferWithWarnings> {
+  send(
+    id: string,
+    body: TransferSendBody,
+    actor: Actor,
+    grants: GrantSet,
+  ): Promise<StockTransferWithWarnings> {
     return this.runner.run(async (tx) => {
       const stored = isUuid(id) ? await this.repository.lock(tx, id) : null;
       if (stored === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
       // A repeat by state: no stale check, no level lock, no audit row (P6-RULE-12).
-      if (stored.status === StockTransferStatus.SENT || stored.status === StockTransferStatus.RECEIVED) {
+      if (
+        stored.status === StockTransferStatus.SENT ||
+        stored.status === StockTransferStatus.RECEIVED
+      ) {
         this.audit.skip();
         return { ...(await this.dtos.detail(tx, stored, actor, grants)), warnings: [] };
       }
@@ -98,7 +106,10 @@ export class TransferSend {
         before: { status: stored.status },
         after: { status: row.status, sent_at: toMmtIso(at), line_count: lines.length },
       });
-      return { ...(await this.dtos.detail(tx, row, actor, grants)), warnings: [...posted.warnings, ...inactive] };
+      return {
+        ...(await this.dtos.detail(tx, row, actor, grants)),
+        warnings: [...posted.warnings, ...inactive],
+      };
     });
   }
 

@@ -81,7 +81,11 @@ export class TransferChecks {
    * D5 lines: one line per product (409 `duplicate_line`), every product exists (404) and is not archived (422);
    * an INACTIVE product is accepted. An `id` must belong to `ownIds` (400 on `items[n].id`).
    */
-  async lines(db: Tx, items: readonly TransferItemInput[], ownIds: ReadonlySet<string> = new Set()): Promise<void> {
+  async lines(
+    db: Tx,
+    items: readonly TransferItemInput[],
+    ownIds: ReadonlySet<string> = new Set(),
+  ): Promise<void> {
     const errors: FieldError[] = items.flatMap((item, index) =>
       item.id !== undefined && !ownIds.has(item.id)
         ? [{ field: `items[${index}].id`, code: FieldIssueCode.INVALID_VALUE }]

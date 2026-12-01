@@ -55,7 +55,9 @@ export class TransferReceive {
         const same =
           body.items.length === lines.length &&
           lines.every(
-            (line) => body.items.find((item) => item.item_id === line.id)?.quantity_received === line.quantity_received,
+            (line) =>
+              body.items.find((item) => item.item_id === line.id)?.quantity_received ===
+              line.quantity_received,
           );
         if (!same) throw invalidTransition(stored);
         this.audit.skip();
@@ -63,9 +65,17 @@ export class TransferReceive {
       }
       if (stored.status !== StockTransferStatus.SENT) throw invalidTransition(stored);
 
-      assertEveryLineOnce(lines.map((line) => line.id), body);
+      assertEveryLineOnce(
+        lines.map((line) => line.id),
+        body,
+      );
       assertNoZawgyi(
-        Object.fromEntries(body.items.map((item, index) => [`items[${index}].difference_reason`, item.difference_reason])),
+        Object.fromEntries(
+          body.items.map((item, index) => [
+            `items[${index}].difference_reason`,
+            item.difference_reason,
+          ]),
+        ),
       );
       assertReasons(lines, body);
 
@@ -93,11 +103,23 @@ export class TransferReceive {
       const warnings: WarningDto[] = [];
       for (const line of lines) {
         const received = byId.get(line.id)?.quantity_received ?? 0;
-        const reason = received === line.quantity_sent ? null : (byId.get(line.id)?.difference_reason ?? null);
-        await this.repository.updateItem(tx, line.id, { quantity_received: received, difference_reason: reason }, at);
-        const difference = lineDifference({ quantity_sent: line.quantity_sent, quantity_received: received });
+        const reason =
+          received === line.quantity_sent ? null : (byId.get(line.id)?.difference_reason ?? null);
+        await this.repository.updateItem(
+          tx,
+          line.id,
+          { quantity_received: received, difference_reason: reason },
+          at,
+        );
+        const difference = lineDifference({
+          quantity_sent: line.quantity_sent,
+          quantity_received: received,
+        });
         if (difference !== null && difference < 0) {
-          warnings.push({ code: 'short_received', params: { item_id: line.id, short: -difference } });
+          warnings.push({
+            code: 'short_received',
+            params: { item_id: line.id, short: -difference },
+          });
         } else if (difference !== null && difference > 0) {
           warnings.push({ code: 'over_received', params: { item_id: line.id, over: difference } });
         }
@@ -124,7 +146,10 @@ export class TransferReceive {
           })),
         },
       });
-      return { ...(await this.dtos.detail(tx, row, actor, grants)), warnings: [...warnings, ...posted.warnings] };
+      return {
+        ...(await this.dtos.detail(tx, row, actor, grants)),
+        warnings: [...warnings, ...posted.warnings],
+      };
     });
   }
 

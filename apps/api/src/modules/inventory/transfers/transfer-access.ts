@@ -37,16 +37,27 @@ export class TransferAccess {
   ) {}
 
   register(targets: TargetResolvers, orSelf: OrSelfResolvers): void {
-    targets.register(KEY.read, (id) => this.target(id, (row) => ({
-      branch_ids: [row.from_branch_id, row.to_branch_id],
-      match: 'any',
-    })));
-    targets.register(KEY.sender, (id) => this.target(id, (row) => ({ branch_ids: [row.from_branch_id] })));
-    targets.register(KEY.receiver, (id) => this.target(id, (row) => ({ branch_ids: [row.to_branch_id] })));
+    targets.register(KEY.read, (id) =>
+      this.target(id, (row) => ({
+        branch_ids: [row.from_branch_id, row.to_branch_id],
+        match: 'any',
+      })),
+    );
+    targets.register(KEY.sender, (id) =>
+      this.target(id, (row) => ({ branch_ids: [row.from_branch_id] })),
+    );
+    targets.register(KEY.receiver, (id) =>
+      this.target(id, (row) => ({ branch_ids: [row.to_branch_id] })),
+    );
     orSelf.register('transfer.receiver', async (parts, caller) => {
       const id = paramAt(parts, 'id');
-      const row = id === undefined || !isUuid(id) ? null : await this.repository.find(this.prisma, id);
-      return row !== null && caller.employeeId !== '' && (await this.dtos.isReceiver(this.prisma, row, caller.employeeId));
+      const row =
+        id === undefined || !isUuid(id) ? null : await this.repository.find(this.prisma, id);
+      return (
+        row !== null &&
+        caller.employeeId !== '' &&
+        (await this.dtos.isReceiver(this.prisma, row, caller.employeeId))
+      );
     });
   }
 

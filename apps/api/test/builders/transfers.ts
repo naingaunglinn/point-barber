@@ -94,7 +94,9 @@ export async function written(prisma: PrismaService) {
     items: await prisma.stock_transfer_items.count(),
     movements: await prisma.stock_movements.count(),
     audit: await prisma.audit_events.count(),
-    quantities: (await prisma.branch_stock_levels.findMany({ select: { id: true, quantity_on_hand: true } }))
+    quantities: (
+      await prisma.branch_stock_levels.findMany({ select: { id: true, quantity_on_hand: true } })
+    )
       .map((row) => `${row.id}:${row.quantity_on_hand}`)
       .sort(),
   };

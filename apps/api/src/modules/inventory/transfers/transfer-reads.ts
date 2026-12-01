@@ -26,7 +26,11 @@ import { TransferDtos } from './transfer-dtos.js';
 // TR8 ★). Access was decided by the guard: the list filters by the caller's scope, the one read and the receiver's
 // own list are open to the named receiver without a code (owner D4).
 
-const DEFAULT_STATUSES = [StockTransferStatus.DRAFT, StockTransferStatus.SENT, StockTransferStatus.RECEIVED];
+const DEFAULT_STATUSES = [
+  StockTransferStatus.DRAFT,
+  StockTransferStatus.SENT,
+  StockTransferStatus.RECEIVED,
+];
 
 @Injectable()
 export class TransferReads {

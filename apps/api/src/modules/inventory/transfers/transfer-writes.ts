@@ -24,12 +24,7 @@ import {
   TransfersRepository,
 } from '../repositories/transfers.repository.js';
 import { TransferDtos } from './transfer-dtos.js';
-import {
-  TransferChecks,
-  assertDraft,
-  assertFresh,
-  assertNoZawgyi,
-} from './transfer-checks.js';
+import { TransferChecks, assertDraft, assertFresh, assertNoZawgyi } from './transfer-checks.js';
 import { mergedReceiver } from './transfer-rules.js';
 
 // The draft writes P6.TRF.03 / 05 / 06 / 09 of add-stock-transfers (design D3 · D5 · P6-RULE-09 · P6-RULE-12 · owner
@@ -80,7 +75,8 @@ export class TransferWrites {
         throw new ProblemException(ErrorCode.SAME_BRANCH, 422);
       }
       await this.checks.branches(tx, [body.from_branch_id, body.to_branch_id]);
-      const employeeId = body.receiver_type === ReceiverType.EMPLOYEE ? (body.receiver_employee_id ?? null) : null;
+      const employeeId =
+        body.receiver_type === ReceiverType.EMPLOYEE ? (body.receiver_employee_id ?? null) : null;
       if (employeeId !== null) await this.checks.receiver(tx, employeeId, body.to_branch_id);
       await this.checks.lines(tx, body.items);
       const at = this.clock.now();
@@ -113,7 +109,12 @@ export class TransferWrites {
   }
 
   /** P6.TRF.05 — the four header members, merged with the stored row; the sending branch never changes. */
-  updateHeader(id: string, body: TransferUpdate, actor: Actor, grants: GrantSet): Promise<StockTransfer> {
+  updateHeader(
+    id: string,
+    body: TransferUpdate,
+    actor: Actor,
+    grants: GrantSet,
+  ): Promise<StockTransfer> {
     return this.runner.run(async (tx) => {
       const stored = await this.lockDraft(tx, id, body.expected_updated_at);
       assertNoZawgyi({ notes: body.notes });
@@ -122,7 +123,9 @@ export class TransferWrites {
       const receiver = mergedReceiver(stored, body);
       const changes = {
         ...(to !== stored.to_branch_id ? { to_branch_id: to } : {}),
-        ...(receiver.receiver_type !== stored.receiver_type ? { receiver_type: receiver.receiver_type } : {}),
+        ...(receiver.receiver_type !== stored.receiver_type
+          ? { receiver_type: receiver.receiver_type }
+          : {}),
         ...(receiver.receiver_employee_id !== stored.receiver_employee_id
           ? { receiver_employee_id: receiver.receiver_employee_id }
           : {}),
@@ -160,16 +163,26 @@ export class TransferWrites {
    * P6.TRF.06 — lines matched by `id`: kept ones changed in place, new ones inserted, missing ones deleted (owner
    * OPEN-40 (c) — a DRAFT moved nothing); one audit row with the full lines before and after.
    */
-  replaceItems(id: string, body: TransferItemsReplace, actor: Actor, grants: GrantSet): Promise<StockTransfer> {
+  replaceItems(
+    id: string,
+    body: TransferItemsReplace,
+    actor: Actor,
+    grants: GrantSet,
+  ): Promise<StockTransfer> {
     return this.runner.run(async (tx) => {
       const stored = await this.lockDraft(tx, id, body.expected_updated_at);
       const before = await this.repository.items(tx, id);
       await this.checks.lines(tx, body.items, new Set(before.map((line) => line.id)));
       const at = this.clock.now();
       const kept = new Map(before.map((line) => [line.id, line]));
-      const keptIds = new Set(body.items.flatMap((item) => (item.id === undefined ? [] : [item.id])));
+      const keptIds = new Set(
+        body.items.flatMap((item) => (item.id === undefined ? [] : [item.id])),
+      );
       // Deleted first, so a product moved from a removed line to a new one meets no unique violation.
-      await this.repository.deleteItems(tx, before.filter((line) => !keptIds.has(line.id)).map((line) => line.id));
+      await this.repository.deleteItems(
+        tx,
+        before.filter((line) => !keptIds.has(line.id)).map((line) => line.id),
+      );
       for (const item of body.items) {
         const line = item.id === undefined ? undefined : kept.get(item.id);
         if (line === undefined) continue;
@@ -187,7 +200,11 @@ export class TransferWrites {
         id,
         body.items
           .filter((item) => item.id === undefined)
-          .map((item) => ({ id: uuidV7(at.getTime()), product_id: item.product_id, quantity_sent: item.quantity_sent })),
+          .map((item) => ({
+            id: uuidV7(at.getTime()),
+            product_id: item.product_id,
+            quantity_sent: item.quantity_sent,
+          })),
         at,
       );
       await this.repository.update(tx, id, { updated_at: at });
@@ -216,7 +233,11 @@ export class TransferWrites {
       if (body.reason === '') throw new ProblemException(ErrorCode.REASON_REQUIRED, 400);
       assertNoZawgyi({ reason: body.reason });
       const at = this.clock.now();
-      await this.repository.update(tx, id, { status: StockTransferStatus.CANCELLED, cancelled_at: at, updated_at: at });
+      await this.repository.update(tx, id, {
+        status: StockTransferStatus.CANCELLED,
+        cancelled_at: at,
+        updated_at: at,
+      });
       const row = await this.stored(tx, id);
       await this.audit.emit({
         action: TRANSFER_CANCEL,

@@ -54,7 +54,9 @@ export class TransferDtos {
     const lines = await this.repository.items(db, row.id);
     const locale = await this.names.callerLocale();
     const users = await this.names.ofUsers(
-      [row.created_by_user_id, row.sent_by_user_id, row.received_by_user_id].filter((id) => id !== null),
+      [row.created_by_user_id, row.sent_by_user_id, row.received_by_user_id].filter(
+        (id) => id !== null,
+      ),
       locale,
     );
     const employees = await this.names.ofEmployees(
@@ -79,7 +81,10 @@ export class TransferDtos {
       receiver_employee:
         row.receiver_employee_id === null
           ? null
-          : { id: row.receiver_employee_id, display_name: employees.get(row.receiver_employee_id) ?? '' },
+          : {
+              id: row.receiver_employee_id,
+              display_name: employees.get(row.receiver_employee_id) ?? '',
+            },
       notes: row.notes,
       items: lines.map(lineDto),
       totals: totalsOf(lines),
@@ -115,7 +120,10 @@ export class TransferDtos {
       receiver_employee:
         row.receiver_employee_id === null
           ? null
-          : { id: row.receiver_employee_id, display_name: employees.get(row.receiver_employee_id) ?? '' },
+          : {
+              id: row.receiver_employee_id,
+              display_name: employees.get(row.receiver_employee_id) ?? '',
+            },
       line_count: row.line_count,
       quantity_sent: row.qty_sent,
       quantity_received: row.qty_received,
