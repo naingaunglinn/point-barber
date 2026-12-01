@@ -66,13 +66,15 @@ describe('stock builders', () => {
     );
   });
 
-  it('clearShifts archives the generated shifts of the day and shift adds one of its own', async () => {
+  it('clearShifts archives the shifts of the day and shift adds one of its own', async () => {
+    // The shift job has not run on a fresh database: a shift Ko Htet would have from his pattern stands for it.
+    await shift(s.prisma, { employee: employees.E006, branch: branches.B1, date: '2026-10-05' });
     const archived = await clearShifts(
       s.prisma,
       '2026-10-05',
       new Date('2026-10-05T10:00:00+06:30'),
     );
-    expect(archived).toBeGreaterThan(0);
+    expect(archived).toBe(1);
     expect(
       await s.prisma.schedule_shifts.count({
         where: { archived_at: null, shift_date: new Date('2026-10-05T00:00:00Z') },
