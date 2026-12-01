@@ -29,7 +29,7 @@ import {
   customerStatsSchema,
   customerStatusSchema,
   customerUpdateSchema,
-  adjustmentCreateSchema,
+  saleAdjustmentCreateSchema,
   customerCorrectionSchema,
   differenceSaleSchema,
   discountRequestSchema,
@@ -945,7 +945,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         OutstandingItem: schema(outstandingItemSchema),
         // add-sale-adjustments task 1.5 — the request bodies of P4.ADJ.01, P4.SAL.12, P4.SAL.13 and
         // P4.PAY.07; their paths are added with the endpoints (PRs A2 – A8).
-        AdjustmentCreate: schema(adjustmentCreateSchema, 'input'),
+        AdjustmentCreate: schema(saleAdjustmentCreateSchema, 'input'),
         CustomerCorrectionRequest: schema(customerCorrectionSchema, 'input'),
         DifferenceSaleRequest: schema(differenceSaleSchema, 'input'),
         PaymentReferenceCorrectRequest: schema(referenceCorrectionSchema, 'input'),

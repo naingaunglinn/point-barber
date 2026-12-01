@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ZodType } from 'zod';
 
 import {
-  adjustmentCreateSchema,
+  saleAdjustmentCreateSchema,
   customerCorrectionSchema,
   differenceSaleSchema,
   referenceCorrectionSchema,
@@ -24,7 +24,7 @@ function failedField(schema: ZodType, body: unknown) {
   return result.success ? null : String(result.error.issues[0]?.path[0]);
 }
 
-describe('adjustmentCreateSchema — each type carries exactly its own members', () => {
+describe('saleAdjustmentCreateSchema — each type carries exactly its own members', () => {
   it.each([
     ['type 1', { adjustment_type: 1, payment_id: PAYMENT, new_payment_method_id: METHOD }],
     [
@@ -40,7 +40,7 @@ describe('adjustmentCreateSchema — each type carries exactly its own members',
     ['type 3', { adjustment_type: 3, payment_id: PAYMENT, new_employee_id: EMPLOYEE }],
     ['type 9', { adjustment_type: 9 }],
   ])('%s with its own members parses', (_name, members) => {
-    expect(adjustmentCreateSchema.safeParse({ ...members, reason: REASON }).success).toBe(true);
+    expect(saleAdjustmentCreateSchema.safeParse({ ...members, reason: REASON }).success).toBe(true);
   });
 
   it.each([
@@ -82,28 +82,28 @@ describe('adjustmentCreateSchema — each type carries exactly its own members',
       'external_reference',
     ],
   ])('%s is refused naming the member', (_name, members, field) => {
-    expect(failedField(adjustmentCreateSchema, { ...members, reason: REASON })).toBe(field);
+    expect(failedField(saleAdjustmentCreateSchema, { ...members, reason: REASON })).toBe(field);
   });
 
   it('an unknown member such as amount is refused (the body is a closed object)', () => {
     const body = { adjustment_type: 1, payment_id: PAYMENT, new_payment_method_id: METHOD };
     expect(
-      adjustmentCreateSchema.safeParse({ ...body, reason: REASON, amount: 5000 }).success,
+      saleAdjustmentCreateSchema.safeParse({ ...body, reason: REASON, amount: 5000 }).success,
     ).toBe(false);
   });
 
   it('type 4 and a non-integer type are refused naming adjustment_type', () => {
-    expect(failedField(adjustmentCreateSchema, { adjustment_type: 4, reason: REASON })).toBe(
+    expect(failedField(saleAdjustmentCreateSchema, { adjustment_type: 4, reason: REASON })).toBe(
       'adjustment_type',
     );
-    expect(failedField(adjustmentCreateSchema, { adjustment_type: '9', reason: REASON })).toBe(
+    expect(failedField(saleAdjustmentCreateSchema, { adjustment_type: '9', reason: REASON })).toBe(
       'adjustment_type',
     );
   });
 
   it('null members count as absent, as the OpenAPI body allows', () => {
     expect(
-      adjustmentCreateSchema.safeParse({
+      saleAdjustmentCreateSchema.safeParse({
         adjustment_type: 9,
         payment_id: null,
         external_reference: null,
@@ -113,19 +113,20 @@ describe('adjustmentCreateSchema — each type carries exactly its own members',
   });
 
   it('reason: blank passes (the service answers reason_required), 1,000 passes, 1,001 fails on reason', () => {
-    expect(adjustmentCreateSchema.parse({ adjustment_type: 9, reason: '   ' }).reason).toBe('');
+    expect(saleAdjustmentCreateSchema.parse({ adjustment_type: 9, reason: '   ' }).reason).toBe('');
     expect(
-      adjustmentCreateSchema.safeParse({ adjustment_type: 9, reason: 'a'.repeat(1_000) }).success,
+      saleAdjustmentCreateSchema.safeParse({ adjustment_type: 9, reason: 'a'.repeat(1_000) })
+        .success,
     ).toBe(true);
     expect(
-      failedField(adjustmentCreateSchema, { adjustment_type: 9, reason: 'a'.repeat(1_001) }),
+      failedField(saleAdjustmentCreateSchema, { adjustment_type: 9, reason: 'a'.repeat(1_001) }),
     ).toBe('reason');
-    expect(failedField(adjustmentCreateSchema, { adjustment_type: 9 })).toBe('reason');
+    expect(failedField(saleAdjustmentCreateSchema, { adjustment_type: 9 })).toBe('reason');
   });
 
   it('the reason is counted after trimming', () => {
     const reason = ` ${'a'.repeat(1_000)} `;
-    expect(adjustmentCreateSchema.safeParse({ adjustment_type: 9, reason }).success).toBe(true);
+    expect(saleAdjustmentCreateSchema.safeParse({ adjustment_type: 9, reason }).success).toBe(true);
   });
 
   it('a reference of 100 characters fits, 101 does not', () => {
@@ -136,10 +137,11 @@ describe('adjustmentCreateSchema — each type carries exactly its own members',
       reason: REASON,
     };
     expect(
-      adjustmentCreateSchema.safeParse({ ...body, external_reference: 'K'.repeat(100) }).success,
+      saleAdjustmentCreateSchema.safeParse({ ...body, external_reference: 'K'.repeat(100) })
+        .success,
     ).toBe(true);
     expect(
-      failedField(adjustmentCreateSchema, { ...body, external_reference: 'K'.repeat(101) }),
+      failedField(saleAdjustmentCreateSchema, { ...body, external_reference: 'K'.repeat(101) }),
     ).toBe('external_reference');
   });
 });
