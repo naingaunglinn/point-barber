@@ -60,4 +60,43 @@ describe('startChips (task 10.6)', () => {
   it('no service → no chip', () => {
     expect(startChips([])).toStrictEqual([]);
   });
+
+  // add-service-catalogue task 7.4 — "The POS leaves out a service with no price at the branch" (P2-RULE-01 ·
+  // P2-RULE-03 · Recorded reading 13): the flag is checked before the six are taken.
+  const B3 = '0199a3f2-0000-7000-8001-0000000000b3';
+  const B1 = '0199a3f2-0000-7000-8001-0000000000b1';
+  const unpriced = (item: ServiceListItemDto, ...branches: string[]): ServiceListItemDto => ({
+    ...item,
+    unpriced_branch_ids: branches,
+  });
+
+  it('Scenario: 3 priced and 1 unpriced service — 3 chips, the unpriced one is none', () => {
+    const list = [
+      service('Haircut'),
+      unpriced(service('Kids haircut'), B3),
+      service('Shave'),
+      service('Hair wash'),
+    ];
+    expect(startChips(list, B3).map((chip) => chip.name_en)).toStrictEqual([
+      'Haircut',
+      'Shave',
+      'Hair wash',
+    ]);
+  });
+
+  it('Scenario: 7 priced and 1 unpriced — six chips, the unpriced one skipped before the six are taken', () => {
+    const priced = Array.from({ length: 7 }, (_, i) => service(`Service ${i + 1}`));
+    const list = [priced[0]!, unpriced(service('Kids haircut'), B3), ...priced.slice(1)];
+    const chips = startChips(list, B3);
+    expect(chips).toHaveLength(6);
+    expect(chips.map((chip) => chip.name_en)).toStrictEqual(
+      priced.slice(0, 6).map((item) => item.name_en),
+    );
+  });
+
+  it('a service unpriced at another branch is still a chip here; no branch given → no filter', () => {
+    const list = [unpriced(service('Haircut'), B1), unpriced(service('Shave'), B3)];
+    expect(startChips(list, B3).map((chip) => chip.name_en)).toStrictEqual(['Haircut']);
+    expect(startChips(list).map((chip) => chip.name_en)).toStrictEqual(['Haircut', 'Shave']);
+  });
 });

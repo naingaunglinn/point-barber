@@ -35,7 +35,9 @@ beforeAll(async () => {
 });
 afterAll(() => s.close());
 beforeEach(async () => {
+  // hard-delete: CG-TEST-09 — clears the rows the last test made
   await s.prisma.bookings.deleteMany();
+  // hard-delete: CG-TEST-09 — clears the rows the last test made
   await s.prisma.branch_closures.deleteMany();
 });
 
@@ -408,6 +410,7 @@ describe('add-website-management · website · Bookings inside a closure are lis
       startsAt: mmt('2026-10-13T09:00:00'),
     });
     const row = await s.prisma.bookings.findUniqueOrThrow({ where: { id: template } });
+    // hard-delete: CG-TEST-09 — clears the rows this test made
     await s.prisma.bookings.deleteMany();
     // One-minute bookings of one barber, a minute apart (bookings_no_overlap).
     await s.prisma.bookings.createMany({
