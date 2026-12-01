@@ -29,6 +29,12 @@
     "update": "Supplier ပြင်ခွင့်",
     "delete": "Supplier archive လုပ်ခွင့်"
   },
+  "stock": {
+    "view": "Stock အရေအတွက်နဲ့ movement ကြည့်ခွင့်",
+    "update": "ဆိုင်ခွဲ low-stock အရေအတွက် သတ်မှတ်ခွင့်နဲ့ stock ပြန်တွက်ခွင့်",
+    "usage": "သုံးကုန်ပစ္စည်း မှတ်ခွင့်",
+    "adjust": "အကြောင်းပြချက်နဲ့ stock ပြင်ခွင့်"
+  },
   "stock_adjustment_reason": {
     "view": "Stock ပြင်ဆင်ရတဲ့ အကြောင်းပြချက် ကြည့်ခွင့်",
     "create": "Stock ပြင်ဆင်ရတဲ့ အကြောင်းပြချက် ထည့်ခွင့်",
@@ -57,5 +63,9 @@
   },
   "receivable": {
     "issue": "Issue and manage advances and loans"
+  },
+  "eligibility": {
+    "view": "ဘယ်သူ ဘယ်ဝန်ဆောင်မှု လုပ်ခွင့်ရှိလဲ ကြည့်ခွင့်",
+    "update": "ဘယ်သူ ဘယ်ဝန်ဆောင်မှု လုပ်ခွင့်ရှိလဲ ပြင်ခွင့်"
   }
 }

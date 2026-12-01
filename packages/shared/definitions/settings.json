@@ -123,11 +123,26 @@
     "default": false,
     "scope": "company",
     "client_readable": true,
-    "read_only": true,
     "validation": {},
     "label_key": "settings.sales.service_charge_enabled.label",
     "help_key": "settings.sales.service_charge_enabled.help",
-    "impact_key": null
+    "impact_key": "settings.sales.service_charge_enabled.impact"
+  },
+  {
+    "key": "sales.service_charge_rate",
+    "module": "sales",
+    "type": "number",
+    "default": 0,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
+    "label_key": "settings.sales.service_charge_rate.label",
+    "help_key": "settings.sales.service_charge_rate.help",
+    "impact_key": "settings.sales.service_charge_rate.impact"
   },
   {
     "key": "sales.tax_enabled",
@@ -136,11 +151,26 @@
     "default": false,
     "scope": "company",
     "client_readable": true,
-    "read_only": true,
     "validation": {},
     "label_key": "settings.sales.tax_enabled.label",
     "help_key": "settings.sales.tax_enabled.help",
-    "impact_key": null
+    "impact_key": "settings.sales.tax_enabled.impact"
+  },
+  {
+    "key": "sales.tax_rate",
+    "module": "sales",
+    "type": "number",
+    "default": 0,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {
+      "unit": "%",
+      "min": 0,
+      "max": 100
+    },
+    "label_key": "settings.sales.tax_rate.label",
+    "help_key": "settings.sales.tax_rate.help",
+    "impact_key": "settings.sales.tax_rate.impact"
   },
   {
     "key": "closing.cash_difference_tolerance_amount",
