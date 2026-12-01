@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ProductStatus } from '../constants/status.js';
+import { ProductStatus, StockState } from '../constants/status.js';
 import { INT32_MAX, optionalText, requiredName } from './inventory-fields.js';
 import { listQuerySchema } from './list-query.js';
 import { codeOf, repeated, wireAmount, wireDateTime } from './wire.js';
@@ -14,10 +14,6 @@ export const ProductLimits = { NAME_MAX: 200, SKU_MAX: 50, QUERY_MAX: 255 } as c
 
 export const PRODUCT_SORTS = ['category', 'name', '-updated_at'] as const;
 export type ProductSort = (typeof PRODUCT_SORTS)[number];
-
-/** The `state` of a branch's stock of a product (P6-RULE-04 · research E6): at or below the threshold is low. */
-export const StockState = { NEGATIVE: 'negative', LOW: 'low', OK: 'ok' } as const;
-export type StockState = (typeof StockState)[keyof typeof StockState];
 
 /**
  * P6.PRD.01 query (PC7 ★): `q` is trimmed text matched on the names and the SKU; `status` repeatable,
