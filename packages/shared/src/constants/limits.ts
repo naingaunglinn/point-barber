@@ -10,3 +10,10 @@ export const SESSION_REQUEST_WINDOW_SECONDS = 60;
  * reorder's `ids`; add-public-booking-modal's manage page reads the reasons with it too (its design D3).
  */
 export const CANCEL_REASONS_MAX_ROWS = 100;
+
+/**
+ * add-service-eligibility — the most items one P2.ELG.02 set carries (CG-API-03): the cells of a branch's
+ * matrix (employees × services), which the matrix read caps at the same ceiling as every unbounded-by-the-
+ * spec read (READ_ROW_CEILING); each item takes a row lock inside the 30 s transaction.
+ */
+export const ELIGIBILITY_SET_MAX_ITEMS = 1_000;

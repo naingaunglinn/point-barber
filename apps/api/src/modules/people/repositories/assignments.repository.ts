@@ -38,11 +38,8 @@ export class AssignmentsRepository {
     return row !== null;
   }
 
-  /**
-   * An `employee_branches` row of the branch effective on `date`, both ends inclusive, whatever the
-   * employee's status — "assigned at the branch" of P2-RULE-06 (add-service-prices owner SP4).
-   */
-  async assignedOn(
+  /** Assigned to the branch on the date — the assignment only, whatever the employee's status. */
+  async assigned(
     db: Tx,
     key: { employee_id: string; branch_id: string; date: string },
   ): Promise<boolean> {
@@ -57,6 +54,27 @@ export class AssignmentsRepository {
       select: { id: true },
     });
     return row !== null;
+  }
+
+  /**
+   * The employees assigned to the branch on the date (both ends inclusive), any status — each once.
+   * Bounded by the ceiling: no source caps the staff of a branch (CG-PERF-02 · kind C).
+   */
+  async assignedOn(db: Tx, key: { branch_id: string; date: string }): Promise<string[]> {
+    const day = dayOf(key.date);
+    const rows = await db.employee_branches.findMany({
+      where: {
+        branch_id: key.branch_id,
+        effective_from: { lte: day },
+        OR: [{ effective_to: null }, { effective_to: { gte: day } }],
+      },
+      select: { employee_id: true },
+      distinct: ['employee_id'],
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'AssignmentsRepository.assignedOn').map(
+      (row) => row.employee_id,
+    );
   }
 
   /**

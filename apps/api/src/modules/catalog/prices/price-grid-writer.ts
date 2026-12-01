@@ -183,7 +183,7 @@ export class PriceGridWriter {
       if (
         employee !== null &&
         cell.price_amount !== null &&
-        !(await this.assignments.assignedOn(tx, {
+        !(await this.assignments.isAssigned(tx, {
           employee_id: employee,
           branch_id: body.branch_id,
           date: body.effective_from,

@@ -5,12 +5,14 @@ import { testMoney } from '../testing/money.js';
 import type { Mmk } from './mmk.js';
 import {
   MAX_OVER_TRANSFER_CHANGE_AMOUNT,
+  chargeOf,
   maxMoney,
   moneyFromWire,
   moneyToWire,
   multiplyMoney,
   negateMoney,
   parseMoneyInput,
+  ratePercentToHundredths,
   subtractMoney,
   sumMoney,
 } from './money.js';
@@ -145,5 +147,62 @@ describe('MAX_OVER_TRANSFER_CHANGE_AMOUNT', () => {
     expect(formatMoney(MAX_OVER_TRANSFER_CHANGE_AMOUNT, { locale: 'en', profile: 'app' })).toBe(
       '10,000 Ks',
     );
+  });
+});
+
+// add-tax-service-charge task 1.1 — "Charges are rounded half-up to whole kyats with integer arithmetic"
+// (D1 · D-PAY-08 · P4-RULE-06 · API-DATA-02 · CG-MONEY-01 · CG-MONEY-03 · CG-TEST-03).
+describe('chargeOf', () => {
+  it.each<[number, bigint, number]>([
+    [11_000, 1_000n, 1_100],
+    [12_100, 500n, 605],
+    [11_550, 500n, 578], // 577.5 up
+    [11_770, 200n, 235], // 235.4 down
+    [11_770, 100n, 118], // 117.7 up
+    [10_230, 500n, 512], // 511.5 up
+    [9_765, 500n, 488], // 488.25 down
+    [0, 1_000n, 0],
+    [11_000, 0n, 0],
+    [11_000, 10_000n, 11_000],
+  ])('%i at %s hundredths of a percent → %i', (base, rate, expected) => {
+    expect(chargeOf(moneyFromWire(base), rate)).toBe(BigInt(expected));
+  });
+
+  it('refuses a negative base and a rate outside 0 – 10,000', () => {
+    expect(() => chargeOf(testMoney(-1n), 500n)).toThrow(RangeError);
+    expect(() => chargeOf(testMoney(1_000n), -1n)).toThrow(RangeError);
+    expect(() => chargeOf(testMoney(1_000n), 10_001n)).toThrow(RangeError);
+  });
+
+  it('property: within one half of the exact value, never negative, monotone, bigint all the way', () => {
+    // A small deterministic generator (no dependency): bases up to 10^15 kyats, rates 0 – 10,000.
+    let seed = 20_261_130n;
+    const next = (limit: bigint): bigint => {
+      seed = (seed * 6_364_136_223_846_793_005n + 1_442_695_040_888_963_407n) % 2n ** 64n;
+      return (seed >> 11n) % limit;
+    };
+    for (let i = 0; i < 500; i += 1) {
+      const base = testMoney(next(10n ** 15n));
+      const rate = next(10_001n);
+      const result = chargeOf(base, rate);
+      const exact2 = base * rate * 2n; // twice the exact value × 10,000
+      const diff2 = (result * 10_000n * 2n - exact2) as bigint;
+      expect(result >= 0n).toBe(true);
+      // |result − exact| ≤ 1/2  ⇔  |2·10,000·result − 2·base·rate| ≤ 10,000
+      expect(diff2 <= 10_000n && diff2 >= -10_000n).toBe(true);
+      expect(chargeOf(testMoney(base + 1n), rate) >= result).toBe(true);
+      expect(chargeOf(base, rate === 10_000n ? rate : rate + 1n) >= result).toBe(true);
+      expect(typeof result).toBe('bigint');
+    }
+  });
+});
+
+describe('ratePercentToHundredths', () => {
+  it('is the whole percent times 100', () => {
+    expect([0, 5, 10, 100].map(ratePercentToHundredths)).toStrictEqual([0n, 500n, 1_000n, 10_000n]);
+  });
+
+  it.each([-1, 101, 5.5, Number.NaN])('refuses %s', (percent) => {
+    expect(() => ratePercentToHundredths(percent)).toThrow(RangeError);
   });
 });

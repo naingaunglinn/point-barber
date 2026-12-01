@@ -444,8 +444,8 @@ describe('P2.PRC.02 — checked before any row changes (task 4.3 · owner SP4 / 
     const assignments = s.app.get(Assignments);
     const key = (date: string) => ({ employee_id: employees.E009, branch_id: branches.B3, date });
     await s.app.get(PrismaService).$transaction(async (tx) => {
-      expect(await assignments.assignedOn(tx, key('2026-09-30'))).toBe(true);
-      expect(await assignments.assignedOn(tx, key('2026-10-01'))).toBe(false);
+      expect(await assignments.isAssigned(tx, key('2026-09-30'))).toBe(true);
+      expect(await assignments.isAssigned(tx, key('2026-10-01'))).toBe(false);
     });
     const res = await put(ADMIN, write([{ employee_id: employees.E009, price_amount: 8000 }]));
     expect([res.status, res.body.code]).toStrictEqual([422, ErrorCode.NOT_ASSIGNED_TO_BRANCH]);

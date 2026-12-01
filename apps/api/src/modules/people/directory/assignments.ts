@@ -21,14 +21,21 @@ export class Assignments {
   }
 
   /**
-   * "Assigned to that branch on the date" without the status test: an `employee_branches` row of the branch
-   * effective on `date`, both ends inclusive (P2-RULE-06 · add-service-prices owner SP4 — a barber cell of a
-   * price write).
+   * Assigned to the branch on the date — the assignment only, whatever the employee's or the user's
+   * status (add-service-eligibility design D1 · reading 8); `isActiveAndAssigned` stays for START.
    */
-  assignedOn(
+  isAssigned(
     db: Tx,
     key: { readonly employee_id: string; readonly branch_id: string; readonly date: string },
   ): Promise<boolean> {
+    return this.repository.assigned(db, key);
+  }
+
+  /** The ids of the employees assigned to the branch on the date, any status (P2.ELG.01). */
+  employeesAssignedOn(
+    db: Tx,
+    key: { readonly branch_id: string; readonly date: string },
+  ): Promise<string[]> {
     return this.repository.assignedOn(db, key);
   }
 
