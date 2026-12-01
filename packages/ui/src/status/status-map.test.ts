@@ -20,7 +20,7 @@ describe('STATUS_MAP', () => {
   // the one status constant without an entry (its label is the filter's Active chip).
   // add-leave-types — leave_types.ACTIVE likewise (AD-CMP-05 master data, design D9); so is services.ACTIVE
   // (add-service-catalogue design D11) and booking_cancel_reasons.ACTIVE (add-booking-cancel-reasons design D9).
-  it('has exactly the 75 pairs of the status constants but the ACTIVE of branches, leave_types, services and booking_cancel_reasons', () => {
+  it('has exactly the 76 pairs of the status constants but the ACTIVE of branches, leave_types, services, booking_cancel_reasons and customers', () => {
     const pairs = (map: Record<string, Record<string, unknown>>) =>
       Object.entries(map)
         .flatMap(([table, names]) => Object.keys(names).map((name) => `${table}.${name}`))
@@ -31,10 +31,11 @@ describe('STATUS_MAP', () => {
           pair !== 'branches.ACTIVE' &&
           pair !== 'leave_types.ACTIVE' &&
           pair !== 'services.ACTIVE' &&
-          pair !== 'booking_cancel_reasons.ACTIVE',
+          pair !== 'booking_cancel_reasons.ACTIVE' &&
+          pair !== 'customers.ACTIVE',
       ),
     );
-    expect(pairs(STATUS_MAP)).toHaveLength(75);
+    expect(pairs(STATUS_MAP)).toHaveLength(76);
     expect(pairs(STATUS_MAP)).not.toContain('branches.ACTIVE');
   });
 
@@ -96,6 +97,7 @@ describe('STATUS_MAP', () => {
       leave_types: { INACTIVE: 'muted' },
       services: { INACTIVE: 'muted' },
       booking_cancel_reasons: { INACTIVE: 'muted' },
+      customers: { INACTIVE: 'muted' },
     });
   });
 
@@ -139,6 +141,8 @@ describe('DERIVED_STATES', () => {
       manual_incomes: { DELETED: 'muted' },
       daily_closings: { OPEN_PAST: 'warning' },
       master: { INACTIVE: 'muted' },
+      // add-customer-management — an archived customer (design D11).
+      customers: { ARCHIVED: 'muted' },
     });
   });
 });
