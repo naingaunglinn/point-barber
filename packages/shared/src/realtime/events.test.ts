@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { EmployeeReceivableStatus } from '../constants/status.js';
 
@@ -79,8 +80,10 @@ describe('add-notifications-inbox · the notification events (task 1.4)', () => 
 
   it('name no member like an amount and carry no text', () => {
     for (const entry of entries) {
-      for (const name of Object.keys(entry.payload.shape)) {
-        expect(moneyMember(name, 1)).toBe(false);
+      for (const [name, member] of Object.entries(entry.payload.shape)) {
+        // A string member (an enum such as `change: 'read'`) is not money; only a number can be.
+        const sample = member instanceof z.ZodNumber ? 1 : 'x';
+        expect(moneyMember(name, sample)).toBe(false);
         expect(['text', 'title', 'body', 'message']).not.toContain(name);
       }
     }
