@@ -124,6 +124,11 @@ export async function buildReceivablePayroll(
     where: { id: seed.receivable_id },
   });
   const at = new Date('2026-10-01T09:00:00+06:30');
+  // Runs of one company may not overlap (payroll_runs_no_overlap): each call takes the next month
+  // before September 2026 (the first call keeps 01 – 30 Sep) unless the seed names a period.
+  const earlier = await prisma.payroll_runs.count();
+  const monthStart = new Date(Date.UTC(2026, 8 - earlier, 1));
+  const monthEnd = new Date(Date.UTC(2026, 9 - earlier, 0));
   const runId = randomUUID();
   const entryId = randomUUID();
   const lineId = randomUUID();
@@ -131,8 +136,8 @@ export async function buildReceivablePayroll(
     data: {
       id: runId,
       company_id: company.id,
-      period_start: new Date(`${seed.period_start ?? '2026-09-01'}T00:00:00Z`),
-      period_end: new Date(`${seed.period_end ?? '2026-09-30'}T00:00:00Z`),
+      period_start: seed.period_start === undefined ? monthStart : new Date(`${seed.period_start}T00:00:00Z`),
+      period_end: seed.period_end === undefined ? monthEnd : new Date(`${seed.period_end}T00:00:00Z`),
       ...runFields(seed.run_status, at),
       created_by_user_id: ISSUED_BY,
     },
