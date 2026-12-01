@@ -1,7 +1,7 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 import { ErrorCode } from '@point/shared';
 
-import { TargetResolvers } from '../../common/access/resolvers.js';
+import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { FinanceModule, PurchaseLabelsRegistry } from '../finance/index.js';
 import { PeopleModule } from '../people/index.js';
@@ -31,6 +31,7 @@ import { PurchasePost } from './purchases/purchase-post.js';
 import { PurchaseWrites } from './purchases/purchase-writes.js';
 import { PurchasesController } from './purchases/purchases.controller.js';
 import { PurchasesRepository } from './repositories/purchases.repository.js';
+import { TransfersRepository } from './repositories/transfers.repository.js';
 import { Adjustments } from './stock/adjustments.js';
 import { LowStock } from './stock/low-stock.js';
 import { ProductPickerController } from './stock/product-picker.controller.js';
@@ -44,16 +45,22 @@ import { StockMovementsController } from './stock/stock-movements.controller.js'
 import { StockMovements } from './stock/stock-movements.js';
 import { MyStockUsagesController, StockUsagesController } from './stock/stock-usages.controller.js';
 import { Usages } from './stock/usages.js';
+import { TransferAccess } from './transfers/transfer-access.js';
+import { TransferChecks } from './transfers/transfer-checks.js';
+import { TransferDtos } from './transfers/transfer-dtos.js';
+import { TransferReads } from './transfers/transfer-reads.js';
+import { TransferWrites } from './transfers/transfer-writes.js';
+import { MyTransfersController, TransfersController } from './transfers/transfers.controller.js';
 
 // Bounded context `inventory` (ADR-001 · docs/engineering/module-map.md): API Part 6 — the product
 // catalogue (categories, products, suppliers, adjustment reasons), stock levels and movements,
 // purchases, transfers and counts. add-product-catalogue creates the module (design D1) and adds the
 // catalogue's controllers and services group by group; add-stock-levels-usage adds `StockLedger`, the
-// stock routes and the port `SalesStockPort` (its design D1); the other stock parts come with #57 – #60.
+// stock routes and the port `SalesStockPort` (its design D1); add-stock-transfers adds the transfer routes (P6.TRF.01 – 09, `transfers/`); the other stock parts come with #57 – #60.
 // `ProductPickerController` stays first in `controllers`: `GET /v1/products/picker` must be registered
 // before any `GET /v1/products/:id`.
-// add-purchases adds the purchase routes (P6.PUR.01 – 08, `purchases/`), imports `finance` for `Expenses.createAuto`
-// and implements its port `PurchaseLabels`.
+// add-purchases adds the purchase routes (P6.PUR.01 – 08, `purchases/`); part A2 adds the post, imports `finance` for
+// `Expenses.createAuto` and implements its port `PurchaseLabels`.
 // add-product-lines adds the base-seed write-off reason (design D3) and the check that the setting
 // `stock.refund_damaged_reason_id` points only at an ACTIVE reason (design D10).
 @Module({
@@ -68,6 +75,8 @@ import { Usages } from './stock/usages.js';
     ProductCategoriesController,
     ProductsController,
     PurchasesController,
+    TransfersController,
+    MyTransfersController,
   ],
   providers: [
     SalesStockRegistry,
@@ -98,14 +107,21 @@ import { Usages } from './stock/usages.js';
     PurchaseDtos,
     PurchaseWrites,
     PurchasePost,
-    PurchaseAccess,
     PurchaseLabelsAdapter,
+    PurchaseAccess,
+    TransfersRepository,
+    TransferDtos,
+    TransferChecks,
+    TransferWrites,
+    TransferReads,
+    TransferAccess,
   ],
   exports: [SalesStockRegistry, StockLedger, LowStock, StockMovements, AdjustmentReasons],
 })
 export class InventoryModule implements OnModuleInit {
   constructor(
     private readonly access: StockAccess,
+    private readonly transfers: TransferAccess,
     private readonly targets: TargetResolvers,
     private readonly codeTables: CodeTables,
     private readonly runner: TransactionRunner,
@@ -115,6 +131,7 @@ export class InventoryModule implements OnModuleInit {
     private readonly purchaseAccess: PurchaseAccess,
     private readonly purchaseLabels: PurchaseLabelsAdapter,
     private readonly labelsRegistry: PurchaseLabelsRegistry,
+    private readonly orSelf: OrSelfResolvers,
   ) {}
 
   onModuleInit(): void {
@@ -132,5 +149,6 @@ export class InventoryModule implements OnModuleInit {
     this.purchaseAccess.register(this.targets);
     // `finance` declares the port; the description of a purchase expense needs the invoice and the supplier.
     this.labelsRegistry.use(this.purchaseLabels);
+    this.transfers.register(this.targets, this.orSelf);
   }
 }

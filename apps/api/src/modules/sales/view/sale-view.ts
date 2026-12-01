@@ -24,7 +24,7 @@ import { type PaymentRow, PaymentsRepository } from '../repositories/payments.re
 import { RefundsRepository } from '../repositories/refunds.repository.js';
 import { type ItemRow, SaleItemsRepository } from '../repositories/sale-items.repository.js';
 import { type SaleRow, SalesRepository } from '../repositories/sales.repository.js';
-import { computeSaleTotals } from '../totals/sale-totals.js';
+import { computeSaleTotals, rateToHundredths } from '../totals/sale-totals.js';
 
 // The one Sale mapper (P4.SAL.02 `Sale` · API-ERR-03 · API-DATA-02): every member named, amounts through
 // moneyToWire, instants through toMmtIso, people by display name in the caller's language (one lookup
@@ -116,6 +116,11 @@ export class SaleView {
         is_cash: payment.method.is_cash,
         voided: payment.voided_at !== null,
       })),
+      // The stored rates, not the settings: a GET shows the sale as its latest write left it (D3).
+      {
+        service_charge: rateToHundredths(sale.service_charge_rate),
+        tax: rateToHundredths(sale.tax_rate),
+      },
     );
 
     const itemDto = (item: ItemRow): SaleItemDto => ({

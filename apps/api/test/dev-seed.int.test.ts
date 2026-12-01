@@ -493,6 +493,40 @@ describe('fixture 200-stock-grants (add-stock-levels-usage task 1.6)', () => {
   });
 });
 
+// add-stock-transfers task 1.5 — fixture module 220 (design D9): the six transfer codes on a Manager role created
+// before this change; the Barber gets none (owner D4). A fresh database already has them from the base seed.
+describe('fixture 220-transfer-grants (add-stock-transfers task 1.5)', () => {
+  const links = () =>
+    prisma.$queryRaw<{ role: string; code: string }[]>`
+      SELECT r.name_en AS role, p.code FROM role_permissions rp
+      JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
+      WHERE p.module = 'transfer' AND r.name_en IN ('Manager', 'Barber')
+      ORDER BY r.name_en, p.code`;
+
+  it('leaves a fresh database as the base seed made it, and a second run adds nothing', async () => {
+    await runSeed(t.app, FIXTURES);
+    const first = await links();
+    await runSeed(t.app, FIXTURES);
+    expect(await links()).toStrictEqual(first);
+    expect(first.map((row) => `${row.role}:${row.code}`)).toStrictEqual(
+      ['delete', 'create', 'receive', 'send', 'update', 'view']
+        .sort()
+        .map((action) => `Manager:transfer.${action}`),
+    );
+  });
+
+  it('gives the codes to a role created before this change, once', async () => {
+    // hard-delete: CG-TEST-09 — the links of a role created before this change, so the module adds them again
+    await prisma.role_permissions.deleteMany({
+      where: { permissions: { module: 'transfer' }, roles: { name_en: 'Manager' } },
+    });
+    expect(await links()).toStrictEqual([]);
+    await runSeed(t.app, FIXTURES);
+    await runSeed(t.app, FIXTURES);
+    expect(await links()).toHaveLength(6);
+  });
+});
+
 // add-purchases task 1.5 — fixture module 210 (design D13): the four CRUD purchase codes on a Manager role created
 // before this change; the Barber gets none, and `purchase.post` stays with the Admin (owner D2). A fresh database
 // already has them from the base seed.
@@ -547,16 +581,15 @@ describe('add-schedule-patterns · scheduling · Two schedule codes exist', () =
 
   it('Scenario: The fixture Manager', async () => {
     await runSeed(t.app, FIXTURES);
-    // Ma Hnin both codes for B3 only, Ko Zaw for B1 only; Ko Aung (Barber) neither.
+    // Ma Hnin the four codes for B3 only, Ko Zaw for B1 only; Ko Aung (Barber) none.
+    const four = ['schedule.create', 'schedule.delete', 'schedule.update', 'schedule.view'];
     expect(await scheduleGrants()).toStrictEqual([
-      { code: 'E002', permission: 'schedule.update', scope: 2, branches: 'B3' },
-      { code: 'E002', permission: 'schedule.view', scope: 2, branches: 'B3' },
-      { code: 'E003', permission: 'schedule.update', scope: 2, branches: 'B1' },
-      { code: 'E003', permission: 'schedule.view', scope: 2, branches: 'B1' },
+      ...four.map((permission) => ({ code: 'E002', permission, scope: 2, branches: 'B3' })),
+      ...four.map((permission) => ({ code: 'E003', permission, scope: 2, branches: 'B1' })),
     ]);
   });
 
-  it('module 310 gives the two codes to a Manager role created before them, once', async () => {
+  it('module 310 gives the four codes to a Manager role created before them, once', async () => {
     // A Manager role as a build before this change left it: no schedule link.
     // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.$executeRaw`DELETE FROM role_permissions rp USING roles r, permissions p
@@ -570,6 +603,8 @@ describe('add-schedule-patterns · scheduling · Two schedule codes exist', () =
       WHERE p.module = 'schedule' AND r.name_en IN ('Manager', 'Barber')
       ORDER BY r.name_en, p.code`;
     expect(rows).toStrictEqual([
+      { role: 'Manager', code: 'schedule.create' },
+      { role: 'Manager', code: 'schedule.delete' },
       { role: 'Manager', code: 'schedule.update' },
       { role: 'Manager', code: 'schedule.view' },
     ]);
