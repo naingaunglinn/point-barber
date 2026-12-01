@@ -95,12 +95,12 @@ export function ratePercentToHundredths(percent: number): bigint {
  * rate is in hundredths of a percent (1,000n = 10 %). 12,100 at 500 → 605; 11,550 at 500 → 578 (577.5 up).
  * Throws unless the base is ≥ 0 and the rate is from 0 to 10,000.
  */
-export function chargeOf(base: Mmk, rate_hundredths: bigint): Mmk {
+export function chargeOf(base: Mmk, rateHundredths: bigint): Mmk {
   if (base < 0n) throw new RangeError(`The base of a charge must be ≥ 0, got ${base}`);
-  if (rate_hundredths < 0n || rate_hundredths > MAX_RATE_HUNDREDTHS) {
+  if (rateHundredths < 0n || rateHundredths > MAX_RATE_HUNDREDTHS) {
     throw new RangeError(
-      `A rate must be from 0 to 10,000 hundredths of a percent, got ${rate_hundredths}`,
+      `A rate must be from 0 to 10,000 hundredths of a percent, got ${rateHundredths}`,
     );
   }
-  return ((base * rate_hundredths + 5_000n) / 10_000n) as Mmk;
+  return ((base * rateHundredths + 5_000n) / 10_000n) as Mmk;
 }

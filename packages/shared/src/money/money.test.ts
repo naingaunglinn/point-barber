@@ -169,9 +169,9 @@ describe('chargeOf', () => {
   });
 
   it('refuses a negative base and a rate outside 0 – 10,000', () => {
-    expect(() => chargeOf(-1n as Mmk, 500n)).toThrow(RangeError);
-    expect(() => chargeOf(1_000n as Mmk, -1n)).toThrow(RangeError);
-    expect(() => chargeOf(1_000n as Mmk, 10_001n)).toThrow(RangeError);
+    expect(() => chargeOf(testMoney(-1n), 500n)).toThrow(RangeError);
+    expect(() => chargeOf(testMoney(1_000n), -1n)).toThrow(RangeError);
+    expect(() => chargeOf(testMoney(1_000n), 10_001n)).toThrow(RangeError);
   });
 
   it('property: within one half of the exact value, never negative, monotone, bigint all the way', () => {
@@ -182,7 +182,7 @@ describe('chargeOf', () => {
       return (seed >> 11n) % limit;
     };
     for (let i = 0; i < 500; i += 1) {
-      const base = next(10n ** 15n) as Mmk;
+      const base = testMoney(next(10n ** 15n));
       const rate = next(10_001n);
       const result = chargeOf(base, rate);
       const exact2 = base * rate * 2n; // twice the exact value × 10,000
@@ -190,7 +190,7 @@ describe('chargeOf', () => {
       expect(result >= 0n).toBe(true);
       // |result − exact| ≤ 1/2  ⇔  |2·10,000·result − 2·base·rate| ≤ 10,000
       expect(diff2 <= 10_000n && diff2 >= -10_000n).toBe(true);
-      expect(chargeOf((base + 1n) as Mmk, rate) >= result).toBe(true);
+      expect(chargeOf(testMoney(base + 1n), rate) >= result).toBe(true);
       expect(chargeOf(base, rate === 10_000n ? rate : rate + 1n) >= result).toBe(true);
       expect(typeof result).toBe('bigint');
     }
