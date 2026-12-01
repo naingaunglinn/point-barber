@@ -39,6 +39,8 @@ describe('language files', () => {
       'receipts',
       'services',
       'cancelReason',
+      'me',
+      'schedule',
     ]);
   });
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, Users } from 'lucide-react';
+import { CalendarClock, ChevronRight, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId } from 'react';
@@ -11,6 +11,7 @@ import { Button, LanguageSwitch, PageHeader } from '@point/ui';
 
 import { useSettingsScreens } from '../../../../components/settings/settings-nav';
 import { useCustomerAccess } from '../../../../lib/customers/access';
+import { useScheduleAccess } from '../../../../lib/schedule/access';
 import { useSetLanguage, useSignOut } from '../../../../lib/session/session-layer';
 import { useMe } from '../../../../lib/session/use-me';
 
@@ -28,6 +29,8 @@ export function MoreScreen() {
   const tSettings = useTranslations('settings.nav');
   const tCustomer = useTranslations('customer.nav');
   const tToday = useTranslations('today.nav');
+  const tTeam = useTranslations('team.nav');
+  const tMe = useTranslations('me.nav');
   const tReceipts = useTranslations('receipts');
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
@@ -36,6 +39,7 @@ export function MoreScreen() {
   const signOut = useSignOut();
   const settings = useSettingsScreens();
   const customers = useCustomerAccess().any;
+  const team = useScheduleAccess().any;
   const settingsHeading = useId();
   const salesHeading = useId();
   if (me === undefined) return null;
@@ -86,6 +90,33 @@ export function MoreScreen() {
           </Link>
         </nav>
       ) : null}
+      {team ? (
+        <nav aria-label={tTeam('title')} className="grid gap-1" data-testid="more-team-nav">
+          <Link
+            href="/team/schedule/pattern"
+            data-testid="more-team-schedule"
+            className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
+          >
+            <span>
+              {tTeam('title')} › {tTeam('schedule')}
+            </span>
+            <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+          </Link>
+        </nav>
+      ) : null}
+      <nav aria-label={tMe('schedule')} className="grid gap-1" data-testid="more-me-nav">
+        <Link
+          href="/me/schedule"
+          data-testid="more-my-schedule"
+          className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
+        >
+          <span className="flex items-center gap-2">
+            <CalendarClock aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            {tMe('schedule')}
+          </span>
+          <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+        </Link>
+      </nav>
       {settings.length === 0 ? null : (
         <nav aria-labelledby={settingsHeading} className="grid gap-1" data-testid="more-settings">
           <h2 id={settingsHeading} className="text-sm text-muted-foreground">
