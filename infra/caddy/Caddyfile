@@ -29,7 +29,8 @@
 	}
 	# JSON to stdout; the query string is cut from the logged URI (same reason as the API, D5) and from the
 	# Referer header: the clock page `/clock?t=<token>` is same-origin, so its own requests carry the
-	# token in the Referer (add-attendance-clock design D8 · P5-RULE-17 · CG-OBS-03).
+	# token in the Referer (add-attendance-clock design D8 · P5-RULE-17 · CG-OBS-03). A signed-out visit is
+	# sent to `/login?return_to=%2Fclock%3Ft%3D<token>`, so the `t` value is cut from the Location header too.
 	log {
 		output stdout
 		format filter {
@@ -37,6 +38,7 @@
 			fields {
 				request>uri regexp "\?.*$" ""
 				request>headers>Referer regexp "\?.*$" ""
+				resp_headers>Location regexp "(%3[Ff]t%3[Dd]|[?&]t=|%26t%3[Dd])[-_0-9A-Za-z]+" "$1[redacted]"
 				request>headers>X-Internal-Key delete
 			}
 		}
