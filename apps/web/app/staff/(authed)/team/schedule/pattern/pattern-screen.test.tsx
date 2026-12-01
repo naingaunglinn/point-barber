@@ -47,7 +47,9 @@ const route = (me: MeResponse, extra: Parameters<typeof routeFetch>[1] = {}) => 
     [`GET /api/v1/employees?branch_id=${B3}&status=1&limit=100`]: json(200, {
       items: [PEOPLE.aung, PEOPLE.thida],
     }),
-    [`GET /api/v1/employees?branch_id=${B1}&status=1&limit=100`]: json(200, { items: [PEOPLE.zin] }),
+    [`GET /api/v1/employees?branch_id=${B1}&status=1&limit=100`]: json(200, {
+      items: [PEOPLE.zin],
+    }),
     [`GET /api/v1/employees/${EMPLOYEES.thida}/branches`]: json(200, {
       items: [assignment(BRANCHES.B3)],
     }),
@@ -78,7 +80,9 @@ const pick = (field: string, value: string) => {
 const addMonday = (branchCode: string, start: string, end: string, index = 0) => {
   fireEvent.click(screen.getByTestId('pattern-add-1'));
   const key = `pattern-segment-1-${String(index)}`;
-  fireEvent.click(screen.getByTestId(`pattern-branch-option-${branchCode}`, { exact: false }) as HTMLElement);
+  fireEvent.click(
+    screen.getByTestId(`pattern-branch-option-${branchCode}`, { exact: false }) as HTMLElement,
+  );
   pick(`${key}-start`, start);
   pick(`${key}-end`, end);
 };
@@ -88,11 +92,11 @@ describe('add-schedule-patterns · scheduling · The weekly pattern editor — h
     address = '';
     route(SCHEDULE_PEOPLE.kyawZin);
     const group = await screen.findByTestId('pattern-branch');
-    expect(within(group).getAllByRole('radio').map((r) => r.getAttribute('data-testid'))).toStrictEqual([
-      'pattern-branch-B1',
-      'pattern-branch-B2',
-      'pattern-branch-B3',
-    ]);
+    expect(
+      within(group)
+        .getAllByRole('radio')
+        .map((r) => r.getAttribute('data-testid')),
+    ).toStrictEqual(['pattern-branch-B1', 'pattern-branch-B2', 'pattern-branch-B3']);
   });
 
   it('Scenario: Ma Hnin sees B3, its employees, and the first week of Ma Thida empty — From shows 06/Oct/2026', async () => {
@@ -100,10 +104,12 @@ describe('add-schedule-patterns · scheduling · The weekly pattern editor — h
     await screen.findByTestId('pattern-editor');
     expect(screen.getAllByRole('radio', { name: /Point/ })).toHaveLength(1);
     expect(screen.getByTestId('pattern-employee-E008')).toBeTruthy();
-    expect((within(screen.getByTestId('pattern-from')).getByRole('textbox') as HTMLInputElement).value).toBe(
-      '06/Oct/2026',
-    );
-    const days = screen.getAllByTestId(/^pattern-day-\d$/).map((row) => row.getAttribute('data-testid'));
+    expect(
+      (within(screen.getByTestId('pattern-from')).getByRole('textbox') as HTMLInputElement).value,
+    ).toBe('06/Oct/2026');
+    const days = screen
+      .getAllByTestId(/^pattern-day-\d$/)
+      .map((row) => row.getAttribute('data-testid'));
     expect(days).toStrictEqual([1, 2, 3, 4, 5, 6, 7].map((day) => `pattern-day-${String(day)}`));
     expect(within(screen.getByTestId('pattern-day-1')).getByText('Day off')).toBeTruthy();
   });
@@ -112,7 +118,9 @@ describe('add-schedule-patterns · scheduling · The weekly pattern editor — h
     route(SCHEDULE_PEOPLE.hnin);
     await screen.findByTestId('pattern-editor');
     fireEvent.click(screen.getByTestId('pattern-employee-E004'));
-    expect(replace).toHaveBeenCalledWith(`/team/schedule/pattern?branch=${B3}&employee=${EMPLOYEES.aung}`);
+    expect(replace).toHaveBeenCalledWith(
+      `/team/schedule/pattern?branch=${B3}&employee=${EMPLOYEES.aung}`,
+    );
     await waitFor(() => expect(screen.getByTestId('pattern-day-6')).toBeTruthy());
     await waitFor(() => expect(screen.getAllByTestId(/^pattern-segment-\d-0$/)).toHaveLength(6));
   });
@@ -124,7 +132,10 @@ describe('add-schedule-patterns · scheduling · The weekly pattern editor — h
   });
 
   it('Scenario: The History switch lists every set with its dates', async () => {
-    const history = { ...patternOf(EMPLOYEES.thida, [1]), history: [patternOf(EMPLOYEES.thida, [1])] };
+    const history = {
+      ...patternOf(EMPLOYEES.thida, [1]),
+      history: [patternOf(EMPLOYEES.thida, [1])],
+    };
     route(SCHEDULE_PEOPLE.hnin, {
       [`GET ${PATTERN(EMPLOYEES.thida)}?include_history=true`]: json(200, history),
     });
@@ -167,7 +178,9 @@ describe('add-schedule-patterns · scheduling · The weekly pattern editor — s
     expect(saved(EMPLOYEES.thida)).toStrictEqual({
       effective_from: '2026-10-06',
       effective_to: null,
-      days: [{ day_of_week: 1, segments: [{ branch_id: B3, start_time: '10:00', end_time: '20:00' }] }],
+      days: [
+        { day_of_week: 1, segments: [{ branch_id: B3, start_time: '10:00', end_time: '20:00' }] },
+      ],
     });
     expect(within(warnings).getByTestId('pattern-warning-bookings').textContent).toContain(
       "1 bookings are now outside this barber's shifts. They were not changed.",
@@ -222,11 +235,19 @@ describe('add-schedule-patterns · scheduling · The weekly pattern editor — s
     });
     await screen.findByTestId('pattern-editor');
     fireEvent.click(screen.getByTestId('pattern-add-1'));
-    fireEvent.click(within(screen.getByTestId('pattern-segment-1-0-branch')).getByTestId('pattern-branch-option-B1'));
+    fireEvent.click(
+      within(screen.getByTestId('pattern-segment-1-0-branch')).getByTestId(
+        'pattern-branch-option-B1',
+      ),
+    );
     pick('pattern-segment-1-0-start', '09:00');
     pick('pattern-segment-1-0-end', '13:00');
     fireEvent.click(screen.getByTestId('pattern-add-1'));
-    fireEvent.click(within(screen.getByTestId('pattern-segment-1-1-branch')).getByTestId('pattern-branch-option-B3'));
+    fireEvent.click(
+      within(screen.getByTestId('pattern-segment-1-1-branch')).getByTestId(
+        'pattern-branch-option-B3',
+      ),
+    );
     pick('pattern-segment-1-1-start', '13:30');
     pick('pattern-segment-1-1-end', '18:00');
     fireEvent.click(screen.getByTestId('pattern-save'));
@@ -248,7 +269,11 @@ describe('add-schedule-patterns · scheduling · The weekly pattern editor — s
     });
     await screen.findByTestId('pattern-editor');
     fireEvent.click(screen.getByTestId('pattern-add-7'));
-    fireEvent.click(within(screen.getByTestId('pattern-segment-7-0-branch')).getByTestId('pattern-branch-option-B1'));
+    fireEvent.click(
+      within(screen.getByTestId('pattern-segment-7-0-branch')).getByTestId(
+        'pattern-branch-option-B1',
+      ),
+    );
     pick('pattern-segment-7-0-start', '09:00');
     pick('pattern-segment-7-0-end', '13:00');
     fireEvent.click(screen.getByTestId('pattern-save'));
@@ -277,7 +302,9 @@ describe('add-schedule-patterns · scheduling · The weekly pattern editor — r
     address = `branch=${B3}&employee=${EMPLOYEES.aung}`;
     route(SCHEDULE_PEOPLE.viewer);
     await screen.findByTestId('pattern-read-only');
-    expect(screen.getByTestId('pattern-segment-1-0').textContent).toBe('Point 3.0 · 9:00 AM – 9:00 PM');
+    expect(screen.getByTestId('pattern-segment-1-0').textContent).toBe(
+      'Point 3.0 · 9:00 AM – 9:00 PM',
+    );
     for (const id of ['pattern-save', 'pattern-add-1', 'pattern-segment-1-0-remove']) {
       expect(screen.queryByTestId(id)).toBeNull();
     }

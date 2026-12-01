@@ -34,7 +34,8 @@ export function PatternWarnings({
             <ul className="list-disc ps-5 text-sm">
               {warning.items.map((item) => (
                 <li key={item.booking_id}>
-                  {formatDate(item.starts_at, { locale })} · {formatTime(item.starts_at, { locale })}
+                  {formatDate(item.starts_at, { locale })} ·{' '}
+                  {formatTime(item.starts_at, { locale })}
                   {' · '}
                   <DataText>{branchName(item.branch_id)}</DataText>
                 </li>

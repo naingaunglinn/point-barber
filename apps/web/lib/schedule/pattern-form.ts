@@ -146,7 +146,9 @@ export function schemaErrorsOf(body: PatternBody): PatternFieldError[] {
   return result.error.issues.flatMap((issue) => {
     if (!issue.message.startsWith(CATALOGUE_CODE_PREFIX)) return [];
     const field = issue.path
-      .map((part, i) => (typeof part === 'number' ? `[${String(part)}]` : `${i === 0 ? '' : '.'}${String(part)}`))
+      .map((part, i) =>
+        typeof part === 'number' ? `[${String(part)}]` : `${i === 0 ? '' : '.'}${String(part)}`,
+      )
       .join('');
     const found = errorOf(
       { field, code: issue.message.slice(CATALOGUE_CODE_PREFIX.length) },

@@ -31,7 +31,9 @@ function RailProbe() {
   const team = useStaffRail().nav.find((module) => module.key === 'team');
   return (
     <output data-testid="rail">
-      {JSON.stringify(team === undefined ? null : [team.label, team.items?.map((i) => [i.label, i.href])])}
+      {JSON.stringify(
+        team === undefined ? null : [team.label, team.items?.map((i) => [i.label, i.href])],
+      )}
     </output>
   );
 }

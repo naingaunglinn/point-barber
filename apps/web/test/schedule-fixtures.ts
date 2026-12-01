@@ -7,7 +7,9 @@ import {
   type PatternSet,
   type Roster,
   BranchStatus,
+  EmployeeStatus,
   ScopeType,
+  UserStatus,
   branchAssignmentSchema,
   employeeListItemSchema,
   patternSetSchema,
@@ -44,23 +46,22 @@ const company = (code: string): Grant => ({ code, scope_type: ScopeType.COMPANY,
 const atB3 = (code: string): Grant => ({ code, scope_type: ScopeType.BRANCHES, branch_ids: [B3] });
 const WINDOW = { 'booking.advance_window_days': 14 };
 
-export const SCHEDULE_PEOPLE: Readonly<
-  Record<'kyawZin' | 'hnin' | 'viewer' | 'aung', MeResponse>
-> = {
-  kyawZin: meOf({
-    grants: [company('schedule.view'), company('schedule.update')],
-    branches_in_scope: [BRANCHES.B1, BRANCHES.B2, BRANCHES.B3],
-    settings: WINDOW,
-  }),
-  hnin: meOf({
-    grants: [atB3('schedule.view'), atB3('schedule.update')],
-    branches_in_scope: [BRANCHES.B3],
-    settings: WINDOW,
-  }),
-  /** `schedule.view` only: the patterns as text. */
-  viewer: meOf({ grants: [atB3('schedule.view')], settings: WINDOW }),
-  aung: meOf({ grants: [atB3('sale.create')], settings: WINDOW }),
-};
+export const SCHEDULE_PEOPLE: Readonly<Record<'kyawZin' | 'hnin' | 'viewer' | 'aung', MeResponse>> =
+  {
+    kyawZin: meOf({
+      grants: [company('schedule.view'), company('schedule.update')],
+      branches_in_scope: [BRANCHES.B1, BRANCHES.B2, BRANCHES.B3],
+      settings: WINDOW,
+    }),
+    hnin: meOf({
+      grants: [atB3('schedule.view'), atB3('schedule.update')],
+      branches_in_scope: [BRANCHES.B3],
+      settings: WINDOW,
+    }),
+    /** `schedule.view` only: the patterns as text. */
+    viewer: meOf({ grants: [atB3('schedule.view')], settings: WINDOW }),
+    aung: meOf({ grants: [atB3('sale.create')], settings: WINDOW }),
+  };
 
 export const EMPLOYEES = {
   aung: '0199a3f2-0000-7000-8003-00000000e004',
@@ -76,8 +77,8 @@ const person = (id: string, code: string, name_en: string): EmployeeListItem =>
     name_en,
     photo_url: null,
     phone: null,
-    status: 1,
-    login_status: 1,
+    status: EmployeeStatus.ACTIVE,
+    login_status: UserStatus.ACTIVE,
     branches: [],
     roles: [],
     join_date: null,

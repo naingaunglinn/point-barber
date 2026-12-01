@@ -57,6 +57,9 @@ import { TimeField } from './TimeField';
 // form; a save shows the AD-SCH-01 sentence and the warnings. Without `schedule.update` over the branches of
 // the pattern the segments are text, with no Save.
 
+/** Between the start and the end of a segment. */
+const TO = ' – ';
+
 type Problem = { readonly code: string; readonly request_id: string };
 
 export interface WeeklyPatternEditorProps {
@@ -226,7 +229,8 @@ export function WeeklyPatternEditor({
                   <p key={segment.key} data-testid={key}>
                     <DataText>{branchName(segment.branch_id ?? '')}</DataText>
                     {' · '}
-                    {formatTime(segment.start_time ?? '00:00', { locale })} –{' '}
+                    {formatTime(segment.start_time ?? '00:00', { locale })}
+                    {TO}
                     {formatTime(segment.end_time ?? '00:00', { locale })}
                   </p>
                 ) : (
@@ -257,9 +261,7 @@ export function WeeklyPatternEditor({
                       <Button
                         variant="ghost"
                         aria-label={label(t('schedule.pattern.removeSegment'))}
-                        onClick={() =>
-                          setDay(day, (list) => list.filter((_, i) => i !== index))
-                        }
+                        onClick={() => setDay(day, (list) => list.filter((_, i) => i !== index))}
                         data-testid={`${key}-remove`}
                       >
                         <Trash2 aria-hidden className="size-4" />
@@ -340,7 +342,9 @@ function DatePart({
         onChange={onChange}
         {...(min === undefined ? {} : { min })}
         disabled={disabled}
-        {...(errors.length > 0 ? { 'aria-invalid': true as const, 'aria-describedby': `${id}-error` } : {})}
+        {...(errors.length > 0
+          ? { 'aria-invalid': true as const, 'aria-describedby': `${id}-error` }
+          : {})}
       />
       {errors.length === 0 ? null : (
         <p id={`${id}-error`} role="alert" className="text-sm text-destructive">

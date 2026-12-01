@@ -37,7 +37,10 @@ import { useMe } from '../../../../../../lib/session/use-me';
 // one with unsaved edits asks "Discard changes?" first (AD-FORM-08). The entry is hidden — and the page 403 —
 // without a `schedule.*` code.
 
-function Failed({ error, onRetry }: Readonly<{ error: unknown; onRetry: () => unknown }>) {
+function Failed({
+  error,
+  onRetry,
+}: Readonly<{ error: unknown; onRetry: () => void | Promise<unknown> }>) {
   const { code, request_id } = screenProblem(error);
   return (
     <MainQueryState error={error}>
@@ -103,9 +106,7 @@ export function PatternScreen() {
   let body;
   if (employeeId === null) {
     body = (
-      <EmptyState
-        title={employees.data?.length === 0 ? t('noEmployees') : t('chooseEmployee')}
-      />
+      <EmptyState title={employees.data?.length === 0 ? t('noEmployees') : t('chooseEmployee')} />
     );
   } else if (pattern.data === undefined && pattern.isError) {
     body = <Failed error={pattern.error} onRetry={() => pattern.refetch()} />;

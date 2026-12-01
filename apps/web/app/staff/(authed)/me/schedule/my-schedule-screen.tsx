@@ -26,6 +26,8 @@ import { useMe } from '../../../../../lib/session/use-me';
 // as a day off, and the branch closure notices of the date. It needs no permission code.
 
 const DEFAULT_WINDOW_DAYS = 14;
+/** Between the start and the end of a shift. */
+const TO = ' – ';
 
 export function MyScheduleScreen() {
   const t = useTranslations('schedule');
@@ -82,7 +84,8 @@ export function MyScheduleScreen() {
                   <p key={item.id} data-testid={`my-shift-${item.id}`}>
                     <DataText>{branchName(item.branch_id)}</DataText>
                     {' · '}
-                    {formatTime(item.starts_at, { locale })} –{' '}
+                    {formatTime(item.starts_at, { locale })}
+                    {TO}
                     {formatTime(item.ends_at, { locale })}
                   </p>
                 ))

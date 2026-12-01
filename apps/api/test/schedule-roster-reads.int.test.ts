@@ -119,10 +119,9 @@ describe('add-schedule-patterns · scheduling · Reading the roster of a period'
     ]);
     // The barber view lists the closures of the branches of the shifts: B1 and B3 for U Kyaw Zin.
     const view = await roster('E002', `employee_id=${E.E001}&from=2026-10-10&to=2026-10-10`);
-    expect(rosterSchema.parse(view.body).closures.map((c) => c.branch_id)).toStrictEqual([
-      B1,
-      B3,
-    ].sort());
+    expect(rosterSchema.parse(view.body).closures.map((c) => c.branch_id)).toStrictEqual(
+      [B1, B3].sort(),
+    );
   });
 });
 

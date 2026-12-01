@@ -23,6 +23,9 @@ import { useMe } from '../../../../lib/session/use-me';
 // Settings list (AD-NAV-02 · add-company-profile design D8 · proposal reading 13) holds the Settings screens the
 // user may open; it is not shown when there is none. Customers (add-customer-management design D11 ·
 // AD-NAV-02) has its entry here for every holder of a `customer.*` code.
+/** Between a module and its screen: "Team › Schedule". */
+const BREADCRUMB = ' › ';
+
 export function MoreScreen() {
   const tCommon = useTranslations('common.action');
   const t = useTranslations('auth.landing');
@@ -97,9 +100,7 @@ export function MoreScreen() {
             data-testid="more-team-schedule"
             className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
           >
-            <span>
-              {tTeam('title')} › {tTeam('schedule')}
-            </span>
+            <span>{[tTeam('title'), tTeam('schedule')].join(BREADCRUMB)}</span>
             <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
           </Link>
         </nav>

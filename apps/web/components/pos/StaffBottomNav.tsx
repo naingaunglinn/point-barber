@@ -65,7 +65,9 @@ export function useStaffRail(): {
               label: tTeam('title'),
               icon: <Users />,
               href: '/team/schedule/pattern',
-              items: [{ key: 'schedule', label: tTeam('schedule'), href: '/team/schedule/pattern' }],
+              items: [
+                { key: 'schedule', label: tTeam('schedule'), href: '/team/schedule/pattern' },
+              ],
             },
           ]
         : []),
