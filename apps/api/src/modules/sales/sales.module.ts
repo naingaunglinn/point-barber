@@ -17,7 +17,11 @@ import { ReceiptNumbers } from './finish/receipt-numbers.js';
 import { SalesFinish } from './finish/sales-finish.js';
 import { SaleLines } from './lines/sale-lines.js';
 import { Sales } from './lines/sales.js';
+import { PaymentMethods } from './payments/payment-methods.js';
 import { Payments } from './payments/payments.js';
+import { PaymentMethodReads } from './payment-methods/payment-method-reads.js';
+import { PaymentMethodWrites } from './payment-methods/payment-method-writes.js';
+import { PaymentMethodsController } from './payment-methods/payment-methods.controller.js';
 import { ReceiptBarbers } from './receipts/receipt-barbers.js';
 import { ReceiptFiles } from './receipts/receipt-files.js';
 import { ReceiptList } from './receipts/receipt-list.js';
@@ -62,9 +66,12 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     SchedulingModule,
     InventoryModule,
   ],
-  controllers: [SalesController, ReceiptsController],
+  controllers: [SalesController, PaymentMethodsController, ReceiptsController],
   providers: [
     PaymentMethodsRepository,
+    PaymentMethodReads,
+    PaymentMethodWrites,
+    PaymentMethods,
     SalesRepository,
     SaleItemsRepository,
     DiscountRequestsRepository,
@@ -98,6 +105,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
   ],
   exports: [
     PaymentMethodSeed,
+    PaymentMethods,
     VisitsRegistry,
     Sales,
     SaleLines,
