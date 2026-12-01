@@ -6,6 +6,7 @@
     "maintenance": "Maintenance mode",
     "branches": "ဆိုင်ခွဲများ",
     "services": "ဝန်ဆောင်မှုနှင့် အမျိုးအစားများ",
+    "eligibility": "ဝန်ဆောင်မှု လုပ်ခွင့်",
     "leaveTypes": "ခွင့်အမျိုးအစားများ",
     "cancelReasons": "Cancel အကြောင်းပြချက်များ"
   },
