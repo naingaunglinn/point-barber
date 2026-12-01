@@ -28,6 +28,7 @@ import { Observability } from './observability/observability.js';
 import { RateLimiter } from './rate-limit/rate-limiter.js';
 import { AttachmentsRepository } from './repositories/attachments.repository.js';
 import { BranchClosuresRepository } from './repositories/branch-closures.repository.js';
+import { IdempotencyRepository } from './repositories/idempotency.repository.js';
 import { OpeningHoursRepository } from './repositories/opening-hours.repository.js';
 import { MaintenanceGate, StoreMaintenanceGate } from './settings/maintenance-gate.js';
 import { CompanyOfSettings } from './settings/ports.js';
@@ -122,6 +123,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     Audit,
     AuditedInterceptor,
     CodeTables,
+    IdempotencyRepository,
     Idempotency,
     IdempotentInterceptor,
     OpeningHoursRepository,
