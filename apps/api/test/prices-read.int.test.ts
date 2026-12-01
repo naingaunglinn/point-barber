@@ -184,6 +184,10 @@ describe('P2.PRC.01 — the grid (tasks 3.2 / 3.3)', () => {
   });
 
   it('a price of 0 is a price: the cell stays, with amount 0', async () => {
+    await prisma.service_prices.updateMany({
+      where: { service_id: services.SHAVE, branch_id: branches.B3 },
+      data: { effective_to: new Date('2026-10-05T00:00:00Z') },
+    });
     await addPrice(prisma, {
       service_id: services.SHAVE,
       amount: 0n,

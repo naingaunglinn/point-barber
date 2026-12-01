@@ -70,7 +70,7 @@ const standard = (branch = 9000) => [
 async function rowsOf(service = services.HAIRCUT, branch = branches.B3) {
   const rows = await prisma.service_prices.findMany({
     where: { service_id: service, branch_id: branch, archived_at: null },
-    orderBy: [{ effective_from: 'asc' }, { employee_id: 'asc' }],
+    orderBy: [{ effective_from: 'asc' }, { employee_id: { sort: 'asc', nulls: 'first' } }],
   });
   const day = (value: Date | null) => (value === null ? null : businessDateOf(value));
   return rows.map((row) => [
@@ -340,9 +340,10 @@ describe('P2.PRC.02 — today or later (task 4.3 · D-PLT-15)', () => {
 describe('P2.PRC.02 — checked before any row changes (task 4.3 · owner SP4 / SP5)', () => {
   it('Scenario: A negative price and a zero duration — 400 validation, field and Zod code', async () => {
     const negative = await put(ADMIN, write([{ price_amount: -1 }]));
-    expect([negative.status, negative.body.errors[0]]).toStrictEqual([
+    // The shared pipe writes a list index as `cells[0]` and adds the bound in `params` (API-ERR-03).
+    expect([negative.status, negative.body.errors[0]]).toMatchObject([
       400,
-      { field: 'cells.0.price_amount', code: 'too_small' },
+      { field: 'cells[0].price_amount', code: 'too_small', params: { minimum: 0 } },
     ]);
     const duration = await put(ADMIN, write([{ price_amount: 8000, duration_minutes: 0 }]));
     expect([duration.status, duration.body.errors[0].code]).toStrictEqual([400, 'too_small']);
@@ -465,11 +466,13 @@ describe('P2.PRC.02 — the quote after a write (task 4.7 · D-SVC-04 · D-SVC-0
 describe('P2.PRC.02 — audit, event and website refresh (task 4.8 · P2-RULE-12 · API-AUD-01)', () => {
   it('Scenario: Audit of a new price — one price.set row with the two rows of the diff, none for Ko Aung', async () => {
     const [rows, jobsBefore] = [await auditCount(), (await jobs()).length];
+    const known = (await prisma.audit_events.findMany({ where: { action: 'price.set' } })).map(
+      (event) => event.id,
+    );
     await put(ADMIN, write(standard()));
     expect(await auditCount()).toBe(rows + 1);
     const row = await prisma.audit_events.findFirstOrThrow({
-      where: { action: 'price.set' },
-      orderBy: { id: 'desc' },
+      where: { action: 'price.set', id: { notIn: known } },
     });
     expect([row.source, row.entity_type, row.entity_id, row.branch_id]).toStrictEqual([
       1,
@@ -548,19 +551,18 @@ describe('P2.PRC.02 — two writers of one price key (task 4.6 · API-IDEM-05 / 
     ).toBe(1);
   });
 
-  it('Scenario: The exclusion is the last wall — an overlapping row inserted between read and insert → 409', async () => {
-    const repository = s.app.get(PriceWriteRepository);
-    const read = repository.gridRows.bind(repository);
-    vi.spyOn(repository, 'gridRows').mockImplementationOnce(async (tx, key) => {
-      const rows = await read(tx, key);
-      await addPrice(prisma, {
-        service_id: services.HAIRCUT,
-        location_type: 2,
-        amount: 11000n,
-        from: '2026-10-06',
-      });
-      return rows;
+  it('Scenario: The exclusion is the last wall — a stale read plans an overlapping insert → 409', async () => {
+    // A concurrent insert of a price row takes a share lock on the service row (its foreign key), which the
+    // writer's FOR UPDATE holds, so a second session cannot slip in between read and insert. The wall is
+    // reached the other way: the read before the insert misses a row that exists.
+    await addPrice(prisma, {
+      service_id: services.HAIRCUT,
+      location_type: 2,
+      amount: 11000n,
+      from: '2026-10-06',
     });
+    const repository = s.app.get(PriceWriteRepository);
+    vi.spyOn(repository, 'gridRows').mockResolvedValueOnce([]);
     const before = await auditCount();
     const res = await put(ADMIN, write([{ price_amount: 12000 }], { location_type: 2 }));
     expect([res.status, res.body.code]).toStrictEqual([409, ErrorCode.PRICE_OVERLAP]);
