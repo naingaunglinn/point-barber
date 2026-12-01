@@ -13,6 +13,7 @@ export const NAMESPACES = [
   'attachment',
   'auth',
   'branch',
+  'cancelReason',
   'common',
   'devices',
   'devui',
