@@ -12,6 +12,12 @@ export const ErrorCode = {
   AMOUNT_INVALID: 'amount_invalid',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   AMOUNT_MISMATCH: 'amount_mismatch',
+  // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)
+  ASSIGNMENT_IN_USE: 'assignment_in_use',
+  // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)
+  ASSIGNMENT_OVERLAP: 'assignment_overlap',
+  // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)
+  ASSIGNMENT_SCOPE_CONFLICT: 'assignment_scope_conflict',
   // add-attachments-upload — API-ERR-02 · Part 8 · P8-RULE-03 · P8.ATT.05 (task 1.2)
   ATTACHMENT_INVALID: 'attachment_invalid',
   // add-attachments-upload — API-ERR-02 · Part 8 · P8-RULE-03 · P8.ATT.05 (task 1.2)
@@ -20,6 +26,8 @@ export const ErrorCode = {
   BRANCH_IN_USE: 'branch_in_use',
   // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-06 (task 1.4; usage branch not found)
   BRANCH_REQUIRED: 'branch_required',
+  // add-expenses-incomes — Part 7 §12 · API-ERR-02 · P7-RULE-16 (task 1.4; 422, a cash manual income has no branch)
+  CASH_INCOME_REQUIRES_BRANCH: 'cash_income_requires_branch',
   // add-receivables — Part 5 §16 · API-ERR-02 · P5-RULE-11 (task 1.3)
   CASH_OUT_LINKED: 'cash_out_linked',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
@@ -102,6 +110,8 @@ export const ErrorCode = {
   NOT_FOUND: 'not_found',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   NOT_SOLD_HERE: 'not_sold_here',
+  // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★)
+  NO_LINES: 'no_lines',
   // add-service-catalogue — Part 2 §13b · API-ERR-02 · P2.CAT.04 · P2-RULE-02 (task 2.2)
   OPTIONS_REQUIRED: 'options_required',
   // add-foundation-auth-access — API-ERR-03 v1.6 · Part 1 v1.6 §11b · D4 (catalogue field code)
@@ -120,14 +130,24 @@ export const ErrorCode = {
   PAYROLL_FINALIZED: 'payroll_finalized',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   PHONE_INVALID: 'phone_invalid',
+  // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)
+  PLAN_INACTIVE: 'plan_inactive',
+  // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)
+  PLAN_IN_USE: 'plan_in_use',
   // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-03 · P6.STK.02 / 05 / 07 (task 1.4)
   PRODUCT_ARCHIVED: 'product_archived',
+  // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★) · P4.SAL.03 – 05
+  PRODUCT_NOT_SELLABLE: 'product_not_sellable',
+  // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★)
+  QUANTITY_NOT_ALLOWED: 'quantity_not_allowed',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
   RANGE_TOO_LONG: 'range_too_long',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
   RATE_LIMITED: 'rate_limited',
   // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-03 · P6.STK.05 / 07 (task 1.4)
   REASON_INACTIVE: 'reason_inactive',
+  // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★) · P6.RSN.04 · P1.SET.03 / 04
+  REASON_IN_USE_BY_SETTING: 'reason_in_use_by_setting',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   REASON_REQUIRED: 'reason_required',
   // add-receivables — Part 5 §16 · API-ERR-02 · P5-RULE-11 (task 1.3)
@@ -150,6 +170,8 @@ export const ErrorCode = {
   SERVICE_INACTIVE: 'service_inactive',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   SERVICE_REQUIRED: 'service_required',
+  // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★)
+  SERVICE_REQUIRES_VISIT: 'service_requires_visit',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
   SESSION_REVOKED: 'session_revoked',
   // add-settings-store — API-ERR-02 · Part 1 §11b · P1-RULE-08 · API-AUTH-06 (task 1.8)
@@ -158,6 +180,8 @@ export const ErrorCode = {
   SHIFT_OVERLAP: 'shift_overlap',
   // add-booking-cancel-reasons — Part 3 §9 · API-ERR-02 · D-BKG-17 · P3.CRS.03 / 04 (task 2.2)
   SYSTEM_ROW: 'system_row',
+  // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)
+  TIERS_INVALID: 'tiers_invalid',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
   TIMES_NOT_ALLOWED: 'times_not_allowed',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
@@ -170,6 +194,8 @@ export const ErrorCode = {
   UNPAID_VISIT_OPEN: 'unpaid_visit_open',
   // add-service-catalogue — Part 2 §13b · API-ERR-02 · P2.CAT.04 · P2-RULE-02 (task 2.2)
   USE_OPTIONS_ENDPOINT: 'use_options_endpoint',
+  // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★)
+  USE_VISIT_INCOMPLETE: 'use_visit_incomplete',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   VALIDATION: 'validation',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
@@ -181,6 +207,18 @@ export const ErrorCode = {
 } as const;
 
 export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
+
+/**
+ * `warnings[].code` of a write that succeeded (API-ERR-04 · `Warning` of OpenAPI): never a refusal. The
+ * list grows with each change that returns one; `params` are named in the route's spec.
+ */
+export const WarningCode = {
+  // add-expenses-incomes — Part 7 §12 (task 1.4): the expense or income date is in an earlier month than
+  // today, so that month's P&L changes; `params { date }` (P7-RULE-15, P7-RULE-16).
+  PREVIOUS_MONTH_PNL: 'previous_month_pnl',
+} as const;
+
+export type WarningCode = (typeof WarningCode)[keyof typeof WarningCode];
 
 /** `errors[].code` of a schema failure: the Zod issue name, unchanged (API-ERR-03 v1.6). */
 export const FieldIssueCode = {

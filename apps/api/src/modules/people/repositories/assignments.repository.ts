@@ -78,6 +78,27 @@ export class AssignmentsRepository {
   }
 
   /**
+   * The ids of the ACTIVE employees assigned to a branch on a date (both ends inclusive) — one query,
+   * each id once. No source caps a branch's staff, so the read is bounded by the ceiling and fails
+   * loudly above it (CG-PERF-02 · kind C).
+   */
+  async activeAssignedAt(db: Tx, key: { branch_id: string; date: string }): Promise<string[]> {
+    const day = dayOf(key.date);
+    const rows = await db.employee_branches.findMany({
+      where: {
+        branch_id: key.branch_id,
+        effective_from: { lte: day },
+        OR: [{ effective_to: null }, { effective_to: { gte: day } }],
+        employees: { status: EmployeeStatus.ACTIVE },
+      },
+      select: { employee_id: true },
+      take: READ_ROW_CEILING + 1,
+    });
+    const ids = assertWithinCeiling(rows, 'AssignmentsRepository.activeAssignedAt');
+    return [...new Set(ids.map((row) => row.employee_id))];
+  }
+
+  /**
    * The employee's assignments overlapping `from` … `to` (both inclusive), ended ones included,
    * ordered by effective_from, created_at, id. No source caps how many assignments one employee has
    * over time, so the read is bounded by the ceiling and fails loudly above it (CG-PERF-02 · kind C).
@@ -110,5 +131,35 @@ export class AssignmentsRepository {
       select: { status: true },
     });
     return row?.status ?? null;
+  }
+
+  /** `employees.user_id` of the employee; null when there is no such employee. */
+  async userIdOf(db: Tx, employeeId: string): Promise<string | null> {
+    const row = await db.employees.findUnique({
+      where: { id: employeeId },
+      select: { user_id: true },
+    });
+    return row?.user_id ?? null;
+  }
+
+  /** The employees assigned to `branch_id` anywhere in `from` … `to`, whatever their status (P2.SHF.06). */
+  async employeesAt(
+    db: Tx,
+    key: { branch_id: string; from: string; to: string },
+  ): Promise<string[]> {
+    const rows = await db.employee_branches.findMany({
+      where: {
+        branch_id: key.branch_id,
+        effective_from: { lte: dayOf(key.to) },
+        OR: [{ effective_to: null }, { effective_to: { gte: dayOf(key.from) } }],
+      },
+      distinct: ['employee_id'],
+      orderBy: { employee_id: 'asc' },
+      select: { employee_id: true },
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'AssignmentsRepository.employeesAt').map(
+      (row) => row.employee_id,
+    );
   }
 }
