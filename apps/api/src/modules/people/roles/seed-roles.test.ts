@@ -11,6 +11,7 @@ import {
   MANAGER_PART4_SEED_CODES,
   MANAGER_PART6_SEED_CODES,
   MANAGER_PRICE_SEED_CODES,
+  MANAGER_PART7_SEED_CODES,
   MANAGER_PART6_STOCK_SEED_CODES,
   MANAGER_SCHEDULE_SEED_CODES,
   MANAGER_SEED_CODES,
@@ -69,6 +70,7 @@ describe('seed roles — Part 4 codes', () => {
       ...MANAGER_PART2_SEED_CODES,
       ...MANAGER_PART4_SEED_CODES,
       ...MANAGER_PART6_SEED_CODES,
+      ...MANAGER_PART7_SEED_CODES,
       ...MANAGER_PART6_STOCK_SEED_CODES,
       ...MANAGER_SCHEDULE_SEED_CODES,
       ...MANAGER_WEBSITE_SEED_CODES,
@@ -193,6 +195,29 @@ describe('seed roles — Part 8 website codes', () => {
       ...MANAGER_SCHEDULE_SEED_CODES,
     ];
     expect(others.filter((code) => code.startsWith('website.'))).toStrictEqual([]);
+  });
+});
+
+// add-expenses-incomes task 1.2 — "Ten expense and income permission codes exist at mixed level" (Part 7
+// §10 · D-ROLE-09): the Manager holds the six view / create / update codes, never delete or approve; the
+// Barber none. The roles on an empty database: base-seed.int.test.ts.
+describe('seed roles — Part 7 expense and income codes', () => {
+  it('Manager: the six view / create / update codes', () => {
+    expect([...MANAGER_PART7_SEED_CODES]).toStrictEqual([
+      'expense.view',
+      'expense.create',
+      'expense.update',
+      'income.view',
+      'income.create',
+      'income.update',
+    ]);
+  });
+
+  it('keeps delete and approve with the Admin; the Barber holds none', () => {
+    const manager = MANAGER_PART7_SEED_CODES.filter((code) => /\.(delete|approve)$/.test(code));
+    expect(manager).toStrictEqual([]);
+    const barber = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
+    expect(barber.filter((code) => /^(expense|income)\./.test(code))).toStrictEqual([]);
   });
 });
 
