@@ -389,6 +389,5 @@ describe('SaleItemsRepository.ofSale reads created_at (task 1.4)', () => {
     const [read] = await items.ofSale(prisma, sale);
     expect(read?.created_at).toEqual(at);
     expect(read?.id).toBe(line.id);
-    await catalogue.cleanup();
   });
 });
