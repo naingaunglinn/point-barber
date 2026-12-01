@@ -93,12 +93,19 @@ export const LeaveTypeStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type LeaveTypeStatus = (typeof LeaveTypeStatus)[keyof typeof LeaveTypeStatus];
 
 /**
- * part3 — customers.status. The status chips of the customer list and its INACTIVE badge (add-customer-
- * management design D11 · AD-CMP-05 master data: ACTIVE shows no badge, as for branches), so it has its
- * table in STATUS_BY_TABLE. An archived customer keeps its status; its badge is a derived state.
+ * part2 — services.status (add-service-catalogue design D11): the service list's status chips and
+ * INACTIVE badge, so it has its table in STATUS_BY_TABLE (AD-CMP-05 master data: ACTIVE shows no badge).
  */
-export const CustomerStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type CustomerStatus = (typeof CustomerStatus)[keyof typeof CustomerStatus];
+export const ServiceStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type ServiceStatus = (typeof ServiceStatus)[keyof typeof ServiceStatus];
+
+/**
+ * part3 — booking_cancel_reasons.status; INACTIVE = no longer offered, past bookings keep it. The INACTIVE
+ * badge of Settings › Cancel reasons (add-booking-cancel-reasons design D9 · AD-CMP-05 master data: ACTIVE
+ * shows no badge), so it has its table in STATUS_BY_TABLE.
+ */
+export const CancelReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type CancelReasonStatus = (typeof CancelReasonStatus)[keyof typeof CancelReasonStatus];
 
 /** The constants by table name — the key the status map and the language keys use. */
 export const STATUS_BY_TABLE = {
@@ -125,6 +132,10 @@ export const STATUS_BY_TABLE = {
   branches: BranchStatus,
   // add-leave-types — the leave-type list's status chips and badge (design D9).
   leave_types: LeaveTypeStatus,
+  // add-service-catalogue — the service list's status chips and INACTIVE badge (design D11).
+  services: ServiceStatus,
+  // add-booking-cancel-reasons — the INACTIVE badge of the cancel-reason list (design D9).
+  booking_cancel_reasons: CancelReasonStatus,
   // add-customer-management — the customer list's status chips and badge (design D11).
   customers: CustomerStatus,
 } as const;
@@ -237,6 +248,10 @@ export const SaleAdjustmentType = {
 } as const;
 export type SaleAdjustmentType = (typeof SaleAdjustmentType)[keyof typeof SaleAdjustmentType];
 
+/** part5 — employee_receivables.kind; separate balances (D-PAYR-04 · F-P5-06). */
+export const ReceivableKind = { SALARY_ADVANCE: 1, STAFF_LOAN: 2 } as const;
+export type ReceivableKind = (typeof ReceivableKind)[keyof typeof ReceivableKind];
+
 /** part2 — services.pricing_mode (D-SVC-05). */
 export const ServicePricingMode = { SIMPLE: 1, OPTIONS: 2 } as const;
 export type ServicePricingMode = (typeof ServicePricingMode)[keyof typeof ServicePricingMode];
@@ -246,20 +261,17 @@ export const ServiceCategoryStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type ServiceCategoryStatus =
   (typeof ServiceCategoryStatus)[keyof typeof ServiceCategoryStatus];
 
-/** part2 — services.status. */
-export const ServiceStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type ServiceStatus = (typeof ServiceStatus)[keyof typeof ServiceStatus];
+/** part3 — customers.status. */
+export const CustomerStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type CustomerStatus = (typeof CustomerStatus)[keyof typeof CustomerStatus];
 
 /** part8 — attachments.kind; a receipt PDF / PNG is a DOCUMENT (add-walkin-visit-checkout design D10). */
 export const AttachmentKind = { DOCUMENT: 1, IMAGE: 2, IMPORT_FILE: 3 } as const;
 export type AttachmentKind = (typeof AttachmentKind)[keyof typeof AttachmentKind];
 
 // add-booking-cancel-reasons — DB Part 3 v3 `booking_cancel_reasons` (task 1.3 · design D3 · D-DB-03).
-// Not in STATUS_BY_TABLE; each set equals the CHECK list of its column in db/source (status.test.ts).
-
-/** part3 — booking_cancel_reasons.status; INACTIVE = no longer offered, past bookings keep it. */
-export const CancelReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type CancelReasonStatus = (typeof CancelReasonStatus)[keyof typeof CancelReasonStatus];
+// `CancelReasonStatus` is above, in STATUS_BY_TABLE; each set equals the CHECK list of its column in
+// db/source (status.test.ts).
 
 /**
  * part3 — booking_cancel_reasons.system_code; NULL = a reason the admin made. NO_SHOW = the locked row
@@ -268,3 +280,26 @@ export type CancelReasonStatus = (typeof CancelReasonStatus)[keyof typeof Cancel
 export const CancelReasonSystemCode = { NO_SHOW: 1 } as const;
 export type CancelReasonSystemCode =
   (typeof CancelReasonSystemCode)[keyof typeof CancelReasonSystemCode];
+
+// add-product-catalogue — DB Part 6 v1.2 (task 1.4 · design D3 · D-DB-03). Not in STATUS_BY_TABLE (the web
+// groups of this change add their chips there); each set equals the CHECK list of its column in db/source
+// (status.test.ts). The purchase, transfer and count constants (`PurchaseStatus`, `StockTransferStatus`,
+// `StockCountStatus`) are already above.
+
+/** part6 — product_categories.status; INACTIVE = not offered for a new product, existing products stay. */
+export const ProductCategoryStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type ProductCategoryStatus =
+  (typeof ProductCategoryStatus)[keyof typeof ProductCategoryStatus];
+
+/** part6 — products.status. */
+export const ProductStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type ProductStatus = (typeof ProductStatus)[keyof typeof ProductStatus];
+
+/** part6 — suppliers.status. */
+export const SupplierStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type SupplierStatus = (typeof SupplierStatus)[keyof typeof SupplierStatus];
+
+/** part6 — stock_adjustment_reasons.status; INACTIVE = disabled, never deleted (D-STK-05). */
+export const AdjustmentReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type AdjustmentReasonStatus =
+  (typeof AdjustmentReasonStatus)[keyof typeof AdjustmentReasonStatus];

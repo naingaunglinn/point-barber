@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import {
+  AdjustmentReasonStatus,
   AttachmentKind,
   AuditSource,
   BranchStatus,
@@ -24,8 +25,12 @@ import {
   PaymentMethodKind,
   PaymentMethodStatus,
   PriceSource,
+  ProductCategoryStatus,
+  ProductStatus,
+  PurchaseStatus,
   ProxyReason,
   ReceiptCounterKind,
+  ReceivableKind,
   RefundKind,
   RevokeReason,
   RoleStatus,
@@ -37,6 +42,9 @@ import {
   ServicePricingMode,
   ServiceCategoryStatus,
   ServiceStatus,
+  StockCountStatus,
+  StockTransferStatus,
+  SupplierStatus,
   UiLanguage,
   UserStatus,
   VisitStatus,
@@ -68,6 +76,8 @@ describe('status constants', () => {
       backup_runs: { RUNNING: 1, SUCCESS: 2, FAILED: 3 },
       branches: { INACTIVE: 0, ACTIVE: 1 },
       leave_types: { INACTIVE: 0, ACTIVE: 1 },
+      services: { INACTIVE: 0, ACTIVE: 1 },
+      booking_cancel_reasons: { INACTIVE: 0, ACTIVE: 1 },
       customers: { INACTIVE: 0, ACTIVE: 1 },
     });
   });
@@ -84,15 +94,20 @@ describe('status constants', () => {
     expect(STATUS_BY_TABLE.leave_types).toBe(LeaveTypeStatus);
   });
 
+  // add-service-catalogue — services.status, the service list's chips and INACTIVE badge (design D11).
+  it('holds services.status as the table `services`', () => {
+    expect(STATUS_BY_TABLE.services).toBe(ServiceStatus);
+  });
+
   // add-customer-management — customers.status likewise (design D11).
   it('holds customers.status (part3) as the table `customers`', () => {
     expect(STATUS_BY_TABLE.customers).toBe(CustomerStatus);
   });
 
-  it('holds the 71 (table, code) pairs of AD-CMP-05 and the 2 each of branches, leave types and customers, codes unique per table', () => {
+  it('holds the 71 (table, code) pairs of AD-CMP-05 and the 2 each of branches, leave_types, services, booking_cancel_reasons and customers, codes unique per table', () => {
     const tables = Object.values(STATUS_BY_TABLE);
-    expect(tables).toHaveLength(22);
-    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(77);
+    expect(tables).toHaveLength(24);
+    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(81);
     for (const codes of tables) {
       const values = Object.values(codes);
       expect(new Set(values).size).toBe(values.length);
@@ -110,6 +125,8 @@ const files = [
   'part4-visits-sales-payments-v1-constraints.sql',
   'part2-services-scheduling-v1-constraints.sql',
   'part3-customers-booking-v3-constraints.sql',
+  'part5-commission-payroll-attendance-v1-constraints.sql',
+  'part6-inventory-v1-constraints.sql',
 ].map((name) => readFileSync(join(source, name), 'utf8'));
 
 /** The values of `CHECK (<column> IN (…))` (or `<column> IS NULL OR <column> IN (…)`). */
@@ -146,6 +163,8 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['PaymentMethodStatus', PaymentMethodStatus, 'payment_methods', 'status'],
     ['RefundKind', RefundKind, 'refunds', 'kind'],
     ['ReceiptCounterKind', ReceiptCounterKind, 'receipt_counters', 'kind'],
+    // add-receivables task 1.4
+    ['ReceivableKind', ReceivableKind, 'employee_receivables', 'kind'],
     // add-walkin-visit-checkout tasks 2.2 – 2.4 (the enums of the response DTOs)
     ['ProxyReason', ProxyReason, 'visits', 'proxy_reason'],
     ['LateEntryReason', LateEntryReason, 'visits', 'late_entry_reason'],
@@ -165,6 +184,15 @@ describe('status constants = the CHECK lists of db/source', () => {
     // add-booking-cancel-reasons task 1.3 — the cancel-reason master list
     ['CancelReasonStatus', CancelReasonStatus, 'booking_cancel_reasons', 'status'],
     ['CancelReasonSystemCode', CancelReasonSystemCode, 'booking_cancel_reasons', 'system_code'],
+    // add-product-catalogue task 1.4 — the four master statuses and the three document statuses its
+    // archive guard reads (design D3 · D6); DB Part 6 constraints.
+    ['ProductCategoryStatus', ProductCategoryStatus, 'product_categories', 'status'],
+    ['ProductStatus', ProductStatus, 'products', 'status'],
+    ['SupplierStatus', SupplierStatus, 'suppliers', 'status'],
+    ['AdjustmentReasonStatus', AdjustmentReasonStatus, 'stock_adjustment_reasons', 'status'],
+    ['PurchaseStatus', PurchaseStatus, 'purchases', 'status'],
+    ['StockTransferStatus', StockTransferStatus, 'stock_transfers', 'status'],
+    ['StockCountStatus', StockCountStatus, 'stock_counts', 'status'],
   ] as const)('%s = %s.%s', (_, set, table, column) => {
     expect(sorted(set)).toStrictEqual(checkList(table, column));
   });

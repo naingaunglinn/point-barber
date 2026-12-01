@@ -28,6 +28,7 @@ export function useStaffRail(): {
   activeItemKey: string | undefined;
 } {
   const t = useTranslations('today');
+  const tReceipts = useTranslations('receipts');
   const tSettings = useTranslations('settings.nav');
   const tCustomer = useTranslations('customer.nav');
   const pathname = usePathname();
@@ -40,10 +41,14 @@ export function useStaffRail(): {
     nav: [
       {
         key: 'today',
-        label: t('title'),
+        label: t('nav.sales'),
         icon: <CalendarCheck />,
         href: '/today',
         ...(count > 0 ? { badge: count } : {}),
+        items: [
+          { key: 'today', label: t('title'), href: '/today' },
+          { key: 'receipts', label: tReceipts('title'), href: '/receipts' },
+        ],
       },
       ...(customers
         ? [{ key: 'customers', label: tCustomer('title'), icon: <Users />, href: '/customers' }]
@@ -60,14 +65,19 @@ export function useStaffRail(): {
             },
           ]),
     ],
-    activeKey: pathname.startsWith('/today')
-      ? 'today'
-      : pathname.startsWith('/customers')
-        ? 'customers'
-        : setting !== undefined
-          ? 'settings'
-          : undefined,
-    activeItemKey: setting?.key,
+    activeKey:
+      pathname.startsWith('/today') || pathname.startsWith('/receipts')
+        ? 'today'
+        : pathname.startsWith('/customers')
+          ? 'customers'
+          : setting !== undefined
+            ? 'settings'
+            : undefined,
+    activeItemKey: pathname.startsWith('/receipts')
+      ? 'receipts'
+      : pathname.startsWith('/today')
+        ? 'today'
+        : setting?.key,
   };
 }
 
