@@ -207,6 +207,7 @@ describe('The second wall — the guard triggers (SQLSTATE P0001 finished_immuta
   });
 
   it('Scenario: Direct database delete of a payment of a finished sale — refused', async () => {
+    // hard-delete: D-DAT-05
     expect((await sqlError(`DELETE FROM payments WHERE id = '${finished.paymentId}'`)).state).toBe(
       'P0001',
     );
@@ -242,6 +243,7 @@ describe('The second wall — the guard triggers (SQLSTATE P0001 finished_immuta
         )
       ).state,
     ).toBe('P0001');
+    // hard-delete: D-DAT-05
     expect((await sqlError(`DELETE FROM sale_items WHERE id = '${finished.lineId}'`)).state).toBe(
       'P0001',
     );
@@ -267,6 +269,7 @@ describe('The second wall — the guard triggers (SQLSTATE P0001 finished_immuta
         )
       ).state,
     ).toBe('P0001');
+    // hard-delete: D-DAT-05
     expect((await sqlError(`DELETE FROM sale_items WHERE id = '${cancelled.lineId}'`)).state).toBe(
       'P0001',
     );

@@ -259,6 +259,7 @@ describe('Paging in catalogue order and the category ceiling (review of #86 · C
     try {
       expect((await api.get(ADMIN, '/service-categories')).status).toBe(500);
     } finally {
+      // hard-delete: CG-TEST-09 — removes the rows this test made
       await prisma.service_categories.deleteMany({ where: { name_mm: { startsWith: prefix } } });
     }
     expect((await api.get(ADMIN, '/service-categories')).status).toBe(200);
