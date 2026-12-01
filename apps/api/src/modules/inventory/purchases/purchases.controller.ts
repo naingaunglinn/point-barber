@@ -22,6 +22,7 @@ import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
 import { callerActor, callerGrants } from '../stock/stock-reach.js';
 import { PurchaseAccess } from './purchase-access.js';
+import { PurchasePost } from './purchase-post.js';
 import {
   PURCHASE_CANCEL,
   PURCHASE_CREATE,
@@ -35,13 +36,13 @@ import {
 // The eight purchase routes P6.PUR.01 – 08 (add-purchases design D2 · API-PERM-02: one access declaration each).
 // The writes name every line's branch (the stored lines through the loaders of `PurchaseAccess`, the body's for
 // create) and answer 403 `out_of_scope` for a holder of the code at other branches. The two reads are built by
-// part B (tasks 4.2 / 4.4) and the post by part A2 (task 3.2): the guard is in place and tested now, those handlers
-// throw until then.
+// part B (tasks 4.2 / 4.4): the guard is in place and tested now, the handlers throw until then.
 
 @Controller('v1/purchases')
 export class PurchasesController {
   constructor(
     private readonly writes: PurchaseWrites,
+    private readonly posting: PurchasePost,
     private readonly access: PurchaseAccess,
   ) {}
 
@@ -112,10 +113,10 @@ export class PurchasesController {
   @Can('purchase.post', { branch: 'params.id→entity.branch_ids', scopeError: 'out_of_scope' })
   @Audited({ actions: [PURCHASE_POST] })
   post(
-    @Param('id') _id: string,
-    @ZBody(purchasePostSchema) _body: PurchasePostBody,
+    @Param('id') id: string,
+    @ZBody(purchasePostSchema) body: PurchasePostBody,
   ): Promise<Purchase> {
-    return Promise.reject(notBuilt('3.2'));
+    return this.posting.post(id, body, callerActor(), callerGrants());
   }
 
   /** P6.PUR.08 — `purchase.delete` at every line's branch. */
