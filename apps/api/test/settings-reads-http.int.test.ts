@@ -1,4 +1,9 @@
-import { SETTINGS, settingHistoryPageSchema, settingListSchema } from '@point/shared';
+import {
+  REFUND_DAMAGED_REASON_ID,
+  SETTINGS,
+  settingHistoryPageSchema,
+  settingListSchema,
+} from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -78,6 +83,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'closing.cash_difference_tolerance_amount': 0,
       'closing.opening_float_amount': 0,
       'attendance.default_radius_meters': 100,
+      // add-product-lines task 1.3 — the base-seeded write-off reason.
+      'stock.refund_damaged_reason_id': REFUND_DAMAGED_REASON_ID,
       // add-website-management task 1.3 — Part 8 §17 defaults (spec "Defaults without rows").
       'site.announcement': null,
       'site.cover_attachment_id': null,

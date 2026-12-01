@@ -78,6 +78,20 @@ export const MANAGER_ELIGIBILITY_CODES = ['eligibility.view', 'eligibility.updat
 export const MANAGER_PART6_CATALOGUE_CODES = ['product.view', 'supplier.view'] as const;
 
 /**
+ * Manager — Part 7 §10 seed (add-expenses-incomes design D3): the expense and manual income ledgers, view,
+ * create and update at branch scope; `delete` and `approve` stay with the Admin, the Barber holds none.
+ * Spread into the Manager set of `SeedRoles` like `MANAGER_PART7_CASHOUT_CODES` of add-cash-outs-returns.
+ */
+export const MANAGER_PART7_EXPENSE_INCOME_CODES = [
+  'expense.view',
+  'expense.create',
+  'expense.update',
+  'income.view',
+  'income.create',
+  'income.update',
+] as const;
+
+/**
  * Manager — Part 6 §10 seed (add-stock-levels-usage design D3): the four stock codes for the Manager's
  * branches. Fixture module 200 adds them to a Manager role created before this change.
  */

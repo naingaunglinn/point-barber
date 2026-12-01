@@ -9,8 +9,16 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { SETTINGS, type SettingKey, settingDefault } from './catalogue.js';
+import { REFUND_DAMAGED_REASON_ID } from '../seed/ids.js';
+import {
+  SETTINGS,
+  SETTING_KEYS,
+  type SettingKey,
+  settingDefault,
+  settingEntry,
+} from './catalogue.js';
 import { type MessageTree, settingDefinitionProblems, settingTextProblems } from './definitions.js';
+import { valueSchema } from './values.js';
 
 // add-settings-store tasks 1.1 – 1.3 — the definition file (D-PLT-16 · P1-RULE-08 · design D2 / D3):
 // the entry shape, the key pattern of the DB CHECK, unique keys, every default within its own
@@ -153,8 +161,11 @@ describe('add-settings-store · settings · Setting definitions live in one file
   });
 });
 
-/** The entries of this change and its note: every module but the later changes' (website below). */
-const STORE = SETTINGS.filter((entry) => entry.module !== 'website');
+/**
+ * The entries of this change and its note: every module but the later changes' (website, stock — each
+ * has its own block below).
+ */
+const STORE = SETTINGS.filter((entry) => entry.module !== 'website' && entry.module !== 'stock');
 
 // Design D3 — the fourteen entries, and attendance.default_radius_meters of add-branch-management,
 // which merged after this change (design D3 note · add-branch-management design D5), and
@@ -339,9 +350,10 @@ describe('add-settings-store · settings · The settings of this change and thei
 describe('add-website-management · website · The nine site.* keys', () => {
   const site = SETTINGS.filter((entry) => entry.module === 'website');
 
-  it('holds the nine keys after Payroll & attendance and before Dashboard (AD-SET-01), by key', () => {
+  it('holds the nine keys after Stock and before Dashboard (AD-SET-01), by key', () => {
+    // AD-SET-01: Payroll & attendance, Stock (add-product-lines), Website, Dashboard.
     const modules = SETTINGS.map((entry) => entry.module);
-    expect(modules.indexOf('website')).toBe(modules.lastIndexOf('attendance') + 1);
+    expect(modules.indexOf('website')).toBe(modules.lastIndexOf('stock') + 1);
     expect(modules.lastIndexOf('website') + 1).toBe(modules.indexOf('dashboard'));
     expect(
       site.map((entry) => [entry.key, entry.type, entry.default, entry.validation]),
@@ -384,5 +396,46 @@ describe('add-website-management · website · The nine site.* keys', () => {
   it('a site default is handed out as a copy', () => {
     expect(settingDefault('site.hero_title')).toStrictEqual({ mm: '', en: null });
     expect(settingDefault('site.show_prices')).toBe(false);
+  });
+});
+
+// add-product-lines task 1.3 — spec "The refund write-off reason is a company setting" (Part 6 §13 ·
+// P1-RULE-08 · D-STK-05 · AD-SET-01 · PL8 ★ · design D3): the key, its type and default, its place.
+describe('add-product-lines · settings · stock.refund_damaged_reason_id', () => {
+  const entry = SETTINGS.find((candidate) => candidate.key === 'stock.refund_damaged_reason_id');
+
+  it('is defined as the spec says', () => {
+    expect(entry).toStrictEqual({
+      key: 'stock.refund_damaged_reason_id',
+      module: 'stock',
+      type: 'ref:stock_adjustment_reasons',
+      default: REFUND_DAMAGED_REASON_ID,
+      scope: 'company',
+      client_readable: false,
+      validation: {},
+      label_key: 'settings.stock.refund_damaged_reason_id.label',
+      help_key: 'settings.stock.refund_damaged_reason_id.help',
+      impact_key: null,
+    });
+  });
+
+  it('the default is the seeded write-off reason and a UUID (Scenario: The admin sees the default)', () => {
+    expect(settingDefault('stock.refund_damaged_reason_id')).toBe(REFUND_DAMAGED_REASON_ID);
+    expect(
+      valueSchema(settingEntry('stock.refund_damaged_reason_id')).safeParse(entry?.default),
+    ).toMatchObject({ success: true });
+  });
+
+  it('sits after attendance.default_radius_meters and before the website keys and the dashboard key', () => {
+    const keys = SETTING_KEYS;
+    const at = keys.indexOf('stock.refund_damaged_reason_id');
+    expect(keys[at - 1]).toBe('attendance.default_radius_meters');
+    expect(keys.indexOf('dashboard.show_own_earnings_all')).toBeGreaterThan(at);
+  });
+
+  it('is not client-readable, so /me.settings never carries it (Scenario: Not for the client)', () => {
+    expect(
+      SETTINGS.filter((candidate) => candidate.client_readable).map((candidate) => candidate.key),
+    ).not.toContain('stock.refund_damaged_reason_id');
   });
 });

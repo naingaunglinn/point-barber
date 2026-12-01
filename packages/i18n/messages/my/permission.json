@@ -63,6 +63,13 @@
     "close": "[needs text] closing.close",
     "reopen": "[needs text] closing.reopen"
   },
+  "commission": {
+    "view": "View commission plans",
+    "create": "Create commission plans",
+    "update": "Edit commission plans",
+    "delete": "Archive commission plans",
+    "assign": "Assign commission plans to employees"
+  },
   "eligibility": {
     "view": "ဘယ်သူ ဘယ်ဝန်ဆောင်မှု လုပ်ခွင့်ရှိလဲ ကြည့်ခွင့်",
     "update": "ဘယ်သူ ဘယ်ဝန်ဆောင်မှု လုပ်ခွင့်ရှိလဲ ပြင်ခွင့်"

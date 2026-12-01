@@ -1,0 +1,30 @@
+{
+  "title": "Eligibility",
+  "branch": "Branch",
+  "from": "From",
+  "fromHelp": "Changes apply from this date.",
+  "grid": {
+    "label": "Who may do which service",
+    "employee": "Employee",
+    "eligible": "Can do",
+    "home": "Home",
+    "tickAll": "Tick all",
+    "cell": "{employee} can do {service}",
+    "cellHome": "{employee} can do {service} at home",
+    "tickRow": "Tick every service for {employee}",
+    "tickColumn": "Tick every employee for {service}",
+    "fromDate": "from {date}",
+    "untilDate": "until {date}"
+  },
+  "empty": {
+    "noEmployees": "No one is assigned to this branch on this date.",
+    "noServices": "No service is sold at this branch."
+  },
+  "readOnly": {
+    "past": "This date has passed, so the table can only be viewed.",
+    "noRight": "You can view this table but not change it."
+  },
+  "toast": {
+    "saved": "Eligibility saved"
+  }
+}
