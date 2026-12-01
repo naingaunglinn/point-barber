@@ -5,6 +5,7 @@ import {
   type PaymentCreate,
   type PaymentMethodDto,
   PaymentMethodStatus,
+  SYSTEM_PAYMENT_METHOD_CODES,
   type SaleDto,
   SaleStatus,
   businessDateOf,
@@ -12,6 +13,7 @@ import {
   moneyToWire,
   normalizeDigits,
   toMmtIso,
+  toMmtIsoMillis,
 } from '@point/shared';
 
 import { Clock } from '../../../common/clock/clock.js';
@@ -20,9 +22,10 @@ import { type Tx, TransactionRunner } from '../../../common/database/transaction
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { uuidV7 } from '../../../common/http/uuid-v7.js';
 import { DayLock } from '../../cash-closing/index.js';
-import { Assignments } from '../../people/index.js';
+import { Assignments, PeopleDirectory } from '../../people/index.js';
 import { Audit, Idempotency } from '../../platform/index.js';
 import { assertLateEntryOrder, enteredTime } from '../late-entry/late-entry-times.js';
+import { defaultCollectorOf } from './default-collector.js';
 import { Sales, assertSaleOpen } from '../lines/sales.js';
 import type { VisitForSale } from '../ports/visits-port.js';
 import { VisitsRegistry } from '../ports/visits-registry.js';
@@ -44,9 +47,6 @@ import { type SaleViewer, SaleView } from '../view/sale-view.js';
 export const PAYMENT_ADD = 'payment.add';
 export const PAYMENT_VOID = 'payment.void';
 
-/** The two system methods of the base seed (P4-RULE-19). */
-const SYSTEM_CODES = new Set(['CASH', 'KBZPAY']);
-
 const blank = (text: string | null | undefined): boolean => (text ?? '').trim() === '';
 
 export function toPaymentMethodDto(row: PaymentMethodListRow): PaymentMethodDto {
@@ -60,11 +60,12 @@ export function toPaymentMethodDto(row: PaymentMethodListRow): PaymentMethodDto 
     requires_reference: row.requires_reference,
     requires_verification: row.requires_verification,
     reference_regex: row.reference_regex,
-    is_system: SYSTEM_CODES.has(row.code),
+    is_system: SYSTEM_PAYMENT_METHOD_CODES.includes(row.code),
     sort_order: row.sort_order,
     status: row.status as PaymentMethodDto['status'],
     archived_at: row.archived_at === null ? null : toMmtIso(row.archived_at),
-    updated_at: toMmtIso(row.updated_at),
+    // Milliseconds: a client echoes it as `expected_updated_at`, compared to the millisecond (API-IDEM-04).
+    updated_at: toMmtIsoMillis(row.updated_at),
   };
 }
 
@@ -91,6 +92,7 @@ export class Payments {
     private readonly registry: VisitsRegistry,
     private readonly dayLock: DayLock,
     private readonly assignments: Assignments,
+    private readonly people: PeopleDirectory,
     private readonly audit: Audit,
     private readonly clock: Clock,
   ) {}
@@ -177,13 +179,14 @@ export class Payments {
         });
     }
 
-    // Collected by: the performer unless named; a named one ACTIVE and assigned to the branch today.
+    // Collected by: the default collector (the performer, or the reason-1 recorder) unless named; a named one ACTIVE and assigned to the branch today.
     const visit =
       sale.visit_id === null ? null : await this.registry.visits.read(tx, sale.visit_id);
     if (visit === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
     // Again under the sale lock: a COMPLETE that ran meanwhile set the completed time.
     if (late) paymentOrder(visit, receivedAt, now);
-    const collector = body.collected_by_employee_id ?? visit.performed_by_employee_id;
+    const collector =
+      body.collected_by_employee_id ?? (await defaultCollectorOf(this.people, visit));
     if (body.collected_by_employee_id !== undefined && body.collected_by_employee_id !== null) {
       const assigned = await this.assignments.isActiveAndAssigned(tx, {
         employee_id: collector,
