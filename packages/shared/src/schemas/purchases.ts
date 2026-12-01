@@ -5,14 +5,7 @@ import { PurchaseStatus } from '../constants/status.js';
 import { CATALOGUE_CODE_PREFIX } from './catalogue-code.js';
 import { listQuerySchema } from './list-query.js';
 import { warningSchema } from './sales.js';
-import {
-  codeOf,
-  repeated,
-  userRefSchema,
-  wireAmount,
-  wireDate,
-  wireDateTime,
-} from './wire.js';
+import { codeOf, repeated, userRefSchema, wireAmount, wireDate, wireDateTime } from './wire.js';
 
 // add-purchases — the eight purchase endpoints' shapes and the supplier picker's (API Part 6 v1.2 §14 · OpenAPI
 // Part 6 `PurchaseItemInput` / `PurchaseCreate` / `PurchaseUpdate` / `PurchaseItemsReplace` / `PurchasePost` /
@@ -133,7 +126,10 @@ export const purchaseListQuerySchema = listQuerySchema
     from: wireDate.optional(),
     to: wireDate.optional(),
     q: z.string().trim().max(PurchaseLimits.SEARCH_MAX).optional(),
-    post_requested: z.enum(['true', 'false']).transform((value) => value === 'true').optional(),
+    post_requested: z
+      .enum(['true', 'false'])
+      .transform((value) => value === 'true')
+      .optional(),
     sort: z.enum(PURCHASE_SORTS).default('-purchased_at'),
   })
   .check((ctx) => {

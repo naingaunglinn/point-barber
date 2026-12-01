@@ -1,43 +1,49 @@
-import { WarningCode, type WarningDto, businessDateOf, todayMmt } from '@point/shared';
+import {
+  type Mmk,
+  WarningCode,
+  type WarningDto,
+  businessDateOf,
+  multiplyMoney,
+  sumMoney,
+  todayMmt,
+} from '@point/shared';
 
 // The pure rules of a purchase (add-purchases design D5 · D7 · D8 · P6-RULE-08): the line total, the totals per
-// branch, the earlier-month warning. Money is whole MMK and sums are computed with `BigInt` (CG-MONEY-01); the
-// wire limit of a line or purchase total was already refused by the schema (reading 7), so `Number()` is exact.
+// branch, the earlier-month warning. Money is whole MMK and goes through the money helpers (CG-MONEY-01 / 03); the
+// wire limit of a line or purchase total was already refused by the schema (reading 7), so `moneyToWire` is exact.
 
 export interface LineValues {
   readonly branch_id: string;
   readonly quantity: number;
-  readonly unit_cost_amount: bigint | number;
+  readonly unit_cost_amount: Mmk;
 }
 
-/** The total of one line: quantity × unit cost. */
-export const lineTotal = (line: Pick<LineValues, 'quantity' | 'unit_cost_amount'>): bigint =>
-  BigInt(line.quantity) * BigInt(line.unit_cost_amount);
+/** The total of one line: quantity × unit cost (the helper of packages/shared/src/money — CG-MONEY-03). */
+export const lineTotal = (line: Pick<LineValues, 'quantity' | 'unit_cost_amount'>): Mmk =>
+  multiplyMoney(line.unit_cost_amount, line.quantity);
 
 /** Σ of the line totals. */
-export const sumOf = (lines: readonly Pick<LineValues, 'quantity' | 'unit_cost_amount'>[]): bigint =>
-  lines.reduce((sum, line) => sum + lineTotal(line), 0n);
+export const sumOf = (lines: readonly Pick<LineValues, 'quantity' | 'unit_cost_amount'>[]): Mmk =>
+  sumMoney(lines.map(lineTotal));
 
 export interface BranchSubtotal {
   readonly branch_id: string;
   readonly line_count: number;
   readonly quantity: number;
-  readonly amount: bigint;
+  readonly total: Mmk;
 }
 
 /** One row per branch, ordered by branch id (the order the expenses are written in — D7 step 4). */
 export function subtotalsByBranch(lines: readonly LineValues[]): BranchSubtotal[] {
-  const rows = new Map<string, { line_count: number; quantity: number; amount: bigint }>();
-  for (const line of lines) {
-    const row = rows.get(line.branch_id) ?? { line_count: 0, quantity: 0, amount: 0n };
-    rows.set(line.branch_id, {
-      line_count: row.line_count + 1,
-      quantity: row.quantity + line.quantity,
-      amount: row.amount + lineTotal(line),
-    });
-  }
+  const rows = new Map<string, LineValues[]>();
+  for (const line of lines) rows.set(line.branch_id, [...(rows.get(line.branch_id) ?? []), line]);
   return [...rows]
-    .map(([branch_id, row]) => ({ branch_id, ...row }))
+    .map(([branch_id, own]) => ({
+      branch_id,
+      line_count: own.length,
+      quantity: own.reduce((sum, line) => sum + line.quantity, 0),
+      total: sumOf(own),
+    }))
     .sort((a, b) => (a.branch_id < b.branch_id ? -1 : a.branch_id > b.branch_id ? 1 : 0));
 }
 

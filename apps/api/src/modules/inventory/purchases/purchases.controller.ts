@@ -49,7 +49,9 @@ export class PurchasesController {
   /** P6.PUR.01 — any `purchase.*` code (`purchase.view⁺`), the purchases with a line in the caller's scope. */
   @Get()
   @CanView('purchase')
-  list(@ZQuery(purchaseListQuerySchema) _query: PurchaseListQuery): Promise<CursorPage<PurchaseListItem>> {
+  list(
+    @ZQuery(purchaseListQuerySchema) _query: PurchaseListQuery,
+  ): Promise<CursorPage<PurchaseListItem>> {
     return Promise.reject(notBuilt('4.2'));
   }
 
@@ -110,7 +112,10 @@ export class PurchasesController {
   @HttpCode(200)
   @Can('purchase.post', { branch: 'params.id→entity.branch_ids', scopeError: 'out_of_scope' })
   @Audited({ actions: [PURCHASE_POST] })
-  post(@Param('id') id: string, @ZBody(purchasePostSchema) body: PurchasePostBody): Promise<Purchase> {
+  post(
+    @Param('id') id: string,
+    @ZBody(purchasePostSchema) body: PurchasePostBody,
+  ): Promise<Purchase> {
     return this.posting.post(id, body, callerActor(), callerGrants());
   }
 

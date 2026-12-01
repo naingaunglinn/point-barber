@@ -1,3 +1,4 @@
+import { type Mmk, sumMoney } from '@point/shared';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { TransactionRunner } from '../src/common/database/transaction-runner.js';
@@ -38,10 +39,12 @@ type Json = Record<string, unknown> & {
   warnings: { code: string; params?: unknown }[];
 };
 
-async function start(): Promise<{ s: SeededApp; c: PurchaseClient; who: Callers }> {
+async function start(
+  options: { readonly openingStock?: boolean } = {},
+): Promise<{ s: SeededApp; c: PurchaseClient; who: Callers }> {
   const s = await seededApp(NOW);
   await clearShifts(s.prisma, '2026-10-05', NOW);
-  await scenarioOpeningStock(s.prisma);
+  if (options.openingStock !== false) await scenarioOpeningStock(s.prisma);
   await productPurchaseCategory(s.prisma);
   return { s, c: purchaseClient(s), who: await signInPeople(s) };
 }
@@ -65,7 +68,11 @@ describe('add-purchases · inventory · P1: one branch, posted by the Admin', ()
   afterAll(() => s.close());
 
   const post = (id: string, caller = who.kyawZin, body: object = {}) =>
-    c.post(`/purchases/${id}/post`, { expected_total_amount: 85_000, expected_updated_at: p1.updated_at, ...body }, caller);
+    c.post(
+      `/purchases/${id}/post`,
+      { expected_total_amount: 85_000, expected_updated_at: p1.updated_at, ...body },
+      caller,
+    );
 
   it('the post checks: a changed line, a changed header, an inactive product, an archived supplier, the date — nothing is written', async () => {
     at(s, '2026-10-05T09:30:00+06:30');
@@ -85,7 +92,10 @@ describe('add-purchases · inventory · P1: one branch, posted by the Admin', ()
     );
     const afterReplace = await written(s.prisma);
     const total = await post(p1.id);
-    expect([total.status, total.body]).toMatchObject([409, { code: 'total_changed', context: { total_amount: 95_000 } }]);
+    expect([total.status, total.body]).toMatchObject([
+      409,
+      { code: 'total_changed', context: { total_amount: 95_000 } },
+    ]);
     // The header changed after the Admin opened it: the same total with the old version is a conflict.
     at(s, '2026-10-05T09:40:00+06:30');
     const edited = await c.patch(
@@ -103,9 +113,15 @@ describe('add-purchases · inventory · P1: one branch, posted by the Admin', ()
     await s.prisma.products.update({ where: { id: products.SHAMPOO }, data: { status: 0 } });
     const inactive = await post(p1.id, who.kyawZin, { expected_total_amount: 95_000 });
     await s.prisma.products.update({ where: { id: products.SHAMPOO }, data: { status: 1 } });
-    await s.prisma.suppliers.update({ where: { id: suppliers.SHWE_HLA }, data: { archived_at: new Date('2026-10-05T09:55:00+06:30') } });
+    await s.prisma.suppliers.update({
+      where: { id: suppliers.SHWE_HLA },
+      data: { archived_at: new Date('2026-10-05T09:55:00+06:30') },
+    });
     const supplier = await post(p1.id, who.kyawZin, { expected_total_amount: 95_000 });
-    await s.prisma.suppliers.update({ where: { id: suppliers.SHWE_HLA }, data: { archived_at: null } });
+    await s.prisma.suppliers.update({
+      where: { id: suppliers.SHWE_HLA },
+      data: { archived_at: null },
+    });
     // The clock before purchased_at (08:30): a date in the future.
     at(s, '2026-10-05T08:00:00+06:30');
     const future = await post(p1.id, who.kyawZin, { expected_total_amount: 95_000 });
@@ -145,7 +161,9 @@ describe('add-purchases · inventory · P1: one branch, posted by the Admin', ()
     expect(res.status).toBe(500);
     expect(await s.prisma.expenses.count({ where: { purchase_id: p1.id } })).toBe(0);
     expect((await s.prisma.purchases.findUniqueOrThrow({ where: { id: p1.id } })).status).toBe(1);
-    expect(await s.prisma.stock_movements.count({ where: { purchase_item_id: { not: null } } })).toBe(0);
+    expect(
+      await s.prisma.stock_movements.count({ where: { purchase_item_id: { not: null } } }),
+    ).toBe(0);
   });
 
   it('U Kyaw Zin posts P1 at 10:00 AM: POSTED, one B3 expense of 85,000, B3 Hair colour black 8 and Shampoo 11', async () => {
@@ -171,27 +189,36 @@ describe('add-purchases · inventory · P1: one branch, posted by the Admin', ()
       deleted_at: null,
     });
     expect(iso(expenses[0]?.expense_date ?? null)).toBe(when('2026-10-05T00:00:00Z'));
-    expect(body.totals_by_branch).toMatchObject([{ branch_id: branches.B3, expense_id: expenses[0]?.id, amount: 85_000 }]);
+    expect(body.totals_by_branch).toMatchObject([
+      { branch_id: branches.B3, expense_id: expenses[0]?.id, amount: 85_000 },
+    ]);
     expect(await onHand(s.prisma, branches.B3, products.HAIR_COLOUR_BLACK)).toBe(8);
     expect(await onHand(s.prisma, branches.B3, products.SHAMPOO)).toBe(11);
     const movements = await s.prisma.stock_movements.findMany({
       where: { purchase_item_id: { in: p1.items.map((item) => item.id) } },
       orderBy: { quantity_delta: 'asc' },
     });
-    expect(movements.map((row) => [row.movement_type, row.quantity_delta, iso(row.occurred_at)])).toStrictEqual([
+    expect(
+      movements.map((row) => [row.movement_type, row.quantity_delta, iso(row.occurred_at)]),
+    ).toStrictEqual([
       [1, 5, when('2026-10-05T08:30:00+06:30')],
       [1, 8, when('2026-10-05T08:30:00+06:30')],
     ]);
     // No cash-drawer row: the drawer cash is a Cash Out, recorded in Stock (owner D1).
     expect(await s.prisma.cash_outs.count()).toBe(0);
     expect(await s.prisma.manual_incomes.count()).toBe(0);
-    const audit = await s.prisma.audit_events.findMany({ where: { entity_id: p1.id, action: 'purchase.post' } });
+    const audit = await s.prisma.audit_events.findMany({
+      where: { entity_id: p1.id, action: 'purchase.post' },
+    });
     expect(audit.map((row) => row.branch_id)).toStrictEqual([branches.B3]);
   });
 
   it('the same tap again is 200 with the same posted_at and writes nothing', async () => {
     const before = await written(s.prisma);
-    const again = await post(p1.id, who.kyawZin, { expected_total_amount: 1, expected_updated_at: '2026-01-01T00:00:00+06:30' });
+    const again = await post(p1.id, who.kyawZin, {
+      expected_total_amount: 1,
+      expected_updated_at: '2026-01-01T00:00:00+06:30',
+    });
     expect(again.status).toBe(200);
     expect(when((again.body as Json).posted_at as string)).toBe(when('2026-10-05T10:00:00+06:30'));
     expect(await written(s.prisma)).toStrictEqual(before);
@@ -201,15 +228,26 @@ describe('add-purchases · inventory · P1: one branch, posted by the Admin', ()
   it('every write of a POSTED purchase is 409 invalid_transition with the correction path', async () => {
     const before = await written(s.prisma);
     const answers = [
-      await c.patch(`/purchases/${p1.id}`, { notes: 'x', expected_updated_at: p1.updated_at }, who.hnin),
-      await c.put(`/purchases/${p1.id}/items`, { items: [line(branches.B3, products.POMADE, 1, 1)], expected_updated_at: p1.updated_at }, who.hnin),
+      await c.patch(
+        `/purchases/${p1.id}`,
+        { notes: 'x', expected_updated_at: p1.updated_at },
+        who.hnin,
+      ),
+      await c.put(
+        `/purchases/${p1.id}/items`,
+        { items: [line(branches.B3, products.POMADE, 1, 1)], expected_updated_at: p1.updated_at },
+        who.hnin,
+      ),
       await c.post(`/purchases/${p1.id}/request-post`, {}, who.hnin),
       await c.post(`/purchases/${p1.id}/cancel`, { reason: 'Wrong' }, who.kyawZin),
     ];
     for (const res of answers) {
       expect([res.status, res.body]).toMatchObject([
         409,
-        { code: 'invalid_transition', context: { status: 2, correction_path: 'stock_adjustment_and_expense' } },
+        {
+          code: 'invalid_transition',
+          context: { status: 2, correction_path: 'stock_adjustment_and_expense' },
+        },
       ]);
     }
     expect(await written(s.prisma)).toStrictEqual(before);
@@ -219,10 +257,19 @@ describe('add-purchases · inventory · P1: one branch, posted by the Admin', ()
     const runner = s.app.get(TransactionRunner);
     const labels = s.app.get(PurchaseLabelsAdapter);
     const describe_ = (id: string) => runner.run((tx) => labels.describe(tx, id));
-    expect(await describe_(p1.id)).toStrictEqual({ invoice_reference: 'INV-0042', supplier_name: 'Shwe Hla Trading' });
-    await s.prisma.suppliers.update({ where: { id: suppliers.SHWE_HLA }, data: { archived_at: new Date('2026-10-05T11:00:00+06:30') } });
+    expect(await describe_(p1.id)).toStrictEqual({
+      invoice_reference: 'INV-0042',
+      supplier_name: 'Shwe Hla Trading',
+    });
+    await s.prisma.suppliers.update({
+      where: { id: suppliers.SHWE_HLA },
+      data: { archived_at: new Date('2026-10-05T11:00:00+06:30') },
+    });
     expect((await describe_(p1.id)).supplier_name).toBe('Shwe Hla Trading');
-    await s.prisma.suppliers.update({ where: { id: suppliers.SHWE_HLA }, data: { archived_at: null } });
+    await s.prisma.suppliers.update({
+      where: { id: suppliers.SHWE_HLA },
+      data: { archived_at: null },
+    });
   });
 });
 
@@ -246,14 +293,19 @@ describe('add-purchases · inventory · P2 and P3: three branches, a free sample
       who.kyawZin,
     );
     expect(res.status).toBe(200);
-    const expenses = await s.prisma.expenses.findMany({ where: { purchase_id: p2.id }, orderBy: { amount: 'asc' } });
+    const expenses = await s.prisma.expenses.findMany({
+      where: { purchase_id: p2.id },
+      orderBy: { amount: 'asc' },
+    });
     expect(expenses.map((row) => [row.branch_id, row.amount, row.description_mm])).toStrictEqual([
       [branches.B1, 30_000n, 'Purchase — Shwe Hla Trading'],
       [branches.B3, 55_000n, 'Purchase — Shwe Hla Trading'],
     ]);
-    expect(expenses.reduce((sum, row) => sum + row.amount, 0n)).toBe(85_000n);
+    expect(sumMoney(expenses.map((row) => row.amount as Mmk))).toBe(85_000n);
     const byBranch = (res.body as Json).totals_by_branch;
-    expect(byBranch.map((row) => [row.branch_id, row.amount, row.expense_id === null])).toStrictEqual(
+    expect(
+      byBranch.map((row) => [row.branch_id, row.amount, row.expense_id === null]),
+    ).toStrictEqual(
       [
         [branches.B1, 30_000, false],
         [branches.B2, 0, true],
@@ -264,7 +316,11 @@ describe('add-purchases · inventory · P2 and P3: three branches, a free sample
     expect(await onHand(s.prisma, branches.B2, products.HAIR_COLOUR_BLACK)).toBe(1);
     expect(await onHand(s.prisma, branches.B3, products.POMADE)).toBe(10);
     expect(await onHand(s.prisma, branches.B3, products.SHAMPOO)).toBe(8);
-    expect(await s.prisma.stock_movements.count({ where: { purchase_item_id: { in: (p2.items).map((item) => item.id) } } })).toBe(4);
+    expect(
+      await s.prisma.stock_movements.count({
+        where: { purchase_item_id: { in: p2.items.map((item) => item.id) } },
+      }),
+    ).toBe(4);
   });
 
   it('P3 posted on 05/Oct: the expense of 18,000 is dated 2026-09-30 and the response warns', async () => {
@@ -275,23 +331,28 @@ describe('add-purchases · inventory · P2 and P3: three branches, a free sample
       { expected_total_amount: 18_000, expected_updated_at: p3.updated_at },
       who.kyawZin,
     );
-    expect((res.body as Json).warnings).toContainEqual({ code: 'previous_month_pnl', params: { date: '2026-09-30' } });
+    expect((res.body as Json).warnings).toContainEqual({
+      code: 'previous_month_pnl',
+      params: { date: '2026-09-30' },
+    });
     const [expense] = await s.prisma.expenses.findMany({ where: { purchase_id: p3.id } });
-    expect([expense?.amount, expense?.branch_id, iso(expense?.expense_date ?? null)]).toStrictEqual([
-      18_000n,
-      branches.B1,
-      when('2026-09-30T00:00:00Z'),
-    ]);
+    expect([expense?.amount, expense?.branch_id, iso(expense?.expense_date ?? null)]).toStrictEqual(
+      [18_000n, branches.B1, when('2026-09-30T00:00:00Z')],
+    );
     expect(expense?.description_mm).toBe('Purchase');
   });
 
   it('a supplier archived after drafting is refused at post and the purchase labels still name it', async () => {
     const golden = await archivedSupplier(s.prisma);
-    const label = (id: string) => s.app.get(TransactionRunner).run((tx) => s.app.get(PurchaseLabelsAdapter).describe(tx, id));
+    const label = (id: string) =>
+      s.app.get(TransactionRunner).run((tx) => s.app.get(PurchaseLabelsAdapter).describe(tx, id));
     at(s, '2026-10-05T10:00:00+06:30');
     const draft = (await c.post('/purchases', p3Body(), who.zaw)).body as Json;
     await s.prisma.purchases.update({ where: { id: draft.id }, data: { supplier_id: golden } });
-    expect(await label(draft.id)).toStrictEqual({ invoice_reference: null, supplier_name: 'Golden Comb Supplies' });
+    expect(await label(draft.id)).toStrictEqual({
+      invoice_reference: null,
+      supplier_name: 'Golden Comb Supplies',
+    });
     const res = await c.post(
       `/purchases/${draft.id}/post`,
       { expected_total_amount: 18_000, expected_updated_at: draft.updated_at },
@@ -310,7 +371,11 @@ describe('add-purchases · inventory · P2 and P3: three branches, a free sample
     ]);
     expect([a.status, b.status]).toStrictEqual([200, 200]);
     expect(await s.prisma.expenses.count({ where: { purchase_id: again.id } })).toBe(2);
-    expect(await s.prisma.stock_movements.count({ where: { purchase_item_id: { in: again.items.map((item) => item.id) } } })).toBe(4);
+    expect(
+      await s.prisma.stock_movements.count({
+        where: { purchase_item_id: { in: again.items.map((item) => item.id) } },
+      }),
+    ).toBe(4);
   });
 
   it('a replace and a post at once: one wins, the other answers 409 as the spec says', async () => {
@@ -320,7 +385,10 @@ describe('add-purchases · inventory · P2 and P3: three branches, a free sample
     const [replace, post] = await Promise.all([
       c.put(
         `/purchases/${draft.id}/items`,
-        { items: [line(branches.B3, products.HAIR_COLOUR_BLACK, 6, 9_000, { id: l1?.id })], expected_updated_at: draft.updated_at },
+        {
+          items: [line(branches.B3, products.HAIR_COLOUR_BLACK, 6, 9_000, { id: l1?.id })],
+          expected_updated_at: draft.updated_at,
+        },
         who.hnin,
       ),
       c.post(
@@ -330,7 +398,10 @@ describe('add-purchases · inventory · P2 and P3: three branches, a free sample
       ),
     ]);
     if (replace.status === 200) {
-      expect([post.status, ['total_changed', 'conflict']]).toMatchObject([409, expect.arrayContaining([codeOf(post)])]);
+      expect([post.status, ['total_changed', 'conflict']]).toMatchObject([
+        409,
+        expect.arrayContaining([codeOf(post)]),
+      ]);
     } else {
       expect([post.status, replace.status, replace.body]).toMatchObject([
         200,
@@ -346,8 +417,14 @@ describe('add-purchases · inventory · P2 and P3: three branches, a free sample
     for (let n = 0; n < 30; n += 1) {
       const items =
         n % 2 === 0
-          ? [line(branches.B1, products.POMADE, 1, 100), line(branches.B3, products.SHAMPOO, 1, 100)]
-          : [line(branches.B3, products.SHAMPOO, 1, 100), line(branches.B1, products.POMADE, 1, 100)];
+          ? [
+              line(branches.B1, products.POMADE, 1, 100),
+              line(branches.B3, products.SHAMPOO, 1, 100),
+            ]
+          : [
+              line(branches.B3, products.SHAMPOO, 1, 100),
+              line(branches.B1, products.POMADE, 1, 100),
+            ];
       drafts.push((await c.post('/purchases', p2Body({ items }), who.kyawZin)).body as Json);
     }
     const results = await Promise.all(
@@ -371,7 +448,8 @@ describe('add-purchases · inventory · A product is not archived while a purcha
   let who: Callers;
 
   beforeAll(async () => {
-    ({ s, c, who } = await start());
+    // No opening stock: a product with stock is `product_has_stock` before it is `product_in_open_documents`.
+    ({ s, c, who } = await start({ openingStock: false }));
   }, 60_000);
   afterAll(() => s.close());
 
@@ -379,7 +457,9 @@ describe('add-purchases · inventory · A product is not archived while a purcha
     at(s, '2026-10-05T09:00:00+06:30');
     const p1 = (await c.post('/purchases', p1Body(), who.hnin)).body as Json;
     const archive = () =>
-      s.http.post(`/api/v1/products/${products.HAIR_COLOUR_BLACK}/archive`).set('Cookie', who.kyawZin.cookie);
+      s.http
+        .post(`/api/v1/products/${products.HAIR_COLOUR_BLACK}/archive`)
+        .set('Cookie', who.kyawZin.cookie);
     const open = await archive();
     expect([open.status, codeOf(open)]).toStrictEqual([409, 'product_in_open_documents']);
     at(s, '2026-10-05T10:00:00+06:30');

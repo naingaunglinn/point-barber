@@ -20,7 +20,9 @@ export class PurchaseLabelsAdapter implements PurchaseLabels {
     const purchase = await this.repository.find(db, purchaseId);
     if (purchase === null) throw new Error(`purchase ${purchaseId} not found`);
     const supplier =
-      purchase.supplier_id === null ? null : await this.repository.supplier(db, purchase.supplier_id);
+      purchase.supplier_id === null
+        ? null
+        : await this.repository.supplier(db, purchase.supplier_id);
     return { invoice_reference: purchase.invoice_reference, supplier_name: supplier?.name ?? null };
   }
 }

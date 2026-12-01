@@ -103,7 +103,12 @@ export class PurchaseChecks {
       }
       seen.add(key);
     }
-    if (!(await this.repository.branchesExist(db, items.map((item) => item.branch_id)))) {
+    if (
+      !(await this.repository.branchesExist(
+        db,
+        items.map((item) => item.branch_id),
+      ))
+    ) {
       throw notFound();
     }
     await this.products(
@@ -121,7 +126,8 @@ export class PurchaseChecks {
       const product = products.get(id);
       if (product === undefined) throw notFound();
       if (product.archived_at !== null) throw new ProblemException(ErrorCode.PRODUCT_ARCHIVED, 422);
-      if (product.status === ProductStatus.INACTIVE) throw new ProblemException(ErrorCode.PRODUCT_INACTIVE, 422);
+      if (product.status === ProductStatus.INACTIVE)
+        throw new ProblemException(ErrorCode.PRODUCT_INACTIVE, 422);
     }
   }
 }

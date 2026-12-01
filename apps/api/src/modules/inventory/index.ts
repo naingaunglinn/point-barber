@@ -26,4 +26,4 @@ export {
   SalesStockRegistry,
 } from './ports/sales-stock-port.js';
 // add-purchases (design D1 · D6): the one definition of a standing post request, for the dashboards of #65.
-export { PostRequests } from './purchases/post-requests.js';
+export { PostRequests } from './repositories/post-requests.js';

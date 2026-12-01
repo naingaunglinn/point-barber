@@ -1,13 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import {
   ErrorCode,
+  type Mmk,
   type Purchase,
   type PurchaseCancel,
   type PurchaseCreate,
+  type PurchaseItemInput,
   type PurchaseItemsReplace,
   PurchaseStatus,
   type PurchaseUpdate,
   businessDateOf,
+  moneyFromWire,
+  moneyToWire,
   toMmtIso,
 } from '@point/shared';
 
@@ -57,7 +61,7 @@ export const lineAudit = (line: PurchaseItemRow) => ({
   product_id: line.product_id,
   product: line.products.name_en ?? line.products.name_mm,
   quantity: line.quantity,
-  unit_cost_amount: Number(line.unit_cost_amount),
+  unit_cost_amount: moneyToWire(line.unit_cost_amount as Mmk),
 });
 
 const headerAudit = (row: PurchaseRow) => ({
@@ -65,6 +69,13 @@ const headerAudit = (row: PurchaseRow) => ({
   invoice_reference: row.invoice_reference,
   purchased_at: toMmtIso(row.purchased_at),
   notes: row.notes,
+});
+
+/** A body line as the money rules read it. */
+const valuesOfInput = (item: PurchaseItemInput) => ({
+  branch_id: item.branch_id,
+  quantity: item.quantity,
+  unit_cost_amount: moneyFromWire(item.unit_cost_amount),
 });
 
 const dateColumn = (at: Date): Date => new Date(`${businessDateOf(at)}T00:00:00Z`);
@@ -103,12 +114,13 @@ export class PurchaseWrites {
           purchased_at: purchasedAt,
           business_date: dateColumn(purchasedAt),
           notes: body.notes ?? null,
-          total_amount: sumOf(body.items),
+          total_amount: sumOf(body.items.map(valuesOfInput)),
           created_by_user_id: actor.user_id,
           at,
         },
-        body.items.map((item) => ({
-          id: uuidV7(at.getTime()),
+        body.items.map((item, index) => ({
+          // One id per line, rising with its place in the body, so the page shows the lines as they were typed.
+          id: uuidV7(at.getTime() + index),
           branch_id: item.branch_id,
           product_id: item.product_id,
           quantity: item.quantity,
@@ -174,7 +186,8 @@ export class PurchaseWrites {
         after: Object.fromEntries(changed.map((member) => [member, headerAudit(row)[member]])),
       });
       return this.dtos.detail(tx, row, grants, {
-        warnings: changes.purchased_at === undefined ? [] : previousMonthWarning(changes.purchased_at, at),
+        warnings:
+          changes.purchased_at === undefined ? [] : previousMonthWarning(changes.purchased_at, at),
       });
     });
   }
@@ -240,8 +253,8 @@ export class PurchaseWrites {
         id,
         body.items
           .filter((item) => item.id === undefined || item.id === null)
-          .map((item) => ({
-            id: uuidV7(at.getTime()),
+          .map((item, index) => ({
+            id: uuidV7(at.getTime() + index),
             branch_id: item.branch_id,
             product_id: item.product_id,
             quantity: item.quantity,
@@ -249,7 +262,10 @@ export class PurchaseWrites {
           })),
         at,
       );
-      await this.repository.update(tx, id, { total_amount: sumOf(body.items), updated_at: at });
+      await this.repository.update(tx, id, {
+        total_amount: sumOf(body.items.map(valuesOfInput)),
+        updated_at: at,
+      });
       const row = await this.stored(tx, id);
       await this.audit.emit({
         action: PURCHASE_UPDATE_ITEMS,

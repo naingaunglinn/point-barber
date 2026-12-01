@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import {
+  type Mmk,
   type Purchase,
   PurchaseStatus,
   type WarningDto,
   businessDateOf,
+  moneyToWire,
   toMmtIso,
   toMmtIsoMillis,
 } from '@point/shared';
@@ -75,21 +77,20 @@ export class PurchaseDtos {
       business_date: businessDateOf(row.business_date),
       notes: row.notes,
       items: lines.map(lineDto),
-      totals_by_branch: subtotalsByBranch(
-        lines.map((line) => ({ ...line, unit_cost_amount: line.unit_cost_amount })),
-      ).map((total) => ({
+      totals_by_branch: subtotalsByBranch(lines.map(valuesOf)).map((total) => ({
         branch_id: total.branch_id,
         line_count: total.line_count,
         quantity: total.quantity,
-        amount: Number(total.amount),
+        amount: moneyToWire(total.total),
         expense_id: options.expenseIds?.get(total.branch_id) ?? null,
       })),
       other_branches: [],
       partial_view: false,
-      total_amount: Number(row.total_amount),
+      total_amount: moneyToWire(row.total_amount as Mmk),
       created_by: user(row.created_by_user_id),
       created_at: toMmtIso(row.created_at),
-      post_requested: request === null ? null : { at: toMmtIso(request.at), by: user(request.user_id) },
+      post_requested:
+        request === null ? null : { at: toMmtIso(request.at), by: user(request.user_id) },
       posted_at: iso(row.posted_at),
       posted_by: row.posted_by_user_id === null ? null : user(row.posted_by_user_id),
       cancelled_at: iso(row.cancelled_at),
@@ -110,9 +111,18 @@ export class PurchaseDtos {
     row: PurchaseRow,
   ): Promise<{ at: Date; user_id: string } | null> {
     const found = await this.repository.latestRequest(db, row.id, row.updated_at);
-    return found?.actor_user_id == null ? null : { at: found.occurred_at, user_id: found.actor_user_id };
+    return found?.actor_user_id == null
+      ? null
+      : { at: found.occurred_at, user_id: found.actor_user_id };
   }
 }
+
+/** A stored line as the money rules read it. */
+export const valuesOf = (line: PurchaseItemRow) => ({
+  branch_id: line.branch_id,
+  quantity: line.quantity,
+  unit_cost_amount: line.unit_cost_amount as Mmk,
+});
 
 function lineDto(line: PurchaseItemRow): Purchase['items'][number] {
   const product = line.products;
@@ -128,7 +138,7 @@ function lineDto(line: PurchaseItemRow): Purchase['items'][number] {
       category_id: product.category_id,
     },
     quantity: line.quantity,
-    unit_cost_amount: Number(line.unit_cost_amount),
-    line_total_amount: Number(lineTotal(line)),
+    unit_cost_amount: moneyToWire(line.unit_cost_amount as Mmk),
+    line_total_amount: moneyToWire(lineTotal(valuesOf(line))),
   };
 }

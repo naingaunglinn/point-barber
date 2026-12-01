@@ -7,7 +7,7 @@ import {
   type PurchasePost as PurchasePostBody,
   PurchaseStatus,
   businessDateOf,
-  moneyFromWire,
+  moneyToWire,
   toMmtIso,
 } from '@point/shared';
 
@@ -21,7 +21,7 @@ import { Audit } from '../../platform/index.js';
 import { PurchasesRepository } from '../repositories/purchases.repository.js';
 import { StockLedger } from '../stock/stock-ledger.js';
 import { PurchaseChecks, assertFresh, invalidTransition } from './purchase-checks.js';
-import { PurchaseDtos } from './purchase-dtos.js';
+import { PurchaseDtos, valuesOf } from './purchase-dtos.js';
 import { previousMonthWarning, subtotalsByBranch, sumOf } from './purchase-rules.js';
 import { PURCHASE_ENTITY, PURCHASE_POST, PurchaseWrites } from './purchase-writes.js';
 
@@ -58,11 +58,11 @@ export class PurchasePost {
       }
       if (stored.status !== PurchaseStatus.DRAFT) throw invalidTransition(stored);
       const lines = await this.repository.items(tx, id);
-      const total = sumOf(lines);
+      const total = sumOf(lines.map(valuesOf));
       // The reviewed total before the reviewed version: a line change also bumps `updated_at` (reading 4).
       if (BigInt(body.expected_total_amount) !== total) {
         throw new ProblemException(ErrorCode.TOTAL_CHANGED, 409, {
-          context: { total_amount: Number(total) },
+          context: { total_amount: moneyToWire(total) },
         });
       }
       assertFresh(stored.updated_at, body.expected_updated_at);
@@ -76,13 +76,13 @@ export class PurchasePost {
       const at = this.clock.now();
       const date = businessDateOf(stored.business_date);
       const expenseIds = new Map<string, string>();
-      for (const subtotal of subtotalsByBranch(lines)) {
-        if (subtotal.amount === 0n) continue;
+      for (const subtotal of subtotalsByBranch(lines.map(valuesOf))) {
+        if (subtotal.total === 0n) continue;
         const expense = await this.expenses.createAuto(tx, {
           source: ExpenseSource.PURCHASE,
           purchase_id: id,
           branch_id: subtotal.branch_id,
-          amount: moneyFromWire(Number(subtotal.amount)),
+          amount: subtotal.total,
           expense_date: date,
           actor,
         });
@@ -115,7 +115,7 @@ export class PurchasePost {
         entity_type: PURCHASE_ENTITY,
         entity_id: id,
         before: { status: stored.status },
-        after: { status: posted.status, posted_at: toMmtIso(at), total_amount: Number(total) },
+        after: { status: posted.status, posted_at: toMmtIso(at), total_amount: moneyToWire(total) },
       });
       return this.dtos.detail(tx, posted, grants, {
         expenseIds,

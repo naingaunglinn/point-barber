@@ -80,7 +80,10 @@ describe('purchaseCreateSchema (P6.PUR.02)', () => {
   it('the wire limit: a line total and a purchase total above 9,007,199,254,740,991 are refused', () => {
     const max = Number.MAX_SAFE_INTEGER;
     expect(
-      passes(purchaseCreateSchema, create({ items: [line({ quantity: 1, unit_cost_amount: max })] })),
+      passes(
+        purchaseCreateSchema,
+        create({ items: [line({ quantity: 1, unit_cost_amount: max })] }),
+      ),
     ).toBe(true);
     expect(
       issuesOf(
@@ -98,9 +101,7 @@ describe('purchaseCreateSchema (P6.PUR.02)', () => {
     expect(issuesOf(purchaseCreateSchema, create({ items: [] }))).toMatchObject([
       { code: 'too_small', path: ['items'] },
     ]);
-    expect(
-      passes(purchaseCreateSchema, create({ items: [line({ id: null })] })),
-    ).toBe(true);
+    expect(passes(purchaseCreateSchema, create({ items: [line({ id: null })] }))).toBe(true);
   });
 
   it('invoice reference: 100 passes, 101 is refused; blank becomes null', () => {
@@ -161,9 +162,9 @@ describe('purchaseItemsReplaceSchema (P6.PUR.05)', () => {
 
 describe('purchasePostSchema (P6.PUR.07)', () => {
   it('needs both the reviewed total and the reviewed version', () => {
-    expect(passes(purchasePostSchema, { expected_total_amount: 85_000, expected_updated_at: AT })).toBe(
-      true,
-    );
+    expect(
+      passes(purchasePostSchema, { expected_total_amount: 85_000, expected_updated_at: AT }),
+    ).toBe(true);
     expect(passes(purchasePostSchema, { expected_total_amount: 85_000 })).toBe(false);
     expect(passes(purchasePostSchema, { expected_updated_at: AT })).toBe(false);
     expect(passes(purchasePostSchema, { expected_total_amount: -1, expected_updated_at: AT })).toBe(
@@ -198,9 +199,9 @@ describe('purchaseListQuerySchema (P6.PUR.01)', () => {
 
   it('`to` before `from` is refused at `to`; the same day passes', () => {
     expect(passes(purchaseListQuerySchema, { from: '2026-09-30', to: '2026-09-30' })).toBe(true);
-    expect(issuesOf(purchaseListQuerySchema, { from: '2026-09-30', to: '2026-09-29' })).toMatchObject(
-      [{ path: ['to'] }],
-    );
+    expect(
+      issuesOf(purchaseListQuerySchema, { from: '2026-09-30', to: '2026-09-29' }),
+    ).toMatchObject([{ path: ['to'] }]);
   });
 
   it('limit 100 passes, 101 is refused; q has at most 100 characters', () => {

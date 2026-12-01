@@ -34,7 +34,8 @@ export function purchaseDescription(labels: {
   invoice_reference: string | null;
   supplier_name: string | null;
 }): string {
-  const head = labels.invoice_reference === null ? 'Purchase' : `Purchase ${labels.invoice_reference}`;
+  const head =
+    labels.invoice_reference === null ? 'Purchase' : `Purchase ${labels.invoice_reference}`;
   return labels.supplier_name === null ? head : `${head} — ${labels.supplier_name}`;
 }
 
@@ -57,11 +58,20 @@ export class Expenses {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.expense_date)) {
       throw new Error('Expenses.createAuto: expense_date must be a YYYY-MM-DD date');
     }
-    const existing = await this.repository.livePurchaseExpense(tx, input.purchase_id, input.branch_id);
+    const existing = await this.repository.livePurchaseExpense(
+      tx,
+      input.purchase_id,
+      input.branch_id,
+    );
     if (existing !== null) return existing;
     const companyId = await this.company.id(tx);
-    const category = await this.repository.systemCategory(tx, companyId, PRODUCT_PURCHASE_SYSTEM_CODE);
-    if (category === null) throw new Error('the system expense category "Product purchase" is missing');
+    const category = await this.repository.systemCategory(
+      tx,
+      companyId,
+      PRODUCT_PURCHASE_SYSTEM_CODE,
+    );
+    if (category === null)
+      throw new Error('the system expense category "Product purchase" is missing');
     const description = purchaseDescription(
       await this.labels.labels.describe(tx, input.purchase_id),
     );
@@ -97,6 +107,8 @@ export class Expenses {
   /** The live expense of each branch of a purchase, by branch id (a posted purchase's links — P6.PUR.03). */
   async forPurchase(db: Tx, purchaseId: string): Promise<ReadonlyMap<string, string>> {
     const rows = await this.repository.livePurchaseExpenses(db, purchaseId);
-    return new Map(rows.flatMap((row) => (row.branch_id === null ? [] : [[row.branch_id, row.id] as const])));
+    return new Map(
+      rows.flatMap((row) => (row.branch_id === null ? [] : [[row.branch_id, row.id] as const])),
+    );
   }
 }

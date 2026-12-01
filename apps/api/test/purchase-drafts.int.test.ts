@@ -86,14 +86,18 @@ describe('add-purchases · inventory · Create a draft purchase', () => {
     expect(rows.map((row) => [row.action, row.branch_id, row.entity_type])).toStrictEqual([
       ['purchase.create', branches.B3, 'purchases'],
     ]);
-    expect(await s.prisma.stock_movements.count({ where: { purchase_item_id: { not: null } } })).toBe(0);
+    expect(
+      await s.prisma.stock_movements.count({ where: { purchase_item_id: { not: null } } }),
+    ).toBe(0);
   });
 
   it('P2 spans three branches: the audit row has no single branch; a free sample line totals 0', async () => {
     at('2026-10-05T10:30:00+06:30');
     const p2 = await create(p2Body(), who.kyawZin);
     expect(p2.total_amount).toBe(85_000);
-    expect(p2.items.map((item) => item.line_total_amount)).toStrictEqual([30_000, 30_000, 25_000, 0]);
+    expect(p2.items.map((item) => item.line_total_amount)).toStrictEqual([
+      30_000, 30_000, 25_000, 0,
+    ]);
     expect((await auditRows(p2.id, 'purchase.create')).map((row) => row.branch_id)).toStrictEqual([
       null,
     ]);
@@ -109,10 +113,16 @@ describe('add-purchases · inventory · Create a draft purchase', () => {
     });
   });
 
-  it('no lines: 400 validation, nothing created', async () => {
+  it('no lines: 400 validation for the Admin, nothing created; a branch-scope manager meets the guard first (P1-RULE-11)', async () => {
     const before = await written(s.prisma);
-    const res = await c.post('/purchases', p1Body({ items: [] }), who.hnin);
+    const res = await c.post('/purchases', p1Body({ items: [] }), who.kyawZin);
     expect([res.status, (res.body as { code: string }).code]).toStrictEqual([400, 'validation']);
+    // An empty branch list is reachable at company scope only: Ma Hnin gets the guard's 403 before the schema's 400.
+    const manager = await c.post('/purchases', p1Body({ items: [] }), who.hnin);
+    expect([manager.status, (manager.body as { code: string }).code]).toStrictEqual([
+      403,
+      'out_of_scope',
+    ]);
     expect(await written(s.prisma)).toStrictEqual(before);
   });
 
@@ -149,6 +159,7 @@ describe('add-purchases · inventory · Create a draft purchase', () => {
   });
 
   it('the same product twice at one branch is 409 duplicate_line; at two branches it is 201', async () => {
+    at('2026-10-05T11:00:00+06:30');
     const before = await written(s.prisma);
     const twice = await c.post(
       '/purchases',
@@ -185,7 +196,10 @@ describe('add-purchases · inventory · Create a draft purchase', () => {
       data: { status: 1, archived_at: new Date('2026-10-01T09:00:00+06:30') },
     });
     const archived = await c.post('/purchases', p1Body(), who.hnin);
-    await s.prisma.products.update({ where: { id: products.SHAMPOO }, data: { archived_at: null } });
+    await s.prisma.products.update({
+      where: { id: products.SHAMPOO },
+      data: { archived_at: null },
+    });
     expect([inactive.status, (inactive.body as { code: string }).code]).toStrictEqual([
       422,
       'product_inactive',
@@ -250,7 +264,10 @@ describe('add-purchases · inventory · The purchase date is never in the future
     const october = await dated('2026-10-01T00:00:00+06:30');
     expect([october.status, (october.body as Body).warnings]).toStrictEqual([201, []]);
     const old = await dated('2025-03-02T10:00:00+06:30');
-    expect([old.status, (old.body as Body).warnings]).toMatchObject([201, [{ code: 'previous_month_pnl' }]]);
+    expect([old.status, (old.body as Body).warnings]).toMatchObject([
+      201,
+      [{ code: 'previous_month_pnl' }],
+    ]);
   });
 });
 
@@ -392,14 +409,16 @@ describe('add-purchases · inventory · Replace the draft lines by id', () => {
       who.hnin,
     );
     expect(res.status).toBe(200);
-    expect(
-      (res.body as Body).items.map((item) => item.id).sort(),
-    ).toStrictEqual([a.id, b.id].sort());
+    expect((res.body as Body).items.map((item) => item.id).sort()).toStrictEqual(
+      [a.id, b.id].sort(),
+    );
     p1 = res.body as Body;
   });
 
   it('a line of another purchase is 400 at items[0].id; an empty list is 400; a stale token is 409', async () => {
+    at('2026-10-05T11:00:00+06:30');
     const other = await create(p2Body(), who.kyawZin);
+    at('2026-10-05T09:50:00+06:30');
     const before = await written(s.prisma);
     const foreign = await c.put(
       `/purchases/${p1.id}/items`,
@@ -409,13 +428,25 @@ describe('add-purchases · inventory · Replace the draft lines by id', () => {
       },
       who.hnin,
     );
-    expect([foreign.status, foreign.body]).toMatchObject([400, { errors: [{ field: 'items[0].id' }] }]);
+    expect([foreign.status, foreign.body]).toMatchObject([
+      400,
+      { errors: [{ field: 'items[0].id' }] },
+    ]);
     expect(
-      (await c.put(`/purchases/${p1.id}/items`, { items: [], expected_updated_at: p1.updated_at }, who.hnin)).status,
+      (
+        await c.put(
+          `/purchases/${p1.id}/items`,
+          { items: [], expected_updated_at: p1.updated_at },
+          who.hnin,
+        )
+      ).status,
     ).toBe(400);
     const stale = await c.put(
       `/purchases/${p1.id}/items`,
-      { items: [line(branches.B3, products.POMADE, 1, 1)], expected_updated_at: '2026-10-05T09:00:00.000+06:30' },
+      {
+        items: [line(branches.B3, products.POMADE, 1, 1)],
+        expected_updated_at: '2026-10-05T09:00:00.000+06:30',
+      },
       who.hnin,
     );
     expect([stale.status, (stale.body as { code: string }).code]).toStrictEqual([409, 'conflict']);
@@ -429,7 +460,10 @@ describe('add-purchases · inventory · Cancel a draft and the later states', ()
     const copy = await create(p1Body());
     at('2026-10-05T09:30:00+06:30');
     const blank = await c.post(`/purchases/${copy.id}/cancel`, { reason: '   ' }, who.hnin);
-    expect([blank.status, (blank.body as { code: string }).code]).toStrictEqual([400, 'reason_required']);
+    expect([blank.status, (blank.body as { code: string }).code]).toStrictEqual([
+      400,
+      'reason_required',
+    ]);
     const res = await c.post(`/purchases/${copy.id}/cancel`, { reason: 'Entered twice' }, who.hnin);
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ status: 0, actions: { can_edit: false } });
@@ -449,7 +483,10 @@ describe('add-purchases · inventory · Cancel a draft and the later states', ()
     );
     const replace = await c.put(
       `/purchases/${copy.id}/items`,
-      { items: [line(branches.B3, products.POMADE, 1, 1)], expected_updated_at: (res.body as Body).updated_at },
+      {
+        items: [line(branches.B3, products.POMADE, 1, 1)],
+        expected_updated_at: (res.body as Body).updated_at,
+      },
       who.hnin,
     );
     const send = await c.post(`/purchases/${copy.id}/request-post`, {}, who.hnin);
@@ -465,8 +502,13 @@ describe('add-purchases · inventory · Cancel a draft and the later states', ()
     at('2026-10-05T09:00:00+06:30');
     const draft = await create(p1Body());
     const res = await c.post(`/purchases/${draft.id}/cancel`, { reason: ZAWGYI }, who.hnin);
-    expect([res.status, res.body]).toMatchObject([400, { code: 'zawgyi_text', errors: [{ field: 'reason' }] }]);
-    expect((await s.prisma.purchases.findUniqueOrThrow({ where: { id: draft.id } })).status).toBe(1);
+    expect([res.status, res.body]).toMatchObject([
+      400,
+      { code: 'zawgyi_text', errors: [{ field: 'reason' }] },
+    ]);
+    expect((await s.prisma.purchases.findUniqueOrThrow({ where: { id: draft.id } })).status).toBe(
+      1,
+    );
   });
 });
 
@@ -484,8 +526,12 @@ describe('add-purchases · inventory · Send to admin marks the draft without ch
     at('2026-10-05T09:15:00+06:30');
     const res = await c.post(`/purchases/${p1.id}/request-post`, {}, who.hnin);
     expect(res.status).toBe(200);
-    const body = res.body as Body & { post_requested: { at: string; by: { display_name: string } } };
-    expect(new Date(body.post_requested.at).getTime()).toBe(new Date('2026-10-05T09:15:00+06:30').getTime());
+    const body = res.body as Body & {
+      post_requested: { at: string; by: { display_name: string } };
+    };
+    expect(new Date(body.post_requested.at).getTime()).toBe(
+      new Date('2026-10-05T09:15:00+06:30').getTime(),
+    );
     expect(body.updated_at).toBe(p1.updated_at);
     expect(await standing()).toContain(p1.id);
     // Again at 9:40 AM: another audit row, the latest request shows.

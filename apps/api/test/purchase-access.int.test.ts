@@ -40,6 +40,7 @@ beforeAll(async () => {
   who = await signInPeople(s);
   poster = await b3Poster(s);
   p1 = ((await c.post('/purchases', p1Body(), who.hnin)).body as { id: string }).id;
+  s.clock?.set(new Date('2026-10-05T11:00:00+06:30'));
   p2 = ((await c.post('/purchases', p2Body(), who.kyawZin)).body as { id: string }).id;
   cancelled = ((await c.post('/purchases', p1Body(), who.hnin)).body as { id: string }).id;
   await c.post(`/purchases/${cancelled}/cancel`, { reason: 'Entered twice' }, who.hnin);
@@ -143,8 +144,13 @@ describe('add-purchases · inventory · Purchase draft writes need the code at e
   });
 
   it('an unknown purchase id is 404 for a holder and a malformed id too', async () => {
-    expect((await c.patch(`/purchases/${UNKNOWN_ID}`, { expected_updated_at: STALE }, who.kyawZin)).status).toBe(404);
-    expect((await c.post('/purchases/not-an-id/cancel', { reason: 'x' }, who.kyawZin)).status).toBe(404);
+    expect(
+      (await c.patch(`/purchases/${UNKNOWN_ID}`, { expected_updated_at: STALE }, who.kyawZin))
+        .status,
+    ).toBe(404);
+    expect((await c.post('/purchases/not-an-id/cancel', { reason: 'x' }, who.kyawZin)).status).toBe(
+      404,
+    );
   });
 });
 
