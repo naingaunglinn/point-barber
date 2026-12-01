@@ -43,6 +43,8 @@ export * from './schemas/employees.js';
 export * from './schemas/eligibility.js';
 export * from './schemas/health.js';
 export * from './schemas/leave-types.js';
+export * from './realtime/events.js';
+export * from './schemas/finance.js';
 export * from './schemas/discount-requests.js';
 export * from './schemas/list-query.js';
 export * from './schemas/me.js';

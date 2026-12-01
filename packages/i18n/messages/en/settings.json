@@ -83,11 +83,23 @@
   "sales": {
     "tax_enabled": {
       "label": "Tax",
-      "help": "Adds tax to sales. Stays off until tax calculation is added."
+      "help": "Adds tax to each sale: a percent of the total after discount and service charge.",
+      "impact": "Applies to every sale not finished yet. Finished sales and their receipts keep their tax."
+    },
+    "tax_rate": {
+      "label": "Tax rate",
+      "help": "Percent of the sale after discount and service charge, 0–100, whole numbers only.",
+      "impact": "Applies to every sale not finished yet. Finished sales and their receipts keep their tax."
     },
     "service_charge_enabled": {
       "label": "Service charge",
-      "help": "Adds a service charge to sales. Stays off until its calculation is added."
+      "help": "Adds a service charge to each sale: a percent of the total after discount.",
+      "impact": "Applies to every sale not finished yet. Finished sales and their receipts keep their service charge."
+    },
+    "service_charge_rate": {
+      "label": "Service charge rate",
+      "help": "Percent of the sale after discount, 0–100, whole numbers only.",
+      "impact": "Applies to every sale not finished yet. Finished sales and their receipts keep their service charge."
     }
   },
   "receipt": {
@@ -177,7 +189,8 @@
     "minutes": "min",
     "days": "days",
     "MB": "MB",
-    "mm": "mm"
+    "mm": "mm",
+    "%": "%"
   },
   "source": {
     "default": "Default",

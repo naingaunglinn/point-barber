@@ -312,6 +312,37 @@ export const AdjustmentReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type AdjustmentReasonStatus =
   (typeof AdjustmentReasonStatus)[keyof typeof AdjustmentReasonStatus];
 
+// add-expenses-incomes — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03 · OpenAPI `ExpenseCreate`). Each set
+// equals the CHECK of its column in db/source (status.test.ts). `ExpenseStatus` and `ManualIncomeStatus`
+// are above. Created by whichever of this change and add-cash-outs-returns merges first (same values).
+
+/** part7 — expenses.source (`expenses_source_chk`: 1 – 6); 1 is the only hand-entered one. */
+export const ExpenseSource = {
+  MANUAL: 1,
+  CASH_OUT: 2,
+  PAYROLL: 3,
+  PURCHASE: 4,
+  MUST_RETURN_AUTO: 5,
+  CASH_RETURN_REVERSAL: 6,
+} as const;
+export type ExpenseSource = (typeof ExpenseSource)[keyof typeof ExpenseSource];
+
+/** part7 — expenses.paid_via (`expenses_paid_via_chk`: NULL or 1 – 3); NULL for the automatic sources. */
+export const ExpensePaidVia = { BANK: 1, OWNER_PERSONAL: 2, OTHER: 3 } as const;
+export type ExpensePaidVia = (typeof ExpensePaidVia)[keyof typeof ExpensePaidVia];
+
+/** part7 §12 — `context.correction_path` of a 423 `locked` (and of `day_closed`: `reopen`). An API value, no column. */
+export const ExpenseCorrectionPath = {
+  REOPEN: 'reopen',
+  DELETE_AND_RECREATE: 'delete_and_recreate',
+  CANCEL_CASH_OUT: 'cancel_cash_out',
+  PAYROLL_REOPEN: 'payroll_reopen',
+  CASH_RETURN: 'cash_return',
+  CANCEL_CASH_RETURN: 'cancel_cash_return',
+} as const;
+export type ExpenseCorrectionPath =
+  (typeof ExpenseCorrectionPath)[keyof typeof ExpenseCorrectionPath];
+
 // add-stock-levels-usage — DB Part 6 v1.2 (task 1.4 · design D3 · D-DB-03).
 
 /**

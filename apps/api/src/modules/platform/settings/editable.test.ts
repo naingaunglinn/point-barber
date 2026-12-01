@@ -36,23 +36,27 @@ const SLOT = settingEntry('booking.slot_interval_minutes');
 const FEE = settingEntry('home_service.transport_fee_amount');
 const TRAVEL = settingEntry('home_service.travel_minutes');
 const WIDTH = settingEntry('receipt.printer_width_mm');
-const READ_ONLY = [
-  settingEntry('system.maintenance'),
+const READ_ONLY = [settingEntry('system.maintenance')];
+// add-tax-service-charge D6 — the two switches and the two rates are company settings a company-scope holder writes.
+const CHARGES = [
   settingEntry('sales.tax_enabled'),
+  settingEntry('sales.tax_rate'),
   settingEntry('sales.service_charge_enabled'),
+  settingEntry('sales.service_charge_rate'),
 ];
 
 describe('add-settings-store · settings · editable says which value the caller may change', () => {
   it('Scenario: The admin', () => {
     expect(isEditable(SLOT, kyawZin)).toBe(true);
     for (const entry of READ_ONLY) expect(isEditable(entry, kyawZin), entry.key).toBe(false);
+    for (const entry of CHARGES) expect(isEditable(entry, kyawZin), entry.key).toBe(true);
     // With a branch: the branch keys of any branch, never a company-only key.
     expect(isEditable(FEE, kyawZin, B1)).toBe(true);
     expect(isEditable(SLOT, kyawZin, B1)).toBe(false);
   });
 
   it('Scenario: A manager without a branch', () => {
-    for (const entry of [SLOT, FEE, TRAVEL, WIDTH, ...READ_ONLY]) {
+    for (const entry of [SLOT, FEE, TRAVEL, WIDTH, ...READ_ONLY, ...CHARGES]) {
       expect(isEditable(entry, maHnin), entry.key).toBe(false);
     }
   });
@@ -62,6 +66,8 @@ describe('add-settings-store · settings · editable says which value the caller
     expect(isEditable(SLOT, maHnin, B3)).toBe(false);
     // Not another branch.
     expect(isEditable(FEE, maHnin, B1)).toBe(false);
+    // A branch override of a company-only key is never editable.
+    for (const entry of CHARGES) expect(isEditable(entry, maHnin, B3), entry.key).toBe(false);
   });
 
   it('Ko Zaw at B1 may change the B1 printer width', () => {

@@ -3,11 +3,16 @@ import {
   type CustomerListItemDto,
   type Grant,
   type MeResponse,
+  type TimelineEntryDto,
+  BookingStatus,
   CustomerStatus,
   EmployeeStatus,
   ScopeType,
+  SaleStatus,
+  VisitStatus,
   customerListItemSchema,
   customerSchema,
+  timelineEntrySchema,
 } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
@@ -126,3 +131,84 @@ export const maSuForAdmin = () =>
     visit_count: 7,
     last_visit_at: '2026-10-03T11:00:00+06:30',
   });
+
+const KO_AUNG = { id: FIXTURE_IDS.employees.E004, display_name: 'Ko Aung' } as const;
+const entryId = (n: number) => `0199a3f2-0000-7000-8001-${String(n).padStart(12, '0')}`;
+
+/** The upcoming 12/Oct booking of Ma Su: Haircut, Shave — 13,000 Ks. */
+export const bookingEntry = (): TimelineEntryDto =>
+  timelineEntrySchema.parse({
+    type: 'booking',
+    id: entryId(1),
+    at: '2026-10-12T10:00:00+06:30',
+    branch_id: B3,
+    status: BookingStatus.BOOKED,
+    employee: KO_AUNG,
+    services_label_mm: 'ဆံပင်ညှပ်၊ မုတ်ဆိတ်ရိတ်',
+    services_label_en: 'Haircut, Shave',
+    total_amount: 13_000,
+    cancel_reason: null,
+  });
+
+/** A no-show: the booking is CANCELLED with the system reason. */
+export const noShowEntry = (): TimelineEntryDto =>
+  timelineEntrySchema.parse({
+    type: 'booking',
+    id: entryId(2),
+    at: '2026-09-21T14:00:00+06:30',
+    branch_id: B3,
+    status: BookingStatus.CANCELLED,
+    employee: KO_AUNG,
+    services_label_mm: 'ဆံပင်ညှပ်',
+    services_label_en: 'Haircut',
+    total_amount: 8_000,
+    cancel_reason: { name_mm: 'ဧည့်သည် မလာ', name_en: 'Customer no-show', system_code: 1 },
+  });
+
+/** A finished visit with its receipt number and amount. */
+export const visitEntry = (): TimelineEntryDto =>
+  timelineEntrySchema.parse({
+    type: 'visit',
+    id: entryId(3),
+    at: '2026-09-28T15:30:00+06:30',
+    branch_id: B3,
+    status: VisitStatus.FINISHED,
+    employee: KO_AUNG,
+    receipt_number: 'B3-2026-SEP-00012',
+    total_amount: 10_000,
+  });
+
+/** A visit in service: no receipt number and no amount yet. */
+export const startedVisitEntry = (): TimelineEntryDto =>
+  timelineEntrySchema.parse({
+    type: 'visit',
+    id: entryId(5),
+    at: '2026-10-02T10:05:00+06:30',
+    branch_id: B3,
+    status: VisitStatus.STARTED,
+    employee: KO_AUNG,
+    receipt_number: null,
+    total_amount: null,
+  });
+
+/** A FINISHED sale without a visit. */
+export const saleEntry = (): TimelineEntryDto =>
+  timelineEntrySchema.parse({
+    type: 'sale',
+    id: entryId(4),
+    at: '2026-09-30T15:00:00+06:30',
+    branch_id: B3,
+    status: SaleStatus.FINISHED,
+    receipt_number: 'B3-2026-SEP-00007',
+    total_amount: 4_000,
+  });
+
+/** A page of the timeline as P3.CUS.09 answers it. */
+export const timelinePage = (
+  items: readonly TimelineEntryDto[],
+  nextCursor: string | null = null,
+) => ({
+  items,
+  next_cursor: nextCursor,
+  total: null,
+});
