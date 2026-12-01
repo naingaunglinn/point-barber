@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { PERMISSIONS } from '@point/shared';
+import { PERMISSIONS, REFUND_DAMAGED_REASON_ID } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -134,7 +134,8 @@ describe('pnpm db:seed (tasks 3.6–3.8)', () => {
       product_categories: 3,
       products: 3,
       suppliers: 1,
-      stock_adjustment_reasons: 3,
+      // The three scenario reasons + the write-off reason of the base seed (add-product-lines design D3).
+      stock_adjustment_reasons: 4,
     });
     await runSeed(t.app, FIXTURES);
     expect(await counts()).toStrictEqual(first);
@@ -329,7 +330,8 @@ describe('fixture 190-product-catalogue (add-product-catalogue task 1.6)', () =>
       suppliers: await prisma.$queryRaw`
         SELECT id::text, name, phone, address, status FROM suppliers`,
       reasons: await prisma.$queryRaw`
-        SELECT id::text, name_mm, name_en, sort_order, status FROM stock_adjustment_reasons ORDER BY sort_order`,
+        SELECT id::text, name_mm, name_en, sort_order, status FROM stock_adjustment_reasons
+        WHERE id <> ${REFUND_DAMAGED_REASON_ID}::uuid ORDER BY sort_order`,
     });
     const first = await read();
     await runSeed(t.app, FIXTURES);
