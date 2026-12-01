@@ -154,6 +154,7 @@ test.describe('5.2 Without the code, and on a closed day', () => {
     ).trim();
     const [rowId, roleId, permissionId] = kept.split(',');
     expect(rowId, 'the seed Barber role holds sale.late_entry').toBeTruthy();
+    // hard-delete: CG-TEST-09 — puts the fixture back for the next test
     sql(`DELETE FROM role_permissions WHERE id = '${rowId}';`);
     try {
       const { context, page } = await pageAs(browser, aung, MOBILE);
@@ -196,6 +197,7 @@ test.describe('5.2 Without the code, and on a closed day', () => {
       await expect(page.getByTestId('visit-in-progress')).toHaveCount(0);
       await context.close();
     } finally {
+      // hard-delete: CG-TEST-09 — puts the fixture back for the next test
       sql(`DELETE FROM daily_closings WHERE id = '${closing}';`);
     }
   });

@@ -87,12 +87,18 @@ export const ErrorCode = {
   MAINTENANCE: 'maintenance',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 (task 2.2; texts proposed in design S18): segment
   // times out of order or overlapping (field codes of a 400 `validation`), the cross-branch travel gap
-  // (D-SCH-02) and an own change of today's shifts (422 everywhere — owner C11). effective_date_past
-  // waits for its text.
+  // (D-SCH-02) and an own change of today's shifts (422 everywhere — owner C11).
   SEGMENT_OVERLAP: 'segment_overlap',
   END_BEFORE_START: 'end_before_start',
   CROSS_BRANCH_GAP: 'cross_branch_gap',
   SELF_ACTION: 'self_action',
+  // An effective date before today (P2-RULE-04) — shared with the dated writes of #14 / #15; its text is a
+  // ★ proposal under the owner's standing rule of 01/Nov/2026 (add-schedule-patterns A3).
+  EFFECTIVE_DATE_PAST: 'effective_date_past',
+  // Two writers raced into the DB EXCLUDE `schedule_shifts_no_overlap` — one person's shifts never overlap,
+  // at any branch (D-SCH-02 · Part 2 §13b · add-schedule-patterns design D4); 409. Its text is the one of
+  // add-schedule-roster design S18, a ★ proposal for the owner to read.
+  SHIFT_OVERLAP: 'shift_overlap',
   // add-attachments-upload — API-ERR-02 · Part 8 P8-RULE-03 · P8.ATT.05 (task 1.2; texts in the brief):
   // a file that cannot be linked, context `{ attachment_id, reason }` (422), and the removal of the
   // file a single-image field still uses, context `{ field }` (409). zawgyi_text above is reused.
@@ -124,6 +130,15 @@ export const ErrorCode = {
   TIMES_REQUIRED: 'times_required',
   TIMES_NOT_ALLOWED: 'times_not_allowed',
   OVERNIGHT_NOT_ALLOWED: 'overnight_not_allowed',
+  // add-receivables — Part 5 §16 · API-ERR-02 (task 1.3; texts "needs text", English placeholders):
+  // issue to oneself (P5-RULE-11 · owner C2), an employee who is not ACTIVE, a cancel of a receivable
+  // with repayments or a pending line, a repayment above the balance (`context.balance_amount`) and a
+  // reason patch or cancel of a drawer-issued receivable (`context.cash_out_id`).
+  SELF_ISSUE: 'self_issue',
+  EMPLOYEE_INACTIVE: 'employee_inactive',
+  RECEIVABLE_IN_USE: 'receivable_in_use',
+  REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
+  CASH_OUT_LINKED: 'cash_out_linked',
   // add-finance-master-lists — Part 7 §12 · API-ERR-02 (task 1.4; texts proposed, the owner corrects —
   // D-PLT-20 S18): a type or kind change of a used reason, context `{ cash_out_count }` (P7-RULE-13); a
   // cash out against a switched-off or archived reason (P7.CSO.03 step 3); SALARY / PRODUCT_PURCHASE as a

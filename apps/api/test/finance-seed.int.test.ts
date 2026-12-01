@@ -49,8 +49,11 @@ const created = (action: string) => prisma.audit_events.findMany({ where: { acti
 
 /** Back to a company with the system rows only: what a company that kept its own lists looks like. */
 async function clearLists() {
+  // hard-delete: CG-TEST-09 — sets up the database as an older build left it
   await prisma.cash_out_reasons.deleteMany();
+  // hard-delete: CG-TEST-09 — sets up the database as an older build left it
   await prisma.expense_categories.deleteMany({ where: { system_code: null } });
+  // hard-delete: CG-TEST-09 — sets up the database as an older build left it
   await prisma.income_categories.deleteMany();
 }
 
@@ -78,6 +81,7 @@ describe('add-finance-master-lists · finance · The three system expense catego
 
   it('Scenario: A missing system row is put back at the end — "Salary" at sort_order 8', async () => {
     await start();
+    // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.expense_categories.deleteMany({ where: { system_code: 1 } });
     await start();
     const salary = await prisma.expense_categories.findFirstOrThrow({ where: { system_code: 1 } });
