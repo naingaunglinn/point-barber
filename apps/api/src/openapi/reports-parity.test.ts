@@ -1,0 +1,180 @@
+import { describe, expect, it } from 'vitest';
+
+import { buildOpenApiDocument } from './document.js';
+
+// add-reports-sales tasks 1.3 and 1.12 — the generated report shapes and routes equal OpenAPI Part 8 (API-ERR-03 ·
+// P8.RPT.01 – .07), copied from point-sdd docs/api/openapi/part8-platform.yaml because CI does not check out
+// point-sdd (members, types, formats, required lists, operation ids and the 200 response). This is the contract
+// harness the later parts extend: a report part adds its row to ROUTES and, when it adds a schema, to SHAPES.
+
+type Schema = Record<string, unknown>;
+const doc = buildOpenApiDocument('0.1.0') as unknown as {
+  components: { schemas: Record<string, Schema> };
+  paths: Record<string, Record<string, { operationId: string; responses: Record<string, unknown> }>>;
+};
+
+const date = { type: 'string', format: 'date' };
+const SHAPES: Record<string, Schema> = {
+  ReportCatalogItem: {
+    required: ['key', 'number', 'path', 'code', 'level', 'default_preset', 'filters', 'details', 'export_allowed'],
+    properties: {
+      key: { type: 'string' },
+      number: { type: 'integer' },
+      path: { type: 'string' },
+      code: { type: 'string' },
+      level: { type: 'string', enum: ['branch', 'mixed', 'private'] },
+      default_preset: { type: 'string', enum: ['today', 'this_month'] },
+      filters: { type: 'array', items: { type: 'string' } },
+      details: { type: 'array', items: { type: 'string' } },
+      export_allowed: { type: 'boolean' },
+    },
+  },
+  Metric: {
+    required: ['key', 'value', 'unit', 'comparison'],
+    properties: {
+      key: { type: 'string' },
+      value: { type: ['number', 'null'] },
+      unit: { type: 'string', enum: ['money', 'count', 'percent', 'minutes', 'days', 'quantity'] },
+      comparison: {
+        oneOf: [
+          {
+            required: ['previous_value', 'change_percent', 'previous_from', 'previous_to'],
+            properties: {
+              previous_value: { type: ['number', 'null'] },
+              change_percent: { type: ['number', 'null'] },
+              previous_from: date,
+              previous_to: date,
+            },
+          },
+          { type: 'null' },
+        ],
+      },
+    },
+  },
+  ReportTable: {
+    required: ['key', 'columns', 'rows', 'totals', 'next_cursor'],
+    properties: {
+      key: { type: 'string' },
+      columns: {
+        type: 'array',
+        items: {
+          required: ['key', 'type', 'label_key'],
+          properties: {
+            key: { type: 'string' },
+            type: {
+              type: 'string',
+              enum: ['string', 'money', 'count', 'percent', 'date', 'datetime', 'minutes', 'quantity', 'employee', 'branch', 'boolean'],
+            },
+            label_key: { type: 'string' },
+          },
+        },
+      },
+      rows: { type: 'array', items: { type: 'object' } },
+      totals: { type: ['object', 'null'] },
+      next_cursor: { type: ['string', 'null'] },
+      total_rows: { type: ['integer', 'null'] },
+    },
+  },
+  ReportResult: {
+    required: ['report_key', 'period', 'scope', 'filters', 'summary', 'breakdowns', 'detail', 'flags', 'notes'],
+    properties: {
+      report_key: { type: 'string' },
+      period: { required: ['from', 'to'], properties: { from: date, to: date } },
+      scope: {
+        required: ['level', 'branch_ids'],
+        properties: {
+          level: { type: 'string', enum: ['company', 'branches'] },
+          branch_ids: { type: 'array', items: { type: 'string', format: 'uuid' } },
+        },
+      },
+      filters: { type: 'object' },
+      summary: { type: 'array' },
+      breakdowns: { type: 'array' },
+      detail: { oneOf: [{ type: 'object' }, { type: 'null' }] },
+      flags: {
+        type: 'array',
+        items: {
+          required: ['code', 'count'],
+          properties: { code: { type: 'string' }, count: { type: 'integer' }, amount: { type: ['integer', 'null'] } },
+        },
+      },
+      notes: {
+        type: 'array',
+        items: { required: ['code'], properties: { code: { type: 'string' }, params: { type: 'object' } } },
+      },
+      generated_at: { type: 'string', format: 'date-time' },
+    },
+  },
+};
+
+// The routes of this change by part: part A holds P8.RPT.01 – .06; report ⑥ (P8.RPT.07) joins with part E.
+const ROUTES: Record<string, string> = {
+  '/reports': 'reportCatalog',
+  '/reports/sales': 'reportSales',
+  '/reports/barber-performance': 'reportBarberPerformance',
+  '/reports/payments': 'reportPayments',
+  '/reports/discounts-refunds': 'reportDiscountsRefunds',
+  '/reports/closing-cash': 'reportClosingCash',
+};
+
+function shapeOf(schema: Schema): Schema {
+  const union = (schema.oneOf ?? schema.anyOf) as Schema[] | undefined;
+  if (union !== undefined) {
+    const branches = union.map(shapeOf);
+    const value = branches.find((branch) => !(branch.types as string[]).includes('null'));
+    return {
+      ...value,
+      types: [...new Set(branches.flatMap((branch) => branch.types as string[]))].sort(),
+    };
+  }
+  const types = ([] as unknown[]).concat(schema.type ?? (schema.properties ? 'object' : [])).sort();
+  const values = ('const' in schema ? [schema.const] : (schema.enum as unknown[] | undefined))
+    ?.filter((value) => value !== null)
+    .sort();
+  return { ...schema, types, values, required: schema.required ?? [] };
+}
+
+function expectParity(contractIn: Schema, generatedIn: Schema, path: string): void {
+  const contract = shapeOf(contractIn);
+  const actual = shapeOf(generatedIn);
+  expect(actual.types, `${path} type`).toStrictEqual(contract.types);
+  for (const key of ['format', 'values'])
+    if (contract[key] !== undefined)
+      expect(actual[key], `${path} ${key}`).toStrictEqual(contract[key]);
+  if (contract.items !== undefined)
+    expectParity(contract.items as Schema, actual.items as Schema, `${path}[]`);
+  if (contract.properties === undefined) return;
+  expect(actual.required, `${path} required`).toEqual(
+    expect.arrayContaining(contract.required as string[]),
+  );
+  const expected = contract.properties as Record<string, Schema>;
+  const members = (actual.properties ?? {}) as Record<string, Schema>;
+  expect(Object.keys(members).sort(), `${path} members`).toStrictEqual(Object.keys(expected).sort());
+  for (const [name, member] of Object.entries(expected))
+    expectParity(member, members[name] as Schema, `${path}.${name}`);
+}
+
+describe('generated report schemas = OpenAPI Part 8 (add-reports-sales tasks 1.3 and 1.12)', () => {
+  it.each(Object.keys(SHAPES))('%s', (name) => {
+    expect(doc.components.schemas[name], name).toBeDefined();
+    expectParity(SHAPES[name] as Schema, doc.components.schemas[name] as Schema, name);
+  });
+});
+
+describe('generated report routes = OpenAPI Part 8 (P8.RPT.01 – .06)', () => {
+  it.each(Object.entries(ROUTES))('GET %s is %s with a 200 response', (path, operationId) => {
+    const operation = doc.paths[path]?.get;
+    expect(operation?.operationId).toBe(operationId);
+    expect(operation?.responses['200']).toBeDefined();
+  });
+
+  it('the catalogue answers { items } of ReportCatalogItem; a report answers ReportResult', () => {
+    const catalogue = JSON.stringify(doc.paths['/reports']?.get?.responses['200']);
+    expect(catalogue).toContain('#/components/schemas/ReportCatalogItem');
+    for (const path of Object.keys(ROUTES).filter((route) => route !== '/reports')) {
+      expect(JSON.stringify(doc.paths[path]?.get?.responses['200']), path).toContain(
+        '#/components/schemas/ReportResult',
+      );
+    }
+  });
+});
