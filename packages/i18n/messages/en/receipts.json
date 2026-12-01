@@ -1,0 +1,14 @@
+{
+  "title": "Receipts",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "date": "Date",
+  "search": "Receipt number",
+  "notFound": "No receipt with this number at your branches.",
+  "refund": "Refund",
+  "loadMore": "Load more",
+  "empty": {
+    "title": "No receipts on this day",
+    "body": "Finished sales of the branch appear here."
+  }
+}

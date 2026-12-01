@@ -3,13 +3,17 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BARBER_PART3_SEED_CODES,
+  BARBER_PART6_STOCK_SEED_CODES,
   BARBER_SEED_CODES,
   MANAGER_PART2_SEED_CODES,
   MANAGER_PART3_SEED_CODES,
   MANAGER_PART4_SEED_CODES,
+  MANAGER_PART6_SEED_CODES,
+  MANAGER_PART6_STOCK_SEED_CODES,
   MANAGER_SCHEDULE_SEED_CODES,
   MANAGER_SEED_CODES,
   MANAGER_WEBSITE_SEED_CODES,
+  SEED_ROLES,
 } from './seed-roles.js';
 
 // add-walkin-visit-checkout task 1.4 — the Part 4 seed codes of Manager and Barber (Part 4 §9 ·
@@ -62,9 +66,12 @@ describe('seed roles — Part 4 codes', () => {
       ...MANAGER_SEED_CODES,
       ...MANAGER_PART2_SEED_CODES,
       ...MANAGER_PART4_SEED_CODES,
+      ...MANAGER_PART6_SEED_CODES,
+      ...MANAGER_PART6_STOCK_SEED_CODES,
       ...MANAGER_SCHEDULE_SEED_CODES,
       ...MANAGER_WEBSITE_SEED_CODES,
       ...BARBER_SEED_CODES,
+      ...BARBER_PART6_STOCK_SEED_CODES,
     ])
       expect(known.has(code)).toBe(true);
   });
@@ -108,6 +115,30 @@ describe('seed roles — Part 2 service codes', () => {
     expect(manager).not.toContain('service.delete');
     const barber = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
     expect(barber.filter((code) => code.startsWith('service.'))).toStrictEqual([]);
+  });
+});
+
+// add-product-catalogue task 1.3 — inventory "The product catalogue has twelve permission codes"
+// (Part 6 §10 seed · D-ROLE-09): the Manager reads the product and supplier masters and nothing else of
+// the twelve; the Barber holds none. The roles on an empty database: base-seed.int.test.ts.
+describe('seed roles — Part 6 catalogue codes', () => {
+  it('Manager: product.view and supplier.view', () => {
+    expect([...MANAGER_PART6_SEED_CODES]).toStrictEqual(['product.view', 'supplier.view']);
+  });
+
+  it('keeps the writes and the adjustment reasons with the Admin; the Barber holds none', () => {
+    const catalogue = ['product.', 'supplier.', 'stock_adjustment_reason.'];
+    const manager = [
+      ...MANAGER_SEED_CODES,
+      ...MANAGER_PART2_SEED_CODES,
+      ...MANAGER_PART3_SEED_CODES,
+      ...MANAGER_PART4_SEED_CODES,
+      ...MANAGER_SCHEDULE_SEED_CODES,
+      ...MANAGER_WEBSITE_SEED_CODES,
+    ];
+    expect(manager.filter((code) => catalogue.some((p) => code.startsWith(p)))).toStrictEqual([]);
+    const barber = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
+    expect(barber.filter((code) => catalogue.some((p) => code.startsWith(p)))).toStrictEqual([]);
   });
 });
 
@@ -160,5 +191,36 @@ describe('seed roles — Part 8 website codes', () => {
       ...MANAGER_SCHEDULE_SEED_CODES,
     ];
     expect(others.filter((code) => code.startsWith('website.'))).toStrictEqual([]);
+  });
+});
+
+// add-stock-levels-usage task 1.3 — inventory "Stock has four permission codes of this change" (Part 6 §10 ·
+// D-ROLE-09 · D-STK-04): the Manager holds all four, the Barber `stock.usage` only. The roles on an empty
+// database: base-seed.int.test.ts.
+describe('seed roles — Part 6 stock codes', () => {
+  it('Manager: stock.view, stock.update, stock.usage and stock.adjust', () => {
+    expect([...MANAGER_PART6_STOCK_SEED_CODES]).toStrictEqual([
+      'stock.view',
+      'stock.update',
+      'stock.usage',
+      'stock.adjust',
+    ]);
+  });
+
+  it('Barber: stock.usage and none of the other three', () => {
+    expect([...BARBER_PART6_STOCK_SEED_CODES]).toStrictEqual(['stock.usage']);
+    const others = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
+    expect(others.filter((code) => code.startsWith('stock.'))).toStrictEqual([]);
+  });
+
+  it('the seed roles list them: Manager four, Barber one', () => {
+    const codes = (name: string) =>
+      SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
+        role.codes === 'all' ? [] : [...role.codes],
+      );
+    expect(codes('Manager').filter((code) => code.startsWith('stock.'))).toHaveLength(4);
+    expect(codes('Barber').filter((code) => code.startsWith('stock.'))).toStrictEqual([
+      'stock.usage',
+    ]);
   });
 });

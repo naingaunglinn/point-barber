@@ -5,6 +5,7 @@ import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { BookingModule, Customers } from '../booking/index.js';
 import { CashClosingModule } from '../cash-closing/index.js';
 import { CatalogModule } from '../catalog/index.js';
+import { InventoryModule, SalesStockRegistry } from '../inventory/index.js';
 import { PayrollModule } from '../payroll/index.js';
 import { BranchUsage, PeopleModule } from '../people/index.js';
 import { CodeTables, Jobs, PlatformModule } from '../platform/index.js';
@@ -15,24 +16,32 @@ import { SalesFinish } from './finish/sales-finish.js';
 import { SaleLines } from './lines/sale-lines.js';
 import { Sales } from './lines/sales.js';
 import { Payments } from './payments/payments.js';
+import { ReceiptBarbers } from './receipts/receipt-barbers.js';
 import { ReceiptFiles } from './receipts/receipt-files.js';
+import { ReceiptList } from './receipts/receipt-list.js';
 import { ReceiptLogo } from './receipts/receipt-logo.js';
+import { ReceiptLookup } from './receipts/receipt-lookup.js';
 import { ReceiptReads } from './receipts/receipt-reads.js';
 import { ReceiptRenderHandler } from './receipts/receipt-render.handler.js';
 import { RECEIPT_RENDER, type ReceiptRenderData } from './receipts/receipt-render.job.js';
 import { ReceiptViews } from './receipts/receipt-views.js';
+import { ReceiptsController } from './receipts/receipts.controller.js';
 import { VisitsRegistry } from './ports/visits-registry.js';
 import { CustomerActivityRepository } from './repositories/customer-activity.repository.js';
+import { DiscountRequestsRepository } from './repositories/discount-requests.repository.js';
 import { PaymentMethodsRepository } from './repositories/payment-methods.repository.js';
 import { PaymentsRepository } from './repositories/payments.repository.js';
+import { ReceiptListRepository } from './repositories/receipt-list.repository.js';
 import { RefundsRepository } from './repositories/refunds.repository.js';
 import { SaleItemsRepository } from './repositories/sale-items.repository.js';
 import { SalesRepository } from './repositories/sales.repository.js';
 import { DiscountCodes } from './discounts/discount-codes.js';
 import { DiscountCodesController } from './discounts/discount-codes.controller.js';
 import { DiscountCodesRepository } from './repositories/discount-codes.repository.js';
+import { SalesStockRepository } from './repositories/sales-stock.repository.js';
 import { SalesController } from './sales.controller.js';
 import { PaymentMethodSeed } from './seed/payment-method-seed.js';
+import { SalesStockAdapter } from './stock/sales-stock-adapter.js';
 import { SaleView } from './view/sale-view.js';
 import { SaleViewers } from './view/sale-viewers.js';
 import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
@@ -51,17 +60,22 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     CatalogModule,
     CashClosingModule,
     PayrollModule,
+    InventoryModule,
   ],
-  controllers: [SalesController, DiscountCodesController],
+  controllers: [SalesController, ReceiptsController, DiscountCodesController],
   providers: [
     PaymentMethodsRepository,
     DiscountCodesRepository,
     DiscountCodes,
     SalesRepository,
     SaleItemsRepository,
+    DiscountRequestsRepository,
     PaymentsRepository,
     RefundsRepository,
+    ReceiptListRepository,
     CustomerActivityRepository,
+    SalesStockRepository,
+    SalesStockAdapter,
     PaymentMethodSeed,
     SalesCustomerActivity,
     VisitsRegistry,
@@ -76,6 +90,9 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     ReceiptViews,
     ReceiptRenderHandler,
     ReceiptReads,
+    ReceiptBarbers,
+    ReceiptList,
+    ReceiptLookup,
     SaleViewers,
     SaleAccess,
     PilotPaymentMethods,
@@ -106,6 +123,8 @@ export class SalesModule implements OnModuleInit {
     private readonly orSelf: OrSelfResolvers,
     private readonly usage: BranchUsage,
     private readonly sales: SalesRepository,
+    private readonly salesStock: SalesStockRegistry,
+    private readonly salesStockAdapter: SalesStockAdapter,
   ) {}
 
   onModuleInit(): void {
@@ -125,5 +144,7 @@ export class SalesModule implements OnModuleInit {
     // add-branch-management: a branch with an OPEN sale cannot be deactivated (P1-RULE-09 · owner
     // BR2 · design D1) — people counts through its registry and never imports sales.
     this.usage.register('open_sales', (tx, branchId) => this.sales.openAt(tx, branchId));
+    // add-stock-levels-usage design D1 (SL4): `inventory` declares the port, `sales` implements it.
+    this.salesStock.use(this.salesStockAdapter);
   }
 }

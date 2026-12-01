@@ -30,7 +30,15 @@ describe('language files', () => {
       'permission',
       'attachment',
       'leaveType',
+      'customer',
+      'employee',
+      'profile',
+      'devices',
+      'team',
       'pwa',
+      'receipts',
+      'services',
+      'cancelReason',
       'discounts',
     ]);
   });
@@ -65,6 +73,18 @@ describe('language files', () => {
     ]);
   });
 
+  // add-product-catalogue task 1.2 — the label `permission.<code>` of the twelve Part 6 codes (design D13).
+  it.each(LOCALES)('labels the twelve product-catalogue codes in %s', (locale) => {
+    const permission = loadMessages(locale).permission;
+    for (const module of [
+      permission.product,
+      permission.supplier,
+      permission.stock_adjustment_reason,
+    ]) {
+      expect(Object.keys(module)).toStrictEqual(['view', 'create', 'update', 'delete']);
+    }
+  });
+
   // ui-foundation "Every visible string comes from the my and en language files" — receipt labels are
   // English only; their Myanmar values are null until a Myanmar receipt is wanted (owner 12/Oct/2026).
   it('receipt labels: text in English, null in Myanmar', () => {
@@ -85,5 +105,15 @@ describe('attachment texts', () => {
     const texts = reasons.map((reason) => t('error.attachment_invalid', { reason }));
     expect(new Set(texts).size).toBe(reasons.length);
     expect(t('error.attachment_invalid', { reason: 'unknown' })).toBe(texts.at(-1));
+  });
+});
+
+// add-discount-requests task 1.1 — each new error code has its `error.<code>` slot in both languages.
+describe('discount request error codes', () => {
+  it.each(LOCALES)('discount_request_pending and self_approval have a text in %s', (locale) => {
+    const t = createTranslator({ locale, messages: loadMessages(locale) });
+    for (const code of ['discount_request_pending', 'self_approval'] as const) {
+      expect(t(`error.${code}`)).toMatch(/\S/);
+    }
   });
 });

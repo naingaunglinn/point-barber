@@ -111,6 +111,12 @@ export const STATUS_MAP = {
   branches: { INACTIVE: muted },
   // add-leave-types — AD-CMP-05 master data, as branches: ACTIVE shows no badge (design D9).
   leave_types: { INACTIVE: muted },
+  // add-service-catalogue — AD-CMP-05 master data, as branches: ACTIVE shows no badge (design D11).
+  services: { INACTIVE: muted },
+  // add-booking-cancel-reasons — AD-CMP-05 master data, as branches: ACTIVE shows no badge (design D9).
+  booking_cancel_reasons: { INACTIVE: muted },
+  // add-customer-management — AD-CMP-05 master data, as branches: ACTIVE shows no badge (design D11).
+  customers: { INACTIVE: muted },
 } as const satisfies Record<string, Record<string, StatusStyle>>;
 
 /**
@@ -127,6 +133,8 @@ export const DERIVED_STATES = {
   daily_closings: { OPEN_PAST: warning },
   /** Branch, role, service, product, customer …: ACTIVE has no badge. */
   master: { INACTIVE: muted },
+  /** An archived customer (P3-RULE-02): `archived_at` set; its `status` is kept (proposal reading 5). */
+  customers: { ARCHIVED: muted },
 } as const satisfies Record<string, Record<string, StatusStyle>>;
 
 export interface FlagStyle {
@@ -159,6 +167,8 @@ export const FLAGS = {
   transfer_short: { tone: 'warning', icon: 'triangle-alert', param: 'n' },
   transfer_over: { tone: 'warning', icon: 'triangle-alert', param: 'n' },
   reopened: { tone: 'neutral', icon: 'rotate-ccw', param: 'n' },
+  // add-service-catalogue — a service sold at a branch with no price there (AD-SVC-01): the branch codes.
+  no_price: { tone: 'warning', icon: 'triangle-alert', param: 'name' },
 } as const satisfies Record<string, FlagStyle>;
 
 export type StatusMapTable = keyof typeof STATUS_MAP;
