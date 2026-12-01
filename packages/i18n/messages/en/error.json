@@ -4,7 +4,6 @@
   "phone_invalid": "Enter a valid phone number.",
   "amount_invalid": "Enter a whole amount in kyats.",
   "product_archived": "This product is archived, so its stock can't be changed.",
-  "reason_inactive": "This reason is switched off. Choose another reason.",
   "reason_required": "Enter a reason.",
   "file_too_large": "The file is larger than {max_mb} MB.",
   "file_type_not_allowed": "This file type is not allowed. Allowed: {allowed}.",
