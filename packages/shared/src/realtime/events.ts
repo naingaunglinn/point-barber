@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
-import { EmployeeReceivableStatus } from '../constants/status.js';
+import {
+  EmployeeReceivableStatus,
+  ExpenseSource,
+  ExpenseStatus,
+  ManualIncomeStatus,
+} from '../constants/status.js';
 import { codeOf } from '../schemas/wire.js';
 
 // The realtime event catalogue (API-RT-02 · add-realtime-gateway design D3). Created by add-receivables
@@ -27,6 +32,35 @@ export function defineRealtimeEvent<Shape extends z.ZodRawShape>(entry: {
   return entry;
 }
 
+/** `change` of `expense.updated` and `income.updated` (P7 §11; an attachment add is `edited`). */
+export const FINANCE_CHANGES = ['created', 'edited', 'approved', 'rejected', 'deleted'] as const;
+
+/** add-expenses-incomes task 1.8 — every write of an expense, any source (P7-RULE-19). */
+export const expenseUpdated = defineRealtimeEvent({
+  name: 'expense.updated',
+  payload: z.strictObject({
+    expense_id: z.uuid(),
+    branch_id: z.uuid().nullable(),
+    status: codeOf(ExpenseStatus),
+    source: codeOf(ExpenseSource),
+    change: z.enum(FINANCE_CHANGES),
+  }),
+  entity: { type: 'expenses', id_member: 'expense_id' },
+});
+
+/** add-expenses-incomes task 1.8 — every write of a manual income. */
+export const incomeUpdated = defineRealtimeEvent({
+  name: 'income.updated',
+  payload: z.strictObject({
+    income_id: z.uuid(),
+    branch_id: z.uuid().nullable(),
+    status: codeOf(ManualIncomeStatus),
+    in_drawer: z.boolean(),
+    change: z.enum(FINANCE_CHANGES),
+  }),
+  entity: { type: 'manual_incomes', id_member: 'income_id' },
+});
+
 /**
  * Part 5 §15 · P5-RULE-19: a receivable was issued, changed, repaid or cancelled. Ids and status only —
  * no amount, no reason: the client refetches the authorised resource.
@@ -41,4 +75,12 @@ export const receivableChanged = defineRealtimeEvent({
   entity: { type: 'employee_receivables', id_member: 'receivable_id' },
 });
 
-export const REALTIME_EVENTS = [receivableChanged] as const;
+/** The catalogue, in alphabetical order. */
+export const REALTIME_EVENTS = [expenseUpdated, incomeUpdated, receivableChanged] as const;
+
+export type RealtimeEventName = (typeof REALTIME_EVENTS)[number]['name'];
+
+/** Every name of the catalogue. */
+export const REALTIME_EVENT_NAMES: readonly RealtimeEventName[] = REALTIME_EVENTS.map(
+  (event) => event.name,
+);
