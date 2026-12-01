@@ -90,6 +90,7 @@
   "receiver_not_at_branch": "This person is not an active staff member of the receiving branch.",
   "reference_format": "This reference number is not in the right format.",
   "reference_required": "Enter the reference number.",
+  "refund_exceeds_remaining": "This refund is more than the amount left to refund.",
   "repayment_exceeds_balance": "The repayment is more than the balance of {balance_amount}.",
   "report_timeout": "This report took too long. Narrow the range.",
   "required": "This field is required.",
