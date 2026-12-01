@@ -9,6 +9,7 @@ import { BRANCH_IDS, branchOf } from '../../../../../../test/branch-fixtures';
 import { renderPos, routeFetch, type Route } from '../../../../../../test/pos-render';
 import { json, problem } from '../../../../../../test/render';
 import {
+  closureOf,
   kyawZin,
   maHnin,
   overviewOf,
@@ -16,7 +17,8 @@ import {
   weekOf,
 } from '../../../../../../test/website-fixtures';
 
-// add-website-management task 7.4 — spec "The branch screen keeps the public card, the weekly hours": the card *On the website* (P1.BR.04 with `expected_updated_at`; read-only without `branch.update`
+// add-website-management task 7.4 — spec "The branch screen keeps the public card, the weekly hours and the
+// closures": the card *On the website* (P1.BR.04 with `expected_updated_at`; read-only without `branch.update`
 // — a website-only holder never calls `GET /v1/branches/<id>`), and the screen's access rules (AD-PERM-02).
 const open = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
@@ -33,6 +35,11 @@ const B3 = BRANCH_IDS.B3;
 const ROUTES: Record<string, Route> = {
   'GET /api/v1/website': json(200, overviewOf()),
   [`GET /api/v1/website/branches/${B3}/hours`]: json(200, weekOf()),
+  [`GET /api/v1/website/closures?branch_id=${B3}&limit=100`]: json(200, {
+    items: [closureOf()],
+    next_cursor: null,
+    total: null,
+  }),
 };
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
@@ -137,14 +144,16 @@ describe('the card On the website', () => {
 });
 
 describe('who may open the branch screen', () => {
-  it('Scenario: A branch outside the grant — the 403 page, no hours request', async () => {
+  it('Scenario: A branch outside the grant — the 403 page, no hours or closures request', async () => {
     routeFetch(fetchMock, {
       ...ROUTES,
       'GET /api/v1/website': json(200, overviewOf({ branches: [] })),
     });
     renderPos(<WebsiteBranchScreen id={BRANCH_IDS.B1} />, { me: maHnin() });
     await screen.findByTestId('refused-page');
-    expect(urls().filter((url) => url.includes('/hours'))).toStrictEqual([]);
+    expect(
+      urls().filter((url) => url.includes('/hours') || url.includes('/closures')),
+    ).toStrictEqual([]);
   });
 
   it('Scenario: A website reader sees the screen without a control that writes', async () => {
@@ -157,7 +166,10 @@ describe('who may open the branch screen', () => {
     });
     await screen.findByTestId('website-hours-text');
     expect(screen.queryByTestId('website-hours-form')).toBeNull();
-    expect(screen.queryByTestId('website-hours-save')).toBeNull();
+    expect(screen.queryByTestId('website-closure-add')).toBeNull();
+    await screen.findByTestId('website-closures-list');
+    expect(screen.queryByTestId('website-closure-edit')).toBeNull();
+    expect(screen.queryByTestId('website-closure-delete')).toBeNull();
   });
 
   it('the title is the branch name and the site, the code and Public follow it', async () => {
