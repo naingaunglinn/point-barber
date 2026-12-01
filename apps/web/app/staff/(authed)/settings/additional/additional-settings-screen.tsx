@@ -30,6 +30,7 @@ type Module =
   | 'sales'
   | 'closing'
   | 'attendance'
+  | 'stock'
   | 'website'
   | 'dashboard'
   | 'system'
