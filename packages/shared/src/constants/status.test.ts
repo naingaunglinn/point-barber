@@ -45,6 +45,7 @@ import {
   ServiceStatus,
   StockCountStatus,
   StockState,
+  ReceiverType,
   StockTransferStatus,
   SupplierStatus,
   UiLanguage,
@@ -197,6 +198,18 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['StockCountStatus', StockCountStatus, 'stock_counts', 'status'],
   ] as const)('%s = %s.%s', (_, set, table, column) => {
     expect(sorted(set)).toStrictEqual(checkList(table, column));
+  });
+});
+
+// add-stock-transfers task 1.3 — `ReceiverType` equals the two cases of `stock_transfers_receiver_chk` (D-DB-03).
+describe('ReceiverType = stock_transfers.receiver_type', () => {
+  it('names exactly the receiver_type values of the receiver CHECK', () => {
+    const check = /stock_transfers_receiver_chk CHECK \(\s*([^;]*?)\s*\);/;
+    const text = files.map((sql) => check.exec(sql)?.[1]).find((found) => found !== undefined);
+    if (text === undefined) throw new Error('no stock_transfers_receiver_chk');
+    const used = [...text.matchAll(/receiver_type = (\d+)/g)].map((match) => Number(match[1]));
+    expect(sorted(ReceiverType)).toStrictEqual(used.sort());
+    expect(ReceiverType).toStrictEqual({ EMPLOYEE: 1, BRANCH_STAFF: 2 });
   });
 });
 

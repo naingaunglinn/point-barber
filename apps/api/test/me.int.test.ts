@@ -65,6 +65,12 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'stock.usage',
         'stock.view',
         'supplier.view',
+        'transfer.create',
+        'transfer.delete',
+        'transfer.receive',
+        'transfer.send',
+        'transfer.update',
+        'transfer.view',
         'visit.delete',
         'visit.update',
         'visit.view',
@@ -110,6 +116,13 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'stock.update',
         'stock.usage',
         'stock.adjust',
+        // add-stock-transfers "Transfers have six permission codes" (Part 6 §10 · D-ROLE-09).
+        'transfer.view',
+        'transfer.create',
+        'transfer.update',
+        'transfer.delete',
+        'transfer.send',
+        'transfer.receive',
         // add-product-catalogue "The Admin holds the twelve codes" (Part 6 §10 · D-ROLE-09).
         ...['product', 'supplier', 'stock_adjustment_reason'].flatMap((module) =>
           ['view', 'create', 'update', 'delete'].map((action) => `${module}.${action}`),
@@ -158,7 +171,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
       // adjustment-reason code (add-product-catalogue "The Barber holds none" — Part 6 §10).
       expect(
         (body.grants as { code: string }[]).filter((g) =>
-          ['service.', 'website.', 'product.', 'supplier.', 'stock_adjustment_reason.'].some(
+          ['service.', 'website.', 'product.', 'supplier.', 'stock_adjustment_reason.', 'transfer.'].some(
             (prefix) => g.code.startsWith(prefix),
           ),
         ),

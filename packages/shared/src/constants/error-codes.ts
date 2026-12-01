@@ -54,6 +54,12 @@ export const ErrorCode = {
   DUPLICATE_REFERENCE: 'duplicate_reference',
   TOTAL_CHANGED: 'total_changed',
   INVALID_TRANSITION: 'invalid_transition',
+  // add-stock-transfers — Part 6 §12 · design D9 (task 1.3; texts proposed for the owner, TR7): the data rules
+  // of a transfer write — the two branches are one (P6.TRF.03 / 05), the named receiver is not an ACTIVE employee
+  // of the receiving branch, and a second line of one product, context `{ product_id }` (shared with #58).
+  SAME_BRANCH: 'same_branch',
+  RECEIVER_NOT_AT_BRANCH: 'receiver_not_at_branch',
+  DUPLICATE_LINE: 'duplicate_line',
   NOT_SOLD_HERE: 'not_sold_here',
   VARIANT_REQUIRED: 'variant_required',
   SERVICE_INACTIVE: 'service_inactive',
