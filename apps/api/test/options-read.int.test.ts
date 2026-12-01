@@ -121,11 +121,10 @@ describe('GET /v1/services/{id}/options (task 3.1 · P2.OPT.01 · reading 7)', (
     expect(detail.status).toBe(200);
     expect(detail.body.options).toStrictEqual(options);
     expect(detail.body.options.variants).toHaveLength(6);
-    expect(detail.body).toMatchObject({
-      pricing_mode: 2,
-      branch_ids: [branches.B3],
-      unpriced_branch_ids: [],
-    });
+    expect(detail.body.pricing_mode).toBe(2);
+    // `branch_ids` are cut to the caller's read scope — Ko Htet (B1) sees none of B3 — so an admin reads them.
+    const adminDetail = await get(ADMIN, `/services/${services.HAIR_COLOUR}`);
+    expect(adminDetail.body).toMatchObject({ branch_ids: [branches.B3], unpriced_branch_ids: [] });
     const simple = await get(HTET, `/services/${services.HAIRCUT}`);
     expect(simple.body.options).toStrictEqual({ groups: [], variants: [] });
   });
