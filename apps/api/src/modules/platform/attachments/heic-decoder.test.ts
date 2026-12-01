@@ -45,7 +45,9 @@ describe('decodeHeic', () => {
     padding.writeUInt32BE(padding.length, 0);
     padding.write('free', 4, 'latin1');
     const large = Buffer.concat([HEIC, padding]);
-    await decodeHeic(large, PIXELS);
+    // Four warm-up decodes let the allocator reach its working size first: with one, a busy CI runner
+    // still counted that growth (167 MB on 01/Dec/2026). A leak keeps growing 20 MB a decode after it.
+    for (let round = 0; round < 4; round += 1) await decodeHeic(large, PIXELS);
     const before = process.memoryUsage().rss;
     for (let round = 0; round < 12; round += 1) await decodeHeic(large, PIXELS);
     expect(process.memoryUsage().rss - before).toBeLessThan(150 * 1024 * 1024);

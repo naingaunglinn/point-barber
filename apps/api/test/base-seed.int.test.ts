@@ -72,9 +72,21 @@ const MANAGER = [
   'income.view',
   'income.create',
   'income.update',
+  // Part 6 §10 (add-stock-levels-usage task 1.3).
+  'stock.view',
+  'stock.update',
+  'stock.usage',
+  'stock.adjust',
 ];
 // Part 3 §7 (add-customer-management task 1.3) and Part 4 §9, sorted as roleCodes() reads them.
-const BARBER = ['customer.create', 'customer.view', 'sale.create', 'sale.late_entry'];
+// add-stock-levels-usage task 1.3 adds `stock.usage` (D-STK-04).
+const BARBER = [
+  'customer.create',
+  'customer.view',
+  'sale.create',
+  'sale.late_entry',
+  'stock.usage',
+];
 
 /** The job's two steps: the catalogue, then the base seed. */
 async function firstStart(entries = PERMISSIONS) {
@@ -443,5 +455,39 @@ describe('add-expenses-incomes · finance-closing · Ten expense and income perm
       ].sort(),
     );
     expect(ledger(roles.Barber?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-stock-levels-usage task 1.3 — inventory "Stock has four permission codes of this change" (Part 6 §10 ·
+// API-PERM-06 · D-ROLE-09 · D-STK-04): the Admin holds all four (the catalogue sync), the Manager all four
+// for its branches, the Barber `stock.usage` only.
+describe('add-stock-levels-usage · inventory · Stock has four permission codes of this change', () => {
+  const FOUR = ['stock.adjust', 'stock.update', 'stock.usage', 'stock.view'];
+  const stockCodes = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code.startsWith('stock.'));
+
+  it('Scenario: The seed roles on a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(stockCodes(roles.Admin?.codes)).toStrictEqual(FOUR);
+    expect(stockCodes(roles.Manager?.codes)).toStrictEqual(FOUR);
+    expect(stockCodes(roles.Barber?.codes)).toStrictEqual(['stock.usage']);
+  });
+
+  it('the catalogue sync gives the four codes to a company-admin role created before them', async () => {
+    await firstStart();
+    // The database as a deploy before this change left it: no stock code, no link to one.
+    // hard-delete: CG-TEST-09 — the links and codes of a database as a deploy before this change left it
+    await prisma.role_permissions.deleteMany({
+      where: { permissions: { module: 'stock' } },
+    });
+    // hard-delete: CG-TEST-09 — the same database: the stock codes are not there yet
+    await prisma.permissions.deleteMany({ where: { module: 'stock' } });
+    expect(stockCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(stockCodes(roles.Admin?.codes)).toStrictEqual(FOUR);
+    expect(stockCodes(roles.Manager?.codes)).toStrictEqual([]);
+    expect(stockCodes(roles.Barber?.codes)).toStrictEqual([]);
   });
 });

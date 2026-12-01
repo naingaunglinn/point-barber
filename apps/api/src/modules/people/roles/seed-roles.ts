@@ -2,11 +2,13 @@ import { Injectable } from '@nestjs/common';
 import {
   BARBER_PART3_CUSTOMER_CODES,
   BARBER_PART4_CODES,
+  BARBER_PART6_STOCK_CODES,
   MANAGER_PART2_SERVICE_CODES,
   MANAGER_PART3_CUSTOMER_CODES,
   MANAGER_PART4_CODES,
   MANAGER_PART6_CATALOGUE_CODES,
   MANAGER_PART7_EXPENSE_INCOME_CODES,
+  MANAGER_PART6_STOCK_CODES,
   MANAGER_SCHEDULE_CODES,
   MANAGER_WEBSITE_CODES,
 } from '@point/shared';
@@ -45,6 +47,9 @@ export const MANAGER_PART2_SEED_CODES = MANAGER_PART2_SERVICE_CODES;
 export const MANAGER_PART6_SEED_CODES = MANAGER_PART6_CATALOGUE_CODES;
 /** Part 7 §10 — the six view / create / update codes of the two ledgers (packages/shared). */
 export const MANAGER_PART7_SEED_CODES = MANAGER_PART7_EXPENSE_INCOME_CODES;
+/** Part 6 §10 — the four `stock.*` codes of the Manager and `stock.usage` of the Barber (D-STK-04). */
+export const MANAGER_PART6_STOCK_SEED_CODES = MANAGER_PART6_STOCK_CODES;
+export const BARBER_PART6_STOCK_SEED_CODES = BARBER_PART6_STOCK_CODES;
 /** Part 4 §9 (packages/shared — the fixture module 090 reads the same lists). */
 export const MANAGER_PART4_SEED_CODES = MANAGER_PART4_CODES;
 export const BARBER_SEED_CODES = BARBER_PART4_CODES;
@@ -71,6 +76,7 @@ export const SEED_ROLES = [
       ...MANAGER_PART4_SEED_CODES,
       ...MANAGER_PART6_SEED_CODES,
       ...MANAGER_PART7_SEED_CODES,
+      ...MANAGER_PART6_STOCK_SEED_CODES,
       ...MANAGER_SCHEDULE_SEED_CODES,
       ...MANAGER_WEBSITE_SEED_CODES,
     ],
@@ -78,7 +84,7 @@ export const SEED_ROLES = [
   {
     name_en: 'Barber',
     name_mm: 'ဘာဘာ',
-    codes: [...BARBER_PART3_SEED_CODES, ...BARBER_SEED_CODES],
+    codes: [...BARBER_PART3_SEED_CODES, ...BARBER_SEED_CODES, ...BARBER_PART6_STOCK_SEED_CODES],
   },
 ] as const;
 
