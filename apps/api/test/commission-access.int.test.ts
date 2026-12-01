@@ -1,0 +1,115 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+
+import { grantCommissionRole } from './helpers/commission-roles.js';
+import { type SeededApp, startSeededApp } from './helpers/seeded.js';
+
+// add-commission-plans task 2.1 — spec "Commission data is private — company scope only" (D-ROLE-07 · ADR-012 ·
+// P5-RULE-01 · API-PERM-03 · API-PERM-07): the table-driven access matrix. One row per endpoint, added by the
+// task that builds it (A2: list and create; task 6.2 checks that all twelve rows exist). The actors: U Kyaw Zin
+// (Admin, company), Ma Hnin (Manager B3), Ko Aung (Barber B3), Ko Zaw with "Commission editor" at B1, a
+// "Commission viewer" at company scope (Ko Min) and a role holding only `commission.assign` (Ko Naing).
+// Monday 05/Oct/2026, 10:00 AM MMT.
+type Caller = { readonly cookie: string };
+type Actor = 'kyawZin' | 'hnin' | 'aung' | 'zawB1' | 'viewer' | 'assignOnly';
+let t: SeededApp;
+const actors = {} as Record<Actor, Caller>;
+
+const POINT = 'Point ပုံမှန်';
+
+beforeAll(async () => {
+  t = await startSeededApp({ now: new Date('2026-10-05T10:00:00+06:30') });
+  const [kyawZin, hnin, aung, zawB1, viewer, assignOnly] = await Promise.all([
+    t.signIn('E001'),
+    t.signIn('E002'),
+    t.signIn('E004'),
+    t.signIn('E003'),
+    t.signIn('E005'),
+    t.signIn('E006'),
+  ]);
+  Object.assign(actors, { kyawZin, hnin, aung, zawB1, viewer, assignOnly });
+  await grantCommissionRole(t.prisma, 'E003', 'editor', 'B1');
+  await grantCommissionRole(t.prisma, 'E005', 'viewer', 'company');
+  await grantCommissionRole(t.prisma, 'E006', 'assign', 'company');
+});
+afterAll(async () => {
+  await t.close();
+});
+afterEach(async () => {
+  // hard-delete: CG-TEST-09 — removes the plans this test made (audit_events is append-only and is not touched)
+  await t.prisma.commission_plan_tiers.deleteMany({
+    where: { commission_plans: { name_mm: { not: POINT } } },
+  });
+  // hard-delete: CG-TEST-09 — test rows only; audit_events is append-only and is not touched
+  await t.prisma.commission_plans.deleteMany({ where: { name_mm: { not: POINT } } });
+});
+
+type Expect = { status: number; code?: string; required?: string };
+const OK = (status: number): Expect => ({ status });
+const FORBIDDEN = (required: string): Expect => ({ status: 403, code: 'forbidden', required });
+const COMPANY_ONLY: Expect = { status: 403, code: 'company_scope_required' };
+
+interface Row {
+  readonly name: string;
+  readonly call: (
+    caller: Caller,
+    run: number,
+  ) => Promise<{ status: number; body: { code?: string; context?: object } }>;
+  readonly expected: Record<Actor, Expect>;
+}
+
+const TIERS = [{ from_amount: 0, to_amount: null, rate_percent: 10 }];
+const MATRIX: readonly Row[] = [
+  {
+    name: 'GET /v1/commission-plans (commission.view+)',
+    call: (caller) => t.http.get('/api/v1/commission-plans').set('Cookie', caller.cookie),
+    expected: {
+      kyawZin: OK(200),
+      hnin: FORBIDDEN('commission.view'),
+      aung: FORBIDDEN('commission.view'),
+      zawB1: COMPANY_ONLY,
+      viewer: OK(200),
+      assignOnly: OK(200),
+    },
+  },
+  {
+    name: 'POST /v1/commission-plans (commission.create)',
+    call: (caller, run) =>
+      t.http
+        .post('/api/v1/commission-plans')
+        .set('Cookie', caller.cookie)
+        .send({ name_mm: `Matrix ${run}`, tiers: TIERS }),
+    expected: {
+      kyawZin: OK(201),
+      hnin: FORBIDDEN('commission.create'),
+      aung: FORBIDDEN('commission.create'),
+      zawB1: COMPANY_ONLY,
+      viewer: FORBIDDEN('commission.create'),
+      assignOnly: FORBIDDEN('commission.create'),
+    },
+  },
+];
+
+describe('add-commission-plans · commission · Commission data is private — company scope only', () => {
+  for (const row of MATRIX) {
+    describe(row.name, () => {
+      it.each(Object.keys(actors) as Actor[])('%s', async (actor) => {
+        const res = await row.call(
+          actors[actor],
+          MATRIX.indexOf(row) * 100 + Object.keys(actors).indexOf(actor),
+        );
+        const want = row.expected[actor];
+        expect(res.status).toBe(want.status);
+        if (want.code !== undefined) expect(res.body.code).toBe(want.code);
+        if (want.required !== undefined)
+          expect(res.body.context).toMatchObject({ required: want.required });
+      });
+    });
+  }
+
+  it('the matrix holds the rows of the endpoints built so far (two of the twelve)', () => {
+    expect(MATRIX.map((row) => row.name.split(' (')[0])).toStrictEqual([
+      'GET /v1/commission-plans',
+      'POST /v1/commission-plans',
+    ]);
+  });
+});
