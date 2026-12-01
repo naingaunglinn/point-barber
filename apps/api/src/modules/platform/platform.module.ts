@@ -27,10 +27,17 @@ import { JobsModule } from './jobs/jobs.module.js';
 import { MailModule } from './mail/mail.module.js';
 import { Observability } from './observability/observability.js';
 import { RateLimiter } from './rate-limit/rate-limiter.js';
+import { ReportCatalog } from './reports/report-catalog.js';
+import { ReportRegistry } from './reports/report-registry.js';
+import { ReportRunner } from './reports/report-runner.js';
+import { ReportScope } from './reports/report-scope.js';
+import { ReportsController } from './reports/reports.controller.js';
+import { ReportsService } from './reports/reports.service.js';
 import { AttachmentsRepository } from './repositories/attachments.repository.js';
 import { BranchClosuresRepository } from './repositories/branch-closures.repository.js';
 import { IdempotencyRepository } from './repositories/idempotency.repository.js';
 import { OpeningHoursRepository } from './repositories/opening-hours.repository.js';
+import { ReportBranchesRepository } from './repositories/report-branches.repository.js';
 import { MaintenanceGate, StoreMaintenanceGate } from './settings/maintenance-gate.js';
 import { CompanyOfSettings } from './settings/ports.js';
 import { SettingsModule } from './settings/settings.module.js';
@@ -105,6 +112,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     // A5 — the overview, the team, the share preview, the booking QR and the refresh (the content save
     // answers 501 until A6).
     WebsiteController,
+    // add-reports-sales — the report catalogue and the report routes P8.RPT.01 – .06 (part A: the shell).
+    ReportsController,
   ],
   providers: [
     SystemService,
@@ -154,6 +163,13 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SharePreviewReader,
     BookingQrReader,
     WebsiteRevalidate,
+    // add-reports-sales — the report shell (design D1): reports register themselves at module start.
+    ReportBranchesRepository,
+    ReportRegistry,
+    ReportScope,
+    ReportRunner,
+    ReportCatalog,
+    ReportsService,
     RateLimiter,
     Observability,
     // ADR-013: one headless Chromium per API process, launched on first use (design D10).
@@ -177,6 +193,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     },
   ],
   exports: [
+    ReportRegistry,
     Attachments,
     AttachmentPolicies,
     SingleImageFields,

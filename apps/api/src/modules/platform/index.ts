@@ -31,6 +31,20 @@ export { type JobAttempt, type JobHandler, Jobs } from './jobs/jobs.service.js';
 export { Mail } from './mail/mail.service.js';
 export { PlatformModule } from './platform.module.js';
 export { RateLimiter, type RateLimitResult } from './rate-limit/rate-limiter.js';
+export { Comparison, type PreviousPeriod } from './reports/comparison.js';
+export {
+  type PreparedReport,
+  type ReportBody,
+  type ReportContext,
+  type ReportDefinition,
+  type ReportFlag,
+  type ReportNote,
+  type ReportScopeValue,
+} from './reports/report-definition.js';
+export { ReportRegistry } from './reports/report-registry.js';
+export { ReportRunner } from './reports/report-runner.js';
+export { ReportScope } from './reports/report-scope.js';
+export { ReportTables, type PageQuery, type SortColumn, type SortType, type TableSpec } from './reports/report-tables.js';
 export { MaintenanceGate } from './settings/maintenance-gate.js';
 export {
   CompanyOfSettings,
