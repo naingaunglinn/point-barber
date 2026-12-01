@@ -70,3 +70,17 @@ export const MANAGER_PART6_CATALOGUE_CODES = ['product.view', 'supplier.view'] a
  * with the Admin, and the Barber holds none. Fixture module 320 adds them to roles created before.
  */
 export const MANAGER_ATTENDANCE_QR_CODES = ['attendance_qr.view', 'attendance_qr.create'] as const;
+
+/**
+ * Manager — Part 6 §10 seed (add-stock-levels-usage design D3): the four stock codes for the Manager's
+ * branches. Fixture module 200 adds them to a Manager role created before this change.
+ */
+export const MANAGER_PART6_STOCK_CODES = [
+  'stock.view',
+  'stock.update',
+  'stock.usage',
+  'stock.adjust',
+] as const;
+
+/** Barber — Part 6 §10 seed (D-STK-04): "used up a bottle / box" only; the other three stay with the Manager. */
+export const BARBER_PART6_STOCK_CODES = ['stock.usage'] as const;

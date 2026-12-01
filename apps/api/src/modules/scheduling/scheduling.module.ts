@@ -9,31 +9,45 @@ import { BranchAttendanceQrController } from './attendance/branch-attendance-qr.
 import { QrTokens } from './attendance/qr-tokens.js';
 import { LeaveTypesController } from './leave-types/leave-types.controller.js';
 import { LeaveTypes } from './leave-types/leave-types.js';
+import { PatternSets } from './patterns/pattern-sets.js';
 import { PatternValidator } from './patterns/pattern-validator.js';
+import { PatternWriter } from './patterns/pattern-writer.js';
+import { PatternsController } from './patterns/patterns.controller.js';
+import { ScheduleLock } from './patterns/schedule-lock.js';
 import { LeaveTypesRepository } from './repositories/leave-types.repository.js';
 import { QrTokensRepository } from './repositories/qr-tokens.repository.js';
+import { PatternsRepository } from './repositories/patterns.repository.js';
 import { ShiftsRepository } from './repositories/shifts.repository.js';
+import { ShiftGenerator } from './shifts/shift-generator.js';
+import { ShiftPlanner } from './shifts/shift-planner.js';
 import { TodayShifts } from './shifts/today-shifts.js';
 
 // Bounded context `scheduling` (ADR-001 · docs/engineering/module-map.md): Part 2 patterns, shifts,
 // availability, leave · Part 5 attendance. add-schedule-patterns creates it (design D1, "Shared pieces")
 // and is the first writer of `schedule_patterns` and `schedule_shifts`; its services, the lock
-// `ScheduleLock` and the job `shifts.generate` join it part by part (design D11).
+// `ScheduleLock` and the job `shifts.generate` join it part by part (design D11). It reads `people` and
+// `platform` through their index only and never imports `booking` (design D1).
 // add-leave-types (design D1): the leave-type master list — LeaveTypes and its repository.
 // add-attendance-clock (design D1): the branch QR — QrTokens, its repository and the three endpoints; the
 // `AttendanceDetector` seam (#85's file).
 @Module({
   imports: [PlatformModule, PeopleModule],
-  controllers: [BranchAttendanceQrController, LeaveTypesController],
+  controllers: [BranchAttendanceQrController, LeaveTypesController, PatternsController],
   providers: [
     AttendanceDetector,
     BranchAttendanceQr,
-    LeaveTypes,
-    LeaveTypesRepository,
-    PatternValidator,
+    PatternsRepository,
     QrTokens,
     QrTokensRepository,
     ShiftsRepository,
+    PatternValidator,
+    PatternSets,
+    ScheduleLock,
+    ShiftPlanner,
+    ShiftGenerator,
+    PatternWriter,
+    LeaveTypes,
+    LeaveTypesRepository,
     TodayShifts,
   ],
   exports: [LeaveTypes, TodayShifts],

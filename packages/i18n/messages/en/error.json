@@ -3,6 +3,8 @@
   "date_invalid": "Enter a valid date, for example 05/Oct/2026.",
   "phone_invalid": "Enter a valid phone number.",
   "amount_invalid": "Enter a whole amount in kyats.",
+  "product_archived": "This product is archived, so its stock can't be changed.",
+  "reason_inactive": "This reason is switched off. Choose another reason.",
   "reason_required": "Enter a reason.",
   "file_too_large": "The file is larger than {max_mb} MB.",
   "file_type_not_allowed": "This file type is not allowed. Allowed: {allowed}.",
@@ -58,6 +60,7 @@
   "zawgyi_text": "This text is in Zawgyi. Please type it in Unicode.",
   "already_exists": "This already exists. Check the value and try again.",
   "branch_in_use": "This branch still has {active_assignments} assigned staff, {open_bookings} open bookings and {open_sales} open sales.",
+  "branch_required": "Choose the branch you are working at.",
   "customer_has_active_bookings": "This customer has {count} booked or started bookings. Cancel or finish them first.",
   "setting_scope": "This setting can't be changed here.",
   "maintenance": "The system is under maintenance. Please try again later.",
@@ -74,6 +77,8 @@
   "too_far": "You're {distance} m from {branch}; you need to be within {radius} m",
   "already_clocked_in": "You're already clocked in at this branch.",
   "not_clocked_in": "You're not clocked in.",
+  "effective_date_past": "The start date can't be in the past.",
+  "shift_overlap": "This shift overlaps another shift of the same person.",
   "attachment_invalid": "{reason, select, not_found {This file was not found. Upload it again.} not_yours {This file was uploaded by someone else. Upload it again.} expired {This file was uploaded more than 24 hours ago. Upload it again.} already_linked {This file is already used somewhere else. Upload it again.} type_not_allowed {This kind of file cannot be used here.} too_many {There are too many files here.} other {This file cannot be used. Upload it again.}}",
   "attachment_in_use": "This file is the current {field}. It cannot be removed — replace it with a new one.",
   "category_in_use": "This category still has {count} services that are not archived.",
@@ -95,5 +100,7 @@
   "employee_inactive": "This employee is not active.",
   "receivable_in_use": "This advance or loan has repayments or a payroll deduction, so it can't be cancelled.",
   "repayment_exceeds_balance": "The repayment is more than the balance of {balance_amount}.",
-  "cash_out_linked": "This advance came from a cash out. Change or cancel it there."
+  "cash_out_linked": "This advance came from a cash out. Change or cancel it there.",
+  "discount_request_pending": "A discount request is already waiting for this sale.",
+  "self_approval": "You can't approve or reject your own request."
 }

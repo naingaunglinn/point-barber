@@ -32,9 +32,26 @@ export const REDACTED_KEYS = [
   'clock_in_longitude',
   'clock_out_latitude',
   'clock_out_longitude',
+  // The members of a presigned bucket link (CG-SEC-10 · add-attachments-upload design D9).
+  'x-amz-signature',
+  'x-amz-credential',
+  'x-amz-security-token',
 ] as const;
 
 export const REDACTED = '[redacted]';
+
+// It ends before a backslash too, so it can run on a JSON line without eating an escaped quote.
+const SIGNED_URL_MEMBER = /X-Amz-(?:Signature|Credential|Security-Token)=[^&#\s"'<>\\]*/gi;
+
+/**
+ * A presigned link's signature, credential and token replaced, wherever a URL stands in a text (a log
+ * field, an error message): the link is a secret for as long as it lives (CG-SEC-10 · ADR-014).
+ */
+export const redactSignedUrls = (text: string): string =>
+  text.replace(
+    SIGNED_URL_MEMBER,
+    (member) => `${member.slice(0, member.indexOf('=') + 1)}${REDACTED}`,
+  );
 
 const EMAIL = /[^\s@<>()"',;]+@[^\s@<>()"',;]+\.[A-Za-z]{2,}/g;
 const LONG_DIGITS = /\d{8,}/g;
@@ -49,8 +66,7 @@ const QR_TOKEN_PARAM = /([?&]t=)[\w-]{16,}/g;
  * poster address replaced.
  */
 export const redactText = (text: string): string =>
-  text
-    .replace(QR_TOKEN_PARAM, `$1${REDACTED}`)
+  redactSignedUrls(text.replace(QR_TOKEN_PARAM, `$1${REDACTED}`))
     .replace(EMAIL, REDACTED)
     .replace(MM_PHONE, REDACTED)
     .replace(LONG_DIGITS, REDACTED);

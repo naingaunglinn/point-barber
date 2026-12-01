@@ -3,15 +3,18 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BARBER_PART3_SEED_CODES,
+  BARBER_PART6_STOCK_SEED_CODES,
   BARBER_SEED_CODES,
   MANAGER_ATTENDANCE_QR_SEED_CODES,
   MANAGER_PART2_SEED_CODES,
   MANAGER_PART3_SEED_CODES,
   MANAGER_PART4_SEED_CODES,
   MANAGER_PART6_SEED_CODES,
+  MANAGER_PART6_STOCK_SEED_CODES,
   MANAGER_SCHEDULE_SEED_CODES,
   MANAGER_SEED_CODES,
   MANAGER_WEBSITE_SEED_CODES,
+  SEED_ROLES,
 } from './seed-roles.js';
 
 // add-walkin-visit-checkout task 1.4 — the Part 4 seed codes of Manager and Barber (Part 4 §9 ·
@@ -66,9 +69,11 @@ describe('seed roles — Part 4 codes', () => {
       ...MANAGER_PART2_SEED_CODES,
       ...MANAGER_PART4_SEED_CODES,
       ...MANAGER_PART6_SEED_CODES,
+      ...MANAGER_PART6_STOCK_SEED_CODES,
       ...MANAGER_SCHEDULE_SEED_CODES,
       ...MANAGER_WEBSITE_SEED_CODES,
       ...BARBER_SEED_CODES,
+      ...BARBER_PART6_STOCK_SEED_CODES,
     ])
       expect(known.has(code)).toBe(true);
   });
@@ -205,5 +210,36 @@ describe('seed roles — Part 5 branch QR codes', () => {
   it('Barber: no branch QR code', () => {
     const barber = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
     expect(barber.filter((code) => code.startsWith('attendance_qr.'))).toStrictEqual([]);
+  });
+});
+
+// add-stock-levels-usage task 1.3 — inventory "Stock has four permission codes of this change" (Part 6 §10 ·
+// D-ROLE-09 · D-STK-04): the Manager holds all four, the Barber `stock.usage` only. The roles on an empty
+// database: base-seed.int.test.ts.
+describe('seed roles — Part 6 stock codes', () => {
+  it('Manager: stock.view, stock.update, stock.usage and stock.adjust', () => {
+    expect([...MANAGER_PART6_STOCK_SEED_CODES]).toStrictEqual([
+      'stock.view',
+      'stock.update',
+      'stock.usage',
+      'stock.adjust',
+    ]);
+  });
+
+  it('Barber: stock.usage and none of the other three', () => {
+    expect([...BARBER_PART6_STOCK_SEED_CODES]).toStrictEqual(['stock.usage']);
+    const others = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
+    expect(others.filter((code) => code.startsWith('stock.'))).toStrictEqual([]);
+  });
+
+  it('the seed roles list them: Manager four, Barber one', () => {
+    const codes = (name: string) =>
+      SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
+        role.codes === 'all' ? [] : [...role.codes],
+      );
+    expect(codes('Manager').filter((code) => code.startsWith('stock.'))).toHaveLength(4);
+    expect(codes('Barber').filter((code) => code.startsWith('stock.'))).toStrictEqual([
+      'stock.usage',
+    ]);
   });
 });
