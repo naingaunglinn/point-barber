@@ -9,9 +9,16 @@ import { ProductCategoriesController } from './categories/product-categories.con
 import { ProductCategoryReads } from './categories/product-category-reads.js';
 import { ProductCategoryWrites } from './categories/product-category-writes.js';
 import { SalesStockRegistry } from './ports/sales-stock-port.js';
+import { ProductArchiveGuard } from './products/product-archive-guard.js';
+import { ProductReads } from './products/product-reads.js';
+import { ProductWrites } from './products/product-writes.js';
+import { ProductsController } from './products/products.controller.js';
+import { StockSummary } from './products/stock-summary.js';
 import { AdjustmentReasons } from './reasons/adjustment-reasons.js';
 import { StockAdjustmentReasonSeed } from './reasons/stock-adjustment-reason-seed.js';
 import { ProductCategoriesRepository } from './repositories/product-categories.repository.js';
+import { ProductsRepository } from './repositories/products.repository.js';
+import { StockReadsRepository } from './repositories/stock-reads.repository.js';
 import { StockAdjustmentReasonsRepository } from './repositories/stock-adjustment-reasons.repository.js';
 import { StockLedgerRepository } from './repositories/stock-ledger.repository.js';
 import { StockMovementsRepository } from './repositories/stock-movements.repository.js';
@@ -57,6 +64,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     MyStockUsagesController,
     StockAdjustmentsController,
     ProductCategoriesController,
+    ProductsController,
     TransfersController,
     MyTransfersController,
   ],
@@ -75,6 +83,12 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     ProductCategoriesRepository,
     ProductCategoryReads,
     ProductCategoryWrites,
+    ProductsRepository,
+    StockReadsRepository,
+    StockSummary,
+    ProductArchiveGuard,
+    ProductReads,
+    ProductWrites,
     StockAdjustmentReasonsRepository,
     StockAdjustmentReasonSeed,
     AdjustmentReasons,
