@@ -228,9 +228,76 @@ const CANCEL_REASON_LIST = {
     },
   },
 };
-// add-commission-plans A2 — P5.COM.01 and P5.COM.02 as OpenAPI Part 5 writes them; the other ten operations
-// come with their controllers (A3 – A6).
+// add-commission-plans A2 / A3 — P5.COM.01, 02 and 04 – 07 as OpenAPI Part 5 writes them; the detail and the
+// six assignment and preview operations come with their controllers (A4 – A6).
 const COMMISSION_PATHS = {
+  '/commission-plans/{id}': {
+    patch: {
+      tags: ['commission'],
+      operationId: 'commissionPlanUpdate',
+      summary:
+        'Edit a plan: names, description, status, tiers of a never-assigned plan (P5.COM.04)',
+      'x-permission': 'commission.update (private: company scope only)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      requestBody: { required: true, ...json('CommissionPlanUpdate') },
+      responses: {
+        '200': { description: 'OK', ...json('CommissionPlan') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/commission-plans/{id}/new-version': {
+    post: {
+      tags: ['commission'],
+      operationId: 'commissionPlanNewVersion',
+      summary: 'Copy a plan as a new plan (P5.COM.05)',
+      'x-permission': 'commission.create (private: company scope only)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      requestBody: { required: false, ...json('CommissionPlanNewVersion') },
+      responses: {
+        '201': { description: 'Created', ...json('CommissionPlan') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/commission-plans/{id}/archive': {
+    post: {
+      tags: ['commission'],
+      operationId: 'commissionPlanArchive',
+      summary: 'Archive a plan (P5.COM.06)',
+      'x-permission': 'commission.delete (private: company scope only)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('CommissionPlan') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/commission-plans/{id}/restore': {
+    post: {
+      tags: ['commission'],
+      operationId: 'commissionPlanRestore',
+      summary: 'Restore an archived plan (P5.COM.07)',
+      'x-permission': 'commission.delete (private: company scope only)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('CommissionPlan') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
   '/commission-plans': {
     get: {
       tags: ['commission'],
