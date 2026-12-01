@@ -134,12 +134,38 @@ const methodNameEn = z
  */
 const methodReferenceRegex = z.preprocess(blankAsNull, z.string().nullable()).optional();
 
+/**
+ * `status` once or repeated, 0 or 1 only (`?status=` or a blank is a 400, never status 0): any other value
+ * is one `invalid_value` issue at `status` itself, not at `status[n]` (as `customerListQuerySchema` does),
+ * which the spec's "A status outside 0 and 1" scenario requires.
+ */
+const METHOD_STATUS_BY_TEXT: ReadonlyMap<string, number> = new Map([
+  ['0', PaymentMethodStatus.INACTIVE],
+  ['1', PaymentMethodStatus.ACTIVE],
+]);
+const methodStatusFilter = z
+  .union([z.string(), z.array(z.string())])
+  .transform((value, ctx) => {
+    const codes: number[] = [];
+    for (const text of typeof value === 'string' ? [value] : value) {
+      const code = METHOD_STATUS_BY_TEXT.get(text);
+      if (code === undefined) {
+        ctx.issues.push({
+          code: 'invalid_value',
+          values: [...METHOD_STATUS_BY_TEXT.values()],
+          input: value,
+        });
+        return z.NEVER;
+      }
+      codes.push(code);
+    }
+    return codes;
+  })
+  .default([PaymentMethodStatus.ACTIVE]);
+
 /** P4.PMT.01 query: `status` repeatable, 0 or 1, default ACTIVE only; `include_archived` default false. */
 export const paymentMethodListQuerySchema = z.object({
-  // Digits only: `?status=` or a blank is a 400, never status 0 (INACTIVE).
-  status: repeated(
-    z.string().regex(/^\d+$/).transform(Number).pipe(codeOf(PaymentMethodStatus)),
-  ).default([PaymentMethodStatus.ACTIVE]),
+  status: methodStatusFilter,
   include_archived: z.stringbool({ truthy: ['true'], falsy: ['false'] }).default(false),
 });
 
@@ -196,6 +222,17 @@ export const saleActionsSchema = z.strictObject({
   refund: z.boolean(),
   adjust: z.boolean(),
 });
+
+/** `Collector` — one choice of "Collected by" (P4.SAL.14 · D-VIS-06 · owner B3). */
+export const collectorSchema = z.strictObject({
+  employee_id: z.uuid(),
+  display_name: z.string(),
+  clocked_in: z.boolean(),
+  is_default: z.boolean(),
+});
+
+/** P4.SAL.14 answer: the branch's active staff, people clocked in here first. */
+export const collectorListSchema = z.strictObject({ items: z.array(collectorSchema) });
 
 /**
  * `Warning` — e.g. `not_eligible`, `customer_restored`, `future_bookings`, `shift_kept_attendance`; never a
@@ -464,6 +501,9 @@ export const paymentCreateSchema = z.object({
   received_at: enteredTime.nullish(),
 });
 
+/** P4.PAY.04 change the collector of a payment: the new collector is required (API-ERR-03). */
+export const paymentCollectorChangeSchema = z.object({ collected_by_employee_id: z.uuid() });
+
 /** P4.SAL.10 FINISH: the total on the Finish button, the customer or Skip, the override reason. */
 export const finishRequestSchema = z.object({
   expected_total_amount: wireAmount,
@@ -514,6 +554,9 @@ export type CompleteRequest = z.infer<typeof completeRequestSchema>;
 export type SaleItemCreate = z.infer<typeof saleItemCreateSchema>;
 export type ReasonBody = z.infer<typeof reasonBodySchema>;
 export type PaymentCreate = z.infer<typeof paymentCreateSchema>;
+export type PaymentCollectorChange = z.infer<typeof paymentCollectorChangeSchema>;
+export type CollectorDto = z.infer<typeof collectorSchema>;
+export type CollectorList = z.infer<typeof collectorListSchema>;
 export type FinishRequest = z.infer<typeof finishRequestSchema>;
 export type MyVisitsQuery = z.infer<typeof myVisitsQuerySchema>;
 export type ReceiptQuery = z.infer<typeof receiptQuerySchema>;

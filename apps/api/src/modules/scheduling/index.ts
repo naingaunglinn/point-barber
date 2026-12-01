@@ -4,10 +4,14 @@ export { SchedulingModule } from './scheduling.module.js';
 // add-leave-requests (#32) — and the row it answers.
 export { LeaveTypes } from './leave-types/leave-types.js';
 export type { LeaveTypeRow } from './leave-types/leave-type-mapper.js';
-// add-website-management (design D1): where employees work on a day — first merge creates it.
-export { TodayShifts } from './shifts/today-shifts.js';
-// add-stock-levels-usage (design D9 · SL1 ★): the open clock-in record and the active shifts of employees —
-// first merge creates them, exactly as add-attendance-clock (#47) and add-schedule-patterns (#30) name them.
+// add-payment-collector-picker (design D4 · owner CL1): the open attendance records of a branch — the
+// read of add-attendance-clock (#47), created here until #47 merges.
 export { Attendance } from './attendance/attendance.js';
 export type { OpenAttendanceRecord } from './repositories/attendance.repository.js';
+// add-website-management (design D1): where employees work on a day — first merge creates it.
+export { TodayShifts } from './shifts/today-shifts.js';
+// add-stock-levels-usage (design D9 · SL1 ★): the open clock-in record of an employee (`Attendance.openRecordOf`)
+// and the active shifts of employees — first merge creates them, exactly as add-attendance-clock (#47) and
+// add-schedule-patterns (#30) name them.
+export type { EmployeeOpenRecord } from './repositories/attendance.repository.js';
 export { type ActiveShift, ShiftsRepository } from './repositories/shifts.repository.js';

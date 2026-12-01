@@ -25,6 +25,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
 // `ScheduleLock` and the job `shifts.generate` join it part by part (design D11). It reads `people` and
 // `platform` through their index only and never imports `booking` (design D1).
 // add-leave-types (design D1): the leave-type master list — LeaveTypes and its repository.
+// add-payment-collector-picker (D4): `Attendance.openRecordsAt` — the open records of a branch (CL1).
 // add-stock-levels-usage (design D9): the usage branch reads `Attendance.openRecordOf` and
 // `ShiftsRepository.activeShifts`, both exported for it.
 @Module({
@@ -41,11 +42,11 @@ import { TodayShifts } from './shifts/today-shifts.js';
     PatternWriter,
     LeaveTypes,
     LeaveTypesRepository,
-    TodayShifts,
-    Attendance,
     AttendanceRepository,
+    Attendance,
+    TodayShifts,
   ],
-  exports: [LeaveTypes, TodayShifts, Attendance, ShiftsRepository],
+  exports: [LeaveTypes, Attendance, TodayShifts, ShiftsRepository],
 })
 export class SchedulingModule implements OnModuleInit {
   constructor(
