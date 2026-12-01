@@ -69,7 +69,9 @@ describe('add-settings-store · settings · The settings of this change and thei
       'receipt.printer_width_mm': 58,
       'receipt.thank_you_text': null,
       'sales.service_charge_enabled': false,
+      'sales.service_charge_rate': 0,
       'sales.tax_enabled': false,
+      'sales.tax_rate': 0,
       'closing.cash_difference_tolerance_amount': 0,
       'attendance.default_radius_meters': 100,
       // add-website-management task 1.3 — Part 8 §17 defaults (spec "Defaults without rows").
@@ -124,8 +126,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'receipt.printer_width_mm',
     ]);
     // 12 + the 2 company-only keys of add-customer-management (D9) + the nine company-only site.* keys
-    // (add-website-management).
-    expect(items.filter((item) => item.definition.scope === 'company')).toHaveLength(23);
+    // (add-website-management) + the two rates of add-tax-service-charge.
+    expect(items.filter((item) => item.definition.scope === 'company')).toHaveLength(25);
   });
 });
 
@@ -141,8 +143,11 @@ describe('add-settings-store · settings · editable says which value the caller
     expect(await editable('E001')).toMatchObject({
       'booking.slot_interval_minutes': true,
       'system.maintenance': false,
-      'sales.tax_enabled': false,
-      'sales.service_charge_enabled': false,
+      // add-tax-service-charge D6 — the switches and the rates are writable at company scope.
+      'sales.tax_enabled': true,
+      'sales.tax_rate': true,
+      'sales.service_charge_enabled': true,
+      'sales.service_charge_rate': true,
     });
   });
 

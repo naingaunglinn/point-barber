@@ -20,8 +20,8 @@ import { SettingsWrites } from './settings-writes.js';
 // P1.SET.03 / P1.SET.04 — set and reset a company value or a branch override (P1-RULE-08 · P1-RULE-13 ·
 // owner SS4 · design D5 – D7). The access guard has decided `settings.update` for the company master or
 // the branch; the service then checks, in this order: the key is in settings.json (404) · the key is
-// not read-only (400 setting_scope — system.maintenance, and the tax and service-charge switches until
-// add-tax-service-charge) · a branch override is only for a branch-scoped key (400 setting_scope) · the
+// not read-only (400 setting_scope — system.maintenance; the tax and service-charge switches and rates
+// are written here since add-tax-service-charge) · a branch override is only for a branch-scoped key (400 setting_scope) · the
 // branch exists (404) · the value passes its schema (400 validation at `value`, `value.mm`, `value.en`).
 // One transaction per write; the answer is the key's SettingView after it.
 
