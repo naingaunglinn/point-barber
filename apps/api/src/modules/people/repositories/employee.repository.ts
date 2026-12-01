@@ -1,22 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { EmployeeStatus, ScopeType, UserStatus } from '@point/shared';
+import { EmployeeStatus, ScopeType } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { employeeCodeLockKey } from '../employees/lock-keys.js';
 
-// Users and employees as the first-admin command creates them (P1-RULE-14 · design D10).
+// Employees as the first-admin command creates them (P1-RULE-14 · design D10); the INVITED user they
+// point to is written by `auth` (InvitedUsers).
 @Injectable()
 export class EmployeeRepository {
   /** `pg_advisory_xact_lock(hashtextextended('empcode:<company_id>', 0))`, held to commit (CG-DB-08). */
   async lockEmployeeCodes(tx: Tx, companyId: string): Promise<void> {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${employeeCodeLockKey(companyId)}, 0))`;
-  }
-
-  /** Exactly that address in lower case — not an insensitive `equals`, whose ILIKE reads `_` / `%`. */
-  async emailExists(tx: Tx, email: string): Promise<boolean> {
-    const rows = await tx.$queryRaw<{ n: bigint }[]>`
-      SELECT count(*) AS n FROM users WHERE lower(email) = lower(${email})`;
-    return Number(rows[0]?.n ?? 0) > 0;
   }
 
   async codeExists(tx: Tx, companyId: string, code: string): Promise<boolean> {
@@ -25,7 +19,7 @@ export class EmployeeRepository {
     );
   }
 
-  /** An INVITED user, an ACTIVE employee and its company-scope role assignment. */
+  /** An ACTIVE employee of the (already written) INVITED user and its company-scope role assignment. */
   async insertInvitedWithRole(
     tx: Tx,
     rows: {
@@ -34,23 +28,12 @@ export class EmployeeRepository {
       readonly assignmentId: string;
       readonly companyId: string;
       readonly roleId: string;
-      readonly email: string;
       readonly code: string;
       readonly nameMm: string;
       readonly nameEn: string | null;
     },
     at: Date,
   ): Promise<void> {
-    await tx.users.create({
-      data: {
-        id: rows.userId,
-        email: rows.email,
-        status: UserStatus.INVITED,
-        invited_at: at,
-        created_at: at,
-        updated_at: at,
-      },
-    });
     await tx.employees.create({
       data: {
         id: rows.employeeId,
