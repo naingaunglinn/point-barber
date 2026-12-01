@@ -27,8 +27,9 @@ export {
 export { CollectorList } from './collectors/collector-list.js';
 export { PaymentMethods } from './payments/payment-methods.js';
 export { RefundCaps } from './refunds/refund-caps.js';
-export { REFUND_CREATE } from './refunds/refunds.js';
+export { REFUND_CREATE, Refunds } from './refunds/refunds.js';
 export type { PaymentMethodListRow } from './repositories/payment-methods.repository.js';
+export { RefundsRepository } from './repositories/refunds.repository.js';
 export { CHANGE_RETURN_REASON, SALE_FINISH, SalesFinish } from './finish/sales-finish.js';
 export { RECEIPT_RENDER, type ReceiptRenderData } from './receipts/receipt-render.job.js';
 export {

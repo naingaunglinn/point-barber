@@ -11,11 +11,13 @@ const none: ActionRights = {
   visit_update: false,
   visit_delete: false,
   sale_finish_override: false,
+  sale_refund: false,
 };
 const manager: ActionRights = {
   visit_update: true,
   visit_delete: true,
   sale_finish_override: true,
+  sale_refund: false,
 };
 const open = (visit: number) => ({ sale_status: SaleStatus.OPEN, visit_status: visit });
 
@@ -204,6 +206,27 @@ describe('saleActions', () => {
         finish: true,
         finish_needs_reason: true,
       });
+    });
+  });
+
+  // add-refunds task 2.5 — actions.refund: a FINISHED sale and `sale.refund` covering its branch.
+  describe('refund', () => {
+    const facts = (sale_status: number) => ({
+      sale_status,
+      visit_status: VisitStatus.FINISHED,
+      is_performer: true,
+      is_recorder: true,
+      is_phone_unavailable_recorder: false,
+    });
+    const holder: ActionRights = { ...manager, sale_refund: true };
+
+    it.each([
+      ['a FINISHED sale and the code', SaleStatus.FINISHED, holder, true],
+      ['a FINISHED sale, no code (Ma Hnin, or the performer)', SaleStatus.FINISHED, manager, false],
+      ['an OPEN sale and the code', SaleStatus.OPEN, holder, false],
+      ['a CANCELLED sale and the code', SaleStatus.CANCELLED, holder, false],
+    ])('%s', (_name, status, rights, expected) => {
+      expect(saleActions(facts(status), rights).refund).toBe(expected);
     });
   });
 });

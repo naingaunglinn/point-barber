@@ -30,6 +30,7 @@ import { Sales } from '../lines/sales.js';
 import { type VisitForSale, isPhoneUnavailableRecorder } from '../ports/visits-port.js';
 import { VisitsRegistry } from '../ports/visits-registry.js';
 import { RECEIPT_RENDER, type ReceiptRenderData } from '../receipts/receipt-render.job.js';
+import { CHANGE_RETURN_REASON } from '../refunds/change-return-reason.js';
 import { PaymentMethodsRepository } from '../repositories/payment-methods.repository.js';
 import { RefundsRepository } from '../repositories/refunds.repository.js';
 import { SalesRepository } from '../repositories/sales.repository.js';
@@ -44,8 +45,7 @@ import { ReceiptNumbers } from './receipt-numbers.js';
 
 /** The audit action of FINISH (its @Audited list names it, with the customer actions of step 10). */
 export const SALE_FINISH = 'sale.finish';
-/** The reason of the automatic change return (payments spec — owner B5). */
-export const CHANGE_RETURN_REASON = 'Change returned for over-transfer';
+export { CHANGE_RETURN_REASON };
 
 const blank = (text: string | null | undefined): boolean => (text ?? '').trim() === '';
 const wire = (amount: bigint): number => moneyToWire(amount as Mmk);
