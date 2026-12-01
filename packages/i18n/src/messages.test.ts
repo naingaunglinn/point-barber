@@ -47,6 +47,15 @@ describe('language files', () => {
     ]);
   });
 
+  // add-service-prices task 1.1 — the label `permission.<code>` of each `price.*` code.
+  it.each(LOCALES)('labels the three price codes in %s', (locale) => {
+    expect(Object.keys(loadMessages(locale).permission.price)).toStrictEqual([
+      'view',
+      'update',
+      'delete',
+    ]);
+  });
+
   // add-leave-types task 1.2 — the label `permission.<code>` of each `leave_type.*` code (design D10).
   it.each(LOCALES)('labels the four leave-type codes in %s', (locale) => {
     expect(Object.keys(loadMessages(locale).permission.leave_type)).toStrictEqual([

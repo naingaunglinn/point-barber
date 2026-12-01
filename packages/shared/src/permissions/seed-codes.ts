@@ -72,6 +72,14 @@ export const MANAGER_ELIGIBILITY_CODES = ['eligibility.view', 'eligibility.updat
 export const MANAGER_PART6_CATALOGUE_CODES = ['product.view', 'supplier.view'] as const;
 
 /**
+ * Manager — Part 2 §12 seed of the three price codes (add-service-prices recorded reading 2): `price.view`
+ * only; `price.update` ("Manager if the owner wants") is ticked by the admin in the role matrix, `price.delete`
+ * stays with the Admin, and the Barber holds none (D-ROLE-09). Fixture module 140 adds the code to roles
+ * created before Part 2 prices.
+ */
+export const MANAGER_PRICE_CODES = ['price.view'] as const;
+
+/**
  * Manager — Part 7 §10 seed (add-expenses-incomes design D3): the expense and manual income ledgers, view,
  * create and update at branch scope; `delete` and `approve` stay with the Admin, the Barber holds none.
  * Spread into the Manager set of `SeedRoles` like `MANAGER_PART7_CASHOUT_CODES` of add-cash-outs-returns.

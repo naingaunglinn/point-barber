@@ -13,6 +13,7 @@ import {
   SERVICE as COLOUR_SERVICE,
   VARIANTS as COLOUR_VARIANTS,
 } from './110-hair-colour.mjs';
+import { FIRST_ROW as PRICE_GRANT_ROW, GRANTS as PRICE_GRANTS } from './140-price-grants.mjs';
 import {
   FIRST_ROW as COMMISSION_FIRST_ROW,
   GRANTS as COMMISSION_GRANTS,
@@ -473,5 +474,20 @@ describe('fixture 200-stock-grants (add-stock-levels-usage task 1.6)', () => {
     await seedStockGrants(db, { companyId: 'company' });
     expect(ids).toHaveLength(5);
     expect(new Set(ids).size).toBe(5);
+  });
+});
+
+// add-service-prices task 1.3 — fixture module 140 (Part 2 §12 · ADR-012 · spec-fixtures §2): `price.view` on
+// the fixture Manager role, nothing on the Barber role. Ma Hnin holds it for B3 and Ko Zaw for B1 through
+// their Manager grants; the rows on a seeded database: apps/api/test/dev-seed.int.test.ts.
+describe('fixture 140-price-grants (add-service-prices task 1.3)', () => {
+  it('gives the fixture Manager role price.view and nothing else; the Barber role none', () => {
+    expect(PRICE_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['price.view']],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (14001 …)', () => {
+    expect(PRICE_GRANT_ROW).toBe(14001);
   });
 });
