@@ -73,6 +73,12 @@ const MANAGER = [
   'stock.update',
   'stock.usage',
   'stock.adjust',
+  // Part 8 §14 (add-reports-sales task 1.2).
+  'report_sales.view',
+  'report_barber_performance.view',
+  'report_payments.view',
+  'report_discounts_refunds.view',
+  'report_closing_cash.view',
 ];
 // Part 3 §7 (add-customer-management task 1.3) and Part 4 §9, sorted as roleCodes() reads them.
 // add-stock-levels-usage task 1.3 adds `stock.usage` (D-STK-04).

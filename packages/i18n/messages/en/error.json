@@ -41,6 +41,7 @@
   "change_too_large": "Check the transfer amount.",
   "amount_exceeds_remaining": "This amount is more than the amount left to pay.",
   "reference_required": "Enter the reference number.",
+  "report_timeout": "This report took too long. Narrow the range.",
   "reference_format": "This reference number is not in the right format.",
   "duplicate_reference": "This reference was already used on {receipt_number}.",
   "total_changed": "The total has changed. Check it and finish again.",

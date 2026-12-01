@@ -41,6 +41,7 @@
   "change_too_large": "ငွေလွှဲ ပမာဏ စစ်ပါ",
   "amount_exceeds_remaining": "ဒီပမာဏက ပေးရန်ကျန်တဲ့ငွေထက် များနေပါတယ်။",
   "reference_required": "Reference နံပါတ် ထည့်ပါ။",
+  "report_timeout": "ဒီ report ကြာလွန်းပါတယ်။ ရက် ကျဉ်းပါ။",
   "reference_format": "Reference နံပါတ်ရဲ့ ပုံစံ မမှန်ပါ။",
   "duplicate_reference": "ဒီ reference ကို {receipt_number} မှာ သုံးပြီးသားပါ။",
   "total_changed": "စုစုပေါင်း ပြောင်းသွားပါပြီ။ စစ်ပြီး ပြန် Finish လုပ်ပါ။",

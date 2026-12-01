@@ -84,3 +84,15 @@ export const MANAGER_PART6_STOCK_CODES = [
 
 /** Barber — Part 6 §10 seed (D-STK-04): "used up a bottle / box" only; the other three stay with the Manager. */
 export const BARBER_PART6_STOCK_CODES = ['stock.usage'] as const;
+
+/**
+ * Manager — Part 8 §14 seed (add-reports-sales task 1.2 · D-ROLE-09): the five `report_*.view` codes for the
+ * Manager's branches. The Barber seed holds none. Report ⑥ is gated by `pnl.view` (add-pnl), not here.
+ */
+export const MANAGER_REPORT_CODES = [
+  'report_sales.view',
+  'report_barber_performance.view',
+  'report_payments.view',
+  'report_discounts_refunds.view',
+  'report_closing_cash.view',
+] as const;

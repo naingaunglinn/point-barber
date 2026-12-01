@@ -50,6 +50,7 @@ export const ErrorCode = {
   CHANGE_TOO_LARGE: 'change_too_large',
   AMOUNT_EXCEEDS_REMAINING: 'amount_exceeds_remaining',
   REFERENCE_REQUIRED: 'reference_required',
+  REPORT_TIMEOUT: 'report_timeout',
   REFERENCE_FORMAT: 'reference_format',
   DUPLICATE_REFERENCE: 'duplicate_reference',
   TOTAL_CHANGED: 'total_changed',
