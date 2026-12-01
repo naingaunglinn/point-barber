@@ -42,7 +42,7 @@ import {
 export class PurchasesController {
   constructor(
     private readonly writes: PurchaseWrites,
-    private readonly post_: PurchasePost,
+    private readonly posting: PurchasePost,
     private readonly access: PurchaseAccess,
   ) {}
 
@@ -111,7 +111,7 @@ export class PurchasesController {
   @Can('purchase.post', { branch: 'params.id→entity.branch_ids', scopeError: 'out_of_scope' })
   @Audited({ actions: [PURCHASE_POST] })
   post(@Param('id') id: string, @ZBody(purchasePostSchema) body: PurchasePostBody): Promise<Purchase> {
-    return this.post_.post(id, body, callerActor(), callerGrants());
+    return this.posting.post(id, body, callerActor(), callerGrants());
   }
 
   /** P6.PUR.08 — `purchase.delete` at every line's branch. */
