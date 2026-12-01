@@ -92,7 +92,6 @@
   "receivable_in_use": "This advance or loan has repayments or a payroll deduction, so it can't be cancelled.",
   "repayment_exceeds_balance": "The repayment is more than the balance of {balance_amount}.",
   "cash_out_linked": "This advance came from a cash out. Change or cancel it there.",
-  "effective_date_past": "ဒီနေ့ ဒါမှမဟုတ် နောက်ရက်တစ်ရက်ကို ရွေးပါ — ကျော်သွားပြီးသား ရက်ကို မသုံးနိုင်ပါ။",
   "grid_effective": "ဒီဈေးစာရင်း စပြီးသား ဖြစ်လို့ ပြန်ရုပ်လို့ မရတော့ပါ။",
   "override_not_allowed": "barber ကိုယ်ပိုင်ဈေးကို ဆိုင်မှာ ရောင်းတဲ့ ရိုးရိုးဝန်ဆောင်မှုအတွက်ပဲ ထားလို့ရပါတယ်။",
   "variant_not_of_service": "ဒီ option က ဒီဝန်ဆောင်မှုရဲ့ လက်ရှိ option မဟုတ်ပါ။",
