@@ -41,6 +41,13 @@
     "update": "Edit stock adjustment reasons",
     "delete": "Disable stock adjustment reasons"
   },
+  "purchase": {
+    "view": "View purchases",
+    "create": "Create purchase drafts",
+    "update": "Edit drafts and send to admin",
+    "delete": "Cancel drafts",
+    "post": "Post purchases"
+  },
   "website": {
     "view": "View the website",
     "update": "Edit the website"

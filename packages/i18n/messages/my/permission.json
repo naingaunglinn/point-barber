@@ -41,6 +41,13 @@
     "update": "Stock ပြင်ဆင်ရတဲ့ အကြောင်းပြချက် ပြင်ခွင့်",
     "delete": "Stock ပြင်ဆင်ရတဲ့ အကြောင်းပြချက် ပိတ်ခွင့်"
   },
+  "purchase": {
+    "view": "ဝယ်စာရင်း ကြည့်ခွင့်",
+    "create": "ဝယ်စာရင်း draft လုပ်ခွင့်",
+    "update": "Draft ပြင်ခွင့် / Admin ဆီ ပို့ခွင့်",
+    "delete": "Draft ဖျက်ခွင့်",
+    "post": "ဝယ်စာရင်း post လုပ်ခွင့်"
+  },
   "website": {
     "view": "Website ကြည့်ခွင့်",
     "update": "Website ပြင်ခွင့်"

@@ -62,6 +62,8 @@ export const ErrorCode = {
   DAY_CLOSED: 'day_closed',
   // add-discount-requests — Part 4 §11 · API-ERR-02 · P4.DRQ.02 · API-IDEM-05 (task 1.1; 409)
   DISCOUNT_REQUEST_PENDING: 'discount_request_pending',
+  // add-purchases — Part 6 §12 · P6-RULE-08 (task 1.3; a second line of one product at one branch, context `{ branch_id, product_id }`; shared with add-stock-transfers)
+  DUPLICATE_LINE: 'duplicate_line',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   DUPLICATE_REFERENCE: 'duplicate_reference',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · P2-RULE-04 (A3; text a ★ proposal, owner standing rule 01/Nov/2026)
@@ -138,6 +140,8 @@ export const ErrorCode = {
   PRODUCT_ARCHIVED: 'product_archived',
   // add-product-catalogue — Part 6 §12 · API-ERR-02 · P6.PRD.06 (task 2.5; texts proposed for the owner, S18)
   PRODUCT_HAS_STOCK: 'product_has_stock',
+  // add-purchases — Part 6 §12 · P6-RULE-03 · P6-RULE-08 (task 1.3; an INACTIVE product on a purchase line; texts proposed for the owner, PU11)
+  PRODUCT_INACTIVE: 'product_inactive',
   // add-product-catalogue — Part 6 §12 · API-ERR-02 · P6.PRD.06 (task 2.5; texts proposed for the owner, S18)
   PRODUCT_IN_OPEN_DOCUMENTS: 'product_in_open_documents',
   // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★) · P4.SAL.03 – 05
@@ -182,6 +186,8 @@ export const ErrorCode = {
   SETTING_SCOPE: 'setting_scope',
   // add-schedule-patterns — D-SCH-02 · Part 2 §13b · design D4 (409 from schedule_shifts_no_overlap; text S18)
   SHIFT_OVERLAP: 'shift_overlap',
+  // add-purchases — Part 6 §12 · P6-RULE-08 · P6.SUP.06 (task 1.3; an INACTIVE or archived supplier on a purchase; texts proposed for the owner, PU11)
+  SUPPLIER_INACTIVE: 'supplier_inactive',
   // add-booking-cancel-reasons — Part 3 §9 · API-ERR-02 · D-BKG-17 · P3.CRS.03 / 04 (task 2.2)
   SYSTEM_ROW: 'system_row',
   // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)
