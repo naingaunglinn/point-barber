@@ -161,6 +161,7 @@ export class EligibilityRepository {
         branch_services: { some: { branch_id: branchId, status: ServiceStatus.ACTIVE } },
       },
       select: { id: true },
+      take: ids.length,
     });
     return new Set(rows.map((row) => row.id));
   }

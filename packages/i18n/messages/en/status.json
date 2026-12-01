@@ -160,5 +160,9 @@
   "services": {
     "ACTIVE": "Active",
     "INACTIVE": "Inactive"
+  },
+  "booking_cancel_reasons": {
+    "ACTIVE": "Active",
+    "INACTIVE": "Inactive"
   }
 }
