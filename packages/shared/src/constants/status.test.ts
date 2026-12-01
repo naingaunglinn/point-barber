@@ -22,6 +22,7 @@ import {
   LeaveTypeStatus,
   LocationType,
   LoginMethod,
+  MovementType,
   PaymentMethodKind,
   PaymentMethodStatus,
   PriceSource,
@@ -43,6 +44,7 @@ import {
   ServiceCategoryStatus,
   ServiceStatus,
   StockCountStatus,
+  StockState,
   StockTransferStatus,
   SupplierStatus,
   UiLanguage,
@@ -195,6 +197,40 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['StockCountStatus', StockCountStatus, 'stock_counts', 'status'],
   ] as const)('%s = %s.%s', (_, set, table, column) => {
     expect(sorted(set)).toStrictEqual(checkList(table, column));
+  });
+});
+
+// add-stock-levels-usage task 1.4 — `MovementType` equals `stock_movements_type_chk` (movement_type BETWEEN 1
+// AND 8, F-P6-05), and `StockState` holds the three states of P6-RULE-04 · research E6.
+describe('MovementType = stock_movements.movement_type', () => {
+  it('names exactly the values the CHECK BETWEEN allows, 1 – 8', () => {
+    const between = /stock_movements_type_chk CHECK \(movement_type BETWEEN (\d+) AND (\d+)\)/;
+    const match = files.map((sql) => between.exec(sql)).find((found) => found !== null);
+    if (match?.[1] === undefined || match[2] === undefined)
+      throw new Error('no movement_type CHECK');
+    const allowed = Array.from(
+      { length: Number(match[2]) - Number(match[1]) + 1 },
+      (_, index) => Number(match[1]) + index,
+    );
+    expect(sorted(MovementType)).toStrictEqual(allowed);
+    expect(allowed).toHaveLength(8);
+  });
+
+  it('names the eight types of DB Part 6 in order', () => {
+    expect(MovementType).toStrictEqual({
+      PURCHASE_IN: 1,
+      TRANSFER_OUT: 2,
+      TRANSFER_IN: 3,
+      SALE_OUT: 4,
+      SALE_RETURN_IN: 5,
+      USAGE_OUT: 6,
+      COUNT_ADJUST: 7,
+      MANUAL_ADJUST: 8,
+    });
+  });
+
+  it('StockState: negative, low, ok', () => {
+    expect(Object.values(StockState)).toStrictEqual(['negative', 'low', 'ok']);
   });
 });
 
