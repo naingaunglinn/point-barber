@@ -62,7 +62,14 @@ function percentText(hundredths: bigint): string {
 export class SalesRepository {
   insertOpen(
     tx: Tx,
-    row: { id: string; client_request_id: string; branch_id: string; visit_id: string; at: Date },
+    row: {
+      id: string;
+      client_request_id: string;
+      branch_id: string;
+      visit_id: string;
+      customer_id: string | null;
+      at: Date;
+    },
   ): Promise<SaleRow> {
     return tx.sales.create({
       data: {
@@ -70,6 +77,7 @@ export class SalesRepository {
         client_request_id: row.client_request_id,
         branch_id: row.branch_id,
         visit_id: row.visit_id,
+        customer_id: row.customer_id,
         status: SaleStatus.OPEN,
         created_at: row.at,
         updated_at: row.at,

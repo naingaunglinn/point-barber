@@ -177,3 +177,11 @@ export function isClosureOverlap(error: unknown): boolean {
 export function isDiscountRequestPending(error: unknown): boolean {
   return uniqueViolationIndex(error) === 'discount_requests_one_pending';
 }
+
+/**
+ * A second visit for one booking hit `visits_one_per_booking` (P4-RULE-02 · add-booking-visit-start
+ * design D4): answered 409 `invalid_transition`, the second wall behind the booking row lock.
+ */
+export function isVisitOnePerBooking(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'visits_one_per_booking';
+}

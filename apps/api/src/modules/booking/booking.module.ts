@@ -8,6 +8,10 @@ import { CancelReasonReads } from './cancel-reasons/cancel-reason-reads.js';
 import { CancelReasonSeed } from './cancel-reasons/cancel-reason-seed.js';
 import { CancelReasonWrites } from './cancel-reasons/cancel-reason-writes.js';
 import { BookedBlocks } from './bookings/booked-blocks.js';
+import { BookingItemsForVisit } from './bookings/booking-items-for-visit.js';
+import { BookingLifecycle } from './bookings/booking-lifecycle.js';
+import { BookingVisitLookup } from './bookings/booking-visit-lookup.js';
+import { Bookings } from './bookings/bookings.js';
 import { CancelReasonsController } from './cancel-reasons/cancel-reasons.controller.js';
 import { CancelReasons } from './cancel-reasons/cancel-reasons.js';
 import { CustomerStats } from './customers/customer-stats.js';
@@ -27,6 +31,8 @@ import { CustomersRepository } from './repositories/customers.repository.js';
 // add-booking-cancel-reasons adds the cancel-reason master list and its base-seed step (design D1 · D3).
 // add-website-management adds `BookingReads` (the bookings inside a closure — design D7).
 // add-schedule-patterns adds `BookedBlocks`, the implementation of scheduling's `BookedBlocksPort` (design D1).
+// add-booking-visit-start adds `Bookings` (peek, lockRow), `BookingLifecycle`, `BookingItemsForVisit` and the port
+// `BookingVisitLookup` that delivery implements (design D1).
 @Module({
   imports: [PlatformModule, PeopleModule, SchedulingModule],
   controllers: [CustomersController, CancelReasonsController],
@@ -44,8 +50,20 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     CancelReasonWrites,
     CancelReasons,
     BookedBlocks,
+    Bookings,
+    BookingLifecycle,
+    BookingItemsForVisit,
+    BookingVisitLookup,
   ],
-  exports: [Customers, BookingReads, CancelReasons],
+  exports: [
+    Customers,
+    BookingReads,
+    CancelReasons,
+    Bookings,
+    BookingLifecycle,
+    BookingItemsForVisit,
+    BookingVisitLookup,
+  ],
 })
 export class BookingModule implements OnModuleInit {
   constructor(

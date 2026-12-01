@@ -66,12 +66,16 @@ and fails a repository that writes a table its module does not own.
 | `people`       | `employees`, `employee_roles`, `permissions`, `role_permissions`, `roles`                                                                                                                                              | `add-foundation-auth-access` |
 | `finance`      | `expenses`, `manual_incomes` (add-expenses-incomes) · reads the expense and income categories, `payment_methods` (through the port `PaymentMethodLookup`) and `attachments` (through `Attachments`)                    | `add-expenses-incomes`       |
 | `catalog`      | `employee_service_eligibilities` — the P2.ELG.02 bulk set (insert, close, archive; first writer outside the seeds; `catalog` owns the table — add-service-eligibility design D1 · ADR-001 rule 1)                      | `add-service-eligibility`    |
+| `booking`      | `bookings` — only `status` and `updated_at` for Part 4, through `BookingLifecycle` (P3-RULE-09); the Part 3 writes come with their changes                                                                             | `add-booking-visit-start`    |
 
 Two ports carry the Part 4 history to `booking` without an import of `sales` (walk-in design D1):
 `CustomerActivity`, declared by `booking` and implemented by `sales`, answers the visit and sale
 figures of a customer; `VisitsPort`, declared by `sales` and implemented by `delivery`, answers the
 visit fields. `add-customer-management` extends both (its design D1): `CustomerActivity` gains the visit
 aggregate, the totals, the recent visits and the timeline entries; `VisitsPort` gains `readMany`.
+`add-booking-visit-start` (design D1) makes `delivery` import `booking` (`Bookings`, `BookingLifecycle`,
+`BookingItemsForVisit`) and adds the port `BookingVisitLookup`, declared by `booking` and implemented by
+`delivery` (the visit id of a booking); `booking` imports neither `delivery` nor `sales`.
 
 The receivables of `add-receivables` (design D1, D6) cross three module lines. `ReceivableLedger` is the
 port declared by `cash-closing` and implemented by `payroll` (`PayrollReceivableLedger`, registered in

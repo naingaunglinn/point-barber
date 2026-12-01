@@ -22,6 +22,10 @@ export const ErrorCode = {
   ATTACHMENT_INVALID: 'attachment_invalid',
   // add-attachments-upload — API-ERR-02 · Part 8 · P8-RULE-03 · P8.ATT.05 (task 1.2)
   ATTACHMENT_IN_USE: 'attachment_in_use',
+  // add-booking-visit-start — API-ERR-02 · Part 4 §11 · P4-RULE-02 #6 (task 1.2)
+  BOOKING_NOT_TODAY: 'booking_not_today',
+  // add-booking-visit-start — API-ERR-02 · Part 4 §11 · P4-RULE-02 #6 (task 1.2)
+  BOOKING_OTHER_BRANCH: 'booking_other_branch',
   // add-discount-codes — API-ERR-02
   BRANCHES_REQUIRED: 'branches_required',
   // add-branch-management — API-ERR-02 · Part 1 §11b · P1.BR.02 · P1-RULE-09 (task 1.1)
@@ -118,6 +122,8 @@ export const ErrorCode = {
   METHOD_INACTIVE: 'method_inactive',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   NOT_ASSIGNED_TO_BRANCH: 'not_assigned_to_branch',
+  // add-booking-visit-start — API-ERR-02 · Part 4 §11 · NV-1 = A, HOME performer check (task 1.2)
+  NOT_ELIGIBLE: 'not_eligible',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   NOT_FOUND: 'not_found',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
@@ -210,6 +216,8 @@ export const ErrorCode = {
   TIMES_REQUIRED: 'times_required',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   TOTAL_CHANGED: 'total_changed',
+  // add-booking-visit-start — API-ERR-02 · Part 4 §11 · P4.SAL.06 · P4-RULE-04 (task 1.2)
+  TRANSPORT_LINE_LOCKED: 'transport_line_locked',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
   UNAUTHENTICATED: 'unauthenticated',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
@@ -235,6 +243,11 @@ export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
  * list grows with each change that returns one; `params` are named in the route's spec.
  */
 export const WarningCode = {
+  // add-booking-visit-start — Part 4 P4-RULE-05 (task 1.3): the booked price kept at START from a booking;
+  // `params { sale_item_id, booked_amount, performer_amount }`.
+  BOOKED_PRICE_KEPT: 'booked_price_kept',
+  // add-booking-visit-start — Part 4 P4-RULE-05 (task 1.3): the performer's lower price used; same `params`.
+  PERFORMER_PRICE_LOWER: 'performer_price_lower',
   // add-expenses-incomes — Part 7 §12 (task 1.4): the expense or income date is in an earlier month than
   // today, so that month's P&L changes; `params { date }` (P7-RULE-15, P7-RULE-16).
   PREVIOUS_MONTH_PNL: 'previous_month_pnl',
