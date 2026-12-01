@@ -18,6 +18,8 @@ export type { SaleRow } from './repositories/sales.repository.js';
 export { type SaleViewer, SaleView } from './view/sale-view.js';
 export { SaleViewers } from './view/sale-viewers.js';
 export { PAYMENT_ADD, PAYMENT_VOID, Payments, toPaymentMethodDto } from './payments/payments.js';
+export { PaymentMethods } from './payments/payment-methods.js';
+export type { PaymentMethodListRow } from './repositories/payment-methods.repository.js';
 export { CHANGE_RETURN_REASON, SALE_FINISH, SalesFinish } from './finish/sales-finish.js';
 export { RECEIPT_RENDER, type ReceiptRenderData } from './receipts/receipt-render.job.js';
 export {
