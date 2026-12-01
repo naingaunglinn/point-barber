@@ -65,6 +65,8 @@ describe('POST /internal/revalidate', () => {
 
   it('exports POST only', async () => {
     const module = await import('./route');
-    expect(Object.keys(module).filter((name) => /^(GET|PUT|PATCH|DELETE|HEAD|OPTIONS)$/.test(name))).toStrictEqual([]);
+    expect(
+      Object.keys(module).filter((name) => /^(GET|PUT|PATCH|DELETE|HEAD|OPTIONS)$/.test(name)),
+    ).toStrictEqual([]);
   });
 });

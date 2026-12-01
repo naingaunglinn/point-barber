@@ -15,22 +15,24 @@ const origin = httpUrl.refine((value) => URL.canParse(value) && new URL(value).o
 
 const webEnvSchema = z
   .object({
-  SITE_ORIGIN: origin,
-  APP_ORIGIN: origin,
-  APP_VERSION: z.string().default('0.0.0-dev'),
-  // ADR-009 action item 3: the browser calls the API on its own origin (`/api/v1`).
-  NEXT_PUBLIC_API_BASE: z.string().regex(/^\/(?!\/)/, 'must be a same-origin path such as /api/v1'),
-  // Server-side calls go over the Docker network (`http://api:3001/api/v1`).
-  API_INTERNAL_BASE: httpUrl,
-  // ADR-009 · ADR-006: the key the server side sends the public API (lifts its per-address limit), and the
-  // web hook's own key (add-public-website-pages). Never `INTERNAL_OPS_KEY`: the web container does not hold it.
-  INTERNAL_SSR_KEY: z.string().min(16, 'must be at least 16 characters'),
-  INTERNAL_REVALIDATE_KEY: z.string().min(16, 'must be at least 16 characters'),
-  // add-staging-deploy design D10: error reporting, read at run time so one image serves every
-  // environment; off without a DSN.
-  APP_ENV: z.enum(['development', 'test', 'staging', 'production']),
-  SENTRY_DSN_WEB: httpUrl.optional(),
-})
+    SITE_ORIGIN: origin,
+    APP_ORIGIN: origin,
+    APP_VERSION: z.string().default('0.0.0-dev'),
+    // ADR-009 action item 3: the browser calls the API on its own origin (`/api/v1`).
+    NEXT_PUBLIC_API_BASE: z
+      .string()
+      .regex(/^\/(?!\/)/, 'must be a same-origin path such as /api/v1'),
+    // Server-side calls go over the Docker network (`http://api:3001/api/v1`).
+    API_INTERNAL_BASE: httpUrl,
+    // ADR-009 · ADR-006: the key the server side sends the public API (lifts its per-address limit), and the
+    // web hook's own key (add-public-website-pages). Never `INTERNAL_OPS_KEY`: the web container does not hold it.
+    INTERNAL_SSR_KEY: z.string().min(16, 'must be at least 16 characters'),
+    INTERNAL_REVALIDATE_KEY: z.string().min(16, 'must be at least 16 characters'),
+    // add-staging-deploy design D10: error reporting, read at run time so one image serves every
+    // environment; off without a DSN.
+    APP_ENV: z.enum(['development', 'test', 'staging', 'production']),
+    SENTRY_DSN_WEB: httpUrl.optional(),
+  })
   .refine((env) => env.INTERNAL_REVALIDATE_KEY !== env.INTERNAL_SSR_KEY, {
     message: 'must differ from INTERNAL_SSR_KEY',
     path: ['INTERNAL_REVALIDATE_KEY'],

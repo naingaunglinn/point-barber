@@ -3,6 +3,8 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 
+import { HttpStatus } from '@point/shared';
+
 import { getEnv } from '../../../env';
 
 // POST /internal/revalidate — the web hook of ADR-006 action item 2 (add-public-website-pages design D5 ·
@@ -28,17 +30,17 @@ function sameSecret(sent: string, expected: string): boolean {
 export async function POST(request: Request): Promise<Response> {
   const key = request.headers.get('x-revalidate-key');
   if (key === null || !sameSecret(key, getEnv().INTERNAL_REVALIDATE_KEY)) {
-    return Response.json({ code: 'unauthenticated' }, { status: 401 });
+    return Response.json({ code: 'unauthenticated' }, { status: HttpStatus.UNAUTHORIZED });
   }
   let json: unknown;
   try {
     json = await request.json();
   } catch {
-    return Response.json({ code: 'validation' }, { status: 400 });
+    return Response.json({ code: 'validation' }, { status: HttpStatus.BAD_REQUEST });
   }
   const body = bodySchema.safeParse(json);
   if (!body.success || !body.data.tags.every((tag) => TAG.test(tag))) {
-    return Response.json({ code: 'validation' }, { status: 400 });
+    return Response.json({ code: 'validation' }, { status: HttpStatus.BAD_REQUEST });
   }
   const tags = [...new Set(body.data.tags)];
   for (const tag of tags) revalidateTag(tag, FRESH_NEXT_REQUEST);
