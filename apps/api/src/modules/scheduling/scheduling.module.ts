@@ -5,14 +5,18 @@ import { PrismaService } from '../../common/database/prisma.service.js';
 import { PlatformModule, WebsiteShifts } from '../platform/index.js';
 import { LeaveTypesController } from './leave-types/leave-types.controller.js';
 import { LeaveTypes } from './leave-types/leave-types.js';
+import { Attendance } from './attendance/attendance.js';
 import { PatternSets } from './patterns/pattern-sets.js';
 import { PatternValidator } from './patterns/pattern-validator.js';
 import { PatternWriter } from './patterns/pattern-writer.js';
 import { PatternsController } from './patterns/patterns.controller.js';
 import { ScheduleLock } from './patterns/schedule-lock.js';
+import { AttendanceRepository } from './repositories/attendance.repository.js';
 import { LeaveTypesRepository } from './repositories/leave-types.repository.js';
 import { PatternsRepository } from './repositories/patterns.repository.js';
 import { ShiftsRepository } from './repositories/shifts.repository.js';
+import { ShiftGenerator } from './shifts/shift-generator.js';
+import { ShiftPlanner } from './shifts/shift-planner.js';
 import { TodayShifts } from './shifts/today-shifts.js';
 
 // Bounded context `scheduling` (ADR-001 · docs/engineering/module-map.md): Part 2 patterns, shifts,
@@ -21,21 +25,26 @@ import { TodayShifts } from './shifts/today-shifts.js';
 // `ScheduleLock` and the job `shifts.generate` join it part by part (design D11). It reads `people` and
 // `platform` through their index only and never imports `booking` (design D1).
 // add-leave-types (design D1): the leave-type master list — LeaveTypes and its repository.
+// add-payment-collector-picker (D4): `Attendance.openRecordsAt` — the open records of a branch (CL1).
 @Module({
   imports: [PlatformModule, PeopleModule],
   controllers: [LeaveTypesController, PatternsController],
   providers: [
     PatternsRepository,
+    ShiftsRepository,
     PatternValidator,
     PatternSets,
     ScheduleLock,
+    ShiftPlanner,
+    ShiftGenerator,
     PatternWriter,
     LeaveTypes,
     LeaveTypesRepository,
-    ShiftsRepository,
+    AttendanceRepository,
+    Attendance,
     TodayShifts,
   ],
-  exports: [LeaveTypes, TodayShifts],
+  exports: [LeaveTypes, Attendance, TodayShifts],
 })
 export class SchedulingModule implements OnModuleInit {
   constructor(
