@@ -3,7 +3,7 @@
 // so Ma Hnin holds them for B3 and Ko Zaw for B1 (their Manager grants); the Barber role gets none. The
 // base seed gives them to the Manager role it creates; a development database whose roles were created
 // earlier had no such codes, and roles are never re-seeded (D-ROLE-09), so this module adds the missing
-// links — and on a fresh database adds nothing. add-schedule-roster adds `schedule.create` /
+// links — and on a fresh database adds nothing. add-schedule-roster (task 1.2) adds `schedule.create` /
 // `schedule.delete` here. Development and test data only.
 import { MANAGER_SCHEDULE_CODES } from '../../../packages/shared/src/permissions/seed-codes.ts';
 import { fixtureRowId } from '../../../packages/shared/src/testing/fixture-ids.ts';
