@@ -115,8 +115,14 @@ test.describe('add-service-eligibility · services-pricing · Settings › Eligi
       await phone.page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),
     ).toBe(true);
     const card = phone.page.locator('[data-slot="table-container"]');
-    expect(await card.evaluate('(el) => el.scrollWidth > el.clientWidth')).toBe(true);
-    await card.evaluate('(el) => { el.scrollLeft = el.scrollWidth; }');
+    expect(
+      await card.evaluate(
+        (el: { scrollWidth: number; clientWidth: number }) => el.scrollWidth > el.clientWidth,
+      ),
+    ).toBe(true);
+    await card.evaluate((el: { scrollLeft: number; scrollWidth: number }) => {
+      el.scrollLeft = el.scrollWidth;
+    });
     await expect(firstRow).toBeInViewport();
     await phone.context.close();
 
