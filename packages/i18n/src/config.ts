@@ -35,6 +35,7 @@ export const NAMESPACES = [
   'status',
   'team',
   'today',
+  'website',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 

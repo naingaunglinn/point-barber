@@ -24,6 +24,7 @@ import settingsEn from '../messages/en/settings.json';
 import statusEn from '../messages/en/status.json';
 import teamEn from '../messages/en/team.json';
 import todayEn from '../messages/en/today.json';
+import websiteEn from '../messages/en/website.json';
 import attachmentMy from '../messages/my/attachment.json';
 import authMy from '../messages/my/auth.json';
 import branchMy from '../messages/my/branch.json';
@@ -49,6 +50,7 @@ import settingsMy from '../messages/my/settings.json';
 import statusMy from '../messages/my/status.json';
 import teamMy from '../messages/my/team.json';
 import todayMy from '../messages/my/today.json';
+import websiteMy from '../messages/my/website.json';
 
 // The messages of one language, one JSON file per namespace (D-PLT-03 · AD-L10N-01 · design D6).
 // Keep each map sorted by namespace; new entries go in their sorted place (the order of the imports
@@ -80,6 +82,7 @@ const MESSAGES = {
     status: statusEn,
     team: teamEn,
     today: todayEn,
+    website: websiteEn,
   },
   my: {
     attachment: attachmentMy,
@@ -107,6 +110,7 @@ const MESSAGES = {
     status: statusMy,
     team: teamMy,
     today: todayMy,
+    website: websiteMy,
   },
 } as const;
 

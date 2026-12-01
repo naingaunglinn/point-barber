@@ -1,0 +1,51 @@
+{
+  "nav": {
+    "title": "Website",
+    "overview": "အနှစ်ချုပ်",
+    "branches": "ဆိုင်ခွဲများ"
+  },
+  "toast": {
+    "live": "သိမ်းပြီးပါပြီ — website မှာ စက္ကန့်ပိုင်းအတွင်း ပေါ်ပါမယ်",
+    "refresh_queued": "ပြန်ဆန်းဖို့ စီထားပါပြီ"
+  },
+  "action": {
+    "view_on_website": "Website မှာ ကြည့်မည်"
+  },
+  "status": {
+    "public": "ပြထားသည်",
+    "hidden": "မပြပါ"
+  },
+  "conflict": {
+    "message": "တခြားသူက ပြင်ထားပါတယ်။ အပြောင်းအလဲကြည့်ဖို့ ပြန်ယူပါ။",
+    "reload": "ပြန်ယူမည်"
+  },
+  "overview": {
+    "address": "Website လိပ်စာ",
+    "refresh": "Website ကို အခု ပြန်ဆန်းမည်",
+    "counts": {
+      "public_branches": "Website မှာ ပြတဲ့ ဆိုင်ခွဲ",
+      "services_on_website": "Website မှာ ပြတဲ့ ဝန်ဆောင်မှု",
+      "public_team": "Website မှာ ပြတဲ့ ဝန်ထမ်း"
+    },
+    "hours_set": "ဖွင့်ချိန် သတ်မှတ်ပြီး",
+    "hours_not_set": "ဖွင့်ချိန် မသတ်မှတ်ရသေး",
+    "next_closure": "နောက်ပိတ်ရက် {from} – {to}",
+    "no_branches": "ပြစရာ ဆိုင်ခွဲ မရှိပါ။"
+  },
+  "branches": {
+    "empty": "ပြစရာ ဆိုင်ခွဲ မရှိပါ။"
+  },
+  "card": {
+    "title": "Website မှာ",
+    "public": "Website မှာ ပြမည်",
+    "map": "မြေပုံ link",
+    "map_help": "\"လမ်းညွှန်\" အတွက် Google Maps link။ ဗလာထားရင် latitude / longitude က ဆောက်ပေးပါမယ်။"
+  },
+  "hours": {
+    "title": "ဖွင့်ချိန်",
+    "closed": "ပိတ်",
+    "opens": "ဖွင့်ချိန်",
+    "closes": "ပိတ်ချိန်",
+    "not_configured": "ဖွင့်ချိန် မသတ်မှတ်ရသေးပါ။ ဆိုင်ဖွင့်တဲ့ ရက်တွေမှာ \"ပိတ်\" ကို ပိတ်ပါ။"
+  }
+}
