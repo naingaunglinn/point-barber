@@ -64,5 +64,9 @@
     "update": "Edit commission plans",
     "delete": "Archive commission plans",
     "assign": "Assign commission plans to employees"
+  },
+  "eligibility": {
+    "view": "View who may do which service",
+    "update": "Change who may do which service"
   }
 }

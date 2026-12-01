@@ -40,6 +40,7 @@ export * from './schemas/commission.js';
 export * from './schemas/company.js';
 export * from './schemas/customers.js';
 export * from './schemas/employees.js';
+export * from './schemas/eligibility.js';
 export * from './schemas/health.js';
 export * from './schemas/leave-types.js';
 export * from './schemas/discount-requests.js';

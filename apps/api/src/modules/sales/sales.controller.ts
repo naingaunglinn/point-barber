@@ -3,7 +3,6 @@ import {
   ErrorCode,
   type FinishRequest,
   type PaymentCreate,
-  type PaymentMethodDto,
   type ReasonBody,
   type ReceiptQuery,
   type ReceiptViewDto,
@@ -127,13 +126,6 @@ export class SalesController {
     @ZBody(reasonBodySchema) body: ReasonBody,
   ): Promise<SaleDto> {
     return this.payments.void(await this.viewers.current(), id, body.reason);
-  }
-
-  /** P4.PMT.01 — the ACTIVE methods in `sort_order` (Cash first), for every staff member. */
-  @Get('payment-methods')
-  @Staff()
-  methods(): Promise<{ items: PaymentMethodDto[] }> {
-    return this.payments.activeMethods();
   }
 
   /** P4.RCP.01 — the receipt of a FINISHED sale: JSON, or the stored PDF / PNG. */
