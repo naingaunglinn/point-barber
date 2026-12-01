@@ -261,12 +261,14 @@ describe('add-stock-levels-usage · inventory · A double tap records one usage'
     const key = randomUUID();
     const first = await send(kyawZin, { ...body, branch_id: branches.B3 }, key);
     expect(first.status).toBe(201);
-    const mismatches = await Promise.all([
-      refused(() => send(kyawZin, { product_id: products.POMADE, branch_id: branches.B3 }, key)),
-      refused(() => send(kyawZin, { ...body, quantity: 2, branch_id: branches.B3 }, key)),
-      refused(() => send(kyawZin, { ...body, branch_id: branches.B2 }, key)),
-      refused(() => send(min, { ...body, branch_id: branches.B3 }, key)),
-    ]);
+    const mismatches = [
+      await refused(() =>
+        send(kyawZin, { product_id: products.POMADE, branch_id: branches.B3 }, key),
+      ),
+      await refused(() => send(kyawZin, { ...body, quantity: 2, branch_id: branches.B3 }, key)),
+      await refused(() => send(kyawZin, { ...body, branch_id: branches.B2 }, key)),
+      await refused(() => send(min, { ...body, branch_id: branches.B3 }, key)),
+    ];
     for (const res of mismatches) {
       expect(res.status).toBe(422);
       expect(res.body).toMatchObject({ code: 'idempotency_mismatch' });
@@ -285,7 +287,7 @@ describe('add-stock-levels-usage · inventory · A double tap records one usage'
     });
     // Another connection holds the key's try-lock, as a request still running would.
     const running = prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`idem:${key}`}, 0))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`idem:${key}`}, 0))`;
       locked();
       await held;
     });
