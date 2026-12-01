@@ -3,6 +3,7 @@ export { BookingModule } from './booking.module.js';
 export { type BookedInRange, type BookedRange, BookingReads } from './reads/booking-reads.js';
 export { type CancelReasonRef, CancelReasons } from './cancel-reasons/cancel-reasons.js';
 export {
+  type ActivityEntry,
   CUSTOMER_CREATE,
   CUSTOMER_REACTIVATE,
   CUSTOMER_RESTORE,

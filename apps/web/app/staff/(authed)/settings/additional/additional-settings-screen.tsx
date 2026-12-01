@@ -14,19 +14,26 @@ import { RefusedPage } from '../../../../../lib/session/main-query-state';
 import { useSettings } from '../../../../../lib/settings/queries';
 
 // Settings › Additional settings (AD-SET-01 · AD-STATE-01 – 03 · AD-PERM-02 · design D10 · task 5.4): the
-// company values of every key, grouped by module in the order Booking, Sales & payments, Closing,
-// Payroll & attendance, Website, Dashboard, System, Customers (add-customer-management D9) — the order of
-// settings.json — each row with its control or
-// its value as text. A user without any `settings.*` code gets the no-access page and no value is
-// loaded. A failed first load shows the error state; a failed load in the background (window focus)
-// keeps the rows already shown, so what was typed into them stays. The page title is the screen's name
-// (WCAG 2.4.2 · AD-A11Y-01). The Website group's nine `site.*` rows are read-only (`editable: false`); a
-// link under its title opens Website › Site content, where they are edited (spec "The nine `site.*` keys
-// are settings written only through the website" · AD-SET-01) — shown to a holder of a `website.*` code,
-// the others would meet the 403 page.
+// company values of every key, grouped by module in the order Booking, Schedule & leave, Sales &
+// payments, Closing, Payroll & attendance, Website, Dashboard, System, Customers (add-customer-management
+// D9) — the order of settings.json — each row with its control or its value as text. A user without any
+// `settings.*` code gets the no-access page and no value is loaded. A failed first load shows the error
+// state; a failed load in the background (window focus) keeps the rows already shown, so what was typed
+// into them stays. The page title is the screen's name (WCAG 2.4.2 · AD-A11Y-01). The Website group's nine
+// `site.*` rows are read-only (`editable: false`); a link under its title opens Website › Site content, where
+// they are edited (spec "The nine `site.*` keys are settings written only through the website" · AD-SET-01) —
+// shown to a holder of a `website.*` code, the others would meet the 403 page.
 
 type Module =
-  'booking' | 'sales' | 'closing' | 'attendance' | 'website' | 'dashboard' | 'system' | 'customer';
+  | 'booking'
+  | 'schedule'
+  | 'sales'
+  | 'closing'
+  | 'attendance'
+  | 'website'
+  | 'dashboard'
+  | 'system'
+  | 'customer';
 
 /** The rows by module, in the order the list gives them (settings.json order). */
 function groupsOf(items: readonly SettingView[]): { module: Module; items: SettingView[] }[] {

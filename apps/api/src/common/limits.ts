@@ -3,6 +3,9 @@
 /** JSON request body limit — uploads get their own multipart route (design D5 · API-SHAPE-05). */
 export const JSON_BODY_LIMIT = '1mb';
 
+/** A HEIC decode in its worker thread ends after this, so a hostile file cannot hold the queue (design R2 of add-attachments-upload). */
+export const HEIC_DECODE_TIMEOUT_MS = 30_000;
+
 /** Health ping timeout: a hanging database answers `degraded` after this (design D9). */
 export const HEALTH_PING_TIMEOUT_MS = 2_000;
 
@@ -33,3 +36,10 @@ export function assertWithinCeiling<T>(rows: T[], read: string): T[] {
   }
   return rows;
 }
+
+/**
+ * The most rows a list of an entity's files returns, newest first (CG-PERF-02 · CG-ARCH-09 · add-attachments-upload
+ * task 3.1): an entity holds at most 20 live files by its callers' `max` and a user's staging rows are cut by
+ * the 24-hour purge, so this is a guard, not a page.
+ */
+export const LIST_MAX = 100;

@@ -30,8 +30,14 @@ describe('language files', () => {
       'permission',
       'attachment',
       'leaveType',
+      'employee',
+      'profile',
+      'devices',
+      'team',
       'pwa',
+      'receipts',
       'services',
+      'cancelReason',
       'website',
     ]);
   });
