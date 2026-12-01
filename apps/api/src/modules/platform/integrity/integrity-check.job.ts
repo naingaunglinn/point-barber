@@ -3,7 +3,8 @@ import type { Logger } from 'pino';
 
 import { LOGGER } from '../../../common/logging/logger.js';
 import { BucketCheck } from './bucket-check.js';
-import { type ReferenceCounts, ReferenceCheck } from './reference-check.js';
+import { ReferenceCheck } from './reference-check.js';
+import type { ReferenceCounts } from './reference-targets.js';
 
 export const INTEGRITY_CHECK_WEEKLY = 'integrity.check_weekly';
 

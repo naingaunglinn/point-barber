@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../../../common/database/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
-import { REPORT_ID_CAP } from './reference-check.js';
+import { REPORT_ID_CAP } from './reference-targets.js';
 
 // The bucket check of `integrity.check_weekly` (add-jobs-panel design D7 · ADR-014 · reading 13): a HEAD
 // of the object of every live attachment row, and a listing of `att/` for objects whose attachment id has

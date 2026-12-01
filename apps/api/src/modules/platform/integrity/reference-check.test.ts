@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { referenceTargets, targetOf } from './reference-check.js';
+import { referenceTargets, targetOf } from './reference-targets.js';
 
 // add-jobs-panel task 4.3 — REFERENCE_TARGETS follows the Prisma datamodel (design D7 · JP8): every model
 // that has an `id`, plus `site` and `uploads`, minus `exports` and (for audit and notifications) the type

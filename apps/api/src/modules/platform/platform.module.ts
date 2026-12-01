@@ -28,6 +28,7 @@ import { IdempotentInterceptor } from './idempotency/idempotent.js';
 import { BucketCheck } from './integrity/bucket-check.js';
 import { INTEGRITY_CHECK_WEEKLY, IntegrityCheck } from './integrity/integrity-check.job.js';
 import { ReferenceCheck } from './integrity/reference-check.js';
+import { ReferenceCheckRepository } from './repositories/reference-check.repository.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { Jobs } from './jobs/jobs.service.js';
 import { MailModule } from './mail/mail.module.js';
@@ -123,6 +124,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SystemJobs,
     // add-jobs-panel — the two jobs of this change: exports.purge (D5) and integrity.check_weekly (D7).
     ExportsPurge,
+    ReferenceCheckRepository,
     ReferenceCheck,
     BucketCheck,
     IntegrityCheck,
