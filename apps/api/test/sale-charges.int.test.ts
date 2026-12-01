@@ -133,7 +133,9 @@ describe('The totals are stored with the charges (tasks 3.2a, 3.4)', () => {
     await setCharges({ serviceCharge: { on: true, rate: 10 }, tax: { on: false, rate: 5 } });
     const { saleId } = await start([services.HAIRCUT, services.SHAVE]);
     const shave = (await get(saleId)).items.find((item) => item.description_en === 'Shave');
-    await as(KO_MIN, () => lines.remove(KO_MIN.viewer.actor, saleId, shave?.id ?? '', null));
+    await as(KO_MIN, () =>
+      lines.remove(KO_MIN.viewer.actor, saleId, shave?.id ?? '', 'Customer changed his mind'),
+    );
     expect(await row(saleId)).toStrictEqual([10, 800n, 0, 0n, 8800n]);
   });
 
@@ -264,23 +266,6 @@ describe('FINISH checks the total with the charges (task 3.3a)', () => {
       done.refunds.map((refund) => [refund.amount, refund.refund_receipt_number]),
     ).toStrictEqual([[2295, 'B3-RF-2026-OCT-00001']]);
   });
-
-  it('Scenario: KBZPay 25,000 on 12,705 → 422 change_too_large 12,295 / 10,000', async () => {
-    await setCharges(both);
-    const { saleId, visitId } = await start([services.HAIRCUT, services.SHAVE]);
-    await pay(saleId, {
-      payment_method_id: kbzpay,
-      amount: 25000,
-      external_reference: 'KBZ0001234569',
-    });
-    await as(KO_MIN, () => visits.complete(KO_MIN.viewer, visitId));
-    const error = await refusal(() => finish(saleId, 12705));
-    expect([error.code, error.status, error.options.context]).toStrictEqual([
-      ErrorCode.CHANGE_TOO_LARGE,
-      422,
-      { change_due_amount: 12295, max_change_amount: 10000 },
-    ]);
-  });
 });
 
 describe('FINISH freezes the rates (task 3.3b)', () => {
@@ -301,5 +286,25 @@ describe('FINISH freezes the rates (task 3.3b)', () => {
     expect(await get(saleId)).toStrictEqual(dtoBefore);
     // FINISH again (idempotent by state) shows the same finished sale.
     expect(await finish(saleId, 12705)).toStrictEqual(dtoBefore);
+  });
+});
+
+// Last in the file: the refused FINISH leaves a completed, unpaid-out visit, which blocks Ko Min's next START.
+describe('FINISH refuses a change above the limit (task 3.3a)', () => {
+  it('Scenario: KBZPay 25,000 on 12,705 → 422 change_too_large 12,295 / 10,000', async () => {
+    await setCharges(both);
+    const { saleId, visitId } = await start([services.HAIRCUT, services.SHAVE]);
+    await pay(saleId, {
+      payment_method_id: kbzpay,
+      amount: 25000,
+      external_reference: 'KBZ0001234569',
+    });
+    await as(KO_MIN, () => visits.complete(KO_MIN.viewer, visitId));
+    const error = await refusal(() => finish(saleId, 12705));
+    expect([error.code, error.status, error.options.context]).toStrictEqual([
+      ErrorCode.CHANGE_TOO_LARGE,
+      422,
+      { change_due_amount: 12295, max_change_amount: 10000 },
+    ]);
   });
 });

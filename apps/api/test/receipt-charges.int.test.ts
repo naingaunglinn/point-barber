@@ -69,7 +69,8 @@ const htmlOf = async (saleId: string) => {
   const entity = { entity_type: 'sales' as const, entity_id: saleId };
   const calls = renderer.calls.length;
   await s.app.get(ReceiptFiles).ensure(entity, 'background', () => views.document(entity));
-  const html = renderer.calls[calls]?.html ?? '';
+  // The fonts are inlined as base64 in <style>; only the body is searched for labels.
+  const html = (renderer.calls[calls]?.html ?? '').replace(/<style[\s\S]*?<\/style>/g, '');
   rendered.set(saleId, html);
   return html;
 };
