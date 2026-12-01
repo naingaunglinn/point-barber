@@ -44,6 +44,9 @@ const sa = (businessDate?: string) =>
     payments: [{ method: 'CASH', amount: 15_000n, collector: KO_AUNG }],
     ...(businessDate === undefined ? {} : { businessDate }),
   });
+/** A fresh KBZPay reference per call: payments_reference_unique (same 13-character format). */
+let kbzCounter = 0;
+const nextKbzReference = () => `KBZ${String(1_234_567 + kbzCounter++).padStart(10, '0')}`;
 /** SB: Ko Min, Haircut 8,000 + Shave 3,000, Cash 5,000 and KBZPay 6,000. */
 const sb = (businessDate?: string) =>
   adjustableSale(s.prisma, {
@@ -53,7 +56,7 @@ const sb = (businessDate?: string) =>
     ],
     payments: [
       { method: 'CASH', amount: 5_000n, collector: KO_MIN },
-      { method: 'KBZPAY', amount: 6_000n, reference: 'KBZ0001234567', collector: KO_MIN },
+      { method: 'KBZPAY', amount: 6_000n, reference: nextKbzReference(), collector: KO_MIN },
     ],
     ...(businessDate === undefined ? {} : { businessDate }),
   });
