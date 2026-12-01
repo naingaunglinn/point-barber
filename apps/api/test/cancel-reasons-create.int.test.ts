@@ -37,6 +37,7 @@ afterAll(async () => {
   await t.close();
 });
 afterEach(async () => {
+  // hard-delete: CG-TEST-09 — removes the rows this test made
   await t.prisma.booking_cancel_reasons.deleteMany({
     where: { name_mm: { notIn: PRESETS } },
   });

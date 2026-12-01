@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
 import { ProductCategoryStatus } from '../constants/status.js';
-import { SORT_ORDER_MAX, idsOrderSchema } from './inventory-fields.js';
+import { ORDER_IDS_MAX, SORT_ORDER_MAX, idsOrderSchema } from './inventory-fields.js';
 import {
   ProductCategoryLimits,
   productCategoryCreateSchema as create,
@@ -157,6 +157,15 @@ describe('idsOrderSchema (P6.CAT.06)', () => {
     expect(fails(idsOrderSchema, { ids: [] })).toStrictEqual(['ids:too_small']);
     expect(fails(idsOrderSchema, { ids: ['nope'] })).toStrictEqual(['ids.0:invalid_format']);
     expect(fails(idsOrderSchema, {})).toStrictEqual(['ids:invalid_type']);
+  });
+
+  it('is bounded: ORDER_IDS_MAX ids pass, one more is too_big (CG-API-03)', () => {
+    expect(
+      idsOrderSchema.safeParse({ ids: Array.from({ length: ORDER_IDS_MAX }, () => ID) }).success,
+    ).toBe(true);
+    expect(
+      fails(idsOrderSchema, { ids: Array.from({ length: ORDER_IDS_MAX + 1 }, () => ID) }),
+    ).toStrictEqual(['ids:too_big']);
   });
 });
 

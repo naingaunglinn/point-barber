@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { ProductStatus } from '../constants/status.js';
-import { optionalText, requiredName } from './inventory-fields.js';
+import { INT32_MAX, optionalText, requiredName } from './inventory-fields.js';
 import { listQuerySchema } from './list-query.js';
 import { codeOf, repeated, wireAmount, wireDateTime } from './wire.js';
 
@@ -39,7 +39,7 @@ export const productListQuerySchema = listQuerySchema.extend({
 /** A whole number of kyats ≥ 0 as a JSON integer (D-PLT-04): 9,999.5 is `invalid_type`, -1 `too_small`. */
 const sellPrice = wireAmount.nullable().optional();
 /** Low-stock threshold: a whole number ≥ 0 or null (DB `products_threshold_chk`). */
-const threshold = z.int().min(0).nullable().optional();
+const threshold = z.int().min(0).max(INT32_MAX).nullable().optional();
 
 /** The price rule of P6-RULE-05 · D-PAY-03: `is_sellable` ⇔ a price. */
 export interface PriceRuleRow {

@@ -28,6 +28,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await trail.mark();
+  // hard-delete: CG-TEST-09 — test cleanup drops the categories a previous test created
   await t.prisma.product_categories.deleteMany({ where: { id: { notIn: Object.values(PC) } } });
   await resetCategories(t.prisma);
   await t.prisma.products.updateMany({ data: { status: 1, archived_at: null } });

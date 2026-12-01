@@ -30,6 +30,7 @@ import {
   PurchaseStatus,
   ProxyReason,
   ReceiptCounterKind,
+  ReceivableKind,
   RefundKind,
   RevokeReason,
   RoleStatus,
@@ -76,6 +77,7 @@ describe('status constants', () => {
       branches: { INACTIVE: 0, ACTIVE: 1 },
       leave_types: { INACTIVE: 0, ACTIVE: 1 },
       services: { INACTIVE: 0, ACTIVE: 1 },
+      booking_cancel_reasons: { INACTIVE: 0, ACTIVE: 1 },
     });
   });
 
@@ -96,10 +98,10 @@ describe('status constants', () => {
     expect(STATUS_BY_TABLE.services).toBe(ServiceStatus);
   });
 
-  it('holds the 71 (table, code) pairs of AD-CMP-05, the 2 of branches, 2 of leave types and 2 of services, codes unique per table', () => {
+  it('holds the 71 (table, code) pairs of AD-CMP-05 and the 2 each of branches, leave_types, services and booking_cancel_reasons, codes unique per table', () => {
     const tables = Object.values(STATUS_BY_TABLE);
-    expect(tables).toHaveLength(22);
-    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(77);
+    expect(tables).toHaveLength(23);
+    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(79);
     for (const codes of tables) {
       const values = Object.values(codes);
       expect(new Set(values).size).toBe(values.length);
@@ -117,6 +119,7 @@ const files = [
   'part4-visits-sales-payments-v1-constraints.sql',
   'part2-services-scheduling-v1-constraints.sql',
   'part3-customers-booking-v3-constraints.sql',
+  'part5-commission-payroll-attendance-v1-constraints.sql',
   'part6-inventory-v1-constraints.sql',
 ].map((name) => readFileSync(join(source, name), 'utf8'));
 
@@ -154,6 +157,8 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['PaymentMethodStatus', PaymentMethodStatus, 'payment_methods', 'status'],
     ['RefundKind', RefundKind, 'refunds', 'kind'],
     ['ReceiptCounterKind', ReceiptCounterKind, 'receipt_counters', 'kind'],
+    // add-receivables task 1.4
+    ['ReceivableKind', ReceivableKind, 'employee_receivables', 'kind'],
     // add-walkin-visit-checkout tasks 2.2 – 2.4 (the enums of the response DTOs)
     ['ProxyReason', ProxyReason, 'visits', 'proxy_reason'],
     ['LateEntryReason', LateEntryReason, 'visits', 'late_entry_reason'],
