@@ -162,6 +162,7 @@ export const ErrorCode = {
   REFERENCE_REQUIRED: 'reference_required',
   // add-receivables — Part 5 §16 · API-ERR-02 · P5-RULE-11 (task 1.3)
   REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
+  // add-reports-sales — Part 8 §16 · API-ERR-02 (task 1.6): a report statement over 15 s → 422.
   REPORT_TIMEOUT: 'report_timeout',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · D-SCH-02 (task 2.2)
   SEGMENT_OVERLAP: 'segment_overlap',
