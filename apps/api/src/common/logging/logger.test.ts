@@ -74,3 +74,32 @@ describe('logger redaction · sign-in and mail values (task 2.6)', () => {
     ).toMatchObject({ request_id: 'r', job: { name: 'email.send', params: '[redacted]' } });
   });
 });
+
+// add-receivables task 1.6 — P5-RULE-19 · CG-OBS-03: the amounts and the reason of a receivable never
+// reach a log line, at the top level or nested up to three levels deep.
+describe('logger redaction · receivable amounts and reason (task 1.6)', () => {
+  const KEYS = ['principal_amount', 'installment_amount', 'amount', 'reason', 'balance_amount'];
+
+  it.each(KEYS)('never prints the value of %s at any depth up to three levels', (key) => {
+    const value = `PAY-${key}-48291`;
+    const text = loggedText({
+      [key]: value,
+      a: { [key]: value },
+      b: { c: { [key]: value } },
+      d: { e: { f: { [key]: value } } },
+    });
+    expect(text).not.toContain(value);
+    expect(text).toContain('[redacted]');
+  });
+
+  it('keeps the other members of a receivable log object', () => {
+    expect(
+      logged({ receivable_id: 'r1', employee_id: 'e1', status: 1, principal_amount: 50000 }),
+    ).toMatchObject({
+      receivable_id: 'r1',
+      employee_id: 'e1',
+      status: 1,
+      principal_amount: '[redacted]',
+    });
+  });
+});
