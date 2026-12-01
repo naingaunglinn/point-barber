@@ -18,6 +18,7 @@ export const NAMESPACES = [
   'customer',
   'devices',
   'devui',
+  'eligibility',
   'employee',
   'error',
   'leaveType',

@@ -70,6 +70,8 @@
   "plan_in_use": "This plan is in use by an assignment.",
   "plan_inactive": "This plan is not active, so it can't be assigned.",
   "product_archived": "ဒီပစ္စည်းကို archive လုပ်ထားလို့ stock ပြောင်းလို့ မရပါ။",
+  "product_has_stock": "ဒီပစ္စည်းမှာ stock ကျန်နေပါသေးတယ်။ အရင် ရွှေ့ပါ ဒါမှမဟုတ် ပြင်ပါ။",
+  "product_in_open_documents": "ဒီပစ္စည်းက မပြီးသေးတဲ့ ဝယ်စာရင်း၊ ပို့စာရင်း၊ ရေတွက်နေဆဲ ဒါမှမဟုတ် sale မှာ ရှိနေပါသေးတယ်။",
   "product_not_sellable": "ဒီပစ္စည်းကို customer ကို မရောင်းနိုင်ပါ။",
   "quantity_not_allowed": "ပစ္စည်း line မှာပဲ အရေအတွက် ရှိပါတယ်။",
   "range_too_long": "ရက်အပိုင်းအခြား ရှည်လွန်းပါတယ် — အများဆုံး {max_days} ရက်။",

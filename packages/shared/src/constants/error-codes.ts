@@ -136,6 +136,10 @@ export const ErrorCode = {
   PLAN_IN_USE: 'plan_in_use',
   // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-03 · P6.STK.02 / 05 / 07 (task 1.4)
   PRODUCT_ARCHIVED: 'product_archived',
+  // add-product-catalogue — Part 6 §12 · API-ERR-02 · P6.PRD.06 (task 2.5; texts proposed for the owner, S18)
+  PRODUCT_HAS_STOCK: 'product_has_stock',
+  // add-product-catalogue — Part 6 §12 · API-ERR-02 · P6.PRD.06 (task 2.5; texts proposed for the owner, S18)
+  PRODUCT_IN_OPEN_DOCUMENTS: 'product_in_open_documents',
   // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★) · P4.SAL.03 – 05
   PRODUCT_NOT_SELLABLE: 'product_not_sellable',
   // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★)

@@ -70,6 +70,8 @@
   "plan_in_use": "This plan is in use by an assignment.",
   "plan_inactive": "This plan is not active, so it can't be assigned.",
   "product_archived": "This product is archived, so its stock can't be changed.",
+  "product_has_stock": "This product still has stock. Move or adjust it first.",
+  "product_in_open_documents": "This product is still on a draft purchase, a draft transfer, a count in progress or an open sale.",
   "product_not_sellable": "This product can't be sold to customers.",
   "quantity_not_allowed": "Only a product line has a quantity.",
   "range_too_long": "The range is too long — at most {max_days} days.",
