@@ -52,6 +52,8 @@ export const ErrorCode = {
   DAY_CLOSED: 'day_closed',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   DUPLICATE_REFERENCE: 'duplicate_reference',
+  // add-schedule-patterns — Part 2 §13b · API-ERR-02 · P2-RULE-04 (A3; text a ★ proposal, owner standing rule 01/Nov/2026)
+  EFFECTIVE_DATE_PAST: 'effective_date_past',
   // add-foundation-auth-access — API-ERR-03 v1.6 · Part 1 v1.6 §11b · D4 (catalogue field code)
   EMAIL_INVALID: 'email_invalid',
   // add-receivables — Part 5 §16 · API-ERR-02 · P5-RULE-11 (task 1.3)
@@ -142,6 +144,8 @@ export const ErrorCode = {
   SESSION_REVOKED: 'session_revoked',
   // add-settings-store — API-ERR-02 · Part 1 §11b · P1-RULE-08 · API-AUTH-06 (task 1.8)
   SETTING_SCOPE: 'setting_scope',
+  // add-schedule-patterns — D-SCH-02 · Part 2 §13b · design D4 (409 from schedule_shifts_no_overlap; text S18)
+  SHIFT_OVERLAP: 'shift_overlap',
   // add-booking-cancel-reasons — Part 3 §9 · API-ERR-02 · D-BKG-17 · P3.CRS.03 / 04 (task 2.2)
   SYSTEM_ROW: 'system_row',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)

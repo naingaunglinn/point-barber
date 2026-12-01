@@ -27,6 +27,7 @@ export const NAMESPACES = [
   'pwa',
   'reason',
   'receipt',
+  'receipts',
   'services',
   'settings',
   'status',

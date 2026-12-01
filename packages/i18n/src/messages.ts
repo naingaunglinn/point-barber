@@ -16,6 +16,7 @@ import profileEn from '../messages/en/profile.json';
 import pwaEn from '../messages/en/pwa.json';
 import reasonEn from '../messages/en/reason.json';
 import receiptEn from '../messages/en/receipt.json';
+import receiptsEn from '../messages/en/receipts.json';
 import servicesEn from '../messages/en/services.json';
 import settingsEn from '../messages/en/settings.json';
 import statusEn from '../messages/en/status.json';
@@ -38,6 +39,7 @@ import profileMy from '../messages/my/profile.json';
 import pwaMy from '../messages/my/pwa.json';
 import reasonMy from '../messages/my/reason.json';
 import receiptMy from '../messages/my/receipt.json';
+import receiptsMy from '../messages/my/receipts.json';
 import servicesMy from '../messages/my/services.json';
 import settingsMy from '../messages/my/settings.json';
 import statusMy from '../messages/my/status.json';
@@ -66,6 +68,7 @@ const MESSAGES = {
     pwa: pwaEn,
     reason: reasonEn,
     receipt: receiptEn,
+    receipts: receiptsEn,
     services: servicesEn,
     settings: settingsEn,
     status: statusEn,
@@ -90,6 +93,7 @@ const MESSAGES = {
     pwa: pwaMy,
     reason: reasonMy,
     receipt: receiptMy,
+    receipts: receiptsMy,
     services: servicesMy,
     settings: settingsMy,
     status: statusMy,
