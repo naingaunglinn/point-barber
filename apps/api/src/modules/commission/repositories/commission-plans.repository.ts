@@ -81,6 +81,74 @@ export class CommissionPlansRepository {
     return row === null ? null : flatten(row);
   }
 
+  /** The plan row `FOR UPDATE` (design D4: every plan write), then the plan with its tiers; null = no such plan. */
+  async lockForUpdate(tx: Tx, companyId: string, id: string): Promise<PlanWithTiers | null> {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM commission_plans
+      WHERE id = ${id}::uuid AND company_id = ${companyId}::uuid
+      FOR UPDATE`;
+    return locked.length === 0 ? null : this.find(tx, companyId, id);
+  }
+
+  /** The plan row `FOR SHARE` (a copy reads the source and changes nothing of it), then the plan. */
+  async lockForShare(tx: Tx, companyId: string, id: string): Promise<PlanWithTiers | null> {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM commission_plans
+      WHERE id = ${id}::uuid AND company_id = ${companyId}::uuid
+      FOR SHARE`;
+    return locked.length === 0 ? null : this.find(tx, companyId, id);
+  }
+
+  /** The plan members a PATCH, an archive or a restore writes; `updated_at` always moves (API-IDEM-04). */
+  async updateFields(
+    tx: Tx,
+    id: string,
+    fields: {
+      readonly name_mm?: string;
+      readonly name_en?: string | null;
+      readonly description_mm?: string | null;
+      readonly status?: number;
+      readonly archived_at?: Date | null;
+    },
+    now: Date,
+  ): Promise<void> {
+    await tx.commission_plans.update({
+      where: { id },
+      data: { ...fields, updated_at: now },
+      select: { id: true },
+    });
+  }
+
+  /** Step 1 of a replacement (design D7): the rows above the new count go first. */
+  async deleteTiersAbove(tx: Tx, planId: string, count: number): Promise<void> {
+    // hard-delete: D-DAT-05 — owner CP1 = A: surplus tiers of a never-assigned plan, before-image in the audit row
+    await tx.commission_plan_tiers.deleteMany({
+      where: { commission_plan_id: planId, tier_order: { gt: count } },
+    });
+  }
+
+  /** Step 2: one tier updated in place by its `tier_order`. */
+  async updateTier(tx: Tx, planId: string, tier: Omit<TierInsert, 'id'>): Promise<void> {
+    await tx.commission_plan_tiers.updateMany({
+      where: { commission_plan_id: planId, tier_order: tier.tier_order },
+      data: {
+        from_amount: tier.from_amount,
+        to_amount: tier.to_amount,
+        rate_percent: tier.rate_percent,
+      },
+    });
+  }
+
+  /** Step 3: the tiers above the old count, ascending. */
+  async insertTiers(tx: Tx, planId: string, tiers: readonly TierInsert[]): Promise<void> {
+    for (const tier of tiers) {
+      await tx.commission_plan_tiers.create({
+        data: { ...tier, commission_plan_id: planId },
+        select: { id: true },
+      });
+    }
+  }
+
   /** Whether a non-archived plan other than `exceptId` holds `name_mm` (the unique index decides a race). */
   async nameTaken(tx: Tx, companyId: string, name: string, exceptId?: string): Promise<boolean> {
     const row = await tx.commission_plans.findFirst({
