@@ -273,11 +273,12 @@ describe('add-payment-methods-admin · payments · The system rows stay as the s
     'Scenario: %s is system_row, nothing is written, and the change refund still works',
     async (_name, code, body) => {
       const before = await methodOf(code);
+      const auditsBefore = (await updateAudits(before.id)).length;
       const res = await patch(kyawZin, before.id, await withToken(code, body));
       expect(res.status).toBe(409);
       expect(res.body.code).toBe('system_row');
       expect(await methodOf(code)).toStrictEqual(before);
-      expect(await updateAudits(before.id)).toHaveLength(0);
+      expect(await updateAudits(before.id)).toHaveLength(auditsBefore);
       await finishWithChange();
     },
   );
