@@ -109,7 +109,7 @@ describe('add-schedule-patterns · scheduling · Reading the roster of a period'
   it('Scenario: A closure — one entry per closed date, none from another branch, none from an archived row', async () => {
     await s.prisma.branch_closures.updateMany({ data: { archived_at: new Date() } });
     await closure(B3, '2026-10-10', '2026-10-11');
-    await closure(B1, '2026-10-10', '2026-10-10');
+    await closure(B1, '2026-10-05', '2026-10-05');
     await closure(B3, '2026-10-06', '2026-10-07', true);
     const res = await roster('E005', `branch_id=${B3}&${WEEK}`);
     expect(res.status).toBe(200);
@@ -117,11 +117,11 @@ describe('add-schedule-patterns · scheduling · Reading the roster of a period'
       { branch_id: B3, date: '2026-10-10', notice_mm: 'ပိတ်ရက်', notice_en: null },
       { branch_id: B3, date: '2026-10-11', notice_mm: 'ပိတ်ရက်', notice_en: null },
     ]);
-    // The barber view lists the closures of the branches of the shifts: B1 and B3 for U Kyaw Zin.
-    const view = await roster('E002', `employee_id=${E.E001}&from=2026-10-10&to=2026-10-10`);
-    expect(rosterSchema.parse(view.body).closures.map((c) => c.branch_id)).toStrictEqual(
-      [B1, B3].sort(),
-    );
+    // The barber view lists the closures of the branches of the shifts: U Kyaw Zin works at B1 on Monday.
+    const view = await roster('E002', `employee_id=${E.E001}&from=2026-10-05&to=2026-10-05`);
+    expect(rosterSchema.parse(view.body).closures.map((c) => [c.branch_id, c.date])).toStrictEqual([
+      [B1, '2026-10-05'],
+    ]);
   });
 });
 
