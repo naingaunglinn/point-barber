@@ -52,6 +52,8 @@ const PART8_REPORT_MODULES = new Set([
   'report_discounts_refunds',
   'report_closing_cash',
 ]);
+/** The `transfer` module of add-stock-transfers (below); `purchase` comes with add-purchases. */
+const PART6_TRANSFER_MODULES = new Set(['transfer']);
 
 const count = <K extends string>(values: readonly K[]) =>
   values.reduce<Record<string, number>>(
@@ -136,6 +138,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART7_MODULES,
       ...PART6_STOCK_MODULES,
       ...PART8_REPORT_MODULES,
+      ...PART6_TRANSFER_MODULES,
       ...PART8_MODULES,
     ]);
     expect(PERMISSIONS.filter((entry) => !modules.has(entry.module))).toStrictEqual([]);
@@ -219,17 +222,19 @@ describe('add-booking-cancel-reasons · booking · Four cancel-reason permission
   });
 });
 
-// add-schedule-patterns task 1.2 — spec "Two schedule codes exist" (Part 2 §12 · ADR-011 · ADR-012):
-// `schedule.view` and `schedule.update`, kind crud, level branch. `schedule.create` / `schedule.delete`
-// come with add-schedule-roster.
-describe('add-schedule-patterns · scheduling · Two schedule codes exist', () => {
-  it('holds the two codes of this change with their kind, level and label key', () => {
+// add-schedule-patterns task 1.2 and add-schedule-roster task 1.1 — specs "Two schedule codes exist" and
+// "Two more schedule codes exist" (Part 2 §12 · ADR-011 · ADR-012): `schedule.view`, `schedule.update` and
+// `schedule.create`, `schedule.delete`, kind crud, level branch.
+describe('add-schedule-patterns · scheduling · The schedule codes exist', () => {
+  it('holds the four codes with their kind, level and label key', () => {
     const schedule = PERMISSIONS.filter((entry) => entry.module === 'schedule');
     expect(
       schedule.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
     ).toStrictEqual([
       ['schedule.view', 'crud · branch', 'permission.schedule.view'],
+      ['schedule.create', 'crud · branch', 'permission.schedule.create'],
       ['schedule.update', 'crud · branch', 'permission.schedule.update'],
+      ['schedule.delete', 'crud · branch', 'permission.schedule.delete'],
     ]);
   });
 
@@ -444,6 +449,30 @@ describe('add-reports-sales · reports-dashboards · Reports ① – ⑤ have on
 
   it('types a report code', () => {
     const code: PermissionCode = 'report_sales.view';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-stock-transfers task 1.2 — spec "Transfers have six permission codes" (Part 6 §10 · ADR-011 · ADR-012 ·
+// API-PERM-06 · D-ROLE-09): four crud and two special codes, all at branch level, each with its label key. The
+// seed roles: base-seed.int.test.ts.
+describe('add-stock-transfers · inventory · Transfers have six permission codes', () => {
+  it('holds the six codes, each branch level with its label key', () => {
+    const transfers = PERMISSIONS.filter((entry) => PART6_TRANSFER_MODULES.has(entry.module));
+    expect(
+      transfers.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['transfer.view', 'crud · branch', 'permission.transfer.view'],
+      ['transfer.create', 'crud · branch', 'permission.transfer.create'],
+      ['transfer.update', 'crud · branch', 'permission.transfer.update'],
+      ['transfer.delete', 'crud · branch', 'permission.transfer.delete'],
+      ['transfer.send', 'special · branch', 'permission.transfer.send'],
+      ['transfer.receive', 'special · branch', 'permission.transfer.receive'],
+    ]);
+  });
+
+  it('types a transfer code', () => {
+    const code: PermissionCode = 'transfer.receive';
     expect(permissionLevel(code)).toBe('branch');
   });
 });

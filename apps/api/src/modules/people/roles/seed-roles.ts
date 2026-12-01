@@ -11,6 +11,7 @@ import {
   MANAGER_PART7_EXPENSE_INCOME_CODES,
   MANAGER_PART6_STOCK_CODES,
   MANAGER_REPORT_CODES,
+  MANAGER_PART6_TRANSFER_CODES,
   MANAGER_SCHEDULE_CODES,
   MANAGER_WEBSITE_CODES,
 } from '@point/shared';
@@ -55,6 +56,8 @@ export const MANAGER_PART6_STOCK_SEED_CODES = MANAGER_PART6_STOCK_CODES;
 export const BARBER_PART6_STOCK_SEED_CODES = BARBER_PART6_STOCK_CODES;
 /** Part 8 §14 — the five `report_*.view` codes of the Manager (add-reports-sales task 1.2); the Barber holds none. */
 export const MANAGER_REPORT_SEED_CODES = MANAGER_REPORT_CODES;
+/** Part 6 §10 — the six `transfer.*` codes of the Manager; the Barber holds none (owner D4). */
+export const MANAGER_PART6_TRANSFER_SEED_CODES = MANAGER_PART6_TRANSFER_CODES;
 /** Part 4 §9 (packages/shared — the fixture module 090 reads the same lists). */
 export const MANAGER_PART4_SEED_CODES = MANAGER_PART4_CODES;
 export const BARBER_SEED_CODES = BARBER_PART4_CODES;
@@ -62,7 +65,7 @@ export const BARBER_SEED_CODES = BARBER_PART4_CODES;
 export const MANAGER_PART3_SEED_CODES = MANAGER_PART3_CUSTOMER_CODES;
 export const BARBER_PART3_SEED_CODES = BARBER_PART3_CUSTOMER_CODES;
 
-/** Part 2 §12 — `schedule.view`, `schedule.update` (packages/shared — the fixture module 310 reads it). */
+/** Part 2 §12 — the four `schedule.*` codes (packages/shared — the fixture module 310 reads it). */
 export const MANAGER_SCHEDULE_SEED_CODES = MANAGER_SCHEDULE_CODES;
 
 /** Part 2 §12 — `eligibility.view`, `eligibility.update` (packages/shared — the fixture module 130 reads it). */
@@ -86,6 +89,7 @@ export const SEED_ROLES = [
       ...MANAGER_PART7_SEED_CODES,
       ...MANAGER_PART6_STOCK_SEED_CODES,
       ...MANAGER_REPORT_SEED_CODES,
+      ...MANAGER_PART6_TRANSFER_SEED_CODES,
       ...MANAGER_SCHEDULE_SEED_CODES,
       ...MANAGER_WEBSITE_SEED_CODES,
       ...MANAGER_ELIGIBILITY_SEED_CODES,
