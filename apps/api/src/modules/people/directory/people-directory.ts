@@ -33,6 +33,11 @@ export class PeopleDirectory {
     return this.assignments.statusOf(db, employeeId);
   }
 
+  /** `employees.user_id` — the id a `user:<user_id>` room holds (API-RT-01 · #41 design D9); null if none. */
+  userIdOfEmployee(db: Tx, employeeId: string): Promise<string | null> {
+    return this.assignments.userIdOf(db, employeeId);
+  }
+
   /**
    * The primary branch of an employee today (Myanmar Time): the active assignment with the earliest
    * effective_from, ties by created_at then id; null with no active assignment (API-AUD-01 ·
@@ -112,5 +117,16 @@ export class PeopleDirectory {
       employee_id: employee.id,
       user_id: employee.user_id,
     };
+  }
+
+  /**
+   * The branch of a branch assignment, as the access guard's loader of the route
+   * `POST /v1/employees/:id/branches/:assignment_id/end` (design D2). Null for an id that is no
+   * assignment; whether it belongs to the employee in the path is the service's check.
+   */
+  async assignmentTarget(assignmentId: string): Promise<LoadedTarget | null> {
+    if (!UUID.test(assignmentId)) return null;
+    const branchId = await this.access.assignmentBranch(assignmentId);
+    return branchId === null ? null : { branch_ids: [branchId], branch_id: branchId };
   }
 }

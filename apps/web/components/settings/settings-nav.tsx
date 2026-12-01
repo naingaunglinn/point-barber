@@ -5,7 +5,10 @@ import { useTranslations } from 'next-intl';
 import type { Messages } from '@point/i18n';
 
 import { BRANCH_CODES } from '../../lib/branches/access';
+import { CANCEL_REASON_CODES } from '../../lib/cancel-reasons/access';
+import { ELIGIBILITY_CODES } from '../../lib/eligibility/access';
 import { LEAVE_TYPE_CODES } from '../../lib/leave-types/access';
+import { SERVICE_CODES } from '../../lib/services/access';
 import { useCan } from '../../lib/session/grants';
 import { seesCompany } from './company-access';
 
@@ -39,6 +42,13 @@ const SCREENS: readonly SettingsScreenEntry[] = [
     href: '/settings/branches',
     visible: (can) => BRANCH_CODES.some((code) => can(code)),
   },
+  // add-service-catalogue — Settings › Services & categories for a holder of any service.* code at any
+  // scope (service.view⁺ — AD-NAV-02 · AD-PERM-03 · design D11), after Branches.
+  {
+    key: 'services',
+    href: '/settings/services',
+    visible: (can) => SERVICE_CODES.some((code) => can(code)),
+  },
   // add-settings-store — Additional settings for any `settings.*` code (settings.view⁺, mixed — design
   // D10); Maintenance mode for company-scope settings.update only (P1.SYS.03 · AD-NAV-08), last.
   {
@@ -46,12 +56,26 @@ const SCREENS: readonly SettingsScreenEntry[] = [
     href: '/settings/additional',
     visible: (can) => can('settings.view') || can('settings.update'),
   },
+  // add-service-eligibility — Settings › Eligibility for a holder of any eligibility.* code (eligibility.view⁺
+  // — AD-NAV-02 · AD-PERM-03 · design D6): after the catalogue screens, before the master lists.
+  {
+    key: 'eligibility',
+    href: '/settings/eligibility',
+    visible: (can) => ELIGIBILITY_CODES.some((code) => can(code)),
+  },
   // add-leave-types — Settings › Leave types for a holder of any leave_type.* code (leave_type.view⁺ —
   // AD-NAV-02 · AD-PERM-03 · design D9), after Additional settings in AD-NAV-02's order.
   {
     key: 'leaveTypes',
     href: '/settings/leave-types',
     visible: (can) => LEAVE_TYPE_CODES.some((code) => can(code)),
+  },
+  // add-booking-cancel-reasons — Settings › Cancel reasons for a holder of any booking_cancel_reason.*
+  // code (booking_cancel_reason.view⁺ — AD-NAV-02 · AD-PERM-03 · design D9).
+  {
+    key: 'cancelReasons',
+    href: '/settings/cancel-reasons',
+    visible: (can) => CANCEL_REASON_CODES.some((code) => can(code)),
   },
   {
     key: 'maintenance',

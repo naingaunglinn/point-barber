@@ -14,10 +14,13 @@ import {
   isBranchCodeTaken,
   isCancelReasonNameTaken,
   isDiscountCodeTaken,
+  isCatalogueNameTaken,
   isClientRequestIdConflict,
   isFinishedImmutable,
   isLeaveTypeNameTaken,
+  isPaymentMethodTaken,
   isPaymentReferenceConflict,
+  isShiftOverlap,
 } from '../database/errors.js';
 import { LOGGER } from '../logging/logger.js';
 import { ErrorReporter, isReported } from '../observability/error-reporter.js';
@@ -59,13 +62,19 @@ function toProblem(error: unknown): ProblemException | null {
     });
   // A branch code the company already has (P1.BR.02 · add-branch-management design D3): the unique
   // index decides, so two simultaneous creates of one code cannot both succeed.
-  if (isBranchCodeTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
+  if (isBranchCodeTaken(error) || isCatalogueNameTaken(error))
+    return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // A Myanmar name another non-archived leave type holds (add-leave-types design D5).
   if (isLeaveTypeNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // The same for a cancel reason's Myanmar name (add-booking-cancel-reasons design D6).
   if (isCancelReasonNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // A code text the company already holds, archived or not (add-discount-codes design D3).
   if (isDiscountCodeTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
+  // A payment method's code or non-archived Myanmar name the company already has (add-payment-methods-admin
+  // design D3): the unique indexes decide a race (API-IDEM-05).
+  if (isPaymentMethodTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
+  // Two writers raced into the shift EXCLUDE (D-SCH-02 · Part 2 §13b): the whole transaction rolled back.
+  if (isShiftOverlap(error)) return new ProblemException(ErrorCode.SHIFT_OVERLAP, 409);
   // The second wall (add-walkin-visit-checkout design D9): a finished record reached its guard trigger.
   if (isFinishedImmutable(error)) return new ProblemException(ErrorCode.LOCKED, 423);
   // The JSON body could not be read: unparseable or above the 1 MB limit (design D7, reading 5).

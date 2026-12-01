@@ -28,7 +28,8 @@ export interface FormatContext {
 
 /**
  * The control of a key: by its type and unit (settings.json). `json` and `uuid` (the website's image
- * keys, written only in Website › Site content) have no control here.
+ * keys, written only in Website › Site content) have no control here; nor has `ref:stock_adjustment_reasons`
+ * until add-product-lines B1 adds its `RefChoiceControl` (task 7.5).
  */
 export type ControlKind = 'money' | 'number' | 'switch' | 'choice' | 'text' | 'none';
 
@@ -45,6 +46,7 @@ export function controlOf(key: SettingKey): ControlKind {
       return 'text';
     case 'json':
     case 'uuid':
+    case 'ref:stock_adjustment_reasons':
       return 'none';
   }
 }
@@ -88,6 +90,7 @@ export function formatSettingValue(key: SettingKey, value: unknown, ctx: FormatC
           : 'settings.value.off',
       );
     case 'uuid':
+    case 'ref:stock_adjustment_reasons':
       return String(value);
   }
 }

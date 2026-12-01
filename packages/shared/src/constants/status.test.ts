@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import {
+  AdjustmentReasonStatus,
   AttachmentKind,
   AuditSource,
   BranchStatus,
@@ -20,15 +21,24 @@ import {
   DiscountScope,
   DiscountType,
   EmployeeStatus,
+  ExpenseCorrectionPath,
+  ExpensePaidVia,
+  ExpenseSource,
   LateEntryReason,
   LeaveTypeStatus,
   LocationType,
   LoginMethod,
+  MovementType,
   PaymentMethodKind,
   PaymentMethodStatus,
   PriceSource,
+  ProductCategoryStatus,
+  ProductStatus,
+  PurchaseStatus,
   ProxyReason,
   ReceiptCounterKind,
+  CommissionPlanStatus,
+  ReceivableKind,
   RefundKind,
   RevokeReason,
   RoleStatus,
@@ -40,6 +50,10 @@ import {
   ServicePricingMode,
   ServiceCategoryStatus,
   ServiceStatus,
+  StockCountStatus,
+  StockState,
+  StockTransferStatus,
+  SupplierStatus,
   UiLanguage,
   UserStatus,
   VisitStatus,
@@ -71,6 +85,9 @@ describe('status constants', () => {
       backup_runs: { RUNNING: 1, SUCCESS: 2, FAILED: 3 },
       branches: { INACTIVE: 0, ACTIVE: 1 },
       leave_types: { INACTIVE: 0, ACTIVE: 1 },
+      services: { INACTIVE: 0, ACTIVE: 1 },
+      booking_cancel_reasons: { INACTIVE: 0, ACTIVE: 1 },
+      customers: { INACTIVE: 0, ACTIVE: 1 },
     });
   });
 
@@ -86,10 +103,20 @@ describe('status constants', () => {
     expect(STATUS_BY_TABLE.leave_types).toBe(LeaveTypeStatus);
   });
 
-  it('holds the 71 (table, code) pairs of AD-CMP-05, the 2 of branches and the 2 of leave types, codes unique per table', () => {
+  // add-service-catalogue — services.status, the service list's chips and INACTIVE badge (design D11).
+  it('holds services.status as the table `services`', () => {
+    expect(STATUS_BY_TABLE.services).toBe(ServiceStatus);
+  });
+
+  // add-customer-management — customers.status likewise (design D11).
+  it('holds customers.status (part3) as the table `customers`', () => {
+    expect(STATUS_BY_TABLE.customers).toBe(CustomerStatus);
+  });
+
+  it('holds the 71 (table, code) pairs of AD-CMP-05 and the 2 each of branches, leave_types, services, booking_cancel_reasons and customers, codes unique per table', () => {
     const tables = Object.values(STATUS_BY_TABLE);
-    expect(tables).toHaveLength(21);
-    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(75);
+    expect(tables).toHaveLength(24);
+    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(81);
     for (const codes of tables) {
       const values = Object.values(codes);
       expect(new Set(values).size).toBe(values.length);
@@ -107,6 +134,8 @@ const files = [
   'part4-visits-sales-payments-v1-constraints.sql',
   'part2-services-scheduling-v1-constraints.sql',
   'part3-customers-booking-v3-constraints.sql',
+  'part5-commission-payroll-attendance-v1-constraints.sql',
+  'part6-inventory-v1-constraints.sql',
 ].map((name) => readFileSync(join(source, name), 'utf8'));
 
 /** The values of `CHECK (<column> IN (…))` (or `<column> IS NULL OR <column> IN (…)`). */
@@ -143,6 +172,10 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['PaymentMethodStatus', PaymentMethodStatus, 'payment_methods', 'status'],
     ['RefundKind', RefundKind, 'refunds', 'kind'],
     ['ReceiptCounterKind', ReceiptCounterKind, 'receipt_counters', 'kind'],
+    // add-receivables task 1.4
+    ['ReceivableKind', ReceivableKind, 'employee_receivables', 'kind'],
+    // add-commission-plans task 1.3
+    ['CommissionPlanStatus', CommissionPlanStatus, 'commission_plans', 'status'],
     // add-walkin-visit-checkout tasks 2.2 – 2.4 (the enums of the response DTOs)
     ['ProxyReason', ProxyReason, 'visits', 'proxy_reason'],
     ['LateEntryReason', LateEntryReason, 'visits', 'late_entry_reason'],
@@ -162,11 +195,54 @@ describe('status constants = the CHECK lists of db/source', () => {
     // add-booking-cancel-reasons task 1.3 — the cancel-reason master list
     ['CancelReasonStatus', CancelReasonStatus, 'booking_cancel_reasons', 'status'],
     ['CancelReasonSystemCode', CancelReasonSystemCode, 'booking_cancel_reasons', 'system_code'],
+    // add-product-catalogue task 1.4 — the four master statuses and the three document statuses its
+    // archive guard reads (design D3 · D6); DB Part 6 constraints.
+    ['ProductCategoryStatus', ProductCategoryStatus, 'product_categories', 'status'],
+    ['ProductStatus', ProductStatus, 'products', 'status'],
+    ['SupplierStatus', SupplierStatus, 'suppliers', 'status'],
+    ['AdjustmentReasonStatus', AdjustmentReasonStatus, 'stock_adjustment_reasons', 'status'],
+    ['PurchaseStatus', PurchaseStatus, 'purchases', 'status'],
+    ['StockTransferStatus', StockTransferStatus, 'stock_transfers', 'status'],
+    ['StockCountStatus', StockCountStatus, 'stock_counts', 'status'],
     // add-discount-codes task 1.3 — the discount-code master
     ['DiscountScope', DiscountScope, 'discount_codes', 'scope_type'],
     ['DiscountCodeStatus', DiscountCodeStatus, 'discount_codes', 'status'],
   ] as const)('%s = %s.%s', (_, set, table, column) => {
     expect(sorted(set)).toStrictEqual(checkList(table, column));
+  });
+});
+
+// add-stock-levels-usage task 1.4 — `MovementType` equals `stock_movements_type_chk` (movement_type BETWEEN 1
+// AND 8, F-P6-05), and `StockState` holds the three states of P6-RULE-04 · research E6.
+describe('MovementType = stock_movements.movement_type', () => {
+  it('names exactly the values the CHECK BETWEEN allows, 1 – 8', () => {
+    const between = /stock_movements_type_chk CHECK \(movement_type BETWEEN (\d+) AND (\d+)\)/;
+    const match = files.map((sql) => between.exec(sql)).find((found) => found !== null);
+    if (match?.[1] === undefined || match[2] === undefined)
+      throw new Error('no movement_type CHECK');
+    const allowed = Array.from(
+      { length: Number(match[2]) - Number(match[1]) + 1 },
+      (_, index) => Number(match[1]) + index,
+    );
+    expect(sorted(MovementType)).toStrictEqual(allowed);
+    expect(allowed).toHaveLength(8);
+  });
+
+  it('names the eight types of DB Part 6 in order', () => {
+    expect(MovementType).toStrictEqual({
+      PURCHASE_IN: 1,
+      TRANSFER_OUT: 2,
+      TRANSFER_IN: 3,
+      SALE_OUT: 4,
+      SALE_RETURN_IN: 5,
+      USAGE_OUT: 6,
+      COUNT_ADJUST: 7,
+      MANUAL_ADJUST: 8,
+    });
+  });
+
+  it('StockState: negative, low, ok', () => {
+    expect(Object.values(StockState)).toStrictEqual(['negative', 'low', 'ok']);
   });
 });
 
@@ -190,6 +266,50 @@ describe('DiscountInvalidReason (P4-RULE-07 — an API value, no column)', () =>
       'expired',
       'not_valid_here',
       'exhausted',
+    ]);
+  });
+});
+
+// add-expenses-incomes task 1.3 — each set equals the CHECK of DB Part 7: `source BETWEEN 1 AND 6` and
+// `paid_via IS NULL OR paid_via IN (1, 2, 3)` of `expenses`.
+describe('expense constants = the CHECK lists of DB Part 7', () => {
+  const part7 = readFileSync(join(source, 'part7-finance-closing-v1-constraints.sql'), 'utf8');
+
+  it('ExpenseSource = expenses.source, 1 to 6', () => {
+    const between =
+      /ALTER TABLE expenses\s+ADD CONSTRAINT expenses_source_chk\s+CHECK \(source BETWEEN (\d+) AND (\d+)\)/.exec(
+        part7,
+      );
+    const [low, high] = [Number(between?.[1]), Number(between?.[2])];
+    expect(sorted(ExpenseSource)).toStrictEqual(
+      Array.from({ length: high - low + 1 }, (_, index) => low + index),
+    );
+    expect(ExpenseSource).toStrictEqual({
+      MANUAL: 1,
+      CASH_OUT: 2,
+      PAYROLL: 3,
+      PURCHASE: 4,
+      MUST_RETURN_AUTO: 5,
+      CASH_RETURN_REVERSAL: 6,
+    });
+  });
+
+  it('ExpensePaidVia = expenses.paid_via, 1 to 3', () => {
+    const list =
+      /CONSTRAINT expenses_paid_via_chk CHECK \(paid_via IS NULL OR paid_via IN \(([0-9, ]+)\)\)/.exec(
+        part7,
+      );
+    expect(sorted(ExpensePaidVia)).toStrictEqual(list?.[1]?.split(',').map(Number));
+  });
+
+  it('ExpenseCorrectionPath holds the six strings of Part 7 §12', () => {
+    expect(Object.values(ExpenseCorrectionPath)).toStrictEqual([
+      'reopen',
+      'delete_and_recreate',
+      'cancel_cash_out',
+      'payroll_reopen',
+      'cash_return',
+      'cancel_cash_return',
     ]);
   });
 });

@@ -9,6 +9,7 @@ import {
   patternSetWriteSchema,
   rosterQuerySchema,
   rosterSchema,
+  scheduleWarningSchema,
   shiftSchema,
 } from './schedule.js';
 
@@ -269,5 +270,41 @@ describe('the response DTOs (OpenAPI 1.6.0)', () => {
       closures: [{ branch_id: B3, date: '2026-10-10', notice_mm: 'ပိတ်ရက်', notice_en: null }],
     };
     expect(rosterSchema.parse(roster)).toStrictEqual(roster);
+  });
+});
+
+describe('add-schedule-patterns · scheduling · A shift that attendance points at is kept — the warning', () => {
+  it('Scenario: Already clocked in — `shift_kept_attendance` carries items of { shift_id, shift_date }', () => {
+    const warning = {
+      code: 'shift_kept_attendance',
+      items: [{ shift_id: '0199a3f2-0000-7000-8000-000000000001', shift_date: '2026-10-05' }],
+    };
+    expect(scheduleWarningSchema.parse(warning)).toStrictEqual(warning);
+    expect(
+      scheduleWarningSchema.safeParse({ code: 'shift_kept_attendance', items: [{}] }).success,
+    ).toBe(false);
+  });
+
+  it('bookings_outside_shift lists the bookings — id, branch and the booking’s own times, no customer', () => {
+    const warning = {
+      code: 'bookings_outside_shift',
+      items: [
+        {
+          booking_id: '0199a3f2-0000-7000-8004-000000000001',
+          branch_id: B3,
+          starts_at: '2026-10-17T16:00:00+06:30',
+          ends_at: '2026-10-17T16:30:00+06:30',
+        },
+      ],
+    };
+    expect(scheduleWarningSchema.parse(warning)).toStrictEqual(warning);
+    const [item] = warning.items;
+    expect(
+      scheduleWarningSchema.safeParse({
+        code: warning.code,
+        items: [{ ...item, customer_name: 'Ma Su' }],
+      }).success,
+    ).toBe(false);
+    expect(scheduleWarningSchema.safeParse({ code: 'unknown', items: [] }).success).toBe(false);
   });
 });

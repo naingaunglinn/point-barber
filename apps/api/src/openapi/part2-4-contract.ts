@@ -465,6 +465,18 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       'refunded_amount',
     ],
   },
+  // add-payment-collector-picker task 1.2 — copied on 26/Nov/2026 from part4-visits-sales-payments.yaml
+  // (components.schemas.Collector).
+  Collector: {
+    type: 'object',
+    required: ['employee_id', 'display_name', 'clocked_in', 'is_default'],
+    properties: {
+      employee_id: { type: 'string', format: 'uuid' },
+      display_name: { type: 'string' },
+      clocked_in: { type: 'boolean' },
+      is_default: { type: 'boolean' },
+    },
+  },
   Payment: {
     type: 'object',
     properties: {
@@ -590,6 +602,35 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       'status',
     ],
   },
+  // add-payment-methods-admin task 1.5 — copied from part4-visits-sales-payments.yaml (v1.2 + the
+  // 1.3 additions of that change): the request bodies of P4.PMT.02 / 03.
+  PaymentMethodCreate: {
+    type: 'object',
+    properties: {
+      code: { type: 'string' },
+      name_mm: { type: 'string' },
+      name_en: { type: ['string', 'null'] },
+      kind: { type: 'integer', enum: [1, 2, 3, 4] },
+      requires_reference: { type: 'boolean' },
+      requires_verification: { type: 'boolean' },
+      reference_regex: { type: ['string', 'null'] },
+      sort_order: { type: 'integer' },
+    },
+    required: ['code', 'name_mm', 'kind'],
+  },
+  PaymentMethodUpdate: {
+    type: 'object',
+    properties: {
+      name_mm: { type: 'string' },
+      name_en: { type: ['string', 'null'] },
+      requires_reference: { type: 'boolean' },
+      requires_verification: { type: 'boolean' },
+      reference_regex: { type: ['string', 'null'] },
+      status: { type: 'integer', enum: [0, 1] },
+      expected_updated_at: { type: 'string', format: 'date-time' },
+    },
+    required: ['expected_updated_at'],
+  },
   RefundSummary: {
     type: 'object',
     properties: {
@@ -616,11 +657,14 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       adjust: { type: 'boolean' },
     },
   },
+  // One shared Warning for every part (owner, 26/Nov/2026, point-sdd #40 comment 7181866383 item 4):
+  // Part 4's copy gains Part 1's optional `items` in the next consolidation; it is written here ahead.
   Warning: {
     type: 'object',
     properties: {
       code: { type: 'string' },
       params: { type: 'object', additionalProperties: true },
+      items: { type: 'array', items: { type: 'object', additionalProperties: true } },
     },
     required: ['code'],
   },
@@ -1070,6 +1114,30 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       'total_amount',
       'payments',
     ],
+  },
+  // add-receipts-list-lookup task 1.2 — P4.RCP.04 / P4.RCP.03 (OpenAPI Part 4 `ReceiptListItem` / `ReceiptLookup`).
+  ReceiptListItem: {
+    type: 'object',
+    properties: {
+      kind: { type: 'string', enum: ['sale', 'refund'] },
+      number: { type: 'string' },
+      sale_id: { type: 'string', format: 'uuid' },
+      refund_id: { type: ['string', 'null'], format: 'uuid' },
+      issued_at: { type: 'string', format: 'date-time' },
+      barbers: { type: 'array', items: { type: 'string' } },
+    },
+    required: ['kind', 'number', 'sale_id', 'issued_at', 'barbers'],
+  },
+  ReceiptLookup: {
+    type: 'object',
+    properties: {
+      kind: { type: 'string', enum: ['sale', 'refund'] },
+      sale_id: { type: 'string', format: 'uuid' },
+      refund_id: { type: ['string', 'null'], format: 'uuid' },
+      number: { type: 'string' },
+      branch_id: { type: 'string', format: 'uuid' },
+    },
+    required: ['kind', 'sale_id', 'number', 'branch_id'],
   },
   RequestLookup: {
     type: 'object',

@@ -83,9 +83,12 @@ describe('add-settings-store · settings · The Additional settings screen', () 
     const groups = [...document.querySelectorAll('[data-testid^="settings-group-"] > h2')];
     expect(groups.map((heading) => heading.textContent)).toStrictEqual([
       'Booking',
+      'Schedule & leave',
       'Sales & payments',
       'Closing',
       'Payroll & attendance',
+      // add-product-lines — the write-off reason key (AD-SET-01: Stock follows Payroll & attendance).
+      'Stock',
       'Website',
       'Dashboard',
       'System',
@@ -279,13 +282,11 @@ describe('saving (task 5.6)', () => {
 });
 
 describe('read-only rows (task 5.7)', () => {
-  it('Scenario: The tax switch stays off — tax and service charge shown Off without a control', async () => {
+  it('Scenario: The tax and service-charge switches are controls for a company-scope holder (add-tax-service-charge D6)', async () => {
     open(kyawZinMe(), listOf({ only: READ_ONLY }));
     for (const key of ['sales.tax_enabled', 'sales.service_charge_enabled']) {
       const shown = within(await screen.findByTestId(`setting-${key}-row`));
-      expect(shown.getByTestId(`setting-${key}-value`).textContent).toBe('Off');
-      expect(shown.queryByRole('switch')).toBeNull();
-      expect(shown.queryByRole('button', { name: 'Save' })).toBeNull();
+      expect(shown.getByRole('switch')).toBeTruthy();
     }
   });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isDiscountCodeTaken, isLeaveTypeNameTaken } from './errors.js';
+import { isDiscountCodeTaken, isDiscountRequestPending, isLeaveTypeNameTaken } from './errors.js';
 
 // add-leave-types design D5 — the matcher behind 409 already_exists on a leave type's name.
 const violation = (index: string, code = 'P2002') => ({
@@ -29,5 +29,16 @@ describe('isDiscountCodeTaken', () => {
     );
     expect(isDiscountCodeTaken(violation('leave_types_name_active'))).toBe(false);
     expect(isDiscountCodeTaken(null)).toBe(false);
+  });
+});
+
+describe('isDiscountRequestPending', () => {
+  it('matches a unique violation of discount_requests_one_pending, from a model call or a raw query', () => {
+    expect(isDiscountRequestPending(violation('discount_requests_one_pending'))).toBe(true);
+    expect(isDiscountRequestPending(violation('discount_requests_one_pending', 'P2010'))).toBe(
+      true,
+    );
+    expect(isDiscountRequestPending(violation('payments_reference_unique'))).toBe(false);
+    expect(isDiscountRequestPending(new Error('boom'))).toBe(false);
   });
 });

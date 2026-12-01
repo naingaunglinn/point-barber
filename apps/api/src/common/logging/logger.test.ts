@@ -74,3 +74,78 @@ describe('logger redaction · sign-in and mail values (task 2.6)', () => {
     ).toMatchObject({ request_id: 'r', job: { name: 'email.send', params: '[redacted]' } });
   });
 });
+
+// add-receivables task 1.6 — P5-RULE-19 · CG-OBS-03: the amounts and the reason of a receivable never
+// reach a log line, at the top level or nested up to three levels deep.
+describe('logger redaction · receivable amounts and reason (task 1.6)', () => {
+  const KEYS = ['principal_amount', 'installment_amount', 'amount', 'reason', 'balance_amount'];
+
+  it.each(KEYS)('never prints the value of %s at any depth up to three levels', (key) => {
+    const value = `PAY-${key}-48291`;
+    const text = loggedText({
+      [key]: value,
+      a: { [key]: value },
+      b: { c: { [key]: value } },
+      d: { e: { f: { [key]: value } } },
+    });
+    expect(text).not.toContain(value);
+    expect(text).toContain('[redacted]');
+  });
+
+  it('keeps the other members of a receivable log object', () => {
+    expect(
+      logged({ receivable_id: 'r1', employee_id: 'e1', status: 1, principal_amount: 50000 }),
+    ).toMatchObject({
+      receivable_id: 'r1',
+      employee_id: 'e1',
+      status: 1,
+      principal_amount: '[redacted]',
+    });
+  });
+});
+
+// add-attachments-upload task 3.10 — "Links, keys and file contents never reach a log or an audit row"
+// (CG-SEC-10 · design D9): a presigned link in a message, a field or an error loses its signature.
+describe('logger redaction · presigned links (task 3.10)', () => {
+  const LINK =
+    'http://localhost:9000/point/att/2026/10/x/original.png?X-Amz-Credential=minio%2Fs3' +
+    '&X-Amz-Expires=300&X-Amz-Signature=sig-9f8e7d6c&X-Amz-Security-Token=tok-77';
+
+  it.each([
+    ['a field', { url: LINK }],
+    ['a nested field', { res: { body: { items: [{ url: LINK }] } } }],
+    ['an error message and its stack', { err: new Error(`GET ${LINK} timed out`) }],
+    ['the cause of an error', { err: new Error('upload failed', { cause: new Error(LINK) }) }],
+    ['a DOMException (its message is read-only)', { err: new DOMException(LINK, 'TimeoutError') }],
+    ['an object deeper than any walk', { a: { b: { c: { d: { e: { f: { g: LINK } } } } } } }],
+  ])('never prints the signature or the token in %s', (_, object) => {
+    const text = loggedText(object);
+    for (const secret of ['sig-9f8e7d6c', 'tok-77', 'minio%2Fs3'])
+      expect(text).not.toContain(secret);
+    expect(text).toContain('X-Amz-Expires=300');
+  });
+
+  it('a timeout error without a link is logged, not thrown', () => {
+    const error = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+    expect(loggedText({ err: error })).toContain('aborted due to timeout');
+  });
+
+  it('keeps the line valid JSON when a quote or a line break follows the link', () => {
+    const lines: string[] = [];
+    const log = createLogger('info', { write: (line: string) => void lines.push(line) });
+    log.info({ html: `<a href="${LINK}">x</a>`, text: `${LINK}\nnext` }, `"${LINK}"`);
+    expect(JSON.parse(lines[0] ?? '')).toMatchObject({
+      html: expect.stringContaining('">x</a>') as string,
+      text: expect.stringContaining('\nnext') as string,
+    });
+    expect(lines[0]).not.toContain('sig-9f8e7d6c');
+  });
+
+  it('never prints it in the message either, and keeps a Date readable', () => {
+    const lines: string[] = [];
+    const log = createLogger('info', { write: (line: string) => void lines.push(line) });
+    log.info({ at: new Date('2026-10-05T03:35:00Z') }, `fetch ${LINK}`);
+    expect(lines[0]).not.toContain('sig-9f8e7d6c');
+    expect(lines[0]).toContain('2026-10-05T03:35:00.000Z');
+  });
+});

@@ -3,11 +3,15 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { BranchUsage, PeopleModule } from '../people/index.js';
 import { ClosureBookings, CodeTables, PlatformModule } from '../platform/index.js';
+import { BookingsOutsideShift, SchedulingModule } from '../scheduling/index.js';
 import { CancelReasonReads } from './cancel-reasons/cancel-reason-reads.js';
 import { CancelReasonSeed } from './cancel-reasons/cancel-reason-seed.js';
 import { CancelReasonWrites } from './cancel-reasons/cancel-reason-writes.js';
+import { BookedBlocks } from './bookings/booked-blocks.js';
 import { CancelReasonsController } from './cancel-reasons/cancel-reasons.controller.js';
 import { CancelReasons } from './cancel-reasons/cancel-reasons.js';
+import { CustomerStats } from './customers/customer-stats.js';
+import { CustomerTimeline } from './customers/customer-timeline.js';
 import { CustomersController } from './customers/customers.controller.js';
 import { Customers } from './customers/customers.js';
 import { BookingReads } from './reads/booking-reads.js';
@@ -22,13 +26,16 @@ import { CustomersRepository } from './repositories/customers.repository.js';
 // for through its BranchUsage registry (P1-RULE-09 · design D1) — people never imports booking.
 // add-booking-cancel-reasons adds the cancel-reason master list and its base-seed step (design D1 · D3).
 // add-website-management adds `BookingReads` (the bookings inside a closure — design D7).
+// add-schedule-patterns adds `BookedBlocks`, the implementation of scheduling's `BookedBlocksPort` (design D1).
 @Module({
-  imports: [PlatformModule, PeopleModule],
+  imports: [PlatformModule, PeopleModule, SchedulingModule],
   controllers: [CustomersController, CancelReasonsController],
   providers: [
     CustomersRepository,
     BookingsRepository,
     CustomerBookingsRepository,
+    CustomerStats,
+    CustomerTimeline,
     Customers,
     BookingReads,
     CancelReasonsRepository,
@@ -36,6 +43,7 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     CancelReasonReads,
     CancelReasonWrites,
     CancelReasons,
+    BookedBlocks,
   ],
   exports: [Customers, BookingReads, CancelReasons],
 })
@@ -48,9 +56,13 @@ export class BookingModule implements OnModuleInit {
     private readonly cancelReasonSeed: CancelReasonSeed,
     private readonly closureBookings: ClosureBookings,
     private readonly reads: BookingReads,
+    private readonly outsideShift: BookingsOutsideShift,
+    private readonly blocks: BookedBlocks,
   ) {}
 
   onModuleInit(): void {
+    // add-schedule-patterns design D1: `scheduling` declares the port, `booking` implements it.
+    this.outsideShift.use(this.blocks);
     // The bookings inside a closure (add-website-management design D7): platform asks through this port.
     this.closureBookings.use({
       bookedInRange: (range) => this.reads.bookedInRange(range),

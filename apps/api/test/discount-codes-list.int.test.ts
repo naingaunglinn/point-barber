@@ -102,7 +102,7 @@ describe('add-discount-codes · discounts · Codes are listed with their usage, 
   });
 
   it('Scenario: Search and paging — one per page, the cursor continues', async () => {
-    const first = await get('?q=fb2&limit=1');
+    const first = await get('?q=fb&limit=1');
     expect(codesOf(first)).toStrictEqual(['FB2000']);
     const cursor = (first.body as { next_cursor: string }).next_cursor;
     expect(cursor).toEqual(expect.any(String));

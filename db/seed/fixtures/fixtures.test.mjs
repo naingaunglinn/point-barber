@@ -4,15 +4,38 @@ import { BRANCHES, COMPANY } from './010-organization.mjs';
 import { JOIN_DATE, PEOPLE } from './020-people.mjs';
 import { ASSIGNMENTS, EFFECTIVE_FROM as BRANCH_FROM } from './030-access.mjs';
 import { BARBER_PRICES, CATEGORY, SERVICES } from './040-services.mjs';
+import {
+  FIRST_ROW as COMMISSION_FIRST_ROW,
+  GRANTS as COMMISSION_GRANTS,
+  seed as seedCommissionRoles,
+} from './320-commission-plans.mjs';
 import { LEAVE_TYPES, seed as seedLeaveTypes } from './150-leave-types.mjs';
+import {
+  CATEGORIES as PRODUCT_CATEGORIES,
+  FIRST_ROW as PRODUCT_GRANT_ROW,
+  GRANTS as PRODUCT_GRANTS,
+  PRODUCTS,
+  REASONS,
+  SUPPLIERS,
+  seed as seedProductCatalogue,
+} from './190-product-catalogue.mjs';
 import {
   FIRST_ROW as SERVICE_GRANT_ROW,
   GRANTS as SERVICE_GRANTS,
 } from './100-part2-service-grants.mjs';
 import {
+  FIRST_ROW as ELIGIBILITY_GRANT_ROW,
+  GRANTS as ELIGIBILITY_GRANTS,
+} from './130-eligibility-grants.mjs';
+import {
   FIRST_ROW as CUSTOMER_FIRST_ROW,
   GRANTS as CUSTOMER_GRANTS,
 } from './170-customer-grants.mjs';
+import {
+  FIRST_ROW as STOCK_GRANT_ROW,
+  GRANTS as STOCK_GRANTS,
+  seed as seedStockGrants,
+} from './200-stock-grants.mjs';
 import {
   EFFECTIVE_FROM as PATTERN_FROM,
   PATTERN_ROWS,
@@ -227,5 +250,163 @@ describe('fixture 170-customer-grants (add-customer-management task 1.3)', () =>
 
   it('numbers its role_permissions rows in a block of its own (17001 …)', () => {
     expect(CUSTOMER_FIRST_ROW).toBe(17001);
+  });
+});
+
+// add-product-catalogue task 1.6 — module 190: the scenario rows of design D3 and the two Manager codes of
+// Part 6 §10; dev-seed.int.test.ts runs it on a database.
+describe('fixture 190-product-catalogue (add-product-catalogue task 1.6)', () => {
+  it('holds the three categories, three products, the supplier and the three reasons of design D3', () => {
+    expect(PRODUCT_CATEGORIES.map((c) => c.name_en)).toStrictEqual([
+      'Styling',
+      'Hair colour',
+      'Hair care',
+    ]);
+    expect(
+      PRODUCTS.map((p) => [
+        p.name_en,
+        p.category,
+        p.sku,
+        p.is_sellable,
+        p.sell_price_amount,
+        p.threshold,
+      ]),
+    ).toStrictEqual([
+      ['Pomade', 'STYLING', 'PMD-001', true, 12000, 3],
+      ['Hair colour black', 'HAIR_COLOUR', 'HC-BLK', false, null, 2],
+      ['Shampoo', 'HAIR_CARE', null, false, null, 2],
+    ]);
+    expect(SUPPLIERS.map((s) => [s.name, s.phone])).toStrictEqual([
+      ['Shwe Hla Trading', '09 450 000 222'],
+    ]);
+    expect(REASONS.map((r) => r.name_en)).toStrictEqual(['Damaged', 'Lost', 'Entry error']);
+  });
+
+  it('gives every row an id of its own, the product rows in the right category', () => {
+    const ids = [
+      ...Object.values(FIXTURE_IDS.productCategories),
+      ...Object.values(FIXTURE_IDS.products),
+      ...Object.values(FIXTURE_IDS.suppliers),
+      ...Object.values(FIXTURE_IDS.stockAdjustmentReasons),
+    ];
+    expect(new Set(ids).size).toBe(10);
+    for (const product of PRODUCTS) {
+      expect(Object.keys(FIXTURE_IDS.productCategories)).toContain(product.category);
+    }
+  });
+
+  it('writes the 10 rows once each with the company and the fixed ids', async () => {
+    const written = [];
+    const db = {
+      query: async (sql, values) => {
+        written.push([sql.trim().split(/\s+/).slice(2, 3)[0], values[0]]);
+      },
+    };
+    await seedProductCatalogue(db, { companyId: 'company' });
+    const tables = written.map(([table]) => table);
+    expect(tables.filter((t) => t === 'product_categories')).toHaveLength(3);
+    expect(tables.filter((t) => t === 'products')).toHaveLength(3);
+    expect(tables.filter((t) => t === 'suppliers')).toHaveLength(1);
+    expect(tables.filter((t) => t === 'stock_adjustment_reasons')).toHaveLength(3);
+  });
+
+  it('gives the Manager product.view and supplier.view; the Barber role none', () => {
+    expect(PRODUCT_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['product.view', 'supplier.view']],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (19001 …)', () => {
+    expect(PRODUCT_GRANT_ROW).toBe(19001);
+    expect(PRODUCT_GRANT_ROW).toBeGreaterThan(SERVICE_GRANT_ROW + SERVICE_GRANTS[0].codes.length);
+  });
+});
+
+// add-commission-plans task 1.9 — module 320: the two test roles of design D10; the seed Manager and Barber
+// get nothing. dev-seed.int.test.ts runs it on a database.
+describe('fixture 320-commission-plans (add-commission-plans task 1.9)', () => {
+  it('holds "Commission editor" with the five codes and "Commission viewer" with commission.view', () => {
+    expect(COMMISSION_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      [
+        'Commission editor',
+        [
+          'commission.view',
+          'commission.create',
+          'commission.update',
+          'commission.delete',
+          'commission.assign',
+        ],
+      ],
+      ['Commission viewer', ['commission.view']],
+    ]);
+  });
+
+  it('writes the two roles with their fixed ids and six role links', async () => {
+    const written = [];
+    const db = {
+      query: async (sql, values) => {
+        written.push([sql.trim().split(/\s+/)[2], values[0]]);
+      },
+    };
+    await seedCommissionRoles(db, { companyId: 'company' });
+    expect(written.filter(([table]) => table === 'roles')).toStrictEqual([
+      ['roles', FIXTURE_IDS.roles.COMMISSION_EDITOR],
+      ['roles', FIXTURE_IDS.roles.COMMISSION_VIEWER],
+    ]);
+    expect(written.filter(([table]) => table === 'role_permissions')).toHaveLength(6);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (32001 ...)', () => {
+    expect(COMMISSION_FIRST_ROW).toBe(32001);
+    expect(COMMISSION_FIRST_ROW).toBeGreaterThan(PRODUCT_GRANT_ROW + 2);
+  });
+});
+
+// add-service-eligibility task 1.3 — module 130 adds the Part 2 eligibility codes to the fixture Manager
+// role (Part 2 §12 · design D3); dev-seed.int.test.ts runs it on a database whose Manager role lacks them.
+describe('fixture 130-eligibility-grants (add-service-eligibility task 1.3)', () => {
+  it('gives the Manager eligibility.view and eligibility.update; the Barber role none', () => {
+    expect(ELIGIBILITY_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['eligibility.view', 'eligibility.update']],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own, between modules 100 and 170', () => {
+    expect(ELIGIBILITY_GRANT_ROW).toBe(13001);
+    expect(ELIGIBILITY_GRANT_ROW).toBeGreaterThan(
+      SERVICE_GRANT_ROW + SERVICE_GRANTS[0].codes.length,
+    );
+    expect(ELIGIBILITY_GRANT_ROW + ELIGIBILITY_GRANTS[0].codes.length).toBeLessThan(
+      CUSTOMER_FIRST_ROW,
+    );
+  });
+});
+
+// add-stock-levels-usage task 1.6 — module 200: the four stock codes on the Manager role and `stock.usage`
+// on the Barber role (Part 6 §10 · design D3); dev-seed.int.test.ts runs it on a database.
+describe('fixture 200-stock-grants (add-stock-levels-usage task 1.6)', () => {
+  it('gives the Manager the four stock codes and the Barber stock.usage', () => {
+    expect(STOCK_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['stock.view', 'stock.update', 'stock.usage', 'stock.adjust']],
+      ['Barber', ['stock.usage']],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (20001 …), clear of module 190', () => {
+    expect(STOCK_GRANT_ROW).toBe(20001);
+    expect(STOCK_GRANT_ROW).toBeGreaterThan(PRODUCT_GRANT_ROW + PRODUCT_GRANTS[0].codes.length);
+  });
+
+  it('writes one link per code, each once, with a row id of its own', async () => {
+    const ids = [];
+    const db = {
+      query: async (sql, values) => {
+        expect(sql).toContain('INSERT INTO role_permissions');
+        ids.push(values[0]);
+      },
+    };
+    await seedStockGrants(db, { companyId: 'company' });
+    expect(ids).toHaveLength(5);
+    expect(new Set(ids).size).toBe(5);
   });
 });
