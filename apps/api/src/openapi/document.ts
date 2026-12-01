@@ -96,8 +96,15 @@ import {
   settingViewSchema,
   signedUrlSchema,
   socialLinksSchema,
+  stockTransferSchema,
+  stockTransferWithWarningsSchema,
   systemStatusSchema,
   timelineEntrySchema,
+  transferCreateSchema,
+  transferItemsReplaceSchema,
+  transferListItemSchema,
+  transferReceiveSchema,
+  transferUpdateSchema,
   upcomingBookingSchema,
   userAccessSchema,
   visitSchema,
@@ -210,6 +217,193 @@ const X_REQUESTED_WITH = {
   required: true,
   schema: { type: 'string', enum: ['point-app'] },
   description: 'CSRF guard for cookie-authenticated mutations (API-AUTH-02)',
+};
+
+// add-stock-transfers task 4.6 — P6.TRF.01 – 09 as API Part 6 v1.2 and OpenAPI Part 6 1.2.0 write them. Send and
+// cancel carry their small bodies inline, as the contract does; every other body and answer is a component.
+const TRANSFER_STATUS_QUERY = {
+  name: 'status',
+  in: 'query',
+  schema: { type: 'array', items: { type: 'integer', enum: [0, 1, 2, 3] } },
+  style: 'form',
+  explode: true,
+};
+const transferListOk = (item: string, withPaging: boolean) => ({
+  description: 'OK',
+  content: {
+    'application/json': {
+      schema: {
+        type: 'object',
+        required: withPaging ? ['items', 'next_cursor'] : ['items'],
+        properties: {
+          items: { type: 'array', items: { $ref: `#/components/schemas/${item}` } },
+          ...(withPaging
+            ? { next_cursor: { type: ['string', 'null'] }, total: { type: ['integer', 'null'] } }
+            : {}),
+        },
+      },
+    },
+  },
+});
+const TRANSFER_PATHS = {
+  '/stock-transfers': {
+    get: {
+      tags: ['transfers'],
+      operationId: 'transferList',
+      summary: 'Transfers — either branch in scope (P6.TRF.01)',
+      'x-permission': 'transfer.view+ (branch data — either branch)',
+      parameters: [
+        TRANSFER_STATUS_QUERY,
+        { name: 'branch_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        {
+          name: 'direction',
+          in: 'query',
+          schema: { type: 'string', enum: ['in', 'out', 'any'], default: 'any' },
+        },
+        { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
+        {
+          name: 'flag',
+          in: 'query',
+          schema: { type: 'string', enum: ['short', 'over', 'in_transit'] },
+        },
+        { name: 'cursor', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+        },
+      ],
+      responses: { '200': transferListOk('TransferListItem', true), default: PROBLEM_RESPONSE },
+    },
+    post: {
+      tags: ['transfers'],
+      operationId: 'transferCreate',
+      summary: 'Create a DRAFT transfer (P6.TRF.03) — D-STK-03',
+      'x-permission': 'transfer.create (branch data — the sending branch)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('TransferCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('StockTransfer') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/me/stock-transfers': {
+    get: {
+      tags: ['transfers'],
+      operationId: 'myTransferList',
+      summary: 'Transfers I may receive (P6.TRF.02) — owner D4',
+      'x-permission':
+        'self (named receiver, or staff of the receiving branch for BRANCH_STAFF transfers)',
+      parameters: [TRANSFER_STATUS_QUERY],
+      responses: { '200': transferListOk('TransferListItem', false), default: PROBLEM_RESPONSE },
+    },
+  },
+  '/stock-transfers/{id}': {
+    get: {
+      tags: ['transfers'],
+      operationId: 'transferGet',
+      summary: 'Transfer detail (P6.TRF.04)',
+      'x-permission': 'transfer.view+ (branch data — either branch) | self (receiver — owner D4)',
+      parameters: [ID_PARAMETER],
+      responses: {
+        '200': { description: 'OK', ...json('StockTransfer') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+    patch: {
+      tags: ['transfers'],
+      operationId: 'transferUpdate',
+      summary: 'Edit a DRAFT (P6.TRF.05)',
+      'x-permission': 'transfer.update (branch data — the sending branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('TransferUpdate') },
+      responses: {
+        '200': { description: 'OK', ...json('StockTransfer') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-transfers/{id}/items': {
+    put: {
+      tags: ['transfers'],
+      operationId: 'transferItemsReplace',
+      summary: 'Replace DRAFT lines (P6.TRF.06)',
+      'x-permission': 'transfer.update (branch data — the sending branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('TransferItemsReplace') },
+      responses: {
+        '200': { description: 'OK', ...json('StockTransfer') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-transfers/{id}/send': {
+    post: {
+      tags: ['transfers'],
+      operationId: 'transferSend',
+      summary: 'Send — stock leaves the branch (P6.TRF.07) — D-STK-03 / REC-14',
+      'x-permission': 'transfer.send (branch data — the sending branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['expected_updated_at'],
+              properties: { expected_updated_at: { type: 'string', format: 'date-time' } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'OK', ...json('StockTransferWithWarnings') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-transfers/{id}/receive': {
+    post: {
+      tags: ['transfers'],
+      operationId: 'transferReceive',
+      summary: 'Receive with actual quantities (P6.TRF.08) — D-STK-03, owner D4, research E7',
+      'x-permission':
+        'transfer.receive (branch data — the receiving branch) | self (named receiver, or staff of the receiving branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('TransferReceive') },
+      responses: {
+        '200': { description: 'OK', ...json('StockTransferWithWarnings') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-transfers/{id}/cancel': {
+    post: {
+      tags: ['transfers'],
+      operationId: 'transferCancel',
+      summary: 'Cancel a DRAFT (P6.TRF.09)',
+      'x-permission': 'transfer.delete (branch data — the sending branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['reason'],
+              properties: { reason: { type: 'string', minLength: 1, maxLength: 1000 } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'OK', ...json('StockTransfer') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
 };
 
 // add-booking-cancel-reasons A2 / A3 — P3.CRS.01 – 05 as API Part 3 v1.2 and OpenAPI Part 3 1.2.0 write
@@ -830,6 +1024,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...CANCEL_REASON_PATHS,
       ...CUSTOMER_PATHS,
       ...LEAVE_TYPE_PATHS,
+      ...TRANSFER_PATHS,
     },
     components: {
       schemas: {
@@ -956,6 +1151,14 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         PlanAssignmentCreate: schema(planAssignmentCreateSchema, 'input'),
         PlanAssignmentUpdate: schema(planAssignmentUpdateSchema, 'input'),
         CommissionPreviewItem: schema(commissionPreviewItemSchema),
+        // add-stock-transfers task 4.6 — P6.TRF.01 – 09 (Part 6 §14 · OpenAPI Part 6 1.2.0).
+        StockTransfer: schema(stockTransferSchema),
+        StockTransferWithWarnings: schema(stockTransferWithWarningsSchema),
+        TransferListItem: schema(transferListItemSchema),
+        TransferCreate: schema(transferCreateSchema, 'input'),
+        TransferUpdate: schema(transferUpdateSchema, 'input'),
+        TransferItemsReplace: schema(transferItemsReplaceSchema, 'input'),
+        TransferReceive: schema(transferReceiveSchema, 'input'),
       },
     },
   };

@@ -33,6 +33,8 @@ import { TransferAccess } from './transfers/transfer-access.js';
 import { TransferChecks } from './transfers/transfer-checks.js';
 import { TransferDtos } from './transfers/transfer-dtos.js';
 import { TransferReads } from './transfers/transfer-reads.js';
+import { TransferReceive } from './transfers/transfer-receive.js';
+import { TransferSend } from './transfers/transfer-send.js';
 import { TransferWrites } from './transfers/transfer-writes.js';
 import { MyTransfersController, TransfersController } from './transfers/transfers.controller.js';
 
@@ -80,6 +82,8 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     TransferDtos,
     TransferChecks,
     TransferWrites,
+    TransferSend,
+    TransferReceive,
     TransferReads,
     TransferAccess,
   ],
