@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { ErrorCode } from '@point/shared';
+import { ErrorCode, businessDateOf } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -72,7 +72,7 @@ async function rowsOf(service = services.HAIRCUT, branch = branches.B3) {
     where: { service_id: service, branch_id: branch, archived_at: null },
     orderBy: [{ effective_from: 'asc' }, { employee_id: 'asc' }],
   });
-  const day = (value: Date | null) => value?.toISOString().slice(0, 10) ?? null;
+  const day = (value: Date | null) => (value === null ? null : businessDateOf(value));
   return rows.map((row) => [
     row.employee_id === null ? 'branch' : row.employee_id === KO_AUNG ? 'aung' : 'other',
     row.location_type,
@@ -273,7 +273,9 @@ describe('P2.PRC.02 — empty cells, owner SP6 (task 4.2)', () => {
     const brown = await prisma.service_prices.findFirstOrThrow({
       where: { service_variant_id: variants.BROWN_SHORT },
     });
-    expect(brown.effective_to?.toISOString().slice(0, 10)).toBe('2026-10-05');
+    expect(brown.effective_to === null ? null : businessDateOf(brown.effective_to)).toBe(
+      '2026-10-05',
+    );
     const ask = async (variant: string) =>
       (
         await api.post(AUNG, '/prices/quote', {

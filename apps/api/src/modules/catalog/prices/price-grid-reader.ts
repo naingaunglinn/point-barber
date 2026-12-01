@@ -9,6 +9,7 @@ import {
   type PriceHistoryQuery,
   type PriceRowDto,
   type PriceRowPageDto,
+  businessDateOf,
   moneyToWire,
   todayMmt,
   toMmtIso,
@@ -41,7 +42,6 @@ export function toCellDto(cell: GridCell): PriceCellDto {
 }
 
 function toRowDto(row: PriceHistoryRow): PriceRowDto {
-  const day = (value: Date): string => value.toISOString().slice(0, 10);
   return {
     id: row.id,
     branch_id: row.branch_id,
@@ -50,8 +50,8 @@ function toRowDto(row: PriceHistoryRow): PriceRowDto {
     employee_id: row.employee_id,
     price_amount: moneyToWire(row.price_amount as Mmk),
     duration_minutes: row.duration_minutes,
-    effective_from: day(row.effective_from),
-    effective_to: row.effective_to === null ? null : day(row.effective_to),
+    effective_from: businessDateOf(row.effective_from),
+    effective_to: row.effective_to === null ? null : businessDateOf(row.effective_to),
     created_at: toMmtIso(row.created_at),
     archived_at: row.archived_at === null ? null : toMmtIso(row.archived_at),
   };
