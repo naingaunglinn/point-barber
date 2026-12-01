@@ -63,7 +63,7 @@ export const BARBER_SEED_CODES = BARBER_PART4_CODES;
 export const MANAGER_PART3_SEED_CODES = MANAGER_PART3_CUSTOMER_CODES;
 export const BARBER_PART3_SEED_CODES = BARBER_PART3_CUSTOMER_CODES;
 
-/** Part 2 §12 — `schedule.view`, `schedule.update` (packages/shared — the fixture module 310 reads it). */
+/** Part 2 §12 — the four `schedule.*` codes (packages/shared — the fixture module 310 reads it). */
 export const MANAGER_SCHEDULE_SEED_CODES = MANAGER_SCHEDULE_CODES;
 
 /** Part 2 §12 — `eligibility.view`, `eligibility.update` (packages/shared — the fixture module 130 reads it). */

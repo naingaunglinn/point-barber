@@ -27,7 +27,10 @@ export type AccessModule = ModuleOf<AccessCode>;
  */
 export type BranchPath = string;
 
-/** `employee:<param>` — the P1-RULE-11 target set of the employee in that route parameter. */
+/**
+ * `employee:<param>` — the P1-RULE-11 target set of the employee in that route parameter, or in a request
+ * member named as `employee:body.<field>` / `employee:query.<field>` (add-schedule-roster P2.SHF.08).
+ */
 export type EmployeeTarget = `employee:${string}`;
 
 /** A path whose value is compared with the caller's employee id or user id, or a resolver name. */

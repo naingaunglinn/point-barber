@@ -78,6 +78,8 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/branches/{id}/attendance-qr',
       '/branches/{id}/attendance-qr/revoke',
       '/branches/{id}/status',
+      // add-commission-plans A2 — P5.COM.01 and P5.COM.02.
+      '/commission-plans',
       '/company',
       // add-customer-management task 3.13 — P3.CUS.01 and P3.CUS.03 – 09.
       '/customers',

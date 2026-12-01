@@ -20,6 +20,9 @@ import {
   ClockOutSource,
   CompanyStatus,
   CustomerStatus,
+  DiscountCodeStatus,
+  DiscountInvalidReason,
+  DiscountScope,
   DiscountType,
   EmployeeStatus,
   ExpenseCorrectionPath,
@@ -212,6 +215,9 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['PurchaseStatus', PurchaseStatus, 'purchases', 'status'],
     ['StockTransferStatus', StockTransferStatus, 'stock_transfers', 'status'],
     ['StockCountStatus', StockCountStatus, 'stock_counts', 'status'],
+    // add-discount-codes task 1.3 — the discount-code master
+    ['DiscountScope', DiscountScope, 'discount_codes', 'scope_type'],
+    ['DiscountCodeStatus', DiscountCodeStatus, 'discount_codes', 'status'],
   ] as const)('%s = %s.%s', (_, set, table, column) => {
     expect(sorted(set)).toStrictEqual(checkList(table, column));
   });
@@ -259,6 +265,19 @@ describe('PriceSource (P2-RULE-03 / 05 — an API value, no column)', () => {
       HOME: 3,
       HOME_FALLBACK_BRANCH: 4,
     });
+  });
+});
+
+describe('DiscountInvalidReason (P4-RULE-07 — an API value, no column)', () => {
+  it('names the six reasons of apply, in its fixed order', () => {
+    expect(Object.values(DiscountInvalidReason)).toStrictEqual([
+      'not_found',
+      'inactive',
+      'not_started',
+      'expired',
+      'not_valid_here',
+      'exhausted',
+    ]);
   });
 });
 

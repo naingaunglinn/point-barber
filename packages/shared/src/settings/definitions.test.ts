@@ -181,6 +181,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales receipt.auto_print',
       'sales receipt.printer_width_mm',
       'sales receipt.thank_you_text',
+      // add-discount-codes design D12 — the rounding unit of a percent discount (P4 §12 · owner B6).
+      'sales sales.discount_round_to_amount',
       'sales sales.service_charge_enabled',
       'sales sales.service_charge_rate',
       'sales sales.tax_enabled',
@@ -206,6 +208,7 @@ describe('add-settings-store · settings · The settings of this change and thei
     expect(Object.fromEntries(STORE.map((entry) => [entry.key, entry.default]))).toStrictEqual({
       'booking.slot_interval_minutes': 15,
       'booking.advance_window_days': 14,
+      'sales.discount_round_to_amount': 100, // owner B6 — the nearest 100 Ks
       'sales.tax_enabled': false, // D-PAY-08 — OFF
       'sales.service_charge_enabled': false, // D-PAY-08 — OFF
       'sales.service_charge_rate': 0, // add-tax-service-charge D6 — a rate of 0 charges nothing
@@ -279,6 +282,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'booking.advance_window_days',
       'booking.slot_interval_minutes',
       'home_service.transport_fee_amount', // owner SS3 = C, 02/Nov/2026
+      'sales.discount_round_to_amount', // add-discount-codes D12
       // add-tax-service-charge D6 — owner texts of 26/Nov/2026.
       'sales.service_charge_enabled',
       'sales.service_charge_rate',
@@ -298,6 +302,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'receipt.auto_print': {},
       'receipt.printer_width_mm': { unit: 'mm', choices: [58, 80] },
       'receipt.thank_you_text': { max_length: 200, nullable: true },
+      'sales.discount_round_to_amount': { unit: 'MMK', choices: [1, 50, 100, 500] },
       'sales.service_charge_enabled': {},
       'sales.service_charge_rate': { unit: '%', min: 0, max: 100 },
       'sales.tax_enabled': {},
@@ -322,6 +327,25 @@ describe('add-settings-store · settings · The settings of this change and thei
         min_key: 'customer.preferred_barber_min_visits',
       },
     });
+  });
+
+  // add-discount-codes task 1.7 — "The rounding unit is a company setting": company scope, choice 1 / 50 /
+  // 100 / 500, default 100, not client-readable, writable; 75 is refused by the validation (D12).
+  it('sales.discount_round_to_amount: company, default 100, not client-readable, writable', () => {
+    const entry = SETTINGS.find((setting) => setting.key === 'sales.discount_round_to_amount');
+    expect(entry).toMatchObject({ scope: 'company', client_readable: false, default: 100 });
+    expect(entry).not.toHaveProperty('read_only');
+  });
+
+  it('Scenario: A value outside the choices — 75 is refused, 1 / 50 / 100 / 500 are not', () => {
+    const entry = (value: number) =>
+      withEntry('sales.discount_round_to_amount', { default: value });
+    expect(settingDefinitionProblems(entry(75))).toStrictEqual([
+      'sales.discount_round_to_amount: the default 75 fails its validation',
+    ]);
+    for (const value of [1, 50, 100, 500]) {
+      expect(settingDefinitionProblems(entry(value))).toStrictEqual([]);
+    }
   });
 
   it('Scenario: The two rates are company settings of whole percent from 0 to 100, not client-readable (D6)', () => {

@@ -27,10 +27,16 @@ export const MANAGER_PART4_CODES = [
 export const BARBER_PART4_CODES = ['sale.late_entry', 'sale.create'] as const;
 
 /**
- * Manager — the two schedule codes of add-schedule-patterns (Part 2 §12: Admin; Manager); the Barber
- * seed role gets none. `schedule.create` / `schedule.delete` come with add-schedule-roster.
+ * Manager — the four schedule codes (Part 2 §12: Admin; Manager): `schedule.view` and `schedule.update` of
+ * add-schedule-patterns, `schedule.create` and `schedule.delete` of add-schedule-roster; the Barber seed
+ * role gets none.
  */
-export const MANAGER_SCHEDULE_CODES = ['schedule.view', 'schedule.update'] as const;
+export const MANAGER_SCHEDULE_CODES = [
+  'schedule.view',
+  'schedule.create',
+  'schedule.update',
+  'schedule.delete',
+] as const;
 
 /**
  * Manager — Part 2 §12 "Seed: Manager (v1.3)" (add-service-catalogue design D3): the catalogue read and

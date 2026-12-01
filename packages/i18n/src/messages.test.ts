@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs';
+
 import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 
@@ -13,36 +15,16 @@ describe('language files', () => {
 
   it.each(LOCALES)('loads the namespaces of this change for %s', (locale) => {
     expect(Object.keys(loadMessages(locale)).sort()).toEqual([...NAMESPACES].sort());
-    expect(NAMESPACES).toEqual([
-      'common',
-      'status',
-      'error',
-      'reason',
-      'receipt',
-      'devui',
-      'auth',
-      'today',
-      'pos',
-      // add-settings-store task 1.8 — owner-approved copy of 05/Nov/2026 (S18).
-      'settings',
-      'branch',
-      'maintenance',
-      'permission',
-      'attachment',
-      'attendance',
-      'leaveType',
-      'me',
-      'customer',
-      'employee',
-      'profile',
-      'devices',
-      'team',
-      'pwa',
-      'receipts',
-      'eligibility',
-      'services',
-      'cancelReason',
-    ]);
+  });
+
+  // `NAMESPACES` is the file list: a file nobody registered, or a name without a file, fails here. It
+  // is also kept sorted, so two changes that add a namespace do not collide at the end of the list.
+  it('lists exactly the files of messages/en, sorted', () => {
+    const files = readdirSync(new URL('../messages/en/', import.meta.url))
+      .filter((name) => name.endsWith('.json'))
+      .map((name) => name.slice(0, -'.json'.length))
+      .sort();
+    expect([...NAMESPACES]).toEqual(files);
   });
 
   // add-customer-management task 1.2 — the label `permission.<code>` of each `customer.*` code (D12).

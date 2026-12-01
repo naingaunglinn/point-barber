@@ -185,9 +185,12 @@ describe('fixture 300-schedule-patterns (task 1.6)', () => {
 });
 
 describe('fixture 310-schedule-grants (task 1.6)', () => {
-  it('gives the fixture Manager role schedule.view and schedule.update; the Barber role none', () => {
+  it('gives the fixture Manager role the four schedule codes; the Barber role none', () => {
     expect(SCHEDULE_GRANTS).toStrictEqual([
-      { role: 'Manager', codes: ['schedule.view', 'schedule.update'] },
+      {
+        role: 'Manager',
+        codes: ['schedule.view', 'schedule.create', 'schedule.update', 'schedule.delete'],
+      },
     ]);
   });
 

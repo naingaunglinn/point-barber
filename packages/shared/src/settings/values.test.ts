@@ -299,6 +299,39 @@ describe('add-website-management · website · The site.* values', () => {
   });
 });
 
+// add-discount-codes task 1.7 — "A value outside the choices": 75 is refused with the Zod issue
+// `invalid_value`, the four listed choices pass (D12 · owner B6).
+describe('add-discount-codes · settings · sales.discount_round_to_amount takes 1, 50, 100 or 500', () => {
+  it('Scenario: A value outside the choices — 75 is invalid_value', () => {
+    expect(issuesOf(schemaOf('sales.discount_round_to_amount'), 75)).toMatchObject([
+      { code: 'invalid_value', path: [] },
+    ]);
+  });
+
+  it.each([1, 50, 100, 500])('%s passes', (value) => {
+    expect(schemaOf('sales.discount_round_to_amount').parse(value)).toBe(value);
+  });
+});
+
+// add-product-lines task 1.3 — the value of `ref:stock_adjustment_reasons` is a UUID (design D3); that it
+// names an ACTIVE reason is the API's check (SettingRefs). A failure is the Zod issue at `value`.
+describe('add-product-lines · settings · The write-off reason value is a UUID', () => {
+  const reason = schemaOf('stock.refund_damaged_reason_id');
+  const ENTRY_ERROR = '0199a3f2-0000-7000-8014-000000000003';
+
+  it('a UUID passes', () => {
+    expect(reason.parse(ENTRY_ERROR)).toBe(ENTRY_ERROR);
+  });
+
+  it('Scenario: Not a UUID — "damaged" is invalid_format', () => {
+    expect(issuesOf(reason, 'damaged')).toMatchObject([{ code: 'invalid_format', path: [] }]);
+  });
+
+  it('null, a number and an empty string are refused', () => {
+    for (const value of [null, 12, '']) expect(issuesOf(reason, value)).not.toStrictEqual([]);
+  });
+});
+
 // add-attendance-clock task 1.4 — "Four company settings control the clock" (Part 5 §17 · owner AC-S2 = A ·
 // owner AC2 ★): the accuracy limit 10 – 2,000 m and the late grace from 0 with no maximum; the two
 // switches are booleans.
@@ -323,24 +356,5 @@ describe('add-attendance-clock · attendance · Four company settings control th
       expect(schemaOf(key).parse(false)).toBe(false);
       expect(issuesOf(schemaOf(key), 'true')).toMatchObject([{ code: 'invalid_type' }]);
     }
-  });
-});
-
-// add-product-lines task 1.3 — the value of `ref:stock_adjustment_reasons` is a UUID (design D3); that it
-// names an ACTIVE reason is the API's check (SettingRefs). A failure is the Zod issue at `value`.
-describe('add-product-lines · settings · The write-off reason value is a UUID', () => {
-  const reason = schemaOf('stock.refund_damaged_reason_id');
-  const ENTRY_ERROR = '0199a3f2-0000-7000-8014-000000000003';
-
-  it('a UUID passes', () => {
-    expect(reason.parse(ENTRY_ERROR)).toBe(ENTRY_ERROR);
-  });
-
-  it('Scenario: Not a UUID — "damaged" is invalid_format', () => {
-    expect(issuesOf(reason, 'damaged')).toMatchObject([{ code: 'invalid_format', path: [] }]);
-  });
-
-  it('null, a number and an empty string are refused', () => {
-    for (const value of [null, 12, '']) expect(issuesOf(reason, value)).not.toStrictEqual([]);
   });
 });
