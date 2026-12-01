@@ -1,7 +1,8 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 
+import { PrismaService } from '../../common/database/prisma.service.js';
 import { PeopleModule } from '../people/index.js';
-import { Jobs, PlatformModule } from '../platform/index.js';
+import { Jobs, PlatformModule, WebsiteShifts } from '../platform/index.js';
 import { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
 import { LeaveTypesController } from './leave-types/leave-types.controller.js';
 import { LeaveTypes } from './leave-types/leave-types.js';
@@ -23,6 +24,7 @@ import {
   ShiftsGenerateJob,
 } from './shifts/shifts-generate.job.js';
 import { ShiftsController } from './shifts/shifts.controller.js';
+import { TodayShifts } from './shifts/today-shifts.js';
 
 // Bounded context `scheduling` (ADR-001 · docs/engineering/module-map.md): Part 2 patterns, shifts,
 // availability, leave · Part 5 attendance. add-schedule-patterns creates it (design D1, "Shared pieces")
@@ -48,17 +50,25 @@ import { ShiftsController } from './shifts/shifts.controller.js';
     GenerateNow,
     LeaveTypes,
     LeaveTypesRepository,
+    TodayShifts,
   ],
-  exports: [LeaveTypes, BookingsOutsideShift],
+  exports: [LeaveTypes, BookingsOutsideShift, TodayShifts],
 })
 export class SchedulingModule implements OnModuleInit {
   constructor(
     private readonly jobs: Jobs,
     private readonly job: ShiftsGenerateJob,
+    private readonly websiteShifts: WebsiteShifts,
+    private readonly todayShifts: TodayShifts,
+    private readonly prisma: PrismaService,
   ) {}
 
-  /** ADR-002 · design D5: the handler of `shifts.generate` and its nightly cron at 00:30 Myanmar time. */
   onModuleInit(): void {
+    // add-website-management design D8: where the team works today (P8.WEB.09).
+    this.websiteShifts.use({
+      branchesOf: (query) => this.todayShifts.branchesOf(this.prisma, query),
+    });
+    /** ADR-002 · design D5: the handler of `shifts.generate` and its nightly cron at 00:30 Myanmar time. */
     this.jobs.register<unknown>(SHIFTS_GENERATE, (data) => this.job.run(data));
     this.jobs.schedule(SHIFTS_GENERATE, SHIFTS_GENERATE_CRON);
   }
