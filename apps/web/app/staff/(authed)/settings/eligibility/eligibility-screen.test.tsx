@@ -283,9 +283,7 @@ describe('Scenario: Saved after midnight (AD-FORM-04 · D-PLT-15)', () => {
     fireEvent.click(eligible(employees.E008, services.HAIRCUT));
     fireEvent.click(screen.getByTestId('eligibility-save'));
     const alert = await screen.findByTestId('eligibility-alert');
-    expect(
-      within(alert).getByText("The start date can't be in the past."),
-    ).toBeTruthy();
+    expect(within(alert).getByText("The start date can't be in the past.")).toBeTruthy();
     expect(ticked(eligible(employees.E008, services.HAIRCUT))).toBe(true);
     // The next change clears the alert.
     fireEvent.click(eligible(employees.E008, services.SHAVE));
