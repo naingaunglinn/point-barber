@@ -23,7 +23,7 @@ const PART1_MODULES = new Set(['company', 'branch', 'employee', 'role', 'setting
  * The Part 2 §12 modules on main so far: `schedule` (add-schedule-patterns) and `service`
  * (add-service-catalogue), below.
  */
-const PART2_MODULES = new Set(['schedule', 'service']);
+const PART2_MODULES = new Set(['schedule', 'service', 'eligibility']);
 /** Part 2 §12 — the `leave_type` module of add-leave-types (below). */
 const PART2_LEAVE_TYPE_MODULES = new Set(['leave_type']);
 const PART4_MODULES = new Set(['visit', 'sale', 'payment', 'discount', 'payment_method']);
@@ -38,6 +38,8 @@ const PART3_MODULES = new Set(['customer', 'booking_cancel_reason']);
 const PART5_MODULES = new Set(['payroll', 'receivable']);
 /** The Part 6 §10 modules of add-product-catalogue (below); `stock`, `purchase` and `transfer` come later. */
 const PART6_MODULES = new Set(['product', 'supplier', 'stock_adjustment_reason']);
+/** The `stock` module of add-stock-levels-usage (below); `stock.count` comes with add-stock-counts. */
+const PART6_STOCK_MODULES = new Set(['stock']);
 
 const count = <K extends string>(values: readonly K[]) =>
   values.reduce<Record<string, number>>(
@@ -118,6 +120,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART4_MODULES,
       ...PART5_MODULES,
       ...PART6_MODULES,
+      ...PART6_STOCK_MODULES,
       ...PART8_MODULES,
     ]);
     expect(PERMISSIONS.filter((entry) => !modules.has(entry.module))).toStrictEqual([]);
@@ -306,6 +309,25 @@ describe('add-website-management · website · Website has two permission codes 
   });
 });
 
+// add-service-eligibility task 1.1 — spec "Two eligibility codes exist and the Manager seed holds both"
+// (Part 2 §12 · ADR-011 · ADR-012): kind `crud`, level `branch`, the label key `permission.<code>`.
+describe('add-service-eligibility · services-pricing · Two eligibility codes exist and the Manager seed holds both', () => {
+  it('Scenario: The catalogue', () => {
+    const eligibility = PERMISSIONS.filter((entry) => entry.module === 'eligibility');
+    expect(
+      eligibility.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['eligibility.view', 'crud · branch', 'permission.eligibility.view'],
+      ['eligibility.update', 'crud · branch', 'permission.eligibility.update'],
+    ]);
+  });
+
+  it('types an eligibility code', () => {
+    const code: PermissionCode = 'eligibility.update';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
 // add-product-catalogue task 1.2 — spec "The product catalogue has twelve permission codes" (Part 6 §10 ·
 // ADR-011 · ADR-012 · API-PERM-06 · D-ROLE-09): kind crud, level company, label key `permission.<code>`.
 // The sync that gives them to a company-admin role, and the Manager and Barber seeds: base-seed.int.test.ts.
@@ -331,6 +353,28 @@ describe('add-product-catalogue · inventory · The product catalogue has twelve
   it('types a Part 6 code', () => {
     const code: PermissionCode = 'stock_adjustment_reason.delete';
     expect(permissionLevel(code)).toBe('company');
+  });
+});
+
+// add-stock-levels-usage task 1.3 — spec "Stock has four permission codes of this change" (Part 6 §10 · ADR-011 ·
+// ADR-012 · API-PERM-06 · D-STK-04): `stock.view` and `stock.update` are crud, `stock.usage` and `stock.adjust`
+// special, all at branch level, each with its label key. The seed roles: base-seed.int.test.ts.
+describe('add-stock-levels-usage · inventory · Stock has four permission codes of this change', () => {
+  it('holds the four codes, each branch level with its label key', () => {
+    const stock = PERMISSIONS.filter((entry) => PART6_STOCK_MODULES.has(entry.module));
+    expect(
+      stock.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['stock.view', 'crud · branch', 'permission.stock.view'],
+      ['stock.update', 'crud · branch', 'permission.stock.update'],
+      ['stock.usage', 'special · branch', 'permission.stock.usage'],
+      ['stock.adjust', 'special · branch', 'permission.stock.adjust'],
+    ]);
+  });
+
+  it('types a stock code', () => {
+    const code: PermissionCode = 'stock.usage';
+    expect(permissionLevel(code)).toBe('branch');
   });
 });
 

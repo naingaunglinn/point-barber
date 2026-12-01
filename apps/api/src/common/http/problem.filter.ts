@@ -18,6 +18,7 @@ import {
   isFinishedImmutable,
   isLeaveTypeNameTaken,
   isOptionNameTaken,
+  isPaymentMethodTaken,
   isPaymentReferenceConflict,
   isShiftOverlap,
 } from '../database/errors.js';
@@ -69,6 +70,9 @@ function toProblem(error: unknown): ProblemException | null {
   if (isOptionNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // The same for a cancel reason's Myanmar name (add-booking-cancel-reasons design D6).
   if (isCancelReasonNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
+  // A payment method's code or non-archived Myanmar name the company already has (add-payment-methods-admin
+  // design D3): the unique indexes decide a race (API-IDEM-05).
+  if (isPaymentMethodTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // Two writers raced into the shift EXCLUDE (D-SCH-02 · Part 2 §13b): the whole transaction rolled back.
   if (isShiftOverlap(error)) return new ProblemException(ErrorCode.SHIFT_OVERLAP, 409);
   // The second wall (add-walkin-visit-checkout design D9): a finished record reached its guard trigger.
