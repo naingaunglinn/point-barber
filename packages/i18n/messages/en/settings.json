@@ -6,7 +6,8 @@
     "maintenance": "Maintenance mode",
     "branches": "Branches",
     "services": "Services & categories",
-    "leaveTypes": "Leave types"
+    "leaveTypes": "Leave types",
+    "cancelReasons": "Cancel reasons"
   },
   "company": {
     "title": "Company",

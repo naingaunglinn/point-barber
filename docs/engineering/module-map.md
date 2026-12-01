@@ -31,9 +31,9 @@ The API parts are in point-sdd [`docs/api/`](../../../point-sdd/docs/api/).
 
 A module writes only its own tables (rule 1 below). A module reads another module's table only
 through that module's `index.ts`, or in its own repository when the owning change says so. Each change
-adds rows for the tables it first writes. The list starts with `add-walkin-visit-checkout`; the tables
-written by earlier changes (`people`, `auth`, `platform`) are not listed yet — the table-ownership
-guard of `add-ci-guard-rails` completes the list before it reads it.
+adds rows for the tables it first writes. The list starts with `add-walkin-visit-checkout`; the rows of
+`auth` and `people` were added by `add-ci-guards`, whose guard `check-table-ownership` reads this list
+and fails a repository that writes a table its module does not own.
 
 | Module         | Writes                                                                                                                                                                                                                 | Added by                     |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
@@ -53,6 +53,9 @@ guard of `add-ci-guard-rails` completes the list before it reads it.
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                     | `add-website-management`     |
 | `payroll`      | `employee_receivables`, `employee_receivable_repayments` — the cash rows here (`source` "cash"), the payroll rows from row 54                                                                                          | `add-receivables`            |
 | `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items` | `add-product-catalogue`      |
+| `auth`         | `login_otps`, `user_sessions`, `users` (the INVITED row is created by `createInvited`, which `people` calls through its registry)                                                                                      | `add-foundation-auth-access` |
+| `people`       | `branches`                                                                                                                                                                                                             | `add-branch-management`      |
+| `people`       | `employees`, `employee_roles`, `permissions`, `role_permissions`, `roles`                                                                                                                                              | `add-foundation-auth-access` |
 
 Two ports carry the Part 4 history to `booking` without an import of `sales` (walk-in design D1):
 `CustomerActivity`, declared by `booking` and implemented by `sales`, answers the visit and sale
@@ -153,5 +156,10 @@ setting type (port `SettingRefs`: the settings write and reset call it inside th
 never imports `inventory`, and a `ref:` type without a check stops the start) and the `sync.code_tables` step
 `stock adjustment reasons` (order 35).
 
-Lint cannot see which tables a repository writes. Rule 1's "own tables only" is kept by review; the
-table-ownership guard comes with `add-ci-guard-rails`.
+`people` declares the registry `InvitedUsers` for the INVITED `users` row of a new employee, and
+`auth` registers `createInvited(tx, row)` in `onModuleInit` (the `BranchUsage` pattern), so `people`
+imports nothing from `auth` and `auth` owns every write to `users` (`add-ci-guards`).
+
+Lint cannot see which tables a repository writes. Rule 1's "own tables only" is kept by the guard
+`check-table-ownership` (`tools/guards/`, `add-ci-guards`), which reads the list above, and by review
+for writes outside a `repositories/` file.

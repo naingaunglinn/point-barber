@@ -45,6 +45,7 @@ afterAll(async () => {
 });
 afterEach(async () => {
   t.clock?.set(TEN);
+  // hard-delete: CG-TEST-09 — removes the rows this test made
   await t.prisma.bookings.deleteMany({ where: { id: { in: madeBookings.splice(0) } } });
   for (const { id, ...row } of seeded) {
     await t.prisma.booking_cancel_reasons.update({ where: { id }, data: row });
