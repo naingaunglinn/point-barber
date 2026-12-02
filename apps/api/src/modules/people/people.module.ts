@@ -27,6 +27,7 @@ import { CurrentCompany } from './company/current-company.js';
 import { Assignments } from './directory/assignments.js';
 import { BranchCodes } from './directory/branch-codes.js';
 import { BranchHeaders } from './directory/branch-headers.js';
+import { BranchLocations } from './directory/branch-locations.js';
 import { DisplayNames } from './directory/display-names.js';
 import { PeopleDirectory } from './directory/people-directory.js';
 import { PublicPeople } from './directory/public-people.js';
@@ -42,6 +43,7 @@ import { AssignmentsRepository } from './repositories/assignments.repository.js'
 import { BranchesRepository } from './repositories/branches.repository.js';
 import { BranchCodesRepository } from './repositories/branch-codes.repository.js';
 import { BranchHeaderRepository } from './repositories/branch-header.repository.js';
+import { BranchLocationsRepository } from './repositories/branch-locations.repository.js';
 import { CatalogueRepository } from './repositories/catalogue.repository.js';
 import { CompanyRepository } from './repositories/company.repository.js';
 import { DisplayNameRepository } from './repositories/display-name.repository.js';
@@ -72,6 +74,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     AssignmentsRepository,
     BranchCodesRepository,
     BranchHeaderRepository,
+    BranchLocationsRepository,
     PeopleGrantSource,
     { provide: GrantSource, useExisting: PeopleGrantSource },
     CatalogueRepository,
@@ -86,6 +89,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     Assignments,
     BranchCodes,
     BranchHeaders,
+    BranchLocations,
     CurrentCompany,
     CompanyProfile,
     CompanyAdmin,
@@ -116,6 +120,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     Assignments,
     BranchCodes,
     BranchHeaders,
+    BranchLocations,
     CurrentCompany,
     CompanyProfile,
     CompanyAdmin,
