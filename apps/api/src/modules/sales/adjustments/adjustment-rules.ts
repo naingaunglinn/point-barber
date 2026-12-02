@@ -1,5 +1,5 @@
 import {
-  type AdjustmentCreate,
+  type SaleAdjustmentCreate,
   DIFFERENCE_LINK_TOKEN,
   ErrorCode,
   FieldIssueCode,
@@ -60,7 +60,7 @@ const refuse = (code: ErrorCode, status: number, options?: ProblemOptions): Plan
 const targetInvalid = (): Plan => refuse(ErrorCode.ADJUSTMENT_TARGET_INVALID, 422);
 
 export interface PlanInput {
-  readonly body: AdjustmentCreate;
+  readonly body: SaleAdjustmentCreate;
   /** The trimmed, non-blank reason. */
   readonly reason: string;
   readonly actor_user_id: string;
@@ -91,7 +91,7 @@ export const AdjustmentRules = {
 };
 
 function planMethod(
-  body: AdjustmentCreate,
+  body: SaleAdjustmentCreate,
   reason: string,
   effective: EffectiveSaleFigures,
   facts: PlanFacts,
@@ -114,7 +114,7 @@ function planMethod(
   return { kind: 'row', row: methodRow(body, reason), reference: normalizeDigits(sent).trim() };
 }
 
-const methodRow = (body: AdjustmentCreate, reason: string): PlannedRow => ({
+const methodRow = (body: SaleAdjustmentCreate, reason: string): PlannedRow => ({
   ...NONE,
   adjustment_type: SaleAdjustmentType.PAYMENT_METHOD,
   payment_id: body.payment_id ?? null,
@@ -123,7 +123,7 @@ const methodRow = (body: AdjustmentCreate, reason: string): PlannedRow => ({
 });
 
 function planPerformer(
-  body: AdjustmentCreate,
+  body: SaleAdjustmentCreate,
   reason: string,
   effective: EffectiveSaleFigures,
   facts: PlanFacts,
@@ -146,7 +146,7 @@ function planPerformer(
 }
 
 function planCollector(
-  body: AdjustmentCreate,
+  body: SaleAdjustmentCreate,
   reason: string,
   effective: EffectiveSaleFigures,
   facts: PlanFacts,

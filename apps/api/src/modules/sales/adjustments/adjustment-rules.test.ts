@@ -1,5 +1,5 @@
 import {
-  type AdjustmentCreate,
+  type SaleAdjustmentCreate,
   ErrorCode,
   SaleAdjustmentType,
   SaleItemLineType,
@@ -57,11 +57,13 @@ const facts = (over: Partial<PlanFacts> = {}): PlanFacts => ({
 });
 
 const plan = (
-  body: Partial<AdjustmentCreate> & { adjustment_type: AdjustmentCreate['adjustment_type'] },
+  body: Partial<SaleAdjustmentCreate> & {
+    adjustment_type: SaleAdjustmentCreate['adjustment_type'];
+  },
   over: { effective?: EffectiveSaleFigures; facts?: PlanFacts; actor?: string } = {},
 ) =>
   AdjustmentRules.plan({
-    body: { reason: 'Counter mistake', ...body } as AdjustmentCreate,
+    body: { reason: 'Counter mistake', ...body } as SaleAdjustmentCreate,
     reason: body.reason?.trim() ?? 'Counter mistake',
     actor_user_id: over.actor ?? ADMIN,
     effective: over.effective ?? figures(),

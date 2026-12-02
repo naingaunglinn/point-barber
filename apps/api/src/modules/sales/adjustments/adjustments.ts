@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
-  type AdjustmentCreate,
+  type SaleAdjustmentCreate,
   ErrorCode,
   type SaleDto,
   SaleAdjustmentType,
@@ -51,7 +51,7 @@ export class Adjustments {
     private readonly view: SaleView,
   ) {}
 
-  async apply(viewer: SaleViewer, saleId: string, body: AdjustmentCreate): Promise<SaleDto> {
+  async apply(viewer: SaleViewer, saleId: string, body: SaleAdjustmentCreate): Promise<SaleDto> {
     if (blank(body.reason)) throw new ProblemException(ErrorCode.REASON_REQUIRED, 400);
     if (
       body.adjustment_type === SaleAdjustmentType.PAYMENT_METHOD ||
@@ -66,7 +66,12 @@ export class Adjustments {
     return sale;
   }
 
-  private async write(tx: Tx, actor: Actor, saleId: string, body: AdjustmentCreate): Promise<void> {
+  private async write(
+    tx: Tx,
+    actor: Actor,
+    saleId: string,
+    body: SaleAdjustmentCreate,
+  ): Promise<void> {
     const type = body.adjustment_type;
     const reason = body.reason.trim();
     const now = this.clock.now();
@@ -127,7 +132,7 @@ export class Adjustments {
   /** Type 3: the new collector is ACTIVE and assigned to the branch on the sale date (owner B3). */
   private async assigned(
     tx: Tx,
-    body: AdjustmentCreate,
+    body: SaleAdjustmentCreate,
     branchId: string,
     date: string,
   ): Promise<boolean> {

@@ -1,5 +1,5 @@
 import { Controller, HttpCode, Param, Post } from '@nestjs/common';
-import { type AdjustmentCreate, type SaleDto, adjustmentCreateSchema } from '@point/shared';
+import { type SaleAdjustmentCreate, type SaleDto, saleAdjustmentCreateSchema } from '@point/shared';
 
 import { Can } from '../../../common/access/declarations.js';
 import { ZBody } from '../../../common/http/zod-validation.pipe.js';
@@ -25,7 +25,7 @@ export class AdjustmentsController {
   @Audited({ actions: [ADJUSTMENT_CREATE] })
   async create(
     @Param('id') id: string,
-    @ZBody(adjustmentCreateSchema) body: AdjustmentCreate,
+    @ZBody(saleAdjustmentCreateSchema) body: SaleAdjustmentCreate,
   ): Promise<SaleDto> {
     return this.adjustments.apply(await this.viewers.current(), id, body);
   }
