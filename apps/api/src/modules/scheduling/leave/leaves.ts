@@ -34,11 +34,11 @@ import { LeaveTypes } from '../leave-types/leave-types.js';
 import { LeaveAffected } from './leave-affected.js';
 import { toLeave } from './leave-mapper.js';
 
-// The leave service (add-leave-requests design D1). A2 holds the two lists (P2.LV.01 / 02), A3 the create and the
-// edit (P2.LV.03 / 05); what a later part builds throws until that part lands, so a route never answers with a
-// half-built result. Every write is one `TransactionRunner.run` whose steps follow the order of design D5; the
-// payroll lock (3.14), the re-detection (3.15), the events and the notifications (4.1 / 4.2) are inserted in
-// that order by A5 and A6.
+// The leave service (add-leave-requests design D1): the two lists (P2.LV.01 / 02), the create and the edit
+// (P2.LV.03 / 05), the cancel and the two decisions (P2.LV.06 – 08) and the reads of one leave (P2.LV.04 / 09).
+// Every write is one `TransactionRunner.run` whose steps follow the order of design D5; the payroll lock (3.14),
+// the re-detection (3.15), the re-check of a cancel that raced an approve (3.13), the events and the notifications
+// (4.1 / 4.2) are inserted in that order by A5 and A6.
 
 /** The audit actions of the five writes (P2-RULE-12). */
 export const LEAVE_REQUEST = 'leave.request';
@@ -66,6 +66,13 @@ function assertHalfDay(portion: number, start: string, end: string): void {
 function assertStartBound(start: string, earliest: string): void {
   const issue = leaveStartRule(start, earliest);
   if (issue !== null) throw new ProblemException(ErrorCode.VALIDATION, 400, { errors: [issue] });
+}
+
+/** A REJECTED leave is not cancelled (P2.LV.06 · LR1 = A): 422 `leave_not_pending`; PENDING and APPROVED are. */
+function assertDecidable(row: Pick<LeaveDetailRow, 'status'>): void {
+  if (row.status === LeaveStatus.REJECTED) {
+    throw new ProblemException(ErrorCode.LEAVE_NOT_PENDING, 422);
+  }
 }
 
 /** Only a PENDING leave is edited (P2.LV.05): 422 `leave_not_pending`. */
@@ -277,34 +284,106 @@ export class Leaves {
     return toLeave(row, employee, withAffected ? await this.affected.of(db, row) : undefined);
   }
 
-  /** P2.LV.06 — part A4. */
+  /**
+   * P2.LV.06 — behind the policy `leave.cancel` (design D3, called first by the handler): a CANCELLED leave is a
+   * repeat (200, no audit row), a REJECTED one is 422, else the row is locked, the status is read again and the
+   * leave is CANCELLED. `note` goes to the audit row only.
+   */
   cancel(id: string, body: LeaveCancelBody, actor: LeaveActor): Promise<Leave> {
-    return this.notBuilt('cancel (A4)', id, body, actor);
+    return this.runner.run(async (tx) => {
+      const now = this.clock.now();
+      const found = await this.rows.findById(tx, id);
+      if (found === null) throw notFound();
+      if (found.status === LeaveStatus.CANCELLED) return this.repeat(tx, id, false);
+      assertDecidable(found);
+      const locked = await this.rows.lockById(tx, id);
+      if (locked === null) throw notFound();
+      if (locked.status === LeaveStatus.CANCELLED) return this.repeat(tx, id, false);
+      assertDecidable(locked);
+      await this.rows.cancel(tx, id, { cancelled_by_user_id: actor.user_id, at: now });
+      await this.audit.emit({
+        action: LEAVE_CANCEL,
+        entity_type: ENTITY,
+        entity_id: id,
+        employee_id: locked.employee_id,
+        before: { status: locked.status },
+        after: { status: LeaveStatus.CANCELLED },
+        reason: body.note ?? null,
+      });
+      return this.view(tx, id, false);
+    });
   }
 
-  /** P2.LV.07 — part A4. */
+  /** P2.LV.07 — a PENDING leave is APPROVED; the 200 carries its affected bookings (P2-RULE-09). */
   approve(id: string, body: LeaveApproveBody, actor: LeaveActor): Promise<Leave> {
-    return this.notBuilt('approve (A4)', id, body, actor);
+    return this.decide(id, LeaveStatus.APPROVED, LEAVE_APPROVE, body.decision_note ?? null, actor);
   }
 
-  /** P2.LV.08 — part A4. */
+  /** P2.LV.08 — a PENDING leave is REJECTED with its note (required by the schema). */
   reject(id: string, body: LeaveRejectBody, actor: LeaveActor): Promise<Leave> {
-    return this.notBuilt('reject (A4)', id, body, actor);
+    return this.decide(id, LeaveStatus.REJECTED, LEAVE_REJECT, body.decision_note, actor);
   }
 
-  /** P2.LV.04 — part A4. */
+  /**
+   * Design D5 — approve / reject: the caller's own leave → 422 `self_approval`, then a leave already in the
+   * target state → 200 unchanged with no audit row (LR1 = A), any other state but PENDING → 422, the row
+   * locked and the state read again, the UPDATE, the audit row (`reason` = the note).
+   */
+  private decide(
+    id: string,
+    target: typeof LeaveStatus.APPROVED | typeof LeaveStatus.REJECTED,
+    action: string,
+    note: string | null,
+    actor: LeaveActor,
+  ): Promise<Leave> {
+    const withBookings = target === LeaveStatus.APPROVED;
+    return this.runner.run(async (tx) => {
+      const now = this.clock.now();
+      const found = await this.rows.findById(tx, id);
+      if (found === null) throw notFound();
+      if (found.employee_id === actor.employee_id) {
+        throw new ProblemException(ErrorCode.SELF_APPROVAL, 422);
+      }
+      if (found.status === target) return this.repeat(tx, id, withBookings);
+      assertPending(found);
+      const locked = await this.rows.lockById(tx, id);
+      if (locked === null) throw notFound();
+      if (locked.status === target) return this.repeat(tx, id, withBookings);
+      assertPending(locked);
+      await this.rows.decide(tx, id, {
+        status: target,
+        decided_by_user_id: actor.user_id,
+        decision_note: note,
+        at: now,
+      });
+      await this.audit.emit({
+        action,
+        entity_type: ENTITY,
+        entity_id: id,
+        employee_id: locked.employee_id,
+        before: { status: LeaveStatus.PENDING },
+        after: { status: target },
+        reason: note,
+      });
+      return this.view(tx, id, withBookings);
+    });
+  }
+
+  /** A repeat answered 200 with the row unchanged: no audit row, no event (LR1 = A). */
+  private repeat(tx: Tx, id: string, withAffected: boolean): Promise<Leave> {
+    this.audit.skip();
+    return this.view(tx, id, withAffected);
+  }
+
+  /** P2.LV.04 — the leave with its affected bookings; the access guard has decided who may read it. */
   get(id: string): Promise<Leave> {
-    return this.notBuilt('get (A4)', id);
+    return this.view(this.prisma, id, true);
   }
 
-  /** P2.LV.09 — part A4. */
-  affectedBookings(id: string): Promise<{ items: LeaveAffectedBooking[] }> {
-    return this.notBuilt('affected bookings (A4)', id);
-  }
-
-  private notBuilt(part: string, ...inputs: readonly unknown[]): Promise<never> {
-    return Promise.reject(
-      new Error(`add-leave-requests: ${part} is not built yet (${inputs.length} inputs)`),
-    );
+  /** P2.LV.09 — `{ items }`, `[]` for a leave that covers no time. */
+  async affectedBookings(id: string): Promise<{ items: LeaveAffectedBooking[] }> {
+    const row = await this.rows.findById(this.prisma, id);
+    if (row === null) throw notFound();
+    return { items: await this.affected.of(this.prisma, row) };
   }
 }

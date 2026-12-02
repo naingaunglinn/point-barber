@@ -26,7 +26,7 @@ const dayOf = (date: string): Date => new Date(`${date}T00:00:00Z`);
 // add-leave-requests (design D1) adds the reads of one leave and the keyset page of the two lists (design D8):
 // one leave by id and the keyset page of the two lists (design D8). Each row carries the names of its type,
 // so a leave of an archived type still shows them (LR6 · API-DATA-05); the employee's names come from
-// `PeopleDirectory`. The writes are raw SQL, so a refusal of the EXCLUDE `leaves_no_overlap` (SQLSTATE 23P01)
+// `PeopleDirectory`. The writes (create, edit, decide, cancel) are raw SQL, so a refusal of the EXCLUDE `leaves_no_overlap` (SQLSTATE 23P01)
 // reaches the one error mapper with the driver's code (`isLeaveOverlap`). Every instant is the caller's clock.
 
 const rowSchema = z.object({
@@ -199,6 +199,37 @@ export class LeavesRepository {
       SET leave_type_id = ${members.leave_type_id}::uuid, start_date = ${members.start_date}::date,
           end_date = ${members.end_date}::date, day_portion = ${members.day_portion},
           reason = ${members.reason}, updated_at = ${at}
+      WHERE id = ${id}::uuid`;
+  }
+
+  /** APPROVED or REJECTED by `decided_by_user_id` at `at` (the instant is also `updated_at`). */
+  async decide(
+    tx: Tx,
+    id: string,
+    row: {
+      readonly status: number;
+      readonly decided_by_user_id: string;
+      readonly decision_note: string | null;
+      readonly at: Date;
+    },
+  ): Promise<void> {
+    await tx.$executeRaw`
+      UPDATE leaves
+      SET status = ${row.status}, decided_by_user_id = ${row.decided_by_user_id}::uuid, decided_at = ${row.at},
+          decision_note = ${row.decision_note}, updated_at = ${row.at}
+      WHERE id = ${id}::uuid`;
+  }
+
+  /** CANCELLED by `cancelled_by_user_id` at `at` (the instant is also `updated_at`). */
+  async cancel(
+    tx: Tx,
+    id: string,
+    row: { readonly cancelled_by_user_id: string; readonly at: Date },
+  ): Promise<void> {
+    await tx.$executeRaw`
+      UPDATE leaves
+      SET status = ${LeaveStatus.CANCELLED}, cancelled_by_user_id = ${row.cancelled_by_user_id}::uuid,
+          cancelled_at = ${row.at}, updated_at = ${row.at}
       WHERE id = ${id}::uuid`;
   }
 }
