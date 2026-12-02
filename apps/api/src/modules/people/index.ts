@@ -12,6 +12,7 @@ export { Assignments } from './directory/assignments.js';
 export { type AssignmentPeriod } from './repositories/assignments.repository.js';
 export { BranchCodes } from './directory/branch-codes.js';
 export { type BranchHeader, BranchHeaders } from './directory/branch-headers.js';
+export { type BranchLocation, BranchLocations } from './directory/branch-locations.js';
 export { DisplayNames } from './directory/display-names.js';
 export { PeopleDirectory } from './directory/people-directory.js';
 export {
