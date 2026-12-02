@@ -15,7 +15,10 @@ export function TransferLines({ items }: Readonly<{ items: readonly TransferItem
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
   return (
-    <ul className="grid divide-y divide-border rounded-md border border-border" data-testid="transfer-lines-text">
+    <ul
+      className="grid divide-y divide-border rounded-md border border-border"
+      data-testid="transfer-lines-text"
+    >
       {items.map((item) => (
         <li
           key={item.id}

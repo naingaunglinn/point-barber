@@ -58,7 +58,8 @@ function createBody(values: TransferFormValues): unknown {
     from_branch_id: values.from_branch_id,
     to_branch_id: values.to_branch_id,
     receiver_type: values.receiver_type === undefined ? undefined : Number(values.receiver_type),
-    receiver_employee_id: values.receiver_type === RECEIVER_ONE ? values.receiver_employee_id : null,
+    receiver_employee_id:
+      values.receiver_type === RECEIVER_ONE ? values.receiver_employee_id : null,
     notes: values.notes,
     items: values.items.map((line) => ({
       ...(line.line_id === '' ? {} : { id: line.line_id }),
@@ -110,7 +111,10 @@ export function draftValuesOf(transfer: StockTransfer): TransferFormValues {
  * when they changed (P6.TRF.06 — every line, stored ones by `id`). Either is null when nothing of it changed.
  */
 export function draftChanges(
-  stored: Pick<StockTransfer, 'to_branch_id' | 'receiver_type' | 'receiver_employee' | 'notes' | 'items'>,
+  stored: Pick<
+    StockTransfer,
+    'to_branch_id' | 'receiver_type' | 'receiver_employee' | 'notes' | 'items'
+  >,
   body: TransferCreate,
 ): {
   readonly header: Omit<TransferUpdate, 'expected_updated_at'> | null;
@@ -133,7 +137,11 @@ export function draftChanges(
     body.items.length === stored.items.length &&
     body.items.every((line, index) => {
       const old = stored.items[index];
-      return old?.id === line.id && old.product.id === line.product_id && old.quantity_sent === line.quantity_sent;
+      return (
+        old?.id === line.id &&
+        old.product.id === line.product_id &&
+        old.quantity_sent === line.quantity_sent
+      );
     });
   return {
     header: Object.keys(header).length === 0 ? null : header,
@@ -169,7 +177,10 @@ export function receiveValuesOf(transfer: Pick<StockTransfer, 'items'>): Receive
  * The receive body: a reason travels only on a line whose quantity differs (the API stores none on a matching
  * line), and a blank quantity is -1 — the schema's `too_small`, read as "required".
  */
-function receiveBody(values: ReceiveFormValues, sent: (itemId: string) => number | undefined): unknown {
+function receiveBody(
+  values: ReceiveFormValues,
+  sent: (itemId: string) => number | undefined,
+): unknown {
   return {
     items: values.items.map((line) => {
       const trimmed = line.quantity_received.trim();

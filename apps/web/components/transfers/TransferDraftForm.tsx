@@ -199,7 +199,8 @@ export function TransferDraftForm({ transfer, onReload }: TransferDraftFormProps
   const [picking, setPicking] = useState(false);
   const [dialog, setDialog] = useState<'send' | 'cancel' | null>(null);
 
-  const defaultFrom = branchId !== ALL_BRANCHES && access.canCreate(branchId) ? branchId : undefined;
+  const defaultFrom =
+    branchId !== ALL_BRANCHES && access.canCreate(branchId) ? branchId : undefined;
   const form = useAppForm<TransferFormValues, TransferCreate>(draftFormSchema, {
     defaultValues: transfer === undefined ? emptyDraftValues(defaultFrom) : draftValuesOf(transfer),
   });
@@ -210,10 +211,8 @@ export function TransferDraftForm({ transfer, onReload }: TransferDraftFormProps
   const dirty = form.formState.isDirty;
   useUnsavedChanges(dirty);
 
-  const setValue = <K extends 'from_branch_id' | 'to_branch_id' | 'receiver_type'>(
-    name: K,
-    value: string,
-  ) => form.setValue(name, value, { shouldDirty: true, shouldValidate: true });
+  const setValue = (name: 'from_branch_id' | 'to_branch_id' | 'receiver_type', value: string) =>
+    form.setValue(name, value, { shouldDirty: true, shouldValidate: true });
 
   const addProduct = (product: ProductPick) => {
     setPicking(false);
@@ -276,7 +275,10 @@ export function TransferDraftForm({ transfer, onReload }: TransferDraftFormProps
         expected = current.updated_at;
       }
       if (changes.items !== null) {
-        current = await replace.mutateAsync({ items: changes.items, expected_updated_at: expected });
+        current = await replace.mutateAsync({
+          items: changes.items,
+          expected_updated_at: expected,
+        });
       }
       form.reset(draftValuesOf(current));
       toast.success(t('toast.saved'));
@@ -377,7 +379,9 @@ export function TransferDraftForm({ transfer, onReload }: TransferDraftFormProps
       ) : (
         <p className="grid gap-0.5">
           <span className="text-sm font-semibold">{t('field.from')}</span>
-          <span data-testid="transfer-from-fixed">{from === undefined ? '' : branchName(from)}</span>
+          <span data-testid="transfer-from-fixed">
+            {from === undefined ? '' : branchName(from)}
+          </span>
         </p>
       )}
       <ChoiceGroup

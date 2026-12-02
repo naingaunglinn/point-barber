@@ -66,7 +66,10 @@ function Row({
   const difference = item === undefined ? null : differenceOf(quantity.value, item.quantity_sent);
   if (item === undefined) return null;
   return (
-    <li className="grid gap-3 rounded-md border border-border p-3" data-testid={`receive-line-${item.id}`}>
+    <li
+      className="grid gap-3 rounded-md border border-border p-3"
+      data-testid={`receive-line-${item.id}`}
+    >
       <div className="grid gap-3 md:grid-cols-[1fr_6rem_10rem] md:items-start">
         <div className="grid min-w-0 gap-0.5">
           <span className="font-semibold break-words">

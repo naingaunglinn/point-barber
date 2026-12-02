@@ -46,7 +46,9 @@ export function useWarningSentences(): (transfer: StockTransferWithWarnings) => 
       }
       if (warning.code === 'inactive_product') {
         const params = productParams.safeParse(warning.params);
-        return params.success ? [t('inactiveProduct', { product: productName(params.data.product_id) })] : [];
+        return params.success
+          ? [t('inactiveProduct', { product: productName(params.data.product_id) })]
+          : [];
       }
       return [];
     });

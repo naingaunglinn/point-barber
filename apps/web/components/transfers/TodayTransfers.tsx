@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { StockTransferStatus, formatTime } from '@point/shared';
+import { type TransferListItem, StockTransferStatus, formatTime } from '@point/shared';
 import { CardList, ErrorState, useGuardedRouter } from '@point/ui';
 
 import { screenProblem } from '../../lib/pos/problem';
@@ -15,22 +15,10 @@ import { useBranchName } from '../../lib/transfers/use-names';
 // progress" and before the next bookings; a tap opens the transfer page with its receive form. With none, nothing
 // is shown (no empty card); while loading, nothing; a failed query shows the error state with Retry.
 
-export function TodayTransfers() {
+function TransferCards({ rows }: Readonly<{ rows: readonly TransferListItem[] }>) {
   const t = useTranslations('transfers.today');
   const router = useGuardedRouter();
   const branchName = useBranchName();
-  const mine = useMyTransfers({ status: [StockTransferStatus.SENT] });
-  if (mine.data === undefined && mine.isError) {
-    const { code, request_id } = screenProblem(mine.error);
-    return (
-      <ErrorState
-        problem={{ code, ...(request_id === '' ? {} : { request_id }) }}
-        onRetry={() => void mine.refetch()}
-      />
-    );
-  }
-  const rows = mine.data ?? [];
-  if (rows.length === 0) return null;
   return (
     <section className="grid gap-3" aria-label={t('title')} data-testid="today-transfers">
       <CardList
@@ -52,4 +40,19 @@ export function TodayTransfers() {
       />
     </section>
   );
+}
+
+export function TodayTransfers() {
+  const mine = useMyTransfers({ status: [StockTransferStatus.SENT] });
+  if (mine.data === undefined && mine.isError) {
+    const { code, request_id } = screenProblem(mine.error);
+    return (
+      <ErrorState
+        problem={{ code, ...(request_id === '' ? {} : { request_id }) }}
+        onRetry={() => void mine.refetch()}
+      />
+    );
+  }
+  const rows = mine.data ?? [];
+  return rows.length === 0 ? null : <TransferCards rows={rows} />;
 }

@@ -2,12 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import {
-  type StockTransfer,
-  StockTransferStatus,
-  formatDateTime,
-  formatTime,
-} from '@point/shared';
+import { type StockTransfer, StockTransferStatus, formatDateTime, formatTime } from '@point/shared';
 import {
   ErrorState,
   LockBanner,
@@ -68,13 +63,16 @@ function TransferView({
     if (status === StockTransferStatus.RECEIVED) {
       return t('lock.received', {
         name: transfer.received_by?.display_name ?? '',
-        time: transfer.received_at === null ? '' : formatTime(transfer.received_at, { locale: 'en' }),
+        time:
+          transfer.received_at === null ? '' : formatTime(transfer.received_at, { locale: 'en' }),
       });
     }
     if (status === StockTransferStatus.CANCELLED) {
       return t('lock.cancelled', {
         time:
-          transfer.cancelled_at === null ? '' : formatDateTime(transfer.cancelled_at, { locale: 'en' }),
+          transfer.cancelled_at === null
+            ? ''
+            : formatDateTime(transfer.cancelled_at, { locale: 'en' }),
       });
     }
     return null;
@@ -106,15 +104,24 @@ function TransferView({
                 label: t('field.receiver'),
                 value: transfer.receiver_employee?.display_name ?? t('receiver.all'),
               },
-              { label: t('column.status'), value: <StatusBadge table="stock_transfers" code={status} /> },
-              ...(transfer.notes === null ? [] : [{ label: t('field.notes'), value: transfer.notes }]),
+              {
+                label: t('column.status'),
+                value: <StatusBadge table="stock_transfers" code={status} />,
+              },
+              ...(transfer.notes === null
+                ? []
+                : [{ label: t('field.notes'), value: transfer.notes }]),
             ]}
           />
           <section className="grid gap-3" aria-labelledby="transfer-lines-title">
             <h2 id="transfer-lines-title" className="text-lg font-semibold">
               {t('field.lines')}
             </h2>
-            {receiving ? <ReceiveForm transfer={transfer} /> : <TransferLines items={transfer.items} />}
+            {receiving ? (
+              <ReceiveForm transfer={transfer} />
+            ) : (
+              <TransferLines items={transfer.items} />
+            )}
           </section>
         </>
       )}
