@@ -8,10 +8,9 @@ import { DataText, EmptyState, ErrorState, Skeleton } from '@point/ui';
 
 import { screenProblem } from '../../lib/pos/problem';
 
-// The "Conflicts to fix" panel (AD-SCH-02 · P2.SHF.07 · D-BKG-19 · design D6): the BOOKED bookings of the
-// visible branch and week that no longer fit the roster, one entry per booking with its date, time, employee
-// and a label for each reason (owner RS3). Bookings are only shown — they are moved or cancelled from the
-// booking screens (#36 / #38), never from here.
+// The "Conflicts to fix" panel (AD-SCH-02 · P2.SHF.07 · D-BKG-19): the BOOKED bookings of the visible branch
+// and week that no longer fit the roster, one entry per booking with date, time, employee and a label per
+// reason (owner RS3). Bookings are only shown, never changed from here.
 
 const TO = ' – ';
 

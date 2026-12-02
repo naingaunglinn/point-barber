@@ -23,12 +23,10 @@ import type { CellRights } from '../../lib/schedule/cell-rights';
 import { useAssignments, useShiftWrite } from '../../lib/schedule/queries';
 import { TimeField } from './TimeField';
 
-// The add / edit shift dialog of Team › Schedule (AD-SCH-02 · AD-FORM-04 / 15 · design D6): the branch among
-// the employee's assignments where the caller holds the code, 12-hour start and end in 5-minute steps, and
-// the buttons Save · Remove · Use the pattern · Cancel — each shown only when the caller's rights for the
-// cell allow it. A refusal that names no field (`self_action`, `outside_window`, `conflict`, 403, 423) is an
-// alert in the dialog; `end_before_start` and the 409 `shift_overlap` show under the times. A write is never
-// optimistic: the dialog closes on the server's answer, handing the warnings to the screen.
+// The add / edit shift dialog of Team › Schedule (AD-SCH-02 · AD-FORM-04 / 15 · design D6): branch, 12-hour
+// start and end, and Save · Remove · Use the pattern · Cancel, each shown only where the cell's rights allow
+// it. A refusal with no field is an alert in the dialog (a 423 also locks the period); `end_before_start` and
+// `shift_overlap` show under the times. Never optimistic: the dialog closes on the server's answer.
 
 type Problem = { readonly code: string; readonly request_id: string };
 

@@ -2,12 +2,11 @@ import { type BusinessDate, plusDays } from '@point/shared';
 
 import type { ScheduleAccess } from './access';
 
-// What a cell of the roster offers (AD-SCH-02 · AD-PERM-02 · design D6): a control is shown only when the
-// caller holds the code for the branch, the date is inside the write window of the API (owners RS1 / RS2 —
-// `ShiftDateWindow`: create `today − 7 … today + advance window + 7`, edit and remove from `today − 7`, reset
-// `today … horizon`), the row is not the caller's own for today or earlier (owner C11) and the date is not in
-// a period a 423 refused. The API checks every request again; this only keeps the screen from offering what
-// it will refuse.
+// What a cell of the roster offers (AD-SCH-02 · AD-PERM-02 · design D6): a control only when the caller holds the
+// code for the branch, the date is inside the API's write window (owners RS1 / RS2 — create `today − 7 …
+// today + advance window + 7`, edit and remove from `today − 7`, reset `today … horizon`), the row is not the
+// caller's own for today or earlier (owner C11) and the date is not in a period a 423 refused. The API checks
+// every request again.
 
 /** Days before today a single-day write still reaches (RS1). */
 export const WRITE_DAYS_BACK = 7;
