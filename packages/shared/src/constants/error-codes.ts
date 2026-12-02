@@ -198,6 +198,8 @@ export const ErrorCode = {
   RATE_LIMITED: 'rate_limited',
   // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-03 · P6.STK.05 / 07 (task 1.4)
   REASON_INACTIVE: 'reason_inactive',
+  // add-finance-master-lists — API-ERR-02
+  REASON_IN_USE: 'reason_in_use',
   // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★) · P6.RSN.04 · P1.SET.03 / 04
   REASON_IN_USE_BY_SETTING: 'reason_in_use_by_setting',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
@@ -242,6 +244,8 @@ export const ErrorCode = {
   SHIFT_OVERLAP: 'shift_overlap',
   // add-purchases — Part 6 §12 · P6-RULE-08 · P6.SUP.06 (task 1.3; an INACTIVE or archived supplier on a purchase; texts proposed for the owner, PU11)
   SUPPLIER_INACTIVE: 'supplier_inactive',
+  // add-finance-master-lists — API-ERR-02
+  SYSTEM_CATEGORY_NOT_ALLOWED: 'system_category_not_allowed',
   // add-booking-cancel-reasons — Part 3 §9 · API-ERR-02 · D-BKG-17 · P3.CRS.03 / 04 (task 2.2)
   SYSTEM_ROW: 'system_row',
   // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)

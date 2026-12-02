@@ -48,6 +48,8 @@ const PART5_ATTENDANCE_QR_MODULES = new Set(['attendance_qr']);
 const PART7_MODULES = new Set(['expense', 'income']);
 /** The `stock` module of add-stock-levels-usage and add-stock-counts (below). */
 const PART6_STOCK_MODULES = new Set(['stock']);
+/** The Part 7 §10 modules of add-finance-master-lists: the cash-out reason and the finance category lists. */
+const PART7_FINANCE_LIST_MODULES = new Set(['cashout_reason', 'finance_category']);
 /** The five report modules of add-reports-sales (below); report ⑥ is gated by `pnl.view`. */
 const PART8_REPORT_MODULES = new Set([
   'report_sales',
@@ -145,6 +147,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART6_MODULES,
       ...PART7_MODULES,
       ...PART6_STOCK_MODULES,
+      ...PART7_FINANCE_LIST_MODULES,
       ...PART8_REPORT_MODULES,
       ...PART6_TRANSFER_MODULES,
       ...PART6_PURCHASE_MODULES,
