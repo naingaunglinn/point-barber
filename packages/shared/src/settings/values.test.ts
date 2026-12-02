@@ -356,6 +356,26 @@ describe('add-product-lines · settings · The write-off reason value is a UUID'
   });
 });
 
+describe('add-availability-lookup · settings · The half-day cut-off is a 24-hour time (task 1.4 · D-LV-05)', () => {
+  const cutoff = schemaOf('leave.half_day_cutoff_time');
+
+  it('the default and the other times of the day pass', () => {
+    for (const value of ['13:00', '12:00', '00:00', '09:05', '23:59']) {
+      expect(cutoff.parse(value)).toBe(value);
+    }
+  });
+
+  it('a 12-hour text, an hour of 24, minutes of 60, seconds and a missing zero are invalid_format', () => {
+    for (const value of ['1:00 PM', '24:00', '13:60', '13:00:00', '9:05', '13.00', '']) {
+      expect(issuesOf(cutoff, value), value).toMatchObject([{ code: 'invalid_format', path: [] }]);
+    }
+  });
+
+  it('null and a number are refused', () => {
+    for (const value of [null, 13, 1300]) expect(issuesOf(cutoff, value)).not.toStrictEqual([]);
+  });
+});
+
 // add-attendance-clock task 1.4 — "Four company settings control the clock" (Part 5 §17 · owner AC-S2 = A ·
 // owner AC2 ★): the accuracy limit 10 – 2,000 m and the late grace from 0 with no maximum; the two
 // switches are booleans.

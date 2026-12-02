@@ -73,6 +73,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'home_service.travel_minutes': 30,
       // add-schedule-patterns task 1.4 — D-SCH-02 · Part 2 §14.
       'schedule.cross_branch_gap_minutes': 60,
+      // add-availability-lookup task 1.4 — D-LV-05 (the half-day cut-off).
+      'leave.half_day_cutoff_time': '13:00',
       'receipt.auto_print': false,
       'receipt.printer_width_mm': 58,
       'receipt.thank_you_text': null,
@@ -121,6 +123,7 @@ describe('add-settings-store · settings · The settings of this change and thei
         'booking.advance_window_days': 14,
         'booking.slot_interval_minutes': 15,
         'home_service.transport_fee_amount': 0,
+        'leave.half_day_cutoff_time': '13:00',
         'receipt.auto_print': false,
         'receipt.printer_width_mm': 58,
         'sales.service_charge_enabled': false,

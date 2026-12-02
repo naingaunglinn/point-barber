@@ -77,6 +77,14 @@ async function confirmStep(title: string): Promise<HTMLElement> {
 const noConfirmStep = () => expect(document.querySelector('[role="alertdialog"]')).toBeNull();
 
 describe('add-settings-store · settings · The Additional settings screen', () => {
+  it('the half-day cut-off joins the Schedule & leave group, with no second heading (design D10 note 05/Nov/2026)', async () => {
+    open(kyawZinMe(), listOf());
+    const group = within(await screen.findByTestId('settings-group-schedule'));
+    expect(group.getByTestId('setting-leave.half_day_cutoff_time-row')).toBeDefined();
+    expect(group.getByTestId('setting-schedule.cross_branch_gap_minutes-row')).toBeDefined();
+    expect(document.querySelector('[data-testid="settings-group-leave"]')).toBeNull();
+  });
+
   it('Scenario: The admin sees every group', async () => {
     open(kyawZinMe(), listOf());
     await screen.findByTestId('settings-group-system');
