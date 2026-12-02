@@ -201,6 +201,7 @@ describe('add-product-catalogue · inventory · An adjustment reason is disabled
       'Damaged — customer return',
       'Entry error',
     ]);
+    t.clock?.set(new Date('2026-10-05T10:01:00+06:30')); // the audit rows are read in time order
     const on = await setStatus(REASON.LOST, { status: 1 });
     expect(on.status).toBe(200);
     expect(on.body).toMatchObject({ status: 1, sort_order: 2 });
@@ -246,6 +247,7 @@ describe('add-product-catalogue · inventory · The adjustment reasons are reord
 
   it('Scenario: Entry error first — with Lost disabled and every id sent: 200, 1 … 4 in the order sent', async () => {
     await setStatus(REASON.LOST, { status: 0 });
+    t.clock?.set(new Date('2026-10-05T10:01:00+06:30')); // the audit rows are read in time order
     const res = await reorder(ids(REASON.ENTRY_ERROR, REASON.DAMAGED, WRITE_OFF, REASON.LOST));
     expect(res.status).toBe(200);
     expect(order(res.body)).toStrictEqual([

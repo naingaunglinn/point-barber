@@ -293,7 +293,9 @@ describe('add-product-catalogue · inventory · Archive a supplier', () => {
 
   it('restore keeps the stored status, writes one audit row; a restore of a non-archived supplier is 200 with none', async () => {
     await patch(SHWE, { status: 0, expected_updated_at: await current(SHWE) });
+    t.clock?.set(new Date('2026-10-05T10:01:00+06:30')); // the audit rows are read in time order
     await post(`${SHWE}/archive`);
+    t.clock?.set(new Date('2026-10-05T10:02:00+06:30'));
     const restored = await post(`${SHWE}/restore`);
     expect(restored.status).toBe(200);
     expect(restored.body).toMatchObject({ archived_at: null, status: 0 });
