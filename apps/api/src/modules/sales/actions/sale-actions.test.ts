@@ -1,7 +1,7 @@
 import { SaleStatus, VisitStatus } from '@point/shared';
 import { describe, expect, it } from 'vitest';
 
-import { type ActionRights, saleActions } from './sale-actions.js';
+import { type ActionRights, saleActions, visitlessSaleActions } from './sale-actions.js';
 
 // add-walkin-visit-checkout task 6.12 — Sale.actions from the state and the caller's rights
 // (AD-PERM-02 · P4-RULE-03 · design D2): the performer needs no code; a code holder acts through
@@ -11,11 +11,15 @@ const none: ActionRights = {
   visit_update: false,
   visit_delete: false,
   sale_finish_override: false,
+  sale_refund: false,
+  sale_delete: false,
 };
 const manager: ActionRights = {
   visit_update: true,
   visit_delete: true,
   sale_finish_override: true,
+  sale_refund: false,
+  sale_delete: true,
 };
 const open = (visit: number) => ({ sale_status: SaleStatus.OPEN, visit_status: visit });
 
@@ -205,5 +209,84 @@ describe('saleActions', () => {
         finish_needs_reason: true,
       });
     });
+  });
+
+  // add-refunds task 2.5 — actions.refund: a FINISHED sale and `sale.refund` covering its branch.
+  describe('refund', () => {
+    const facts = (sale_status: number) => ({
+      sale_status,
+      visit_status: VisitStatus.FINISHED,
+      is_performer: true,
+      is_recorder: true,
+      is_phone_unavailable_recorder: false,
+    });
+    const holder: ActionRights = { ...manager, sale_refund: true };
+
+    it.each([
+      ['a FINISHED sale and the code', SaleStatus.FINISHED, holder, true],
+      ['a FINISHED sale, no code (Ma Hnin, or the performer)', SaleStatus.FINISHED, manager, false],
+      ['an OPEN sale and the code', SaleStatus.OPEN, holder, false],
+      ['a CANCELLED sale and the code', SaleStatus.CANCELLED, holder, false],
+    ])('%s', (_name, status, rights, expected) => {
+      expect(saleActions(facts(status), rights).refund).toBe(expected);
+    });
+  });
+});
+
+describe('visitlessSaleActions — a product-only sale (P4-RULE-03 · P4-RULE-12)', () => {
+  const sale = { sale_status: SaleStatus.OPEN, is_creator: true, can_finish: false };
+
+  it('the creator with Pomade and no payment: lines, payment and cancel, no Finish yet', () => {
+    expect(visitlessSaleActions(sale, none)).toStrictEqual({
+      edit_lines: true,
+      take_payment: true,
+      finish: false,
+      finish_needs_reason: false,
+      mark_incomplete: true,
+      ...absent,
+    });
+  });
+
+  it('the creator of a paid sale finishes with no reason', () => {
+    expect(visitlessSaleActions({ ...sale, can_finish: true }, none)).toMatchObject({
+      finish: true,
+      finish_needs_reason: false,
+    });
+  });
+
+  it('Ma Hnin finishes a colleague’s paid sale only with a reason', () => {
+    expect(
+      visitlessSaleActions({ ...sale, is_creator: false, can_finish: true }, manager),
+    ).toMatchObject({
+      edit_lines: true,
+      take_payment: true,
+      finish: true,
+      finish_needs_reason: true,
+      mark_incomplete: true,
+    });
+  });
+
+  it('a colleague with no code gets nothing; a cancelled or finished sale gets nothing', () => {
+    const nothing = {
+      edit_lines: false,
+      take_payment: false,
+      finish: false,
+      finish_needs_reason: false,
+      mark_incomplete: false,
+      ...absent,
+    };
+    expect(visitlessSaleActions({ ...sale, is_creator: false }, none)).toStrictEqual(nothing);
+    expect(
+      visitlessSaleActions(
+        { ...sale, sale_status: SaleStatus.CANCELLED, can_finish: true },
+        manager,
+      ),
+    ).toStrictEqual(nothing);
+    expect(
+      visitlessSaleActions(
+        { ...sale, sale_status: SaleStatus.FINISHED, can_finish: true },
+        manager,
+      ),
+    ).toStrictEqual(nothing);
   });
 });

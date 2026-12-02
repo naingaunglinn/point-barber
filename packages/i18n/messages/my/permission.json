@@ -22,6 +22,13 @@
     "update": "ခွင့်အမျိုးအစား ပြင်ရန်",
     "delete": "ခွင့်အမျိုးအစား Archive လုပ်ရန်"
   },
+  "leave": {
+    "view": "တခြားသူ့ခွင့် ကြည့်ရန်",
+    "create": "တခြားသူအတွက် ခွင့်တင်ရန်",
+    "update": "တခြားသူ့ စောင့်ဆိုင်းဆဲခွင့် ပြင်ရန်",
+    "delete": "တခြားသူ့ စောင့်ဆိုင်းဆဲခွင့် cancel လုပ်ရန်",
+    "approve": "ခွင့် ခွင့်ပြု / ငြင်းရန်"
+  },
   "attendance_qr": {
     "view": "ဆိုင်ခွဲ QR ကြည့်",
     "create": "ဆိုင်ခွဲ QR ထုတ်",
@@ -51,6 +58,13 @@
     "create": "Stock ပြင်ဆင်ရတဲ့ အကြောင်းပြချက် ထည့်ခွင့်",
     "update": "Stock ပြင်ဆင်ရတဲ့ အကြောင်းပြချက် ပြင်ခွင့်",
     "delete": "Stock ပြင်ဆင်ရတဲ့ အကြောင်းပြချက် ပိတ်ခွင့်"
+  },
+  "cashout": {
+    "view": "View cash outs and returns",
+    "create": "Record cash outs",
+    "update": "Edit cash outs",
+    "delete": "Cancel cash outs and returns",
+    "return": "Record cash returns"
   },
   "purchase": {
     "view": "ဝယ်စာရင်း ကြည့်",
@@ -100,17 +114,37 @@
     "view": "ဘယ်သူ ဘယ်ဝန်ဆောင်မှု လုပ်ခွင့်ရှိလဲ ကြည့်ခွင့်",
     "update": "ဘယ်သူ ဘယ်ဝန်ဆောင်မှု လုပ်ခွင့်ရှိလဲ ပြင်ခွင့်"
   },
-  "report_sales": { "view": "ရောင်းအား အနှစ်ချုပ် report ကြည့်ခွင့်" },
-  "report_barber_performance": { "view": "Barber စွမ်းဆောင်ရည် report ကြည့်ခွင့်" },
-  "report_payments": { "view": "ငွေလက်ခံ နဲ့ KBZPay report ကြည့်ခွင့်" },
-  "report_discounts_refunds": { "view": "လျှော့ငွေ နဲ့ ပြန်အမ်းငွေ report ကြည့်ခွင့်" },
-  "report_closing_cash": { "view": "နေ့စဉ် စာရင်းပိတ် နဲ့ ငွေသား report ကြည့်ခွင့်" },
-  "report_commission_payroll": { "view": "ကော်မရှင် နဲ့ လစာ report ကြည့်ခွင့်" },
-  "report_attendance_leave": { "view": "အလုပ်ဆင်း နဲ့ ခွင့် report ကြည့်ခွင့်" },
-  "report_bookings_customers": { "view": "ကြိုတင်ချိန်းဆိုမှု နဲ့ ဧည့်သည် report ကြည့်ခွင့်" },
-  "report_stock": { "view": "Stock report ကြည့်ခွင့်" },
+  "report_sales": {
+    "view": "ရောင်းအား အနှစ်ချုပ် report ကြည့်ခွင့်"
+  },
+  "report_barber_performance": {
+    "view": "Barber စွမ်းဆောင်ရည် report ကြည့်ခွင့်"
+  },
+  "report_payments": {
+    "view": "ငွေလက်ခံ နဲ့ KBZPay report ကြည့်ခွင့်"
+  },
+  "report_discounts_refunds": {
+    "view": "လျှော့ငွေ နဲ့ ပြန်အမ်းငွေ report ကြည့်ခွင့်"
+  },
+  "report_closing_cash": {
+    "view": "နေ့စဉ် စာရင်းပိတ် နဲ့ ငွေသား report ကြည့်ခွင့်"
+  },
+  "report_commission_payroll": {
+    "view": "ကော်မရှင် နဲ့ လစာ report ကြည့်ခွင့်"
+  },
+  "report_attendance_leave": {
+    "view": "အလုပ်ဆင်း နဲ့ ခွင့် report ကြည့်ခွင့်"
+  },
+  "report_bookings_customers": {
+    "view": "ကြိုတင်ချိန်းဆိုမှု နဲ့ ဧည့်သည် report ကြည့်ခွင့်"
+  },
+  "report_stock": {
+    "view": "Stock report ကြည့်ခွင့်"
+  },
   "schedule": {
     "view": "အလုပ်ချိန်ဇယား — ကြည့်",
-    "update": "အလုပ်ချိန်ဇယား — ပြင်"
+    "update": "အလုပ်ချိန်ဇယား — ပြင်",
+    "create": "အလုပ်ချိန်ဇယား — ထည့်",
+    "delete": "အလုပ်ချိန်ဇယား — ဖျက်"
   }
 }

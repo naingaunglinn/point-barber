@@ -3,6 +3,7 @@ import { ErrorCode } from '@point/shared';
 
 import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
+import { FinanceModule, PurchaseLabelsRegistry } from '../finance/index.js';
 import { PeopleModule } from '../people/index.js';
 import {
   CodeTables,
@@ -25,17 +26,22 @@ import { ProductCategoryReads } from './categories/product-category-reads.js';
 import { ProductCategoryWrites } from './categories/product-category-writes.js';
 import { SalesStockRegistry } from './ports/sales-stock-port.js';
 import { ProductArchiveGuard } from './products/product-archive-guard.js';
+import { ProductCatalog } from './products/product-catalog.js';
 import { ProductReads } from './products/product-reads.js';
 import { ProductWrites } from './products/product-writes.js';
 import { ProductsController } from './products/products.controller.js';
 import { StockSummary } from './products/stock-summary.js';
+import { AdjustmentReasonReads } from './reasons/adjustment-reason-reads.js';
+import { AdjustmentReasonWrites } from './reasons/adjustment-reason-writes.js';
 import { AdjustmentReasons } from './reasons/adjustment-reasons.js';
+import { AdjustmentReasonsController } from './reasons/adjustment-reasons.controller.js';
 import { StockAdjustmentReasonSeed } from './reasons/stock-adjustment-reason-seed.js';
 import { StockReport } from './reports/stock.report.js';
 import { StockReportRepository } from './repositories/stock-report.repository.js';
 import { ProductCategoriesRepository } from './repositories/product-categories.repository.js';
 import { ProductsRepository } from './repositories/products.repository.js';
 import { StockAdjustmentReasonsRepository } from './repositories/stock-adjustment-reasons.repository.js';
+import { SuppliersRepository } from './repositories/suppliers.repository.js';
 import { StockLedgerRepository } from './repositories/stock-ledger.repository.js';
 import { StockCountsRepository } from './repositories/stock-counts.repository.js';
 import { StockMovementsRepository } from './repositories/stock-movements.repository.js';
@@ -45,8 +51,14 @@ import { StockLevelReadsRepository } from './repositories/stock-level-reads.repo
 import { PurchaseAccess } from './purchases/purchase-access.js';
 import { PurchaseChecks } from './purchases/purchase-checks.js';
 import { PurchaseDtos } from './purchases/purchase-dtos.js';
+import { PurchaseCosts } from './purchases/purchase-costs.js';
+import { PurchaseLabelsAdapter } from './purchases/purchase-labels-adapter.js';
+import { PurchasePost } from './purchases/purchase-post.js';
+import { PurchaseReads } from './purchases/purchase-reads.js';
 import { PurchaseWrites } from './purchases/purchase-writes.js';
 import { PurchasesController } from './purchases/purchases.controller.js';
+import { SupplierPickerController } from './purchases/supplier-picker.controller.js';
+import { SupplierPicker } from './purchases/supplier-picker.js';
 import { PurchasesRepository } from './repositories/purchases.repository.js';
 import { StockReadsRepository } from './repositories/stock-reads.repository.js';
 import { TransfersRepository } from './repositories/transfers.repository.js';
@@ -70,6 +82,9 @@ import { StockViews } from './stock/stock-views.js';
 import { MyStockUsagesController, StockUsagesController } from './stock/stock-usages.controller.js';
 import { UsageBranch } from './stock/usage-branch.js';
 import { Usages } from './stock/usages.js';
+import { SupplierReads } from './suppliers/supplier-reads.js';
+import { SupplierWrites } from './suppliers/supplier-writes.js';
+import { SuppliersController } from './suppliers/suppliers.controller.js';
 import { TransferAccess } from './transfers/transfer-access.js';
 import { TransferChecks } from './transfers/transfer-checks.js';
 import { TransferDtos } from './transfers/transfer-dtos.js';
@@ -91,9 +106,10 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
 // add-product-lines adds the base-seed write-off reason (design D3) and the check that the setting
 // `stock.refund_damaged_reason_id` points only at an ACTIVE reason (design D10).
 @Module({
-  imports: [PlatformModule, PeopleModule, SchedulingModule],
+  imports: [PlatformModule, PeopleModule, FinanceModule, SchedulingModule],
   controllers: [
     ProductPickerController,
+    SupplierPickerController,
     StockLevelsController,
     StockMovementsController,
     StockUsagesController,
@@ -101,6 +117,10 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     StockAdjustmentsController,
     ProductCategoriesController,
     ProductsController,
+    // `GET /v1/suppliers/:id` here must stay below the supplier picker (P6.SUP.02, add-purchases A2), which is
+    // listed with the other pickers at the top of this array.
+    SuppliersController,
+    AdjustmentReasonsController,
     PurchasesController,
     TransfersController,
     MyTransfersController,
@@ -130,9 +150,15 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     ProductCategoryWrites,
     ProductsRepository,
     StockSummary,
+    ProductCatalog,
     ProductArchiveGuard,
     ProductReads,
     ProductWrites,
+    SuppliersRepository,
+    SupplierReads,
+    SupplierWrites,
+    AdjustmentReasonReads,
+    AdjustmentReasonWrites,
     StockAdjustmentReasonsRepository,
     StockAdjustmentReasonSeed,
     AdjustmentReasons,
@@ -140,6 +166,11 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     PurchaseChecks,
     PurchaseDtos,
     PurchaseWrites,
+    PurchasePost,
+    PurchaseReads,
+    PurchaseCosts,
+    SupplierPicker,
+    PurchaseLabelsAdapter,
     PurchaseAccess,
     TransfersRepository,
     TransferDtos,
@@ -166,6 +197,8 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     LowStock,
     StockMovements,
     AdjustmentReasons,
+    ProductCatalog,
+    StockSummary,
     StockReport,
   ],
 })
@@ -181,6 +214,8 @@ export class InventoryModule implements OnModuleInit {
     private readonly settingRefs: SettingRefs,
     private readonly reasons: AdjustmentReasons,
     private readonly purchaseAccess: PurchaseAccess,
+    private readonly purchaseLabels: PurchaseLabelsAdapter,
+    private readonly labelsRegistry: PurchaseLabelsRegistry,
     private readonly orSelf: OrSelfResolvers,
     private readonly jobs: Jobs,
     private readonly reconcileJob: ReconcileLevelsJob,
@@ -206,6 +241,8 @@ export class InventoryModule implements OnModuleInit {
       ErrorCode.REASON_INACTIVE,
     );
     this.purchaseAccess.register(this.targets);
+    // `finance` declares the port; the description of a purchase expense needs the invoice and the supplier.
+    this.labelsRegistry.use(this.purchaseLabels);
     this.transfers.register(this.targets, this.orSelf);
     this.counts.register(this.targets);
     // add-reports-operations design D1: report ⑩ registers itself on the shell of `platform/reports` at start.

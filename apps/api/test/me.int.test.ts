@@ -39,6 +39,11 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'attendance_qr.create',
         'attendance_qr.view',
         'branch.view',
+        'cashout.create',
+        'cashout.delete',
+        'cashout.return',
+        'cashout.update',
+        'cashout.view',
         'closing.close',
         'closing.view',
         'customer.create',
@@ -56,6 +61,11 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'income.create',
         'income.update',
         'income.view',
+        'leave.approve',
+        'leave.create',
+        'leave.delete',
+        'leave.update',
+        'leave.view',
         'payment.verify',
         'payment.view',
         'price.view',
@@ -144,6 +154,12 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'stock.update',
         'stock.usage',
         'stock.adjust',
+        // add-cash-outs-returns "Five cash-out permission codes exist at branch level" (Part 7 §10 · D-ROLE-09).
+        'cashout.view',
+        'cashout.create',
+        'cashout.update',
+        'cashout.delete',
+        'cashout.return',
         // add-stock-counts "Stock counts have one permission code" (Part 6 §10 · D-ROLE-09 · owner D9).
         'stock.count',
         // add-reports-sales "Seeds after the catalogue sync" (Part 8 §14 · D-ROLE-09): the five report codes.
@@ -163,6 +179,12 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'transfer.delete',
         'transfer.send',
         'transfer.receive',
+        // add-leave-requests "The leave module has five permission codes" (Part 2 §12 · D-ROLE-09).
+        'leave.view',
+        'leave.create',
+        'leave.update',
+        'leave.delete',
+        'leave.approve',
         // add-purchases "Purchases have five permission codes" (Part 6 §10 · D-ROLE-09).
         'purchase.view',
         'purchase.create',
@@ -255,6 +277,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
             'eligibility.',
             'purchase.',
             'transfer.',
+            'leave.',
           ].some((prefix) => g.code.startsWith(prefix)),
         ),
       ).toStrictEqual([]);

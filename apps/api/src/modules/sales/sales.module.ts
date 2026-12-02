@@ -15,6 +15,7 @@ import { SaleAccess } from './access/sale-access.js';
 import { SalesCustomerActivity } from './customer-activity/sales-customer-activity.js';
 import { ReceiptNumbers } from './finish/receipt-numbers.js';
 import { SalesFinish } from './finish/sales-finish.js';
+import { ProductSales } from './lines/product-sales.js';
 import { SaleLines } from './lines/sale-lines.js';
 import { Sales } from './lines/sales.js';
 import { PaymentMethods } from './payments/payment-methods.js';
@@ -34,6 +35,9 @@ import { RECEIPT_RENDER, type ReceiptRenderData } from './receipts/receipt-rende
 import { ReceiptViews } from './receipts/receipt-views.js';
 import { ReceiptsController } from './receipts/receipts.controller.js';
 import { VisitsRegistry } from './ports/visits-registry.js';
+import { RefundAccess } from './refunds/refunds.access.js';
+import { RefundsController } from './refunds/refunds.controller.js';
+import { Refunds } from './refunds/refunds.js';
 import { CustomerActivityRepository } from './repositories/customer-activity.repository.js';
 import { DiscountRequestsRepository } from './repositories/discount-requests.repository.js';
 import { PaymentMethodsRepository } from './repositories/payment-methods.repository.js';
@@ -76,6 +80,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     PaymentMethodsController,
     ReceiptsController,
     DiscountCodesController,
+    RefundsController,
   ],
   providers: [
     PaymentMethodsRepository,
@@ -100,6 +105,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     VisitsRegistry,
     Sales,
     SaleLines,
+    ProductSales,
     SaleView,
     Payments,
     CollectorList,
@@ -115,6 +121,8 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     ReceiptLookup,
     SaleViewers,
     SaleAccess,
+    Refunds,
+    RefundAccess,
     PilotPaymentMethods,
   ],
   exports: [
@@ -123,6 +131,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     VisitsRegistry,
     Sales,
     SaleLines,
+    ProductSales,
     SaleView,
     SaleViewers,
     EffectiveSale,
@@ -142,6 +151,7 @@ export class SalesModule implements OnModuleInit {
     private readonly jobs: Jobs,
     private readonly receiptRender: ReceiptRenderHandler,
     private readonly access: SaleAccess,
+    private readonly refundAccess: RefundAccess,
     private readonly targets: TargetResolvers,
     private readonly orSelf: OrSelfResolvers,
     private readonly usage: BranchUsage,
@@ -164,6 +174,7 @@ export class SalesModule implements OnModuleInit {
       { localConcurrency: 1 },
     );
     this.access.register(this.targets, this.orSelf);
+    this.refundAccess.register(this.targets);
     // add-branch-management: a branch with an OPEN sale cannot be deactivated (P1-RULE-09 · owner
     // BR2 · design D1) — people counts through its registry and never imports sales.
     this.usage.register('open_sales', (tx, branchId) => this.sales.openAt(tx, branchId));

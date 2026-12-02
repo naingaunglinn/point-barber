@@ -19,9 +19,11 @@ import {
   CancelReasonSystemCode,
   CashOutAccountingType,
   CashOutReasonStatus,
+  CashOutState,
   ClockOutSource,
   CompanyStatus,
   CustomerStatus,
+  DayPortion,
   DiscountCodeStatus,
   DiscountInvalidReason,
   DiscountScope,
@@ -33,6 +35,7 @@ import {
   ExpensePaidVia,
   ExpenseSource,
   LateEntryReason,
+  LeaveStatus,
   LeaveTypeStatus,
   LocationType,
   LoginMethod,
@@ -207,6 +210,9 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['AttachmentKind', AttachmentKind, 'attachments', 'kind'],
     // add-company-profile task 1.5 — Company.status
     ['CompanyStatus', CompanyStatus, 'companies', 'status'],
+    // add-leave-requests task 1.3 — the `status` and the `day_portion` of a leave (leaves_status_chk, leaves_portion_chk)
+    ['LeaveStatus', LeaveStatus, 'leaves', 'status'],
+    ['DayPortion', DayPortion, 'leaves', 'day_portion'],
     // add-leave-types task 1.4 — the `status` of the leave-type schemas
     ['LeaveTypeStatus', LeaveTypeStatus, 'leave_types', 'status'],
     // add-booking-cancel-reasons task 1.3 — the cancel-reason master list
@@ -221,6 +227,8 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['PurchaseStatus', PurchaseStatus, 'purchases', 'status'],
     ['StockTransferStatus', StockTransferStatus, 'stock_transfers', 'status'],
     ['StockCountStatus', StockCountStatus, 'stock_counts', 'status'],
+    // add-cash-outs-returns task 1.3
+    ['CashOutAccountingType', CashOutAccountingType, 'cash_outs', 'accounting_type'],
     // add-finance-master-lists task 1.3 — the three master lists of Part 7
     ['CashOutAccountingType', CashOutAccountingType, 'cash_out_reasons', 'accounting_type'],
     ['CashOutReasonStatus', CashOutReasonStatus, 'cash_out_reasons', 'status'],
@@ -371,6 +379,40 @@ describe('expense constants = the CHECK lists of DB Part 7', () => {
       'payroll_reopen',
       'cash_return',
       'cancel_cash_return',
+    ]);
+  });
+});
+
+// add-cash-outs-returns task 1.3 — `ExpenseSource` equals `expenses_source_chk` (source 1 – 6); `CashOutState`
+// is the closed list of the DTO's `state` (OpenAPI Part 7 `CashOut.state`), no column.
+describe('add-cash-outs-returns constants', () => {
+  it('ExpenseSource = expenses.source, 1 to 6', () => {
+    const part7 = files[files.length - 1] ?? '';
+    const between =
+      /ALTER TABLE expenses\s+ADD CONSTRAINT expenses_source_chk\s+CHECK \(source BETWEEN (\d+) AND (\d+)\)/.exec(
+        part7,
+      );
+    const [low, high] = [Number(between?.[1]), Number(between?.[2])];
+    expect(sorted(ExpenseSource)).toStrictEqual(
+      Array.from({ length: high - low + 1 }, (_, index) => low + index),
+    );
+    expect(ExpenseSource).toStrictEqual({
+      MANUAL: 1,
+      CASH_OUT: 2,
+      PAYROLL: 3,
+      PURCHASE: 4,
+      MUST_RETURN_AUTO: 5,
+      CASH_RETURN_REVERSAL: 6,
+    });
+  });
+
+  it('CashOutState holds the five strings of the DTO', () => {
+    expect(Object.values(CashOutState)).toStrictEqual([
+      'done',
+      'outstanding',
+      'charged_to_expense',
+      'returned',
+      'cancelled',
     ]);
   });
 });
