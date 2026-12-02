@@ -84,8 +84,9 @@ describe("add-branch-management · organization · A branch's detail is read by 
       address_en: null,
       website_url: null,
       social_links: {},
-      latitude: null,
-      longitude: null,
+      // Module 320 of add-attendance-clock gives B1 its position.
+      latitude: 16.78,
+      longitude: 96.16,
       map_url: null,
     });
     expect(b1.updated_at).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}\+06:30$/);

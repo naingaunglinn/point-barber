@@ -5,6 +5,8 @@
 // that the audit trail must show. The request log redacts the sign-in `code` / `state` by path.
 const DENIED = new Set([
   'token',
+  // add-attendance-clock · P5-RULE-17: the scanned branch QR token of a clock-in body.
+  'qr_token',
   'token_hash',
   'code_hash',
   'google_subject',

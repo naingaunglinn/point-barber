@@ -56,7 +56,7 @@ function receiverIssue(input: unknown): z.core.$ZodRawIssue {
 
 /** One line of a create / replace body; `id` names an existing draft line of a replace (D5). */
 export const transferItemInputSchema = z.object({
-  id: z.uuid().optional(),
+  id: z.uuid().nullable().optional(),
   product_id: z.uuid(),
   quantity_sent: quantitySent,
 });

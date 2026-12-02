@@ -28,6 +28,7 @@ const QUEUE_OPTIONS = { retryLimit: 3, retryBackoff: true, deleteAfterSeconds: 3
 // add-schedule-patterns design D5: the shift generation (ADR-002 — retry 3, nightly 00:30); its handler
 // and its cron come with the job part of that change.
 // add-data-export design D4 / D6: the export run (ADR-002 — retry 3; completed jobs kept 48 hours, EXPORT_JOB_KEEP_HOURS).
+// add-stock-levels-usage design D11: the nightly comparison of the stock levels with the ledger (retry 3, 01:30).
 const QUEUES = {
   'email.send': QUEUE_OPTIONS,
   'auth.cleanup': QUEUE_OPTIONS,
@@ -36,6 +37,7 @@ const QUEUES = {
   'site.revalidate': QUEUE_OPTIONS,
   'shifts.generate': QUEUE_OPTIONS,
   'export.run': { ...QUEUE_OPTIONS, deleteAfterSeconds: 48 * 3600 },
+  'stock.reconcile_levels': QUEUE_OPTIONS,
 };
 
 async function installPgBoss() {
