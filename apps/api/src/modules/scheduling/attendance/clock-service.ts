@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   type AttendanceRecord,
   type ClockInBody,
+  type ClockOutBody,
   ClockOutSource,
   ErrorCode,
   plusDays,
@@ -23,6 +24,7 @@ import {
 import { ShiftsRepository } from '../repositories/shifts.repository.js';
 import { AttendanceDetector } from './attendance-detector.js';
 import { AttendanceLock } from './attendance-lock.js';
+import { callerEmployee } from './caller.js';
 import { AttendanceRecordView, type AttendanceWarning } from './attendance-record-view.js';
 import { distanceMeters } from './geo.js';
 import { QrTokens } from './qr-tokens.js';
@@ -42,6 +44,7 @@ import {
 // the request has no employee and no time (D-ATT-06).
 
 export const ATTENDANCE_CLOCK_IN = 'attendance.clock_in';
+export const ATTENDANCE_CLOCK_OUT = 'attendance.clock_out';
 export const ATTENDANCE_AUTO_SWITCH = 'attendance.auto_switch';
 
 const ENTITY = 'attendance_records';
@@ -195,6 +198,99 @@ export class ClockService {
   }
 
   /**
+   * P5.ATT.03 — closes the caller's open record of today at now with the position (design D5 · owner C10).
+   * Without one: the latest record closed within 120 s answers 200 as it was, else 409 `not_clocked_in`. An
+   * open record of an earlier date stays open (the next clock-in, a manager or the rule closes it).
+   */
+  clockOut(body: ClockOutBody): Promise<AttendanceRecord> {
+    const caller = callerEmployee();
+    return this.runner.run(async (tx) => {
+      const now = this.clock.now();
+      const today = todayMmt(now);
+      const mode = await this.settings.effective([
+        'attendance.gps_required',
+        'attendance.max_gps_accuracy_meters',
+        'attendance.default_radius_meters',
+      ]);
+      await this.lock.acquire(tx, caller.employee_id);
+      const open = await this.records.openForUpdate(tx, caller.employee_id);
+      if (open === null || open.business_date !== today) {
+        const latest = await this.records.latestOf(tx, caller.employee_id);
+        const closedAt = latest?.clock_out_at ?? null;
+        if (
+          latest !== null &&
+          closedAt !== null &&
+          now.getTime() - closedAt.getTime() <= REPLAY_WINDOW_MS
+        ) {
+          markReplayed();
+          this.audit.skip();
+          return this.view.one(tx, latest);
+        }
+        throw new ProblemException(ErrorCode.NOT_CLOCKED_IN, 409);
+      }
+
+      const location = await this.locations.location(tx, open.branch_id);
+      const hasPosition =
+        location !== null && location.latitude !== null && location.longitude !== null;
+      const distance = hasPosition
+        ? distanceMeters(
+            { latitude: body.latitude, longitude: body.longitude },
+            { latitude: location.latitude, longitude: location.longitude },
+          )
+        : null;
+      if (mode['attendance.gps_required']) {
+        enforceLimits({
+          accuracy: body.accuracy_meters,
+          maxAccuracy: mode['attendance.max_gps_accuracy_meters'],
+          distance,
+          radius: radiusOf(location, mode['attendance.default_radius_meters']),
+          branchId: open.branch_id,
+        });
+      }
+
+      const block = await this.blockOf(tx, open);
+      const early = block === null ? null : earlyLeaveMinutes(block, now);
+      const closed = await this.records.close(
+        tx,
+        open.id,
+        {
+          clock_out_at: now,
+          clock_out_source: ClockOutSource.SELF,
+          latitude: body.latitude,
+          longitude: body.longitude,
+          distance_meters: distance,
+          early_leave_minutes: early?.minutes ?? 0,
+        },
+        now,
+      );
+      const warnings: AttendanceWarning[] = [];
+      if (
+        early !== null &&
+        (await this.detector.atClockOut(tx, closed, early.shift, early.minutes)) !== null
+      ) {
+        warnings.push({ code: 'early_leave', params: { minutes: early.minutes } });
+      }
+      await this.audit.emit({
+        action: ATTENDANCE_CLOCK_OUT,
+        entity_type: ENTITY,
+        entity_id: closed.id,
+        branch_id: closed.branch_id,
+        after: {
+          id: closed.id,
+          branch_id: closed.branch_id,
+          business_date: closed.business_date,
+          clock_out_at: toMmtIso(now),
+          clock_out_source: ClockOutSource.SELF,
+          early_leave_minutes: closed.early_leave_minutes,
+          clock_out_distance_meters: distance,
+          accuracy_meters: body.accuracy_meters,
+        },
+      });
+      return this.view.one(tx, closed, warnings);
+    });
+  }
+
+  /**
    * Design D4: closes the employee's open record before a clock-in elsewhere or after a day change.
    * A record of an earlier date is closed at its block's end, else at 23:59:59 of its date, never before
    * its clock-in and never after `now`, by the automatic rule (source 3), and the detector writes its
@@ -286,15 +382,6 @@ export class ClockService {
   }
 }
 
-/** The caller's employee: the session is the employee, nobody clocks in for a colleague (D-ATT-06). */
-function callerEmployee(): { user_id: string; employee_id: string } {
-  const context = RequestContext.current();
-  if (context?.user_id === undefined || context.employee_id === undefined) {
-    throw new ProblemException(ErrorCode.UNAUTHENTICATED, 401);
-  }
-  return { user_id: context.user_id, employee_id: context.employee_id };
-}
-
 /** Marks the response as a replay: 200 with `Idempotent-Replayed: true` (the interceptor reads the flag). */
 function markReplayed(): void {
   const context = RequestContext.current();
@@ -302,15 +389,15 @@ function markReplayed(): void {
 }
 
 /** The branch's radius, else the company default (P5-RULE-13). */
-function radiusOf(location: BranchLocation, fallback: number): number {
-  return location.radius_meters ?? fallback;
+function radiusOf(location: BranchLocation | null, fallback: number): number {
+  return location?.radius_meters ?? fallback;
 }
 
 /** Design D3 step 7 — only while `attendance.gps_required` is on (D-ATT-01). */
 function enforceLimits(input: {
   accuracy: number;
   maxAccuracy: number;
-  distance: number;
+  distance: number | null;
   radius: number;
   branchId: string;
 }): void {
@@ -319,7 +406,7 @@ function enforceLimits(input: {
       context: { accuracy_meters: input.accuracy, max_meters: input.maxAccuracy },
     });
   }
-  if (input.distance > input.radius) {
+  if (input.distance !== null && input.distance > input.radius) {
     throw new ProblemException(ErrorCode.TOO_FAR, 422, {
       context: {
         distance_meters: input.distance,
