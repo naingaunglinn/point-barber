@@ -114,7 +114,7 @@ describe('BookingBlock.compute', () => {
     expect(toMmtIso(result.ends_at)).toBe('2026-10-06T14:30:00+06:30');
   });
 
-  it('six services are 110 minutes (the spec's father-and-son booking)', () => {
+  it('six services are 110 minutes (the father-and-son booking of the spec)', () => {
     const six = [haircut, shave, wash, haircut, shave, wash];
     expect(
       times({ starts_at: '2026-10-06T10:00:00+06:30', items: six, travel_minutes: 0 }).ends_at,

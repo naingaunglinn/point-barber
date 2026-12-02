@@ -98,7 +98,9 @@ export const myBookingsQuerySchema = z.object({
   from: wireDate.optional(),
   to: wireDate.optional(),
   // Digits only: `?status=` or a blank is a 400, never status 0 (CANCELLED).
-  status: repeated(z.string().regex(/^\d+$/).transform(Number).pipe(codeOf(BookingStatus))).optional(),
+  status: repeated(
+    z.string().regex(/^\d+$/).transform(Number).pipe(codeOf(BookingStatus)),
+  ).optional(),
 });
 
 export type BookingItemRef = z.infer<typeof bookingItemRefSchema>;

@@ -18,7 +18,9 @@ export class BookingsController {
   @Can('booking.create', { branch: 'body.branch_id', orSelf: BOOKING_SELF_CREATE })
   create(@ZBody(bookingCreateSchema) _body: BookingCreate): Promise<BookingCreatedDto> {
     return Promise.reject(
-      new NotImplementedException('POST /v1/bookings is built by parts A3 and A4 of add-staff-booking'),
+      new NotImplementedException(
+        'POST /v1/bookings is built by parts A3 and A4 of add-staff-booking',
+      ),
     );
   }
 }

@@ -138,15 +138,14 @@ describe('add-staff-booking · booking · the callers the guard lets through (th
   });
 
   it('a barber books himself at his own branch — Ko Htet for Ko Htet at B1', async () => {
-    reached(await book(who.htet, body({ branch_id: branches.B1, booked_employee_id: employees.E006 })));
+    reached(
+      await book(who.htet, body({ branch_id: branches.B1, booked_employee_id: employees.E006 })),
+    );
   });
 
   it('Scenario: The admin at any branch — U Kyaw Zin for Ko Htet at B1', async () => {
     reached(
-      await book(
-        who.kyawZin,
-        body({ branch_id: branches.B1, booked_employee_id: employees.E006 }),
-      ),
+      await book(who.kyawZin, body({ branch_id: branches.B1, booked_employee_id: employees.E006 })),
     );
   });
 });

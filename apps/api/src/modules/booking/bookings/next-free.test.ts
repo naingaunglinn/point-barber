@@ -8,16 +8,7 @@ const at = (time: string) => `2026-10-05T${time}:00+06:30`;
 
 // The starts the function offers Ko Aung that day after 10:00 AM: a 30-minute haircut cannot start 1:45 PM,
 // 2:00 PM or 2:15 PM (BK-SU is there until 2:30 PM).
-const OFFERED = [
-  '13:00',
-  '13:15',
-  '13:30',
-  '14:30',
-  '14:45',
-  '15:00',
-  '15:15',
-  '15:30',
-].map(at);
+const OFFERED = ['13:00', '13:15', '13:30', '14:30', '14:45', '15:00', '15:15', '15:30'].map(at);
 
 describe('NextFree.nearest', () => {
   it('Scenario: Taken, with the nearest free times — 2:15 PM gives 1:30, 2:30 and 2:45 PM', () => {

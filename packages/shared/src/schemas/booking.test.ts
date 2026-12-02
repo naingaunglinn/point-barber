@@ -81,9 +81,9 @@ describe('bookingCreateSchema — items, phone and name', () => {
   });
 
   it('keeps a null or absent service_variant_id and refuses a malformed id', () => {
-    expect(create.parse(body({ items: [{ service_id: ID, service_variant_id: null }] })).items).toStrictEqual([
-      { service_id: ID, service_variant_id: null },
-    ]);
+    expect(
+      create.parse(body({ items: [{ service_id: ID, service_variant_id: null }] })).items,
+    ).toStrictEqual([{ service_id: ID, service_variant_id: null }]);
     expect(fails(create, body({ items: [{ service_id: 'x' }] }))).toStrictEqual([
       'items.0.service_id:invalid_format',
     ]);
@@ -100,8 +100,12 @@ describe('bookingCreateSchema — items, phone and name', () => {
     expect(fails(create, body({ customer_name: 'x'.repeat(256) }))).toStrictEqual([
       'customer_name:too_big',
     ]);
-    expect(fails(create, body({ customer_name: '   ' }))).toStrictEqual(['customer_name:too_small']);
-    expect(create.parse(body({ customer_name: "  Ma Su's son " })).customer_name).toBe("Ma Su's son");
+    expect(fails(create, body({ customer_name: '   ' }))).toStrictEqual([
+      'customer_name:too_small',
+    ]);
+    expect(create.parse(body({ customer_name: "  Ma Su's son " })).customer_name).toBe(
+      "Ma Su's son",
+    );
   });
 
   it('expected_total_amount is optional, null, or a whole non-negative number', () => {
@@ -120,11 +124,15 @@ describe('bookingCreateSchema — items, phone and name', () => {
     expect(fails(create, body({ starts_at: '2026-10-05T14:00:00' }))).toStrictEqual([
       'starts_at:invalid_format',
     ]);
-    expect(create.parse(body({ channel: 1, created_by_user_id: ID }))).not.toHaveProperty('channel');
+    expect(create.parse(body({ channel: 1, created_by_user_id: ID }))).not.toHaveProperty(
+      'channel',
+    );
   });
 
   it('location_type is 1 or 2', () => {
-    expect(fails(create, body({ location_type: 3 }))).toStrictEqual(['location_type:invalid_value']);
+    expect(fails(create, body({ location_type: 3 }))).toStrictEqual([
+      'location_type:invalid_value',
+    ]);
   });
 });
 
@@ -136,10 +144,12 @@ describe('bookingCreateSchema — the address texts (owner SB3 · D-BKG-22)', ()
     expect(fails(create, home({ home_address: 'x'.repeat(1001) }))).toStrictEqual([
       'home_address:too_big',
     ]);
-    expect(create.safeParse(home({ home_address: 'a', home_address_note: 'y'.repeat(1000) })).success).toBe(true);
-    expect(fails(create, home({ home_address: 'a', home_address_note: 'y'.repeat(1001) }))).toStrictEqual([
-      'home_address_note:too_big',
-    ]);
+    expect(
+      create.safeParse(home({ home_address: 'a', home_address_note: 'y'.repeat(1000) })).success,
+    ).toBe(true);
+    expect(
+      fails(create, home({ home_address: 'a', home_address_note: 'y'.repeat(1001) })),
+    ).toStrictEqual(['home_address_note:too_big']);
   });
 
   it('counts the length after trimming', () => {
@@ -154,9 +164,9 @@ describe('bookingCreateSchema — the address texts (owner SB3 · D-BKG-22)', ()
   });
 
   it('Scenario: Shop with an address — BRANCH with a home_address names home_address', () => {
-    expect(
-      fails(create, body({ home_address: 'No. 5, Test Road, Yangon' })),
-    ).toStrictEqual(['home_address:custom']);
+    expect(fails(create, body({ home_address: 'No. 5, Test Road, Yangon' }))).toStrictEqual([
+      'home_address:custom',
+    ]);
     expect(fails(create, body({ home_address: '  ' }))).toStrictEqual(['home_address:custom']);
   });
 
@@ -164,7 +174,9 @@ describe('bookingCreateSchema — the address texts (owner SB3 · D-BKG-22)', ()
     expect(fails(create, body({ home_address_note: 'Second floor' }))).toStrictEqual([
       'home_address_note:custom',
     ]);
-    expect(create.safeParse(body({ home_address: null, home_address_note: null })).success).toBe(true);
+    expect(create.safeParse(body({ home_address: null, home_address_note: null })).success).toBe(
+      true,
+    );
   });
 });
 
@@ -172,7 +184,9 @@ describe('bookingDetailsUpdateSchema (P3.BKG.06 · API-IDEM-04)', () => {
   const AT_MS = '2026-10-05T10:00:00.123+06:30';
 
   it('needs expected_updated_at with its offset; every other member is optional', () => {
-    expect(details.parse({ expected_updated_at: AT_MS })).toStrictEqual({ expected_updated_at: AT_MS });
+    expect(details.parse({ expected_updated_at: AT_MS })).toStrictEqual({
+      expected_updated_at: AT_MS,
+    });
     expect(fails(details, {})).toStrictEqual(['expected_updated_at:invalid_type']);
     expect(fails(details, { expected_updated_at: '2026-10-05T10:00:00' })).toStrictEqual([
       'expected_updated_at:invalid_format',
@@ -180,20 +194,24 @@ describe('bookingDetailsUpdateSchema (P3.BKG.06 · API-IDEM-04)', () => {
   });
 
   it('Scenario: a sent phone is ignored — it is stripped, never refused', () => {
-    expect(details.parse({ expected_updated_at: AT_MS, phone: '09 1', customer_name: 'Ko Phyo' })).toStrictEqual({
+    expect(
+      details.parse({ expected_updated_at: AT_MS, phone: '09 1', customer_name: 'Ko Phyo' }),
+    ).toStrictEqual({
       expected_updated_at: AT_MS,
       customer_name: 'Ko Phyo',
     });
   });
 
   it('bounds the name at 255 and the texts at 1,000 after trimming', () => {
-    expect(fails(details, { expected_updated_at: AT_MS, customer_name: 'x'.repeat(256) })).toStrictEqual([
-      'customer_name:too_big',
-    ]);
-    expect(fails(details, { expected_updated_at: AT_MS, home_address: 'x'.repeat(1001) })).toStrictEqual([
-      'home_address:too_big',
-    ]);
-    expect(details.safeParse({ expected_updated_at: AT_MS, home_address_note: null }).success).toBe(true);
+    expect(
+      fails(details, { expected_updated_at: AT_MS, customer_name: 'x'.repeat(256) }),
+    ).toStrictEqual(['customer_name:too_big']);
+    expect(
+      fails(details, { expected_updated_at: AT_MS, home_address: 'x'.repeat(1001) }),
+    ).toStrictEqual(['home_address:too_big']);
+    expect(details.safeParse({ expected_updated_at: AT_MS, home_address_note: null }).success).toBe(
+      true,
+    );
   });
 });
 
@@ -270,7 +288,9 @@ describe('the Booking answer (OpenAPI `Booking`, `BookingCreated`)', () => {
       warnings: [{ code: 'customer_has_upcoming_booking', params: { starts_at: AT } }],
     };
     expect(bookingCreatedSchema.safeParse(created).success).toBe(true);
-    expect(bookingCreatedSchema.safeParse({ ...created, manage_url: 'not a url' }).success).toBe(false);
+    expect(bookingCreatedSchema.safeParse({ ...created, manage_url: 'not a url' }).success).toBe(
+      false,
+    );
     expect(bookingCreatedSchema.safeParse(booking).success).toBe(false);
   });
 

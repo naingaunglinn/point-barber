@@ -11,7 +11,7 @@ describe('isManageToken', () => {
   it('accepts 43 characters of base64url, `_` and `-` included', () => {
     expect(isManageToken(T1)).toBe(true);
     expect(isManageToken(`${'a-_'.repeat(14)}Z`)).toBe(true);
-    expect(isManageToken('0123456789_-abcdefghijklmnopqrstuvwxyzABCDEFG')).toBe(true);
+    expect(isManageToken('0123456789_-abcdefghijklmnopqrstuvwxyzABCDE')).toBe(true);
   });
 
   it('refuses 42 and 44 characters', () => {
