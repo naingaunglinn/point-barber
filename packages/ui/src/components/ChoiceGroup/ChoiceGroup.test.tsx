@@ -201,6 +201,19 @@ describe('ChoiceGroup', () => {
     expect(message.closest(`[id="${describedBy}"]`)).not.toBeNull();
   });
 
+  it("a screen's own wording of an error code replaces error.<code> (FieldError.message, as FormField)", () => {
+    renderIntl(
+      <ChoiceGroup
+        label={REASON}
+        error={{ code: 'category_inactive', message: 'Choose another category.' }}
+        options={options(4)}
+        value={null}
+        onChange={() => {}}
+      />,
+    );
+    expect(screen.getByText('Choose another category.')).toBeTruthy();
+  });
+
   it('an optional group without an error has no asterisk and no message', () => {
     renderIntl(<Controlled count={4} />);
     expect(screen.queryByText('*')).toBeNull();

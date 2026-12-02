@@ -13,6 +13,7 @@ import {
 } from '../../../../../test/catalogue-fixtures';
 import { renderPos } from '../../../../../test/pos-render';
 import { json, problem } from '../../../../../test/render';
+import { mockViewport } from '../../../../../test/viewport';
 import { stockFetch } from '../../../../../test/stock-fixtures';
 
 // add-product-catalogue task 7.3 — spec "The products screen and its category panel" (AD-STK-01 · AD-LIST-01 /
@@ -29,6 +30,7 @@ const { ProductsScreen } = await import('./products-screen');
 
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
+  mockViewport(1280);
   push.mockReset();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);

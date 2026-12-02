@@ -81,9 +81,12 @@ export function ProductStock({ branches }: Readonly<{ branches: readonly BranchS
             fields: [
               <DataText key="branch">{branchName(row.branch_id)}</DataText>,
               quantityCell(row),
-              <span key="threshold">{`${t('column.threshold')}: ${
-                row.effective_threshold === null ? NOTHING : row.effective_threshold
-              }`}</span>,
+              <span key="threshold" className="flex gap-2">
+                <span className="text-muted-foreground">{t('column.threshold')}</span>
+                <span className="tabular-nums">
+                  {row.effective_threshold === null ? NOTHING : row.effective_threshold}
+                </span>
+              </span>,
             ],
           })}
           userId={me?.user.id ?? ''}

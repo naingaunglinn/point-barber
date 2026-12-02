@@ -22,6 +22,7 @@ import { screenProblem } from '../../../../../../lib/pos/problem';
 import { useProductAccess } from '../../../../../../lib/products/access';
 import {
   type ProductFormValues,
+  editedMembers,
   productValues,
   updateFormSchema,
 } from '../../../../../../lib/products/form-values';
@@ -55,13 +56,13 @@ function Editor({ product, reload }: Readonly<{ product: Product; reload: Reload
   const [base, setBase] = useState(product);
   const [version, setVersion] = useState(0);
   const [dirty, setDirty] = useState(false);
-  const [typed, setTyped] = useState<ProductFormValues | undefined>(undefined);
+  const [typed, setTyped] = useState<Partial<ProductFormValues> | undefined>(undefined);
   const stored = useMemo(() => productValues(base), [base]);
   const schema = useMemo(
     () => updateFormSchema(stored, base.updated_at),
     [stored, base.updated_at],
   );
-  const restart = (next: Product, keep?: ProductFormValues) => {
+  const restart = (next: Product, keep?: Partial<ProductFormValues>) => {
     setBase(next);
     setTyped(keep);
     setVersion((value) => value + 1);
@@ -82,7 +83,7 @@ function Editor({ product, reload }: Readonly<{ product: Product; reload: Reload
       onCancel={() => router.push('/stock/products')}
       onDirtyChange={setDirty}
       typed={typed}
-      onReload={async (values) => restart(await reload(), values)}
+      onReload={async (values) => restart(await reload(), editedMembers(values, stored))}
     />
   );
 }
@@ -161,7 +162,7 @@ function Detail({ product, reload }: Readonly<{ product: Product; reload: Reload
 
 export function ProductScreen({ id }: Readonly<{ id: string }>) {
   const access = useProductAccess();
-  const product = useProduct(id);
+  const product = useProduct(id, access.any);
   if (!access.any) return <RefusedPage code="forbidden" />;
   if (product.data === undefined && product.isError) {
     const { code, request_id } = screenProblem(product.error);

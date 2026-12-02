@@ -6,7 +6,7 @@
     "empty": "No categories yet.",
     "showArchived": "Show archived",
     "archivedHeading": "Archived",
-    "productCount": "{count, plural, one {# product} other {# products}}",
+    "productCount": "Products: {count}",
     "rename": "Rename",
     "archive": "Archive",
     "restore": "Restore"

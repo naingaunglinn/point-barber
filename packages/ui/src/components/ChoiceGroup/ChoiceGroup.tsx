@@ -168,7 +168,9 @@ export function ChoiceGroup<V extends string = string>(props: ChoiceGroupProps<V
         />
       )}
       {error ? (
-        <FieldMessage id={errorId}>{t(errorMessageKey(error.code), error.params)}</FieldMessage>
+        <FieldMessage id={errorId}>
+          {error.message ?? t(errorMessageKey(error.code), error.params)}
+        </FieldMessage>
       ) : null}
     </div>
   );

@@ -79,7 +79,7 @@ describe('the category panel', () => {
       'Hair care',
     ]);
     expect(screen.getByTestId(`category-count-${CATALOGUE_IDS.STYLING}`).textContent).toBe(
-      '1 product',
+      'Products: 1',
     );
     expect(screen.getByTestId('category-new').textContent).toBe('Add category');
     expect(screen.getAllByTestId('reorder-handle')).toHaveLength(3);
@@ -177,7 +177,7 @@ describe('the category panel', () => {
     await waitFor(() =>
       expect(body('PATCH', `/product-categories/${CATALOGUE_IDS.STYLING}`)).toStrictEqual({
         name_en: 'Hair styling',
-        status: 0,
+        status: ProductCategoryStatus.INACTIVE,
         expected_updated_at: CATEGORIES[0]?.updated_at,
       }),
     );
@@ -187,22 +187,17 @@ describe('the category panel', () => {
   });
 
   it('a stale rename shows the conflict banner; Reload loads the stored category and keeps the dialog', async () => {
-    let stored = CATEGORIES[0];
+    let list = [...CATEGORIES];
     route(CATEGORIES, {
-      'GET /product-categories': () =>
-        json(200, {
-          items: [
-            categoryOf('STYLING', {
-              name_en: 'Styled',
-              updated_at: '2026-10-02T09:00:00.000+06:30',
-            }),
-            ...CATEGORIES.slice(1),
-          ],
-        }),
-      [`PATCH /product-categories/${CATALOGUE_IDS.STYLING}`]: () =>
-        json(409, problem(409, 'conflict')),
+      'GET /product-categories': () => json(200, { items: list }),
+      [`PATCH /product-categories/${CATALOGUE_IDS.STYLING}`]: () => {
+        list = [
+          categoryOf('STYLING', { name_en: 'Styled', updated_at: '2026-10-02T09:00:00.000+06:30' }),
+          ...CATEGORIES.slice(1),
+        ];
+        return json(409, problem(409, 'conflict'));
+      },
     });
-    stored = stored ?? CATEGORIES[0];
     renderPos(<Panel />, { me: PEOPLE.kyawZin });
     await ready();
     fireEvent.click(screen.getByTestId(`category-edit-${CATALOGUE_IDS.STYLING}`));

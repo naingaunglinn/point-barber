@@ -6,7 +6,7 @@
     "empty": "Category မရှိသေးပါ။",
     "showArchived": "Archive လုပ်ထားတာတွေ ပြမယ်",
     "archivedHeading": "Archive လုပ်ထား",
-    "productCount": "ပစ္စည်း {count, plural, other {# ခု}}",
+    "productCount": "ပစ္စည်း {count} ခု",
     "rename": "အမည်ပြင်မယ်",
     "archive": "Archive လုပ်မယ်",
     "restore": "ပြန်ဖွင့်မယ်"

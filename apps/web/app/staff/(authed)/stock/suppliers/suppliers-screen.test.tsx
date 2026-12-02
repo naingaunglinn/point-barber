@@ -8,6 +8,7 @@ import { toast } from '@point/ui';
 import { CATALOGUE_IDS, PEOPLE, supplierOf } from '../../../../../test/catalogue-fixtures';
 import { renderPos } from '../../../../../test/pos-render';
 import { json, problem } from '../../../../../test/render';
+import { mockViewport } from '../../../../../test/viewport';
 import { stockFetch } from '../../../../../test/stock-fixtures';
 
 // add-product-catalogue task 8.1 — spec "The suppliers screen" (AD-NAV-02 · AD-NAV-06 · AD-LIST-01 / 02 / 05 ·
@@ -26,6 +27,7 @@ const SHWE = supplierOf('SHWE_HLA');
 const GOLDEN = supplierOf('GOLDEN_COMB');
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
+  mockViewport(1280);
   push.mockReset();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
@@ -265,7 +267,10 @@ describe('Stock › Suppliers — the drawer', () => {
 
   it('Archive asks in a confirm dialog, then toasts and closes; an archived supplier offers Restore', async () => {
     const toasts = vi.spyOn(toast, 'success');
-    const archived = supplierOf('SHWE_HLA', { archived_at: '2026-10-03T09:00:00.000+06:30' });
+    const archived = supplierOf('SHWE_HLA', {
+      archived_at: '2026-10-03T09:00:00.000+06:30',
+      updated_at: '2026-10-03T09:00:00.000+06:30',
+    });
     route([SHWE], {
       [`POST /suppliers/${CATALOGUE_IDS.SHWE_HLA}/archive`]: () => json(200, archived),
       [`POST /suppliers/${CATALOGUE_IDS.SHWE_HLA}/restore`]: () => json(200, SHWE),

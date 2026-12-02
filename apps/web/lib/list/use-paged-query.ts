@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { CursorPage } from '@point/shared';
 import type { PagedList, PageSize } from '@point/ui';
 
+import { listKeys } from './list.keys';
+
 // A cursor-paged list on TanStack Query (AD-LIST-05 · AD-PERF-03 · add-product-catalogue design D11): the
 // same `PagedList` as `usePagedList`, so `<Pagination list>` works unchanged, but each page is one query
 // keyed `[...key, { limit, cursor }]` — so an own write that invalidates the list's key, and a focus of the
@@ -44,7 +46,7 @@ export function usePagedQuery<T>({
   }, [resetKey]);
 
   const query = useQuery({
-    queryKey: [...queryKey, { limit, cursor }],
+    queryKey: listKeys.page(queryKey, limit, cursor),
     queryFn: () => fetchPage({ limit, cursor }),
     placeholderData: keepPreviousData,
     retry: false,

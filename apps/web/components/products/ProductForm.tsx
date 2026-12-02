@@ -72,28 +72,29 @@ export interface ProductFormProps<B extends object> {
   readonly onSaved: (product: Product) => void;
   readonly onCancel: () => void;
   /**
-   * Loads the product again after a 409 `conflict` (AD-RT-02); gets the typed values, which the page hands
-   * back as `typed` to the form it starts from the stored product.
+   * Loads the product again after a 409 `conflict` (AD-RT-02); gets the form's values, of which the page
+   * hands back what was typed as `typed` to the form it starts from the stored product.
    */
   readonly onReload?: (typed: ProductFormValues) => void | Promise<unknown>;
   /** Values typed before a Reload: put back over the stored ones, so the edits survive it (D11b). */
-  readonly typed?: ProductFormValues;
+  readonly typed?: Partial<ProductFormValues>;
   /** Told whether the form holds unsaved edits. */
   readonly onDirtyChange?: (dirty: boolean) => void;
 }
 
 /** Which of the two unique members a 409 `already_exists` is about: the API's field, else what was sent. */
 function takenFields(problem: Problem, body: object): readonly ('name_mm' | 'sku')[] {
-  const named = (problem.errors ?? []).flatMap((item) =>
-    item.field === 'name_mm' || item.field === 'sku' ? [item.field] : [],
-  );
+  const named: ('name_mm' | 'sku')[] = [];
+  for (const item of problem.errors ?? []) {
+    if (item.field === 'name_mm' || item.field === 'sku') named.push(item.field);
+  }
   if (named.length > 0) return named;
   const sent = (member: string) =>
-    member in body && (body as Record<string, unknown>)[member] !== null;
-  return [
-    ...(sent('name_mm') ? (['name_mm'] as const) : []),
-    ...(sent('sku') ? (['sku'] as const) : []),
-  ];
+    Object.entries(body).some(([key, value]) => key === member && value !== null);
+  const fields: ('name_mm' | 'sku')[] = [];
+  if (sent('name_mm')) fields.push('name_mm');
+  if (sent('sku')) fields.push('sku');
+  return fields;
 }
 
 export function ProductForm<B extends object>({
@@ -132,10 +133,10 @@ export function ProductForm<B extends object>({
     if (applied.current || typed === undefined) return;
     applied.current = true;
     for (const member of PRODUCT_FIELDS) {
-      if (typed[member] !== defaultValues[member])
-        form.setValue(member, typed[member], { shouldDirty: true });
+      const value = typed[member];
+      if (value !== undefined) form.setValue(member, value, { shouldDirty: true });
     }
-  }, [typed, defaultValues, form]);
+  }, [typed, form]);
   // Leaving with unsaved edits — Cancel, a link, Back, closing the tab — asks through the one shared guard.
   useUnsavedChanges(dirty);
 

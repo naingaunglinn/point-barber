@@ -14,6 +14,7 @@ import {
 } from '../../../../../../test/catalogue-fixtures';
 import { renderPos } from '../../../../../../test/pos-render';
 import { json, problem } from '../../../../../../test/render';
+import { mockViewport } from '../../../../../../test/viewport';
 import { stockFetch } from '../../../../../../test/stock-fixtures';
 
 // add-product-catalogue tasks 7.5 / 7.6 — spec "The product page creates and edits a product with the messages
@@ -36,6 +37,7 @@ const POMADE = productOf('POMADE', {
 });
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
+  mockViewport(1280);
   push.mockReset();
   replace.mockReset();
   fetchMock.mockReset();

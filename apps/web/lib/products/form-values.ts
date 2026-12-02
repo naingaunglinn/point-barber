@@ -129,32 +129,63 @@ export function updateBody(
   return body;
 }
 
+/** The inputs whose text differs from the stored product's: what a person typed (kept through a Reload). */
+export function editedMembers(
+  values: ProductFormValues,
+  stored: ProductFormValues,
+): Partial<ProductFormValues> {
+  const edited: Partial<ProductFormValues> = {};
+  for (const member of PRODUCT_FIELDS) {
+    if (values[member] !== stored[member]) Object.assign(edited, { [member]: values[member] });
+  }
+  return edited;
+}
+
 /** True when the update would send nothing but `expected_updated_at`. */
 export const isUnchanged = (body: object): boolean => Object.keys(body).length === 1;
 
-/** The two fields the form asks for before the API's schema: a category, and a price while sold. */
-function requireFields(values: ProductFormValues, ctx: z.RefinementCtx): void {
-  const message = catalogueCode('required').error;
-  if (blank(values.category_id)) ctx.addIssue({ code: 'custom', message, path: ['category_id'] });
-  if (values.is_sellable === SALE.SOLD && blank(values.sell_price_amount))
-    ctx.addIssue({ code: 'custom', message, path: ['sell_price_amount'] });
+/**
+ * The form's schema around the API's: the two fields the form asks for before it (a category, and a price while
+ * sold) and then the API's own schema on the body, all in one pass, so every message shows at once. A field the
+ * form already asked for is not reported again by the API's schema.
+ */
+function withRequired<B>(
+  make: (values: ProductFormValues) => Record<string, unknown>,
+  schema: z.ZodType<B>,
+): z.ZodType<B, ProductFormValues> {
+  return z.custom<ProductFormValues>().transform((values, ctx): B => {
+    const message = catalogueCode('required').error;
+    const asked = new Set<string>();
+    const ask = (member: 'category_id' | 'sell_price_amount') => {
+      asked.add(member);
+      ctx.addIssue({ code: 'custom', message, path: [member] });
+    };
+    if (blank(values.category_id)) ask('category_id');
+    if (values.is_sellable === SALE.SOLD && blank(values.sell_price_amount))
+      ask('sell_price_amount');
+    const parsed = schema.safeParse(make(values));
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        if (!asked.has(String(issue.path[0]))) ctx.addIssue(issue);
+      }
+    }
+    return parsed.success && asked.size === 0 ? parsed.data : z.NEVER;
+  });
 }
 
 /** The create form's schema: the inputs → the body → `productCreateSchema`. */
-export const createFormSchema: z.ZodType<ProductCreate, ProductFormValues> = z
-  .custom<ProductFormValues>()
-  .superRefine(requireFields)
-  .transform((values): unknown => createBody(values))
-  .pipe(productCreateSchema);
+export const createFormSchema: z.ZodType<ProductCreate, ProductFormValues> = withRequired(
+  createBody,
+  productCreateSchema,
+);
 
 /** The edit form's schema for one stored product: the changed members → `productUpdateSchema`. */
 export function updateFormSchema(
   stored: ProductFormValues,
   expectedUpdatedAt: string,
 ): z.ZodType<ProductUpdate, ProductFormValues> {
-  return z
-    .custom<ProductFormValues>()
-    .superRefine(requireFields)
-    .transform((values): unknown => updateBody(values, stored, expectedUpdatedAt))
-    .pipe(productUpdateSchema);
+  return withRequired(
+    (values) => updateBody(values, stored, expectedUpdatedAt),
+    productUpdateSchema,
+  );
 }

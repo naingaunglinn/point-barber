@@ -6,6 +6,7 @@ import { useEffect, useId, useState } from 'react';
 
 import { type Supplier, SupplierStatus } from '@point/shared';
 import {
+  Button,
   DataTable,
   type DataTableColumn,
   DataText,
@@ -75,14 +76,13 @@ function SuppliersList() {
   const list = useSupplierList(filters);
 
   const nameCell = (supplier: Supplier) => (
-    <button
-      type="button"
-      className="text-start font-semibold text-primary underline-offset-2 hover:underline"
+    <Button
+      variant="ghost"
       onClick={() => setTarget(supplier.id)}
       data-testid={`supplier-row-${supplier.id}`}
     >
       <DataText>{supplier.name}</DataText>
-    </button>
+    </Button>
   );
   const badge = (supplier: Supplier) => {
     if (supplier.archived_at !== null) return <StatusBadge table="suppliers" state="ARCHIVED" />;

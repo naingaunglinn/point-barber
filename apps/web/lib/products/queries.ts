@@ -63,14 +63,13 @@ export function useManagedCategories(includeArchived: boolean) {
 }
 
 /** P6.PRD.04 — one product with its stock by branch. */
-export function useProduct(id: string) {
+export function useProduct(id: string, enabled = true) {
   return useQuery({
     queryKey: catalogueKeys.product(id),
     queryFn: () => api<Product>(`/products/${id}`),
     retry: false,
+    enabled,
     ...LIVE,
-    // The form keeps the `updated_at` it loaded (a conflict banner must be possible): a focus refetch
-    // refreshes the stock section only (D11b "never a background refetch" for the form).
   });
 }
 
