@@ -23,6 +23,7 @@ export const DiscountRequestStatus = {
 } as const;
 /** part2. */
 export const LeaveStatus = { CANCELLED: 0, PENDING: 1, APPROVED: 2, REJECTED: 3 } as const;
+export type LeaveStatus = (typeof LeaveStatus)[keyof typeof LeaveStatus];
 /** part5 — D-PAYR-06. */
 export const PayrollRunStatus = {
   CANCELLED: 0,
@@ -109,6 +110,13 @@ export type BranchStatus = (typeof BranchStatus)[keyof typeof BranchStatus];
  */
 export const LeaveTypeStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type LeaveTypeStatus = (typeof LeaveTypeStatus)[keyof typeof LeaveTypeStatus];
+
+// add-leave-requests — DB Part 2 v1.3 `leaves.day_portion` (task 1.3 · design D8 · D-DB-03 · D-LV-05); the
+// CHECK-equality test is in status.test.ts (leaves_portion_chk). A half day (MORNING, AFTERNOON) is only
+// for a single date (`leaves_half_day_single_chk`); the split time is the setting `leave.half_day_cutoff_time`.
+/** part2 — leaves.day_portion: a whole day, the morning up to the cut-off, or the afternoon from it. */
+export const DayPortion = { FULL: 1, MORNING: 2, AFTERNOON: 3 } as const;
+export type DayPortion = (typeof DayPortion)[keyof typeof DayPortion];
 
 /**
  * part2 — services.status (add-service-catalogue design D11): the service list's status chips and
@@ -363,6 +371,42 @@ export const DiscountInvalidReason = {
 export type DiscountInvalidReason =
   (typeof DiscountInvalidReason)[keyof typeof DiscountInvalidReason];
 
+// add-finance-master-lists — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03). Each set equals the CHECK
+// list of its column in db/source (status.test.ts). ExpenseStatus and ManualIncomeStatus are above.
+
+/** part7 — cash_out_reasons.accounting_type and cash_outs.accounting_type (D-FIN-08): what a cash out with this reason becomes. */
+export const CashOutAccountingType = {
+  EXPENSE: 1,
+  EMPLOYEE_BALANCE: 2,
+  CASH_MOVEMENT: 3,
+  MUST_RETURN: 4,
+} as const;
+export type CashOutAccountingType =
+  (typeof CashOutAccountingType)[keyof typeof CashOutAccountingType];
+
+/** part7 — cash_out_reasons.status; INACTIVE = not offered for a new cash out. */
+export const CashOutReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type CashOutReasonStatus = (typeof CashOutReasonStatus)[keyof typeof CashOutReasonStatus];
+
+/** part7 — expense_categories.status and income_categories.status. */
+export const FinanceCategoryStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type FinanceCategoryStatus =
+  (typeof FinanceCategoryStatus)[keyof typeof FinanceCategoryStatus];
+
+/** part7 — expense_categories.system_code (D-DB-03); NULL = a category the admin made. */
+export const ExpenseCategorySystemCode = {
+  SALARY: 1,
+  PRODUCT_PURCHASE: 2,
+  HOME_SERVICE_TRANSPORT: 3,
+} as const;
+export type ExpenseCategorySystemCode =
+  (typeof ExpenseCategorySystemCode)[keyof typeof ExpenseCategorySystemCode];
+
+/** part7 — cash_out_reasons.system_code (owner CM6): the system transport reason ④. */
+export const CashOutReasonSystemCode = { HOME_SERVICE_TRANSPORT: 1 } as const;
+export type CashOutReasonSystemCode =
+  (typeof CashOutReasonSystemCode)[keyof typeof CashOutReasonSystemCode];
+
 // add-expenses-incomes — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03 · OpenAPI `ExpenseCreate`). Each set
 // equals the CHECK of its column in db/source (status.test.ts). `ExpenseStatus` and `ManualIncomeStatus`
 // are above. Created by whichever of this change and add-cash-outs-returns merges first (same values).
@@ -418,3 +462,19 @@ export type MovementType = (typeof MovementType)[keyof typeof MovementType];
  */
 export const StockState = { NEGATIVE: 'negative', LOW: 'low', OK: 'ok' } as const;
 export type StockState = (typeof StockState)[keyof typeof StockState];
+
+// add-cash-outs-returns — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03). `ExpenseSource` is above
+// (add-expenses-incomes, #125).
+
+/**
+ * The computed `state` of a cash out (P7.CSO.01 · design D3): an API value, no column. `done` is types
+ * 1 – 3; the others are type 4 (D-FIN-09) or any cancelled row.
+ */
+export const CashOutState = {
+  DONE: 'done',
+  OUTSTANDING: 'outstanding',
+  CHARGED_TO_EXPENSE: 'charged_to_expense',
+  RETURNED: 'returned',
+  CANCELLED: 'cancelled',
+} as const;
+export type CashOutState = (typeof CashOutState)[keyof typeof CashOutState];

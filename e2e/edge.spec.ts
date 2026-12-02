@@ -232,8 +232,9 @@ test.describe('edge: configuration whose requirement arrives with a later change
   });
 
   // add-realtime-gateway: /rt* reaches the gateway, which refuses a plain request (no Origin: 403 csrf) with a problem.
-  test('https://app.point.test/rt reaches the API', async ({ app }) => {
-    const res = await app.get('/rt');
+  // Engine.IO matches `/rt/`, not `/rt` (the bare path falls through to Express), so the probe is the polling handshake URL.
+  test('https://app.point.test/rt/ reaches the API', async ({ app }) => {
+    const res = await app.get('/rt/?EIO=4&transport=polling');
     expect(res.status()).toBe(403);
     expect(res.headers()['content-type']).toMatch(/^application\/problem\+json/);
     expect(res.headers()).toHaveProperty('x-request-id');

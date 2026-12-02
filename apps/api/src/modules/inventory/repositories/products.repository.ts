@@ -126,6 +126,17 @@ export class ProductsRepository {
   }
 
   /**
+   * The company's product locked FOR SHARE until commit (add-product-lines design D4 — a price or status
+   * write takes it FOR UPDATE, so a sale line reads the price it will snapshot); null when there is none.
+   */
+  async lockShared(tx: Tx, companyId: string, id: string): Promise<ProductRow | null> {
+    const rows = await tx.$queryRaw<unknown[]>`
+      SELECT ${COLUMNS} FROM ${FROM}
+      WHERE p.id = ${id}::uuid AND p.company_id = ${companyId}::uuid FOR SHARE OF p`;
+    return rows.length === 0 ? null : rowSchema.parse(rows[0]);
+  }
+
+  /**
    * The company's category locked FOR SHARE (design D4 — so it cannot be archived or switched off while a
    * product is written into it); null when the id is no category of the company.
    */

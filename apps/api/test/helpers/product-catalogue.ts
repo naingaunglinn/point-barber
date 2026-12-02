@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-import { ProductCategoryStatus, ProductStatus, SaleStatus, ScopeType } from '@point/shared';
+import {
+  ProductCategoryStatus,
+  ProductStatus,
+  REFUND_DAMAGED_REASON_ID,
+  SaleStatus,
+  ScopeType,
+} from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import type { PrismaService } from '../../src/common/database/prisma.service.js';
@@ -224,4 +230,82 @@ export async function currentStamp(prisma: PrismaService, id: string): Promise<s
     select: { updated_at: true },
   });
   return row.updated_at.toISOString();
+}
+
+/** The fixture supplier as module 190 writes it (design "Scenario rows"). */
+export const SHWE_HLA = { name: 'Shwe Hla Trading', phone: '09 450 000 222' } as const;
+
+/**
+ * Back to the one fixture supplier: ACTIVE, named, not archived and last saved before the scenario clock
+ * (10:00 AM MMT), every other supplier removed once nothing refers to it (`clearStockRows` removed the
+ * purchases that did). The fixture row is first parked under its id so a test that renamed another supplier
+ * to "Shwe Hla Trading" cannot make the reset collide with `suppliers_name_active`.
+ */
+export async function resetSuppliers(prisma: PrismaService): Promise<void> {
+  // hard-delete: CG-TEST-09 — scenario rows the builders inserted, not history
+  await prisma.purchase_items.deleteMany();
+  // hard-delete: CG-TEST-09 — scenario rows the builders inserted, not history
+  await prisma.purchases.deleteMany();
+  // hard-delete: CG-TEST-09 — suppliers a previous test created
+  await prisma.suppliers.deleteMany({ where: { id: { not: SUPPLIER.SHWE_HLA } } });
+  await prisma.suppliers.update({
+    where: { id: SUPPLIER.SHWE_HLA },
+    data: {
+      name: SUPPLIER.SHWE_HLA,
+      archived_at: new Date('2026-10-01T00:00:00Z'),
+    },
+  });
+  await prisma.suppliers.update({
+    where: { id: SUPPLIER.SHWE_HLA },
+    data: {
+      ...SHWE_HLA,
+      address: 'No. 5, Supply Road, Yangon',
+      notes: null,
+      status: 1,
+      archived_at: null,
+      updated_at: new Date('2026-10-05T09:00:00+06:30'),
+    },
+  });
+}
+
+/** The fixture reasons as module 190 writes them, in order (design "Scenario rows"). */
+const FIXTURE_REASONS = [
+  { id: REASON.DAMAGED, name_mm: 'ပျက်စီး', name_en: 'Damaged' },
+  { id: REASON.LOST, name_mm: 'ပျောက်', name_en: 'Lost' },
+  { id: REASON.ENTRY_ERROR, name_mm: 'ရိုက်မှား', name_en: 'Entry error' },
+] as const;
+
+/**
+ * Back to the fixture reasons (Damaged 1, Lost 2, Entry error 3: ACTIVE, named, in place, last saved before
+ * the scenario clock) beside the base-seeded write-off reason, which keeps its place at 1. A reason a test
+ * created is removed (the ledger is append-only, so a test that writes a movement names a fixture reason,
+ * which is never removed).
+ */
+export async function resetReasons(prisma: PrismaService): Promise<void> {
+  // hard-delete: CG-TEST-09 — reasons a previous test created
+  await prisma.stock_adjustment_reasons.deleteMany({
+    where: { id: { notIn: [...Object.values(REASON), REFUND_DAMAGED_REASON_ID] } },
+  });
+  for (const reason of FIXTURE_REASONS) {
+    await prisma.stock_adjustment_reasons.update({
+      where: { id: reason.id },
+      data: { name_mm: reason.id },
+    });
+  }
+  for (const [index, reason] of FIXTURE_REASONS.entries()) {
+    await prisma.stock_adjustment_reasons.update({
+      where: { id: reason.id },
+      data: {
+        name_mm: reason.name_mm,
+        name_en: reason.name_en,
+        sort_order: index + 1,
+        status: 1,
+        updated_at: new Date('2026-10-05T09:00:00+06:30'),
+      },
+    });
+  }
+  await prisma.stock_adjustment_reasons.update({
+    where: { id: REFUND_DAMAGED_REASON_ID },
+    data: { sort_order: 1, status: 1, updated_at: new Date('2026-10-05T09:00:00+06:30') },
+  });
 }

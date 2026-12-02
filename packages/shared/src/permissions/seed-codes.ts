@@ -64,6 +64,12 @@ export const BARBER_PART3_CUSTOMER_CODES = ['customer.view', 'customer.create'] 
 export const MANAGER_WEBSITE_CODES = ['website.view', 'website.update'] as const;
 
 /**
+ * Manager — Part 7 §10 seed (add-daily-closing task 1.2 · D-FIN-06 (2)): the Manager saves the count and
+ * closes the day; `closing.reopen` stays with the Admin and the Barber holds none.
+ */
+export const MANAGER_CLOSING_CODES = ['closing.view', 'closing.close'] as const;
+
+/**
  * Manager — the two eligibility codes of add-service-eligibility (Part 2 §12: Admin; Manager — branch
  * scope, the path branch only — owner EL2); the Barber seed role gets none. Fixture module 130 adds them
  * to roles created before.
@@ -162,4 +168,30 @@ export const MANAGER_PART6_TRANSFER_CODES = [
   'transfer.delete',
   'transfer.send',
   'transfer.receive',
+] as const;
+
+/**
+ * Manager — Part 7 §10 seed (add-cash-outs-returns design D3): the five cash-out codes at branch scope
+ * (view, create, update, delete, return); the Barber seed holds none. Fixture module 210 adds them to
+ * a Manager role created before this change.
+ */
+export const MANAGER_PART7_CASHOUT_CODES = [
+  'cashout.view',
+  'cashout.create',
+  'cashout.update',
+  'cashout.delete',
+  'cashout.return',
+] as const;
+
+/**
+ * Manager — Part 2 §12 seed (add-leave-requests design D1 · D-ROLE-09): all five `leave.*` codes for the
+ * Manager's branches, `leave.approve` among them; the Barber holds none (a barber requests and cancels their own
+ * leave without a code). Fixture module 160 adds them to a Manager role created before this change.
+ */
+export const MANAGER_LEAVE_CODES = [
+  'leave.view',
+  'leave.create',
+  'leave.update',
+  'leave.delete',
+  'leave.approve',
 ] as const;

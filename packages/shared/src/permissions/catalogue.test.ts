@@ -36,6 +36,8 @@ const PART8_MODULES = new Set(['website']);
 const PART3_MODULES = new Set(['customer', 'booking_cancel_reason']);
 /** The Part 5 §14 modules on main so far: `payroll` and `receivable` (add-receivables), below. */
 const PART5_MODULES = new Set(['payroll', 'receivable']);
+/** The Part 7 §10 module on main so far: `closing` (add-daily-closing), below; the cash-out and finance codes come later. */
+const PART7_CLOSING_MODULES = new Set(['closing']);
 /** The Part 5 §14 module of add-commission-plans (below): `commission`. */
 const PART5_COMMISSION_MODULES = new Set(['commission']);
 /** The Part 6 §10 modules of add-product-catalogue (below); `stock`, `purchase` and `transfer` come later. */
@@ -46,6 +48,10 @@ const PART5_ATTENDANCE_QR_MODULES = new Set(['attendance_qr']);
 const PART7_MODULES = new Set(['expense', 'income']);
 /** The `stock` module of add-stock-levels-usage and add-stock-counts (below). */
 const PART6_STOCK_MODULES = new Set(['stock']);
+/** The `cashout` module of add-cash-outs-returns (below); the other Part 7 modules come with their changes. */
+const PART7_CASHOUT_MODULES = new Set(['cashout']);
+/** The Part 7 §10 modules of add-finance-master-lists: the cash-out reason and the finance category lists. */
+const PART7_FINANCE_LIST_MODULES = new Set(['cashout_reason', 'finance_category']);
 /** The five report modules of add-reports-sales (below); report ⑥ is gated by `pnl.view`. */
 const PART8_REPORT_MODULES = new Set([
   'report_sales',
@@ -56,6 +62,8 @@ const PART8_REPORT_MODULES = new Set([
 ]);
 /** The `transfer` module of add-stock-transfers (below); `purchase` comes with add-purchases. */
 const PART6_TRANSFER_MODULES = new Set(['transfer']);
+/** The `leave` module of add-leave-requests (below); `leave_type` is the master list of add-leave-types. */
+const PART2_LEAVE_MODULES = new Set(['leave']);
 /** The `purchase` module of add-purchases (below). */
 const PART6_PURCHASE_MODULES = new Set(['purchase']);
 
@@ -134,6 +142,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART1_MODULES,
       ...PART2_MODULES,
       ...PART2_LEAVE_TYPE_MODULES,
+      ...PART2_LEAVE_MODULES,
       ...PART3_MODULES,
       ...PART4_MODULES,
       ...PART5_ATTENDANCE_QR_MODULES,
@@ -141,7 +150,10 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART5_COMMISSION_MODULES,
       ...PART6_MODULES,
       ...PART7_MODULES,
+      ...PART7_CLOSING_MODULES,
       ...PART6_STOCK_MODULES,
+      ...PART7_CASHOUT_MODULES,
+      ...PART7_FINANCE_LIST_MODULES,
       ...PART8_REPORT_MODULES,
       ...PART6_TRANSFER_MODULES,
       ...PART6_PURCHASE_MODULES,
@@ -572,6 +584,29 @@ describe('add-purchases · inventory · Purchases have five permission codes', (
   });
 });
 
+// add-leave-requests task 1.2 — spec "The leave module has five permission codes" (Part 2 §12 · ADR-011 ·
+// ADR-012 · API-PERM-06 · D-ROLE-09): four crud codes and the special `leave.approve`, all at branch level, each
+// with its label key. The seed roles: base-seed.int.test.ts.
+describe('add-leave-requests · leave · The leave module has five permission codes', () => {
+  it('holds the five codes, each branch level with its label key', () => {
+    const leave = PERMISSIONS.filter((entry) => PART2_LEAVE_MODULES.has(entry.module));
+    expect(
+      leave.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['leave.view', 'crud · branch', 'permission.leave.view'],
+      ['leave.create', 'crud · branch', 'permission.leave.create'],
+      ['leave.update', 'crud · branch', 'permission.leave.update'],
+      ['leave.delete', 'crud · branch', 'permission.leave.delete'],
+      ['leave.approve', 'special · branch', 'permission.leave.approve'],
+    ]);
+  });
+
+  it('types a leave code', () => {
+    const code: PermissionCode = 'leave.approve';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
 describe('permissionEntrySchema', () => {
   const entry = {
     code: 'branch.view',
@@ -631,6 +666,32 @@ describe('add-receivables · payroll · The catalogue gains receivable.issue, he
   });
 });
 
+// add-daily-closing task 1.2 — spec "Three closing permission codes at branch level" (Part 7 §10 ·
+// ADR-011 · ADR-012 · D-FIN-06 · D-ROLE-09): `closing.view` crud, `closing.close` and `closing.reopen`
+// special, each branch level, one label key each. The sync that gives them to the company-admin role
+// and the Manager without `closing.reopen`: base-seed.int.test.ts.
+describe('add-daily-closing · finance-closing · Three closing permission codes at branch level', () => {
+  it('holds each closing code exactly once, branch level, with its label key', () => {
+    const closing = PERMISSIONS.filter((entry) => PART7_CLOSING_MODULES.has(entry.module));
+    expect(
+      closing.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['closing.view', 'crud · branch', 'permission.closing.view'],
+      ['closing.close', 'special · branch', 'permission.closing.close'],
+      ['closing.reopen', 'special · branch', 'permission.closing.reopen'],
+    ]);
+    const codes = PERMISSIONS.map((entry) => entry.code);
+    expect(new Set(codes).size).toBe(codes.length);
+  });
+
+  it('types the codes and answers their level', () => {
+    const reopen: PermissionCode = 'closing.reopen';
+    expect(permissionLevel(reopen)).toBe('branch');
+    expect(permissionLevel('closing.view')).toBe('branch');
+    expect(permissionLevel('closing.close')).toBe('branch');
+  });
+});
+
 // add-commission-plans task 1.2 — spec "Five private permission codes, seeded to the Admin role only"
 // (Part 5 §14 · D-ROLE-08 · AD-PERM-07): four `crud` codes and `commission.assign` special, all private,
 // each with its label key. The sync that gives them to the company-admin role, and the Manager and Barber
@@ -656,5 +717,51 @@ describe('add-commission-plans · commission · Five private permission codes', 
     const assign: PermissionCode = 'commission.assign';
     expect(permissionLevel(assign)).toBe('private');
     expect(permissionLevel('commission.view')).toBe('private');
+  });
+});
+
+// add-cash-outs-returns task 1.2 — spec "Five cash-out permission codes exist at branch level" (Part 7 §10 ·
+// ADR-011 · ADR-012 · D-ROLE-09): `cashout.view`, `.create`, `.update`, `.delete` are crud, `cashout.return`
+// special, all branch level, each with its label key. The seed roles: base-seed.int.test.ts.
+describe('add-cash-outs-returns · finance-closing · Five cash-out permission codes exist at branch level', () => {
+  it('holds the five codes, each branch level with its label key', () => {
+    const cashout = PERMISSIONS.filter((entry) => PART7_CASHOUT_MODULES.has(entry.module));
+    expect(
+      cashout.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['cashout.view', 'crud · branch', 'permission.cashout.view'],
+      ['cashout.create', 'crud · branch', 'permission.cashout.create'],
+      ['cashout.update', 'crud · branch', 'permission.cashout.update'],
+      ['cashout.delete', 'crud · branch', 'permission.cashout.delete'],
+      ['cashout.return', 'special · branch', 'permission.cashout.return'],
+    ]);
+  });
+
+  it('types a cashout code', () => {
+    const code: PermissionCode = 'cashout.return';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-cash-outs-returns task 1.2 — spec "Five cash-out permission codes exist at branch level" (Part 7 §10 ·
+// ADR-011 · ADR-012 · D-ROLE-09): `cashout.view`, `.create`, `.update`, `.delete` are crud, `cashout.return`
+// special, all branch level, each with its label key. The seed roles: base-seed.int.test.ts.
+describe('add-cash-outs-returns · finance-closing · Five cash-out permission codes exist at branch level', () => {
+  it('holds the five codes, each branch level with its label key', () => {
+    const cashout = PERMISSIONS.filter((entry) => PART7_CASHOUT_MODULES.has(entry.module));
+    expect(
+      cashout.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['cashout.view', 'crud · branch', 'permission.cashout.view'],
+      ['cashout.create', 'crud · branch', 'permission.cashout.create'],
+      ['cashout.update', 'crud · branch', 'permission.cashout.update'],
+      ['cashout.delete', 'crud · branch', 'permission.cashout.delete'],
+      ['cashout.return', 'special · branch', 'permission.cashout.return'],
+    ]);
+  });
+
+  it('types a cashout code', () => {
+    const code: PermissionCode = 'cashout.return';
+    expect(permissionLevel(code)).toBe('branch');
   });
 });

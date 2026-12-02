@@ -4,12 +4,16 @@
 // Keep sorted; new entries go in their sorted place (a test fails otherwise). One comment line per
 // code: the change and the spec or decision it comes from.
 export const ErrorCode = {
+  // add-sale-adjustments — API-ERR-02
+  ADJUSTMENT_TARGET_INVALID: 'adjustment_target_invalid',
   // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
   ALREADY_CLOCKED_IN: 'already_clocked_in',
   // add-branch-management — API-ERR-02 · Part 1 §11b · P1.BR.02 · P1-RULE-09 (task 1.1)
   ALREADY_EXISTS: 'already_exists',
   // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
   ALREADY_IN_COUNT: 'already_in_count',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
+  AMOUNT_BELOW_RETURNED: 'amount_below_returned',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   AMOUNT_EXCEEDS_REMAINING: 'amount_exceeds_remaining',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
@@ -36,6 +40,10 @@ export const ErrorCode = {
   BRANCH_REQUIRED: 'branch_required',
   // add-expenses-incomes — Part 7 §12 · API-ERR-02 · P7-RULE-16 (task 1.4; 422, a cash manual income has no branch)
   CASH_INCOME_REQUIRES_BRANCH: 'cash_income_requires_branch',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
+  CASH_OUT_CONVERTED: 'cash_out_converted',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
+  CASH_OUT_HAS_RETURNS: 'cash_out_has_returns',
   // add-receivables — Part 5 §16 · API-ERR-02 · P5-RULE-11 (task 1.3)
   CASH_OUT_LINKED: 'cash_out_linked',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
@@ -46,6 +54,8 @@ export const ErrorCode = {
   CHANGE_TOO_LARGE: 'change_too_large',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
   CLOSES_BEFORE_OPENS: 'closes_before_opens',
+  // add-daily-closing — Part 7 §12 · API-ERR-02 (task 1.4; placeholder texts)
+  CLOSING_CHANGED: 'closing_changed',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
   CLOSURE_OVERLAP: 'closure_overlap',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
@@ -70,12 +80,18 @@ export const ErrorCode = {
   CUSTOMER_HAS_ACTIVE_BOOKINGS: 'customer_has_active_bookings',
   // add-discount-codes — API-ERR-02
   CUSTOMER_REQUIRED: 'customer_required',
+  // add-sale-adjustments — API-ERR-02
+  CUSTOMER_REQUIRED_FOR_DISCOUNT: 'customer_required_for_discount',
+  // add-availability-lookup — P2.AVL.02 · P2-RULE-10 step 4 · Part 2 §13b (task 1.3; texts proposed in the pull request, D-PLT-20 S18)
+  DATE_CLOSED: 'date_closed',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   DATE_IN_FUTURE: 'date_in_future',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
   DATE_IN_PAST: 'date_in_past',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   DAY_CLOSED: 'day_closed',
+  // add-sale-adjustments — API-ERR-02
+  DIFFERENCE_LINE_TYPE: 'difference_line_type',
   // add-discount-codes — API-ERR-02
   DISCOUNT_CODE_INVALID: 'discount_code_invalid',
   // add-discount-requests — Part 4 §11 · API-ERR-02 · P4.DRQ.02 · API-IDEM-05 (task 1.1; 409)
@@ -104,6 +120,8 @@ export const ErrorCode = {
   GPS_INACCURATE: 'gps_inaccurate',
   // add-service-prices — Part 2 §13b · API-ERR-02 · P2-RULE-04 (task 2.2; texts proposed for the owner, S18)
   GRID_EFFECTIVE: 'grid_effective',
+  // add-leave-requests — Part 2 §13b · API-ERR-02 · P2-RULE-09 · D-LV-05 (task 1.3)
+  HALF_DAY_SINGLE_DATE: 'half_day_single_date',
   // add-option-services — Part 2 §13b · API-ERR-02 · P2-RULE-02 (task 1.5)
   HAS_VARIANT_PRICES: 'has_variant_prices',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
@@ -122,6 +140,10 @@ export const ErrorCode = {
   LAST_ADMIN: 'last_admin',
   // add-late-entry — P4-RULE-13 · LE-1 (the four late-entry times out of order or after now)
   LATE_ENTRY_TIME: 'late_entry_time',
+  // add-leave-requests — Part 2 §13b · API-ERR-02 · P2.LV.06 – 08 · owner LR1 (task 1.3)
+  LEAVE_NOT_PENDING: 'leave_not_pending',
+  // add-leave-requests — Part 2 §13b · API-ERR-02 · P2-RULE-09 · D-LV-02 (task 1.3)
+  LEAVE_OVERLAP: 'leave_overlap',
   // add-leave-types — Part 2 §13b · API-ERR-02 · P2.LVT.04 (task 1.3)
   LEAVE_TYPE_IN_USE: 'leave_type_in_use',
   // add-walkin-visit-checkout — 423 from the database guard on a finished record (design D9)
@@ -142,12 +164,16 @@ export const ErrorCode = {
   NOT_CLOCKED_IN: 'not_clocked_in',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   NOT_FOUND: 'not_found',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
+  NOT_MUST_RETURN: 'not_must_return',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   NOT_SOLD_HERE: 'not_sold_here',
   // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★)
   NO_LINES: 'no_lines',
   // add-discount-codes — API-ERR-02
   ONCE_PER_CUSTOMER: 'once_per_customer',
+  // add-daily-closing — Part 7 §12 · API-ERR-02 (task 1.4; placeholder texts)
+  OPEN_SALES_EXIST: 'open_sales_exist',
   // add-service-catalogue — Part 2 §13b · API-ERR-02 · P2.CAT.04 · P2-RULE-02 (task 2.2)
   OPTIONS_REQUIRED: 'options_required',
   // add-option-services — Part 2 §13b · API-ERR-02 · P2-RULE-02 (task 1.5)
@@ -174,6 +200,8 @@ export const ErrorCode = {
   PLAN_INACTIVE: 'plan_inactive',
   // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)
   PLAN_IN_USE: 'plan_in_use',
+  // add-daily-closing — Part 7 §12 · API-ERR-02 (task 1.4; placeholder texts)
+  PREVIOUS_DAY_OPEN: 'previous_day_open',
   // add-service-prices — Part 2 §13b · API-ERR-02 · P2-RULE-04 (task 2.2; texts proposed for the owner, S18)
   PRICE_OVERLAP: 'price_overlap',
   // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-03 · P6.STK.02 / 05 / 07 (task 1.4)
@@ -198,10 +226,14 @@ export const ErrorCode = {
   RATE_LIMITED: 'rate_limited',
   // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-03 · P6.STK.05 / 07 (task 1.4)
   REASON_INACTIVE: 'reason_inactive',
+  // add-finance-master-lists — API-ERR-02
+  REASON_IN_USE: 'reason_in_use',
   // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★) · P6.RSN.04 · P1.SET.03 / 04
   REASON_IN_USE_BY_SETTING: 'reason_in_use_by_setting',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   REASON_REQUIRED: 'reason_required',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
+  REASON_TYPE_CHANGE: 'reason_type_change',
   // add-receivables — Part 5 §16 · API-ERR-02 · P5-RULE-11 (task 1.3)
   RECEIVABLE_IN_USE: 'receivable_in_use',
   // add-stock-transfers — API-ERR-02 · Part 6 §12 · P6-RULE-09 (task 1.3)
@@ -216,6 +248,8 @@ export const ErrorCode = {
   REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
   // add-reports-sales — Part 8 §16 · API-ERR-02 (task 1.6): a report statement over 15 s → 422.
   REPORT_TIMEOUT: 'report_timeout',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
+  RETURN_EXCEEDS_OUTSTANDING: 'return_exceeds_outstanding',
   // add-stock-transfers — API-ERR-02 · Part 6 §12 · P6-RULE-09 (task 1.3)
   SAME_BRANCH: 'same_branch',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · D-SCH-02 (task 2.2)
@@ -240,8 +274,12 @@ export const ErrorCode = {
   SHIFT_OVERLAP: 'shift_overlap',
   // add-purchases — Part 6 §12 · P6-RULE-08 · P6.SUP.06 (task 1.3; an INACTIVE or archived supplier on a purchase; texts proposed for the owner, PU11)
   SUPPLIER_INACTIVE: 'supplier_inactive',
+  // add-finance-master-lists — API-ERR-02
+  SYSTEM_CATEGORY_NOT_ALLOWED: 'system_category_not_allowed',
   // add-booking-cancel-reasons — Part 3 §9 · API-ERR-02 · D-BKG-17 · P3.CRS.03 / 04 (task 2.2)
   SYSTEM_ROW: 'system_row',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
+  TAKER_REQUIRED: 'taker_required',
   // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)
   TIERS_INVALID: 'tiers_invalid',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
@@ -256,6 +294,8 @@ export const ErrorCode = {
   UNAUTHENTICATED: 'unauthenticated',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   UNPAID_VISIT_OPEN: 'unpaid_visit_open',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
+  USE_CANCEL: 'use_cancel',
   // add-service-catalogue — Part 2 §13b · API-ERR-02 · P2.CAT.04 · P2-RULE-02 (task 2.2)
   USE_OPTIONS_ENDPOINT: 'use_options_endpoint',
   // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★)
@@ -266,6 +306,8 @@ export const ErrorCode = {
   VARIANT_NOT_OF_SERVICE: 'variant_not_of_service',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   VARIANT_REQUIRED: 'variant_required',
+  // add-daily-closing — Part 7 §12 · API-ERR-02 (task 1.4; placeholder texts)
+  VERIFICATION_NOT_REQUIRED: 'verification_not_required',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   VISIT_NOT_COMPLETED: 'visit_not_completed',
   // add-company-profile — API-ERR-02 · Part 1 v1.7 §11b · API-IDEM-04 · API-SHAPE-05 (design D10)

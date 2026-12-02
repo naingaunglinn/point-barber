@@ -2,6 +2,7 @@ import { expect, recordPolicyViolations, test } from './fixtures.js';
 import { type PolicyViolation } from './fixtures.js';
 import { APP_ORIGIN } from './hosts.js';
 import { APP_HEADERS, signInAs } from './helpers/sign-in.js';
+import { restartApi } from './helpers/stack.js';
 
 // add-realtime-gateway task 4.4 — Caddy proxies the WebSocket upgrade on `/rt*` of the staff host and does not
 // reach the gateway from the public host (ADR-009 · ADR-008 action item 4). Code requests in this file: 1,
@@ -27,6 +28,11 @@ const OPEN_SOCKET = `
 `;
 
 test.describe('add-realtime-gateway · platform-runtime · Caddy proxies the WebSocket upgrade on /rt*', () => {
+  test.beforeAll(async ({ playwright }) => {
+    // Empties the per-IP code-sign-in limiter before this file's code request (e2e/README.md).
+    await restartApi(playwright);
+  });
+
   test('Scenario: A WebSocket through Caddy receives a test event', async ({ browser, app }) => {
     const violations: PolicyViolation[] = [];
     const context = await signInAs(browser, app, 'aung@point.test');

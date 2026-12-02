@@ -10,6 +10,7 @@ import { localized } from '@point/shared';
 import { Button, LanguageSwitch, PageHeader } from '@point/ui';
 
 import { useSettingsScreens } from '../../../../components/settings/settings-nav';
+import { useStockScreens } from '../../../../components/stock/stock-nav';
 import { useWebsiteScreens } from '../../../../components/website/website-nav';
 import { useCustomerAccess } from '../../../../lib/customers/access';
 import { useScheduleAccess } from '../../../../lib/schedule/access';
@@ -33,6 +34,7 @@ export function MoreScreen() {
   const t = useTranslations('auth.landing');
   const tSettings = useTranslations('settings.nav');
   const tWebsite = useTranslations('website.nav');
+  const tStock = useTranslations('stock.nav');
   const tCustomer = useTranslations('customer.nav');
   const tToday = useTranslations('today.nav');
   const tTeam = useTranslations('team.nav');
@@ -47,6 +49,7 @@ export function MoreScreen() {
   const customers = useCustomerAccess().any;
   const team = useScheduleAccess().any;
   const website = useWebsiteScreens();
+  const stock = useStockScreens();
   const salesHeading = useId();
   if (me === undefined) return null;
   return (
@@ -99,7 +102,7 @@ export function MoreScreen() {
       {team ? (
         <nav aria-label={tTeam('title')} className="grid gap-1" data-testid="more-team-nav">
           <Link
-            href="/team/schedule/pattern"
+            href="/team/schedule"
             data-testid="more-team-schedule"
             className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
           >
@@ -121,6 +124,7 @@ export function MoreScreen() {
           <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
         </Link>
       </nav>
+      <ScreenList heading={tStock('title')} screens={stock} testId="more-stock" />
       <ScreenList heading={tWebsite('title')} screens={website} testId="more-website" />
       <ScreenList heading={tSettings('title')} screens={settings} testId="more-settings" />
       <LanguageSwitch value={locale} onChange={setLanguage} />
