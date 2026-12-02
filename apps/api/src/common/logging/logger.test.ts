@@ -141,6 +141,44 @@ describe('logger redaction · branch QR token and positions (add-attendance-cloc
   });
 });
 
+// add-staff-booking task 1.6 — D-BKG-11 · P3-RULE-10 · CG-OBS-03 · design D10: the manage token of a booking
+// create and the captcha token of the website booking never reach a log line; a create body logged as a
+// request body shows `[redacted]` and keeps its other members.
+describe('logger redaction · manage and captcha tokens (add-staff-booking task 1.6)', () => {
+  const TOKEN = 'T1'.repeat(21) + 'x';
+
+  it.each(['manage_token', 'captcha_token'])(
+    'never prints the value of %s at any depth up to three levels',
+    (key) => {
+      const text = loggedText({
+        [key]: TOKEN,
+        body: { [key]: TOKEN },
+        req: { body: { [key]: TOKEN } },
+        d: { e: { f: { [key]: TOKEN } } },
+      });
+      expect(text).not.toContain(TOKEN);
+      expect(text).toContain('[redacted]');
+    },
+  );
+
+  it('a logged create body shows manage_token as [redacted] and keeps the other members', () => {
+    const line = logged({
+      body: {
+        manage_token: TOKEN,
+        branch_id: 'b3',
+        location_type: 1,
+        items: [{ service_id: 's1' }],
+      },
+    }) as { body: Record<string, unknown> };
+    expect(line.body).toStrictEqual({
+      manage_token: '[redacted]',
+      branch_id: 'b3',
+      location_type: 1,
+      items: [{ service_id: 's1' }],
+    });
+  });
+});
+
 // add-attachments-upload task 3.10 — "Links, keys and file contents never reach a log or an audit row"
 // (CG-SEC-10 · design D9): a presigned link in a message, a field or an error loses its signature.
 describe('logger redaction · presigned links (task 3.10)', () => {

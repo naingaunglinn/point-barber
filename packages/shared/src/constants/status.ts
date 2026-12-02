@@ -212,6 +212,14 @@ export type UiLanguage = (typeof UiLanguage)[keyof typeof UiLanguage];
 export const LocationType = { BRANCH: 1, HOME: 2 } as const;
 export type LocationType = (typeof LocationType)[keyof typeof LocationType];
 
+/** part3 — bookings.channel (D-DB-03 · add-staff-booking design D3): a staff booking is STAFF, the website's ONLINE. */
+export const BookingChannel = { ONLINE: 1, STAFF: 2 } as const;
+export type BookingChannel = (typeof BookingChannel)[keyof typeof BookingChannel];
+
+/** part3 — bookings.cancelled_by_actor (D-DB-03): who cancelled; SYSTEM = the no-show timer. */
+export const BookingCancelActor = { CUSTOMER: 1, STAFF: 2, SYSTEM: 3 } as const;
+export type BookingCancelActor = (typeof BookingCancelActor)[keyof typeof BookingCancelActor];
+
 /** part4 — sale_items.line_type; TRANSPORT_FEE = the home-service fee line (D-SVC-06). */
 export const SaleItemLineType = { SERVICE: 1, PRODUCT: 2, TRANSPORT_FEE: 3 } as const;
 export type SaleItemLineType = (typeof SaleItemLineType)[keyof typeof SaleItemLineType];

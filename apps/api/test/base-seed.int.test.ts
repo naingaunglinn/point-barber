@@ -45,6 +45,11 @@ const MANAGER = [
   'customer.view',
   'customer.create',
   'customer.update',
+  // Part 3 §7 (add-staff-booking task 1.3) — the four booking codes.
+  'booking.view',
+  'booking.create',
+  'booking.update',
+  'booking.delete',
   // Part 4 §9 (add-walkin-visit-checkout task 1.4).
   'visit.view',
   'visit.update',
@@ -109,8 +114,9 @@ const MANAGER = [
   'purchase.delete',
 ];
 // Part 3 §7 (add-customer-management task 1.3) and Part 4 §9, sorted as roleCodes() reads them.
-// add-stock-levels-usage task 1.3 adds `stock.usage` (D-STK-04).
+// add-stock-levels-usage task 1.3 adds `stock.usage` (D-STK-04); add-staff-booking task 1.3 `booking.view`.
 const BARBER = [
+  'booking.view',
   'customer.create',
   'customer.view',
   'sale.create',
@@ -708,5 +714,37 @@ describe('add-stock-counts · inventory · Stock counts have one permission code
     const roles = await roleCodes();
     expect(countCode(roles.Admin?.codes)).toStrictEqual(['stock.count']);
     expect(countCode(roles.Manager?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-staff-booking task 1.3 — booking "Four booking permission codes exist and the seed roles hold them" (Part 3 §7 ·
+// API-PERM-06 · D-ROLE-09 · owner #9): the Admin holds all four (the catalogue sync), the Manager all four for its
+// branches, the Barber `booking.view` only.
+describe('add-staff-booking · booking · Four booking permission codes exist', () => {
+  const FOUR = ['booking.create', 'booking.delete', 'booking.update', 'booking.view'];
+  // `booking_cancel_reason.*` is another module: match the dot after `booking`.
+  const bookingCodes = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code.startsWith('booking.'));
+
+  it('Scenario: The seed on a fresh database', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(bookingCodes(roles.Admin?.codes)).toStrictEqual(FOUR);
+    expect(bookingCodes(roles.Manager?.codes)).toStrictEqual(FOUR);
+    expect(bookingCodes(roles.Barber?.codes)).toStrictEqual(['booking.view']);
+  });
+
+  it('the catalogue sync gives the four codes to a company-admin role created before them', async () => {
+    await firstStart();
+    // hard-delete: CG-TEST-09 — the links of a database as a deploy before this change left it
+    await prisma.role_permissions.deleteMany({ where: { permissions: { module: 'booking' } } });
+    // hard-delete: CG-TEST-09 — the same database: the booking codes are not there yet
+    await prisma.permissions.deleteMany({ where: { module: 'booking' } });
+    expect(bookingCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(bookingCodes(roles.Admin?.codes)).toStrictEqual(FOUR);
+    expect(bookingCodes(roles.Manager?.codes)).toStrictEqual([]);
+    expect(bookingCodes(roles.Barber?.codes)).toStrictEqual([]);
   });
 });
