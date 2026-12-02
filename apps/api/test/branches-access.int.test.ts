@@ -61,7 +61,7 @@ describe("add-branch-management · organization · A branch's detail is read by 
       status: 1,
       is_public: true,
       phone: null,
-      location_radius_meters: null,
+      location_radius_meters: 100,
       active_employees: 5,
     });
   });
