@@ -11,6 +11,7 @@ import { SalesModule, VisitsRegistry } from '../sales/index.js';
 import { VisitsRepository } from './repositories/visits.repository.js';
 import { DeliveryVisitsPort } from './visits/delivery-visits-port.js';
 import { VisitAccess } from './visits/visit-access.js';
+import { VisitList } from './visits/visit-list.js';
 import { VisitView } from './visits/visit-view.js';
 import { VisitsController } from './visits/visits.controller.js';
 import { Visits } from './visits/visits.js';
@@ -29,7 +30,7 @@ import { Visits } from './visits/visits.js';
     InventoryModule,
   ],
   controllers: [VisitsController],
-  providers: [VisitsRepository, VisitView, Visits, DeliveryVisitsPort, VisitAccess],
+  providers: [VisitsRepository, VisitView, VisitList, Visits, DeliveryVisitsPort, VisitAccess],
   exports: [Visits],
 })
 export class DeliveryModule implements OnModuleInit {
