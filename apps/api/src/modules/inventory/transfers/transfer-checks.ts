@@ -87,7 +87,7 @@ export class TransferChecks {
     ownIds: ReadonlySet<string> = new Set(),
   ): Promise<void> {
     const errors: FieldError[] = items.flatMap((item, index) =>
-      item.id !== undefined && !ownIds.has(item.id)
+      typeof item.id === 'string' && !ownIds.has(item.id)
         ? [{ field: `items[${index}].id`, code: FieldIssueCode.INVALID_VALUE }]
         : [],
     );

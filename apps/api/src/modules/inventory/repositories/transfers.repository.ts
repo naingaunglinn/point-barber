@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import type { TransferDirection, TransferFlag } from '@point/shared';
 
+import type { ReadScope } from '../../../common/access/read-scope.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
-import type { Prisma, stock_transfers } from '../../../generated/prisma/client.js';
+import { Prisma } from '../../../generated/prisma/client.js';
+import type { stock_transfers } from '../../../generated/prisma/client.js';
 
 // The only code that writes `stock_transfers` and `stock_transfer_items` (add-stock-transfers design D1 · D3 ·
 // D5 · D8; module-map "Table ownership"). Every write runs inside the caller's `TransactionRunner.run`, after
@@ -12,6 +15,28 @@ export type TransferRow = stock_transfers;
 export type TransferItemRow = Prisma.stock_transfer_itemsGetPayload<{
   include: { products: true };
 }>;
+
+/** A list row: the header and the values one query derives from its lines (D8). */
+export interface TransferListRow extends TransferRow {
+  readonly line_count: number;
+  readonly qty_sent: number;
+  readonly qty_received: number | null;
+  readonly short_lines: number;
+  readonly over_lines: number;
+}
+
+export interface TransferPageFilter {
+  readonly scope: ReadScope;
+  readonly statuses: readonly number[];
+  readonly branch_id?: string;
+  readonly direction: TransferDirection;
+  readonly from?: string;
+  readonly to?: string;
+  readonly flag?: TransferFlag;
+  /** The id of the last row of the previous page. */
+  readonly after?: string;
+  readonly limit: number;
+}
 
 export interface NewTransfer {
   readonly id: string;
@@ -31,6 +56,8 @@ export interface NewTransferItem {
   /** A line inserted again keeps its creation time; a new one takes the call's. */
   readonly created_at?: Date;
 }
+
+const LATEST_STEP = Prisma.sql`coalesce(t.received_at, t.sent_at, t.created_at)`;
 
 @Injectable()
 export class TransfersRepository {
@@ -138,5 +165,97 @@ export class TransfersRepository {
       select: { user_id: true },
     });
     return row?.user_id ?? null;
+  }
+
+  /** P6.TRF.01 — one page, the scope and filters in SQL, the derived columns in the same query (D8). */
+  async page(
+    db: Tx,
+    filter: TransferPageFilter,
+  ): Promise<{ rows: TransferListRow[]; total: number }> {
+    const where = this.where(filter);
+    const after =
+      filter.after === undefined
+        ? Prisma.empty
+        : Prisma.sql`AND (t.created_at, t.id) < (SELECT created_at, id FROM stock_transfers WHERE id = ${filter.after}::uuid)`;
+    const rows = await db.$queryRaw<TransferListRow[]>`
+      SELECT t.*, agg.line_count, agg.qty_sent, agg.qty_received, agg.short_lines, agg.over_lines
+      FROM stock_transfers t
+      ${this.aggregate()}
+      WHERE ${where} ${after}
+      ORDER BY t.created_at DESC, t.id DESC
+      LIMIT ${filter.limit + 1}`;
+    const counted = await db.$queryRaw<{ total: number }[]>`
+      SELECT count(*)::int AS total FROM stock_transfers t ${this.aggregate()} WHERE ${where}`;
+    return { rows, total: counted[0]?.total ?? 0 };
+  }
+
+  /** P6.TRF.02 — the transfers the employee may receive (D2 resolver rule as SQL), at most `max`, newest sent first (TR3). */
+  own(
+    db: Tx,
+    who: { employee_id: string; today: string },
+    statuses: readonly number[],
+    max: number,
+  ): Promise<TransferListRow[]> {
+    return db.$queryRaw<TransferListRow[]>`
+      SELECT t.*, agg.line_count, agg.qty_sent, agg.qty_received, agg.short_lines, agg.over_lines
+      FROM stock_transfers t
+      ${this.aggregate()}
+      WHERE t.status IN (${Prisma.join([...statuses])})
+        AND ((t.receiver_type = 1 AND t.receiver_employee_id = ${who.employee_id}::uuid)
+          OR (t.receiver_type = 2 AND EXISTS (
+            SELECT 1 FROM employee_branches eb JOIN employees e ON e.id = eb.employee_id
+            WHERE eb.employee_id = ${who.employee_id}::uuid AND eb.branch_id = t.to_branch_id
+              AND e.status = 1 AND eb.effective_from <= ${who.today}::date
+              AND (eb.effective_to IS NULL OR eb.effective_to >= ${who.today}::date))))
+      ORDER BY t.sent_at DESC NULLS LAST, t.created_at DESC, t.id DESC
+      LIMIT ${max}`;
+  }
+
+  private aggregate(): Prisma.Sql {
+    return Prisma.sql`JOIN LATERAL (
+      SELECT count(*)::int AS line_count, sum(i.quantity_sent)::int AS qty_sent,
+             sum(i.quantity_received)::int AS qty_received,
+             (count(*) FILTER (WHERE i.quantity_received < i.quantity_sent))::int AS short_lines,
+             (count(*) FILTER (WHERE i.quantity_received > i.quantity_sent))::int AS over_lines
+      FROM stock_transfer_items i WHERE i.stock_transfer_id = t.id) agg ON true`;
+  }
+
+  /** The scope, `branch_id` + `direction` (TR8), the dates of the latest step (TR4), `status` and `flag` (D8). */
+  private where(filter: TransferPageFilter): Prisma.Sql {
+    const parts: Prisma.Sql[] = [Prisma.sql`t.status IN (${Prisma.join([...filter.statuses])})`];
+    const ids = (list: readonly string[]) => Prisma.sql`ANY(${[...list]}::uuid[])`;
+    if (filter.branch_id !== undefined) {
+      const id = filter.branch_id;
+      parts.push(
+        filter.direction === 'in'
+          ? Prisma.sql`t.to_branch_id = ${id}::uuid`
+          : filter.direction === 'out'
+            ? Prisma.sql`t.from_branch_id = ${id}::uuid`
+            : Prisma.sql`(t.to_branch_id = ${id}::uuid OR t.from_branch_id = ${id}::uuid)`,
+      );
+    } else if (filter.scope !== 'all') {
+      const list = filter.scope;
+      parts.push(
+        filter.direction === 'in'
+          ? Prisma.sql`t.to_branch_id = ${ids(list)}`
+          : filter.direction === 'out'
+            ? Prisma.sql`t.from_branch_id = ${ids(list)}`
+            : Prisma.sql`(t.to_branch_id = ${ids(list)} OR t.from_branch_id = ${ids(list)})`,
+      );
+    }
+    if (filter.from !== undefined) {
+      parts.push(
+        Prisma.sql`(${LATEST_STEP} AT TIME ZONE 'Asia/Yangon')::date >= ${filter.from}::date`,
+      );
+    }
+    if (filter.to !== undefined) {
+      parts.push(
+        Prisma.sql`(${LATEST_STEP} AT TIME ZONE 'Asia/Yangon')::date <= ${filter.to}::date`,
+      );
+    }
+    if (filter.flag === 'in_transit') parts.push(Prisma.sql`t.status = 2`);
+    if (filter.flag === 'short') parts.push(Prisma.sql`t.status = 3 AND agg.short_lines > 0`);
+    if (filter.flag === 'over') parts.push(Prisma.sql`t.status = 3 AND agg.over_lines > 0`);
+    return Prisma.join(parts, ' AND ');
   }
 }

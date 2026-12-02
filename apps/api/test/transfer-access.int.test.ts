@@ -50,9 +50,6 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => s.close());
 
-/** The guard let the request through: send, receive and the lists are built by A3 / A4 (tasks 3.2, 3.4, 4.2, 4.4), so their handlers throw until then. */
-const reached = (res: { status: number }) => expect([401, 403, 404]).not.toContain(res.status);
-
 const STALE = '2026-10-01T00:00:00+06:30';
 type Who = keyof Callers;
 const unknownLine = { items: [{ product_id: UNKNOWN_ID, quantity_sent: 1 }] };
@@ -62,7 +59,7 @@ const sendingRoutes: [
   string,
   (id: string, caller: Callers[Who]) => ReturnType<TransferClient['get']>,
   string,
-  number | 'reached',
+  number,
 ][] = [
   [
     'edit',
@@ -81,7 +78,7 @@ const sendingRoutes: [
     'send',
     (id, who_) => c.post(`/stock-transfers/${id}/send`, { expected_updated_at: STALE }, who_),
     'transfer.send',
-    'reached',
+    409,
   ],
   [
     'cancel',
@@ -95,11 +92,8 @@ describe('add-stock-transfers · inventory · Draft writes, send and cancel need
   it.each(sendingRoutes)(
     '%s: the B1 manager and the Admin pass; the B3 manager is out of scope; barbers lack the code',
     async (_name, request, required, allowed) => {
-      for (const person of ['kyawZin', 'zaw'] as const) {
-        const res = await request(t1, who[person]);
-        if (allowed === 'reached') reached(res);
-        else expect(res.status).toBe(allowed);
-      }
+      for (const person of ['kyawZin', 'zaw'] as const)
+        expect((await request(t1, who[person])).status).toBe(allowed);
       const out = await request(t1, who.hnin);
       expect([out.status, (out.body as { code: string }).code]).toStrictEqual([
         403,
@@ -142,7 +136,7 @@ describe('add-stock-transfers · inventory · The named receiver, the receiving 
 
   it('T1 (Ko Aung): Ko Aung, Ma Hnin and the Admin reach it; Ko Zaw is out of scope; Ko Min and Ko Htet lack the code', async () => {
     for (const person of ['aung', 'hnin', 'kyawZin'] as const)
-      reached(await receive(t1, who[person]));
+      expect((await receive(t1, who[person])).status).toBe(409);
     const out = await receive(t1, who.zaw);
     expect([out.status, (out.body as { code: string }).code]).toStrictEqual([403, 'out_of_scope']);
     for (const person of ['min', 'htet'] as const) {
@@ -155,7 +149,8 @@ describe('add-stock-transfers · inventory · The named receiver, the receiving 
   });
 
   it('T2 (all B1 staff): Ko Htet and Ko Zaw reach it; Ma Hnin holds the code for B3 only; Ko Aung is not B1 staff', async () => {
-    for (const person of ['htet', 'zaw'] as const) reached(await receive(t2, who[person]));
+    for (const person of ['htet', 'zaw'] as const)
+      expect((await receive(t2, who[person])).status).toBe(409);
     expect((await receive(t2, who.hnin)).status).toBe(403);
     expect((await receive(t2, who.aung)).status).toBe(403);
   });
@@ -164,7 +159,7 @@ describe('add-stock-transfers · inventory · The named receiver, the receiving 
 describe('add-stock-transfers · inventory · The transfer reads need a transfer code at either branch', () => {
   it('the list: any transfer code passes, a barber gets 403 forbidden naming transfer.view', async () => {
     for (const person of ['kyawZin', 'hnin', 'zaw'] as const)
-      reached(await c.get('/stock-transfers', who[person]));
+      expect((await c.get('/stock-transfers', who[person])).status).toBe(200);
     for (const person of ['aung', 'min', 'htet'] as const) {
       const res = await c.get('/stock-transfers', who[person]);
       expect([res.status, res.body]).toMatchObject([
@@ -188,7 +183,7 @@ describe('add-stock-transfers · inventory · The transfer reads need a transfer
 
   it('the receiver’s own list needs no code, and every route needs a session', async () => {
     for (const person of ['kyawZin', 'hnin', 'zaw', 'aung', 'min', 'htet'] as const) {
-      reached(await c.get('/me/stock-transfers', who[person]));
+      expect((await c.get('/me/stock-transfers', who[person])).status).toBe(200);
     }
     const answers = await Promise.all([
       c.get('/stock-transfers'),

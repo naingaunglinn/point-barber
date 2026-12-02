@@ -40,6 +40,10 @@ export const apiEnvSchema = z
     // Present and different from the start; no code uses them yet (ADR-009).
     INTERNAL_SSR_KEY: secret,
     INTERNAL_OPS_KEY: secret,
+    // add-public-website-pages A3 (ADR-009 · ADR-006): the key of the web app's revalidate hook, and
+    // where the `site.revalidate` job reaches it over the Docker network.
+    INTERNAL_REVALIDATE_KEY: secret,
+    WEB_INTERNAL_BASE: z.url({ protocol: /^https?$/ }),
     APP_VERSION: z.string().default('0.0.0-dev'),
     // add-foundation-auth-access — design D18.
     APP_ENV: z.enum(['development', 'test', 'staging', 'production']),
@@ -75,6 +79,14 @@ export const apiEnvSchema = z
   .refine((env) => env.INTERNAL_SSR_KEY !== env.INTERNAL_OPS_KEY, {
     message: 'INTERNAL_SSR_KEY and INTERNAL_OPS_KEY must be different',
     path: ['INTERNAL_OPS_KEY'],
+  })
+  .refine((env) => env.INTERNAL_REVALIDATE_KEY !== env.INTERNAL_SSR_KEY, {
+    message: 'INTERNAL_REVALIDATE_KEY and INTERNAL_SSR_KEY must be different',
+    path: ['INTERNAL_REVALIDATE_KEY'],
+  })
+  .refine((env) => env.INTERNAL_REVALIDATE_KEY !== env.INTERNAL_OPS_KEY, {
+    message: 'INTERNAL_REVALIDATE_KEY and INTERNAL_OPS_KEY must be different',
+    path: ['INTERNAL_REVALIDATE_KEY'],
   })
   // The start-up checks of design D6 / D8: no secure-cookie switch-off outside development and
   // test (API-AUTH-01), real mail only in production or by an explicit switch (ADR-007).

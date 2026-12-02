@@ -4,6 +4,7 @@ import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.
 
 import { BookingModule, BookingVisitLookup } from '../booking/index.js';
 import { CashClosingModule } from '../cash-closing/index.js';
+import { InventoryModule } from '../inventory/index.js';
 import { PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
 import { PlatformModule } from '../platform/index.js';
@@ -28,6 +29,7 @@ import { Visits } from './visits/visits.js';
     CashClosingModule,
     PayrollModule,
     SalesModule,
+    InventoryModule,
     BookingModule,
   ],
   controllers: [VisitsController],
