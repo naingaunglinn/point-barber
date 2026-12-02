@@ -16,10 +16,11 @@ import { type SeededApp, seededApp } from './helpers/seeded.js';
 // branches" and the reach of the nine routes (P6-RULE-01 · API-PERM-02 / 03 / 06 · design D2 · CG-TEST-05):
 // U Kyaw Zin (Admin · company), Ma Hnin (Manager · B3), Ko Zaw (Manager · B1), Ko Aung (Barber · B3) and a user
 // who holds only `product.view`. Monday 05/Oct/2026 10:00 AM MMT; opening stock of design "Scenario rows".
-// The handlers behind the guard are built by A3 (usage, adjustment, threshold), A4 (reads, picker) and A5
-// (recompute); a request the guard lets through reaches a service that is not built yet and answers 500, so the
-// allowed cases assert only that the guard (and the empty-page / 404 rules of the reads) did not refuse —
-// as add-employee-management's access tests did. Every refusal writes nothing and leaves no audit row.
+// The handlers behind the guard are built by A3 (usage, adjustment, threshold — now built, so their allowed
+// cases write and the "nothing written" snapshot is taken after them), A4 (reads, picker) and A5 (recompute);
+// a request the guard lets through reaches a service that is not built yet and answers 500, so the allowed
+// cases assert only that the guard (and the empty-page / 404 rules of the reads) did not refuse — as
+// add-employee-management's access tests did. Every refusal writes nothing and leaves no audit row.
 const { branches, products } = FIXTURE_IDS;
 const NOW = new Date('2026-10-05T10:00:00+06:30');
 
@@ -163,9 +164,9 @@ describe('add-stock-levels-usage · inventory · The writes need their code for 
   const threshold = { low_stock_threshold: 6 };
 
   it("Scenario: The threshold — Admin and the branch's Manager pass; another branch and a barber are 403 forbidden", async () => {
-    const before = await written();
     reached(await patch(`/stock-levels/${branches.B3}/${products.POMADE}`, threshold, kyawZin));
     reached(await patch(`/stock-levels/${branches.B3}/${products.POMADE}`, threshold, hnin));
+    const before = await written();
     forbidden(
       await patch(`/stock-levels/${branches.B1}/${products.POMADE}`, threshold, hnin),
       'stock.update',
@@ -207,9 +208,9 @@ describe('add-stock-levels-usage · inventory · The writes need their code for 
       quantity_delta: 5,
       reason_id: FIXTURE_IDS.stockAdjustmentReasons.ENTRY_ERROR,
     });
-    const before = await written();
     reached(await keyed('/stock-adjustments', body(branches.B3), kyawZin));
     reached(await keyed('/stock-adjustments', body(branches.B3), hnin));
+    const before = await written();
     forbidden(await keyed('/stock-adjustments', body(branches.B1), hnin), 'stock.adjust');
     forbidden(await keyed('/stock-adjustments', body(branches.B3), aung), 'stock.adjust');
     forbidden(await keyed('/stock-adjustments', body(branches.B3), viewer), 'stock.adjust');
@@ -218,13 +219,13 @@ describe('add-stock-levels-usage · inventory · The writes need their code for 
 
   it("Scenario: The usage — Ko Aung's branch passes; B1 is 403 out_of_scope; no branch_id passes the guard", async () => {
     const body = { product_id: products.SHAMPOO };
-    const before = await written();
     reached(await keyed('/stock-usages', { ...body, branch_id: branches.B3 }, aung));
     // No branch path on P6.STK.05 (design D2): a barber at branch scope who sends none is not refused.
     reached(await keyed('/stock-usages', body, aung));
     reached(await keyed('/stock-usages', { ...body, branch_id: null }, aung));
-    reached(await keyed('/stock-usages', body, kyawZin));
+    reached(await keyed('/stock-usages', { ...body, branch_id: branches.B3 }, kyawZin));
     reached(await keyed('/stock-usages', { ...body, branch_id: branches.B3 }, hnin));
+    const before = await written();
     for (const caller of [aung, hnin]) {
       const res = await keyed('/stock-usages', { ...body, branch_id: branches.B1 }, caller);
       expect(res.status).toBe(403);

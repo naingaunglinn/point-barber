@@ -9,21 +9,19 @@ import { type SeededApp, seededApp } from './helpers/seeded.js';
 
 // add-public-website-pages tasks 2.1 – 2.6 — P8.PUB.01 / 03 / 04 (P8-RULE-13 · PS3 ★ · PS4 ★ · FE-HOME-03 ·
 // FE-BR-03 · D-SVC-05 · D-SCH-01 · owner PS2 = B). Monday 05/Oct/2026 10:00 AM MMT, the fixture of
-// docs/plan/spec-fixtures.md §3 plus Hair colour (B3, the Colour × Length grid), made here.
+// docs/plan/spec-fixtures.md §3 plus Hair colour (fixture 110: B3, the Colour × Length grid).
 const { B1, B2, B3 } = FIXTURE_IDS.branches;
-const { users, employees, services, serviceCategories } = FIXTURE_IDS;
+const { users, employees, services } = FIXTURE_IDS;
 const mmt = (local: string) => new Date(`${local}+06:30`);
 const date = (day: string) => new Date(`${day}T00:00:00Z`);
 
 let s: SeededApp;
 let companyId = '';
-let hairColour = '';
-const valueMap = new Map<string, string>();
-const vid = (name: string): string => {
-  const id = valueMap.get(name);
-  if (id === undefined) throw new Error(`no option value ${name}`);
-  return id;
-};
+// Hair colour is fixture module 110 (add-option-services): OPTIONS, sold at B3 for 90 minutes, Colour × Length,
+// five of the six combinations priced from 01/Sep/2026 — Brown · Long is not sold.
+const { values } = FIXTURE_IDS.hairColour;
+const vid = (name: 'Black' | 'Brown' | 'Short' | 'Medium' | 'Long'): string =>
+  values[name.toUpperCase() as 'BLACK' | 'BROWN' | 'SHORT' | 'MEDIUM' | 'LONG'];
 
 const setSetting = async (key: string, value: unknown) => {
   const row = await s.prisma.settings.findFirst({
@@ -45,106 +43,9 @@ const setSetting = async (key: string, value: unknown) => {
     await s.prisma.settings.update({ where: { id: row.id }, data: { value: JSON.parse(json) } });
 };
 
-/** Hair colour: OPTIONS, sold at B3 for 90 minutes; five of the six combinations are priced. */
-async function makeHairColour(): Promise<void> {
-  hairColour = randomUUID();
-  await s.prisma.services.create({
-    data: {
-      id: hairColour,
-      company_id: companyId,
-      category_id: serviceCategories.SERVICES,
-      name_mm: 'ဆံပင်ဆေးဆိုး',
-      name_en: 'Hair colour',
-      pricing_mode: 2,
-      sort_order: 4,
-    },
-  });
-  await s.prisma.branch_services.create({
-    data: { id: randomUUID(), branch_id: B3, service_id: hairColour, duration_minutes: 90 },
-  });
-  const groups = [
-    {
-      key: 'Colour',
-      mm: 'အရောင်',
-      values: [
-        ['Black', 'အနက်'],
-        ['Brown', 'အညို'],
-      ],
-    },
-    {
-      key: 'Length',
-      mm: 'အရှည်',
-      values: [
-        ['Short', 'တို'],
-        ['Medium', 'အလယ်အလတ်'],
-        ['Long', 'ရှည်'],
-      ],
-    },
-  ] as const;
-  for (const [order, group] of groups.entries()) {
-    const groupId = randomUUID();
-    await s.prisma.service_option_groups.create({
-      data: {
-        id: groupId,
-        service_id: hairColour,
-        name_mm: group.mm,
-        name_en: group.key,
-        sort_order: order,
-      },
-    });
-    for (const [index, [en, mm]] of group.values.entries()) {
-      const valueId = randomUUID();
-      valueMap.set(en, valueId);
-      await s.prisma.service_option_values.create({
-        data: {
-          id: valueId,
-          option_group_id: groupId,
-          name_mm: mm,
-          name_en: en,
-          sort_order: index,
-        },
-      });
-    }
-  }
-  const grid: [string, string, number | null][] = [
-    ['Black', 'Short', 25000],
-    ['Black', 'Medium', 30000],
-    ['Black', 'Long', 35000],
-    ['Brown', 'Short', 28000],
-    ['Brown', 'Medium', 33000],
-    ['Brown', 'Long', null],
-  ];
-  for (const [colour, length, amount] of grid) {
-    const variantId = randomUUID();
-    const ids = [vid(colour), vid(length)];
-    await s.prisma.service_variants.create({
-      data: { id: variantId, service_id: hairColour, variant_key: [...ids].sort().join('|') },
-    });
-    for (const optionValue of ids) {
-      await s.prisma.service_variant_values.create({
-        data: { id: randomUUID(), service_variant_id: variantId, option_value_id: optionValue },
-      });
-    }
-    if (amount !== null) {
-      await s.prisma.service_prices.create({
-        data: {
-          id: randomUUID(),
-          branch_id: B3,
-          service_id: hairColour,
-          service_variant_id: variantId,
-          location_type: 1,
-          price_amount: BigInt(amount),
-          effective_from: date('2026-09-01'),
-        },
-      });
-    }
-  }
-}
-
 beforeAll(async () => {
   s = await seededApp(mmt('2026-10-05T10:00:00'));
   companyId = (await s.prisma.companies.findFirstOrThrow({ select: { id: true } })).id;
-  await makeHairColour();
 }, 90_000);
 afterAll(() => s.close());
 beforeEach(() => s.app.get(RateLimiter).reset());

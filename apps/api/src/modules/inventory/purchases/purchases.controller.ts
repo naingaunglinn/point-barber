@@ -117,6 +117,10 @@ export class PurchasesController {
     @ZBody(purchasePostSchema) body: PurchasePostBody,
   ): Promise<Purchase> {
     return this.posting.post(id, body, callerActor(), callerGrants());
+    @Param('id') _id: string,
+    @ZBody(purchasePostSchema) _body: PurchasePostBody,
+  ): Promise<Purchase> {
+    return Promise.reject(notBuilt('3.2'));
   }
 
   /** P6.PUR.08 — `purchase.delete` at every line's branch. */

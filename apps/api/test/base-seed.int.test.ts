@@ -70,6 +70,8 @@ const MANAGER = [
   // Part 6 §10 (add-product-catalogue task 1.3).
   'product.view',
   'supplier.view',
+  // Part 2 §12 (add-service-prices task 1.2).
+  'price.view',
   // Part 7 §10 (add-expenses-incomes task 1.2).
   'expense.view',
   'expense.create',
@@ -82,6 +84,12 @@ const MANAGER = [
   'stock.update',
   'stock.usage',
   'stock.adjust',
+  // Part 8 §14 (add-reports-sales task 1.2).
+  'report_sales.view',
+  'report_barber_performance.view',
+  'report_payments.view',
+  'report_discounts_refunds.view',
+  'report_closing_cash.view',
   // Part 6 §10 (add-stock-transfers task 1.2).
   'transfer.view',
   'transfer.create',
@@ -236,6 +244,36 @@ describe('add-schedule-roster · scheduling · Two more schedule codes exist', (
     expect(schedule('Admin')).toStrictEqual(four);
     expect(schedule('Manager')).toStrictEqual(four);
     expect(schedule('Barber')).toStrictEqual([]);
+  });
+});
+
+// add-service-prices tasks 1.1 / 1.2 — services-pricing "Price management needs the three price codes at the
+// target branch" (Part 2 §12 · D-ROLE-08 · D-ROLE-09 · ADR-011 · ADR-012 · recorded reading 2).
+describe('add-service-prices · services-pricing · Price management needs the three price codes', () => {
+  const PRICE_CODES = ['price.delete', 'price.update', 'price.view'];
+  const priceCodes = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code.startsWith('price.'));
+
+  it('Scenario: Seed sets — Admin all three, Manager price.view, Barber none', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(priceCodes(roles.Admin?.codes)).toStrictEqual(PRICE_CODES);
+    expect(priceCodes(roles.Manager?.codes)).toStrictEqual(['price.view']);
+    expect(priceCodes(roles.Barber?.codes)).toStrictEqual([]);
+  });
+
+  it('the catalogue sync gives the three codes to a company-admin role created before them', async () => {
+    await firstStart();
+    // hard-delete: CG-TEST-09 — rebuild the database as a deploy before the price codes left it
+    await prisma.role_permissions.deleteMany({ where: { permissions: { module: 'price' } } });
+    // hard-delete: CG-TEST-09 — same set-up, the codes themselves
+    await prisma.permissions.deleteMany({ where: { module: 'price' } });
+    expect(priceCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(priceCodes(roles.Admin?.codes)).toStrictEqual(PRICE_CODES);
+    expect(priceCodes(roles.Manager?.codes)).toStrictEqual([]);
+    expect(priceCodes(roles.Barber?.codes)).toStrictEqual([]);
   });
 });
 
