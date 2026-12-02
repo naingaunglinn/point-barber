@@ -32,11 +32,19 @@ export const SALE_ROUTES = [
   routeKey('POST', '/v1/sales/:id/cancel'),
   routeKey('POST', '/v1/sales/:id/finish'),
   routeKey('POST', '/v1/sales/:id/payments'),
+  // add-sale-adjustments design D2: the correction, the customer correction and the difference sale.
+  routeKey('POST', '/v1/sales/:id/adjustments'),
+  routeKey('POST', '/v1/sales/:id/customer'),
+  routeKey('POST', '/v1/sales/:id/difference-sale'),
   routeKey('GET', '/v1/sales/:id/collectors'),
 ];
 
+/** `POST /v1/refunds` carries no branch: the guard asks for the sale of `body.sale_id` (add-refunds D2). */
+export const REFUND_CREATE_ROUTE = routeKey('POST', '/v1/refunds');
+
 export const PAYMENT_ROUTES = [
   routeKey('POST', '/v1/payments/:id/void'),
+  routeKey('POST', '/v1/payments/:id/reference'),
   routeKey('PATCH', '/v1/payments/:id'),
 ];
 
@@ -54,6 +62,8 @@ export class SaleAccess {
   register(targets: TargetResolvers, orSelf: OrSelfResolvers): void {
     targets.register(SALE_ROUTES, async (id) => branchOf(await this.sale(id)));
     targets.register(PAYMENT_ROUTES, async (id) => branchOf(await this.saleOfPayment(id)));
+    // A missing or non-UUID `sale_id` loads nothing, so the guard answers 404 as for a missing row.
+    targets.register(REFUND_CREATE_ROUTE, async (id) => branchOf(await this.sale(id)));
     // FINISH, payment add and the collector list (a sale id), payment void and collector change (a
     // payment id).
     orSelf.register('sale.checkoutActors', async (parts, caller) => {

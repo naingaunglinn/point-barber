@@ -120,6 +120,8 @@ export const ErrorCode = {
   GPS_INACCURATE: 'gps_inaccurate',
   // add-service-prices — Part 2 §13b · API-ERR-02 · P2-RULE-04 (task 2.2; texts proposed for the owner, S18)
   GRID_EFFECTIVE: 'grid_effective',
+  // add-leave-requests — Part 2 §13b · API-ERR-02 · P2-RULE-09 · D-LV-05 (task 1.3)
+  HALF_DAY_SINGLE_DATE: 'half_day_single_date',
   // add-option-services — Part 2 §13b · API-ERR-02 · P2-RULE-02 (task 1.5)
   HAS_VARIANT_PRICES: 'has_variant_prices',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
@@ -138,6 +140,10 @@ export const ErrorCode = {
   LAST_ADMIN: 'last_admin',
   // add-late-entry — P4-RULE-13 · LE-1 (the four late-entry times out of order or after now)
   LATE_ENTRY_TIME: 'late_entry_time',
+  // add-leave-requests — Part 2 §13b · API-ERR-02 · P2.LV.06 – 08 · owner LR1 (task 1.3)
+  LEAVE_NOT_PENDING: 'leave_not_pending',
+  // add-leave-requests — Part 2 §13b · API-ERR-02 · P2-RULE-09 · D-LV-02 (task 1.3)
+  LEAVE_OVERLAP: 'leave_overlap',
   // add-leave-types — Part 2 §13b · API-ERR-02 · P2.LVT.04 (task 1.3)
   LEAVE_TYPE_IN_USE: 'leave_type_in_use',
   // add-walkin-visit-checkout — 423 from the database guard on a finished record (design D9)
@@ -264,6 +270,8 @@ export const ErrorCode = {
   SESSION_REVOKED: 'session_revoked',
   // add-settings-store — API-ERR-02 · Part 1 §11b · P1-RULE-08 · API-AUTH-06 (task 1.8)
   SETTING_SCOPE: 'setting_scope',
+  // add-salaries-pay-tab — API-ERR-02
+  SHARES_INVALID: 'shares_invalid',
   // add-schedule-patterns — D-SCH-02 · Part 2 §13b · design D4 (409 from schedule_shifts_no_overlap; text S18)
   SHIFT_OVERLAP: 'shift_overlap',
   // add-purchases — Part 6 §12 · P6-RULE-08 · P6.SUP.06 (task 1.3; an INACTIVE or archived supplier on a purchase; texts proposed for the owner, PU11)

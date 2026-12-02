@@ -20,11 +20,12 @@ import { branchKeys } from './branches.keys';
 
 const LIVE = { staleTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: true } as const;
 
-/** P1.BR.01 — every branch of the company. */
-export function useBranches() {
+/** P1.BR.01 — every branch of the company (`enabled` off: not read until a screen needs the names). */
+export function useBranches(enabled = true) {
   return useQuery({
     queryKey: branchKeys.list,
     queryFn: async () => (await api<{ items: BranchSummary[] }>('/branches')).items,
+    enabled,
     ...LIVE,
   });
 }

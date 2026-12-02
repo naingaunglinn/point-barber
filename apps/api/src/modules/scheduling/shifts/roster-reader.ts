@@ -10,8 +10,7 @@ import {
 import { type ReadScope, inReadScope } from '../../../common/access/read-scope.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { Assignments } from '../../people/index.js';
-import { BranchClosures } from '../../platform/index.js';
-import { LEAVE_HALF_DAY_CUTOFF } from '../leave/leave-interval.rule.js';
+import { BranchClosures, SettingsReader } from '../../platform/index.js';
 import { LeavesRepository } from '../repositories/leaves.repository.js';
 import {
   type RosterShiftRow,
@@ -49,6 +48,7 @@ export class RosterReader {
     private readonly closures: BranchClosures,
     private readonly leaves: LeavesRepository,
     private readonly assignments: Assignments,
+    private readonly settings: SettingsReader,
   ) {}
 
   /**
@@ -115,9 +115,13 @@ export class RosterReader {
     },
   ): Promise<LeaveBlock[]> {
     const range = { from: key.from, to: key.to };
+    if (key.employeeId === undefined && key.branchId === undefined) return [];
+    const cutoff = (await this.settings.effective(['leave.half_day_cutoff_time']))[
+      'leave.half_day_cutoff_time'
+    ];
     if (key.employeeId !== undefined) {
       const rows = await this.leaves.blocksFor(db, { employee_ids: [key.employeeId], ...range });
-      return leaveBlocks(rows, range, LEAVE_HALF_DAY_CUTOFF);
+      return leaveBlocks(rows, range, cutoff);
     }
     if (key.branchId === undefined) return [];
     const periods = await this.assignments.periodsAt(db, { branch_id: key.branchId, ...range });
@@ -125,7 +129,7 @@ export class RosterReader {
       employee_ids: [...new Set(periods.map((period) => period.employee_id))],
       ...range,
     });
-    return leaveBlocks(rows, range, LEAVE_HALF_DAY_CUTOFF, (employeeId, date) =>
+    return leaveBlocks(rows, range, cutoff, (employeeId, date) =>
       periods.some(
         (period) =>
           period.employee_id === employeeId &&

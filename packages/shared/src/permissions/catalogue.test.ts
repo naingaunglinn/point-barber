@@ -36,6 +36,8 @@ const PART8_MODULES = new Set(['website']);
 const PART3_MODULES = new Set(['customer', 'booking_cancel_reason']);
 /** The Part 5 §14 modules on main so far: `payroll` and `receivable` (add-receivables), below. */
 const PART5_MODULES = new Set(['payroll', 'receivable']);
+/** The Part 5 §14 `payroll_category` module of add-salaries-pay-tab, below. */
+const PART5_CATEGORY_MODULES = new Set(['payroll_category']);
 /** The Part 7 §10 module on main so far: `closing` (add-daily-closing), below; the cash-out and finance codes come later. */
 const PART7_CLOSING_MODULES = new Set(['closing']);
 /** The Part 5 §14 module of add-commission-plans (below): `commission`. */
@@ -62,6 +64,8 @@ const PART8_REPORT_MODULES = new Set([
 ]);
 /** The `transfer` module of add-stock-transfers (below); `purchase` comes with add-purchases. */
 const PART6_TRANSFER_MODULES = new Set(['transfer']);
+/** The `leave` module of add-leave-requests (below); `leave_type` is the master list of add-leave-types. */
+const PART2_LEAVE_MODULES = new Set(['leave']);
 /** The `purchase` module of add-purchases (below). */
 const PART6_PURCHASE_MODULES = new Set(['purchase']);
 
@@ -140,10 +144,12 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART1_MODULES,
       ...PART2_MODULES,
       ...PART2_LEAVE_TYPE_MODULES,
+      ...PART2_LEAVE_MODULES,
       ...PART3_MODULES,
       ...PART4_MODULES,
       ...PART5_ATTENDANCE_QR_MODULES,
       ...PART5_MODULES,
+      ...PART5_CATEGORY_MODULES,
       ...PART5_COMMISSION_MODULES,
       ...PART6_MODULES,
       ...PART7_MODULES,
@@ -581,6 +587,29 @@ describe('add-purchases · inventory · Purchases have five permission codes', (
   });
 });
 
+// add-leave-requests task 1.2 — spec "The leave module has five permission codes" (Part 2 §12 · ADR-011 ·
+// ADR-012 · API-PERM-06 · D-ROLE-09): four crud codes and the special `leave.approve`, all at branch level, each
+// with its label key. The seed roles: base-seed.int.test.ts.
+describe('add-leave-requests · leave · The leave module has five permission codes', () => {
+  it('holds the five codes, each branch level with its label key', () => {
+    const leave = PERMISSIONS.filter((entry) => PART2_LEAVE_MODULES.has(entry.module));
+    expect(
+      leave.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['leave.view', 'crud · branch', 'permission.leave.view'],
+      ['leave.create', 'crud · branch', 'permission.leave.create'],
+      ['leave.update', 'crud · branch', 'permission.leave.update'],
+      ['leave.delete', 'crud · branch', 'permission.leave.delete'],
+      ['leave.approve', 'special · branch', 'permission.leave.approve'],
+    ]);
+  });
+
+  it('types a leave code', () => {
+    const code: PermissionCode = 'leave.approve';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
 describe('permissionEntrySchema', () => {
   const entry = {
     code: 'branch.view',
@@ -637,6 +666,42 @@ describe('add-receivables · payroll · The catalogue gains receivable.issue, he
     const issue: PermissionCode = 'receivable.issue';
     expect(permissionLevel(issue)).toBe('private');
     expect(permissionLevel('payroll.view')).toBe('private');
+  });
+});
+
+// add-salaries-pay-tab task 1.2 — spec "The catalogue gains six private codes held by the Admin only"
+// (API Part 5 §14 · ADR-011 · ADR-012 A1-1 · API-PERM-06): `payroll.view` / `payroll.update` came with
+// add-receivables; this change adds the four `payroll_category` codes, crud · private. The sync that gives
+// them to the company-admin role (and the Manager and Barber none): base-seed.int.test.ts.
+describe('add-salaries-pay-tab · payroll · The catalogue gains six private codes held by the Admin only', () => {
+  it('holds the six codes once each, crud and private, with their label keys', () => {
+    const codes = PERMISSIONS.filter(
+      (entry) => entry.module === 'payroll' || PART5_CATEGORY_MODULES.has(entry.module),
+    );
+    expect(
+      codes.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['payroll.view', 'crud · private', 'permission.payroll.view'],
+      ['payroll.update', 'crud · private', 'permission.payroll.update'],
+      ['payroll_category.view', 'crud · private', 'permission.payroll_category.view'],
+      ['payroll_category.create', 'crud · private', 'permission.payroll_category.create'],
+      ['payroll_category.update', 'crud · private', 'permission.payroll_category.update'],
+      ['payroll_category.delete', 'crud · private', 'permission.payroll_category.delete'],
+    ]);
+    const all = PERMISSIONS.map((entry) => entry.code);
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('adds no code of the runs at this change base', () => {
+    const codes: string[] = PERMISSIONS.map((entry) => entry.code);
+    for (const absent of ['payroll.create', 'payroll.delete', 'payroll.finalize', 'payroll.pay']) {
+      expect(codes).not.toContain(absent);
+    }
+  });
+
+  it('types the codes and answers their level', () => {
+    const code: PermissionCode = 'payroll_category.delete';
+    expect(permissionLevel(code)).toBe('private');
   });
 });
 

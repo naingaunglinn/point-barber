@@ -22,6 +22,13 @@
     "update": "Edit leave types",
     "delete": "Archive leave types"
   },
+  "leave": {
+    "view": "View others' leave",
+    "create": "Request leave for others",
+    "update": "Edit others' pending leave",
+    "delete": "Cancel others' pending leave",
+    "approve": "Approve or reject leave"
+  },
   "attendance_qr": {
     "view": "View branch QR",
     "create": "Issue branch QR",
@@ -87,6 +94,12 @@
   "payroll": {
     "view": "View payroll",
     "update": "Edit payroll"
+  },
+  "payroll_category": {
+    "view": "View payroll categories",
+    "create": "Add payroll categories",
+    "update": "Edit payroll categories",
+    "delete": "Archive and restore payroll categories"
   },
   "receivable": {
     "issue": "Issue and manage advances and loans"

@@ -108,12 +108,13 @@ export function useProductCategories() {
   });
 }
 
-/** P6.RSN.01 — the ACTIVE adjustment reasons, in order. */
-export function useAdjustmentReasons() {
+/** P6.RSN.01 — the ACTIVE adjustment reasons, in order; `enabled` false where a row may not need them. */
+export function useAdjustmentReasons(enabled = true) {
   return useQuery({
     queryKey: stockKeys.reasons,
     queryFn: async () =>
       (await api<AdjustmentReasonList>('/stock-adjustment-reasons?status=1')).items,
+    enabled,
     retry: false,
   });
 }

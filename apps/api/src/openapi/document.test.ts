@@ -103,13 +103,28 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/leave-types',
       '/leave-types/{id}',
       '/leave-types/{id}/archive',
+      // add-leave-requests task 5.1 — P2.LV.01 – 09.
+      '/leaves',
+      '/leaves/{id}',
+      '/leaves/{id}/affected-bookings',
+      '/leaves/{id}/approve',
+      '/leaves/{id}/cancel',
+      '/leaves/{id}/reject',
       // add-attendance-clock A3 / A4 — P5.ATT.01 – 04.
       '/me/attendance',
       '/me/attendance/clock-in',
       '/me/attendance/clock-out',
       '/me/attendance/status',
+      '/me/leaves',
       // add-stock-transfers task 4.6 — P6.TRF.02.
       '/me/stock-transfers',
+      // add-purchases task 4.8 — P6.PUR.01 – 08.
+      '/purchases',
+      '/purchases/{id}',
+      '/purchases/{id}/cancel',
+      '/purchases/{id}/items',
+      '/purchases/{id}/post',
+      '/purchases/{id}/request-post',
       // add-settings-store task 3.12 — P1.SET.01 – 05.
       // add-reports-sales task 1.12 — P8.RPT.01 – .06.
       '/reports',
@@ -131,6 +146,10 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/stock-transfers/{id}/items',
       '/stock-transfers/{id}/receive',
       '/stock-transfers/{id}/send',
+      // add-purchases task 4.8 — P6.SUP.02.
+      '/suppliers/picker',
+      // add-jobs-panel task 2.6 — P1.SYS.05.
+      '/system/jobs',
       // add-settings-store task 4.1 — P1.SYS.03.
       '/system/maintenance',
       '/system/status',
