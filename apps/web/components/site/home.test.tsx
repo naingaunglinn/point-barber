@@ -17,6 +17,7 @@ import { ServicesOverview } from './ServicesOverview';
 // browser …"), the Book link, the hero, a branch card, the closure banner, how booking works and the services
 // overview. Monday 05/Oct/2026, 10:00 AM in Yangon unless a test says otherwise.
 const hours = week();
+const LABEL = 'Book with Ko Aung';
 
 describe('OpenStatus', () => {
   const status = (now: string | null, locale: 'en' | 'my' = 'en', closures = [closure()]) =>
@@ -43,7 +44,9 @@ describe('OpenStatus', () => {
   });
 
   it('a Monday-closed branch names the weekday it opens next after a closure', () => {
-    status('2026-10-13T21:30:00+06:30', 'en', [closure({ start_date: '2026-10-14', end_date: '2026-10-14' })]);
+    status('2026-10-13T21:30:00+06:30', 'en', [
+      closure({ start_date: '2026-10-14', end_date: '2026-10-14' }),
+    ]);
     expect(screen.getByText('Closed now · opens 9:00 AM Thu')).not.toBeNull();
   });
 
@@ -67,15 +70,15 @@ describe('BookCta', () => {
   it('is a link with the branch and the barber in the address', () => {
     renderSite(
       <BookCta locale="en" branch="B3" barber={ID.koAung}>
-        Book with Ko Aung
+        {LABEL}
       </BookCta>,
     );
-    const link = screen.getByRole('link', { name: 'Book with Ko Aung' });
+    const link = screen.getByRole('link', { name: LABEL });
     expect(link.getAttribute('href')).toBe(`/en/book?branch=B3&barber=${ID.koAung}`);
   });
 
   it('is the filled primary button by default: black with white text through the tokens', () => {
-    renderSite(<BookCta locale="my">x</BookCta>);
+    renderSite(<BookCta locale="my">{LABEL}</BookCta>);
     const link = screen.getByRole('link');
     expect(link.className).toContain('bg-primary');
     expect(link.className).toContain('text-primary-foreground');
@@ -108,7 +111,9 @@ describe('Hero', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('A sharp cut');
     expect(screen.getByText('Walk in or book')).not.toBeNull();
     expect(screen.getByRole('link', { name: 'Book now' }).getAttribute('href')).toBe('/en/book');
-    expect(screen.getByRole('link', { name: 'Find a branch' }).getAttribute('href')).toBe('#branches');
+    expect(screen.getByRole('link', { name: 'Find a branch' }).getAttribute('href')).toBe(
+      '#branches',
+    );
   });
 
   it('has no image without a cover and the cover without text on it when there is one', () => {
@@ -117,7 +122,10 @@ describe('Hero', () => {
     none.unmount();
     const base = site();
     const withCover = renderSite(
-      <Hero locale="en" site={site({ content: { ...base.content, cover_image_url: '/media/cover-a.jpg' } })} />,
+      <Hero
+        locale="en"
+        site={site({ content: { ...base.content, cover_image_url: '/media/cover-a.jpg' } })}
+      />,
     );
     const image = withCover.container.querySelector('img');
     expect(image?.getAttribute('src')).toBe('/media/cover-a.jpg');
@@ -135,16 +143,26 @@ describe('BranchCard', () => {
   });
 
   it('uses the admin’s map link when there is one', () => {
-    renderSite(<BranchCard locale="en" branch={branch('B3', { map_url: 'https://maps.example/b3' })} />);
-    expect(screen.getByRole('link', { name: 'Directions' }).getAttribute('href')).toBe('https://maps.example/b3');
+    renderSite(
+      <BranchCard locale="en" branch={branch('B3', { map_url: 'https://maps.example/b3' })} />,
+    );
+    expect(screen.getByRole('link', { name: 'Directions' }).getAttribute('href')).toBe(
+      'https://maps.example/b3',
+    );
   });
 
   it('shows the name linking to the branch page, the address, Call, Book and the status', () => {
     renderSite(<BranchCard locale="en" branch={branch('B3')} />);
-    expect(screen.getByRole('link', { name: 'Point 3.0' }).getAttribute('href')).toBe('/en/branches/B3');
+    expect(screen.getByRole('link', { name: 'Point 3.0' }).getAttribute('href')).toBe(
+      '/en/branches/B3',
+    );
     expect(screen.getByText('No. 3, Example Road')).not.toBeNull();
-    expect(screen.getByRole('link', { name: 'Call' }).getAttribute('href')).toBe('tel:+959770000003');
-    expect(screen.getByRole('link', { name: 'Book' }).getAttribute('href')).toBe('/en/book?branch=B3');
+    expect(screen.getByRole('link', { name: 'Call' }).getAttribute('href')).toBe(
+      'tel:+95977000003',
+    );
+    expect(screen.getByRole('link', { name: 'Book' }).getAttribute('href')).toBe(
+      '/en/book?branch=B3',
+    );
     expect(screen.getByText('Open now · closes 9:00 PM')).not.toBeNull();
   });
 
@@ -155,7 +173,12 @@ describe('BranchCard', () => {
   });
 
   it('Scenario: Eight days ahead — the card still shows the closure notice', () => {
-    renderSite(<BranchCard locale="en" branch={branch('B3', { closures: [closure({ start_date: '2026-10-13' })] })} />);
+    renderSite(
+      <BranchCard
+        locale="en"
+        branch={branch('B3', { closures: [closure({ start_date: '2026-10-13' })] })}
+      />,
+    );
     expect(screen.getByRole('note').textContent).toContain('Point 3.0 is closed 13/Oct/2026');
   });
 });
@@ -166,7 +189,11 @@ describe('BranchesSection', () => {
       <BranchesSection locale="en" branches={[branch('B3'), branch('B1'), branch('B2')]} />,
     );
     expect(container.querySelector('section')?.id).toBe('branches');
-    expect(screen.getAllByRole('article').map((card) => card.getAttribute('data-branch'))).toEqual(['B1', 'B2', 'B3']);
+    expect(screen.getAllByRole('article').map((card) => card.getAttribute('data-branch'))).toEqual([
+      'B1',
+      'B2',
+      'B3',
+    ]);
   });
 });
 
@@ -182,17 +209,23 @@ describe('HomeClosureBanners', () => {
   });
 
   it('Scenario: Eight days ahead — no banner', () => {
-    const { container } = banners([branch('B3', { closures: [closure({ start_date: '2026-10-13', end_date: '2026-10-14' })] })]);
+    const { container } = banners([
+      branch('B3', { closures: [closure({ start_date: '2026-10-13', end_date: '2026-10-14' })] }),
+    ]);
     expect(container.innerHTML).toBe('');
   });
 
   it('a current closure shows, a past one does not', () => {
-    banners([branch('B3', { closures: [closure({ start_date: '2026-10-04', end_date: '2026-10-05' })] })]);
+    banners([
+      branch('B3', { closures: [closure({ start_date: '2026-10-04', end_date: '2026-10-05' })] }),
+    ]);
     expect(screen.getAllByRole('note')).toHaveLength(1);
   });
 
   it('a closure that ended yesterday is not shown', () => {
-    const { container } = banners([branch('B3', { closures: [closure({ start_date: '2026-10-01', end_date: '2026-10-04' })] })]);
+    const { container } = banners([
+      branch('B3', { closures: [closure({ start_date: '2026-10-01', end_date: '2026-10-04' })] }),
+    ]);
     expect(container.innerHTML).toBe('');
   });
 
@@ -211,7 +244,11 @@ describe('HowBookingWorks', () => {
       'Pick a time',
       'Enter your name and phone. Pay at the shop.',
     ]);
-    expect(screen.getByText("No account needed. We don't send SMS — you'll get a link to manage your booking.")).not.toBeNull();
+    expect(
+      screen.getByText(
+        "No account needed. We don't send SMS — you'll get a link to manage your booking.",
+      ),
+    ).not.toBeNull();
   });
 });
 
@@ -221,11 +258,9 @@ describe('ServicesOverview', () => {
   it('Scenario: A category of four — Haircut, Shave and Hair wash, no amount', () => {
     renderSite(<ServicesOverview locale="en" groups={services} />);
     expect(screen.getByRole('heading', { name: 'Services', level: 3 })).not.toBeNull();
-    expect(screen.getAllByRole('listitem').map((item) => item.querySelector('span')?.textContent)).toEqual([
-      'Haircut',
-      'Shave',
-      'Hair wash',
-    ]);
+    expect(
+      screen.getAllByRole('listitem').map((item) => item.querySelector('span')?.textContent),
+    ).toEqual(['Haircut', 'Shave', 'Hair wash']);
     expect(screen.queryByText('Hair colour')).toBeNull();
     expect(document.body.textContent).not.toMatch(/\bKs\b|\d,\d{3}/);
   });

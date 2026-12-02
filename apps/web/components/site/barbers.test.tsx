@@ -51,13 +51,27 @@ describe('BarberCard', () => {
   it('a split day shows both branches in shift order', () => {
     const split = barber({
       today_branches: [
-        { code: 'B1', name_mm: 'ပွိုင့် 1.0', name_en: 'Point 1.0', starts_at: '2026-10-05T09:00:00+06:30', ends_at: '2026-10-05T12:00:00+06:30' },
-        { code: 'B3', name_mm: 'ပွိုင့် 3.0', name_en: 'Point 3.0', starts_at: '2026-10-05T13:00:00+06:30', ends_at: '2026-10-05T21:00:00+06:30' },
+        {
+          code: 'B1',
+          name_mm: 'ပွိုင့် 1.0',
+          name_en: 'Point 1.0',
+          starts_at: '2026-10-05T09:00:00+06:30',
+          ends_at: '2026-10-05T12:00:00+06:30',
+        },
+        {
+          code: 'B3',
+          name_mm: 'ပွိုင့် 3.0',
+          name_en: 'Point 3.0',
+          starts_at: '2026-10-05T13:00:00+06:30',
+          ends_at: '2026-10-05T21:00:00+06:30',
+        },
       ],
     });
     renderSite(<BarberCard locale="en" barber={split} />);
     expect(screen.getByText('Today at Point 1.0 · Point 3.0')).not.toBeNull();
-    expect(screen.getByRole('link', { name: 'Book with Ko Aung' }).getAttribute('href')).toContain('branch=B1');
+    expect(screen.getByRole('link', { name: 'Book with Ko Aung' }).getAttribute('href')).toContain(
+      'branch=B1',
+    );
   });
 
   it('shows the photo as a square image and the specialty; never a phone or an e-mail', () => {
@@ -68,7 +82,8 @@ describe('BarberCard', () => {
   });
 
   it('a long specialty is clamped to 3 lines with More, which opens it', () => {
-    const long = 'Classic cuts and fades, beard shaping, hot-towel shaves and long-hair trims. '.repeat(2);
+    const long =
+      'Classic cuts and fades, beard shaping, hot-towel shaves and long-hair trims. '.repeat(2);
     renderSite(<BarberCard locale="en" barber={barber({ specialty_en: long })} />);
     const text = screen.getByText(long.trim());
     expect(text.className).toContain('line-clamp-3');
@@ -86,7 +101,9 @@ describe('RatingRow', () => {
 
   it('writes the Myanmar caption and name', () => {
     renderSite(<RatingRow rating={4} />, { locale: 'my' });
-    expect(screen.getByRole('img', { name: 'Point ရဲ့ သတ်မှတ်ချက် 4.0 (5 ပွင့်အနက်)' })).not.toBeNull();
+    expect(
+      screen.getByRole('img', { name: 'Point ရဲ့ သတ်မှတ်ချက် 4.0 (5 ပွင့်အနက်)' }),
+    ).not.toBeNull();
   });
 });
 

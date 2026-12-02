@@ -22,7 +22,9 @@ export const ID = {
   kyawZin: '0199a3f2-0000-7000-8000-0000000000a3',
 } as const;
 
-export const week = (patch: Partial<Record<number, Partial<PublicHoursRow>>> = {}): PublicHoursRow[] =>
+export const week = (
+  patch: Partial<Record<number, Partial<PublicHoursRow>>> = {},
+): PublicHoursRow[] =>
   [1, 2, 3, 4, 5, 6, 7].map((day) => ({
     day_of_week: day,
     is_closed: false,

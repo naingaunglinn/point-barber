@@ -21,7 +21,9 @@ export async function SiteChrome({
   const { announcement } = site.content;
   return (
     <>
-      {announcement === null ? null : <AnnouncementBar locale={locale} announcement={announcement} />}
+      {announcement === null ? null : (
+        <AnnouncementBar locale={locale} announcement={announcement} />
+      )}
       <SiteHeader locale={locale} company={site.company} />
       <main id="content">{children}</main>
       <SiteFooter locale={locale} site={site} />

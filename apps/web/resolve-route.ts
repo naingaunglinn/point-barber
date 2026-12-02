@@ -64,7 +64,8 @@ const isLocale = (value: unknown): value is Locale => value === 'my' || value ==
 
 /** The decision for a path of the public host (design D7). */
 function siteDecision(pathname: string, localeCookie: string | undefined): RouteDecision {
-  if (SITE_FILES.includes(pathname)) return { kind: 'rewrite', pathname: `/${RouteTree.SITE}${pathname}` };
+  if (SITE_FILES.includes(pathname))
+    return { kind: 'rewrite', pathname: `/${RouteTree.SITE}${pathname}` };
   const [, first = ''] = pathname.split('/');
   if (isLocale(first)) {
     const branch = BRANCH_PAGE.exec(pathname);

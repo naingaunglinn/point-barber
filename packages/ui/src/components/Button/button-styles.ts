@@ -30,7 +30,6 @@ export const buttonVariants = cva(
   },
 );
 
-
 export type ButtonStyleOptions = Pick<VariantProps<typeof buttonVariants>, 'variant' | 'fullWidth'>;
 
 /** The classes of a text button (`label` shape) for a link or any other element. */

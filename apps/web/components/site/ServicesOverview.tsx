@@ -3,7 +3,12 @@
 import { useTranslations } from 'next-intl';
 
 import type { Locale } from '@point/i18n';
-import { formatDuration, localized, type PublicOverviewService, type PublicServiceGroup } from '@point/shared';
+import {
+  formatDuration,
+  localized,
+  type PublicOverviewService,
+  type PublicServiceGroup,
+} from '@point/shared';
 
 import { textIn } from '../../lib/site/text-in';
 import { SectionHeading } from './SectionHeading';
@@ -16,10 +21,15 @@ function duration(service: PublicOverviewService, locale: Locale): string | null
     const { min, max } = service.duration_range;
     return `${formatDuration(min, { locale })} – ${formatDuration(max, { locale })}`;
   }
-  return service.duration_minutes === null ? null : formatDuration(service.duration_minutes, { locale });
+  return service.duration_minutes === null
+    ? null
+    : formatDuration(service.duration_minutes, { locale });
 }
 
-function ServiceDescription({ locale, service }: Readonly<{ locale: Locale; service: PublicOverviewService }>) {
+function ServiceDescription({
+  locale,
+  service,
+}: Readonly<{ locale: Locale; service: PublicOverviewService }>) {
   const text = textIn(locale, service.public_description_mm, service.public_description_en);
   return text === null ? null : <span className="text-base text-muted-foreground">{text}</span>;
 }
@@ -46,7 +56,9 @@ export function ServicesOverview({
                   key={service.service_id}
                   className="flex flex-col gap-1 rounded-lg border border-border bg-card p-4"
                 >
-                  <span className="text-lg font-semibold">{localized(service, 'name', locale)}</span>
+                  <span className="text-lg font-semibold">
+                    {localized(service, 'name', locale)}
+                  </span>
                   <ServiceDescription locale={locale} service={service} />
                   <span className="font-numeric text-base">{duration(service, locale)}</span>
                   <a href="#branches" className="text-base underline underline-offset-4">

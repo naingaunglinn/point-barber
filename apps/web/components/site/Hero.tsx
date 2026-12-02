@@ -17,8 +17,11 @@ export function Hero({ locale, site }: Readonly<{ locale: Locale; site: PublicSi
   const t = useTranslations('site.home');
   const { company, content } = site;
   const title =
-    localized({ title_mm: content.hero_title.mm, title_en: content.hero_title.en }, 'title', locale) ||
-    localized(company, 'name', locale);
+    localized(
+      { title_mm: content.hero_title.mm, title_en: content.hero_title.en },
+      'title',
+      locale,
+    ) || localized(company, 'name', locale);
   const subtitle = localized(
     { subtitle_mm: content.hero_subtitle.mm, subtitle_en: content.hero_subtitle.en },
     'subtitle',
@@ -38,7 +41,9 @@ export function Hero({ locale, site }: Readonly<{ locale: Locale; site: PublicSi
         <h1 id="hero-title" className="font-display text-3xl font-bold">
           {title}
         </h1>
-        {subtitle === '' ? null : <p className="max-w-prose text-lg text-muted-foreground">{subtitle}</p>}
+        {subtitle === '' ? null : (
+          <p className="max-w-prose text-lg text-muted-foreground">{subtitle}</p>
+        )}
         <div className="flex flex-wrap gap-3">
           <BookCta locale={locale}>{t('book_now')}</BookCta>
           <a href="#branches" className={buttonClassName({ variant: 'secondary' })}>

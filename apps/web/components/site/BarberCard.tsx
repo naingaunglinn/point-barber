@@ -39,7 +39,8 @@ function whereLine(
 ): string {
   const names = (list: readonly { name_mm: string; name_en: string | null }[]) =>
     list.map((branch) => localized(branch, 'name', locale)).join(' · ');
-  if (barber.today_branches.length > 0) return t('today_at', { branches: names(barber.today_branches) });
+  if (barber.today_branches.length > 0)
+    return t('today_at', { branches: names(barber.today_branches) });
   if (barber.branches.length > 0) return t('off_today', { branches: names(barber.branches) });
   return t('off_today_plain');
 }
@@ -60,7 +61,12 @@ export function BarberCard({ locale, barber }: Readonly<{ locale: Locale; barber
       className="relative flex flex-col gap-3 overflow-hidden rounded-lg border border-border bg-card p-0 text-card-foreground hover:shadow-raised"
     >
       {barber.photo_url === null ? null : (
-        <img src={barber.photo_url} alt="" className="aspect-square w-full object-cover" loading="lazy" />
+        <img
+          src={barber.photo_url}
+          alt=""
+          className="aspect-square w-full object-cover"
+          loading="lazy"
+        />
       )}
       <div className="flex flex-1 flex-col gap-3 p-4">
         <h3 className="text-lg font-semibold">{name}</h3>

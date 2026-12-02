@@ -22,7 +22,12 @@ export interface AnnouncementBarProps {
   };
 }
 
-const storageKey = ({ start_date, end_date, text_mm, text_en }: AnnouncementBarProps['announcement']) =>
+const storageKey = ({
+  start_date,
+  end_date,
+  text_mm,
+  text_en,
+}: AnnouncementBarProps['announcement']) =>
   `point.site.announcement:${start_date}:${end_date}:${text_mm}:${text_en ?? ''}`;
 
 function wasClosed(key: string): boolean {

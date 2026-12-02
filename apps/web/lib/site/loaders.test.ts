@@ -34,7 +34,8 @@ beforeEach(() => {
   fetchMock.mockReset();
 });
 
-const answer = (body: unknown, status = 200) => fetchMock.mockResolvedValue(Response.json(body, { status }));
+const answer = (body: unknown, status = 200) =>
+  fetchMock.mockResolvedValue(Response.json(body, { status }));
 
 // add-public-website-pages task 4.2 — spec "Pages are server-rendered from a tagged cache with a 5-minute
 // fallback" (ADR-006 · proposal reading 3).

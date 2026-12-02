@@ -21,7 +21,12 @@ export function BarbersSection({
   const t = useTranslations('site.home');
   if (barbers.length === 0) return null;
   return (
-    <section id="barbers" aria-labelledby="barbers-title" data-slot="barbers-section" className="scroll-mt-16">
+    <section
+      id="barbers"
+      aria-labelledby="barbers-title"
+      data-slot="barbers-section"
+      className="scroll-mt-16"
+    >
       <div className="mx-auto flex w-full max-w-[70rem] flex-col gap-4 px-4 py-8">
         <SectionHeading id="barbers-title">{t('barbers_title')}</SectionHeading>
         <ul className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible lg:grid-cols-4">

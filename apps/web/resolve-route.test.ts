@@ -124,8 +124,7 @@ describe('add-foundation-auth-access · platform-runtime · The Host header sele
 
   it('Scenario: The public site has no manifest — the site tree has no such route, so it answers 404', () => {
     expect(resolveRoute('point.test', '/manifest.webmanifest', hosts)).toEqual({
-      kind: 'rewrite',
-      pathname: '/site/manifest.webmanifest',
+      kind: 'not-found',
     });
   });
 
@@ -137,10 +136,7 @@ describe('add-foundation-auth-access · platform-runtime · The Host header sele
   });
 
   it('Scenario: The login screen is not on the public host — the site tree has no /login', () => {
-    expect(resolveRoute('point.test', '/login', hosts)).toEqual({
-      kind: 'rewrite',
-      pathname: '/site/login',
-    });
+    expect(resolveRoute('point.test', '/login', hosts)).toEqual({ kind: 'not-found' });
   });
 
   it('a look-alike of an open path is not open', () => {
@@ -160,8 +156,12 @@ describe('add-foundation-auth-access · platform-runtime · The Host header sele
     expect(resolveRoute('evil.test', '/', hosts, signedIn)).toEqual({ kind: 'not-found' });
   });
 
-  it('the public host never redirects', () => {
-    expect(resolveRoute('point.test', '/', hosts)).toEqual({ kind: 'rewrite', pathname: '/site' });
+  it('the public host never redirects to the login screen — a bare address asks for its language', () => {
+    expect(resolveRoute('point.test', '/', hosts)).toEqual({
+      kind: 'locale',
+      path: '/',
+      language: null,
+    });
   });
 });
 
@@ -192,12 +192,20 @@ describe('resolveRoute · the language of a site path', () => {
   });
 
   it('a booking link keeps its path', () => {
-    expect(site('/booking/abc123')).toEqual({ kind: 'locale', path: '/booking/abc123', language: null });
+    expect(site('/booking/abc123')).toEqual({
+      kind: 'locale',
+      path: '/booking/abc123',
+      language: null,
+    });
   });
 
   it('Scenario: A returning English visitor — the cookie wins and no default is read', () => {
     expect(site('/', 'en')).toEqual({ kind: 'locale', path: '/', language: 'en' });
-    expect(site('/branches/B3', 'my')).toEqual({ kind: 'locale', path: '/branches/B3', language: 'my' });
+    expect(site('/branches/B3', 'my')).toEqual({
+      kind: 'locale',
+      path: '/branches/B3',
+      language: 'my',
+    });
   });
 
   it('a cookie that is not a language is ignored', () => {

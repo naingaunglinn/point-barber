@@ -61,7 +61,11 @@ function text(
       return t('open_now', { time: formatTime(status.closesAt, { locale }) });
     case 'closed_today':
       return t('closed_today', {
-        notice: localized({ notice_mm: status.notice.mm, notice_en: status.notice.en }, 'notice', locale),
+        notice: localized(
+          { notice_mm: status.notice.mm, notice_en: status.notice.en },
+          'notice',
+          locale,
+        ),
       });
     case 'closed': {
       if (status.opensAt === undefined || status.opensDay === undefined) {

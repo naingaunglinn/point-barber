@@ -36,8 +36,8 @@ describe('SiteLanguageSwitch', () => {
       '/my/branches/B3',
       '/en/branches/B3',
     ]);
-    expect(links[0].getAttribute('aria-current')).toBe('true');
-    expect(links[1].getAttribute('lang')).toBe('en');
+    expect(links[0]?.getAttribute('aria-current')).toBe('true');
+    expect(links[1]?.getAttribute('lang')).toBe('en');
   });
 
   it('keeps the query and the path', () => {
@@ -67,17 +67,21 @@ describe('SiteHeader', () => {
 
   it('shows the logo with the name as its text when the company has one', () => {
     renderSite(<SiteHeader locale="en" company={{ ...company, logo_url: '/media/logo-a.png' }} />);
-    expect(screen.getByRole('img', { name: 'Point Barbershop' }).getAttribute('src')).toBe('/media/logo-a.png');
+    expect(screen.getByRole('img', { name: 'Point Barbershop' }).getAttribute('src')).toBe(
+      '/media/logo-a.png',
+    );
   });
 
   it('Branches goes to the branch section; Book now is last and is a link to the booking entry', () => {
     renderSite(<SiteHeader locale="en" company={company} />);
-    expect(screen.getAllByRole('link', { name: 'Branches' })[0].getAttribute('href')).toBe('/en#branches');
+    expect(screen.getAllByRole('link', { name: 'Branches' })[0].getAttribute('href')).toBe(
+      '/en#branches',
+    );
     const links = within(screen.getByRole('banner')).getAllByRole('link');
     const last = links[links.length - 1];
-    expect(last.textContent).toContain('Book now');
-    expect(last.getAttribute('href')).toBe('/en/book');
-    expect(last.getAttribute('data-variant')).toBe('primary');
+    expect(last?.textContent).toContain('Book now');
+    expect(last?.getAttribute('href')).toBe('/en/book');
+    expect(last?.className).toContain('bg-primary');
   });
 
   it('on a phone Branches sits in a menu that opens and closes', () => {
@@ -94,9 +98,15 @@ describe('SiteHeader', () => {
 describe('SiteFooter', () => {
   it('Scenario: TikTok in the footer — the social links and the branch phone are links', () => {
     renderSite(<SiteFooter locale="en" site={site()} />);
-    expect(screen.getByRole('link', { name: 'Facebook' }).getAttribute('href')).toBe('https://www.facebook.com/point.test');
-    expect(screen.getByRole('link', { name: 'TikTok' }).getAttribute('href')).toBe('https://www.tiktok.com/@point.test');
-    expect(screen.getByRole('link', { name: '09 7700 0003' }).getAttribute('href')).toBe('tel:+959770000003');
+    expect(screen.getByRole('link', { name: 'Facebook' }).getAttribute('href')).toBe(
+      'https://www.facebook.com/point.test',
+    );
+    expect(screen.getByRole('link', { name: 'TikTok' }).getAttribute('href')).toBe(
+      'https://www.tiktok.com/@point.test',
+    );
+    expect(screen.getByRole('link', { name: '09 7700 0003' }).getAttribute('href')).toBe(
+      'tel:+95977000003',
+    );
   });
 
   it('Viber is text unless its value starts with viber://', () => {
@@ -106,9 +116,16 @@ describe('SiteFooter', () => {
   });
 
   it('a viber:// value is a link, and a value that is not http(s) is not', () => {
-    const social_links = { viber: 'viber://chat?number=%2B959400000111', instagram: 'javascript:alert(1)' };
-    renderSite(<SiteFooter locale="en" site={site({ company: { ...site().company, social_links } })} />);
-    expect(screen.getByRole('link', { name: 'Viber' }).getAttribute('href')).toBe(social_links.viber);
+    const social_links = {
+      viber: 'viber://chat?number=%2B959400000111',
+      instagram: 'javascript:alert(1)',
+    };
+    renderSite(
+      <SiteFooter locale="en" site={site({ company: { ...site().company, social_links } })} />,
+    );
+    expect(screen.getByRole('link', { name: 'Viber' }).getAttribute('href')).toBe(
+      social_links.viber,
+    );
     expect(screen.queryByRole('link', { name: 'Instagram' })).toBeNull();
   });
 
@@ -117,7 +134,9 @@ describe('SiteFooter', () => {
     renderSite(
       <SiteFooter
         locale="en"
-        site={site({ company: { ...base.company, phone: '09 111 111 111', email: 'staff@point.test' } })}
+        site={site({
+          company: { ...base.company, phone: '09 111 111 111', email: 'staff@point.test' },
+        })}
       />,
     );
     expect(screen.getByText('Point 3.0')).not.toBeNull();
@@ -183,7 +202,9 @@ describe('AnnouncementBar', () => {
 describe('ClosureNotice', () => {
   it('reads "<branch> is closed <start> – <end> · <notice>" and cannot be closed', () => {
     renderSite(<ClosureNotice locale="en" branchName="Point 3.0" closure={closure()} />);
-    expect(screen.getByRole('note').textContent).toContain('Point 3.0 is closed 12/Oct/2026 – 13/Oct/2026 · Closed (test)');
+    expect(screen.getByRole('note').textContent).toContain(
+      'Point 3.0 is closed 12/Oct/2026 – 13/Oct/2026 · Closed (test)',
+    );
     expect(screen.queryByRole('button')).toBeNull();
   });
 
@@ -199,8 +220,12 @@ describe('ClosureNotice', () => {
   });
 
   it('Myanmar page uses the Myanmar sentence', () => {
-    renderSite(<ClosureNotice locale="my" branchName="ပွိုင့် 3.0" closure={closure()} />, { locale: 'my' });
-    expect(screen.getByRole('note').textContent).toContain('ပွိုင့် 3.0 ကို 12/Oct/2026 – 13/Oct/2026 ပိတ်ပါမယ် · ပိတ်ရက် (စမ်းသပ်)');
+    renderSite(<ClosureNotice locale="my" branchName="ပွိုင့် 3.0" closure={closure()} />, {
+      locale: 'my',
+    });
+    expect(screen.getByRole('note').textContent).toContain(
+      'ပွိုင့် 3.0 ကို 12/Oct/2026 – 13/Oct/2026 ပိတ်ပါမယ် · ပိတ်ရက် (စမ်းသပ်)',
+    );
   });
 });
 

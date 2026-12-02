@@ -33,7 +33,13 @@ describe('the home page', () => {
     const headings = screen.getAllByRole('heading').map((heading) => heading.textContent);
     expect(headings.slice(0, 2)).toEqual(['Point Barbershop', 'Branches']);
     expect(headings).toEqual(
-      expect.arrayContaining(['How booking works', 'Services', 'Point 1.0', 'Point 2.0', 'Point 3.0']),
+      expect.arrayContaining([
+        'How booking works',
+        'Services',
+        'Point 1.0',
+        'Point 2.0',
+        'Point 3.0',
+      ]),
     );
     expect(headings.indexOf('How booking works')).toBeGreaterThan(headings.indexOf('Point 3.0'));
     expect(headings.indexOf('Services')).toBeGreaterThan(headings.indexOf('How booking works'));
@@ -47,7 +53,9 @@ describe('the home page', () => {
   });
 
   it('with the switch on the barbers follow the services, at most 12 asked for', async () => {
-    loaders.getSite.mockResolvedValue(site({ toggles: { show_prices: false, show_barbers: true } }));
+    loaders.getSite.mockResolvedValue(
+      site({ toggles: { show_prices: false, show_barbers: true } }),
+    );
     loaders.getBarbers.mockResolvedValue({ items: [barber()] });
     renderSite(await home('en'));
     expect(loaders.getBarbers).toHaveBeenCalledWith({ limit: 12 });

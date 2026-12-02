@@ -73,7 +73,9 @@ export function SiteFooter({ locale, site }: Readonly<{ locale: Locale; site: Pu
     <footer className="border-t border-border bg-card" data-slot="site-footer">
       <div className="mx-auto flex w-full max-w-[70rem] flex-col gap-6 px-4 py-8">
         <div className="flex items-center gap-3">
-          {company.logo_url === null ? null : <img src={company.logo_url} alt="" className="h-8 w-auto" />}
+          {company.logo_url === null ? null : (
+            <img src={company.logo_url} alt="" className="h-8 w-auto" />
+          )}
           <p className="font-display text-xl font-bold">{name}</p>
         </div>
         <section aria-label={t('layout.nav_branches')}>

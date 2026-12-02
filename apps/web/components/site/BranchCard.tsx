@@ -25,7 +25,10 @@ export function directionsUrl(branch: PublicBranchSummary): string | null {
   return `${MAPS_SEARCH}${String(branch.latitude)},${String(branch.longitude)}`;
 }
 
-export function BranchCard({ locale, branch }: Readonly<{ locale: Locale; branch: PublicBranchSummary }>) {
+export function BranchCard({
+  locale,
+  branch,
+}: Readonly<{ locale: Locale; branch: PublicBranchSummary }>) {
   const t = useTranslations('site');
   const name = localized(branch, 'name', locale);
   const address = textIn(locale, branch.address_mm, branch.address_en);

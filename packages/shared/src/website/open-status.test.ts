@@ -13,7 +13,11 @@ const week = (patch: Partial<Record<number, Partial<PublicHoursRow>>> = {}): Pub
     closes_at: '21:00',
     ...patch[day],
   }));
-const closure = (start: string, end: string, en: string | null = 'Closed (test)'): PublicClosure => ({
+const closure = (
+  start: string,
+  end: string,
+  en: string | null = 'Closed (test)',
+): PublicClosure => ({
   start_date: start,
   end_date: end,
   notice_mm: 'ပိတ်ရက် (စမ်းသပ်)',
@@ -24,11 +28,19 @@ const at = (time: string, day = '2026-10-05') => `${day}T${time}:00+06:30`;
 describe('openStatus', () => {
   it.each([
     ['8:30 AM — before opening', '08:30', { kind: 'closed', opensAt: '09:00', opensDay: 'today' }],
-    ['8:59 AM — the last minute closed', '08:59', { kind: 'closed', opensAt: '09:00', opensDay: 'today' }],
+    [
+      '8:59 AM — the last minute closed',
+      '08:59',
+      { kind: 'closed', opensAt: '09:00', opensDay: 'today' },
+    ],
     ['9:00 AM — opening minute', '09:00', { kind: 'open', closesAt: '21:00' }],
     ['10:00 AM', '10:00', { kind: 'open', closesAt: '21:00' }],
     ['8:59 PM — the last minute open', '20:59', { kind: 'open', closesAt: '21:00' }],
-    ['9:00 PM — closing minute', '21:00', { kind: 'closed', opensAt: '09:00', opensDay: 'tomorrow' }],
+    [
+      '9:00 PM — closing minute',
+      '21:00',
+      { kind: 'closed', opensAt: '09:00', opensDay: 'tomorrow' },
+    ],
   ])('%s', (_name, time, expected) => {
     expect(openStatus({ hours: week(), closures: [], now: at(time) })).toEqual(expected);
   });
@@ -82,7 +94,12 @@ describe('openStatus', () => {
   });
 
   it('a branch closed every day says closed with no opening', () => {
-    const hours = week().map((row) => ({ ...row, is_closed: true, opens_at: null, closes_at: null }));
+    const hours = week().map((row) => ({
+      ...row,
+      is_closed: true,
+      opens_at: null,
+      closes_at: null,
+    }));
     expect(openStatus({ hours, closures: [], now: at('10:00') })).toEqual({ kind: 'closed' });
   });
 });

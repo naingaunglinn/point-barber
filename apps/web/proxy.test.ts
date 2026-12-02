@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { getRewrittenUrl, unstable_doesMiddlewareMatch } from 'next/experimental/testing/server';
+import { HttpStatus } from '@point/shared';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { config, proxy } from './proxy';
@@ -144,7 +145,10 @@ describe('apps/web/proxy.ts · the language of a bare site address', () => {
   });
 
   it.each([
-    ['a refused answer', vi.fn(async () => new Response('x', { status: 503 }))],
+    [
+      'a refused answer',
+      vi.fn(async () => new Response('x', { status: HttpStatus.SERVICE_UNAVAILABLE })),
+    ],
     ['a network failure', vi.fn(async () => Promise.reject(new Error('down')))],
     ['an answer without the member', vi.fn(async () => Response.json({}))],
     ['an unknown language', vi.fn(async () => Response.json({ default_language: 'fr' }))],

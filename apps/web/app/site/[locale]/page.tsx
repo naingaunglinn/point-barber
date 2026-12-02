@@ -14,11 +14,15 @@ import { getBarbers, getSite } from '../../../lib/site/loaders';
 // services overview → barbers (only while the owner's switch is on) — the order of FE-HOME-01 on a phone. Every
 // text that informs is in the server HTML; only "open now" and the closure banner wait for the browser's clock.
 // The data is the cached public API, tagged `site`, `home`, `services` and `barbers` (ADR-006).
-export default async function HomePage({ params }: Readonly<{ params: Promise<{ locale: string }> }>) {
+export default async function HomePage({
+  params,
+}: Readonly<{ params: Promise<{ locale: string }> }>) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const site = await getSite();
-  const barbers = site.toggles.show_barbers ? (await getBarbers({ limit: HOME_BARBERS })).items : [];
+  const barbers = site.toggles.show_barbers
+    ? (await getBarbers({ limit: HOME_BARBERS })).items
+    : [];
   return (
     <div data-testid="site-home">
       <Hero locale={locale} site={site} />

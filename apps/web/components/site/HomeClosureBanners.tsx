@@ -27,7 +27,10 @@ export function HomeClosureBanners({
   );
   if (shown.length === 0) return null;
   return (
-    <div data-slot="home-closures" className="mx-auto flex w-full max-w-[70rem] flex-col gap-2 px-4 pt-4">
+    <div
+      data-slot="home-closures"
+      className="mx-auto flex w-full max-w-[70rem] flex-col gap-2 px-4 pt-4"
+    >
       {shown.map(({ branch, closure }) => (
         <ClosureNotice
           key={`${branch.code}:${closure.start_date}`}

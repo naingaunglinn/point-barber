@@ -30,13 +30,20 @@ export function SiteHeader({ locale, company }: Readonly<SiteHeaderProps>) {
   const name = localized(company, 'name', locale);
   const branches = `/${locale}#branches`;
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background" data-slot="site-header">
+    <header
+      className="sticky top-0 z-40 border-b border-border bg-background"
+      data-slot="site-header"
+    >
       <div className="mx-auto flex min-h-14 w-full max-w-[70rem] items-center gap-2 px-4">
         <a
           href={`/${locale}`}
           className="font-display min-w-0 flex-1 truncate text-lg font-bold md:flex-none"
         >
-          {company.logo_url === null ? name : <img src={company.logo_url} alt={name} className="h-8 w-auto" />}
+          {company.logo_url === null ? (
+            name
+          ) : (
+            <img src={company.logo_url} alt={name} className="h-8 w-auto" />
+          )}
         </a>
         <nav className="hidden flex-1 md:block">
           <a href={branches} className="text-base font-medium underline-offset-4 hover:underline">

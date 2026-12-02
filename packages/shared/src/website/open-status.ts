@@ -65,7 +65,8 @@ export function openStatus({ hours, closures, now }: OpenStatusInput): OpenStatu
     if (time >= todays.opensAt && time < todays.closesAt) {
       return { kind: 'open', closesAt: todays.closesAt };
     }
-    if (time < todays.opensAt) return { kind: 'closed', opensAt: todays.opensAt, opensDay: 'today' };
+    if (time < todays.opensAt)
+      return { kind: 'closed', opensAt: todays.opensAt, opensDay: 'today' };
   }
 
   for (let ahead = 1; ahead <= NEXT_OPENING_DAYS; ahead += 1) {

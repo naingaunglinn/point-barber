@@ -15,7 +15,7 @@ vi.mock('next/headers', () => ({
 const { RootLayout } = await import('./root-layout');
 const staffModule = await import('./staff/layout');
 const { default: StaffLayout } = staffModule;
-const siteModule = await import('./site/layout');
+const siteModule = await import('./site/[locale]/layout');
 const { default: SiteLayout } = siteModule;
 
 type HtmlProps = { lang: string; 'data-tree': string };
@@ -55,18 +55,23 @@ describe('the root layouts set <html lang>', () => {
 
   // add-public-website-pages task 4.4 (FE-IA-02 · FE-IMPL-01): the site's language is its `[locale]` segment, never
   // the staff cookie.
-  it.each(['my', 'en'])('the site tree takes the language of its [locale] segment: %s', async (locale) => {
-    cookie.value = locale === 'my' ? 'en' : 'my';
-    const layout = (await SiteLayout({
-      children: null,
-      params: Promise.resolve({ locale }),
-    })) as ReactElement<{ locale: string; tree: string }>;
-    expect(layout.props.tree).toBe('site');
-    expect(layout.props.locale).toBe(locale);
-  });
+  it.each(['my', 'en'])(
+    'the site tree takes the language of its [locale] segment: %s',
+    async (locale) => {
+      cookie.value = locale === 'my' ? 'en' : 'my';
+      const layout = (await SiteLayout({
+        children: null,
+        params: Promise.resolve({ locale }),
+      })) as ReactElement<{ locale: string; tree: string }>;
+      expect(layout.props.tree).toBe('site');
+      expect(layout.props.locale).toBe(locale);
+    },
+  );
 
   it('the site tree answers 404 for a first segment that is not a language', async () => {
-    await expect(SiteLayout({ children: null, params: Promise.resolve({ locale: 'fr' }) })).rejects.toThrow();
+    await expect(
+      SiteLayout({ children: null, params: Promise.resolve({ locale: 'fr' }) }),
+    ).rejects.toThrow();
   });
 
   it('the site tree is prerendered for my and en only', () => {

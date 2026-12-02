@@ -22,7 +22,11 @@ export function renderSite(
 ): RenderResult {
   return render(ui, {
     wrapper: ({ children }) => (
-      <NextIntlClientProvider locale={locale} messages={loadMessages(locale)} timeZone="Asia/Yangon">
+      <NextIntlClientProvider
+        locale={locale}
+        messages={loadMessages(locale)}
+        timeZone="Asia/Yangon"
+      >
         <FormatProvider locale={locale} profile="site">
           <MmtNowContext.Provider value={now === null ? null : new Date(now)}>
             {children}
