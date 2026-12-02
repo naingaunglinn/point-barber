@@ -22,6 +22,11 @@
     "update": "Edit leave types",
     "delete": "Archive leave types"
   },
+  "attendance_qr": {
+    "view": "View branch QR",
+    "create": "Issue branch QR",
+    "delete": "Revoke branch QR"
+  },
   "product": {
     "view": "View products and categories",
     "create": "Add products and categories",

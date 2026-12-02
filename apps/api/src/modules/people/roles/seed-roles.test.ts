@@ -5,6 +5,7 @@ import {
   BARBER_PART3_SEED_CODES,
   BARBER_PART6_STOCK_SEED_CODES,
   BARBER_SEED_CODES,
+  MANAGER_ATTENDANCE_QR_SEED_CODES,
   MANAGER_ELIGIBILITY_SEED_CODES,
   MANAGER_PART2_SEED_CODES,
   MANAGER_PART3_SEED_CODES,
@@ -70,6 +71,7 @@ describe('seed roles — Part 4 codes', () => {
   it('names only codes of the catalogue', () => {
     for (const code of [
       ...MANAGER_SEED_CODES,
+      ...MANAGER_ATTENDANCE_QR_SEED_CODES,
       ...MANAGER_PART2_SEED_CODES,
       ...MANAGER_PART4_SEED_CODES,
       ...MANAGER_PART6_SEED_CODES,
@@ -362,6 +364,23 @@ describe('seed roles — Part 6 transfer codes', () => {
       );
     expect(codes('Manager').filter((code) => code.startsWith('transfer.'))).toHaveLength(6);
     expect(codes('Barber').filter((code) => code.startsWith('transfer.'))).toStrictEqual([]);
+  });
+});
+
+// add-attendance-clock task 1.2 — attendance "The branch QR module has three permission codes" (Part 5
+// §14 · D-ROLE-09): the Manager seed holds view and create, not delete; the Barber none. The roles on an
+// empty database: base-seed.int.test.ts.
+describe('seed roles — Part 5 branch QR codes', () => {
+  it('Manager: attendance_qr.view and attendance_qr.create, not attendance_qr.delete', () => {
+    expect([...MANAGER_ATTENDANCE_QR_SEED_CODES]).toStrictEqual([
+      'attendance_qr.view',
+      'attendance_qr.create',
+    ]);
+  });
+
+  it('Barber: no branch QR code', () => {
+    const barber = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
+    expect(barber.filter((code) => code.startsWith('attendance_qr.'))).toStrictEqual([]);
   });
 });
 
