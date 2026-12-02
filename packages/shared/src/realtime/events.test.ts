@@ -9,8 +9,10 @@ import { z } from 'zod';
 import { EmployeeReceivableStatus } from '../constants/status.js';
 import { PERMISSIONS } from '../permissions/catalogue.js';
 import {
+  CATALOGUE_ENTITIES,
   REALTIME_EVENT_NAMES,
   REALTIME_EVENTS,
+  catalogueChanged,
   expenseUpdated,
   incomeUpdated,
   paymentVoided,
@@ -36,6 +38,7 @@ const ID = '7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f';
 describe('realtime catalogue — finance entries', () => {
   it('holds the finance entries and those of add-realtime-gateway, in alphabetical order', () => {
     expect(REALTIME_EVENT_NAMES).toStrictEqual([
+      'catalogue.changed',
       'expense.updated',
       'income.updated',
       'payment.voided',
@@ -319,5 +322,28 @@ describe('add-realtime-gateway · the ten entries (task 1.4)', () => {
 
   it('refuses an event name outside the catalogue', () => {
     expect(entryOf('visit.rolled_back')).toBeUndefined();
+  });
+});
+
+// add-service-prices task 4.9 — the one shared `catalogue.changed` entry (Part 2 §13 · API-RT-03 · #41 design
+// D3): `data` = `{ entity, id }` over the closed list, `branch_id` lifted by the envelope, no entity pair.
+describe('add-service-prices · catalogue.changed (task 4.9)', () => {
+  it('is one entry with no entity of its own', () => {
+    expect(REALTIME_EVENTS.filter((entry) => entry.name === 'catalogue.changed')).toHaveLength(1);
+    expect(catalogueChanged.entity).toBeNull();
+    expect(CATALOGUE_ENTITIES).toStrictEqual(['category', 'service', 'options', 'prices']);
+  });
+
+  it('accepts every entity with or without a branch, and refuses a name, a note or another entity', () => {
+    for (const entity of CATALOGUE_ENTITIES) {
+      expect(catalogueChanged.payload.safeParse({ entity, id: ID }).success).toBe(true);
+      expect(catalogueChanged.payload.safeParse({ entity, id: ID, branch_id: B3 }).success).toBe(
+        true,
+      );
+    }
+    const prices = { entity: 'prices', id: ID, branch_id: B3 };
+    expect(catalogueChanged.payload.safeParse({ ...prices, name: 'Haircut' }).success).toBe(false);
+    expect(catalogueChanged.payload.safeParse({ ...prices, entity: 'booking' }).success).toBe(false);
+    expect(catalogueChanged.payload.safeParse({ ...prices, id: 'Haircut' }).success).toBe(false);
   });
 });
