@@ -856,10 +856,10 @@ describe('add-service-prices · services-pricing · fixture module 140', () => {
   });
 });
 
-// add-cash-outs-returns task 1.8 — fixture module 210 (design D3): the five cash-out codes on a Manager role
+// add-cash-outs-returns task 1.8 — fixture module 240 (design D3): the five cash-out codes on a Manager role
 // created before this change. The refusal under APP_ENV=production is the seed guard's, for every module:
 // seed-guard.test.ts.
-describe('fixture 210-cashout-grants (add-cash-outs-returns task 1.8)', () => {
+describe('fixture 240-cashout-grants (add-cash-outs-returns task 1.8)', () => {
   const cashoutLinks = () =>
     prisma.$queryRaw<{ role: string; code: string }[]>`
       SELECT r.name_en AS role, p.code FROM role_permissions rp

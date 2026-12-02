@@ -60,7 +60,7 @@ import {
   FIRST_ROW as CASHOUT_GRANT_ROW,
   GRANTS as CASHOUT_GRANTS,
   seed as seedCashoutGrants,
-} from './210-cashout-grants.mjs';
+} from './240-cashout-grants.mjs';
 import {
   FIRST_ROW as COUNT_GRANT_ROW,
   GRANTS as COUNT_GRANTS,
@@ -653,9 +653,9 @@ describe('fixture 230-count-grants (add-stock-counts task 1.5)', () => {
   });
 });
 
-// add-cash-outs-returns task 1.8 — module 210: the five cash-out codes on the Manager role (Part 7 §10 ·
+// add-cash-outs-returns task 1.8 — module 240: the five cash-out codes on the Manager role (Part 7 §10 ·
 // design D3); dev-seed.int.test.ts runs it on a database.
-describe('fixture 210-cashout-grants (add-cash-outs-returns task 1.8)', () => {
+describe('fixture 240-cashout-grants (add-cash-outs-returns task 1.8)', () => {
   it('gives the Manager the five cashout codes and the Barber none', () => {
     expect(CASHOUT_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
       [
@@ -665,8 +665,8 @@ describe('fixture 210-cashout-grants (add-cash-outs-returns task 1.8)', () => {
     ]);
   });
 
-  it('numbers its role_permissions rows in a block of its own (21001 ...), clear of module 200', () => {
-    expect(CASHOUT_GRANT_ROW).toBe(21001);
+  it('numbers its role_permissions rows in a block of its own (24001 ...), clear of module 230', () => {
+    expect(CASHOUT_GRANT_ROW).toBe(24001);
     expect(CASHOUT_GRANT_ROW).toBeGreaterThan(STOCK_GRANT_ROW + STOCK_GRANTS[0].codes.length);
   });
 
