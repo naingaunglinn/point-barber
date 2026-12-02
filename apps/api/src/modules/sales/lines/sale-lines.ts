@@ -13,6 +13,7 @@ import type { Actor } from '../../../common/access/actor.js';
 import { type Tx, TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { Audit } from '../../platform/index.js';
+import { SaleEventCollector } from '../events/sale-event-collector.js';
 import type { VisitForSale } from '../ports/visits-port.js';
 import { VisitsRegistry } from '../ports/visits-registry.js';
 import { SALE_ITEM_ADD, SALE_ITEM_REMOVE, Sales, assertSaleOpen } from './sales.js';
@@ -30,6 +31,7 @@ export class SaleLines {
     private readonly sales: Sales,
     private readonly audit: Audit,
     private readonly registry: VisitsRegistry,
+    private readonly saleEvents: SaleEventCollector,
   ) {}
 
   private async visitOf(tx: Tx, visitId: string | null): Promise<VisitForSale> {
@@ -67,6 +69,7 @@ export class SaleLines {
         after: { service_id: body.service_id, added_reason: addedReason },
         actor_user_id: actor.user_id,
       });
+      await this.saleEvents.updated(tx, sale, visit, 'lines', actor.user_id);
       return { sale_id: sale.id, warnings };
     });
   }
@@ -117,6 +120,7 @@ export class SaleLines {
         reason: text,
         actor_user_id: actor.user_id,
       });
+      await this.saleEvents.updated(tx, sale, visit, 'lines', actor.user_id);
       return { sale_id: sale.id };
     });
   }

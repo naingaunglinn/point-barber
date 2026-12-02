@@ -12,6 +12,7 @@ import { CodeTables, Jobs, PlatformModule } from '../platform/index.js';
 import { SchedulingModule } from '../scheduling/index.js';
 import { CollectorList } from './collectors/collector-list.js';
 import { SaleAccess } from './access/sale-access.js';
+import { SaleEventCollector } from './events/sale-event-collector.js';
 import { SalesCustomerActivity } from './customer-activity/sales-customer-activity.js';
 import { ReceiptNumbers } from './finish/receipt-numbers.js';
 import { SalesFinish } from './finish/sales-finish.js';
@@ -95,6 +96,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     SalesCustomerActivity,
     VisitsRegistry,
     Sales,
+    SaleEventCollector,
     SaleLines,
     SaleView,
     Payments,
@@ -118,6 +120,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     PaymentMethods,
     VisitsRegistry,
     Sales,
+    SaleEventCollector,
     SaleLines,
     SaleView,
     SaleViewers,

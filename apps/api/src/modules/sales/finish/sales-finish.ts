@@ -25,6 +25,7 @@ import { Customers } from '../../booking/index.js';
 import { DayLock } from '../../cash-closing/index.js';
 import { PayrollLock } from '../../payroll/index.js';
 import { Audit, Jobs } from '../../platform/index.js';
+import { SaleEventCollector } from '../events/sale-event-collector.js';
 import { assertLateEntryOrder, enteredTime } from '../late-entry/late-entry-times.js';
 import { Sales } from '../lines/sales.js';
 import { type VisitForSale, isPhoneUnavailableRecorder } from '../ports/visits-port.js';
@@ -40,7 +41,7 @@ import { ReceiptNumbers } from './receipt-numbers.js';
 // FINISH (P4.SAL.10 · P4-RULE-10 · add-walkin-visit-checkout design D5): one transaction whose numbered
 // steps are the lock order — day lock, payroll lock, sale, visit, customer, payments, receipt counter.
 // Idempotent by state: a FINISHED sale answers its current state with no lock, no number and no audit
-// row. The steps of later changes (discounts 8–9, stock 16, realtime 18) are not here.
+// row. The steps of later changes (discounts 8–9, stock 16) are not here; step 18 (realtime) is the last call.
 
 /** The audit action of FINISH (its @Audited list names it, with the customer actions of step 10). */
 export const SALE_FINISH = 'sale.finish';
@@ -78,6 +79,7 @@ export class SalesFinish {
     private readonly jobs: Jobs,
     private readonly audit: Audit,
     private readonly view: SaleView,
+    private readonly saleEvents: SaleEventCollector,
     private readonly clock: Clock,
   ) {}
 
@@ -225,7 +227,11 @@ export class SalesFinish {
         customer_id: customerId,
         recorded_at: now,
       });
-      await this.registry.visits.markFinished(tx, visit.id, finishedAt, now);
+      // `visit.finished` is collected by the visit's own module inside this call (design D9).
+      await this.registry.visits.markFinished(tx, visit.id, finishedAt, now, {
+        sale_id: sale.id,
+        user_id: actor.user_id,
+      });
       // 15. The change of a non-cash over-transfer, returned in cash (owner B5 · D-PAY-05).
       let refundId: string | null = null;
       let refundNumber: string | null = null;
@@ -282,6 +288,18 @@ export class SalesFinish {
         reason: override ? (body.override_reason ?? null) : null,
         actor_user_id: actor.user_id,
       });
+      // The state check above returned before here for a FINISHED sale, so a repeat collects nothing.
+      this.saleEvents.finished(
+        {
+          id: sale.id,
+          branch_id: sale.branch_id,
+          visit_id: sale.visit_id,
+          receipt_number: receipt.number,
+          business_date: businessDate,
+        },
+        await this.saleEvents.partiesOf(tx, sale.branch_id, visit),
+        actor.user_id,
+      );
     });
     const sale = await this.view.build(this.prisma, saleId, viewer, warnings);
     if (sale === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
