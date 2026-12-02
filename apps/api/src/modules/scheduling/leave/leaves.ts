@@ -270,7 +270,9 @@ export class Leaves {
   private async view(db: Tx, id: string, withAffected: boolean): Promise<Leave> {
     const row = await this.rows.findById(db, id);
     if (row === null) throw notFound();
-    const employee = (await this.directory.employeeNames(db, [row.employee_id])).get(row.employee_id);
+    const employee = (await this.directory.employeeNames(db, [row.employee_id])).get(
+      row.employee_id,
+    );
     if (employee === undefined) throw notFound();
     return toLeave(row, employee, withAffected ? await this.affected.of(db, row) : undefined);
   }

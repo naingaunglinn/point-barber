@@ -52,7 +52,11 @@ describe('add-leave-requests · leave · A pending leave is edited by its reques
 
   it('Scenario: A stale edit — 409 conflict, the reason is unchanged', async () => {
     const id = await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-08' });
-    await api.update('E004', id, { start_date: '2026-10-09', end_date: '2026-10-09', expected_updated_at: STAMP });
+    await api.update('E004', id, {
+      start_date: '2026-10-09',
+      end_date: '2026-10-09',
+      expected_updated_at: STAMP,
+    });
     const stale = await api.update('E004', id, { reason: 'Family', expected_updated_at: STAMP });
     expect(stale.status).toBe(409);
     expect(problemOf(stale).code).toBe('conflict');
@@ -64,8 +68,15 @@ describe('add-leave-requests · leave · A pending leave is edited by its reques
     const manager = await api.update('E002', id, { reason: 'Family', expected_updated_at: STAMP });
     expect(manager.status).toBe(200);
     expect(leaveOf(manager).reason).toBe('Family');
-    const asked = await leaveRow(t.prisma, { employee: 'E005', requestedBy: 'E002', start: '2026-10-14' });
-    const employee = await api.update('E005', asked, { reason: 'Clinic', expected_updated_at: STAMP });
+    const asked = await leaveRow(t.prisma, {
+      employee: 'E005',
+      requestedBy: 'E002',
+      start: '2026-10-14',
+    });
+    const employee = await api.update('E005', asked, {
+      reason: 'Clinic',
+      expected_updated_at: STAMP,
+    });
     expect(employee.status).toBe(200);
   });
 
@@ -75,7 +86,11 @@ describe('add-leave-requests · leave · A pending leave is edited by its reques
       start: '2026-10-08',
       status: LeaveStatus.APPROVED,
     });
-    const res = await api.update('E004', id, { start_date: '2026-10-09', end_date: '2026-10-09', expected_updated_at: STAMP });
+    const res = await api.update('E004', id, {
+      start_date: '2026-10-09',
+      end_date: '2026-10-09',
+      expected_updated_at: STAMP,
+    });
     expect(res.status).toBe(422);
     expect(problemOf(res).code).toBe('leave_not_pending');
     expect((await stored(id)).start_date.toISOString()).toBe('2026-10-08T00:00:00.000Z');
@@ -85,7 +100,10 @@ describe('add-leave-requests · leave · A pending leave is edited by its reques
     const id = await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-08' });
     const colleague = await api.update('E005', id, { reason: 'x', expected_updated_at: STAMP });
     expect(colleague.status).toBe(403);
-    expect(problemOf(colleague)).toMatchObject({ code: 'forbidden', context: { required: 'leave.update' } });
+    expect(problemOf(colleague)).toMatchObject({
+      code: 'forbidden',
+      context: { required: 'leave.update' },
+    });
     const other = await api.update('E003', id, { reason: 'x', expected_updated_at: STAMP });
     expect(other.status).toBe(403);
     expect(problemOf(other).code).toBe('forbidden');
@@ -108,7 +126,9 @@ describe('add-leave-requests · leave · A pending leave is edited by its reques
 
   it('the edit is audited once: leave.update with the changed members only', async () => {
     const id = await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-08' });
-    expect((await api.update('E004', id, { reason: 'Family', expected_updated_at: STAMP })).status).toBe(200);
+    expect(
+      (await api.update('E004', id, { reason: 'Family', expected_updated_at: STAMP })).status,
+    ).toBe(200);
     const rows = await t.prisma.audit_events.findMany({ where: { entity_id: id } });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
@@ -131,7 +151,10 @@ describe('add-leave-requests · leave · An edit passes the rules of a create', 
 
   it('an edit that moves the start before the bound is 400 too_small; sending the same start is no change', async () => {
     const id = await leaveRow(t.prisma, { employee: 'E005', start: '2026-09-28' });
-    const same = await api.update('E005', id, { start_date: '2026-09-28', expected_updated_at: STAMP });
+    const same = await api.update('E005', id, {
+      start_date: '2026-09-28',
+      expected_updated_at: STAMP,
+    });
     expect(same.status).toBe(200);
     const early = await api.update('E005', id, {
       start_date: '2026-09-27',
@@ -144,10 +167,19 @@ describe('add-leave-requests · leave · An edit passes the rules of a create', 
   });
 
   it('the merged result is checked: an end before the stored start → end_before_start; half a day over two dates → 422', async () => {
-    const id = await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-08', end: '2026-10-09' });
-    const before = await api.update('E004', id, { end_date: '2026-10-07', expected_updated_at: STAMP });
+    const id = await leaveRow(t.prisma, {
+      employee: 'E004',
+      start: '2026-10-08',
+      end: '2026-10-09',
+    });
+    const before = await api.update('E004', id, {
+      end_date: '2026-10-07',
+      expected_updated_at: STAMP,
+    });
     expect(before.status).toBe(400);
-    expect(problemOf(before).errors).toMatchObject([{ field: 'end_date', code: 'end_before_start' }]);
+    expect(problemOf(before).errors).toMatchObject([
+      { field: 'end_date', code: 'end_before_start' },
+    ]);
     const half = await api.update('E004', id, { day_portion: 2, expected_updated_at: STAMP });
     expect(half.status).toBe(422);
     expect(problemOf(half).code).toBe('half_day_single_date');
@@ -164,7 +196,10 @@ describe('add-leave-requests · leave · An edit passes the rules of a create', 
   it('a change to an INACTIVE or unknown type is 404 and leaves the row alone', async () => {
     const id = await leaveRow(t.prisma, { employee: 'E005', start: '2026-10-06' });
     await t.prisma.leave_types.update({ where: { id: SICK }, data: { status: 0 } });
-    const inactive = await api.update('E005', id, { leave_type_id: SICK, expected_updated_at: STAMP });
+    const inactive = await api.update('E005', id, {
+      leave_type_id: SICK,
+      expected_updated_at: STAMP,
+    });
     expect(inactive.status).toBe(404);
     const unknown = await api.update('E005', id, {
       leave_type_id: '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5e99',
@@ -176,13 +211,25 @@ describe('add-leave-requests · leave · An edit passes the rules of a create', 
 
   it('overlap: moving onto the dates of another leave of the employee → 409; onto a rejected one → 200', async () => {
     await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-09' });
-    await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-10', status: LeaveStatus.REJECTED });
+    await leaveRow(t.prisma, {
+      employee: 'E004',
+      start: '2026-10-10',
+      status: LeaveStatus.REJECTED,
+    });
     const id = await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-08' });
-    const clash = await api.update('E004', id, { start_date: '2026-10-09', end_date: '2026-10-09', expected_updated_at: STAMP });
+    const clash = await api.update('E004', id, {
+      start_date: '2026-10-09',
+      end_date: '2026-10-09',
+      expected_updated_at: STAMP,
+    });
     expect(clash.status).toBe(409);
     expect(problemOf(clash).code).toBe('leave_overlap');
     expect((await stored(id)).start_date.toISOString()).toBe('2026-10-08T00:00:00.000Z');
-    const free = await api.update('E004', id, { start_date: '2026-10-10', end_date: '2026-10-10', expected_updated_at: STAMP });
+    const free = await api.update('E004', id, {
+      start_date: '2026-10-10',
+      end_date: '2026-10-10',
+      expected_updated_at: STAMP,
+    });
     expect(free.status).toBe(200);
   });
 

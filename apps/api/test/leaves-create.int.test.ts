@@ -82,7 +82,10 @@ describe('add-leave-requests · leave · A leave is requested by the employee, o
     expect((await api.create('E004', body('2026-10-08', { employee_id: null }))).status).toBe(201);
     const barber = await api.create('E004', body('2026-10-09', { employee_id: E.E005 }));
     expect(barber.status).toBe(403);
-    expect(problemOf(barber)).toMatchObject({ code: 'forbidden', context: { required: 'leave.create' } });
+    expect(problemOf(barber)).toMatchObject({
+      code: 'forbidden',
+      context: { required: 'leave.create' },
+    });
     const other = await api.create('E003', body('2026-10-09', { employee_id: E.E005 }));
     expect(other.status).toBe(403);
     expect(problemOf(other).code).toBe('forbidden');
@@ -90,9 +93,12 @@ describe('add-leave-requests · leave · A leave is requested by the employee, o
   });
 
   it('Scenario: An unknown employee — U Kyaw Zin gets 404', async () => {
-    const res = await api.create('E001', body('2026-10-08', {
-      employee_id: '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5e70',
-    }));
+    const res = await api.create(
+      'E001',
+      body('2026-10-08', {
+        employee_id: '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5e70',
+      }),
+    );
     expect(res.status).toBe(404);
     expect(problemOf(res).code).toBe('not_found');
   });
@@ -119,10 +125,13 @@ describe('add-leave-requests · leave · Dates and day portion of a leave', () =
 
   it('Scenario: Half a day over two dates — 422 half_day_single_date, nothing written', async () => {
     for (const portion of [2, 3]) {
-      const res = await api.create('E004', body('2026-10-08', {
-        end_date: '2026-10-09',
-        day_portion: portion,
-      }));
+      const res = await api.create(
+        'E004',
+        body('2026-10-08', {
+          end_date: '2026-10-09',
+          day_portion: portion,
+        }),
+      );
       expect(res.status).toBe(422);
       expect(problemOf(res).code).toBe('half_day_single_date');
     }
@@ -243,8 +252,16 @@ describe('add-leave-requests · leave · Leaves of one employee never overlap', 
   });
 
   it('Scenario: A rejected leave frees its dates; a cancelled one too', async () => {
-    await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-08', status: LeaveStatus.REJECTED });
-    await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-10', status: LeaveStatus.CANCELLED });
+    await leaveRow(t.prisma, {
+      employee: 'E004',
+      start: '2026-10-08',
+      status: LeaveStatus.REJECTED,
+    });
+    await leaveRow(t.prisma, {
+      employee: 'E004',
+      start: '2026-10-10',
+      status: LeaveStatus.CANCELLED,
+    });
     expect((await api.create('E004', body('2026-10-08'))).status).toBe(201);
     expect((await api.create('E004', body('2026-10-10'))).status).toBe(201);
   });
@@ -287,7 +304,11 @@ describe('add-leave-requests · leave · A leave lists the bookings that fall in
     expect(res.status).toBe(201);
     expect(leaveOf(res).affected_bookings).toMatchObject([
       { booking_id: su, starts_at: '2026-10-08T10:00:00+06:30', status: 1, branch_id: B3 },
-      { booking_id: phyo, starts_at: '2026-10-08T14:00:00+06:30', ends_at: '2026-10-08T14:45:00+06:30' },
+      {
+        booking_id: phyo,
+        starts_at: '2026-10-08T14:00:00+06:30',
+        ends_at: '2026-10-08T14:45:00+06:30',
+      },
     ]);
   });
 

@@ -32,7 +32,7 @@ export class LeaveAffected {
     const covered = coveredTime(leave, cutoff);
     if (covered.length === 0) return [];
     const dates: string[] = [];
-    for (let date = plusDays(leave.start_date, -1); date <= plusDays(leave.end_date, 1); ) {
+    for (let date = plusDays(leave.start_date, -1); date <= plusDays(leave.end_date, 1);) {
       dates.push(date);
       date = plusDays(date, 1);
     }
