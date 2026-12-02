@@ -9,7 +9,9 @@ import { SchedulingModule } from '../scheduling/index.js';
 import { ProductCategoriesController } from './categories/product-categories.controller.js';
 import { CountAccess } from './counts/count-access.js';
 import { CountDto } from './counts/count-dto.js';
+import { CountEntries } from './counts/count-entries.js';
 import { CountReads } from './counts/count-reads.js';
+import { CountReviews } from './counts/count-reviews.js';
 import { CountScope } from './counts/count-scope.js';
 import { CountStart } from './counts/count-start.js';
 import { StockCountsController } from './counts/stock-counts.controller.js';
@@ -144,6 +146,8 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     CountDto,
     CountReads,
     CountStart,
+    CountEntries,
+    CountReviews,
     CountAccess,
   ],
   exports: [SalesStockRegistry, StockLedger, LowStock, StockMovements, AdjustmentReasons],

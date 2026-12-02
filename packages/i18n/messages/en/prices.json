@@ -1,0 +1,48 @@
+{
+  "title": "Prices",
+  "branch": "Branch",
+  "location": "Shop or home",
+  "change": "Change prices",
+  "list": {
+    "empty": "No service is sold at this branch."
+  },
+  "empty": {
+    "noBranch": "No branch that sells this service is covered by your price access."
+  },
+  "schedule": {
+    "current": "Current",
+    "scheduled": "Scheduled",
+    "from": "From {date}"
+  },
+  "withdraw": {
+    "action": "Withdraw",
+    "title": "Withdraw prices from {date}",
+    "consequence": "These prices that start on {date} will be removed:",
+    "confirm": "Withdraw prices"
+  },
+  "history": {
+    "title": "Price history",
+    "empty": "No price has been set for this cell yet.",
+    "from": "From {date}",
+    "range": "{from} to {to}",
+    "withdrawn": "Withdrawn"
+  },
+  "confirm": {
+    "item": "{name} {price}"
+  },
+  "copy": {
+    "title": "Copy prices from {branch}",
+    "consequence": "These prices at {branch} stop from {date}:",
+    "confirm": "Copy prices"
+  },
+  "stop": {
+    "title": "Stop selling from {date}",
+    "consequence": "These stop being sold from {date}:",
+    "item": "{name} not sold at {branch} from {date}"
+  },
+  "toast": {
+    "saved": "Prices saved",
+    "copied": "Prices copied",
+    "withdrawn": "Prices withdrawn"
+  }
+}
