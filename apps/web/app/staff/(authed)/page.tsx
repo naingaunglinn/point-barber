@@ -1,5 +1,9 @@
 import { redirect } from 'next/navigation';
 
+// `cacheComponents` is on for the whole app (add-public-website-pages design D6 · R1): the staff tree reads the cookie, the
+// address or the session on every request and caches nothing, so this segment may block instead of prerendering a shell.
+export const instant = false;
+
 // The start page of the staff app is Today (add-walkin-visit-checkout task 10.1 · AD-NAV-01). It replaces
 // the temporary page of add-foundation-auth-access (auth spec "After sign-in the start page shows …",
 // which held "until the Today screen exists"); its name, language switch and Sign out are under More on a

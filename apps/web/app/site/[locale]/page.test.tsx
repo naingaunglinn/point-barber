@@ -8,6 +8,7 @@ import { barber, site } from '../../../test/site-fixtures';
 
 const loaders = vi.hoisted(() => ({ getSite: vi.fn(), getBarbers: vi.fn() }));
 vi.mock('../../../lib/site/loaders', () => loaders);
+vi.mock('next/server', () => ({ connection: async () => undefined }));
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');

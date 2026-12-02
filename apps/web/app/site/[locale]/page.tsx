@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 
 import { isLocale } from '@point/i18n';
 
@@ -19,6 +20,7 @@ export default async function HomePage({
 }: Readonly<{ params: Promise<{ locale: string }> }>) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  await connection(); // per request over the cached payload; the build has no API to ask (design D6)
   const site = await getSite();
   const barbers = site.toggles.show_barbers
     ? (await getBarbers({ limit: HOME_BARBERS })).items
