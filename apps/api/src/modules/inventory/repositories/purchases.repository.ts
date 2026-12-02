@@ -273,9 +273,7 @@ export class PurchasesRepository {
     if (filter.to !== undefined) parts.push(Prisma.sql`p.business_date <= ${filter.to}::date`);
     if (filter.q !== undefined && filter.q !== '') {
       const pattern = `%${likeText(filter.q)}%`;
-      parts.push(
-        Prisma.sql`(p.invoice_reference ILIKE ${pattern} OR s.name ILIKE ${pattern})`,
-      );
+      parts.push(Prisma.sql`(p.invoice_reference ILIKE ${pattern} OR s.name ILIKE ${pattern})`);
     }
     if (filter.post_requested === true) parts.push(PostRequests.standingFilter('p'));
     return Prisma.join(parts, ' AND ');
@@ -302,12 +300,14 @@ export class PurchasesRepository {
    * then `posted_at`, then the line `id`.
    */
   lastUnitCosts(
-    db: Tx,
+    db: Pick<Tx, '$queryRaw'>,
     productIds: readonly string[],
     branchIds: readonly string[] | 'all',
   ): Promise<LastCostRow[]> {
     const inBranches =
-      branchIds === 'all' ? Prisma.sql`true` : Prisma.sql`i.branch_id = ANY(${[...branchIds]}::uuid[])`;
+      branchIds === 'all'
+        ? Prisma.sql`true`
+        : Prisma.sql`i.branch_id = ANY(${[...branchIds]}::uuid[])`;
     return db.$queryRaw<LastCostRow[]>`
       SELECT DISTINCT ON (i.product_id) i.product_id::text AS product_id, i.unit_cost_amount
       FROM purchase_items i JOIN purchases p ON p.id = i.purchase_id

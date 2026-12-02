@@ -541,7 +541,8 @@ const PURCHASE_PATHS = {
       tags: ['purchases'],
       operationId: 'purchaseList',
       summary: 'Purchases list (P6.PUR.01) — AD-STK-03',
-      'x-permission': 'purchase.view+ (branch data — a purchase is listed when any line branch is in scope)',
+      'x-permission':
+        'purchase.view+ (branch data — a purchase is listed when any line branch is in scope)',
       parameters: [
         {
           name: 'status',
@@ -581,7 +582,10 @@ const PURCHASE_PATHS = {
                 type: 'object',
                 required: ['items', 'next_cursor'],
                 properties: {
-                  items: { type: 'array', items: { $ref: '#/components/schemas/PurchaseListItem' } },
+                  items: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/PurchaseListItem' },
+                  },
                   next_cursor: { type: ['string', 'null'] },
                   total: { type: ['integer', 'null'] },
                 },
@@ -649,7 +653,8 @@ const PURCHASE_PATHS = {
     post: {
       tags: ['purchases'],
       operationId: 'purchasePost',
-      summary: 'Post: stock in + one expense per branch (P6.PUR.07) — F-P6-03, F-P7-05, owner D1 / D2 / D3',
+      summary:
+        'Post: stock in + one expense per branch (P6.PUR.07) — F-P6-03, F-P7-05, owner D1 / D2 / D3',
       'x-permission': 'purchase.post (branch data — every line branch; Admin seed)',
       parameters: [ID_PARAMETER, X_REQUESTED_WITH],
       requestBody: { required: true, ...json('PurchasePost') },

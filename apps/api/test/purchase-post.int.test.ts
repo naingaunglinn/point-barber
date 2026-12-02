@@ -23,6 +23,8 @@ import {
   written,
 } from './builders/purchases.js';
 import { clearShifts, scenarioOpeningStock } from './builders/stock.js';
+import { buildClosedDay } from './builders/finance.js';
+import { t2Body } from './builders/transfers.js';
 import { type SeededApp, seededApp } from './helpers/seeded.js';
 
 // add-purchases tasks 3.1 – 3.5 — post (P6.PUR.07 · P6-RULE-02 · P6-RULE-08 · P6-RULE-12 · F-P6-03 · F-P7-04 / 05 ·
@@ -470,5 +472,102 @@ describe('add-purchases · inventory · A product is not archived while a purcha
     );
     const stocked = await archive();
     expect([stocked.status, codeOf(stocked)]).toStrictEqual([409, 'product_has_stock']);
+  });
+});
+
+describe('add-purchases · inventory · The soak and the day after a closed day (task 3.6)', () => {
+  let s: SeededApp;
+  let c: PurchaseClient;
+  let who: Callers;
+
+  beforeAll(async () => {
+    ({ s, c, who } = await start());
+  }, 60_000);
+  afterAll(() => s.close());
+
+  it('30 posts, 10 usages and 5 transfer sends on the same level rows all finish: no 40P01, the quantities add up', async () => {
+    at(s, '2026-10-05T09:00:00+06:30');
+    // Stock first: 100 Shampoo at B3 (opening 3), so the usages and sends have something to take.
+    const stock = (
+      await c.post(
+        '/purchases',
+        p1Body({ items: [line(branches.B3, products.SHAMPOO, 100, 5_000)] }),
+        who.kyawZin,
+      )
+    ).body as Json;
+    await c.post(
+      `/purchases/${stock.id}/post`,
+      { expected_total_amount: 500_000, expected_updated_at: stock.updated_at },
+      who.kyawZin,
+    );
+    at(s, '2026-10-05T10:30:00+06:30');
+    const drafts: Json[] = [];
+    for (let n = 0; n < 30; n += 1) {
+      const items =
+        n % 2 === 0
+          ? [
+              line(branches.B1, products.POMADE, 1, 100),
+              line(branches.B3, products.SHAMPOO, 1, 100),
+            ]
+          : [
+              line(branches.B3, products.SHAMPOO, 1, 100),
+              line(branches.B1, products.POMADE, 1, 100),
+            ];
+      drafts.push((await c.post('/purchases', p2Body({ items }), who.kyawZin)).body as Json);
+    }
+    const sends: Json[] = [];
+    for (let n = 0; n < 5; n += 1) {
+      const body = t2Body({ items: [{ product_id: products.SHAMPOO, quantity_sent: 1 }] });
+      sends.push((await c.post('/stock-transfers', body, who.hnin)).body as Json);
+    }
+    const posts = drafts.map((draft) =>
+      c.post(
+        `/purchases/${draft.id}/post`,
+        { expected_total_amount: 200, expected_updated_at: draft.updated_at },
+        who.kyawZin,
+      ),
+    );
+    const usages = Array.from({ length: 10 }, (_, n) =>
+      s.http
+        .post('/api/v1/stock-usages')
+        .set('Cookie', who.aung.cookie)
+        .set('Idempotency-Key', `00000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`)
+        .send({ product_id: products.SHAMPOO }),
+    );
+    const transfers = sends.map((transfer) =>
+      c.post(
+        `/stock-transfers/${transfer.id}/send`,
+        { expected_updated_at: transfer.updated_at },
+        who.hnin,
+      ),
+    );
+    const results = await Promise.all([...posts, ...usages, ...transfers]);
+    expect(results.map((res) => res.status)).toStrictEqual([
+      ...Array<number>(30).fill(200),
+      ...Array<number>(10).fill(201),
+      ...Array<number>(5).fill(200),
+    ]);
+    // 3 opening + 100 bought + 30 posted − 10 used − 5 sent.
+    expect(await onHand(s.prisma, branches.B3, products.SHAMPOO)).toBe(118);
+  }, 120_000);
+
+  it('a post the morning after a closed day is 200: purchases take no day lock (D-FIN-06)', async () => {
+    await buildClosedDay(s.prisma, { branch: branches.B3, date: '2026-10-05' });
+    at(s, '2026-10-06T08:00:00+06:30');
+    const draft = (
+      await c.post(
+        '/purchases',
+        p1Body({ purchased_at: '2026-10-05T20:00:00+06:30', invoice_reference: 'INV-LATE' }),
+        who.hnin,
+      )
+    ).body as Json;
+    const post = await c.post(
+      `/purchases/${draft.id}/post`,
+      { expected_total_amount: 85_000, expected_updated_at: draft.updated_at },
+      who.kyawZin,
+    );
+    expect([post.status, (post.body as { status: number }).status]).toStrictEqual([200, 2]);
+    const expense = await s.prisma.expenses.findFirstOrThrow({ where: { purchase_id: draft.id } });
+    expect(expense.expense_date.toISOString().slice(0, 10)).toBe('2026-10-05');
   });
 });

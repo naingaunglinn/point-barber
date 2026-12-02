@@ -4,6 +4,9 @@ import type { Scope } from '../../../common/access/grant-set.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { PurchasesRepository } from '../repositories/purchases.repository.js';
 
+/** What a cost query needs of a handle: raw SQL (the product read passes its own narrowed one). */
+type Db = Pick<Tx, '$queryRaw'>;
+
 // The last purchase cost (add-purchases design D9 · P6.PRD.04 · P6.CNT.06 · P6-RULE-01 · F-P6-03 · PU8 ★): the
 // `unit_cost_amount` of the latest POSTED purchase line of a product — latest by `purchased_at`, then `posted_at`,
 // then the line id — among the lines at the branches the caller's `purchase` view reaches, so a cost never leaks
@@ -17,7 +20,7 @@ export class PurchaseCosts {
    * map without a query. The map holds only products that have a cost; a product with none is absent.
    */
   async lastUnitCosts(
-    db: Tx,
+    db: Db,
     input: {
       readonly product_ids: readonly string[];
       readonly branch_ids: readonly string[] | 'all';
@@ -30,7 +33,7 @@ export class PurchaseCosts {
 
   /** The costs for the caller's `purchase` view scope (`AccessContext.viewScope('purchase')`): null without a code. */
   async forScope(
-    db: Tx,
+    db: Db,
     productIds: readonly string[],
     scope: Scope | null,
   ): Promise<ReadonlyMap<string, bigint> | null> {

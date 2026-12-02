@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { ScopeType } from '@point/shared';
+import { type Mmk, ScopeType, moneyToWire } from '@point/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
@@ -108,7 +108,12 @@ describe('add-purchases · inventory · The last purchase cost of a product (P6.
     updated_at: string;
     total_amount: number;
   }
-  const make = async (body: object, caller: { cookie: string }, createdAt: string, postAt: string) => {
+  const make = async (
+    body: object,
+    caller: { cookie: string },
+    createdAt: string,
+    postAt: string,
+  ) => {
     at(createdAt);
     const created = (await c.post('/purchases', body, caller)).body as Created;
     at(postAt);
@@ -192,6 +197,8 @@ describe('add-purchases · inventory · The last purchase cost of a product (P6.
     );
     const lines = await s.prisma.purchase_items.findMany({ where: { purchase_id: id } });
     const [winner] = [...lines].sort((a, b) => (a.id < b.id ? 1 : -1));
-    expect(await cost(products.SHAMPOO, who.kyawZin)).toBe(Number(winner?.unit_cost_amount));
+    expect(await cost(products.SHAMPOO, who.kyawZin)).toBe(
+      moneyToWire((winner?.unit_cost_amount ?? 0n) as Mmk),
+    );
   });
 });

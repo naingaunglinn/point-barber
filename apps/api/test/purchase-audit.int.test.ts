@@ -128,7 +128,8 @@ describe('add-purchases · inventory · Every purchase step leaves one audit row
 
     at('2026-10-05T11:10:00+06:30');
     const copy = (await c.post('/purchases', p1Body(), who.hnin)).body as Created;
-    const cancel = () => c.post(`/purchases/${copy.id}/cancel`, { reason: 'Entered twice' }, who.hnin);
+    const cancel = () =>
+      c.post(`/purchases/${copy.id}/cancel`, { reason: 'Entered twice' }, who.hnin);
     expect((await cancel()).status).toBe(200);
     expect((await cancel()).status).toBe(200);
     expect(await rows(copy.id)).toStrictEqual([
@@ -139,6 +140,6 @@ describe('add-purchases · inventory · Every purchase step leaves one audit row
     const row = await s.prisma.audit_events.findFirstOrThrow({
       where: { entity_id: copy.id, action: 'purchase.cancel' },
     });
-    expect(JSON.stringify(row.after_data)).toContain('Entered twice');
+    expect(row.reason).toBe('Entered twice');
   });
 });

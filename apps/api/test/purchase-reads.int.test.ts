@@ -138,9 +138,9 @@ describe('add-purchases · inventory · The purchases list (P6.PUR.01)', () => {
 
   it('Waiting to post: P1 with the request time and 85,000; an edit takes it back', async () => {
     const page = await list('?post_requested=true');
-    expect(page.items.map((item) => [item.id, item.post_requested_at, item.total_amount])).toStrictEqual([
-      [p1, '2026-10-05T09:15:00+06:30', 85_000],
-    ]);
+    expect(
+      page.items.map((item) => [item.id, item.post_requested_at, item.total_amount]),
+    ).toStrictEqual([[p1, '2026-10-05T09:15:00+06:30', 85_000]]);
     // post_requested=false is no filter: every draft is listed.
     expect(await list('?post_requested=false')).toMatchObject({ total: 3 });
   });
@@ -154,7 +154,9 @@ describe('add-purchases · inventory · The purchases list (P6.PUR.01)', () => {
 
   it('from / to compare the business date: September is P3, 30/Sep', async () => {
     const page = await list('?from=2026-09-01&to=2026-09-30');
-    expect(page.items.map((item) => [item.id, item.business_date])).toStrictEqual([[p3, '2026-09-30']]);
+    expect(page.items.map((item) => [item.id, item.business_date])).toStrictEqual([
+      [p3, '2026-09-30'],
+    ]);
     expect(ids(await list('?from=2026-10-01'))).toStrictEqual([p2, p1]);
     expect(ids(await list('?to=2026-09-29'))).toStrictEqual([]);
   });
@@ -225,11 +227,11 @@ describe('add-purchases · inventory · The purchases list (P6.PUR.01)', () => {
     expect((await c.get('/purchases?limit=101', who.kyawZin)).status).toBe(400);
     expect((await c.get('/purchases?cursor=not-a-cursor', who.kyawZin)).status).toBe(400);
     const barber = await c.get('/purchases', who.aung);
-    expect([barber.status, codeOf(barber), (barber.body as { context: unknown }).context]).toStrictEqual([
-      403,
-      'forbidden',
-      { required: 'purchase.view' },
-    ]);
+    expect([
+      barber.status,
+      codeOf(barber),
+      (barber.body as { context: unknown }).context,
+    ]).toStrictEqual([403, 'forbidden', { required: 'purchase.view' }]);
   });
 
   it('a read writes nothing', async () => {
@@ -271,7 +273,7 @@ describe('add-purchases · inventory · Read one purchase (P6.PUR.03)', () => {
     ]);
   });
 
-  it("Ma Hnin opens her draft: she may edit, send and cancel but not post; the request shows", async () => {
+  it('Ma Hnin opens her draft: she may edit, send and cancel but not post; the request shows', async () => {
     const p = await get(p1, who.hnin);
     expect(p.actions).toStrictEqual({
       can_edit: true,
@@ -318,7 +320,9 @@ describe('add-purchases · inventory · Read one purchase (P6.PUR.03)', () => {
     const outside = await c.get(`/purchases/${p1}`, who.zaw);
     expect([outside.status, codeOf(outside)]).toStrictEqual([404, 'not_found']);
     expect((await c.get('/purchases/not-a-uuid', who.kyawZin)).status).toBe(404);
-    expect((await c.get('/purchases/019a0000-0000-7000-8000-000000000000', who.kyawZin)).status).toBe(404);
+    expect(
+      (await c.get('/purchases/019a0000-0000-7000-8000-000000000000', who.kyawZin)).status,
+    ).toBe(404);
     const barber = await c.get(`/purchases/${p1}`, who.aung);
     expect([barber.status, codeOf(barber)]).toStrictEqual([403, 'forbidden']);
     // A cancelled purchase is still readable by its id (status 0).
@@ -336,7 +340,8 @@ describe('add-purchases · inventory · Read one purchase (P6.PUR.03)', () => {
     expect(posted.status, JSON.stringify(posted.body)).toBe(200);
     const p = await get(p2);
     const expenses = await s.prisma.expenses.findMany({ where: { purchase_id: p2 } });
-    const expenseOf = (branch: string) => expenses.find((row) => row.branch_id === branch)?.id ?? null;
+    const expenseOf = (branch: string) =>
+      expenses.find((row) => row.branch_id === branch)?.id ?? null;
     expect(p.status).toBe(2);
     expect(p.totals_by_branch.map((total) => [total.branch_id, total.expense_id])).toStrictEqual([
       [branches.B1, expenseOf(branches.B1)],
@@ -355,7 +360,13 @@ describe('add-purchases · inventory · Read one purchase (P6.PUR.03)', () => {
     // Ko Zaw's partial view of the posted purchase links his own branch's expense only.
     const partial = await get(p2, who.zaw);
     expect(partial.totals_by_branch).toStrictEqual([
-      { branch_id: branches.B1, line_count: 1, quantity: 5, amount: 30_000, expense_id: expenseOf(branches.B1) },
+      {
+        branch_id: branches.B1,
+        line_count: 1,
+        quantity: 5,
+        amount: 30_000,
+        expense_id: expenseOf(branches.B1),
+      },
     ]);
   });
 });
