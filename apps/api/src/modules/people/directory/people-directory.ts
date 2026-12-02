@@ -52,6 +52,11 @@ export class PeopleDirectory {
     return this.repository.employeeProfile(userId);
   }
 
+  /** `branches.id` of every branch — the port `RealtimeDirectory` of the realtime gateway (add-realtime-gateway D1). */
+  allBranchIds(): Promise<string[]> {
+    return this.repository.allBranchIds();
+  }
+
   /** Branches as `BranchSummary`, ordered by code; every branch when `ids` is undefined. */
   branchSummaries(
     ids?: readonly string[],

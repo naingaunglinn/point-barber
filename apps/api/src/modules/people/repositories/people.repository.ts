@@ -84,6 +84,12 @@ export class PeopleRepository {
     return rows.map(toBranchSummary);
   }
 
+  /** The id of every branch of the company, inactive ones too — what a company-scope read reaches (API-RT-01). */
+  async allBranchIds(): Promise<string[]> {
+    const rows = await this.db.branches.findMany({ orderBy: { code: 'asc' }, select: { id: true } });
+    return rows.map((row) => row.id);
+  }
+
   /**
    * Every branch assignment of the employee, ended ones included (P1.EMP.06 · D-EMP-01), ordered by
    * effective_from, created_at, id; dates as Myanmar calendar dates.
