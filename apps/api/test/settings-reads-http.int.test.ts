@@ -44,7 +44,7 @@ describe('add-settings-store · settings · Setting definitions live in one file
     const items = settingListSchema.parse(res.body).items;
     // 15 keys of add-settings-store + the 2 preferred-barber keys of add-customer-management (D9) + the
     // Every key of the catalogue: add-settings-store, add-customer-management, add-website-management and
-    // add-schedule-patterns (the count follows settings.json, never a hand-edited pin).
+    // add-schedule-patterns and add-daily-closing (the count follows settings.json, never a hand-edited pin).
     expect(items).toHaveLength(SETTINGS.length);
     for (const item of items) {
       expect([item.key, item.source, item.company_value]).toStrictEqual([
@@ -73,6 +73,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'home_service.travel_minutes': 30,
       // add-schedule-patterns task 1.4 — D-SCH-02 · Part 2 §14.
       'schedule.cross_branch_gap_minutes': 60,
+      // add-availability-lookup task 1.4 — D-LV-05 (the half-day cut-off).
+      'leave.half_day_cutoff_time': '13:00',
       'receipt.auto_print': false,
       'receipt.printer_width_mm': 58,
       'receipt.thank_you_text': null,
@@ -82,6 +84,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales.tax_enabled': false,
       'sales.tax_rate': 0,
       'closing.cash_difference_tolerance_amount': 0,
+      'closing.opening_float_amount': 0,
       'attendance.default_radius_meters': 100,
       // add-attendance-clock task 1.4 — Part 5 §17 (spec "Defaults").
       'attendance.gps_required': true,
@@ -119,6 +122,7 @@ describe('add-settings-store · settings · The settings of this change and thei
         'booking.advance_window_days': 14,
         'booking.slot_interval_minutes': 15,
         'home_service.transport_fee_amount': 0,
+        'leave.half_day_cutoff_time': '13:00',
         'receipt.auto_print': false,
         'receipt.printer_width_mm': 58,
         'sales.service_charge_enabled': false,
@@ -140,6 +144,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'home_service.transport_fee_amount',
       'home_service.travel_minutes',
       'receipt.printer_width_mm',
+      'closing.opening_float_amount',
     ]);
     // Every company-only key of the catalogue (the count follows settings.json).
     expect(items.filter((item) => item.definition.scope === 'company')).toHaveLength(
@@ -252,6 +257,7 @@ describe('add-settings-store · settings · The settings list shows each key wit
     const res = await get('E001', '?module=closing');
     expect(settingListSchema.parse(res.body).items.map((item) => item.key)).toStrictEqual([
       'closing.cash_difference_tolerance_amount',
+      'closing.opening_float_amount',
     ]);
   });
 
