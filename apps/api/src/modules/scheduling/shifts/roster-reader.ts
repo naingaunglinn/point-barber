@@ -71,7 +71,13 @@ export class RosterReader {
     });
     const items = rows.map((row) => shiftOf(row, !inReadScope(scope, row.branch_id)));
     const leaves = await this.leavesOf(db, { branchId, employeeId, from, to });
-    return this.withClosures(items, branchId === undefined ? undefined : [branchId], from, to, leaves);
+    return this.withClosures(
+      items,
+      branchId === undefined ? undefined : [branchId],
+      from,
+      to,
+      leaves,
+    );
   }
 
   /** P2.SHF.02 — the caller's own shifts at every branch, none redacted. */

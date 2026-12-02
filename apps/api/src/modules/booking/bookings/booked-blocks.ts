@@ -8,10 +8,7 @@ import type {
   BookedItem,
   BranchBookedBlock,
 } from '../../scheduling/index.js';
-import {
-  type BookedBlockRow,
-  BookingsRepository,
-} from '../repositories/bookings.repository.js';
+import { type BookedBlockRow, BookingsRepository } from '../repositories/bookings.repository.js';
 
 const blockOf = (row: BookedBlockRow): BookedBlock => ({
   booking_id: row.id,

@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
-import { BookingStatus, type ScheduleConflict, conflictsSchema } from '@point/shared';
+import {
+  BookingStatus,
+  type ScheduleConflict,
+  conflictsSchema,
+  moneyFromWire,
+} from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -18,7 +23,7 @@ const { B3 } = FIXTURE_IDS.branches;
 const { HAIRCUT, SHAVE, HAIR_WASH } = FIXTURE_IDS.services;
 const E = FIXTURE_IDS.employees;
 const mmt = (local: string) => new Date(`${local}+06:30`);
-const item = (service: string, minutes = 30) => ({ service, price: 8000n, minutes });
+const item = (service: string, minutes = 30) => ({ service, price: moneyFromWire(8000), minutes });
 
 let s: SeededApp;
 let api: RosterHttp;
@@ -118,13 +123,13 @@ describe('add-schedule-roster · scheduling · The conflicts list', () => {
     expect(reasonsOf(await itemsOf(), booking)).toStrictEqual(['branch_closed']);
   });
 
-  it('Scenario: Eligibility ended — not_eligible for Haircut + Shave once Shave ended on 11/Oct', async () => {
+  it('Scenario: Eligibility ended — not_eligible for Haircut + Shave once Shave ended on 11/Oct (a Thursday booking before it is fine)', async () => {
     await s.prisma.employee_service_eligibilities.updateMany({
       where: { employee_id: E.E004, branch_id: B3, service_id: SHAVE },
       data: { effective_to: new Date('2026-10-11T00:00:00Z') },
     });
     const booking = await book('E004', '2026-10-14T10:00:00', [HAIRCUT, SHAVE]);
-    const before = await book('E004', '2026-10-11T10:00:00', [HAIRCUT, SHAVE]);
+    const before = await book('E004', '2026-10-08T10:00:00', [HAIRCUT, SHAVE]);
     const items = await itemsOf();
     expect([reasonsOf(items, booking), reasonsOf(items, before)]).toStrictEqual([
       ['not_eligible'],

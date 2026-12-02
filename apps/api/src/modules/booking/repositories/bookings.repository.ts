@@ -99,7 +99,10 @@ export class BookingsRepository {
       where: {
         branch_id: key.branch_id,
         status: BookingStatus.BOOKED,
-        business_date: { gte: new Date(`${key.from}T00:00:00Z`), lte: new Date(`${key.to}T00:00:00Z`) },
+        business_date: {
+          gte: new Date(`${key.from}T00:00:00Z`),
+          lte: new Date(`${key.to}T00:00:00Z`),
+        },
       },
       orderBy: [{ starts_at: 'asc' }, { id: 'asc' }],
       select: { ...BOOKED_BLOCK_COLUMNS, location_type: true },

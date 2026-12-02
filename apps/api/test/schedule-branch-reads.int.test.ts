@@ -1,4 +1,4 @@
-import { BookingStatus, ServiceStatus } from '@point/shared';
+import { BookingStatus, ServiceStatus, moneyFromWire } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -16,7 +16,7 @@ const { B1, B3 } = FIXTURE_IDS.branches;
 const { HAIRCUT, SHAVE, HAIR_WASH } = FIXTURE_IDS.services;
 const E = FIXTURE_IDS.employees;
 const mmt = (local: string) => new Date(`${local}+06:30`);
-const item = (service: string) => ({ service, price: 8000n, minutes: 30 });
+const item = (service: string) => ({ service, price: moneyFromWire(8000), minutes: 30 });
 
 let s: SeededApp;
 let withTwoItems: string;
@@ -111,9 +111,9 @@ describe('add-schedule-roster · catalog · Eligibility.eligibleSet', () => {
       where: { employee_id: E.E004, branch_id: B3, service_id: HAIRCUT },
       data: { home_allowed: true },
     });
-    expect(await eligibility.eligibleSet(s.prisma, { branch_id: B3, pairs: [home] })).toStrictEqual([
-      home,
-    ]);
+    expect(await eligibility.eligibleSet(s.prisma, { branch_id: B3, pairs: [home] })).toStrictEqual(
+      [home],
+    );
   });
 
   it('an ended row and an archived row do not count; no pairs, no query result', async () => {
@@ -122,16 +122,11 @@ describe('add-schedule-roster · catalog · Eligibility.eligibleSet', () => {
       where: { employee_id: E.E005, branch_id: B3, service_id: HAIR_WASH },
       data: { effective_to: new Date('2026-10-10T00:00:00Z') },
     });
-    const pairs = [
-      pair(E.E005, HAIR_WASH, '2026-10-10'),
-      pair(E.E005, HAIR_WASH, '2026-10-11'),
-    ];
+    const pairs = [pair(E.E005, HAIR_WASH, '2026-10-10'), pair(E.E005, HAIR_WASH, '2026-10-11')];
     expect(await eligibility.eligibleSet(s.prisma, { branch_id: B3, pairs })).toStrictEqual([
       pairs[0],
     ]);
-    expect(await eligibility.eligibleSet(s.prisma, { branch_id: B3, pairs: [] })).toStrictEqual(
-      [],
-    );
+    expect(await eligibility.eligibleSet(s.prisma, { branch_id: B3, pairs: [] })).toStrictEqual([]);
   });
 });
 
@@ -152,7 +147,9 @@ describe('add-schedule-roster · catalog · ServiceCatalog.sellableAt (owner RS5
     expect(await catalog.sellableAt(s.prisma, B3, [HAIRCUT, SHAVE, HAIR_WASH])).toStrictEqual([
       HAIRCUT,
     ]);
-    expect(await catalog.sellableAt(s.prisma, B1, [HAIRCUT])).toStrictEqual([]);
+    expect(
+      await catalog.sellableAt(s.prisma, '0199a3f2-0000-7000-8001-00000000dead', [HAIRCUT]),
+    ).toStrictEqual([]);
     expect(await catalog.sellableAt(s.prisma, B3, [])).toStrictEqual([]);
   });
 

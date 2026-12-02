@@ -34,13 +34,7 @@ const cookieOf = async (who: FixturePerson) => {
   cookies.set(who, cookie);
   return cookie;
 };
-const leave = (
-  employee: keyof typeof E,
-  status: number,
-  start: string,
-  end = start,
-  portion = 1,
-) =>
+const leave = (employee: keyof typeof E, status: number, start: string, end = start, portion = 1) =>
   s.prisma.leaves.create({
     data: {
       id: randomUUID(),
@@ -67,7 +61,9 @@ describe('add-schedule-roster · scheduling · Leave blocks of the roster reads'
     await leave('E004', 1, '2026-10-09', '2026-10-09', 2);
     await leave('E002', 0, '2026-10-08');
     await leave('E002', 3, '2026-10-10');
-    expect(shape(await leavesOf('E002', `/api/v1/schedule/shifts?branch_id=${B3}&${WEEK}`))).toStrictEqual([
+    expect(
+      shape(await leavesOf('E002', `/api/v1/schedule/shifts?branch_id=${B3}&${WEEK}`)),
+    ).toStrictEqual([
       [E.E005, '2026-10-07T00:00:00+06:30', '2026-10-08T00:00:00+06:30', 2],
       [E.E004, '2026-10-09T00:00:00+06:30', '2026-10-09T13:00:00+06:30', 1],
     ]);
@@ -95,7 +91,9 @@ describe('add-schedule-roster · scheduling · Leave blocks of the roster reads'
 
   it('an employee with no assignment of the branch on the date has no block in the branch read', async () => {
     await leave('E003', 2, '2026-10-07');
-    expect(await leavesOf('E002', `/api/v1/schedule/shifts?branch_id=${B3}&${WEEK}`)).toStrictEqual([]);
+    expect(await leavesOf('E002', `/api/v1/schedule/shifts?branch_id=${B3}&${WEEK}`)).toStrictEqual(
+      [],
+    );
   });
 
   it('at one start the lower employee id comes first', async () => {

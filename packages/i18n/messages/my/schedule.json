@@ -26,5 +26,30 @@
   "my": {
     "empty": "Shift မရှိသေးပါ။",
     "closed": "ပိတ်ထားပါတယ်"
+  },
+  "roster": {
+    "title": "Roster",
+    "manual": "ပြင်ထား",
+    "addShift": "Shift ထည့်",
+    "editShift": "Shift ပြင်",
+    "remove": "ဖယ်",
+    "usePattern": "Pattern အတိုင်း ပြန်သုံး",
+    "atBranch": "{branch} မှာ",
+    "payrollLocked": "{start} – {end} payroll ပိတ်ပြီး — ဒီကာလ shift တွေ ပြင်လို့ မရပါ။",
+    "wholeBranch": "ဆိုင်ခွဲ တစ်ခုလုံး",
+    "note": "မှတ်ချက်"
+  },
+  "conflicts": {
+    "title": "ပြင်ရန် ကျန်တာ",
+    "empty": "ဒီအပတ် ပြင်စရာ မရှိပါ။",
+    "reason": {
+      "no_shift": "Shift မရှိ",
+      "on_leave": "ခွင့်",
+      "branch_closed": "ဆိုင်ပိတ်",
+      "not_eligible": "လုပ်ခွင့်မရှိ",
+      "not_assigned": "ဒီဆိုင်ခွဲ မဟုတ်",
+      "employee_inactive": "ဝန်ထမ်း ရပ်ထား",
+      "service_inactive": "Service မရ"
+    }
   }
 }

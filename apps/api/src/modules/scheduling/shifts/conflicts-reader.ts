@@ -41,7 +41,11 @@ export class ConflictsReader {
 
   async read(db: Tx, query: ConflictsQuery): Promise<ScheduleConflict[]> {
     const { branch_id: branchId, from, to } = query;
-    const blocks = await this.bookings.bookings.forBranchDates(db, { branch_id: branchId, from, to });
+    const blocks = await this.bookings.bookings.forBranchDates(db, {
+      branch_id: branchId,
+      from,
+      to,
+    });
     if (blocks.length === 0) return [];
     const items = await this.bookings.bookings.itemsOf(
       db,

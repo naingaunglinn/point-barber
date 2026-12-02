@@ -18,7 +18,11 @@ const FINE: BookingFacts = {
   active: true,
   serviceInactive: false,
 };
-const morning = { start_date: '2026-10-12', end_date: '2026-10-12', day_portion: DAY_PORTION.MORNING };
+const morning = {
+  start_date: '2026-10-12',
+  end_date: '2026-10-12',
+  day_portion: DAY_PORTION.MORNING,
+};
 
 describe('add-schedule-roster · conflictReasons', () => {
   it.each([
@@ -64,10 +68,16 @@ describe('add-schedule-roster · conflictReasons', () => {
   it('an afternoon leave starts at the cut-off', () => {
     const leaves = [{ ...morning, day_portion: DAY_PORTION.AFTERNOON }];
     expect(
-      conflictReasons({ ...FINE, leaves, block: { start: at('12:30'), end: at('13:00') } }, '13:00'),
+      conflictReasons(
+        { ...FINE, leaves, block: { start: at('12:30'), end: at('13:00') } },
+        '13:00',
+      ),
     ).toStrictEqual([]);
     expect(
-      conflictReasons({ ...FINE, leaves, block: { start: at('13:00'), end: at('13:30') } }, '13:00'),
+      conflictReasons(
+        { ...FINE, leaves, block: { start: at('13:00'), end: at('13:30') } },
+        '13:00',
+      ),
     ).toStrictEqual(['on_leave']);
   });
 });

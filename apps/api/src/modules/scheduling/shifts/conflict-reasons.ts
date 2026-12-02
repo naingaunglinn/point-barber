@@ -32,7 +32,9 @@ export interface BookingFacts {
 export function conflictReasons(facts: BookingFacts, cutoff: string): ConflictReason[] {
   const onLeave = facts.leaves.some((leave) => {
     const interval = leaveInterval(leave, facts.date, cutoff);
-    return interval !== null && facts.block.start < interval.end && facts.block.end > interval.start;
+    return (
+      interval !== null && facts.block.start < interval.end && facts.block.end > interval.start
+    );
   });
   const reasons: [ConflictReason, boolean][] = [
     ['no_shift', !insideShifts(facts.block, facts.shifts)],
