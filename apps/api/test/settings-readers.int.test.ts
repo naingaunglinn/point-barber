@@ -209,7 +209,8 @@ describe('add-settings-store · settings · /me reads its settings from the stor
     const res = await me('E002');
     expect(res.status).toBe(200);
     expect(res.body.settings['home_service.transport_fee_amount']).toBe(2000);
-    expect(Object.keys(res.body.settings as object)).toHaveLength(10);
+    // The ten keys of P1.SET.02 and the half-day cut-off (API Part 1 v1.8 · owner LR5).
+    expect(Object.keys(res.body.settings as object)).toHaveLength(11);
   });
 
   it('Scenario: The own-earnings switch', async () => {
