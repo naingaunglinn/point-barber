@@ -12,6 +12,7 @@ import {
   toMmtIso,
 } from '@point/shared';
 
+import { AccessContext } from '../../../common/access/access-context.js';
 import type { Scope } from '../../../common/access/grant-set.js';
 import { Clock } from '../../../common/clock/clock.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
@@ -312,6 +313,6 @@ export class ProductWrites {
    * write route needs its code at company scope (design D2), so the caller reads every branch.
    */
   private view(tx: Tx, id: string): Promise<Product> {
-    return this.reads.get(tx, id, COMPANY_SCOPE);
+    return this.reads.get(tx, id, COMPANY_SCOPE, AccessContext.viewScope('purchase'));
   }
 }

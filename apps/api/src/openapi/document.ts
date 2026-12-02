@@ -91,6 +91,12 @@ import {
   planAssignmentUpdateSchema,
   publicRatingSchema,
   problemSchema,
+  purchaseCreateSchema,
+  purchaseItemsReplaceSchema,
+  purchaseListItemSchema,
+  purchasePostSchema,
+  purchaseSchema,
+  purchaseUpdateSchema,
   quoteItemSchema,
   quoteSchema,
   receiptLineSchema,
@@ -138,6 +144,7 @@ import {
   socialLinksSchema,
   stockTransferSchema,
   stockTransferWithWarningsSchema,
+  supplierPickSchema,
   systemStatusSchema,
   timelineEntrySchema,
   transferCreateSchema,
@@ -550,6 +557,184 @@ const TRANSFER_PATHS = {
       },
       responses: {
         '200': { description: 'OK', ...json('StockTransfer') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
+// add-purchases task 4.8 — P6.PUR.01 – 08 and P6.SUP.02 as API Part 6 v1.2 and OpenAPI Part 6 1.2.0 write them.
+// The cancel body is small and inline, as the contract has it; every other body and answer is a component.
+const PURCHASE_PATHS = {
+  '/purchases': {
+    get: {
+      tags: ['purchases'],
+      operationId: 'purchaseList',
+      summary: 'Purchases list (P6.PUR.01) — AD-STK-03',
+      'x-permission':
+        'purchase.view+ (branch data — a purchase is listed when any line branch is in scope)',
+      parameters: [
+        {
+          name: 'status',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [0, 1, 2] } },
+          style: 'form',
+          explode: true,
+        },
+        { name: 'branch_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        { name: 'supplier_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'q', in: 'query', schema: { type: 'string' } },
+        { name: 'post_requested', in: 'query', schema: { type: 'boolean' } },
+        {
+          name: 'sort',
+          in: 'query',
+          schema: {
+            type: 'string',
+            enum: ['-purchased_at', 'purchased_at', '-created_at'],
+            default: '-purchased_at',
+          },
+        },
+        { name: 'cursor', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['items', 'next_cursor'],
+                properties: {
+                  items: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/PurchaseListItem' },
+                  },
+                  next_cursor: { type: ['string', 'null'] },
+                  total: { type: ['integer', 'null'] },
+                },
+              },
+            },
+          },
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+    post: {
+      tags: ['purchases'],
+      operationId: 'purchaseCreate',
+      summary: 'Create a DRAFT purchase (P6.PUR.02) — D-STK-02, owner D2',
+      'x-permission': 'purchase.create (branch data — every line branch)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('PurchaseCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('Purchase') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/purchases/{id}': {
+    get: {
+      tags: ['purchases'],
+      operationId: 'purchaseGet',
+      summary: 'Purchase detail + per-branch totals (P6.PUR.03) — owner D3 review step',
+      'x-permission': 'purchase.view+ (branch data — any line branch in scope)',
+      parameters: [ID_PARAMETER],
+      responses: { '200': { description: 'OK', ...json('Purchase') }, default: PROBLEM_RESPONSE },
+    },
+    patch: {
+      tags: ['purchases'],
+      operationId: 'purchaseUpdate',
+      summary: 'Edit DRAFT header (P6.PUR.04)',
+      'x-permission': 'purchase.update (branch data — every line branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('PurchaseUpdate') },
+      responses: { '200': { description: 'OK', ...json('Purchase') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/purchases/{id}/items': {
+    put: {
+      tags: ['purchases'],
+      operationId: 'purchaseItemsReplace',
+      summary: 'Replace DRAFT lines by id (P6.PUR.05) — owner OPEN-40 (c)',
+      'x-permission': 'purchase.update (branch data — every old and new line branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('PurchaseItemsReplace') },
+      responses: { '200': { description: 'OK', ...json('Purchase') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/purchases/{id}/request-post': {
+    post: {
+      tags: ['purchases'],
+      operationId: 'purchaseRequestPost',
+      summary: '"Send to admin for posting" (P6.PUR.06) — owner D2',
+      'x-permission': 'purchase.update (branch data — every line branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      responses: { '200': { description: 'OK', ...json('Purchase') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/purchases/{id}/post': {
+    post: {
+      tags: ['purchases'],
+      operationId: 'purchasePost',
+      summary:
+        'Post: stock in + one expense per branch (P6.PUR.07) — F-P6-03, F-P7-05, owner D1 / D2 / D3',
+      'x-permission': 'purchase.post (branch data — every line branch; Admin seed)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('PurchasePost') },
+      responses: { '200': { description: 'OK', ...json('Purchase') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/purchases/{id}/cancel': {
+    post: {
+      tags: ['purchases'],
+      operationId: 'purchaseCancel',
+      summary: 'Cancel a DRAFT (P6.PUR.08)',
+      'x-permission': 'purchase.delete (branch data — every line branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['reason'],
+              properties: { reason: { type: 'string', minLength: 1, maxLength: 1000 } },
+            },
+          },
+        },
+      },
+      responses: { '200': { description: 'OK', ...json('Purchase') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/suppliers/picker': {
+    get: {
+      tags: ['suppliers'],
+      operationId: 'supplierPicker',
+      summary: 'Supplier picker for the purchase form (P6.SUP.02)',
+      'x-permission': 'any staff (read scope) — operational',
+      parameters: [{ name: 'q', in: 'query', schema: { type: 'string' } }],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['items'],
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/SupplierPick' } },
+                },
+              },
+            },
+          },
+        },
         default: PROBLEM_RESPONSE,
       },
     },
@@ -1587,6 +1772,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...CUSTOMER_PATHS,
       ...LEAVE_TYPE_PATHS,
       ...TRANSFER_PATHS,
+      ...PURCHASE_PATHS,
       ...REPORT_PATHS,
       ...DISCOUNT_CODE_PATHS,
     },
@@ -1777,6 +1963,14 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         TransferUpdate: schema(transferUpdateSchema, 'input'),
         TransferItemsReplace: schema(transferItemsReplaceSchema, 'input'),
         TransferReceive: schema(transferReceiveSchema, 'input'),
+        // add-purchases task 4.8 — P6.PUR.01 – 08 and P6.SUP.02 (Part 6 §14 · OpenAPI Part 6 1.2.0).
+        SupplierPick: schema(supplierPickSchema),
+        Purchase: schema(purchaseSchema),
+        PurchaseListItem: schema(purchaseListItemSchema),
+        PurchaseCreate: schema(purchaseCreateSchema, 'input'),
+        PurchaseUpdate: schema(purchaseUpdateSchema, 'input'),
+        PurchaseItemsReplace: schema(purchaseItemsReplaceSchema, 'input'),
+        PurchasePost: schema(purchasePostSchema, 'input'),
       },
     },
   };
