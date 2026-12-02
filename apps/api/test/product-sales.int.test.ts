@@ -321,8 +321,10 @@ describe('an OPEN product-only sale is cancelled with a reason (owner PL1 = A ·
   });
 
   it('Scenario: A sale with a visit — 422 use_visit_incomplete', async () => {
+    // Design D2: `sale.creator` is none for a sale with a visit, so the guard needs `sale.delete` (Ma Hnin);
+    // the spec scenario names Ko Aung, whom the guard answers 403 first (Departures).
     const visit = await api.start(AUNG, []);
-    const res = await cancel(AUNG, visit.sale.id, 'Customer left');
+    const res = await cancel(HNIN, visit.sale.id, 'Customer left');
     expect(res.status).toBe(422);
     expect(res.body.code).toBe(ErrorCode.USE_VISIT_INCOMPLETE);
   });
