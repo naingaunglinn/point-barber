@@ -117,6 +117,12 @@ export class SalesController {
     @Param('item_id') itemId: string,
     @ZBody(saleItemUpdateSchema) body: SaleItemUpdate,
   ): Promise<SaleDto> {
+    // `service_variant_id` is add-option-services' member of this route (its part merges its handler); until
+    // then a body without `quantity` has nothing to change here.
+    if (body.quantity === undefined)
+      throw new ProblemException(ErrorCode.VALIDATION, 400, {
+        errors: [{ field: 'quantity', code: 'invalid_type' }],
+      });
     const viewer = await this.viewers.current();
     const { sale_id, warnings } = await this.lines.setQuantity(
       viewer.actor,
