@@ -45,6 +45,11 @@ import {
   customerStatsSchema,
   customerStatusSchema,
   customerUpdateSchema,
+  applyCodeBodySchema,
+  availableCodeSchema,
+  discountCodeCreateSchema,
+  discountCodeSchema,
+  discountCodeUpdateSchema,
   saleAdjustmentCreateSchema,
   customerCorrectionSchema,
   differenceSaleSchema,
@@ -979,6 +984,158 @@ const LEAVE_TYPE_PATHS = {
   },
 };
 
+// add-discount-codes task 2.13 — P4.DSC.01 – 07 and P4.SAL.08 / 09 as API Part 4 (OpenAPI Part 4) writes
+// them; the writes are company master (company scope — API-PERM-07 · owner B7 a) and carry the CSRF header.
+const DISCOUNT_CODE_OK = { '200': { description: 'OK', ...json('DiscountCode') } };
+const SALE_OK = { '200': { description: 'OK', ...json('Sale') } };
+const SALE_DISCOUNT_ACTORS =
+  "self (performer · recorder of a PHONE_UNAVAILABLE proxy visit · creator of a visit-less sale · difference sale: also the original line's effective performer) | sale.finish_override (branch data)";
+const itemsOf = (name: string, extra: Record<string, unknown> = {}, required = ['items']) => ({
+  description: 'OK',
+  content: {
+    'application/json': {
+      schema: {
+        type: 'object',
+        required,
+        properties: {
+          items: { type: 'array', items: { $ref: `#/components/schemas/${name}` } },
+          ...extra,
+        },
+      },
+    },
+  },
+});
+const DISCOUNT_CODE_PATHS = {
+  '/discount-codes': {
+    get: {
+      tags: ['discount-codes'],
+      operationId: 'discountCodeList',
+      summary: 'Discount codes with usage (P4.DSC.01) — D-PAY-04',
+      'x-permission': 'discount.view+ (company master — read-only at branch scope)',
+      parameters: [
+        {
+          name: 'status',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [0, 1] } },
+          description: 'repeatable; default 1',
+          style: 'form',
+          explode: true,
+        },
+        { name: 'include_archived', in: 'query', schema: { type: 'boolean', default: false } },
+        { name: 'is_public', in: 'query', schema: { type: 'boolean' } },
+        { name: 'branch_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        { name: 'q', in: 'query', schema: { type: 'string' } },
+        { name: 'cursor', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+        },
+      ],
+      responses: {
+        '200': itemsOf(
+          'DiscountCode',
+          { next_cursor: { type: ['string', 'null'] }, total: { type: ['integer', 'null'] } },
+          ['items', 'next_cursor'],
+        ),
+        default: PROBLEM_RESPONSE,
+      },
+    },
+    post: {
+      tags: ['discount-codes'],
+      operationId: 'discountCodeCreate',
+      summary: 'Create a discount code (P4.DSC.03) — owner B7 a',
+      'x-permission': 'discount.create (company master: company scope)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('DiscountCodeCreate') },
+      responses: {
+        '201': {
+          description: 'Created',
+          headers: { Location: { schema: { type: 'string' } } },
+          ...json('DiscountCode'),
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/discount-codes/available': {
+    get: {
+      tags: ['discount-codes'],
+      operationId: 'discountCodeAvailable',
+      summary: 'Internal codes valid today at a branch — checkout list (P4.DSC.02) — AD-POS-09',
+      'x-permission': 'any staff (read scope) — operational',
+      parameters: [
+        {
+          name: 'branch_id',
+          in: 'query',
+          required: true,
+          schema: { type: 'string', format: 'uuid' },
+        },
+        { name: 'date', in: 'query', schema: { type: 'string', format: 'date' } },
+      ],
+      responses: { '200': itemsOf('AvailableCode'), default: PROBLEM_RESPONSE },
+    },
+  },
+  '/discount-codes/{id}': {
+    get: {
+      tags: ['discount-codes'],
+      operationId: 'discountCodeGet',
+      summary: 'Discount code detail + usage (P4.DSC.04)',
+      'x-permission': 'discount.view+ (company master)',
+      parameters: [ID_PARAMETER],
+      responses: { ...DISCOUNT_CODE_OK, default: PROBLEM_RESPONSE },
+    },
+    patch: {
+      tags: ['discount-codes'],
+      operationId: 'discountCodeUpdate',
+      summary: 'Edit a discount code (P4.DSC.05)',
+      'x-permission': 'discount.update (company master: company scope)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('DiscountCodeUpdate') },
+      responses: { ...DISCOUNT_CODE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/discount-codes/{id}/archive': {
+    post: {
+      tags: ['discount-codes'],
+      operationId: 'discountCodeArchive',
+      summary: 'Archive (P4.DSC.06)',
+      'x-permission': 'discount.delete (company master: company scope)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      responses: { ...DISCOUNT_CODE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/discount-codes/{id}/restore': {
+    post: {
+      tags: ['discount-codes'],
+      operationId: 'discountCodeRestore',
+      summary: 'Restore an archived code (P4.DSC.07)',
+      'x-permission': 'discount.delete (company master: company scope)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      responses: { ...DISCOUNT_CODE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/sales/{id}/discount-code': {
+    post: {
+      tags: ['sales'],
+      operationId: 'saleDiscountCodeApply',
+      summary: 'Apply a discount code (P4.SAL.08) — D-PAY-04, AD-POS-09',
+      'x-permission': SALE_DISCOUNT_ACTORS,
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ApplyDiscountCode') },
+      responses: { ...SALE_OK, default: PROBLEM_RESPONSE },
+    },
+    delete: {
+      tags: ['sales'],
+      operationId: 'saleDiscountCodeRemove',
+      summary: 'Remove the applied discount code (P4.SAL.09)',
+      'x-permission': SALE_DISCOUNT_ACTORS,
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      responses: { ...SALE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+};
+
 // add-settings-store task 3.12 — the settings reads P1.SET.01 / 02 / 05 as Part 1 v1.7 writes them.
 const settingsOk = (schema: JsonSchema) => ({
   description: 'OK',
@@ -1431,6 +1588,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...LEAVE_TYPE_PATHS,
       ...TRANSFER_PATHS,
       ...REPORT_PATHS,
+      ...DISCOUNT_CODE_PATHS,
     },
     components: {
       schemas: {
@@ -1469,6 +1627,12 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         AlreadyExistsContext: schema(alreadyExistsContextSchema),
         ActiveBookingsContext: schema(activeBookingsContextSchema),
         DiscountRequest: schema(discountRequestSchema),
+        // add-discount-codes task 2.13 — P4.DSC.01 – 07 and the body of P4.SAL.08.
+        DiscountCode: schema(discountCodeSchema),
+        DiscountCodeCreate: schema(discountCodeCreateSchema, 'input'),
+        DiscountCodeUpdate: schema(discountCodeUpdateSchema, 'input'),
+        AvailableCode: schema(availableCodeSchema),
+        ApplyDiscountCode: schema(applyCodeBodySchema, 'input'),
         DurationRange: schema(durationRangeSchema),
         // add-payment-collector-picker task 1.2 — P4.SAL.14 / P4.PAY.04 (Part 4 v1.3).
         Collector: schema(collectorSchema),
