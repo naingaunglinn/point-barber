@@ -110,7 +110,7 @@ describe('add-website-management · website · The overview gives the content, t
     expect(overview.branches.find((branch) => branch.code === 'B1')?.next_closure).toBeNull();
     expect(overview.counts).toStrictEqual({
       public_branches: 3,
-      services_on_website: 3,
+      services_on_website: 4,
       public_team: 1,
     });
     expect(overview.actions).toStrictEqual({ can_edit_content: true, can_revalidate: true });

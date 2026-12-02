@@ -20,10 +20,10 @@ const json: unknown = JSON.parse(
 /** The modules of Part 1 §10; the codes of later parts are added by their changes (Part 4 §9 below). */
 const PART1_MODULES = new Set(['company', 'branch', 'employee', 'role', 'settings']);
 /**
- * The Part 2 §12 modules on main so far: `schedule` (add-schedule-patterns) and `service`
- * (add-service-catalogue), below.
+ * The Part 2 §12 modules on main so far: `schedule` (add-schedule-patterns), `service` (add-service-catalogue)
+ * and `price` (add-service-prices), below.
  */
-const PART2_MODULES = new Set(['schedule', 'service', 'eligibility']);
+const PART2_MODULES = new Set(['price', 'schedule', 'service', 'eligibility']);
 /** Part 2 §12 — the `leave_type` module of add-leave-types (below). */
 const PART2_LEAVE_TYPE_MODULES = new Set(['leave_type']);
 const PART4_MODULES = new Set(['visit', 'sale', 'payment', 'discount', 'payment_method']);
@@ -40,9 +40,11 @@ const PART5_MODULES = new Set(['payroll', 'receivable']);
 const PART5_COMMISSION_MODULES = new Set(['commission']);
 /** The Part 6 §10 modules of add-product-catalogue (below); `stock`, `purchase` and `transfer` come later. */
 const PART6_MODULES = new Set(['product', 'supplier', 'stock_adjustment_reason']);
+/** The Part 5 §14 module `attendance_qr` of add-attendance-clock (below). */
+const PART5_ATTENDANCE_QR_MODULES = new Set(['attendance_qr']);
 /** The Part 7 §10 modules of add-expenses-incomes (below); the cash-out codes come later. */
 const PART7_MODULES = new Set(['expense', 'income']);
-/** The `stock` module of add-stock-levels-usage (below); `stock.count` comes with add-stock-counts. */
+/** The `stock` module of add-stock-levels-usage and add-stock-counts (below). */
 const PART6_STOCK_MODULES = new Set(['stock']);
 /** The five report modules of add-reports-sales (below); report ⑥ is gated by `pnl.view`. */
 const PART8_REPORT_MODULES = new Set([
@@ -54,6 +56,8 @@ const PART8_REPORT_MODULES = new Set([
 ]);
 /** The `transfer` module of add-stock-transfers (below); `purchase` comes with add-purchases. */
 const PART6_TRANSFER_MODULES = new Set(['transfer']);
+/** The `purchase` module of add-purchases (below). */
+const PART6_PURCHASE_MODULES = new Set(['purchase']);
 
 const count = <K extends string>(values: readonly K[]) =>
   values.reduce<Record<string, number>>(
@@ -132,6 +136,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART2_LEAVE_TYPE_MODULES,
       ...PART3_MODULES,
       ...PART4_MODULES,
+      ...PART5_ATTENDANCE_QR_MODULES,
       ...PART5_MODULES,
       ...PART5_COMMISSION_MODULES,
       ...PART6_MODULES,
@@ -139,6 +144,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART6_STOCK_MODULES,
       ...PART8_REPORT_MODULES,
       ...PART6_TRANSFER_MODULES,
+      ...PART6_PURCHASE_MODULES,
       ...PART8_MODULES,
     ]);
     expect(PERMISSIONS.filter((entry) => !modules.has(entry.module))).toStrictEqual([]);
@@ -244,6 +250,27 @@ describe('add-schedule-patterns · scheduling · The schedule codes exist', () =
   });
 });
 
+// add-attendance-clock task 1.2 — spec "The branch QR module has three permission codes" (Part 5 §14 ·
+// ADR-011 · ADR-012 · D-ROLE-09): kind crud, level branch; the Admin holds all three, the Manager
+// view and create (seed-roles.test.ts), the Barber none.
+describe('add-attendance-clock · attendance · The branch QR module has three permission codes', () => {
+  it('holds the three codes with their kind, level and label key', () => {
+    const qr = PERMISSIONS.filter((entry) => PART5_ATTENDANCE_QR_MODULES.has(entry.module));
+    expect(
+      qr.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['attendance_qr.view', 'crud · branch', 'permission.attendance_qr.view'],
+      ['attendance_qr.create', 'crud · branch', 'permission.attendance_qr.create'],
+      ['attendance_qr.delete', 'crud · branch', 'permission.attendance_qr.delete'],
+    ]);
+  });
+
+  it('types a branch QR code', () => {
+    const code: PermissionCode = 'attendance_qr.delete';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
 // add-leave-types task 1.2 — spec "The leave-type module has four permission codes" (Part 2 §12 ·
 // ADR-011 · ADR-012 · D-ROLE-08 · design D3): kind crud, level company — a company master. The sync
 // that gives them to a company-admin role, and not to the seed Manager or Barber: base-seed.int.test.ts.
@@ -285,6 +312,27 @@ describe('add-service-catalogue · the four Part 2 service codes', () => {
   it('types a Part 2 code', () => {
     const code: PermissionCode = 'service.update';
     expect(permissionLevel(code)).toBe('mixed');
+  });
+});
+
+// add-service-prices task 1.1 — the three `price.*` codes of Part 2 §12 with their kind and level
+// (ADR-011 · ADR-012 · D-ROLE-08); the sync that gives them to a company-admin role is in
+// base-seed.int.test.ts.
+describe('add-service-prices · the three Part 2 price codes', () => {
+  it('holds the codes, kinds, levels and label keys of the Part 2 table — every one branch level', () => {
+    const price = PERMISSIONS.filter((entry) => entry.module === 'price');
+    expect(
+      price.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['price.view', 'crud · branch', 'permission.price.view'],
+      ['price.update', 'crud · branch', 'permission.price.update'],
+      ['price.delete', 'crud · branch', 'permission.price.delete'],
+    ]);
+  });
+
+  it('types a price code', () => {
+    const code: PermissionCode = 'price.update';
+    expect(permissionLevel(code)).toBe('branch');
   });
 });
 
@@ -405,7 +453,7 @@ describe('add-expenses-incomes · finance-closing · Ten expense and income perm
 // ADR-012 · API-PERM-06 · D-STK-04): `stock.view` and `stock.update` are crud, `stock.usage` and `stock.adjust`
 // special, all at branch level, each with its label key. The seed roles: base-seed.int.test.ts.
 describe('add-stock-levels-usage · inventory · Stock has four permission codes of this change', () => {
-  it('holds the four codes, each branch level with its label key', () => {
+  it('holds the stock codes, each branch level with its label key', () => {
     const stock = PERMISSIONS.filter((entry) => PART6_STOCK_MODULES.has(entry.module));
     expect(
       stock.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
@@ -414,11 +462,35 @@ describe('add-stock-levels-usage · inventory · Stock has four permission codes
       ['stock.update', 'crud · branch', 'permission.stock.update'],
       ['stock.usage', 'special · branch', 'permission.stock.usage'],
       ['stock.adjust', 'special · branch', 'permission.stock.adjust'],
+      ['stock.count', 'special · branch', 'permission.stock.count'],
     ]);
   });
 
   it('types a stock code', () => {
     const code: PermissionCode = 'stock.usage';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-stock-counts task 1.2 — spec "Stock counts have one permission code" (Part 6 §10 · ADR-011 · ADR-012 ·
+// API-PERM-06 · D-ROLE-09 · owner D9): `stock.count` is special, branch level, with its label key. The seed
+// roles: base-seed.int.test.ts and me.int.test.ts.
+describe('add-stock-counts · inventory · Stock counts have one permission code', () => {
+  it('holds stock.count as a special branch code with its label key', () => {
+    const entries = PERMISSIONS.filter((entry) => entry.code === 'stock.count');
+    expect(
+      entries.map((entry) => [
+        entry.module,
+        entry.action,
+        entry.kind,
+        entry.level,
+        entry.label_key,
+      ]),
+    ).toStrictEqual([['stock', 'count', 'special', 'branch', 'permission.stock.count']]);
+  });
+
+  it('types the code', () => {
+    const code: PermissionCode = 'stock.count';
     expect(permissionLevel(code)).toBe('branch');
   });
 });
@@ -473,6 +545,29 @@ describe('add-stock-transfers · inventory · Transfers have six permission code
 
   it('types a transfer code', () => {
     const code: PermissionCode = 'transfer.receive';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-purchases task 1.2 — spec "Purchases have five permission codes" (Part 6 §10 · ADR-011 · ADR-012 ·
+// API-PERM-06 · D-ROLE-09): four `crud` codes and `purchase.post` special, each at level `branch`, each with its
+// label key. The sync that gives them to the company-admin role: base-seed.int.test.ts.
+describe('add-purchases · inventory · Purchases have five permission codes', () => {
+  it('holds the five purchase codes exactly once, branch level, with their label keys', () => {
+    const rows = PERMISSIONS.filter((entry) => PART6_PURCHASE_MODULES.has(entry.module));
+    expect(
+      rows.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['purchase.view', 'crud · branch', 'permission.purchase.view'],
+      ['purchase.create', 'crud · branch', 'permission.purchase.create'],
+      ['purchase.update', 'crud · branch', 'permission.purchase.update'],
+      ['purchase.delete', 'crud · branch', 'permission.purchase.delete'],
+      ['purchase.post', 'special · branch', 'permission.purchase.post'],
+    ]);
+  });
+
+  it('types the codes and answers their level', () => {
+    const code: PermissionCode = 'purchase.post';
     expect(permissionLevel(code)).toBe('branch');
   });
 });

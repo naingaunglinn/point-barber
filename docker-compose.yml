@@ -3,7 +3,8 @@
 #   docker compose run --rm migrate            # the one migrate entry point (D4.6)
 # Local work and CI add docker-compose.dev.yml. Variables come from .env (see .env.example).
 # Each service lists its own variables — there is no shared env_file — so a secret reaches only the
-# containers that hold it: INTERNAL_OPS_KEY → api, backup; INTERNAL_SSR_KEY → api, web (API-SHAPE-02).
+# containers that hold it: INTERNAL_OPS_KEY → api, backup; INTERNAL_SSR_KEY → api, web (API-SHAPE-02);
+# INTERNAL_REVALIDATE_KEY → api, web (ADR-009 · add-public-website-pages).
 name: point
 
 x-api-build: &api-build
@@ -55,6 +56,8 @@ services:
       LOG_LEVEL: ${LOG_LEVEL}
       INTERNAL_SSR_KEY: ${INTERNAL_SSR_KEY}
       INTERNAL_OPS_KEY: ${INTERNAL_OPS_KEY}
+      INTERNAL_REVALIDATE_KEY: ${INTERNAL_REVALIDATE_KEY}
+      WEB_INTERNAL_BASE: ${WEB_INTERNAL_BASE}
       # Sign-in, mail and jobs (add-foundation-auth-access — design D18): api only.
       APP_ENV: ${APP_ENV}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE}
@@ -110,6 +113,7 @@ services:
       NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE}
       API_INTERNAL_BASE: ${API_INTERNAL_BASE}
       INTERNAL_SSR_KEY: ${INTERNAL_SSR_KEY}
+      INTERNAL_REVALIDATE_KEY: ${INTERNAL_REVALIDATE_KEY}
       # Error reporting (add-staging-deploy — design D10): read at run time, off when the DSN is empty.
       APP_ENV: ${APP_ENV}
       SENTRY_DSN_WEB: ${SENTRY_DSN_WEB}
