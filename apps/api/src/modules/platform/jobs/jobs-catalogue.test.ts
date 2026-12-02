@@ -20,7 +20,7 @@ describe('add-jobs-panel · the catalogue and the queues', () => {
     };
     const missing = Object.keys(QUEUES).filter((queue) => !(queue in JOB_CATALOGUE));
     expect(missing, `queues without a JOB_CATALOGUE row: ${missing.join(', ')}`).toStrictEqual([]);
-    expect(Object.keys(QUEUES)).toHaveLength(6);
+    expect(Object.keys(QUEUES)).toHaveLength(7);
   });
 });
 
