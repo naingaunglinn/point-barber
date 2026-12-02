@@ -14,6 +14,7 @@ import {
   AttendanceExceptionType,
   AttendanceMethod,
   AuditSource,
+  BackupRunKind,
   BranchStatus,
   CancelReasonStatus,
   CancelReasonSystemCode,
@@ -270,6 +271,18 @@ describe('add-finance-master-lists · the Part 7 sets of a compound CHECK', () =
 });
 
 // add-stock-transfers task 1.3 — `ReceiverType` equals the two cases of `stock_transfers_receiver_chk` (D-DB-03).
+// add-backup-restore task 1.4 — `BackupRunKind` equals `backup_runs_kind_chk` (kind IN (1, 2, 3, 4)).
+describe('BackupRunKind = backup_runs.kind', () => {
+  it('names exactly the values of backup_runs_kind_chk', () => {
+    const check = /backup_runs_kind_chk\s+CHECK \(kind IN \(([^)]*)\)\)/;
+    const text = files.map((sql) => check.exec(sql)?.[1]).find((found) => found !== undefined);
+    if (text === undefined) throw new Error('no backup_runs_kind_chk');
+    const used = text.split(',').map((value) => Number(value.trim()));
+    expect(sorted(BackupRunKind)).toStrictEqual(used.sort());
+    expect(BackupRunKind).toStrictEqual({ DAILY: 1, WEEKLY: 2, RESTORE_TEST: 3, RESTORE: 4 });
+  });
+});
+
 describe('ReceiverType = stock_transfers.receiver_type', () => {
   it('names exactly the receiver_type values of the receiver CHECK', () => {
     const check = /stock_transfers_receiver_chk CHECK \(\s*([^;]*?)\s*\);/;

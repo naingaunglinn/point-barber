@@ -1379,4 +1379,23 @@ export const PERMISSION_ENTRIES = [
     label_key: 'permission.leave.approve',
     description: 'leave · approve (approve / reject; cancel APPROVED) — P2.LV.06/07/08',
   },
+  {
+    code: 'backup.view',
+    module: 'backup',
+    action: 'view',
+    kind: 'special',
+    level: 'company',
+    label_key: 'permission.backup.view',
+    description: 'backup · view (runs, status) — P8.BAK.01/02, P8.DSH.02 (backups card)',
+  },
+  {
+    code: 'backup.restore',
+    module: 'backup',
+    action: 'restore',
+    kind: 'special',
+    level: 'company',
+    label_key: 'permission.backup.restore',
+    description:
+      'backup · restore (authorise / cancel — D-DAT-04, owner F9; also the reads P8.BAK.01/02 as backup.view+) — P8.BAK.03/04',
+  },
 ] as const;
