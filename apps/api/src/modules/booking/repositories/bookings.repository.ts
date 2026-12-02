@@ -3,6 +3,7 @@ import { BookingStatus } from '@point/shared';
 
 import { PrismaService } from '../../../common/database/prisma.service.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
+import { READ_ROW_CEILING, assertWithinCeiling } from '../../../common/limits.js';
 import { TransactionScope } from '../../../common/database/transaction-scope.js';
 import type { BookedInRange, BookedRange } from '../reads/booking-reads.js';
 
@@ -88,6 +89,57 @@ export class BookingsRepository {
       },
     });
   }
+
+  /** The BOOKED bookings of the branch with `business_date` in `from` … `to`, by start (P2.SHF.07). */
+  async bookedAtBranch(
+    tx: Tx,
+    key: { branch_id: string; from: string; to: string },
+  ): Promise<BranchBookedRow[]> {
+    const rows = await tx.bookings.findMany({
+      where: {
+        branch_id: key.branch_id,
+        status: BookingStatus.BOOKED,
+        business_date: { gte: new Date(`${key.from}T00:00:00Z`), lte: new Date(`${key.to}T00:00:00Z`) },
+      },
+      orderBy: [{ starts_at: 'asc' }, { id: 'asc' }],
+      select: { ...BOOKED_BLOCK_COLUMNS, location_type: true },
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'BookingsRepository.bookedAtBranch');
+  }
+
+  /** The items of the bookings (booking, position). */
+  async itemsOf(
+    tx: Tx,
+    bookingIds: readonly string[],
+  ): Promise<{ booking_id: string; service_id: string }[]> {
+    if (bookingIds.length === 0) return [];
+    const rows = await tx.booking_items.findMany({
+      where: { booking_id: { in: [...bookingIds] } },
+      orderBy: [{ booking_id: 'asc' }, { sort_order: 'asc' }],
+      select: { booking_id: true, service_id: true },
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'BookingsRepository.itemsOf');
+  }
+}
+
+const BOOKED_BLOCK_COLUMNS = {
+  id: true,
+  booked_employee_id: true,
+  branch_id: true,
+  status: true,
+  business_date: true,
+  starts_at: true,
+  ends_at: true,
+  block_starts_at: true,
+  block_ends_at: true,
+  customer_name: true,
+} as const;
+
+/** A booking of a branch: the columns of `BookedBlockRow` plus where it is served. */
+export interface BranchBookedRow extends BookedBlockRow {
+  readonly location_type: number;
 }
 
 /** The columns of one booking the schedule reads. */

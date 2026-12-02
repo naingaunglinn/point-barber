@@ -2,6 +2,7 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 
 import { TargetResolvers } from '../../common/access/resolvers.js';
 import { PrismaService } from '../../common/database/prisma.service.js';
+import { CatalogModule } from '../catalog/index.js';
 import { PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
 import { Jobs, PlatformModule, WebsiteShifts } from '../platform/index.js';
@@ -16,10 +17,12 @@ import { PatternWriter } from './patterns/pattern-writer.js';
 import { PatternsController } from './patterns/patterns.controller.js';
 import { ScheduleLock } from './patterns/schedule-lock.js';
 import { AttendanceRepository } from './repositories/attendance.repository.js';
+import { LeavesRepository } from './repositories/leaves.repository.js';
 import { LeaveTypesRepository } from './repositories/leave-types.repository.js';
 import { PatternsRepository } from './repositories/patterns.repository.js';
 import { ShiftWritesRepository } from './repositories/shift-writes.repository.js';
 import { ShiftsRepository } from './repositories/shifts.repository.js';
+import { ConflictsReader } from './shifts/conflicts-reader.js';
 import { DayResetter } from './shifts/day-reset.js';
 import { GenerateNow } from './shifts/generate-now.js';
 import { ManualDay } from './shifts/manual-day.js';
@@ -48,7 +51,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
 // add-stock-levels-usage (design D9): the usage branch reads `Attendance.openRecordOf` and
 // `ShiftsRepository.activeShifts`, both exported for it.
 @Module({
-  imports: [PlatformModule, PeopleModule, PayrollModule],
+  imports: [PlatformModule, PeopleModule, PayrollModule, CatalogModule],
   controllers: [
     LeaveTypesController,
     PatternsController,
@@ -70,8 +73,10 @@ import { TodayShifts } from './shifts/today-shifts.js';
     ShiftsGenerateJob,
     GenerateNow,
     RosterReader,
+    ConflictsReader,
     LeaveTypes,
     LeaveTypesRepository,
+    LeavesRepository,
     AttendanceRepository,
     ShiftWritesRepository,
     ManualDay,

@@ -1,19 +1,30 @@
 import { Injectable } from '@nestjs/common';
-import { type Roster, type RosterQuery, type Shift, toMmtIso } from '@point/shared';
+import {
+  type LeaveBlock,
+  type Roster,
+  type RosterQuery,
+  type Shift,
+  toMmtIso,
+} from '@point/shared';
 
 import { type ReadScope, inReadScope } from '../../../common/access/read-scope.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
+import { Assignments } from '../../people/index.js';
 import { BranchClosures } from '../../platform/index.js';
+import { LEAVE_HALF_DAY_CUTOFF } from '../leave/leave-interval.rule.js';
+import { LeavesRepository } from '../repositories/leaves.repository.js';
 import {
   type RosterShiftRow,
   SHIFT_SOURCE,
   ShiftsRepository,
 } from '../repositories/shifts.repository.js';
+import { leaveBlocks } from './leave-blocks.js';
 
 // The roster reads of P2.SHF.01 / 02 (add-schedule-patterns design D7 · AD-CAL-03 · D-WEB-04): the active
 // shifts of a period from `ShiftsRepository.rosterShifts` (one query) and the closures of the branches of
-// those shifts from one `BranchClosures.onDates` call — already one entry per closed date. `leaves` stays
-// [] until add-schedule-roster fills it (reading 12).
+// those shifts from one `BranchClosures.onDates` call — already one entry per closed date; `leaves` from
+// one `LeavesRepository.blocksFor` query and `leaveInterval` per covered date (add-schedule-roster design
+// D9 — a block of a branch read only for an employee with an assignment of the branch on that date).
 
 const EMPTY: Roster = { items: [], leaves: [], closures: [] };
 
@@ -36,6 +47,8 @@ export class RosterReader {
   constructor(
     private readonly shifts: ShiftsRepository,
     private readonly closures: BranchClosures,
+    private readonly leaves: LeavesRepository,
+    private readonly assignments: Assignments,
   ) {}
 
   /**
@@ -57,7 +70,8 @@ export class RosterReader {
           : { branch_ids: scope }),
     });
     const items = rows.map((row) => shiftOf(row, !inReadScope(scope, row.branch_id)));
-    return this.withClosures(items, branchId === undefined ? undefined : [branchId], from, to);
+    const leaves = await this.leavesOf(db, { branchId, employeeId, from, to });
+    return this.withClosures(items, branchId === undefined ? undefined : [branchId], from, to, leaves);
   }
 
   /** P2.SHF.02 — the caller's own shifts at every branch, none redacted. */
@@ -67,11 +81,51 @@ export class RosterReader {
       from: query.from,
       to: query.to,
     });
+    const leaves = await this.leavesOf(db, {
+      employeeId,
+      from: query.from,
+      to: query.to,
+    });
     return this.withClosures(
       rows.map((row) => shiftOf(row, false)),
       undefined,
       query.from,
       query.to,
+      leaves,
+    );
+  }
+
+  /**
+   * The leave blocks of the read (D9): for `employee_id` that employee's; else for `branch_id` those of the
+   * employees assigned there on the date; a read with neither filter lists none.
+   */
+  private async leavesOf(
+    db: Tx,
+    key: {
+      readonly branchId?: string | undefined;
+      readonly employeeId?: string | undefined;
+      readonly from: string;
+      readonly to: string;
+    },
+  ): Promise<LeaveBlock[]> {
+    const range = { from: key.from, to: key.to };
+    if (key.employeeId !== undefined) {
+      const rows = await this.leaves.blocksFor(db, { employee_ids: [key.employeeId], ...range });
+      return leaveBlocks(rows, range, LEAVE_HALF_DAY_CUTOFF);
+    }
+    if (key.branchId === undefined) return [];
+    const periods = await this.assignments.periodsAt(db, { branch_id: key.branchId, ...range });
+    const rows = await this.leaves.blocksFor(db, {
+      employee_ids: [...new Set(periods.map((period) => period.employee_id))],
+      ...range,
+    });
+    return leaveBlocks(rows, range, LEAVE_HALF_DAY_CUTOFF, (employeeId, date) =>
+      periods.some(
+        (period) =>
+          period.employee_id === employeeId &&
+          period.effective_from <= date &&
+          (period.effective_to === null || date <= period.effective_to),
+      ),
     );
   }
 
@@ -80,11 +134,12 @@ export class RosterReader {
     branchIds: readonly string[] | undefined,
     from: string,
     to: string,
+    leaves: LeaveBlock[],
   ): Promise<Roster> {
     const ids = branchIds ?? [...new Set(items.map((item) => item.branch_id))];
     return {
       items,
-      leaves: [],
+      leaves,
       closures: await this.closures.onDates({ branch_ids: ids, from, to }),
     };
   }
