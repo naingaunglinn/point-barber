@@ -26,7 +26,8 @@ const dayOf = (date: string): Date => new Date(`${date}T00:00:00Z`);
 // add-leave-requests (design D1) adds the reads of one leave and the keyset page of the two lists (design D8):
 // one leave by id and the keyset page of the two lists (design D8). Each row carries the names of its type,
 // so a leave of an archived type still shows them (LR6 · API-DATA-05); the employee's names come from
-// `PeopleDirectory`. The writes (`insert`, `lockById`, `updateMembers`) come with A3 – A4.
+// `PeopleDirectory`. The writes are raw SQL, so a refusal of the EXCLUDE `leaves_no_overlap` (SQLSTATE 23P01)
+// reaches the one error mapper with the driver's code (`isLeaveOverlap`). Every instant is the caller's clock.
 
 const rowSchema = z.object({
   id: z.uuid(),
@@ -52,6 +53,28 @@ const rowSchema = z.object({
 
 /** One leave as the repository reads it: dates as `YYYY-MM-DD`, instants as `Date`. */
 export type LeaveDetailRow = z.infer<typeof rowSchema>;
+
+/** A new PENDING leave (design D5): the employee, the type, the dates, the portion and who asked. */
+export interface LeaveInsert {
+  readonly id: string;
+  readonly employee_id: string;
+  readonly leave_type_id: string;
+  readonly start_date: string;
+  readonly end_date: string;
+  readonly day_portion: number;
+  readonly reason: string | null;
+  readonly requested_by_user_id: string;
+  readonly at: Date;
+}
+
+/** The members an edit writes, all of them: the stored row merged with the body (design D5). */
+export interface LeaveMembers {
+  readonly leave_type_id: string;
+  readonly start_date: string;
+  readonly end_date: string;
+  readonly day_portion: number;
+  readonly reason: string | null;
+}
 
 /** The filters of a page; `null` = no filter. An empty `employee_ids` list matches nothing. */
 export interface LeavePageFilter {
@@ -143,5 +166,39 @@ export class LeavesRepository {
       ORDER BY l.start_date DESC, l.created_at DESC, l.id
       LIMIT ${filter.limit + 1}`;
     return rows.map((row) => rowSchema.parse(row));
+  }
+
+  /**
+   * One leave with its type's names, locked `FOR UPDATE OF l` — the leave row only: the type row of the join is
+   * never locked here, so the order payroll → type `FOR SHARE` → leave `FOR UPDATE` of design D5 holds.
+   */
+  async lockById(tx: Tx, id: string): Promise<LeaveDetailRow | null> {
+    const rows = await tx.$queryRaw<unknown[]>`
+      SELECT ${COLUMNS} FROM leaves l JOIN leave_types t ON t.id = l.leave_type_id
+      WHERE l.id = ${id}::uuid FOR UPDATE OF l`;
+    return rows.length === 0 ? null : rowSchema.parse(rows[0]);
+  }
+
+  /**
+   * A PENDING leave. The EXCLUDE `leaves_no_overlap` refuses a half-day unit another PENDING or APPROVED leave
+   * of the employee holds (SQLSTATE 23P01 → 409 `leave_overlap`, the last word under concurrent requests).
+   */
+  async insert(tx: Tx, row: LeaveInsert): Promise<void> {
+    await tx.$executeRaw`
+      INSERT INTO leaves (id, employee_id, leave_type_id, start_date, end_date, day_portion, status, reason,
+                          requested_by_user_id, created_at, updated_at)
+      VALUES (${row.id}::uuid, ${row.employee_id}::uuid, ${row.leave_type_id}::uuid, ${row.start_date}::date,
+              ${row.end_date}::date, ${row.day_portion}, ${LeaveStatus.PENDING}, ${row.reason},
+              ${row.requested_by_user_id}::uuid, ${row.at}, ${row.at})`;
+  }
+
+  /** The editable members of a leave, `updated_at` = `at` (a 23P01 here is the same 409 as an insert). */
+  async updateMembers(tx: Tx, id: string, members: LeaveMembers, at: Date): Promise<void> {
+    await tx.$executeRaw`
+      UPDATE leaves
+      SET leave_type_id = ${members.leave_type_id}::uuid, start_date = ${members.start_date}::date,
+          end_date = ${members.end_date}::date, day_portion = ${members.day_portion},
+          reason = ${members.reason}, updated_at = ${at}
+      WHERE id = ${id}::uuid`;
   }
 }

@@ -20,6 +20,7 @@ import { MyAttendanceController } from './attendance/my-attendance.controller.js
 import { QrTokens } from './attendance/qr-tokens.js';
 import { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
 import { LeaveAccess } from './leave/leave-access.js';
+import { LeaveAffected } from './leave/leave-affected.js';
 import { LeavesController, MyLeavesController } from './leave/leaves.controller.js';
 import { Leaves } from './leave/leaves.js';
 import { LeaveTypesController } from './leave-types/leave-types.controller.js';
@@ -100,6 +101,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     LeaveTypes,
     LeaveTypesRepository,
     Leaves,
+    LeaveAffected,
     LeaveAccess,
     LeavesRepository,
     AttendanceExceptions,
