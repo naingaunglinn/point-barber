@@ -487,6 +487,8 @@ export const completeRequestSchema = z.object({ completed_at: enteredTime.nullis
 export const saleItemCreateSchema = z.object({
   line_type: z.literal(SaleItemLineType.SERVICE),
   service_id: z.uuid(),
+  // add-option-services — an OPTIONS service needs its variant (P4.SAL.04 · P2-RULE-05); a SIMPLE service ignores it.
+  service_variant_id: z.uuid().nullish(),
   added_reason: reasonText.nullish(),
 });
 
@@ -518,11 +520,15 @@ export const saleLineCreateSchema = z.discriminatedUnion('line_type', [
 ]);
 
 /**
- * P4.SAL.05 `PATCH /v1/sales/{id}/items/{item_id}`: the quantity of a product line (design D5). #13
- * (`add-option-services`) adds `service_variant_id` — exactly one of the two per request — when it
- * merges; until then `quantity` is the one member, so an empty body is a 400.
+ * P4.SAL.05 `PATCH /v1/sales/{id}/items/{item_id}`: exactly one member per request — `quantity` (a product
+ * line, add-product-lines design D5) or `service_variant_id` (the option of a service line,
+ * add-option-services design D2; `null` is 422 `variant_required`). An empty body, or both members, is a 400.
  */
-export const saleItemUpdateSchema = z.object({ quantity: productQuantity });
+export const saleItemUpdateSchema = z
+  .object({ quantity: productQuantity.optional(), service_variant_id: z.uuid().nullish() })
+  .refine((body) => (body.quantity === undefined) !== (body.service_variant_id === undefined), {
+    message: 'send exactly one of quantity and service_variant_id',
+  });
 
 /** P4.SAL.03 one product of a product-only sale. */
 export const productSaleItemSchema = z.object({

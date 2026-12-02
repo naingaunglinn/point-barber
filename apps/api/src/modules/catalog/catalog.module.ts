@@ -6,6 +6,7 @@ import { PeopleModule } from '../people/index.js';
 import { PlatformModule, WebsiteCatalog } from '../platform/index.js';
 import { CatalogAdminController } from './catalog-admin.controller.js';
 import { CatalogController } from './catalog.controller.js';
+import { CatalogOptionsController } from './catalog-options.controller.js';
 import { EligibilityController } from './eligibility.controller.js';
 import { EligibilityLock } from './eligibility/eligibility-lock.js';
 import { EligibilityMatrixReader } from './eligibility/eligibility-matrix.js';
@@ -15,8 +16,16 @@ import { CatalogueOrder } from './catalogue-order.js';
 import { CategoryWrites } from './category-writes/category-writes.js';
 import { CategoryWritesRepository } from './repositories/category-writes.repository.js';
 import { Eligibility } from './eligibility/eligibility.js';
+import { ServiceOptions } from './options/service-options.js';
+import { ServiceOptionsWrites } from './options/service-options-writes.js';
+import { PriceGridReader } from './prices/price-grid-reader.js';
+import { PriceGridWriter } from './prices/price-grid-writer.js';
+import { PricesController } from './prices/prices.controller.js';
 import { PriceQuote } from './price-quote/price-quote.js';
+import { PriceGridRepository } from './repositories/price-grid.repository.js';
+import { PriceWriteRepository } from './repositories/price-write.repository.js';
 import { CatalogRepository } from './repositories/catalog.repository.js';
+import { OptionsRepository } from './repositories/options.repository.js';
 import { EligibilityRepository } from './repositories/eligibility.repository.js';
 import { ServiceListRepository } from './repositories/service-list.repository.js';
 import { ServiceWritesRepository } from './repositories/service-writes.repository.js';
@@ -33,13 +42,26 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
 // set and an employee's rows (P2.ELG.01 – 03).
 @Module({
   imports: [PlatformModule, PeopleModule, CashClosingModule],
-  controllers: [CatalogController, CatalogAdminController, EligibilityController],
+  controllers: [
+    CatalogController,
+    CatalogAdminController,
+    CatalogOptionsController,
+    EligibilityController,
+    PricesController,
+  ],
   providers: [
     CatalogRepository,
     CatalogueOrder,
     CategoryWrites,
     CategoryWritesRepository,
     ServiceListRepository,
+    OptionsRepository,
+    ServiceOptions,
+    ServiceOptionsWrites,
+    PriceGridReader,
+    PriceGridRepository,
+    PriceGridWriter,
+    PriceWriteRepository,
     ServiceWritesRepository,
     ServiceWrites,
     PriceQuote,
@@ -61,6 +83,7 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     Eligibility,
     ServiceCatalog,
     ServiceDetail,
+    ServiceOptions,
     PilotCatalogue,
     PublicCatalog,
     HomeService,
