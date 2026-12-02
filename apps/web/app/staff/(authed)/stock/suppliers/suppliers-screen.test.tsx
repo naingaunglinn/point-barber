@@ -266,7 +266,7 @@ describe('Stock › Suppliers — the drawer', () => {
     fireEvent.click(screen.getByTestId('suppliers-archived'));
     fireEvent.click(await screen.findByTestId(`supplier-row-${CATALOGUE_IDS.SHWE_HLA}`));
     await screen.findByTestId('supplier-form');
-    expect(screen.queryByTestId('supplier-save')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('supplier-save')).toBeNull());
     fireEvent.click(screen.getByTestId('supplier-restore'));
     await waitFor(() => expect(toasts).toHaveBeenCalledWith('Supplier restored'));
     await flush();
