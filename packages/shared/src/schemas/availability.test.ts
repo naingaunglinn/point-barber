@@ -85,10 +85,10 @@ describe('add-availability-lookup · scheduling · Availability items are valida
 
 describe('add-availability-lookup · scheduling · The query members of P2.AVL.01 – 03', () => {
   it('location_type reads digits, defaults to 1 and refuses 0 and 3', () => {
-    const query = (location_type?: string) => ({
+    const query = (location?: string) => ({
       branch_id: B3,
       item: HAIRCUT,
-      ...(location_type === undefined ? {} : { location_type }),
+      ...(location === undefined ? {} : { location_type: location }),
     });
     expect(availabilityDatesQuerySchema.parse(query()).location_type).toBe(1);
     expect(availabilityDatesQuerySchema.parse(query('1')).location_type).toBe(1);
