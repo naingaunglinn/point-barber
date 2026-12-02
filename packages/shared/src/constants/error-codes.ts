@@ -130,6 +130,14 @@ export const ErrorCode = {
   IDEMPOTENCY_KEY_REQUIRED: 'idempotency_key_required',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
   IDEMPOTENCY_MISMATCH: 'idempotency_mismatch',
+  // add-data-import — API-ERR-02 · Part 8 §16 · P8.IMP.03 - 09 (task 1.2; texts: needs text)
+  IMPORT_FILE_UNREADABLE: 'import_file_unreadable',
+  // add-data-import — API-ERR-02 · Part 8 §16 · P8.IMP.03 - 09 (task 1.2; texts: needs text)
+  IMPORT_MAPPING_INCOMPLETE: 'import_mapping_incomplete',
+  // add-data-import — API-ERR-02 · Part 8 §16 · P8.IMP.03 - 09 (task 1.2; texts: needs text)
+  IMPORT_NO_VALID_ROWS: 'import_no_valid_rows',
+  // add-data-import — API-ERR-02 · Part 8 §16 · P8.IMP.03 - 09 (task 1.2; texts: needs text)
+  IMPORT_TOO_MANY_ROWS: 'import_too_many_rows',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   INTERNAL_ERROR: 'internal_error',
   // add-payment-methods-admin — API-ERR-02 · Part 4 §11 · P4.PMT.02 / 03 · design D5 (task 1.2)
