@@ -139,7 +139,8 @@ export class Refunds {
       ? null
       : normalizeDigits(body.external_reference as string).trim();
     // Kind 2 always names the transfer it returns, whatever the method (P4-RULE-14).
-    const referenceNeeded = method.requires_reference || body.kind === RefundKind.OVERPAYMENT_RETURN;
+    const referenceNeeded =
+      method.requires_reference || body.kind === RefundKind.OVERPAYMENT_RETURN;
     if (reference === null && referenceNeeded)
       throw new ProblemException(ErrorCode.REFERENCE_REQUIRED, 422);
     if (

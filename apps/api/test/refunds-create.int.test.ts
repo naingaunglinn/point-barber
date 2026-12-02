@@ -72,7 +72,12 @@ const refund = (who: FixturePerson, saleId: string, items: readonly Item[], extr
     },
     randomUUID(),
   );
-const returned = (who: FixturePerson, saleId: string, amount: number, reference = 'KBZ0001234569') =>
+const returned = (
+  who: FixturePerson,
+  saleId: string,
+  amount: number,
+  reference = 'KBZ0001234569',
+) =>
   api.post(
     who,
     '/refunds',
@@ -346,9 +351,14 @@ describe('Kind 1 caps through HTTP (task 3.2)', () => {
   it('Scenario: A difference sale line is refunded like any other — SF names Ko Aung, SH has no performer', async () => {
     const f = await saleF(s.prisma);
     const h = await saleH(s.prisma);
-    const service = await refund(ADMIN, f.saleId, [{ sale_item_id: f.items[0] ?? '', amount: 3_000 }]);
+    const service = await refund(ADMIN, f.saleId, [
+      { sale_item_id: f.items[0] ?? '', amount: 3_000 },
+    ]);
     expect(service.status).toBe(201);
-    expect(service.body.items[0]).toMatchObject({ quantity: 1, performed_by: { id: employees.E004 } });
+    expect(service.body.items[0]).toMatchObject({
+      quantity: 1,
+      performed_by: { id: employees.E004 },
+    });
     const fee = await refund(ADMIN, h.saleId, [{ sale_item_id: h.items[0] ?? '', amount: 1_000 }]);
     expect(fee.status).toBe(201);
     expect(fee.body.items[0]).toMatchObject({ quantity: 1, performed_by: null });

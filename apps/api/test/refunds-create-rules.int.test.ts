@@ -42,7 +42,12 @@ beforeAll(async () => {
 afterAll(() => s.close());
 
 /** Kind 1 refund of 3,000 on the Shave line of the sale; `over` replaces members of the body. */
-const shave = (saleId: string, shaveLine: string, over: Record<string, unknown> = {}, key?: string) =>
+const shave = (
+  saleId: string,
+  shaveLine: string,
+  over: Record<string, unknown> = {},
+  key?: string,
+) =>
   api.post(
     'E001',
     '/refunds',
@@ -125,7 +130,10 @@ describe('A reference method needs a reference in its format (task 3.5)', () => 
     const line = b.items[1] ?? '';
     const missing = await shave(b.saleId, line, { payment_method_id: kbzpay });
     expect([missing.status, missing.body.code]).toStrictEqual([422, ErrorCode.REFERENCE_REQUIRED]);
-    const blank = await shave(b.saleId, line, { payment_method_id: kbzpay, external_reference: '  ' });
+    const blank = await shave(b.saleId, line, {
+      payment_method_id: kbzpay,
+      external_reference: '  ',
+    });
     expect(blank.body).toMatchObject({ code: ErrorCode.REFERENCE_REQUIRED });
     const short = await shave(b.saleId, line, {
       payment_method_id: kbzpay,
@@ -228,7 +236,9 @@ describe('The Idempotency-Key and the audit row (tasks 3.9 and 3.12, the first c
     });
     expect(await s.prisma.refunds.count({ where: { sale_id: a.saleId } })).toBe(1);
     expect(
-      await s.prisma.audit_events.count({ where: { action: REFUND_CREATE, entity_id: first.body.id } }),
+      await s.prisma.audit_events.count({
+        where: { action: REFUND_CREATE, entity_id: first.body.id },
+      }),
     ).toBe(1);
   });
 
@@ -245,7 +255,12 @@ describe('The Idempotency-Key and the audit row (tasks 3.9 and 3.12, the first c
     expect([none.status, none.body.code]).toStrictEqual([400, ErrorCode.IDEMPOTENCY_KEY_REQUIRED]);
     const key = randomUUID();
     expect((await shave(a.saleId, line, {}, key)).status).toBe(201);
-    const other = await shave(a.saleId, line, { items: [{ sale_item_id: line, amount: 2_000 }] }, key);
+    const other = await shave(
+      a.saleId,
+      line,
+      { items: [{ sale_item_id: line, amount: 2_000 }] },
+      key,
+    );
     expect([other.status, other.body.code]).toStrictEqual([422, ErrorCode.IDEMPOTENCY_MISMATCH]);
   });
 
