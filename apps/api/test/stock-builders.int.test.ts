@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   clearShifts,
   corruptLevel,
+  countStarted,
   openAttendance,
   openingCount,
   purchaseIn,
@@ -146,5 +147,81 @@ describe('stock builders', () => {
         await ledgerSum(branch, product),
       );
     }
+  });
+});
+
+// add-stock-counts task 1.5 — `countStarted` writes what `CountStart` writes (design D3 · D5): the header and one
+// line per product of the P6-RULE-10 set, expected = the level now, nothing counted, no level row, no movement.
+describe('countStarted', () => {
+  const countedBefore = async () => ({
+    levels: await s.prisma.branch_stock_levels.count(),
+    movements: await s.prisma.stock_movements.count(),
+  });
+
+  it('a whole-branch count at B2 (no level row) lists the three products at 0 in category order', async () => {
+    const before = await countedBefore();
+    const { countId, itemIds } = await countStarted(
+      s.prisma,
+      branches.B2,
+      {},
+      new Date('2026-10-05T10:00:00+06:30'),
+    );
+    const lines = await s.prisma.stock_count_items.findMany({
+      where: { stock_count_id: countId },
+      orderBy: { created_at: 'asc' },
+    });
+    expect(Object.keys(itemIds)).toStrictEqual([
+      products.POMADE,
+      products.HAIR_COLOUR_BLACK,
+      products.SHAMPOO,
+    ]);
+    expect(lines).toHaveLength(3);
+    for (const line of lines) {
+      expect(line.expected_quantity).toBe(0);
+      expect(line.counted_quantity).toBeNull();
+    }
+    const header = await s.prisma.stock_counts.findUniqueOrThrow({ where: { id: countId } });
+    expect(header).toMatchObject({ status: 1, posted_at: null, cancelled_at: null });
+    expect(await countedBefore()).toStrictEqual(before);
+  });
+
+  it('a second count in progress at the branch is refused by the partial unique index', async () => {
+    await expect(
+      countStarted(s.prisma, branches.B2, {}, new Date('2026-10-05T10:01:00+06:30')),
+    ).rejects.toThrow(/stock_counts_one_in_progress|Unique constraint/);
+  });
+
+  it('chosen categories limit the lines; the expected quantity is the level now', async () => {
+    const { itemIds } = await countStarted(
+      s.prisma,
+      branches.B3,
+      { category_ids: [FIXTURE_IDS.productCategories.HAIR_CARE] },
+      new Date('2026-10-05T10:00:00+06:30'),
+    );
+    expect(Object.keys(itemIds)).toStrictEqual([products.SHAMPOO]);
+    const line = await s.prisma.stock_count_items.findUniqueOrThrow({
+      where: { id: itemIds[products.SHAMPOO] ?? '' },
+    });
+    expect(line.expected_quantity).toBe(
+      (await level(branches.B3, products.SHAMPOO)).quantity_on_hand,
+    );
+  });
+
+  it('an INACTIVE product at 0 and an archived product are out of the set', async () => {
+    await s.prisma.products.update({
+      where: { id: products.HAIR_COLOUR_BLACK },
+      data: { status: 0 },
+    });
+    const { itemIds } = await countStarted(
+      s.prisma,
+      branches.B1,
+      {},
+      new Date('2026-10-05T10:00:00+06:30'),
+    );
+    await s.prisma.products.update({
+      where: { id: products.HAIR_COLOUR_BLACK },
+      data: { status: 1 },
+    });
+    expect(Object.keys(itemIds)).toStrictEqual([products.POMADE, products.SHAMPOO]);
   });
 });

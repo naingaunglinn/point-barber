@@ -31,6 +31,15 @@ export const REDACTED_KEYS = [
   'shares',
   'archive_reason',
   'salary',
+  // add-attendance-clock · P5-RULE-17 · CG-OBS-03 · owner AC-S1 = A: the scanned branch QR token and
+  // the phone's position — taken only at clock-in and clock-out, never logged, traced or reported.
+  'qr_token',
+  'latitude',
+  'longitude',
+  'clock_in_latitude',
+  'clock_in_longitude',
+  'clock_out_latitude',
+  'clock_out_longitude',
   // The members of a presigned bucket link (CG-SEC-10 · add-attachments-upload design D9).
   'x-amz-signature',
   'x-amz-credential',
@@ -57,9 +66,15 @@ const LONG_DIGITS = /\d{8,}/g;
 // A Myanmar mobile number as people write it: 09 or +95 9, then 6 to 9 digits with spaces or dashes.
 const MM_PHONE = /(?:\+95[\s-]?|\b0)9(?:[\s-]?\d){6,9}\b/g;
 
-/** E-mail addresses, Myanmar mobile numbers in any spacing and runs of 8+ digits replaced. */
+// The `t` of the poster address `/clock?t=<token>` (P5-RULE-17): a base64url value of 43 characters.
+const QR_TOKEN_PARAM = /([?&]t=)[\w-]{16,}/g;
+
+/**
+ * E-mail addresses, Myanmar mobile numbers in any spacing, runs of 8+ digits and the `t` value of a
+ * poster address replaced.
+ */
 export const redactText = (text: string): string =>
-  redactSignedUrls(text)
+  redactSignedUrls(text.replace(QR_TOKEN_PARAM, `$1${REDACTED}`))
     .replace(EMAIL, REDACTED)
     .replace(MM_PHONE, REDACTED)
     .replace(LONG_DIGITS, REDACTED);

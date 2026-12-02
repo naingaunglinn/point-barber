@@ -4,6 +4,7 @@ node_modules/
 .turbo/
 .next/
 dist/
+dist-perf/
 coverage/
 playwright-report/
 test-results/

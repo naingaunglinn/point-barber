@@ -109,6 +109,48 @@ describe('scrubEvent · receivable amounts and reason (add-receivables task 1.6)
   });
 });
 
+// add-attendance-clock task 2.4 — the Sentry hooks of the API and the web app (design D8 · P5-RULE-17 ·
+// CG-OBS-03 · owner AC-S1 = A): the branch QR token (`t` of the poster address, `qr_token`) and the
+// positions never reach an error report. The web app keeps no breadcrumbs (maxBreadcrumbs 0) and
+// `scrubEvent` drops any that arrive, so the `t` parameter of a navigation breadcrumb cannot leave either.
+describe('scrubEvent · branch QR token and positions (add-attendance-clock task 2.4)', () => {
+  const TOKEN = `${'Tq7x'.repeat(10)}Tq7`;
+  const KEYS = [
+    'qr_token',
+    'latitude',
+    'longitude',
+    'clock_in_latitude',
+    'clock_in_longitude',
+    'clock_out_latitude',
+    'clock_out_longitude',
+  ];
+
+  it.each(KEYS)('drops %s from extra and contexts', (key) => {
+    const scrubbed = scrubEvent({
+      extra: { [key]: 16.8004, kept: 1 },
+      contexts: { [key]: 96.15, runtime: { name: 'node' } },
+    });
+    expect(scrubbed.extra).toStrictEqual({ kept: 1 });
+    expect(scrubbed.contexts).toStrictEqual({ runtime: { name: 'node' } });
+  });
+
+  it('cuts the t parameter from the page URL, a message and an exception value', () => {
+    const scrubbed = scrubEvent({
+      message: `GET /clock?t=${TOKEN} failed`,
+      request: { url: `https://app.point.test/clock?t=${TOKEN}`, method: 'GET' },
+      exception: { values: [{ value: `bad ${`https://app.point.test/clock?x=1&t=${TOKEN}`}` }] },
+      breadcrumbs: [{ category: 'navigation', data: { to: `/clock?t=${TOKEN}` } }],
+    });
+    expect(scrubbed.request?.url).toBe('https://app.point.test/clock');
+    expect(JSON.stringify(scrubbed)).not.toContain(TOKEN);
+    expect(scrubbed.breadcrumbs).toBeUndefined();
+  });
+
+  it('leaves a short t value and other parameters readable', () => {
+    expect(redactText('GET /x?t=5&page=2')).toBe('GET /x?t=5&page=2');
+  });
+});
+
 // add-salaries-pay-tab task 1.9 — P5-RULE-19 · CG-OBS-03: the Sentry `beforeSend` drops a salary, the
 // shares and the withdraw reason from `extra` and `contexts`.
 describe('scrubEvent · salary and shares (add-salaries-pay-tab task 1.9)', () => {

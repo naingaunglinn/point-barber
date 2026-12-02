@@ -35,6 +35,9 @@ const MANAGER = [
   'role.assign',
   'settings.view',
   'settings.update',
+  // Part 5 §14 (add-attendance-clock task 1.2).
+  'attendance_qr.view',
+  'attendance_qr.create',
   // Part 2 §12 (add-service-catalogue task 1.3).
   'service.view',
   'service.update',
@@ -84,6 +87,8 @@ const MANAGER = [
   'stock.update',
   'stock.usage',
   'stock.adjust',
+  // Part 6 §10 (add-stock-counts task 1.2).
+  'stock.count',
   // Part 8 §14 (add-reports-sales task 1.2).
   'report_sales.view',
   'report_barber_performance.view',
@@ -406,6 +411,24 @@ describe('add-booking-cancel-reasons · booking · Four cancel-reason permission
   });
 });
 
+// add-attendance-clock task 1.2 — spec "The branch QR module has three permission codes" (Part 5 §14 ·
+// ADR-011 · ADR-012 · D-ROLE-09 · P1-RULE-12).
+describe('add-attendance-clock · attendance · The branch QR module has three permission codes', () => {
+  it('Scenario: The role seeds', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const qr = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('attendance_qr.'));
+    expect(qr('Admin')).toStrictEqual([
+      'attendance_qr.create',
+      'attendance_qr.delete',
+      'attendance_qr.view',
+    ]);
+    expect(qr('Manager')).toStrictEqual(['attendance_qr.create', 'attendance_qr.view']);
+    expect(qr('Barber')).toStrictEqual([]);
+  });
+});
+
 describe('add-foundation-auth-access · access · A company admin holds all five role codes at company scope and receives every new code', () => {
   it('Scenario: The seed admin qualifies · A manager with one role code does not qualify', async () => {
     await firstStart();
@@ -577,8 +600,9 @@ describe('add-expenses-incomes · finance-closing · Ten expense and income perm
 // for its branches, the Barber `stock.usage` only.
 describe('add-stock-levels-usage · inventory · Stock has four permission codes of this change', () => {
   const FOUR = ['stock.adjust', 'stock.update', 'stock.usage', 'stock.view'];
+  // `stock.count` belongs to add-stock-counts (its own describe below).
   const stockCodes = (codes: readonly string[] | undefined) =>
-    (codes ?? []).filter((code) => code.startsWith('stock.'));
+    (codes ?? []).filter((code) => code.startsWith('stock.') && code !== 'stock.count');
 
   it('Scenario: The seed roles on a database without roles', async () => {
     await firstStart();
@@ -677,5 +701,34 @@ describe('add-purchases · inventory · Purchases have five permission codes', (
     const roles = await roleCodes();
     expect(purchaseCodes(roles.Admin?.codes)).toStrictEqual(FIVE);
     expect(purchaseCodes(roles.Manager?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-stock-counts task 1.2 — inventory "Stock counts have one permission code" (Part 6 §10 · API-PERM-06 ·
+// D-ROLE-09 · owner D9): the Admin holds `stock.count` (the catalogue sync), the Manager for its branches, the
+// Barber not.
+describe('add-stock-counts · inventory · Stock counts have one permission code', () => {
+  const countCode = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code === 'stock.count');
+
+  it('Scenario: The seed roles on a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(countCode(roles.Admin?.codes)).toStrictEqual(['stock.count']);
+    expect(countCode(roles.Manager?.codes)).toStrictEqual(['stock.count']);
+    expect(countCode(roles.Barber?.codes)).toStrictEqual([]);
+  });
+
+  it('the catalogue sync gives the code to a company-admin role created before it', async () => {
+    await firstStart();
+    // hard-delete: CG-TEST-09 — the links of a database as a deploy before this change left it
+    await prisma.role_permissions.deleteMany({ where: { permissions: { code: 'stock.count' } } });
+    // hard-delete: CG-TEST-09 — the same database: the code is not there yet
+    await prisma.permissions.deleteMany({ where: { code: 'stock.count' } });
+    expect(countCode((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(countCode(roles.Admin?.codes)).toStrictEqual(['stock.count']);
+    expect(countCode(roles.Manager?.codes)).toStrictEqual([]);
   });
 });
