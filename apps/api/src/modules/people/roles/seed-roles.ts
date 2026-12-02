@@ -10,6 +10,7 @@ import {
   MANAGER_PART6_CATALOGUE_CODES,
   MANAGER_PRICE_CODES,
   MANAGER_PART7_EXPENSE_INCOME_CODES,
+  MANAGER_PART6_PURCHASE_CODES,
   MANAGER_PART6_STOCK_CODES,
   MANAGER_REPORT_CODES,
   MANAGER_PART6_TRANSFER_CODES,
@@ -57,6 +58,8 @@ export const MANAGER_PART7_SEED_CODES = MANAGER_PART7_EXPENSE_INCOME_CODES;
 /** Part 6 §10 — the four `stock.*` codes of the Manager and `stock.usage` of the Barber (D-STK-04). */
 export const MANAGER_PART6_STOCK_SEED_CODES = MANAGER_PART6_STOCK_CODES;
 export const BARBER_PART6_STOCK_SEED_CODES = BARBER_PART6_STOCK_CODES;
+/** Part 6 §10 — the four CRUD `purchase.*` codes of the Manager, not `purchase.post` (owner D2); the Barber holds none. */
+export const MANAGER_PART6_PURCHASE_SEED_CODES = MANAGER_PART6_PURCHASE_CODES;
 /** Part 8 §14 — the five `report_*.view` codes of the Manager (add-reports-sales task 1.2); the Barber holds none. */
 export const MANAGER_REPORT_SEED_CODES = MANAGER_REPORT_CODES;
 /** Part 6 §10 — the six `transfer.*` codes of the Manager; the Barber holds none (owner D4). */
@@ -92,6 +95,7 @@ export const SEED_ROLES = [
       ...MANAGER_PRICE_SEED_CODES,
       ...MANAGER_PART7_SEED_CODES,
       ...MANAGER_PART6_STOCK_SEED_CODES,
+      ...MANAGER_PART6_PURCHASE_SEED_CODES,
       ...MANAGER_REPORT_SEED_CODES,
       ...MANAGER_PART6_TRANSFER_SEED_CODES,
       ...MANAGER_SCHEDULE_SEED_CODES,

@@ -114,6 +114,18 @@ export const MANAGER_PART6_STOCK_CODES = [
 export const BARBER_PART6_STOCK_CODES = ['stock.usage'] as const;
 
 /**
+ * Manager — Part 6 §10 seed (add-purchases design D13 · owner D2): the four CRUD purchase codes for the
+ * Manager's branches, not `purchase.post` (the Admin posts); the Barber holds none. Fixture module 210 adds
+ * them to a Manager role created before this change.
+ */
+export const MANAGER_PART6_PURCHASE_CODES = [
+  'purchase.view',
+  'purchase.create',
+  'purchase.update',
+  'purchase.delete',
+] as const;
+
+/**
  * Manager — Part 8 §14 seed (add-reports-sales task 1.2 · D-ROLE-09): the five `report_*.view` codes for the
  * Manager's branches. The Barber seed holds none. Report ⑥ is gated by `pnl.view` (add-pnl), not here.
  */

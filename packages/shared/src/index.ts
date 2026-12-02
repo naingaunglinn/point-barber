@@ -65,6 +65,7 @@ export * from './schemas/prices.js';
 export * from './schemas/problem.js';
 export * from './schemas/product-categories.js';
 export * from './schemas/products.js';
+export * from './schemas/purchases.js';
 export * from './schemas/public-site.js';
 export * from './schemas/receipts.js';
 export * from './schemas/receivables.js';

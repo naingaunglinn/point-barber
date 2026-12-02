@@ -54,6 +54,8 @@ const PART8_REPORT_MODULES = new Set([
 ]);
 /** The `transfer` module of add-stock-transfers (below); `purchase` comes with add-purchases. */
 const PART6_TRANSFER_MODULES = new Set(['transfer']);
+/** The `purchase` module of add-purchases (below). */
+const PART6_PURCHASE_MODULES = new Set(['purchase']);
 
 const count = <K extends string>(values: readonly K[]) =>
   values.reduce<Record<string, number>>(
@@ -139,6 +141,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART6_STOCK_MODULES,
       ...PART8_REPORT_MODULES,
       ...PART6_TRANSFER_MODULES,
+      ...PART6_PURCHASE_MODULES,
       ...PART8_MODULES,
     ]);
     expect(PERMISSIONS.filter((entry) => !modules.has(entry.module))).toStrictEqual([]);
@@ -494,6 +497,29 @@ describe('add-stock-transfers · inventory · Transfers have six permission code
 
   it('types a transfer code', () => {
     const code: PermissionCode = 'transfer.receive';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-purchases task 1.2 — spec "Purchases have five permission codes" (Part 6 §10 · ADR-011 · ADR-012 ·
+// API-PERM-06 · D-ROLE-09): four `crud` codes and `purchase.post` special, each at level `branch`, each with its
+// label key. The sync that gives them to the company-admin role: base-seed.int.test.ts.
+describe('add-purchases · inventory · Purchases have five permission codes', () => {
+  it('holds the five purchase codes exactly once, branch level, with their label keys', () => {
+    const rows = PERMISSIONS.filter((entry) => PART6_PURCHASE_MODULES.has(entry.module));
+    expect(
+      rows.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['purchase.view', 'crud · branch', 'permission.purchase.view'],
+      ['purchase.create', 'crud · branch', 'permission.purchase.create'],
+      ['purchase.update', 'crud · branch', 'permission.purchase.update'],
+      ['purchase.delete', 'crud · branch', 'permission.purchase.delete'],
+      ['purchase.post', 'special · branch', 'permission.purchase.post'],
+    ]);
+  });
+
+  it('types the codes and answers their level', () => {
+    const code: PermissionCode = 'purchase.post';
     expect(permissionLevel(code)).toBe('branch');
   });
 });
