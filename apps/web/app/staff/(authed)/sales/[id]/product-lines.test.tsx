@@ -2,7 +2,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SaleItemLineType } from '@point/shared';
+import { SaleItemLineType, VisitStatus } from '@point/shared';
 
 import { IDS, lineOf, methodOf, saleOf, visitOf } from '../../../../../test/pos-fixtures';
 import { type Route, renderPos, routeFetch } from '../../../../../test/pos-render';
@@ -175,7 +175,10 @@ describe('＋ Add product (task 7.1)', () => {
     routeFetch(fetchMock, {
       ...BASE,
       [SALE]: json(200, sale),
-      [VISIT]: json(200, visitOf({ status: 2, completed_at: '2026-10-05T10:40:00+06:30', sale })),
+      [VISIT]: json(
+        200,
+        visitOf({ status: VisitStatus.COMPLETED, completed_at: '2026-10-05T10:40:00+06:30', sale }),
+      ),
     });
     renderPos(<SaleScreen id={IDS.SALE} />);
     await screen.findByTestId('checkout');
@@ -265,7 +268,7 @@ describe('the product line row (task 7.2)', () => {
       [`POST /api/v1/sales/${IDS.SALE}/items/${POMADE_LINE_ID}/remove`]: json(200, struck),
     });
     fireEvent.click(screen.getByRole('button', { name: 'Remove Pomade' }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Remove product')).toBeTruthy();
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Wrong item' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));

@@ -10,6 +10,7 @@ import {
   moneyFromWire,
 } from '@point/shared';
 import { Button, EmployeeChip, MoneyText, ReasonDialog, useFormat } from '@point/ui';
+import { Minus, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -87,7 +88,7 @@ export function SaleLines({
                         disabled={busy || item.quantity <= 1}
                         onClick={() => onQuantity(item, item.quantity - 1)}
                       >
-                        −
+                        <Minus aria-hidden className="size-4" />
                       </Button>
                       <span
                         className="min-w-8 text-center font-semibold tabular-nums text-foreground"
@@ -101,7 +102,7 @@ export function SaleLines({
                         disabled={busy || item.quantity >= PRODUCT_LINE_QUANTITY_MAX}
                         onClick={() => onQuantity(item, item.quantity + 1)}
                       >
-                        +
+                        <Plus aria-hidden className="size-4" />
                       </Button>
                     </span>
                   )}

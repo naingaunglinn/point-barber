@@ -190,7 +190,7 @@ describe('Cancel sale (owner PL1 = A · AD-RSN-02)', () => {
       pointerType: 'mouse',
     });
     fireEvent.click(await screen.findByTestId('sale-cancel'));
-    return screen.findByRole('dialog');
+    return screen.findByRole('alertdialog');
   };
 
   it('Scenario: Cancel from the screen — the reason is sent and the sale shows as cancelled, read-only', async () => {

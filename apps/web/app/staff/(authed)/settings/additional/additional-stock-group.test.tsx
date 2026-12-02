@@ -54,7 +54,12 @@ const reasonReads = () =>
 
 function open(
   me: MeResponse = kyawZinMe(),
-  { editable = true, reasons = FOUR, locale = 'en' as Locale, extra = {} } = {},
+  {
+    editable = true,
+    reasons = FOUR as { readonly items: readonly object[] },
+    locale = 'en' as Locale,
+    extra = {},
+  } = {},
 ) {
   routeFetch(fetchMock, {
     [SETTINGS]: json(
