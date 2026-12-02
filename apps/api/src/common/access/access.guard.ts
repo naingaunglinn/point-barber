@@ -21,6 +21,7 @@ import {
   type RequestParts,
   branchIdsAt,
   isBlank,
+  entityIdAt,
   paramAt,
   parseBranchPath,
   parseEmployeeTarget,
@@ -147,7 +148,7 @@ export class AccessGuard implements CanActivate {
     } else if (declaration.branch !== undefined) {
       const path = parseBranchPath(declaration.branch);
       if (path.kind === 'entity') {
-        const id = paramAt(parts, path.param);
+        const id = entityIdAt(path, parts);
         const pattern = (req.route as { path?: string } | undefined)?.path ?? req.path;
         loaded =
           id === undefined ? null : await this.targets.get(routeKey(req.method, pattern))(id);

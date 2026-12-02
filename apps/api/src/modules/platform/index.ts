@@ -28,7 +28,7 @@ export { type PaperWidthMm, PRINTER_WIDTH_PX } from './documents/paper.js';
 export type { RenderPriority } from './documents/render-queue.js';
 export { Idempotency, type IdempotentSpec } from './idempotency/idempotency.service.js';
 export { Idempotent, IdempotencyKey } from './idempotency/idempotent.js';
-export { type JobAttempt, type JobHandler, Jobs } from './jobs/jobs.service.js';
+export { type JobAttempt, type JobHandler, type JobStatus, Jobs } from './jobs/jobs.service.js';
 export { Mail } from './mail/mail.service.js';
 export { publicImagePath } from './website/public/public-image-path.js';
 export { PlatformModule } from './platform.module.js';
@@ -82,6 +82,7 @@ export {
   StorageService,
   type StoredObjectInfo,
 } from './storage/storage.service.js';
+export { type BackupKind, type BackupSummary } from './system/backup-status.js';
 export {
   BranchClosures,
   type ClosedDate,
