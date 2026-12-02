@@ -20,6 +20,13 @@ export type CountLineRow = Prisma.stock_count_itemsGetPayload<{
 /** What a read needs of a database handle: the caller's transaction or the read client. */
 type Db = Pick<Tx, '$queryRaw'> & Pick<Tx, 'stock_counts' | 'stock_count_items'>;
 
+/** A candidate line of a new count: the product, its own status and the branch quantity. */
+export interface ScopeRow {
+  readonly product_id: string;
+  readonly status: number;
+  readonly expected_quantity: number;
+}
+
 export interface NewCount {
   readonly id: string;
   readonly branch_id: string;
@@ -70,6 +77,11 @@ const listRowSchema = z.object({
   counted: z.int(),
   total: z.int(),
   different: z.int(),
+});
+const scopeRowSchema = z.object({
+  product_id: z.uuid(),
+  status: z.int(),
+  expected_quantity: z.int(),
 });
 const idsSchema = z.array(z.object({ id: z.uuid() }));
 const totalSchema = z.object({ n: z.int() });
@@ -128,6 +140,29 @@ export class StockCountsRepository {
         updated_at: header.at,
       })),
     });
+  }
+
+  /**
+   * The non-archived products of the company (inside `categoryIds` when there are any) with their quantity at the
+   * branch, 0 without a level row, in category `sort_order`, `name_mm` (ICU `my-x-icu`), id order — the one
+   * statement of `CountScope.linesFor`. No lock: the quantity is a snapshot (F-P6-07).
+   */
+  async scopeRows(
+    db: Pick<Tx, '$queryRaw'>,
+    scope: { companyId: string; branchId: string; categoryIds: readonly string[] },
+  ): Promise<ScopeRow[]> {
+    const categories =
+      scope.categoryIds.length === 0
+        ? Prisma.empty
+        : Prisma.sql`AND p.category_id = ANY(${[...scope.categoryIds]}::uuid[])`;
+    const rows = await db.$queryRaw<unknown[]>`
+      SELECT p.id AS product_id, p.status, COALESCE(l.quantity_on_hand, 0)::int AS expected_quantity
+      FROM products p
+      JOIN product_categories c ON c.id = p.category_id
+      LEFT JOIN branch_stock_levels l ON l.product_id = p.id AND l.branch_id = ${scope.branchId}::uuid
+      WHERE p.company_id = ${scope.companyId}::uuid AND p.archived_at IS NULL ${categories}
+      ORDER BY c.sort_order, p.name_mm COLLATE "my-x-icu", p.id`;
+    return rows.map((row) => scopeRowSchema.parse(row));
   }
 
   /** The lines in the order of the entry screen and the review: category `sort_order`, `name_mm`, id (CN3 ★). */

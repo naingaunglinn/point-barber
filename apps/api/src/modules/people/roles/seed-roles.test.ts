@@ -288,7 +288,10 @@ describe('seed roles — Part 6 stock codes', () => {
       SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
         role.codes === 'all' ? [] : [...role.codes],
       );
-    expect(codes('Manager').filter((code) => code.startsWith('stock.'))).toHaveLength(4);
+    // `stock.count` is the fifth code, of add-stock-counts (its own describe below).
+    expect(
+      codes('Manager').filter((code) => code.startsWith('stock.') && code !== 'stock.count'),
+    ).toHaveLength(4);
     expect(codes('Barber').filter((code) => code.startsWith('stock.'))).toStrictEqual([
       'stock.usage',
     ]);
