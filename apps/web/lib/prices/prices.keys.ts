@@ -4,7 +4,7 @@
 export const priceKeys = {
   service: (serviceId: string) => ['prices', serviceId] as const,
   detail: (serviceId: string) => ['prices', serviceId, 'service'] as const,
-  grid: (serviceId: string, branchId: string, location: number, asOf: string) =>
+  grid: (serviceId: string, branchId: string, location: string, asOf: string) =>
     ['prices', serviceId, 'grid', branchId, location, asOf] as const,
   history: (
     serviceId: string,

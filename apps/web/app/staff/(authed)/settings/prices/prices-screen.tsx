@@ -6,7 +6,12 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import type { Locale } from '@point/i18n';
-import { type ServiceListItemDto, ServicePricingMode, ServiceStatus, localized } from '@point/shared';
+import {
+  type ServiceListItemDto,
+  ServicePricingMode,
+  ServiceStatus,
+  localized,
+} from '@point/shared';
 import {
   ChoiceGroup,
   DataTable,
@@ -103,7 +108,9 @@ function PricesList() {
         columns={columns}
         rows={list.items}
         rowKey={(service) => service.id}
-        card={(service) => ({ fields: [name(service), <DataText key="mode">{mode(service)}</DataText>] })}
+        card={(service) => ({
+          fields: [name(service), <DataText key="mode">{mode(service)}</DataText>],
+        })}
         userId={me?.user.id ?? ''}
         storageKey="settings-prices"
         loading={list.loading}

@@ -274,15 +274,18 @@ describe('stoppedCells (task 9.8 · owner SP6 = C)', () => {
 
 describe('startingCells (task 9.5)', () => {
   it('Withdraw asks first: of the grid from 2026-10-06 only the 9,000 starts, Ko Aung’s 10,000 is unchanged', () => {
-    expect(
-      startingCells([branch(8000), aung(10000)], [branch(9000), aung(10000)]),
-    ).toEqual([branch(9000)]);
+    expect(startingCells([branch(8000), aung(10000)], [branch(9000), aung(10000)])).toEqual([
+      branch(9000),
+    ]);
   });
 
   it('a new barber price starts; a cell that stops (null) is not a price that starts', () => {
-    expect(startingCells([branch(8000)], [branch(8000), aung(10000), branch(null, { employee_id: MIN })])).toEqual([
-      aung(10000),
-    ]);
+    expect(
+      startingCells(
+        [branch(8000)],
+        [branch(8000), aung(10000), branch(null, { employee_id: MIN })],
+      ),
+    ).toEqual([aung(10000)]);
   });
 
   it('a changed duration starts a price too; inherited Home cells never do', () => {

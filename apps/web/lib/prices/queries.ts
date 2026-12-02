@@ -69,7 +69,7 @@ export function usePriceGrid(
   enabled = true,
 ) {
   return useQuery({
-    queryKey: priceKeys.grid(serviceId, branchId ?? '', LOCATION[location], asOf ?? 'today'),
+    queryKey: priceKeys.grid(serviceId, branchId ?? '', location, asOf ?? 'today'),
     queryFn: () => fetchPriceGrid(serviceId, branchId ?? '', location, asOf),
     ...fresh,
     enabled: enabled && branchId !== undefined,
@@ -122,7 +122,12 @@ function useAfterWrite(serviceId: string) {
   const client = useQueryClient();
   return (grid: PriceGridDto) => {
     client.setQueryData(
-      priceKeys.grid(serviceId, grid.branch_id, grid.location_type, 'today'),
+      priceKeys.grid(
+        serviceId,
+        grid.branch_id,
+        grid.location_type === LOCATION.home ? 'home' : 'shop',
+        'today',
+      ),
       grid,
     );
     void client.invalidateQueries({

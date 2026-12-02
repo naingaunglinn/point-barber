@@ -7,6 +7,7 @@ import { useState } from 'react';
 import {
   ErrorCode,
   type Problem,
+  errorMessageKey,
   type PriceCellDto,
   type PriceGridDto,
   type ServiceDto,
@@ -86,8 +87,16 @@ export interface PriceGridEditProps {
 }
 
 type Confirm =
-  | { readonly kind: 'stop'; readonly cells: readonly PriceCellDto[]; readonly wire: PriceCellDto[] }
-  | { readonly kind: 'copy'; readonly source: GridBranch; readonly ending: readonly PriceCellDto[] };
+  | {
+      readonly kind: 'stop';
+      readonly cells: readonly PriceCellDto[];
+      readonly wire: PriceCellDto[];
+    }
+  | {
+      readonly kind: 'copy';
+      readonly source: GridBranch;
+      readonly ending: readonly PriceCellDto[];
+    };
 
 const EMPTY: EditorGrid = { cells: [], barbers: [] };
 
@@ -124,7 +133,8 @@ export function PriceGridEdit(props: PriceGridEditProps) {
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [sending, setSending] = useState(false);
 
-  const stored: EditorGrid = loaded.data === undefined ? EMPTY : toEditorGrid(loaded.data.cells, map);
+  const stored: EditorGrid =
+    loaded.data === undefined ? EMPTY : toEditorGrid(loaded.data.cells, map);
   const current = edit.identity === identity && edit.grid !== null ? edit.grid : stored;
   const dirty = edit.identity === identity && edit.grid !== null;
   useUnsavedChanges(dirty);
@@ -156,7 +166,7 @@ export function PriceGridEdit(props: PriceGridEditProps) {
   );
   const sources = useQueries({
     queries: candidates.map((row) => ({
-      queryKey: priceKeys.grid(serviceId, row.branch_id, LOCATION.shop, 'today'),
+      queryKey: priceKeys.grid(serviceId, row.branch_id, 'shop', 'today'),
       queryFn: () => fetchPriceGrid(serviceId, row.branch_id, 'shop', null),
       staleTime: 0,
     })),
@@ -181,10 +191,14 @@ export function PriceGridEdit(props: PriceGridEditProps) {
     for (const entry of problem.errors ?? []) {
       const index = fieldKey(entry.field);
       const origin = index === null ? undefined : origins[index];
-      if (origin !== undefined) errors[origin] = all(`error.${entry.code}`);
+      if (origin !== undefined) errors[origin] = all(errorMessageKey(entry.code));
     }
     setFieldErrors(errors);
-    setRefusal(Object.keys(errors).length > 0 ? null : { code: problem.code, request_id: problem.request_id });
+    setRefusal(
+      Object.keys(errors).length > 0
+        ? null
+        : { code: problem.code, request_id: problem.request_id },
+    );
     // A collision means the grid under the editor changed: it is loaded again, the typed cells stay.
     if (problem.code === ErrorCode.PRICE_OVERLAP) {
       void client.invalidateQueries({ queryKey: priceKeys.service(serviceId) });
@@ -216,7 +230,12 @@ export function PriceGridEdit(props: PriceGridEditProps) {
 
   const submit = () => {
     const wire = toWire(current, map, listed, simple);
-    const stopped = stoppedCells(sold.data?.cells ?? [], loaded.data?.cells ?? [], wire.cells, place);
+    const stopped = stoppedCells(
+      sold.data?.cells ?? [],
+      loaded.data?.cells ?? [],
+      wire.cells,
+      place,
+    );
     if (stopped.length > 0) {
       setConfirm({ kind: 'stop', cells: stopped, wire: wire.cells });
       return;
@@ -249,7 +268,7 @@ export function PriceGridEdit(props: PriceGridEditProps) {
     setRefusal(null);
     try {
       const grid: PriceGridDto = await client.fetchQuery({
-        queryKey: priceKeys.grid(serviceId, sourceId, LOCATION[place], 'today'),
+        queryKey: priceKeys.grid(serviceId, sourceId, place, 'today'),
         queryFn: () => fetchPriceGrid(serviceId, sourceId, place, null),
         staleTime: 0,
       });
@@ -315,7 +334,10 @@ export function PriceGridEdit(props: PriceGridEditProps) {
     <div className="flex flex-col gap-4" data-testid="price-edit">
       <PricesTip userId={props.userId} />
       {refusal === null && pickerProblem === null ? null : (
-        <FormAlert problem={refusal ?? pickerProblem ?? { code: 'unknown', request_id: '' }} data-testid="price-alert" />
+        <FormAlert
+          problem={refusal ?? pickerProblem ?? { code: 'unknown', request_id: '' }}
+          data-testid="price-alert"
+        />
       )}
       <PriceGridEditor
         mode={mode}
@@ -339,7 +361,12 @@ export function PriceGridEdit(props: PriceGridEditProps) {
         {...(offered.length === 0 ? {} : { onCopyFromBranch: (id: string) => void startCopy(id) })}
       />
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" disabled={!dirty || sending || !pickerReady} onClick={submit} data-testid="price-save">
+        <Button
+          variant="primary"
+          disabled={!dirty || sending || !pickerReady}
+          onClick={submit}
+          data-testid="price-save"
+        >
           {all('common.action.save')}
         </Button>
         <Button onClick={() => props.onClose()} data-testid="price-cancel">

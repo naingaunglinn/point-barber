@@ -6,6 +6,7 @@ import { useState } from 'react';
 import {
   type PriceCellDto,
   ServicePricingMode,
+  errorMessageKey,
   type WarningDto,
   formatDate,
   formatMoney,
@@ -39,6 +40,7 @@ import {
   useServiceDetail,
   useWithdrawPrices,
 } from '../../lib/prices/queries';
+import { useBranch } from '../../lib/session/branch';
 import { MainQueryState } from '../../lib/session/main-query-state';
 import { useMe } from '../../lib/session/use-me';
 import { PriceGridEdit, type PriceEditResult } from './PriceGridEdit';
@@ -54,9 +56,11 @@ import { type HistoryKey, PriceHistoryDrawer } from './PriceHistoryDrawer';
 
 export interface PricesPanelProps {
   readonly serviceId: string;
+  /** The branch to open on (the address of the page); else the branch chip, else the first branch. */
+  readonly initialBranchId?: string | undefined;
 }
 
-export function PricesPanel({ serviceId }: PricesPanelProps) {
+export function PricesPanel({ serviceId, initialBranchId }: PricesPanelProps) {
   const t = useTranslations('prices');
   const all = useTranslations();
   const grid = useTranslations('common.grid');
@@ -84,7 +88,12 @@ export function PricesPanel({ serviceId }: PricesPanelProps) {
   const [withdrawing, setWithdrawing] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<readonly WarningDto[]>([]);
   const [refusal, setRefusal] = useState<{ code: string; request_id: string } | null>(null);
-  const branch = branches.find((option) => option.id === chosen) ?? branches[0];
+  const context = useBranch();
+  const branch =
+    branches.find((option) => option.id === chosen) ??
+    branches.find((option) => option.id === initialBranchId) ??
+    branches.find((option) => option.id === context.branchId) ??
+    branches[0];
   const location: GridLocation = place;
 
   const current = usePriceGrid(serviceId, branch?.id, place, null, branch !== undefined);
@@ -139,7 +148,9 @@ export function PricesPanel({ serviceId }: PricesPanelProps) {
       current.data?.cells ?? [],
       ...(current.data?.scheduled ?? []).map((entry) => entry.cells),
     ];
-    const index = (current.data?.scheduled ?? []).findIndex((entry) => entry.effective_from === date);
+    const index = (current.data?.scheduled ?? []).findIndex(
+      (entry) => entry.effective_from === date,
+    );
     return index < 0 ? [] : startingCells(grids[index] ?? [], grids[index + 1] ?? []);
   };
   const confirmWithdraw = async () => {
@@ -264,7 +275,7 @@ export function PricesPanel({ serviceId }: PricesPanelProps) {
         <div className="rounded-md border border-border p-3 text-sm" data-testid="price-warnings">
           {warnings.map((warning) => (
             <div key={warning.code}>
-              <p className="font-semibold">{all(`error.${warning.code}`)}</p>
+              <p className="font-semibold">{all(errorMessageKey(warning.code))}</p>
               <ul className="list-disc ps-5">
                 {(warning.items ?? []).map((item, index) => (
                   <li key={index}>

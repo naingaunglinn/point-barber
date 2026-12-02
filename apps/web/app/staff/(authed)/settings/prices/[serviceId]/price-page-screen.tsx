@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { localized } from '@point/shared';
@@ -23,12 +24,13 @@ function PricePage({ serviceId }: Readonly<{ serviceId: string }>) {
   const t = useTranslations('prices');
   const { locale } = useFormat('PricePageScreen');
   const service = useServiceDetail(serviceId);
+  const branch = useSearchParams().get('branch') ?? undefined;
   const name = service.data === undefined ? t('title') : localized(service.data, 'name', locale);
   return (
     <div className="grid w-full min-w-0 gap-6" data-testid="price-page">
       <title>{name}</title>
       <PageHeader title={name} />
-      <PricesPanel serviceId={serviceId} />
+      <PricesPanel serviceId={serviceId} initialBranchId={branch} />
     </div>
   );
 }

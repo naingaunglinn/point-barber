@@ -3,7 +3,13 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { moneyFromWire, moneyToWire, type BusinessDate, type Instant, type Slot } from '@point/shared';
+import {
+  moneyFromWire,
+  moneyToWire,
+  type BusinessDate,
+  type Instant,
+  type Slot,
+} from '@point/shared';
 
 import { Button } from '../../components/Button/Button';
 import {
