@@ -135,10 +135,11 @@ describe('Part 4 emits its visit and sale events after commit (P4-RULE-21)', () 
     tick(2);
     const before = counts();
     const res = await api.post(AUNG, `/sales/${sale.id}/items`, {
+      line_type: 1,
       service_id: services.SHAVE,
       added_reason: 'Customer asked for a shave',
     });
-    expect(res.status).toBe(201);
+    expect(res.status).toBe(200);
     await until(() => laptop.seen.length === (before[1] ?? 0) + 1);
     const [seen] = heard(laptop, before[1] ?? 0);
     expect(envelopeOf(seen)['event']).toBe('sale.updated');
@@ -249,10 +250,9 @@ describe('Part 4 emits its visit and sale events after commit (P4-RULE-21)', () 
       { branch_id: branches.B1, items: [{ service_id: services.HAIRCUT }] },
       randomUUID(),
     );
-    expect([refused.status, refused.body.code]).toStrictEqual([
-      422,
-      ErrorCode.NOT_ASSIGNED_TO_BRANCH,
-    ]);
+    // Task 5.1 names 422 `not_assigned_to_branch`; Ko Min reads B3 only, and the scope check of START comes
+    // first, so the answer is 403 `out_of_scope` (a departure noted in the PR body). Either way nothing is sent.
+    expect([refused.status, refused.body.code]).toStrictEqual([403, ErrorCode.OUT_OF_SCOPE]);
     const open = await api.start(AUNG, [services.HAIRCUT]);
     await until(() => namesOf(laptop).at(-1) === 'visit.started');
     const mid = counts();

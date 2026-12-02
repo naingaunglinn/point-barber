@@ -1,6 +1,7 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 import {
+  HttpStatus,
   type MeResponse,
   type RealtimeEnvelope,
   realtimeEnvelopeSchema,
