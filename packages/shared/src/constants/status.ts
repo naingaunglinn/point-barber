@@ -133,6 +133,17 @@ export type CancelReasonStatus = (typeof CancelReasonStatus)[keyof typeof Cancel
 export const CustomerStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type CustomerStatus = (typeof CustomerStatus)[keyof typeof CustomerStatus];
 
+/**
+ * part6 — products.status. The product list's status chips and INACTIVE badge (add-product-catalogue design
+ * D11 · AD-CMP-05 master data: ACTIVE shows no badge), so it has its table in STATUS_BY_TABLE.
+ */
+export const ProductStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type ProductStatus = (typeof ProductStatus)[keyof typeof ProductStatus];
+
+/** part6 — suppliers.status; the supplier list's chips and badge, as `ProductStatus` (design D11). */
+export const SupplierStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type SupplierStatus = (typeof SupplierStatus)[keyof typeof SupplierStatus];
+
 /** The constants by table name — the key the status map and the language keys use. */
 export const STATUS_BY_TABLE = {
   bookings: BookingStatus,
@@ -164,6 +175,9 @@ export const STATUS_BY_TABLE = {
   booking_cancel_reasons: CancelReasonStatus,
   // add-customer-management — the customer list's status chips and badge (design D11).
   customers: CustomerStatus,
+  // add-product-catalogue — the product and supplier lists' status chips and INACTIVE badge (design D11).
+  products: ProductStatus,
+  suppliers: SupplierStatus,
 } as const;
 
 export type StatusTable = keyof typeof STATUS_BY_TABLE;
@@ -314,23 +328,16 @@ export type CancelReasonSystemCode =
 export const ReceiverType = { EMPLOYEE: 1, BRANCH_STAFF: 2 } as const;
 export type ReceiverType = (typeof ReceiverType)[keyof typeof ReceiverType];
 
-// add-product-catalogue — DB Part 6 v1.2 (task 1.4 · design D3 · D-DB-03). Not in STATUS_BY_TABLE (the web
-// groups of this change add their chips there); each set equals the CHECK list of its column in db/source
-// (status.test.ts). The purchase, transfer and count constants (`PurchaseStatus`, `StockTransferStatus`,
+// add-product-catalogue — DB Part 6 v1.2 (task 1.4 · design D3 · D-DB-03). `ProductStatus` and
+// `SupplierStatus` are above, in STATUS_BY_TABLE (the web screens' chips); the category and reason sets are
+// not (the category badge is the `master` state, the reasons screen comes later); each set equals the CHECK
+// list of its column in db/source (status.test.ts). The purchase, transfer and count constants (`PurchaseStatus`, `StockTransferStatus`,
 // `StockCountStatus`) are already above.
 
 /** part6 — product_categories.status; INACTIVE = not offered for a new product, existing products stay. */
 export const ProductCategoryStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type ProductCategoryStatus =
   (typeof ProductCategoryStatus)[keyof typeof ProductCategoryStatus];
-
-/** part6 — products.status. */
-export const ProductStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type ProductStatus = (typeof ProductStatus)[keyof typeof ProductStatus];
-
-/** part6 — suppliers.status. */
-export const SupplierStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type SupplierStatus = (typeof SupplierStatus)[keyof typeof SupplierStatus];
 
 /** part6 — stock_adjustment_reasons.status; INACTIVE = disabled, never deleted (D-STK-05). */
 export const AdjustmentReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
