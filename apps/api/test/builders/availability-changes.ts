@@ -7,14 +7,7 @@ import type { PrismaService } from '../../src/common/database/prisma.service.js'
 import { type SeededApp } from '../helpers/seeded.js';
 import { addPrice, priceBaseline } from '../helpers/prices.js';
 import { storeSetting } from '../helpers/settings.js';
-import {
-  B3,
-  HAIRCUT,
-  KO_AUNG,
-  KO_MIN,
-  WINDOW,
-  baseShifts,
-} from './availability.js';
+import { B3, HAIRCUT, KO_AUNG, KO_MIN, WINDOW, baseShifts } from './availability.js';
 
 // add-availability-lookup design D10 — the catalogue, people and settings changes of the scenarios. Each
 // change registers how to put the fixture back, so that the scenarios of one file do not leak into each
@@ -70,7 +63,10 @@ export class Changes {
 
   async serviceBuffer(service: string, minutes: number): Promise<void> {
     const before = await this.prisma.services.findUniqueOrThrow({ where: { id: service } });
-    await this.prisma.services.update({ where: { id: service }, data: { buffer_minutes: minutes } });
+    await this.prisma.services.update({
+      where: { id: service },
+      data: { buffer_minutes: minutes },
+    });
     this.later(async () => {
       await this.prisma.services.update({
         where: { id: service },
@@ -83,7 +79,10 @@ export class Changes {
     const before = await this.prisma.services.findUniqueOrThrow({ where: { id: service } });
     await this.prisma.services.update({ where: { id: service }, data: { status } });
     this.later(async () => {
-      await this.prisma.services.update({ where: { id: service }, data: { status: before.status } });
+      await this.prisma.services.update({
+        where: { id: service },
+        data: { status: before.status },
+      });
     });
   }
 

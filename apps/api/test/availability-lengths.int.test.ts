@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { PrismaService } from '../src/common/database/prisma.service.js';
 import { TransactionRunner } from '../src/common/database/transaction-runner.js';
-import { EmployeePicker } from '../src/modules/people/index.js';
+import { EmployeePicker } from '../src/modules/people/picker/employee-picker.js';
 import {
   B3,
   HAIRCUT,
@@ -54,12 +54,10 @@ describe('candidates are the active, assigned and eligible barbers', () => {
   it('Scenario: employee_ids follow the picker order of P1.EMP.09 (reading 9)', async () => {
     const picked = await s.app
       .get(TransactionRunner)
-      .run((tx) =>
-        s.app
-          .get(EmployeePicker)
-          .list(tx, { branch_id: B3, home: false }, 'all'),
-      );
-    const order = picked.map((employee) => employee.id).filter((id) => [KO_AUNG, KO_MIN].includes(id));
+      .run((tx) => s.app.get(EmployeePicker).list(tx, { branch_id: B3, home: false }, 'all'));
+    const order = picked
+      .map((employee) => employee.id)
+      .filter((id) => [KO_AUNG, KO_MIN].includes(id));
     const day = await ask.slots('2026-10-06');
     expect(day.starts[0]?.employee_ids).toStrictEqual(order);
   });
@@ -156,7 +154,7 @@ describe('block length sums durations, buffers and home travel', () => {
   });
 });
 
-describe("each barber is checked with their own length (owner AV1)", () => {
+describe('each barber is checked with their own length (owner AV1)', () => {
   it('Scenario: a barber with a longer haircut — Ko Aung 40 minutes', async () => {
     await changes.ownCell(KO_AUNG, 40);
     const day = await ask.slots('2026-10-06', { employee_ids: [KO_AUNG] });
@@ -174,7 +172,9 @@ describe("each barber is checked with their own length (owner AV1)", () => {
     expect(day.block_minutes).toBe(30);
     const byTime = new Map(day.starts.map((start) => [hhmm(start.starts_at), start]));
     expect(byTime.get('20:30')?.employee_ids).toStrictEqual([KO_MIN]);
-    expect(sorted(byTime.get('20:15')?.employee_ids ?? [])).toStrictEqual(sorted([KO_AUNG, KO_MIN]));
+    expect(sorted(byTime.get('20:15')?.employee_ids ?? [])).toStrictEqual(
+      sorted([KO_AUNG, KO_MIN]),
+    );
     expect(hhmm(byTime.get('20:15')?.ends_at ?? NOW)).toBe('20:45');
   });
 });
@@ -227,7 +227,11 @@ describe('the quote prices every item for the barber that day (owner AV2)', () =
   it('Scenario: a closed date does not count as unpriced for the strip', async () => {
     const kids = await changes.kidsHaircut(null);
     await closureRow(s.prisma, { branch: B3, start: '2026-10-08', end: '2026-10-08' });
-    const strip = await ask.dates({ items: [{ service_id: kids }], from: '2026-10-08', to: '2026-10-08' });
+    const strip = await ask.dates({
+      items: [{ service_id: kids }],
+      from: '2026-10-08',
+      to: '2026-10-08',
+    });
     expect(strip.days.map((day) => day.state)).toStrictEqual(['closed']);
   });
 

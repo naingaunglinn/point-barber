@@ -60,26 +60,44 @@ describe('the date strip (P2.AVL.01)', () => {
 
   it('Scenario: part of the window — 3 entries, the window stays 05/Oct … 19/Oct', async () => {
     const strip = await ask.dates({ ...min, from: '2026-10-10', to: '2026-10-12' });
-    expect(strip.days.map((day) => day.date)).toStrictEqual(['2026-10-10', '2026-10-11', '2026-10-12']);
+    expect(strip.days.map((day) => day.date)).toStrictEqual([
+      '2026-10-10',
+      '2026-10-11',
+      '2026-10-12',
+    ]);
     expect(strip.window).toStrictEqual({ from: '2026-10-05', to: '2026-10-19' });
   });
 
   it('Scenario: the next free time lies after the requested dates (task 4.4a — the loaded range)', async () => {
-    await leaveRow(s.prisma, { employee: KO_MIN, start: '2026-10-05', end: '2026-10-09', status: LeaveStatus.APPROVED });
+    await leaveRow(s.prisma, {
+      employee: KO_MIN,
+      start: '2026-10-05',
+      end: '2026-10-09',
+      status: LeaveStatus.APPROVED,
+    });
     const strip = await ask.dates({ ...min, from: '2026-10-05', to: '2026-10-07' });
     expect(strip.days.map((day) => day.state)).toStrictEqual(['full', 'full', 'full']);
     expect(iso(strip.next_available_at)).toBe('2026-10-10T09:00:00+06:30');
   });
 
   it('Scenario: a day with no slot and a later free one gives that later start', async () => {
-    await leaveRow(s.prisma, { employee: KO_MIN, start: '2026-10-07', status: LeaveStatus.APPROVED });
+    await leaveRow(s.prisma, {
+      employee: KO_MIN,
+      start: '2026-10-07',
+      status: LeaveStatus.APPROVED,
+    });
     const strip = await ask.dates({ ...min, from: '2026-10-07', to: '2026-10-07' });
     expect(strip.days[0]?.state).toBe('full');
     expect(iso(strip.next_available_at)).toBe('2026-10-08T09:00:00+06:30');
   });
 
   it('Scenario: fully booked for the whole window — 15 full dates, next_available_at null', async () => {
-    await leaveRow(s.prisma, { employee: KO_MIN, start: '2026-10-05', end: '2026-10-19', status: LeaveStatus.APPROVED });
+    await leaveRow(s.prisma, {
+      employee: KO_MIN,
+      start: '2026-10-05',
+      end: '2026-10-19',
+      status: LeaveStatus.APPROVED,
+    });
     const strip = await ask.dates(min);
     expect(strip.days).toHaveLength(15);
     expect(strip.days.every((day) => day.state === 'full')).toBe(true);
@@ -121,7 +139,12 @@ describe('the slot list (P2.AVL.02)', () => {
   });
 
   it('Scenario: a day with nobody free gives the earliest start on a later date, closed dates skipped', async () => {
-    await leaveRow(s.prisma, { employee: KO_MIN, start: '2026-10-07', end: '2026-10-08', status: LeaveStatus.APPROVED });
+    await leaveRow(s.prisma, {
+      employee: KO_MIN,
+      start: '2026-10-07',
+      end: '2026-10-08',
+      status: LeaveStatus.APPROVED,
+    });
     await closureRow(s.prisma, { branch: B3, start: '2026-10-09', end: '2026-10-09' });
     const day = await ask.slots('2026-10-07', min);
     expect(day.starts).toStrictEqual([]);
@@ -131,7 +154,12 @@ describe('the slot list (P2.AVL.02)', () => {
 
 describe('next available (P2.AVL.03)', () => {
   it('Scenario: next available on the barber cards — Ko Aung 10:45, Ko Min 10:15, nobody else', async () => {
-    await visitRow(s.prisma, { employee: KO_AUNG, date: '2026-10-05', start: '10:05', lines: [HAIRCUT] });
+    await visitRow(s.prisma, {
+      employee: KO_AUNG,
+      date: '2026-10-05',
+      start: '10:05',
+      lines: [HAIRCUT],
+    });
     s.clock?.set(mmt('2026-10-05', '10:10'));
     const items = await ask.next();
     expect(items.map((item) => item.employee_id).sort()).toStrictEqual([KO_AUNG, KO_MIN].sort());
@@ -141,7 +169,12 @@ describe('next available (P2.AVL.03)', () => {
   });
 
   it('Scenario: a barber away for the whole window — Ko Min and Ma Thida are null, in request order', async () => {
-    await leaveRow(s.prisma, { employee: KO_MIN, start: '2026-10-05', end: '2026-10-19', status: LeaveStatus.APPROVED });
+    await leaveRow(s.prisma, {
+      employee: KO_MIN,
+      start: '2026-10-05',
+      end: '2026-10-19',
+      status: LeaveStatus.APPROVED,
+    });
     const items = await ask.next({ employee_ids: [KO_MIN, MA_THIDA] });
     expect(items).toStrictEqual([
       { employee_id: KO_MIN, next_available_at: null },
@@ -158,12 +191,10 @@ describe('next available (P2.AVL.03)', () => {
 
 describe('a fixed number of statements (CG-DB-09 · design D4)', () => {
   const strip = (employeeIds?: readonly string[]) => () =>
-    prisma.$transaction((tx) =>
-      s.app.get(Availability).dates(tx, {
-        ...request(),
-        ...(employeeIds === undefined ? {} : { employee_ids: employeeIds }),
-      }),
-    );
+    s.app.get(Availability).dates(prisma, {
+      ...request(),
+      ...(employeeIds === undefined ? {} : { employee_ids: employeeIds }),
+    });
 
   it('Scenario: the whole window with any barber takes at most 16 statements (task 4.4)', async () => {
     const { count } = await expectQueryCount(strip(), 16);
@@ -171,12 +202,17 @@ describe('a fixed number of statements (CG-DB-09 · design D4)', () => {
   });
 
   it('Scenario: the loaded range after the requested dates adds no statement (task 4.4a)', async () => {
-    await leaveRow(s.prisma, { employee: KO_MIN, start: '2026-10-05', end: '2026-10-09', status: LeaveStatus.APPROVED });
+    await leaveRow(s.prisma, {
+      employee: KO_MIN,
+      start: '2026-10-05',
+      end: '2026-10-09',
+      status: LeaveStatus.APPROVED,
+    });
     await expectQueryCount(
       () =>
-        prisma.$transaction((tx) =>
-          s.app.get(Availability).dates(tx, { ...request(min), from: '2026-10-05', to: '2026-10-07' }),
-        ),
+        s.app
+          .get(Availability)
+          .dates(prisma, { ...request(min), from: '2026-10-05', to: '2026-10-07' }),
       16,
     );
   });
@@ -185,31 +221,36 @@ describe('a fixed number of statements (CG-DB-09 · design D4)', () => {
     const whole = await expectQueryCount(strip(), 16);
     const one = await expectQueryCount(
       () =>
-        prisma.$transaction((tx) =>
-          s.app.get(Availability).dates(tx, { ...request(), from: '2026-10-06', to: '2026-10-06' }),
-        ),
+        s.app
+          .get(Availability)
+          .dates(prisma, { ...request(), from: '2026-10-05', to: '2026-10-05' }),
       16,
     );
     expect(one.count).toBe(whole.count);
   });
 
   it('Scenario: an in-progress walk-in adds its own loads, not one per date (reported for A5)', async () => {
-    await visitRow(s.prisma, { employee: KO_AUNG, date: '2026-10-05', start: '09:50', lines: [HAIRCUT] });
-    const without = await expectQueryCount(strip(), 40);
+    await visitRow(s.prisma, {
+      employee: KO_AUNG,
+      date: '2026-10-05',
+      start: '09:50',
+      lines: [HAIRCUT],
+    });
+    const without = await expectQueryCount(strip(), 23);
     const one = await expectQueryCount(
       () =>
-        prisma.$transaction((tx) =>
-          s.app.get(Availability).dates(tx, { ...request(), from: '2026-10-05', to: '2026-10-05' }),
-        ),
-      40,
+        s.app
+          .get(Availability)
+          .dates(prisma, { ...request(), from: '2026-10-05', to: '2026-10-05' }),
+      23,
     );
     expect(one.count).toBe(without.count);
     expect(hhmm(NOW)).toBe('10:00');
   });
 });
 
-describe('the caller\'s transaction (the departure of #208: BranchClosures.onDates takes no tx)', () => {
-  it('Scenario: a closure written in the caller\'s open transaction is seen by the lookup', async () => {
+describe("the caller's transaction (the departure of #208: BranchClosures.onDates takes no tx)", () => {
+  it("Scenario: a closure written in the caller's open transaction is seen by the lookup", async () => {
     const runner = s.app.get(TransactionRunner);
     const state = await runner.run(async (tx) => {
       await tx.branch_closures.create({
@@ -222,7 +263,9 @@ describe('the caller\'s transaction (the departure of #208: BranchClosures.onDat
           created_by_user_id: (await tx.users.findFirstOrThrow({ select: { id: true } })).id,
         },
       });
-      const strip = await s.app.get(Availability).dates(tx, { ...request(min), from: '2026-10-12', to: '2026-10-12' });
+      const strip = await s.app
+        .get(Availability)
+        .dates(tx, { ...request(min), from: '2026-10-12', to: '2026-10-12' });
       return strip.days[0]?.state;
     });
     expect(state).toBe('closed');
@@ -240,7 +283,9 @@ describe('the caller\'s transaction (the departure of #208: BranchClosures.onDat
           created_by_user_id: (await tx.users.findFirstOrThrow({ select: { id: true } })).id,
         },
       });
-      const strip = await s.app.get(Availability).dates(tx, { ...request(min), from: '2026-10-12', to: '2026-10-12' });
+      const strip = await s.app
+        .get(Availability)
+        .dates(tx, { ...request(min), from: '2026-10-12', to: '2026-10-12' });
       return strip.days[0]?.state;
     });
     expect(state).toBe('closed');

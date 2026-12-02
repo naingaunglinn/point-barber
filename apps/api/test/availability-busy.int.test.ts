@@ -51,8 +51,21 @@ const haircut = { service: HAIRCUT, price: 10000n, minutes: 30, buffer: 5 };
 describe('shifts (D-SCH-01 · D-SCH-02 · D-WEB-04)', () => {
   it('Scenario: two touching shifts are one interval — 12:45 PM is offered, 47 starts', async () => {
     await archiveShifts(s.prisma, [KO_MIN], { from: '2026-10-07', to: '2026-10-07' });
-    await shiftRow(s.prisma, { employee: KO_MIN, branch: B3, date: '2026-10-07', start: '09:00', end: '13:00' });
-    await shiftRow(s.prisma, { employee: KO_MIN, branch: B3, date: '2026-10-07', start: '13:00', end: '21:00', source: 2 });
+    await shiftRow(s.prisma, {
+      employee: KO_MIN,
+      branch: B3,
+      date: '2026-10-07',
+      start: '09:00',
+      end: '13:00',
+    });
+    await shiftRow(s.prisma, {
+      employee: KO_MIN,
+      branch: B3,
+      date: '2026-10-07',
+      start: '13:00',
+      end: '21:00',
+      source: 2,
+    });
     const day = await ask.slots('2026-10-07', min);
     expect(startTimes(day)).toContain('12:45');
     expect(day.starts).toHaveLength(47);
@@ -60,8 +73,20 @@ describe('shifts (D-SCH-01 · D-SCH-02 · D-WEB-04)', () => {
 
   it('Scenario: a lunch break — 9:00 AM … 12:30 PM (15) and 2:00 PM … 8:30 PM (27)', async () => {
     await archiveShifts(s.prisma, [KO_MIN], { from: '2026-10-07', to: '2026-10-07' });
-    await shiftRow(s.prisma, { employee: KO_MIN, branch: B3, date: '2026-10-07', start: '09:00', end: '13:00' });
-    await shiftRow(s.prisma, { employee: KO_MIN, branch: B3, date: '2026-10-07', start: '14:00', end: '21:00' });
+    await shiftRow(s.prisma, {
+      employee: KO_MIN,
+      branch: B3,
+      date: '2026-10-07',
+      start: '09:00',
+      end: '13:00',
+    });
+    await shiftRow(s.prisma, {
+      employee: KO_MIN,
+      branch: B3,
+      date: '2026-10-07',
+      start: '14:00',
+      end: '21:00',
+    });
     const times = startTimes(await ask.slots('2026-10-07', min));
     expect(times).toHaveLength(42);
     expect(times.slice(0, 15).at(-1)).toBe('12:30');
@@ -90,8 +115,20 @@ describe('shifts (D-SCH-01 · D-SCH-02 · D-WEB-04)', () => {
       },
     });
     try {
-      await shiftRow(s.prisma, { employee: U_KYAW_ZIN, branch: B1, date: '2026-10-06', start: '09:00', end: '12:00' });
-      await shiftRow(s.prisma, { employee: U_KYAW_ZIN, branch: B3, date: '2026-10-06', start: '13:00', end: '21:00' });
+      await shiftRow(s.prisma, {
+        employee: U_KYAW_ZIN,
+        branch: B1,
+        date: '2026-10-06',
+        start: '09:00',
+        end: '12:00',
+      });
+      await shiftRow(s.prisma, {
+        employee: U_KYAW_ZIN,
+        branch: B3,
+        date: '2026-10-06',
+        start: '13:00',
+        end: '21:00',
+      });
       const times = startTimes(await ask.slots('2026-10-06', { employee_ids: [U_KYAW_ZIN] }));
       expect(times[0]).toBe('13:00');
       expect(times).toHaveLength(31);
@@ -138,7 +175,13 @@ describe('bookings at any branch (D-BKG-08 · P3-RULE-05 · P2-RULE-08)', () => 
       },
     });
     try {
-      await shiftRow(s.prisma, { employee: U_KYAW_ZIN, branch: B3, date: '2026-10-06', start: '13:00', end: '21:00' });
+      await shiftRow(s.prisma, {
+        employee: U_KYAW_ZIN,
+        branch: B3,
+        date: '2026-10-06',
+        start: '13:00',
+        end: '21:00',
+      });
       await bookingRow(s.prisma, {
         employee: U_KYAW_ZIN,
         branch: B1,
@@ -216,14 +259,24 @@ describe('bookings at any branch (D-BKG-08 · P3-RULE-05 · P2-RULE-08)', () => 
 
 describe('leave (D-LV-03 · D-LV-04 · D-LV-05)', () => {
   it('Scenario: a pending morning leave — first start 1:00 PM, 31 starts', async () => {
-    await leaveRow(s.prisma, { employee: KO_MIN, start: '2026-10-07', portion: 2, status: LeaveStatus.PENDING });
+    await leaveRow(s.prisma, {
+      employee: KO_MIN,
+      start: '2026-10-07',
+      portion: 2,
+      status: LeaveStatus.PENDING,
+    });
     const day = await ask.slots('2026-10-07', min);
     expect(startTimes(day)[0]).toBe('13:00');
     expect(day.starts).toHaveLength(31);
   });
 
   it('Scenario: an approved afternoon leave — 9:00 AM … 12:30 PM, 15 starts', async () => {
-    await leaveRow(s.prisma, { employee: KO_MIN, start: '2026-10-07', portion: 3, status: LeaveStatus.APPROVED });
+    await leaveRow(s.prisma, {
+      employee: KO_MIN,
+      start: '2026-10-07',
+      portion: 3,
+      status: LeaveStatus.APPROVED,
+    });
     const times = startTimes(await ask.slots('2026-10-07', min));
     expect(times).toHaveLength(15);
     expect(times.at(-1)).toBe('12:30');
@@ -231,7 +284,12 @@ describe('leave (D-LV-03 · D-LV-04 · D-LV-05)', () => {
   });
 
   it('Scenario: approved full days — 08/Oct and 09/Oct are full; any barber lists Ko Aung only', async () => {
-    await leaveRow(s.prisma, { employee: KO_MIN, start: '2026-10-08', end: '2026-10-09', status: LeaveStatus.APPROVED });
+    await leaveRow(s.prisma, {
+      employee: KO_MIN,
+      start: '2026-10-08',
+      end: '2026-10-09',
+      status: LeaveStatus.APPROVED,
+    });
     const strip = await ask.dates(min);
     const states = new Map(strip.days.map((day) => [day.date, day.state]));
     expect(states.get('2026-10-08')).toBe('full');
@@ -241,14 +299,27 @@ describe('leave (D-LV-03 · D-LV-04 · D-LV-05)', () => {
   });
 
   it('Scenario: a rejected or cancelled leave frees the day', async () => {
-    await leaveRow(s.prisma, { employee: KO_MIN, start: '2026-10-08', status: LeaveStatus.REJECTED });
-    await leaveRow(s.prisma, { employee: KO_MIN, start: '2026-10-08', status: LeaveStatus.CANCELLED });
+    await leaveRow(s.prisma, {
+      employee: KO_MIN,
+      start: '2026-10-08',
+      status: LeaveStatus.REJECTED,
+    });
+    await leaveRow(s.prisma, {
+      employee: KO_MIN,
+      start: '2026-10-08',
+      status: LeaveStatus.CANCELLED,
+    });
     expect((await ask.slots('2026-10-08', min)).starts).toHaveLength(47);
   });
 
   it('Scenario: another cutoff — 12:00 moves the first start to 12:00 PM', async () => {
     await changes.setting('leave.half_day_cutoff_time', '12:00');
-    await leaveRow(s.prisma, { employee: KO_MIN, start: '2026-10-07', portion: 2, status: LeaveStatus.PENDING });
+    await leaveRow(s.prisma, {
+      employee: KO_MIN,
+      start: '2026-10-07',
+      portion: 2,
+      status: LeaveStatus.PENDING,
+    });
     expect(startTimes(await ask.slots('2026-10-07', min))[0]).toBe('12:00');
   });
 });
@@ -257,7 +328,12 @@ describe('in-progress visits (P2-RULE-10 step 3 · P4-RULE-02 · D-VIS-13)', () 
   const at = (time: string): Date => mmt('2026-10-05', time);
 
   it('Scenario: a walk-in haircut in progress — Ko Aung 10:45 AM, Ko Min 10:15 AM', async () => {
-    await visitRow(s.prisma, { employee: KO_AUNG, date: '2026-10-05', start: '10:05', lines: [HAIRCUT] });
+    await visitRow(s.prisma, {
+      employee: KO_AUNG,
+      date: '2026-10-05',
+      start: '10:05',
+      lines: [HAIRCUT],
+    });
     s.clock?.set(at('10:10'));
     const day = await ask.slots('2026-10-05');
     expect(day.starts[0]?.employee_ids).toStrictEqual([KO_MIN]);
@@ -275,14 +351,29 @@ describe('in-progress visits (P2-RULE-10 step 3 · P4-RULE-02 · D-VIS-13)', () 
   });
 
   it('Scenario: two visits at once — busy until 11:05, first start 11:15', async () => {
-    await visitRow(s.prisma, { employee: KO_AUNG, date: '2026-10-05', start: '10:05', lines: [HAIRCUT] });
-    await visitRow(s.prisma, { employee: KO_AUNG, date: '2026-10-05', start: '10:20', lines: [HAIRCUT, SHAVE] });
+    await visitRow(s.prisma, {
+      employee: KO_AUNG,
+      date: '2026-10-05',
+      start: '10:05',
+      lines: [HAIRCUT],
+    });
+    await visitRow(s.prisma, {
+      employee: KO_AUNG,
+      date: '2026-10-05',
+      start: '10:20',
+      lines: [HAIRCUT, SHAVE],
+    });
     s.clock?.set(at('10:25'));
     expect(startTimes(await ask.slots('2026-10-05', aung))[0]).toBe('11:15');
   });
 
   it('Scenario: a visit that runs late — busy until now, first start 10:45', async () => {
-    await visitRow(s.prisma, { employee: KO_AUNG, date: '2026-10-05', start: '10:05', lines: [HAIRCUT] });
+    await visitRow(s.prisma, {
+      employee: KO_AUNG,
+      date: '2026-10-05',
+      start: '10:05',
+      lines: [HAIRCUT],
+    });
     s.clock?.set(at('10:40'));
     expect(startTimes(await ask.slots('2026-10-05', aung))[0]).toBe('10:45');
   });
@@ -300,7 +391,13 @@ describe('in-progress visits (P2-RULE-10 step 3 · P4-RULE-02 · D-VIS-13)', () 
   });
 
   it('Scenario: a late-entry visit takes no time', async () => {
-    await visitRow(s.prisma, { employee: KO_AUNG, date: '2026-10-05', start: '10:05', lines: [HAIRCUT], lateEntry: true });
+    await visitRow(s.prisma, {
+      employee: KO_AUNG,
+      date: '2026-10-05',
+      start: '10:05',
+      lines: [HAIRCUT],
+      lateEntry: true,
+    });
     s.clock?.set(at('10:10'));
     expect(startTimes(await ask.slots('2026-10-05', aung))[0]).toBe('10:15');
   });
@@ -350,7 +447,13 @@ describe('now, the grid and the union (D-BKG-23 · D-BKG-07 · D-BKG-05)', () =>
 
   it('Scenario: a shift that starts off the grid — 9:10 AM gives 9:15 AM', async () => {
     await archiveShifts(s.prisma, [KO_MIN], { from: '2026-10-06', to: '2026-10-06' });
-    await shiftRow(s.prisma, { employee: KO_MIN, branch: B3, date: '2026-10-06', start: '09:10', end: '21:00' });
+    await shiftRow(s.prisma, {
+      employee: KO_MIN,
+      branch: B3,
+      date: '2026-10-06',
+      start: '09:10',
+      end: '21:00',
+    });
     expect(startTimes(await ask.slots('2026-10-06', min))[0]).toBe('09:15');
   });
 
