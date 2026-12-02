@@ -75,7 +75,7 @@ export {
   type SettingValues,
 } from './settings/settings-reader.js';
 export { type RefCheck, SettingRefs } from './settings/setting-refs.js';
-export { TodayBranch } from './settings/today-branch.js';
+export { TodayBranch, TodayBranchRegistry } from './settings/today-branch.js';
 export { InMemoryStorageService } from './storage/in-memory-storage.service.js';
 export {
   StorageObjectMissing,
