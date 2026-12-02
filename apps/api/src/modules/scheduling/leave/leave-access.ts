@@ -63,10 +63,16 @@ export interface CancelSubject {
 /** The decision of the cancel policy: `null` for a leave that does not exist (a missing target). */
 export function cancelDecision(subject: CancelSubject | null, grants: GrantSet): Decision {
   const declaration = cancelDeclaration(subject?.status ?? LeaveStatus.PENDING);
+  // As the guard does: the parties count only where the declaration names them (an APPROVED leave: no one).
   const target: Target =
     subject === null
       ? { kind: 'missing' }
-      : { kind: 'branches', branchIds: subject.branch_ids, match: 'any', self: subject.party };
+      : {
+          kind: 'branches',
+          branchIds: subject.branch_ids,
+          match: 'any',
+          self: declaration.orSelf !== undefined && subject.party,
+        };
   return decide(declaration, grants, target, 'POST');
 }
 
