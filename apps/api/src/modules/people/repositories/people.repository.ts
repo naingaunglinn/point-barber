@@ -86,7 +86,10 @@ export class PeopleRepository {
 
   /** The id of every branch of the company, inactive ones too — what a company-scope read reaches (API-RT-01). */
   async allBranchIds(): Promise<string[]> {
-    const rows = await this.db.branches.findMany({ orderBy: { code: 'asc' }, select: { id: true } });
+    const rows = await this.db.branches.findMany({
+      orderBy: { code: 'asc' },
+      select: { id: true },
+    });
     return rows.map((row) => row.id);
   }
 

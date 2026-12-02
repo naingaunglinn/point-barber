@@ -30,7 +30,12 @@ export interface SocketData {
   rooms: readonly Room[];
 }
 
-export type RealtimeServer = Server<DefaultEventsMap, DefaultEventsMap, DefaultEventsMap, SocketData>;
+export type RealtimeServer = Server<
+  DefaultEventsMap,
+  DefaultEventsMap,
+  DefaultEventsMap,
+  SocketData
+>;
 export type RealtimeSocket = Socket<
   DefaultEventsMap,
   DefaultEventsMap,
@@ -114,7 +119,8 @@ export class SocketIoPublisher extends RealtimePublisher {
     const users = new Map<string, { employee_id: string; sockets: number }>();
     for (const { data } of this.sockets) {
       const user = users.get(data.user_id);
-      if (user === undefined) users.set(data.user_id, { employee_id: data.employee_id, sockets: 1 });
+      if (user === undefined)
+        users.set(data.user_id, { employee_id: data.employee_id, sockets: 1 });
       else user.sockets += 1;
     }
     return [...users].map(([user_id, user]) => ({ user_id, ...user }));

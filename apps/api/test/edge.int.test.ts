@@ -90,16 +90,13 @@ describe("add-repo-scaffold · platform-runtime · API is served under /api/v1 o
 
   // Caddy sends /rt* to the API (add-realtime-gateway, D12): a path outside /api still answers the problem
   // 404, except the Engine.IO path /rt, which the gateway answers (PR #6 review · task 8.7 · add-realtime-gateway 4.5).
-  it.each(['/v1/health', '/'])(
-    'Scenario: Other paths keep the problem 404: %s',
-    async (path) => {
-      const res = await t.http.get(path);
-      expect(res.status).toBe(404);
-      expect(res.headers['content-type']).toMatch(/^application\/problem\+json/);
-      expect(res.headers['x-request-id']).toBeDefined();
-      expect(JSON.parse(res.text)).toMatchObject({ code: 'not_found', status: 404 });
-    },
-  );
+  it.each(['/v1/health', '/'])('Scenario: Other paths keep the problem 404: %s', async (path) => {
+    const res = await t.http.get(path);
+    expect(res.status).toBe(404);
+    expect(res.headers['content-type']).toMatch(/^application\/problem\+json/);
+    expect(res.headers['x-request-id']).toBeDefined();
+    expect(JSON.parse(res.text)).toMatchObject({ code: 'not_found', status: 404 });
+  });
 
   // The gateway answers /rt before Express: a plain GET with no Engine.IO query is refused with a 4xx.
   it.each(['/rt', '/rt/socket'])(

@@ -24,7 +24,12 @@ import { type FixturePerson, type SeededApp, seededApp } from './helpers/seeded.
 const mmt = (local: string) => new Date(`${local}+06:30`);
 const { B3 } = FIXTURE_IDS.branches;
 const user = (who: FixturePerson) => FIXTURE_IDS.users[who];
-const ON = { enabled: true, until: '2026-10-05T22:00:00+06:30', message_mm: 'ဆာဗာ', message_en: 'Server update' };
+const ON = {
+  enabled: true,
+  until: '2026-10-05T22:00:00+06:30',
+  message_mm: 'ဆာဗာ',
+  message_en: 'Server update',
+};
 
 let s: SeededApp;
 let url: string;
@@ -86,7 +91,14 @@ describe('add-realtime-gateway · notifications · visit.* and sale.* for one br
   it('Scenario: Three events in 600 ms — the first at once, the newest of the others after the second', async () => {
     const aung = await join((await s.signIn('E004')).cookie);
     const hnin = await join((await s.signIn('E002')).cookie);
-    await publish(visit('visit.started', { performed_by_employee_id: FIXTURE_IDS.employees.E004, started_at: '2026-10-05T10:05:00+06:30', is_late_entry: false, proxy_reason: null }));
+    await publish(
+      visit('visit.started', {
+        performed_by_employee_id: FIXTURE_IDS.employees.E004,
+        started_at: '2026-10-05T10:05:00+06:30',
+        is_late_entry: false,
+        proxy_reason: null,
+      }),
+    );
     await until(() => namesOf(hnin).length === 1);
     await publish(saleUpdated('lines'));
     await publish(saleUpdated('payments'));
@@ -112,7 +124,13 @@ describe('add-realtime-gateway · notifications · session.revoked ends the sock
     await s.app.get(BackgroundTasks).drain();
     await until(() => phoneSocket.reason !== undefined);
     expect(phoneSocket.seen).toStrictEqual([
-      expect.objectContaining({ event: 'session.revoked', envelope: expect.objectContaining({ event: 'session.revoked', data: { session_id: phone.sessionId, revoke_reason: 1 } }) }),
+      expect.objectContaining({
+        event: 'session.revoked',
+        envelope: expect.objectContaining({
+          event: 'session.revoked',
+          data: { session_id: phone.sessionId, revoke_reason: 1 },
+        }),
+      }),
     ]);
     await settle();
     expect([laptopSocket.socket.connected, namesOf(laptopSocket)]).toStrictEqual([true, []]);
@@ -125,28 +143,43 @@ describe('add-realtime-gateway · notifications · session.revoked ends the sock
     const b = await join(second.cookie);
     for (const session of [first, second]) {
       await s.app.get(TransactionRunner).run(async (t) => {
-        await s.app.get(SessionService).revoke(t, session.sessionId, RevokeReason.ADMIN_REVOKE_ALL, user('E001'));
+        await s.app
+          .get(SessionService)
+          .revoke(t, session.sessionId, RevokeReason.ADMIN_REVOKE_ALL, user('E001'));
       });
     }
     await s.app.get(BackgroundTasks).drain();
     await until(() => a.reason !== undefined && b.reason !== undefined);
-    expect(a.seen[0]?.envelope).toMatchObject({ data: { session_id: first.sessionId, revoke_reason: 3 } });
-    expect(b.seen[0]?.envelope).toMatchObject({ data: { session_id: second.sessionId, revoke_reason: 3 } });
+    expect(a.seen[0]?.envelope).toMatchObject({
+      data: { session_id: first.sessionId, revoke_reason: 3 },
+    });
+    expect(b.seen[0]?.envelope).toMatchObject({
+      data: { session_id: second.sessionId, revoke_reason: 3 },
+    });
   });
 
   it('Scenario: A deactivated employee — reason 4, and the next handshake is refused with reason 4', async () => {
     const thura = await s.signIn('E007');
     const socket = await join(thura.cookie);
-    await s.prisma.employees.update({ where: { id: FIXTURE_IDS.employees.E007 }, data: { status: 0 } });
+    await s.prisma.employees.update({
+      where: { id: FIXTURE_IDS.employees.E007 },
+      data: { status: 0 },
+    });
     await s.prisma.users.update({ where: { id: user('E007') }, data: { status: 0 } });
     await s.app.get(TransactionRunner).run(async (t) => {
-      await s.app.get(SessionService).revoke(t, thura.sessionId, RevokeReason.ACCOUNT_INACTIVE, user('E001'));
+      await s.app
+        .get(SessionService)
+        .revoke(t, thura.sessionId, RevokeReason.ACCOUNT_INACTIVE, user('E001'));
     });
     await s.app.get(BackgroundTasks).drain();
     await until(() => socket.reason !== undefined);
     expect(socket.seen[0]?.envelope).toMatchObject({ data: { revoke_reason: 4 } });
     const again = await handshake(url, { origin, cookie: thura.cookie });
-    expect([again.status, again.body['code'], again.body['reason']]).toStrictEqual([401, 'session_revoked', 4]);
+    expect([again.status, again.body['code'], again.body['reason']]).toStrictEqual([
+      401,
+      'session_revoked',
+      4,
+    ]);
   });
 
   it('Scenario: A rolled-back revoke — nothing is published and the socket stays', async () => {
@@ -154,7 +187,9 @@ describe('add-realtime-gateway · notifications · session.revoked ends the sock
     const socket = await join(phone.cookie);
     await expect(
       s.app.get(TransactionRunner).run(async (t) => {
-        await s.app.get(SessionService).revoke(t, phone.sessionId, RevokeReason.LOGOUT, user('E004'));
+        await s.app
+          .get(SessionService)
+          .revoke(t, phone.sessionId, RevokeReason.LOGOUT, user('E004'));
         throw new Error('rolled back');
       }),
     ).rejects.toThrow('rolled back');
@@ -202,7 +237,10 @@ describe('add-realtime-gateway · platform-runtime · turning maintenance on clo
 
   it('Scenario: A write that leaves maintenance OFF closes nobody', async () => {
     const aung = await join((await s.signIn('E004')).cookie);
-    await publish({ name: 'settings.changed', payload: { key: 'system.maintenance', branch_id: null } });
+    await publish({
+      name: 'settings.changed',
+      payload: { key: 'system.maintenance', branch_id: null },
+    });
     await settle();
     expect(aung.socket.connected).toBe(true);
   });

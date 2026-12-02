@@ -71,12 +71,18 @@ afterAll(async () => {
 
 describe('add-realtime-gateway · notifications · rooms are joined at connect from the read scope', () => {
   it('Scenario: A barber with no permission code — exactly his user room and B3', async () => {
-    expect(await roomsOf(s, await join('E004'))).toStrictEqual(sorted(room(user('E004')), branchRoom(B3)));
+    expect(await roomsOf(s, await join('E004'))).toStrictEqual(
+      sorted(room(user('E004')), branchRoom(B3)),
+    );
   });
 
   it('Scenario: A branch manager, a manager of another branch', async () => {
-    expect(await roomsOf(s, await join('E002'))).toStrictEqual(sorted(room(user('E002')), branchRoom(B3)));
-    expect(await roomsOf(s, await join('E003'))).toStrictEqual(sorted(room(user('E003')), branchRoom(B1)));
+    expect(await roomsOf(s, await join('E002'))).toStrictEqual(
+      sorted(room(user('E002')), branchRoom(B3)),
+    );
+    expect(await roomsOf(s, await join('E003'))).toStrictEqual(
+      sorted(room(user('E003')), branchRoom(B1)),
+    );
   });
 
   it('Scenario: The company admin — 5 rooms', async () => {
@@ -86,19 +92,34 @@ describe('add-realtime-gateway · notifications · rooms are joined at connect f
   });
 
   it('Scenario: A grant covers a branch the person is not assigned to', async () => {
-    await assignRole(s.prisma, { name: 'Sale viewer', employeeId: employee('E006'), codes: ['sale.view'], scope: ScopeType.BRANCHES, branchIds: [B2] });
+    await assignRole(s.prisma, {
+      name: 'Sale viewer',
+      employeeId: employee('E006'),
+      codes: ['sale.view'],
+      scope: ScopeType.BRANCHES,
+      branchIds: [B2],
+    });
     expect(await roomsOf(s, await join('E006'))).toStrictEqual(
       sorted(room(user('E006')), branchRoom(B1), branchRoom(B2)),
     );
   });
 
   it('Scenario: An assignment that ended yesterday is not a room', async () => {
-    await assignAt(s.prisma, { employeeId: employee('E005'), branchId: B2, from: '2026-10-01', to: '2026-10-04' });
-    expect(await roomsOf(s, await join('E005'))).toStrictEqual(sorted(room(user('E005')), branchRoom(B3)));
+    await assignAt(s.prisma, {
+      employeeId: employee('E005'),
+      branchId: B2,
+      from: '2026-10-01',
+      to: '2026-10-04',
+    });
+    expect(await roomsOf(s, await join('E005'))).toStrictEqual(
+      sorted(room(user('E005')), branchRoom(B3)),
+    );
   });
 
   it('Scenario: A room asked for in the connect payload is ignored', async () => {
-    const client = await join('E004', { auth: { client: 'point-app', rooms: ['company', branchRoom(B1)] } });
+    const client = await join('E004', {
+      auth: { client: 'point-app', rooms: ['company', branchRoom(B1)] },
+    });
     expect(await roomsOf(s, client)).toStrictEqual(sorted(room(user('E004')), branchRoom(B3)));
   });
 });
@@ -115,14 +136,19 @@ describe('add-realtime-gateway · notifications · an event is delivered to its 
     await publish(started(B3));
     await until(() => [aung, min, hnin].every((c) => namesOf(c).includes('visit.started')));
     await settle();
-    expect([aung, min, hnin].map((c) => namesOf(c).filter((n) => n === 'visit.started').length)).toStrictEqual([1, 1, 1]);
+    expect(
+      [aung, min, hnin].map((c) => namesOf(c).filter((n) => n === 'visit.started').length),
+    ).toStrictEqual([1, 1, 1]);
     expect([htet, zaw].map((c) => namesOf(c).length)).toStrictEqual([0, 0]);
   });
 
   it('Scenario: One event per recipient — neither envelope holds the other’s user id', async () => {
     const aung = await join('E004');
     const min = await join('E005');
-    await publish(sessionUpdated(user('E004'), 'flag_changed'), sessionUpdated(user('E005'), 'flag_changed'));
+    await publish(
+      sessionUpdated(user('E004'), 'flag_changed'),
+      sessionUpdated(user('E005'), 'flag_changed'),
+    );
     await until(() => namesOf(aung).length === 1 && namesOf(min).length === 1);
     expect(JSON.stringify(aung.seen)).not.toContain(user('E005'));
     expect(JSON.stringify(min.seen)).not.toContain(user('E004'));
@@ -132,15 +158,26 @@ describe('add-realtime-gateway · notifications · an event is delivered to its 
 describe('add-realtime-gateway · notifications · session.updated recomputes the rooms of the user’s sockets', () => {
   it('Scenario: A branch gained and lost — the socket is in the room before the event', async () => {
     const zaw = await join('E003');
-    const { assignmentId } = await assignRole(s.prisma, { name: 'Manager B3', employeeId: employee('E003'), codes: ['sale.view'], scope: ScopeType.BRANCHES, branchIds: [B3] });
+    const { assignmentId } = await assignRole(s.prisma, {
+      name: 'Manager B3',
+      employeeId: employee('E003'),
+      codes: ['sale.view'],
+      scope: ScopeType.BRANCHES,
+      branchIds: [B3],
+    });
     const roomsAtEvent: string[][] = [];
     zaw.socket.on('session.updated', () => {
       void roomsOf(s, zaw).then((rooms) => roomsAtEvent.push(rooms));
     });
     await publish(sessionUpdated(user('E003'), 'role_changed'));
     await until(() => roomsAtEvent.length === 1);
-    expect(roomsAtEvent[0]).toStrictEqual(sorted(room(user('E003')), branchRoom(B1), branchRoom(B3)));
-    await s.prisma.employee_roles.update({ where: { id: assignmentId }, data: { revoked_at: mmt('2026-10-05T10:00:00') } });
+    expect(roomsAtEvent[0]).toStrictEqual(
+      sorted(room(user('E003')), branchRoom(B1), branchRoom(B3)),
+    );
+    await s.prisma.employee_roles.update({
+      where: { id: assignmentId },
+      data: { revoked_at: mmt('2026-10-05T10:00:00') },
+    });
     await publish(sessionUpdated(user('E003'), 'role_changed'));
     await until(() => roomsAtEvent.length === 2);
     expect(roomsAtEvent[1]).toStrictEqual(sorted(room(user('E003')), branchRoom(B1)));
@@ -148,13 +185,21 @@ describe('add-realtime-gateway · notifications · session.updated recomputes th
 
   it('Scenario: The company room added and removed', async () => {
     const zaw = await join('E003');
-    const { assignmentId } = await assignRole(s.prisma, { name: 'Company editor', employeeId: employee('E003'), codes: ['sale.view'], scope: ScopeType.COMPANY });
+    const { assignmentId } = await assignRole(s.prisma, {
+      name: 'Company editor',
+      employeeId: employee('E003'),
+      codes: ['sale.view'],
+      scope: ScopeType.COMPANY,
+    });
     await publish(sessionUpdated(user('E003'), 'scope_changed'));
     await until(() => namesOf(zaw).length === 1);
     expect(await roomsOf(s, zaw)).toStrictEqual(
       sorted(room(user('E003')), branchRoom(B1), branchRoom(B2), branchRoom(B3), 'company'),
     );
-    await s.prisma.employee_roles.update({ where: { id: assignmentId }, data: { revoked_at: mmt('2026-10-05T10:00:00') } });
+    await s.prisma.employee_roles.update({
+      where: { id: assignmentId },
+      data: { revoked_at: mmt('2026-10-05T10:00:00') },
+    });
     await publish(sessionUpdated(user('E003'), 'scope_changed'));
     await until(() => namesOf(zaw).length === 2);
     expect(await roomsOf(s, zaw)).toStrictEqual(sorted(room(user('E003')), branchRoom(B1)));
@@ -173,7 +218,9 @@ describe('add-realtime-gateway · notifications · session.updated recomputes th
   it('Scenario: The recompute fails — his sockets are disconnected, none gets the event, one error line, no grants', async () => {
     const aung = await join('E004');
     const laptop = await join('E004');
-    const rows = vi.spyOn(s.app.get(RegisteredGrantSource), 'rowsFor').mockRejectedValue(new Error('database down'));
+    const rows = vi
+      .spyOn(s.app.get(RegisteredGrantSource), 'rowsFor')
+      .mockRejectedValue(new Error('database down'));
     s.logs.length = 0;
     await publish(sessionUpdated(user('E004'), 'role_changed'));
     await until(() => aung.reason !== undefined && laptop.reason !== undefined);
@@ -188,22 +235,34 @@ describe('add-realtime-gateway · notifications · session.updated recomputes th
 describe('add-realtime-gateway · notifications · rooms are computed again at 00:00 Myanmar time', () => {
   it('Scenario: An assignment that ended yesterday leaves at midnight; one that starts today joins; no message is sent', async () => {
     s.clock?.set(mmt('2026-10-05T18:00:00'));
-    await assignAt(s.prisma, { employeeId: employee('E007'), branchId: B1, from: '2026-10-01', to: '2026-10-05' });
+    await assignAt(s.prisma, {
+      employeeId: employee('E007'),
+      branchId: B1,
+      from: '2026-10-01',
+      to: '2026-10-05',
+    });
     await assignAt(s.prisma, { employeeId: employee('E004'), branchId: B2, from: '2026-10-06' });
     const thura = await join('E007');
     const aung = await join('E004');
-    expect(await roomsOf(s, thura)).toStrictEqual(sorted(room(user('E007')), branchRoom(B1), branchRoom(B2)));
+    expect(await roomsOf(s, thura)).toStrictEqual(
+      sorted(room(user('E007')), branchRoom(B1), branchRoom(B2)),
+    );
     expect(await roomsOf(s, aung)).toStrictEqual(sorted(room(user('E004')), branchRoom(B3)));
 
     s.clock?.set(mmt('2026-10-06T00:00:00'));
     await s.app.get(MidnightRoomRefresher).run();
     expect(await roomsOf(s, thura)).toStrictEqual(sorted(room(user('E007')), branchRoom(B2)));
-    expect(await roomsOf(s, aung)).toStrictEqual(sorted(room(user('E004')), branchRoom(B2), branchRoom(B3)));
+    expect(await roomsOf(s, aung)).toStrictEqual(
+      sorted(room(user('E004')), branchRoom(B2), branchRoom(B3)),
+    );
     expect([namesOf(thura), namesOf(aung)]).toStrictEqual([[], []]);
     expect(s.logs.some((line) => line['msg'] === 'rt.midnight_refresh')).toBe(true);
 
     s.clock?.set(mmt('2026-10-06T00:00:01'));
-    await publish({ ...started(B1, 'E006'), rooms: [branchRoom(B1)] }, { ...started(B2, 'E007'), rooms: [branchRoom(B2)] });
+    await publish(
+      { ...started(B1, 'E006'), rooms: [branchRoom(B1)] },
+      { ...started(B2, 'E007'), rooms: [branchRoom(B2)] },
+    );
     await until(() => namesOf(aung).length === 1);
     expect(namesOf(thura)).toStrictEqual(['visit.started']);
   });

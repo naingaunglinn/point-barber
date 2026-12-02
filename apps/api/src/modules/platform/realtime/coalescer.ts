@@ -33,7 +33,10 @@ export class BranchCoalescer {
       timer: undefined,
     };
     this.branches.set(branchId, state);
-    if (state.held === undefined && (state.lastEmitAt === undefined || now - state.lastEmitAt >= this.windowMs)) {
+    if (
+      state.held === undefined &&
+      (state.lastEmitAt === undefined || now - state.lastEmitAt >= this.windowMs)
+    ) {
       state.lastEmitAt = now;
       return 'send';
     }

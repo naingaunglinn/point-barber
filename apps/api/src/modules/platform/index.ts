@@ -42,11 +42,7 @@ export {
   RealtimePublisher,
   type RefreshResult,
 } from './realtime/publisher.js';
-export {
-  RealtimeDirectory,
-  type SocketSessionState,
-  SocketSessions,
-} from './realtime/ports.js';
+export { RealtimeDirectory, type SocketSessionState, SocketSessions } from './realtime/ports.js';
 export { PublicLimit, PublicLimitGuard } from './rate-limit/public-limit.js';
 export { StaffSessions } from './rate-limit/staff-sessions.js';
 export { RateLimiter, type RateLimitResult } from './rate-limit/rate-limiter.js';

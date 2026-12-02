@@ -12,7 +12,11 @@ export function titleOf(code: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-export function problemBody(siteOrigin: string, problem: ProblemException, requestId: string): Problem {
+export function problemBody(
+  siteOrigin: string,
+  problem: ProblemException,
+  requestId: string,
+): Problem {
   const { detail, errors, context, extensions } = problem.options;
   return {
     type: `${siteOrigin}/errors/${problem.code}`,

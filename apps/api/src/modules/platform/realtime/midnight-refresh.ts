@@ -1,4 +1,9 @@
-import { Inject, Injectable, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  type OnApplicationBootstrap,
+  type OnModuleDestroy,
+} from '@nestjs/common';
 import { mmtDate, nextBusinessDate, todayMmt } from '@point/shared';
 import type { Logger } from 'pino';
 
@@ -38,9 +43,12 @@ export class MidnightRoomRefresher implements OnApplicationBootstrap, OnModuleDe
   start(): void {
     this.stop();
     const now = this.clock.now();
-    this.timer = setTimeout(() => {
-      void this.run();
-    }, nextMidnightMmt(now).getTime() - now.getTime());
+    this.timer = setTimeout(
+      () => {
+        void this.run();
+      },
+      nextMidnightMmt(now).getTime() - now.getTime(),
+    );
     // The timer must never keep the process alive.
     this.timer.unref();
   }
@@ -66,7 +74,10 @@ export class MidnightRoomRefresher implements OnApplicationBootstrap, OnModuleDe
       }
       this.log.info({ users, sockets, joined, left }, 'rt.midnight_refresh');
     } catch (error) {
-      this.log.error({ err: error instanceof Error ? error.name : 'unknown' }, 'rt.midnight_refresh failed');
+      this.log.error(
+        { err: error instanceof Error ? error.name : 'unknown' },
+        'rt.midnight_refresh failed',
+      );
     } finally {
       this.start();
     }

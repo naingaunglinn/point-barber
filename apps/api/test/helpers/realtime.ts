@@ -39,7 +39,10 @@ export function handshake(
       res.on('end', () => {
         let body: Record<string, unknown> = {};
         try {
-          body = JSON.parse(text.startsWith('0{') ? text.slice(1) : text) as Record<string, unknown>;
+          body = JSON.parse(text.startsWith('0{') ? text.slice(1) : text) as Record<
+            string,
+            unknown
+          >;
         } catch {
           body = { raw: text };
         }
@@ -74,7 +77,8 @@ export interface ConnectOptions {
 
 /** Connects a client; rejects with the `connect_error` of a refusal. */
 export function connect(t: TestApp, url: string, options: ConnectOptions = {}): Promise<Client> {
-  const origin = options.origin === undefined ? t.app.get(AppConfig).env.APP_ORIGIN : options.origin;
+  const origin =
+    options.origin === undefined ? t.app.get(AppConfig).env.APP_ORIGIN : options.origin;
   const socket = io(url, {
     path: '/rt',
     forceNew: true,
@@ -106,7 +110,11 @@ export function connect(t: TestApp, url: string, options: ConnectOptions = {}): 
 }
 
 /** The message of the `connect_error` of a refused client. */
-export async function refusal(t: TestApp, url: string, options: ConnectOptions = {}): Promise<string> {
+export async function refusal(
+  t: TestApp,
+  url: string,
+  options: ConnectOptions = {},
+): Promise<string> {
   try {
     (await connect(t, url, options)).socket.close();
   } catch (error) {

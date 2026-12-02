@@ -89,7 +89,10 @@ describe('MaintenanceCut', () => {
     await other.cut.handle(changed('shop.name'));
     const off = setup(false, people);
     await off.cut.handle(changed('system.maintenance'));
-    expect([other.publisher.disconnectedUsers, off.publisher.disconnectedUsers]).toStrictEqual([[], []]);
+    expect([other.publisher.disconnectedUsers, off.publisher.disconnectedUsers]).toStrictEqual([
+      [],
+      [],
+    ]);
   });
 
   it('A user whose grants cannot be read is closed, the others are not stopped (fail closed)', async () => {

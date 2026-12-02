@@ -18,7 +18,12 @@ class Publisher extends InMemoryRealtimePublisher {
   failing = new Set<string>();
   override refreshUser(userId: string): Promise<RefreshResult> {
     this.refreshedUsers.push(userId);
-    return Promise.resolve({ sockets: 1, joined: 0, left: this.failing.has(userId) ? 0 : 1, failed: this.failing.has(userId) });
+    return Promise.resolve({
+      sockets: 1,
+      joined: 0,
+      left: this.failing.has(userId) ? 0 : 1,
+      failed: this.failing.has(userId),
+    });
   }
 }
 
@@ -48,12 +53,18 @@ describe('nextMidnightMmt', () => {
     ['2026-10-05T00:00:00', '2026-10-06T00:00:00+06:30'],
     ['2026-10-31T12:00:00', '2026-11-01T00:00:00+06:30'],
   ])('%s → %s', (now, next) => {
-    expect(nextMidnightMmt(mmt(now)).toISOString()).toBe(mmt(next.replace('+06:30', '')).toISOString());
+    expect(nextMidnightMmt(mmt(now)).toISOString()).toBe(
+      mmt(next.replace('+06:30', '')).toISOString(),
+    );
   });
 
   it('is 17:30:00 UTC of the day before — the Myanmar date, not the UTC date', () => {
-    expect(nextMidnightMmt(new Date('2026-10-05T17:29:59Z')).toISOString()).toBe('2026-10-05T17:30:00.000Z');
-    expect(nextMidnightMmt(new Date('2026-10-05T17:30:00Z')).toISOString()).toBe('2026-10-06T17:30:00.000Z');
+    expect(nextMidnightMmt(new Date('2026-10-05T17:29:59Z')).toISOString()).toBe(
+      '2026-10-05T17:30:00.000Z',
+    );
+    expect(nextMidnightMmt(new Date('2026-10-05T17:30:00Z')).toISOString()).toBe(
+      '2026-10-06T17:30:00.000Z',
+    );
   });
 });
 

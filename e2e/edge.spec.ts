@@ -231,9 +231,12 @@ test.describe('edge: configuration whose requirement arrives with a later change
     expect(res.headers()).not.toHaveProperty('x-request-id');
   });
 
-  // add-realtime-gateway: /rt* reaches the API, which answers its problem 404 until the gateway exists.
+  // add-realtime-gateway: /rt* reaches the gateway, which refuses a plain request (no Origin: 403 csrf) with a problem.
   test('https://app.point.test/rt reaches the API', async ({ app }) => {
-    await expectApi404(await app.get('/rt'));
+    const res = await app.get('/rt');
+    expect(res.status()).toBe(403);
+    expect(res.headers()['content-type']).toMatch(/^application\/problem\+json/);
+    expect(res.headers()).toHaveProperty('x-request-id');
   });
 
   // The dev override's read-only alias of the staff host.

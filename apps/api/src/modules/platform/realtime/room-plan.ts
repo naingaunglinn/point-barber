@@ -43,6 +43,10 @@ export class RoomPlanner {
       await this.grantSource.rowsFor(employeeId),
       todayMmt(this.clock.now()),
     );
-    return roomsFor(grants, userId, grants.readScope.all ? await this.directory.allBranchIds() : []);
+    return roomsFor(
+      grants,
+      userId,
+      grants.readScope.all ? await this.directory.allBranchIds() : [],
+    );
   }
 }

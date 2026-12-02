@@ -1,8 +1,5 @@
 import { Inject } from '@nestjs/common';
-import {
-  type OnGatewayInit,
-  WebSocketGateway,
-} from '@nestjs/websockets';
+import { type OnGatewayInit, WebSocketGateway } from '@nestjs/websockets';
 import { ErrorCode, RT_MAX_MESSAGE_BYTES } from '@point/shared';
 import type { Logger } from 'pino';
 
@@ -59,7 +56,12 @@ export class RealtimeGateway implements OnGatewayInit<RealtimeServer> {
   /** The Socket.IO middleware: the `auth.client` check, then the rooms (the room a client asks for is never read). */
   private async accept(socket: RealtimeSocket): Promise<void> {
     const auth: unknown = socket.handshake.auth;
-    if (typeof auth !== 'object' || auth === null || !('client' in auth) || auth.client !== 'point-app') {
+    if (
+      typeof auth !== 'object' ||
+      auth === null ||
+      !('client' in auth) ||
+      auth.client !== 'point-app'
+    ) {
       throw new Error(ErrorCode.CSRF);
     }
     const handshake = handshakes.get(socket.request);

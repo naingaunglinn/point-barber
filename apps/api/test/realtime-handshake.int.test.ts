@@ -55,12 +55,20 @@ describe('add-realtime-gateway · platform-runtime · the log lines', () => {
     const min = await staff('E005');
     const first = await join(aung.cookie);
     const second = await join(min.cookie);
-    const lines = s.logs.filter((line) => line['msg'] === 'rt.connect' || line['msg'] === 'rt.disconnect');
+    const lines = s.logs.filter(
+      (line) => line['msg'] === 'rt.connect' || line['msg'] === 'rt.disconnect',
+    );
     const connects = lines.filter((line) => line['msg'] === 'rt.connect');
     expect(connects.map((line) => line['connected_sockets'])).toStrictEqual([1, 2]);
     expect(String(connects[0]?.['session'])).toMatch(/^[0-9a-f]{16}$/);
     const text = JSON.stringify(s.logs);
-    for (const secret of [aung.token, min.token, aung.sessionId, 'aung@point.test', 'min@point.test']) {
+    for (const secret of [
+      aung.token,
+      min.token,
+      aung.sessionId,
+      'aung@point.test',
+      'min@point.test',
+    ]) {
       expect(text).not.toContain(secret);
     }
     second.socket.close();
@@ -74,12 +82,19 @@ describe('add-realtime-gateway · platform-runtime · the log lines', () => {
 describe('add-realtime-gateway · platform-runtime · handshake authentication and Origin', () => {
   it('Scenario: No cookie / An unknown token / A planted second cookie: 401 unauthenticated', async () => {
     const one = await handshake(url, { origin });
-    expect([one.status, one.type, one.body['code']]).toStrictEqual([401, 'application/problem+json', 'unauthenticated']);
+    expect([one.status, one.type, one.body['code']]).toStrictEqual([
+      401,
+      'application/problem+json',
+      'unauthenticated',
+    ]);
     expect(one.body['request_id']).toEqual(expect.any(String));
     const unknown = await handshake(url, { origin, cookie: `point_session=${'A'.repeat(43)}` });
     expect([unknown.status, unknown.body['code']]).toStrictEqual([401, 'unauthenticated']);
     const { cookie } = await staff('E004');
-    const planted = await handshake(url, { origin, cookie: `${cookie}; point_session=${'B'.repeat(43)}` });
+    const planted = await handshake(url, {
+      origin,
+      cookie: `${cookie}; point_session=${'B'.repeat(43)}`,
+    });
     expect([planted.status, planted.body['code']]).toStrictEqual([401, 'unauthenticated']);
   });
 
@@ -90,13 +105,21 @@ describe('add-realtime-gateway · platform-runtime · handshake authentication a
       data: { revoked_at: mmt('2026-10-05T09:00:00'), revoke_reason: 1 },
     });
     const reply = await handshake(url, { origin, cookie });
-    expect([reply.status, reply.body['code'], reply.body['reason']]).toStrictEqual([401, 'session_revoked', 1]);
+    expect([reply.status, reply.body['code'], reply.body['reason']]).toStrictEqual([
+      401,
+      'session_revoked',
+      1,
+    ]);
   });
 
   it('Scenario: A deactivated account — 401 session_revoked with reason 4', async () => {
     const { cookie } = await staff('E009');
     const reply = await handshake(url, { origin, cookie });
-    expect([reply.status, reply.body['code'], reply.body['reason']]).toStrictEqual([401, 'session_revoked', 4]);
+    expect([reply.status, reply.body['code'], reply.body['reason']]).toStrictEqual([
+      401,
+      'session_revoked',
+      4,
+    ]);
   });
 
   it('Scenario: A page on another origin / no Origin — 403 csrf before the session is looked up', async () => {
@@ -123,12 +146,21 @@ describe('add-realtime-gateway · platform-runtime · handshake authentication a
   it('Scenario: The websocket transport is refused the same way (no readable status — the connection fails)', async () => {
     const { cookie } = await staff('E004');
     const dead = await staff('E004');
-    await s.prisma.user_sessions.update({ where: { id: dead.sessionId }, data: { revoked_at: mmt('2026-10-05T09:00:00'), revoke_reason: 1 } });
+    await s.prisma.user_sessions.update({
+      where: { id: dead.sessionId },
+      data: { revoked_at: mmt('2026-10-05T09:00:00'), revoke_reason: 1 },
+    });
     const websocket = { transports: ['websocket' as const] };
     await expect(refusal(s, url, { ...websocket })).resolves.toBeTypeOf('string');
-    await expect(refusal(s, url, { ...websocket, cookie: dead.cookie })).resolves.toBeTypeOf('string');
-    await expect(refusal(s, url, { ...websocket, cookie, origin: null })).resolves.toBeTypeOf('string');
-    await expect(refusal(s, url, { ...websocket, cookie, origin: 'https://point.test' })).resolves.toBeTypeOf('string');
+    await expect(refusal(s, url, { ...websocket, cookie: dead.cookie })).resolves.toBeTypeOf(
+      'string',
+    );
+    await expect(refusal(s, url, { ...websocket, cookie, origin: null })).resolves.toBeTypeOf(
+      'string',
+    );
+    await expect(
+      refusal(s, url, { ...websocket, cookie, origin: 'https://point.test' }),
+    ).resolves.toBeTypeOf('string');
     const ok = await join(cookie, websocket);
     expect(ok.socket.io.engine.transport.name).toBe('websocket');
   });

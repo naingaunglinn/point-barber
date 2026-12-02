@@ -99,7 +99,8 @@ export class RealtimeBridge implements OnModuleInit, OnModuleDestroy {
     // 5. The rooms of the user's sockets are computed again before the event is sent (D7).
     if (entry.name === SESSION_UPDATED) {
       for (const room of unique) {
-        if (room.startsWith(USER_ROOM)) await this.publisher.refreshUser(room.slice(USER_ROOM.length));
+        if (room.startsWith(USER_ROOM))
+          await this.publisher.refreshUser(room.slice(USER_ROOM.length));
       }
     }
     const message = { rooms: unique, envelope };
