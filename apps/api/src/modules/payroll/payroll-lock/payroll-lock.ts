@@ -84,6 +84,16 @@ export class PayrollLock {
     };
   }
 
+  /**
+   * The end date of the last FINALIZED / PUBLISHED / PAID period, or null when no run was ever frozen — a
+   * read-only lookup that takes no lock (P5-RULE-10 "Read-only lookups"). Leave created on behalf of an
+   * attendance exception starts at the day after it (add-attendance-records design D9 · P2.LV.03).
+   */
+  async lastFinalizedEnd(db: Tx): Promise<BusinessDate | null> {
+    const run = await this.repository.lastFrozenRun(db, await this.company.id(db));
+    return run === null ? null : isoDate(run.period_end);
+  }
+
   /** The frozen periods overlapping `from` … `to` — one read for a list that marks each row `locked`. */
   async frozenPeriodsIn(
     db: Tx,

@@ -278,6 +278,18 @@
     "impact_key": null
   },
   {
+    "key": "attendance.auto_clock_out_after_shift_minutes",
+    "module": "attendance",
+    "type": "number",
+    "default": 0,
+    "scope": "company",
+    "client_readable": false,
+    "validation": { "unit": "minutes", "min": 0 },
+    "label_key": "settings.attendance.auto_clock_out_after_shift_minutes.label",
+    "help_key": "settings.attendance.auto_clock_out_after_shift_minutes.help",
+    "impact_key": null
+  },
+  {
     "key": "attendance.default_radius_meters",
     "module": "attendance",
     "type": "number",

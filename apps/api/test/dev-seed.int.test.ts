@@ -671,6 +671,38 @@ describe('fixture 160-leave-grants (add-leave-requests task 1.2)', () => {
   });
 });
 
+// add-attendance-records task 1.2 — fixture module 340 (design D1): the four attendance codes on a Manager role
+// created before this change; the Barber gets none. A fresh database already has them from the base seed.
+describe('fixture 340-attendance-grants (add-attendance-records task 1.2)', () => {
+  const links = () =>
+    prisma.$queryRaw<{ role: string; code: string }[]>`
+      SELECT r.name_en AS role, p.code FROM role_permissions rp
+      JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
+      WHERE p.module = 'attendance' AND r.name_en IN ('Manager', 'Barber')
+      ORDER BY r.name_en, p.code`;
+
+  it('leaves a fresh database as the base seed made it, and a second run adds nothing', async () => {
+    await runSeed(t.app, FIXTURES);
+    const first = await links();
+    await runSeed(t.app, FIXTURES);
+    expect(await links()).toStrictEqual(first);
+    expect(first.map((row) => `${row.role}:${row.code}`)).toStrictEqual(
+      ['create', 'resolve', 'update', 'view'].map((action) => `Manager:attendance.${action}`),
+    );
+  });
+
+  it('gives the codes to a role created before this change, once', async () => {
+    // hard-delete: CG-TEST-09 — the links of a role created before this change, so the module adds them again
+    await prisma.role_permissions.deleteMany({
+      where: { permissions: { module: 'attendance' }, roles: { name_en: 'Manager' } },
+    });
+    expect(await links()).toStrictEqual([]);
+    await runSeed(t.app, FIXTURES);
+    await runSeed(t.app, FIXTURES);
+    expect(await links()).toHaveLength(4);
+  });
+});
+
 // add-schedule-patterns task 1.6 — spec "Two schedule codes exist" (Part 2 §12 · ADR-012 · D-ROLE-09) and
 // the weekly patterns of spec-fixtures §10.1 (fixture modules 300 and 310).
 describe('add-schedule-patterns · scheduling · Two schedule codes exist', () => {

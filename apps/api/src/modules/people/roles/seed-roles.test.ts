@@ -7,6 +7,7 @@ import {
   BARBER_SEED_CODES,
   MANAGER_CLOSING_SEED_CODES,
   MANAGER_ATTENDANCE_QR_SEED_CODES,
+  MANAGER_ATTENDANCE_SEED_CODES,
   MANAGER_ELIGIBILITY_SEED_CODES,
   MANAGER_LEAVE_SEED_CODES,
   MANAGER_PART2_SEED_CODES,
@@ -87,6 +88,7 @@ describe('seed roles — Part 4 codes', () => {
       ...MANAGER_PART7_CASHOUT_SEED_CODES,
       ...MANAGER_PART6_PURCHASE_SEED_CODES,
       ...MANAGER_LEAVE_SEED_CODES,
+      ...MANAGER_ATTENDANCE_SEED_CODES,
       ...MANAGER_SCHEDULE_SEED_CODES,
       ...MANAGER_WEBSITE_SEED_CODES,
       ...BARBER_SEED_CODES,
@@ -445,6 +447,29 @@ describe('seed roles — Part 5 branch QR codes', () => {
   it('Barber: no branch QR code', () => {
     const barber = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
     expect(barber.filter((code) => code.startsWith('attendance_qr.'))).toStrictEqual([]);
+  });
+});
+
+// add-attendance-records task 1.2 — attendance "The attendance module has four permission codes" (Part 5 §14 ·
+// D-ROLE-09): the Manager seed holds all four, `attendance.resolve` among them; the Barber none. The roles on an
+// empty database: base-seed.int.test.ts.
+describe('seed roles — Part 5 attendance codes', () => {
+  it('Manager: the four attendance codes', () => {
+    expect([...MANAGER_ATTENDANCE_SEED_CODES]).toStrictEqual([
+      'attendance.view',
+      'attendance.create',
+      'attendance.update',
+      'attendance.resolve',
+    ]);
+  });
+
+  it('the seed roles list them for the Manager and for no Barber', () => {
+    const codes = (name: string) =>
+      SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
+        role.codes === 'all' ? [] : [...role.codes],
+      );
+    expect(codes('Manager').filter((code) => code.startsWith('attendance.'))).toHaveLength(4);
+    expect(codes('Barber').filter((code) => code.startsWith('attendance.'))).toStrictEqual([]);
   });
 });
 

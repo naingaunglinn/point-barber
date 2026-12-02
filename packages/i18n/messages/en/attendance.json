@@ -47,5 +47,52 @@
     "regenerateConfirm": "If this code is replaced, the old one stops working.",
     "revokeConfirm": "Revoke this code? Staff can't clock in at {branch} until a new code is issued.",
     "empty": "No code for this branch yet."
+  },
+  "nav": {
+    "today": "Today",
+    "exceptions": "Exceptions",
+    "records": "Records"
+  },
+  "state": {
+    "clocked_in": "In",
+    "clocked_out": "Left",
+    "not_yet": "Not yet",
+    "late": "Late",
+    "absent": "Absent",
+    "on_leave": "On leave",
+    "unscheduled_in": "In (no shift)"
+  },
+  "records": {
+    "add": "Add attendance"
+  },
+  "form": {
+    "reason": {
+      "phone": "Phone unavailable",
+      "other": "Other"
+    },
+    "evidence": "Their visits that day",
+    "evidenceEmpty": "No visits recorded that day."
+  },
+  "record": {
+    "clockOut": "Clock out",
+    "correct": "Correct",
+    "void": "Void",
+    "voidConfirm": "Void this record? It stays in the history and no longer counts.",
+    "manualCount": "Manual entries: {count}"
+  },
+  "exceptions": {
+    "tabToday": "Today",
+    "tabMonth": "This month",
+    "deductHint": "OPEN and CONFIRMED are deducted in payroll",
+    "excused": "Excused",
+    "confirmed": "Confirmed",
+    "leave": "Leave",
+    "void": "Void",
+    "undo": "Undo",
+    "changed": "Changed after it was resolved",
+    "newLeave": "New leave"
+  },
+  "inbox": {
+    "tab": "Attendance"
   }
 }

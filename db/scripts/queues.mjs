@@ -12,6 +12,8 @@ export const QUEUE_OPTIONS = { retryLimit: 3, retryBackoff: true, deleteAfterSec
 // add-cash-outs-returns design D3 · D9: the month-end charge of unreturned cash (ADR-002 — retry 3, nightly 01:00);
 // its handler and its cron come with the job part of that change (A5).
 // add-stock-levels-usage design D11: the nightly comparison of the stock levels with the ledger (retry 3, 01:30).
+// add-attendance-records design D6 · ADR-002: the 15-minute ABSENT / automatic clock-out run and the 23:55 INCOMPLETE
+// run share one queue (retry 3); its JOB_CATALOGUE row is there already, its handler and crons come with part A4.
 export const QUEUES = {
   'email.send': QUEUE_OPTIONS,
   'auth.cleanup': QUEUE_OPTIONS,
@@ -21,4 +23,5 @@ export const QUEUES = {
   'shifts.generate': QUEUE_OPTIONS,
   'closing.month_end_must_return': QUEUE_OPTIONS,
   'stock.reconcile_levels': QUEUE_OPTIONS,
+  'attendance.detect_exceptions': QUEUE_OPTIONS,
 };

@@ -66,6 +66,16 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
   it('serves under /api/v1 with the two paths of this change and the company of add-company-profile', () => {
     expect(document.servers).toStrictEqual([{ url: '/api/v1' }]);
     expect(Object.keys(document.paths as object).sort()).toStrictEqual([
+      // add-attendance-records task 1.5 — P5.ATR.01 – 09 and P5.EXC.01 – 02.
+      '/attendance/evidence',
+      '/attendance/exceptions',
+      '/attendance/exceptions/{id}/resolve',
+      '/attendance/records',
+      '/attendance/records/{id}',
+      '/attendance/records/{id}/clock-out',
+      '/attendance/records/{id}/void',
+      '/attendance/summary',
+      '/attendance/today',
       // add-booking-cancel-reasons A2 / A3 — P3.CRS.01 – 05.
       '/booking-cancel-reasons',
       '/booking-cancel-reasons/order',

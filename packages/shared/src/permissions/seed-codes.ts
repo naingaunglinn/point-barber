@@ -195,3 +195,15 @@ export const MANAGER_LEAVE_CODES = [
   'leave.delete',
   'leave.approve',
 ] as const;
+
+/**
+ * Manager — Part 5 §14 seed (add-attendance-records design D1 · D-ROLE-09): all four `attendance.*` codes for the
+ * Manager's branches; the Barber holds none (the own clock needs no code). Fixture module 340 adds them to a Manager
+ * role created before this change.
+ */
+export const MANAGER_ATTENDANCE_CODES = [
+  'attendance.view',
+  'attendance.create',
+  'attendance.update',
+  'attendance.resolve',
+] as const;

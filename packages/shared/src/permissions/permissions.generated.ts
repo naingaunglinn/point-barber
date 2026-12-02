@@ -325,6 +325,45 @@ export const PERMISSION_ENTRIES = [
     description: 'attendance_qr · delete (revoke without replacement) — P5.QR.03',
   },
   {
+    code: 'attendance.view',
+    module: 'attendance',
+    action: 'view',
+    kind: 'crud',
+    level: 'branch',
+    label_key: 'permission.attendance.view',
+    description:
+      'attendance · view (records, today, exceptions, summary, evidence) — P5.ATR.01 / 02 / 07 / 08 / 09 · P5.EXC.01',
+  },
+  {
+    code: 'attendance.create',
+    module: 'attendance',
+    action: 'create',
+    kind: 'crud',
+    level: 'branch',
+    label_key: 'permission.attendance.create',
+    description: 'attendance · create (manual entry, manual clock-out) — P5.ATR.03 / 04',
+  },
+  {
+    code: 'attendance.update',
+    module: 'attendance',
+    action: 'update',
+    kind: 'crud',
+    level: 'branch',
+    label_key: 'permission.attendance.update',
+    description:
+      'attendance · update (correct times, void a record; raw coordinates) — P5.ATR.05 / 06',
+  },
+  {
+    code: 'attendance.resolve',
+    module: 'attendance',
+    action: 'resolve',
+    kind: 'special',
+    level: 'branch',
+    label_key: 'permission.attendance.resolve',
+    description:
+      'attendance · resolve (excuse, confirm, void, link to leave, undo an exception) — P5.EXC.02',
+  },
+  {
     code: 'leave_type.view',
     module: 'leave_type',
     action: 'view',

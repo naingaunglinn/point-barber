@@ -371,6 +371,14 @@ describe('add-attendance-clock · attendance · Four company settings control th
     expect(issuesOf(grace, -1)).toMatchObject([{ code: 'too_small', minimum: 0 }]);
   });
 
+  it('Scenario (add-attendance-records): the automatic clock-out — 0 and 30 pass, −1 is too_small with minimum 0, no maximum', () => {
+    const minutes = schemaOf('attendance.auto_clock_out_after_shift_minutes');
+    expect(minutes.parse(0)).toBe(0);
+    expect(minutes.parse(30)).toBe(30);
+    expect(minutes.parse(100_000)).toBe(100_000);
+    expect(issuesOf(minutes, -1)).toMatchObject([{ code: 'too_small', minimum: 0 }]);
+  });
+
   it('the two switches are booleans', () => {
     for (const key of ['attendance.qr_required', 'attendance.gps_required'] as const) {
       expect(schemaOf(key).parse(false)).toBe(false);

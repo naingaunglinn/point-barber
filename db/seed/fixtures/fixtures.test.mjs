@@ -20,6 +20,11 @@ import {
   seed as seedLeaveGrants,
 } from './160-leave-grants.mjs';
 import {
+  FIRST_ROW as ATTENDANCE_RECORDS_GRANT_ROW,
+  GRANTS as ATTENDANCE_RECORDS_GRANTS,
+  seed as seedAttendanceRecordsGrants,
+} from './340-attendance-grants.mjs';
+import {
   FIRST_ROW as COMMISSION_FIRST_ROW,
   GRANTS as COMMISSION_GRANTS,
   seed as seedCommissionRoles,
@@ -715,5 +720,39 @@ describe('fixture 160-leave-grants (add-leave-requests task 1.2)', () => {
     await seedLeaveGrants(db, { companyId: 'company' });
     expect(ids).toHaveLength(5);
     expect(new Set(ids).size).toBe(5);
+  });
+});
+
+// add-attendance-records task 1.2 — module 340: the four attendance codes on the Manager role (Part 5 §14 ·
+// design D1 · D-ROLE-09); dev-seed.int.test.ts runs it on a database. The spec's number 330 went to
+// add-attendance-clock first.
+describe('fixture 340-attendance-grants (add-attendance-records task 1.2)', () => {
+  it('gives the Manager the four attendance codes, attendance.resolve among them, and the Barber none', () => {
+    expect(ATTENDANCE_RECORDS_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      [
+        'Manager',
+        ['attendance.view', 'attendance.create', 'attendance.update', 'attendance.resolve'],
+      ],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (34001 …), clear of module 330', () => {
+    expect(ATTENDANCE_RECORDS_GRANT_ROW).toBe(34001);
+    expect(ATTENDANCE_RECORDS_GRANT_ROW).toBeGreaterThan(
+      ATTENDANCE_GRANT_ROW + ATTENDANCE_GRANTS[0].codes.length,
+    );
+  });
+
+  it('writes one link per code, each once, with a row id of its own', async () => {
+    const ids = [];
+    const db = {
+      query: async (sql, values) => {
+        expect(sql).toContain('INSERT INTO role_permissions');
+        ids.push(values[0]);
+      },
+    };
+    await seedAttendanceRecordsGrants(db, { companyId: 'company' });
+    expect(ids).toHaveLength(4);
+    expect(new Set(ids).size).toBe(4);
   });
 });
