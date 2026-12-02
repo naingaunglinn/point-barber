@@ -343,7 +343,9 @@ describe('add-service-prices · catalogue.changed (task 4.9)', () => {
     }
     const prices = { entity: 'prices', id: ID, branch_id: B3 };
     expect(catalogueChanged.payload.safeParse({ ...prices, name: 'Haircut' }).success).toBe(false);
-    expect(catalogueChanged.payload.safeParse({ ...prices, entity: 'booking' }).success).toBe(false);
+    expect(catalogueChanged.payload.safeParse({ ...prices, entity: 'booking' }).success).toBe(
+      false,
+    );
     expect(catalogueChanged.payload.safeParse({ ...prices, id: 'Haircut' }).success).toBe(false);
   });
 });

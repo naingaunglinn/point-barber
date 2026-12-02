@@ -156,13 +156,13 @@ test.describe('add-service-prices · Settings › Prices end to end', () => {
     const manager = await pageAs(browser, hnin, DESKTOP);
     await manager.page.goto('/settings/prices');
     await expect(manager.page.getByTestId('prices-list')).toBeVisible();
-    await expect(await WCAG_VIOLATIONS(manager.page)).toStrictEqual([]);
+    expect(await WCAG_VIOLATIONS(manager.page)).toStrictEqual([]);
     await manager.page.getByRole('link', { name: 'Haircut' }).click();
     await expect(manager.page.getByTestId('price-grid-current')).toBeVisible();
     await expect(manager.page.getByTestId('prices-change')).toHaveCount(0);
     await expect(manager.page.getByRole('button', { name: 'Copy from branch…' })).toHaveCount(0);
     await expect(manager.page.getByRole('button', { name: 'Withdraw' })).toHaveCount(0);
-    await expect(await WCAG_VIOLATIONS(manager.page)).toStrictEqual([]);
+    expect(await WCAG_VIOLATIONS(manager.page)).toStrictEqual([]);
     await manager.context.close();
 
     const barber = await pageAs(browser, aung, MOBILE);
