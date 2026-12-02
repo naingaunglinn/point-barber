@@ -1,3 +1,4 @@
+import { plusDays } from '@point/shared';
 import { describe, expect, it } from 'vitest';
 
 import type { ActiveShift } from '../repositories/shifts.repository.js';
@@ -19,7 +20,7 @@ let counter = 0;
 function shift(branch: string, date: string, from: string, to: string): ActiveShift {
   counter += 1;
   const id = `00000000-0000-7000-8000-${String(counter).padStart(12, '0')}`;
-  const endDate = to === '00:00' ? nextDay(date) : date;
+  const endDate = to === '00:00' ? plusDays(date, 1) : date;
   return {
     id,
     employee_id: EMPLOYEE,
@@ -29,11 +30,6 @@ function shift(branch: string, date: string, from: string, to: string): ActiveSh
     ends_at: new Date(`${endDate}T${to}:00+06:30`),
   };
 }
-const nextDay = (date: string): string => {
-  const day = new Date(`${date}T00:00:00Z`);
-  day.setUTCDate(day.getUTCDate() + 1);
-  return day.toISOString().slice(0, 10);
-};
 const at = (iso: string) => new Date(`${iso}+06:30`);
 
 describe('add-attendance-clock · attendance · WorkBlocks.blocksOf', () => {
