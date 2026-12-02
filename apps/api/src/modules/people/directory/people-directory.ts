@@ -85,11 +85,6 @@ export class PeopleDirectory {
     return this.access.employeeOfUser(userId);
   }
 
-  /** The user of an employee (add-realtime-gateway design: "adds unless present"); null when none. */
-  userIdOfEmployee(db: Tx, employeeId: string): Promise<string | null> {
-    return this.access.userIdOfEmployee(db, employeeId);
-  }
-
   /** The branches of the employee's assignments active on `onDate` (`YYYY-MM-DD`, Myanmar Time). */
   async activeBranchIds(employeeId: string, onDate: string): Promise<string[]> {
     const rows = await this.access.branchAssignmentsOf(employeeId);
