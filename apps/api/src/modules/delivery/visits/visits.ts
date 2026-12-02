@@ -326,7 +326,7 @@ export class Visits {
 
   /**
    * P4.REQ.01 — what the caller saved under a client request id (design D7): a visit (with its sale),
-   * else a payment (with its sale and visit); null when nothing was saved or another user saved it.
+   * else a product-only sale (the key it was created under), else a payment (with its sale and visit); null when nothing was saved or another user saved it.
    */
   async lookupRequest(userId: string, key: string): Promise<RequestLookupDto | null> {
     const visit = await this.visits.findByClientRequestId(this.prisma, key);
@@ -340,6 +340,16 @@ export class Visits {
         visit_id: null,
       };
     }
+    // A product-only sale (P4.SAL.03 — the sale carries the key); only its creator finds it.
+    const sale = await this.sales.findProductOnlyByKey(this.prisma, key);
+    if (sale !== null && (await this.sales.creatorOf(this.prisma, sale.id)) === userId)
+      return {
+        client_request_id: key,
+        resource_type: 'sale',
+        id: sale.id,
+        sale_id: sale.id,
+        visit_id: null,
+      };
     const payment = await this.payments.createdBy(userId, key);
     if (payment === null) return null;
     return {

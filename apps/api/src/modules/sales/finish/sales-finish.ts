@@ -4,6 +4,7 @@ import {
   type FinishRequest,
   MAX_OVER_TRANSFER_CHANGE_AMOUNT,
   type Mmk,
+  MovementType,
   ReceiptCounterKind,
   RefundKind,
   SaleItemLineType,
@@ -23,6 +24,7 @@ import { ProblemException } from '../../../common/http/problem.exception.js';
 import { uuidV7 } from '../../../common/http/uuid-v7.js';
 import { Customers } from '../../booking/index.js';
 import { DayLock } from '../../cash-closing/index.js';
+import { StockLedger } from '../../inventory/index.js';
 import { PayrollLock } from '../../payroll/index.js';
 import { Audit, Jobs } from '../../platform/index.js';
 import { assertLateEntryOrder, enteredTime } from '../late-entry/late-entry-times.js';
@@ -40,7 +42,7 @@ import { ReceiptNumbers } from './receipt-numbers.js';
 // FINISH (P4.SAL.10 · P4-RULE-10 · add-walkin-visit-checkout design D5): one transaction whose numbered
 // steps are the lock order — day lock, payroll lock, sale, visit, customer, payments, receipt counter.
 // Idempotent by state: a FINISHED sale answers its current state with no lock, no number and no audit
-// row. The steps of later changes (discounts 8–9, stock 16, realtime 18) are not here.
+// row. The steps of later changes (discounts 8–9, realtime 18) are not here; stock 16 is add-product-lines.
 
 /** The audit action of FINISH (its @Audited list names it, with the customer actions of step 10). */
 export const SALE_FINISH = 'sale.finish';
@@ -75,6 +77,7 @@ export class SalesFinish {
     private readonly registry: VisitsRegistry,
     private readonly dayLock: DayLock,
     private readonly payrollLock: PayrollLock,
+    private readonly stock: StockLedger,
     private readonly jobs: Jobs,
     private readonly audit: Audit,
     private readonly view: SaleView,
@@ -263,6 +266,31 @@ export class SalesFinish {
           refunded_by_user_id: actor.user_id,
           recorded_at: now,
         });
+      }
+      // 16. Stock: one SALE_OUT per active PRODUCT line at the sale's branch, posted by the one writer with the
+      // level rows locked last, sorted (P6-RULE-02 · D-STK-06 · D-PAY-03). A removed line, a SERVICE line and a
+      // TRANSPORT_FEE line post nothing; the quantity may go below zero and the result warns (P6-RULE-03).
+      const sold = (await this.sales.lines(tx, sale.id)).flatMap((line) =>
+        line.line_type === SaleItemLineType.PRODUCT &&
+        line.removed_at === null &&
+        line.product_id !== null
+          ? [{ id: line.id, product_id: line.product_id, quantity: line.quantity }]
+          : [],
+      );
+      if (sold.length > 0) {
+        const posted = await this.stock.post(
+          tx,
+          actor.user_id,
+          sold.map((line) => ({
+            branch_id: sale.branch_id,
+            product_id: line.product_id,
+            movement_type: MovementType.SALE_OUT,
+            quantity_delta: -line.quantity,
+            ref: { sale_item_id: line.id },
+            occurred_at: finishedAt,
+          })),
+        );
+        warnings = [...warnings, ...posted.warnings];
       }
       // 17. The render jobs and the audit row, inside the transaction (none survive a rollback).
       await this.jobs.send<ReceiptRenderData>(tx, RECEIPT_RENDER, {
