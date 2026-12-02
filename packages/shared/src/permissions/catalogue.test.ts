@@ -48,6 +48,8 @@ const PART5_ATTENDANCE_QR_MODULES = new Set(['attendance_qr']);
 const PART7_MODULES = new Set(['expense', 'income']);
 /** The `stock` module of add-stock-levels-usage and add-stock-counts (below). */
 const PART6_STOCK_MODULES = new Set(['stock']);
+/** The `cashout` module of add-cash-outs-returns (below); the other Part 7 modules come with their changes. */
+const PART7_CASHOUT_MODULES = new Set(['cashout']);
 /** The Part 7 §10 modules of add-finance-master-lists: the cash-out reason and the finance category lists. */
 const PART7_FINANCE_LIST_MODULES = new Set(['cashout_reason', 'finance_category']);
 /** The five report modules of add-reports-sales (below); report ⑥ is gated by `pnl.view`. */
@@ -147,6 +149,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART7_MODULES,
       ...PART7_CLOSING_MODULES,
       ...PART6_STOCK_MODULES,
+      ...PART7_CASHOUT_MODULES,
       ...PART7_FINANCE_LIST_MODULES,
       ...PART8_REPORT_MODULES,
       ...PART6_TRANSFER_MODULES,
@@ -688,5 +691,51 @@ describe('add-commission-plans · commission · Five private permission codes', 
     const assign: PermissionCode = 'commission.assign';
     expect(permissionLevel(assign)).toBe('private');
     expect(permissionLevel('commission.view')).toBe('private');
+  });
+});
+
+// add-cash-outs-returns task 1.2 — spec "Five cash-out permission codes exist at branch level" (Part 7 §10 ·
+// ADR-011 · ADR-012 · D-ROLE-09): `cashout.view`, `.create`, `.update`, `.delete` are crud, `cashout.return`
+// special, all branch level, each with its label key. The seed roles: base-seed.int.test.ts.
+describe('add-cash-outs-returns · finance-closing · Five cash-out permission codes exist at branch level', () => {
+  it('holds the five codes, each branch level with its label key', () => {
+    const cashout = PERMISSIONS.filter((entry) => PART7_CASHOUT_MODULES.has(entry.module));
+    expect(
+      cashout.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['cashout.view', 'crud · branch', 'permission.cashout.view'],
+      ['cashout.create', 'crud · branch', 'permission.cashout.create'],
+      ['cashout.update', 'crud · branch', 'permission.cashout.update'],
+      ['cashout.delete', 'crud · branch', 'permission.cashout.delete'],
+      ['cashout.return', 'special · branch', 'permission.cashout.return'],
+    ]);
+  });
+
+  it('types a cashout code', () => {
+    const code: PermissionCode = 'cashout.return';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-cash-outs-returns task 1.2 — spec "Five cash-out permission codes exist at branch level" (Part 7 §10 ·
+// ADR-011 · ADR-012 · D-ROLE-09): `cashout.view`, `.create`, `.update`, `.delete` are crud, `cashout.return`
+// special, all branch level, each with its label key. The seed roles: base-seed.int.test.ts.
+describe('add-cash-outs-returns · finance-closing · Five cash-out permission codes exist at branch level', () => {
+  it('holds the five codes, each branch level with its label key', () => {
+    const cashout = PERMISSIONS.filter((entry) => PART7_CASHOUT_MODULES.has(entry.module));
+    expect(
+      cashout.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['cashout.view', 'crud · branch', 'permission.cashout.view'],
+      ['cashout.create', 'crud · branch', 'permission.cashout.create'],
+      ['cashout.update', 'crud · branch', 'permission.cashout.update'],
+      ['cashout.delete', 'crud · branch', 'permission.cashout.delete'],
+      ['cashout.return', 'special · branch', 'permission.cashout.return'],
+    ]);
+  });
+
+  it('types a cashout code', () => {
+    const code: PermissionCode = 'cashout.return';
+    expect(permissionLevel(code)).toBe('branch');
   });
 });

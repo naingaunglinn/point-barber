@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildOpenApiDocument } from './document.js';
-import { LEAVE_TYPE_OPERATIONS, LEAVE_TYPE_SCHEMAS, PART2_4_SCHEMAS } from './part2-4-contract.js';
+import {
+  DISCOUNT_CODE_OPERATIONS,
+  DISCOUNT_CODE_SCHEMAS,
+  LEAVE_TYPE_OPERATIONS,
+  LEAVE_TYPE_SCHEMAS,
+  PART2_4_SCHEMAS,
+} from './part2-4-contract.js';
 
 // add-walkin-visit-checkout task 2.5 — the generated response schemas of tasks 2.2 – 2.4 equal the
 // Part 2 / 3 / 4 OpenAPI schemas (API-ERR-03): every member with its type, format and enum, the
@@ -243,6 +249,36 @@ describe('add-customer-management task 1.7 — the customer schemas = OpenAPI Pa
     expect(() => {
       expectParity(PART2_4_SCHEMAS.TimelineEntry as Schema, broken, 'TimelineEntry');
     }).toThrow(/TimelineEntry\.at type/);
+  });
+});
+
+// add-discount-codes task 2.13 — P4.DSC.01 – 07 and P4.SAL.08 / 09: the four code schemas, the apply body
+// and the nine operations equal OpenAPI Part 4 (API-ERR-03).
+describe('add-discount-codes · DiscountCode* and the nine P4 operations = OpenAPI Part 4', () => {
+  it.each(Object.keys(DISCOUNT_CODE_SCHEMAS))('%s', (name) => {
+    expect(generated[name], name).toBeDefined();
+    expectParity(DISCOUNT_CODE_SCHEMAS[name] as Schema, generated[name] as Schema, name);
+  });
+
+  it('the nine operations: id, parameters, body and answer', () => {
+    const paths = document.paths as Record<string, Record<string, Operation>>;
+    const refOf = (schema: Schema | undefined) =>
+      typeof schema?.$ref === 'string' ? schema.$ref.split('/').pop() : undefined;
+    for (const [key, contract] of Object.entries(DISCOUNT_CODE_OPERATIONS)) {
+      const [method = '', path = ''] = key.split(' ');
+      const operation = paths[path]?.[method];
+      expect(operation?.operationId, key).toBe(contract.operationId);
+      expect(operation?.parameters?.map((parameter) => parameter.name) ?? [], key).toStrictEqual(
+        contract.parameters,
+      );
+      expect(refOf(operation?.requestBody?.content['application/json']?.schema), key).toBe(
+        contract.body,
+      );
+      const answer = operation?.responses?.[contract.status];
+      expect(answer, key).toBeDefined();
+      if (contract.answer !== undefined)
+        expect(refOf(answer?.content?.['application/json']?.schema), key).toBe(contract.answer);
+    }
   });
 });
 

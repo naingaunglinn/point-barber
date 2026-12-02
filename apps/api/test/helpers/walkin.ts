@@ -15,12 +15,14 @@ const { users, employees, branches } = FIXTURE_IDS;
 const NONE: ActionRights = {
   visit_update: false,
   visit_delete: false,
+  sale_delete: false,
   sale_finish_override: false,
   sale_adjust: false,
 };
 const MANAGER: ActionRights = {
   visit_update: true,
   visit_delete: true,
+  sale_delete: true,
   sale_finish_override: true,
   sale_adjust: false,
 };

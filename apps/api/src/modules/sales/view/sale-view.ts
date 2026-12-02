@@ -18,7 +18,8 @@ import type { Actor } from '../../../common/access/actor.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { Customers } from '../../booking/index.js';
 import { DisplayNames } from '../../people/index.js';
-import { type ActionRights, saleActions } from '../actions/sale-actions.js';
+import { AuditReads } from '../../platform/index.js';
+import { type ActionRights, saleActions, visitlessSaleActions } from '../actions/sale-actions.js';
 import { DifferenceLinkToken } from '../difference/difference-link.js';
 import {
   type EffectiveItem,
@@ -70,6 +71,7 @@ export class SaleView {
     private readonly customers: Customers,
     private readonly names: DisplayNames,
     private readonly registry: VisitsRegistry,
+    private readonly auditReads: AuditReads,
   ) {}
 
   async build(
@@ -83,6 +85,43 @@ export class SaleView {
     const visit =
       sale.visit_id === null ? null : await this.registry.visits.read(db, sale.visit_id);
     return this.of(db, sale, visit, viewer, warnings);
+  }
+
+  /**
+   * `Sale.actions`: a visit's actors and codes, or — for a sale without a visit — its creator's (the user of
+   * its trigger INSERT audit row, P4-RULE-03). A product-only sale finishes when it holds an active line and
+   * is paid in full.
+   */
+  private async actions(
+    db: Tx,
+    sale: SaleRow,
+    visit: VisitForSale | null,
+    viewer: SaleViewer,
+    finishAllowed: boolean,
+    items: readonly ItemRow[],
+  ): Promise<SaleDto['actions']> {
+    const rights = viewer.rightsAt(sale.branch_id);
+    if (sale.visit_id === null)
+      return visitlessSaleActions(
+        {
+          sale_status: sale.status,
+          is_creator:
+            (await this.auditReads.insertActor(db, 'sales', sale.id)) === viewer.actor.user_id,
+          can_finish: finishAllowed && items.some((item) => item.removed_at === null),
+        },
+        rights,
+      );
+    return saleActions(
+      {
+        sale_status: sale.status,
+        visit_status: visit?.status ?? null,
+        is_performer: visit?.performed_by_employee_id === viewer.actor.employee_id,
+        is_recorder: visit?.started_by_user_id === viewer.actor.user_id,
+        is_phone_unavailable_recorder:
+          visit !== null && isPhoneUnavailableRecorder(visit, viewer.actor.user_id),
+      },
+      rights,
+    );
   }
 
   async of(
@@ -230,7 +269,11 @@ export class SaleView {
       branch_id: sale.branch_id,
       visit_id: sale.visit_id,
       // A sale without a visit that holds a SERVICE or TRANSPORT_FEE line is a difference sale.
-      kind: isDifference(sale, items) ? 'difference' : 'service',
+      kind: isDifference(sale, items)
+        ? 'difference'
+        : sale.visit_id === null
+          ? 'product_only'
+          : 'service',
       status: sale.status as SaleDto['status'],
       customer: sale.customer_id === null ? null : (customers.get(sale.customer_id) ?? null),
       items: items.map(itemDto),
@@ -274,17 +317,7 @@ export class SaleView {
       adjustments: adjustments.map(adjustmentDto),
       commission_estimate: null,
       difference_of: null,
-      actions: saleActions(
-        {
-          sale_status: sale.status,
-          visit_status: visit?.status ?? null,
-          is_performer: visit?.performed_by_employee_id === viewer.actor.employee_id,
-          is_recorder: visit?.started_by_user_id === viewer.actor.user_id,
-          is_phone_unavailable_recorder:
-            visit !== null && isPhoneUnavailableRecorder(visit, viewer.actor.user_id),
-        },
-        viewer.rightsAt(sale.branch_id),
-      ),
+      actions: await this.actions(db, sale, visit, viewer, totals.finish_allowed, items),
       warnings: [...warnings],
       created_at: toMmtIso(sale.created_at),
       updated_at: toMmtIso(sale.updated_at),

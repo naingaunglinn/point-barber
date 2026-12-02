@@ -4,11 +4,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type {
   BranchAssignment,
+  Conflicts,
+  DayReset,
+  DayResetRequest,
   EmployeeListItem,
   PatternSet,
   PatternSetWrite,
   Roster,
   ScheduleWarning,
+  ShiftArchive,
+  ShiftCreate,
+  ShiftUpdate,
+  ShiftWritten,
 } from '@point/shared';
 
 import { api } from '../api/client';
@@ -82,5 +89,78 @@ export function useMyShifts(from: string, to: string) {
     queryKey: scheduleKeys.mine(from, to),
     queryFn: () => api<Roster>(`/me/shifts?from=${from}&to=${to}`),
     ...LIVE,
+  });
+}
+
+/**
+ * P2.SHF.01 — the roster of `from` … `to`: `branchId` alone (the branch week), `employeeId` alone (one
+ * employee across the branches) or both. Never fresh: loaded again on mount and on focus (AD-STATE-01).
+ */
+export function useRoster(
+  filter: { readonly branchId: string | null; readonly employeeId: string | null },
+  from: string,
+  to: string,
+) {
+  const query = new URLSearchParams({ from, to });
+  if (filter.branchId !== null) query.set('branch_id', filter.branchId);
+  if (filter.employeeId !== null) query.set('employee_id', filter.employeeId);
+  return useQuery({
+    queryKey: scheduleKeys.roster(filter.branchId ?? '', filter.employeeId ?? '', from, to),
+    queryFn: () => api<Roster>(`/schedule/shifts?${query.toString()}`),
+    enabled: filter.branchId !== null || filter.employeeId !== null,
+    ...LIVE,
+    retry: false,
+  });
+}
+
+/** P2.SHF.07 — the bookings of the branch that no longer fit the roster, `from` … `to` (≤ 42 dates). */
+export function useConflicts(branchId: string | null, from: string, to: string, enabled: boolean) {
+  return useQuery({
+    queryKey: scheduleKeys.conflicts(branchId ?? '', from, to),
+    queryFn: () =>
+      api<Conflicts>(`/schedule/conflicts?branch_id=${branchId ?? ''}&from=${from}&to=${to}`),
+    enabled: enabled && branchId !== null,
+    ...LIVE,
+    retry: false,
+  });
+}
+
+/** What a single-day write does: add, edit, remove, or return a manual day to the pattern. */
+export type ShiftWrite =
+  | { readonly kind: 'create'; readonly body: ShiftCreate }
+  | { readonly kind: 'update'; readonly id: string; readonly body: ShiftUpdate }
+  | { readonly kind: 'archive'; readonly id: string; readonly body: ShiftArchive }
+  | { readonly kind: 'reset'; readonly body: DayResetRequest };
+
+/** The warnings of a write's answer (`bookings_outside_shift`). */
+export type ShiftWriteResult = Pick<ShiftWritten | DayReset, 'warnings'>;
+
+/**
+ * P2.SHF.03 / 04 / 05 / 08 — one mutation for the four writes, never optimistic: after it the week and the
+ * conflicts panel load again (the keys of `scheduleKeys.all`), whatever the outcome — a refused write may
+ * mean the screen was stale (409, 423).
+ */
+export function useShiftWrite() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (write: ShiftWrite): Promise<ShiftWriteResult> => {
+      switch (write.kind) {
+        case 'create':
+          return api<ShiftWritten>('/schedule/shifts', { method: 'POST', body: write.body });
+        case 'update':
+          return api<ShiftWritten>(`/schedule/shifts/${write.id}`, {
+            method: 'PATCH',
+            body: write.body,
+          });
+        case 'archive':
+          return api<ShiftWritten>(`/schedule/shifts/${write.id}/archive`, {
+            method: 'POST',
+            body: write.body,
+          });
+        case 'reset':
+          return api<DayReset>('/schedule/days/reset', { method: 'POST', body: write.body });
+      }
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: scheduleKeys.all }),
   });
 }

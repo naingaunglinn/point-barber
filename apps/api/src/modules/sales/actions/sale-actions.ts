@@ -14,11 +14,12 @@ export interface ActionRights {
   readonly sale_finish_override: boolean;
   /** `sale.adjust` covering the sale's branch — the Admin's correction of a FINISHED sale. */
   readonly sale_adjust: boolean;
+  readonly sale_delete: boolean;
 }
 
 export interface ActionFacts {
   readonly sale_status: number;
-  /** null for a sale without a visit (not built in this change). */
+  /** null for a sale without a visit (see `visitlessSaleActions`). */
   readonly visit_status: number | null;
   readonly is_performer: boolean;
   readonly is_recorder: boolean;
@@ -44,5 +45,35 @@ export function saleActions(facts: ActionFacts, rights: ActionRights): SaleActio
     request_discount: false,
     refund: false,
     adjust: facts.sale_status === SaleStatus.FINISHED && rights.sale_adjust,
+  };
+}
+
+export interface VisitlessFacts {
+  readonly sale_status: number;
+  /** The caller created the sale (P4-RULE-03). */
+  readonly is_creator: boolean;
+  /** At least one active line and the money rule `finish_allowed` holds (paid in full). */
+  readonly can_finish: boolean;
+}
+
+/**
+ * Sale.actions of a sale without a visit (add-product-lines D2 · P4-RULE-03 · P4-RULE-12): the creator needs no
+ * code; another caller acts through `visit.update` (lines), `sale.finish_override` (payments, FINISH — with
+ * a reason) or `sale.delete` (`mark_incomplete` = the cancel of P4.SAL.11).
+ */
+export function visitlessSaleActions(facts: VisitlessFacts, rights: ActionRights): SaleActionsDto {
+  const open = facts.sale_status === SaleStatus.OPEN;
+  const checkout = facts.is_creator || rights.sale_finish_override;
+  const finish = open && checkout && facts.can_finish;
+  return {
+    edit_lines: open && (facts.is_creator || rights.visit_update),
+    take_payment: open && checkout,
+    finish,
+    finish_needs_reason: finish && !facts.is_creator,
+    mark_incomplete: open && (facts.is_creator || rights.sale_delete),
+    override_price: false,
+    request_discount: false,
+    refund: false,
+    adjust: false,
   };
 }
