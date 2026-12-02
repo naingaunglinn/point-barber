@@ -113,8 +113,7 @@ export function updateBody(
 }
 
 /** True when the update would send nothing but `expected_updated_at`. */
-export const isUnchanged = (body: Readonly<Record<string, unknown>>): boolean =>
-  Object.keys(body).length === 1;
+export const isUnchanged = (body: object): boolean => Object.keys(body).length === 1;
 
 /** The two fields the form asks for before the API's schema: a category, and a price while sold. */
 function requireFields(values: ProductFormValues, ctx: z.RefinementCtx): void {

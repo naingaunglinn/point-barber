@@ -29,4 +29,5 @@ export const catalogueKeys = {
   productRoot: ['product'] as const,
   suppliersRoot: ['suppliers'] as const,
   suppliers: (filters: SupplierFilters) => ['suppliers', filters] as const,
+  supplier: (id: string) => ['suppliers', 'one', id] as const,
 };

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type {
   CursorPage,
@@ -10,7 +10,7 @@ import type {
 } from '@point/shared';
 
 import { api } from '../api/client';
-import { usePagedQuery } from '../list/use-paged-query';
+import { LIVE, usePagedQuery } from '../list/use-paged-query';
 import { catalogueKeys, type SupplierFilters } from '../products/products.keys';
 
 // Stock › Suppliers server state (add-product-catalogue design D11 · AD-STATE-01 · AD-PERF-03): the list is
@@ -33,6 +33,17 @@ export function useSupplierList(filters: SupplierFilters) {
     queryKey: catalogueKeys.suppliers(filters),
     fetchPage: ({ limit, cursor }) => api<CursorPage<Supplier>>(listPath(filters, limit, cursor)),
     resetKey: JSON.stringify(filters),
+  });
+}
+
+/** P6.SUP.04 — one supplier (the drawer of `?drawer=supplier:<id>`); not loaded while `enabled` is false. */
+export function useSupplier(id: string, enabled = true) {
+  return useQuery({
+    queryKey: catalogueKeys.supplier(id),
+    queryFn: () => api<Supplier>(`/suppliers/${id}`),
+    retry: false,
+    enabled,
+    ...LIVE,
   });
 }
 
