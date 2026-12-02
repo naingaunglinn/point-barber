@@ -2,11 +2,10 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PurchaseStatus } from '@point/shared';
-
 import { renderPos } from '../../../../../../test/pos-render';
 import {
   AUNG,
+  CANCELLED_AT_930,
   HNIN,
   KYAW_ZIN,
   NO_ACTIONS,
@@ -118,13 +117,7 @@ describe('The purchase page — Ma Hnin', () => {
   });
 
   it('a cancelled purchase shows the cancel date only', async () => {
-    routes(
-      purchaseOf({
-        status: PurchaseStatus.CANCELLED,
-        cancelled_at: '2026-10-05T09:30:00.000+06:30',
-        actions: NO_ACTIONS,
-      }),
-    );
+    routes(purchaseOf(CANCELLED_AT_930));
     renderPos(<PurchaseScreen id={PURCHASE_IDS.P1} />, { me: HNIN });
     expect(await screen.findByText('Cancelled on 05/Oct/2026.')).toBeTruthy();
     expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
@@ -211,11 +204,7 @@ describe('The purchase page — the Admin', () => {
 
   it('Scenario: Cancel purchase asks for a reason and sends it', async () => {
     const stored = purchaseP2();
-    const cancelled = purchaseP2({
-      status: PurchaseStatus.CANCELLED,
-      cancelled_at: '2026-10-05T10:50:00.000+06:30',
-      actions: NO_ACTIONS,
-    });
+    const cancelled = purchaseP2(CANCELLED_AT_930);
     const calls = routes(stored, {
       [`POST /purchases/${stored.id}/cancel`]: () => json(200, cancelled),
     });

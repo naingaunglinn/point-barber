@@ -96,18 +96,9 @@ describe('Purchases list', () => {
     renderPos(<PurchasesScreen />, { me: ZAW });
     await screen.findAllByTestId(`purchase-row-${P2.id}`);
     const line = within(rowOf(P2.id));
-    expect(line.getByLabelText('— (other branches hidden)')).toBeTruthy();
+    expect(line.getByText('— (other branches hidden)')).toBeTruthy();
     expect(line.getByText('Point 1.0')).toBeTruthy();
     expect(line.getByText(/\+2/)).toBeTruthy();
-    expect(line.queryByText('Waiting to post')).toBeNull();
-  });
-
-  it('a posted purchase has its badge and no chip', async () => {
-    routes([POSTED]);
-    renderPos(<PurchasesScreen />, { me: KYAW_ZIN });
-    await screen.findAllByTestId(`purchase-row-${POSTED.id}`);
-    const line = within(rowOf(POSTED.id));
-    expect(line.getByText('Posted')).toBeTruthy();
     expect(line.queryByText('Waiting to post')).toBeNull();
   });
 

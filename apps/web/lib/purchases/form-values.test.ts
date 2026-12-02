@@ -142,24 +142,19 @@ describe('the date and the bodies', () => {
     });
   });
 
-  it('a stored draft round-trips to no change, and a change shows', () => {
+  it('a stored draft round-trips to no change, and each change shows', () => {
     const before = valuesOfPurchase(purchaseOf());
-    expect(headerChanges(before, before, () => 'x')).toBeNull();
+    const changes = (after: Partial<PurchaseFormValues>) =>
+      headerChanges(before, { ...before, ...after }, () => 'at');
+    expect(headerChanges(before, before, () => 'at')).toBeNull();
     expect(linesChanged(before, before)).toBe(false);
-    expect(headerChanges(before, { ...before, invoice: 'INV-0043' }, () => 'x')).toEqual({
-      invoice_reference: 'INV-0043',
-    });
-    expect(headerChanges(before, { ...before, supplierId: null }, () => 'x')).toEqual({
-      supplier_id: null,
-    });
-    expect(headerChanges(before, { ...before, date: '2026-09-30' }, () => 'at')).toEqual({
-      purchased_at: 'at',
-    });
-    expect(headerChanges(before, { ...before, notes: ' ' }, () => 'x')).toEqual({ notes: null });
-    const edited = {
-      ...before,
-      lines: before.lines.map((l, i) => (i === 0 ? { ...l, quantity: '6' } : l)),
-    };
-    expect(linesChanged(before, edited)).toBe(true);
+    expect(changes({ invoice: 'INV-0043' })).toEqual({ invoice_reference: 'INV-0043' });
+    expect(changes({ supplierId: null })).toEqual({ supplier_id: null });
+    expect(changes({ date: '2026-09-30' })).toEqual({ purchased_at: 'at' });
+    expect(changes({ notes: ' ' })).toEqual({ notes: null });
+    const [first, ...rest] = before.lines;
+    expect(
+      linesChanged(before, { ...before, lines: [{ ...line(), ...first, quantity: '6' }, ...rest] }),
+    ).toBe(true);
   });
 });

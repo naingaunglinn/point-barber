@@ -57,6 +57,13 @@ export const POSTED_BY_ADMIN = {
   actions: NO_ACTIONS,
 } as const;
 
+/** CANCELLED at 9:30 AM. */
+export const CANCELLED_AT_930 = {
+  status: PurchaseStatus.CANCELLED,
+  cancelled_at: '2026-10-05T09:30:00.000+06:30',
+  actions: NO_ACTIONS,
+} as const;
+
 export const SHWE_HLA = { id: PURCHASE_IDS.SHWE_HLA, name: 'Shwe Hla Trading' };
 
 const BRANCHES = [

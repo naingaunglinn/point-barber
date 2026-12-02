@@ -130,8 +130,9 @@ function PurchaseList() {
   };
   const totalCell = (purchase: PurchaseListItem) =>
     purchase.total_amount === null || purchase.total_amount === undefined ? (
-      <span title={t('list.partial')} aria-label={t('list.partial')}>
-        {NOTHING}
+      <span>
+        <span aria-hidden>{NOTHING}</span>
+        <span className="sr-only">{t('list.partial')}</span>
       </span>
     ) : (
       <MoneyText amount={moneyFromWire(purchase.total_amount)} />

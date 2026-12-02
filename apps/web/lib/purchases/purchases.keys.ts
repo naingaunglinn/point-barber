@@ -4,7 +4,6 @@
 
 export const purchaseKeys = {
   list: ['purchases'] as const,
-  detailAll: ['purchase'] as const,
   detail: (id: string) => ['purchase', id] as const,
   suppliers: (q: string) => ['supplier-picker', q] as const,
   waiting: ['purchases-waiting'] as const,
