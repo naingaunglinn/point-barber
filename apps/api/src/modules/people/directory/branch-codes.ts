@@ -14,4 +14,12 @@ export class BranchCodes {
     if (code === null) throw new Error(`branch ${branchId} does not exist`);
     return code;
   }
+
+  /** True when every id is a branch (add-discount-codes design D3: the branch set of a code). */
+  async allExist(db: Tx, ids: readonly string[]): Promise<boolean> {
+    const wanted = [...new Set(ids)];
+    return (
+      wanted.length === 0 || (await this.repository.existing(db, wanted)).length === wanted.length
+    );
+  }
 }

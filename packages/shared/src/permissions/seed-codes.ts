@@ -27,10 +27,16 @@ export const MANAGER_PART4_CODES = [
 export const BARBER_PART4_CODES = ['sale.late_entry', 'sale.create'] as const;
 
 /**
- * Manager — the two schedule codes of add-schedule-patterns (Part 2 §12: Admin; Manager); the Barber
- * seed role gets none. `schedule.create` / `schedule.delete` come with add-schedule-roster.
+ * Manager — the four schedule codes (Part 2 §12: Admin; Manager): `schedule.view` and `schedule.update` of
+ * add-schedule-patterns, `schedule.create` and `schedule.delete` of add-schedule-roster; the Barber seed
+ * role gets none.
  */
-export const MANAGER_SCHEDULE_CODES = ['schedule.view', 'schedule.update'] as const;
+export const MANAGER_SCHEDULE_CODES = [
+  'schedule.view',
+  'schedule.create',
+  'schedule.update',
+  'schedule.delete',
+] as const;
 
 /**
  * Manager — Part 2 §12 "Seed: Manager (v1.3)" (add-service-catalogue design D3): the catalogue read and
@@ -98,3 +104,29 @@ export const MANAGER_PART6_STOCK_CODES = [
 
 /** Barber — Part 6 §10 seed (D-STK-04): "used up a bottle / box" only; the other three stay with the Manager. */
 export const BARBER_PART6_STOCK_CODES = ['stock.usage'] as const;
+
+/**
+ * Manager — Part 8 §14 seed (add-reports-sales task 1.2 · D-ROLE-09): the five `report_*.view` codes for the
+ * Manager's branches. The Barber seed holds none. Report ⑥ is gated by `pnl.view` (add-pnl), not here.
+ */
+export const MANAGER_REPORT_CODES = [
+  'report_sales.view',
+  'report_barber_performance.view',
+  'report_payments.view',
+  'report_discounts_refunds.view',
+  'report_closing_cash.view',
+] as const;
+
+/**
+ * Manager — Part 6 §10 seed (add-stock-transfers design D9 · owner D2 / D4): all six transfer codes for the
+ * Manager's branches; the Barber holds none (the receiver needs no code — owner D4). Fixture module 220 adds
+ * them to a Manager role created before this change.
+ */
+export const MANAGER_PART6_TRANSFER_CODES = [
+  'transfer.view',
+  'transfer.create',
+  'transfer.update',
+  'transfer.delete',
+  'transfer.send',
+  'transfer.receive',
+] as const;

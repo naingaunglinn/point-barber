@@ -79,6 +79,7 @@ export async function saleAt(
   branchId: string,
   status: StatusCode<'sales'>,
   at: Date,
+  discountCodeId?: string,
 ): Promise<string> {
   const id = randomUUID();
   receiptSeq += 1;
@@ -97,7 +98,14 @@ export async function saleAt(
         ? { cancelled_at: at }
         : {};
   await prisma.sales.create({
-    data: { id, client_request_id: randomUUID(), branch_id: branchId, status, ...fields },
+    data: {
+      id,
+      client_request_id: randomUUID(),
+      branch_id: branchId,
+      status,
+      ...(discountCodeId === undefined ? {} : { discount_code_id: discountCodeId }),
+      ...fields,
+    },
   });
   return id;
 }

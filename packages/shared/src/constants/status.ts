@@ -289,6 +289,13 @@ export const CancelReasonSystemCode = { NO_SHOW: 1 } as const;
 export type CancelReasonSystemCode =
   (typeof CancelReasonSystemCode)[keyof typeof CancelReasonSystemCode];
 
+// add-stock-transfers — DB Part 6 v1.2 `stock_transfers.receiver_type` (task 1.3 · design D9 · D-DB-03); the
+// CHECK-equality test is in status.test.ts (stock_transfers_receiver_chk).
+
+/** part6 — stock_transfers.receiver_type: one named employee, or every active staff member of the receiving branch. */
+export const ReceiverType = { EMPLOYEE: 1, BRANCH_STAFF: 2 } as const;
+export type ReceiverType = (typeof ReceiverType)[keyof typeof ReceiverType];
+
 // add-product-catalogue — DB Part 6 v1.2 (task 1.4 · design D3 · D-DB-03). Not in STATUS_BY_TABLE (the web
 // groups of this change add their chips there); each set equals the CHECK list of its column in db/source
 // (status.test.ts). The purchase, transfer and count constants (`PurchaseStatus`, `StockTransferStatus`,
@@ -311,6 +318,32 @@ export type SupplierStatus = (typeof SupplierStatus)[keyof typeof SupplierStatus
 export const AdjustmentReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type AdjustmentReasonStatus =
   (typeof AdjustmentReasonStatus)[keyof typeof AdjustmentReasonStatus];
+// add-discount-codes — DB Part 4 `discount_codes` (task 1.3 · D-DB-03 · P4-RULE-07). Not in
+// STATUS_BY_TABLE: the Discount codes screen's status labels and badge are not given by the brief, so
+// they are not added here. Each set equals the CHECK list of its column in db/source (status.test.ts).
+
+/** part4 — discount_codes.scope_type: every branch, also later ones, or the listed set. */
+export const DiscountScope = { ALL_BRANCHES: 1, BRANCHES: 2 } as const;
+export type DiscountScope = (typeof DiscountScope)[keyof typeof DiscountScope];
+
+/** part4 — discount_codes.status; archiving is `archived_at`, not a status. */
+export const DiscountCodeStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type DiscountCodeStatus = (typeof DiscountCodeStatus)[keyof typeof DiscountCodeStatus];
+
+/**
+ * The `reason` of a 422 `discount_code_invalid`, in the order apply checks (API Part 4 · P4-RULE-07).
+ * An API value, no column: each has the language key `pos.discount.reason.<reason>`.
+ */
+export const DiscountInvalidReason = {
+  NOT_FOUND: 'not_found',
+  INACTIVE: 'inactive',
+  NOT_STARTED: 'not_started',
+  EXPIRED: 'expired',
+  NOT_VALID_HERE: 'not_valid_here',
+  EXHAUSTED: 'exhausted',
+} as const;
+export type DiscountInvalidReason =
+  (typeof DiscountInvalidReason)[keyof typeof DiscountInvalidReason];
 
 // add-expenses-incomes — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03 · OpenAPI `ExpenseCreate`). Each set
 // equals the CHECK of its column in db/source (status.test.ts). `ExpenseStatus` and `ManualIncomeStatus`

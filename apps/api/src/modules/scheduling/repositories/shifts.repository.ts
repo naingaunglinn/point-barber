@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { BranchStatus } from '@point/shared';
+import { BranchStatus, businessDateOf } from '@point/shared';
 import { z } from 'zod';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
@@ -26,17 +26,40 @@ const shiftSchema = z.object({
 });
 
 const activeShiftSchema = z.object({
+  id: z.uuid(),
+  employee_id: z.uuid(),
   branch_id: z.uuid(),
   shift_date: z.string(),
   starts_at: z.date(),
   ends_at: z.date(),
 });
 
-/** An active shift of an employee: branch, date and instants. */
-export type ActiveShift = z.infer<typeof activeShiftSchema>;
-
 /** A stored shift of an employee, archived ones included. */
 export type StoredShift = z.infer<typeof shiftSchema>;
+
+/** A non-archived shift of an employee at a branch (`ShiftsRepository.activeShifts`). */
+export interface ActiveShift {
+  readonly id: string;
+  readonly employee_id: string;
+  readonly branch_id: string;
+  /** The Myanmar date of the shift, `YYYY-MM-DD`. */
+  readonly shift_date: string;
+  readonly starts_at: Date;
+  readonly ends_at: Date;
+}
+
+/** A non-archived shift as the roster answers it (P2.SHF.01 / 02 — the `Shift` DTO's stored members). */
+export interface RosterShiftRow {
+  readonly id: string;
+  readonly employee_id: string;
+  readonly branch_id: string;
+  readonly shift_date: string;
+  readonly starts_at: Date;
+  readonly ends_at: Date;
+  readonly source: number;
+  readonly schedule_pattern_id: string | null;
+  readonly updated_at: Date;
+}
 
 /** A non-archived shift at a public ACTIVE branch. */
 export interface ShiftBranchRow {
@@ -122,7 +145,7 @@ export class ShiftsRepository {
   async activeOn(tx: Tx, employeeId: string, dates: readonly string[]): Promise<ActiveShift[]> {
     if (dates.length === 0) return [];
     const rows = await tx.$queryRaw<unknown[]>`
-      SELECT branch_id, shift_date::text AS shift_date, starts_at, ends_at
+      SELECT id, employee_id, branch_id, shift_date::text AS shift_date, starts_at, ends_at
       FROM schedule_shifts
       WHERE employee_id = ${employeeId}::uuid AND archived_at IS NULL
         AND shift_date = ANY(${dates}::date[])
@@ -143,6 +166,100 @@ export class ShiftsRepository {
       WHERE employee_id = ANY(${employeeIds}::uuid[]) AND archived_at IS NULL
         AND shift_date BETWEEN ${from}::date AND ${to}::date`;
     return z.array(z.object({ employee_id: z.uuid(), branch_id: z.uuid() })).parse(rows);
+  }
+
+  /**
+   * The non-archived shifts of `employeeIds` dated `from` … `to` (Myanmar dates, both inclusive), at the
+   * branch when one is given, by date and start (add-schedule-patterns design D2 · D7: the one read of
+   * shifts — add-stock-levels-usage design D9 reads it for the usage branch). Created here by the first
+   * change that needs it; the roster reads of add-schedule-patterns (A6) use it as it is. One query.
+   */
+  async activeShifts(
+    db: Tx,
+    query: {
+      readonly employee_ids: readonly string[];
+      readonly branch_id?: string;
+      readonly from: string;
+      readonly to: string;
+    },
+  ): Promise<ActiveShift[]> {
+    if (query.employee_ids.length === 0) return [];
+    const rows = await db.schedule_shifts.findMany({
+      where: {
+        employee_id: { in: [...query.employee_ids] },
+        ...(query.branch_id === undefined ? {} : { branch_id: query.branch_id }),
+        shift_date: {
+          gte: new Date(`${query.from}T00:00:00.000Z`),
+          lte: new Date(`${query.to}T00:00:00.000Z`),
+        },
+        archived_at: null,
+      },
+      orderBy: [{ shift_date: 'asc' }, { starts_at: 'asc' }, { id: 'asc' }],
+      take: READ_ROW_CEILING + 1,
+      select: {
+        id: true,
+        employee_id: true,
+        branch_id: true,
+        shift_date: true,
+        starts_at: true,
+        ends_at: true,
+      },
+    });
+    return assertWithinCeiling(rows, 'ShiftsRepository.activeShifts').map((row) => ({
+      ...row,
+      shift_date: businessDateOf(row.shift_date),
+    }));
+  }
+
+  /**
+   * The non-archived shifts dated `from` … `to` for the roster reads (design D7 — one query): of one
+   * employee, of one branch, of a list of branches, or of every branch (`branch_ids` absent), by date,
+   * start and the employee's code. `activeShifts` cannot serve it: it needs an employee list and leaves
+   * out `source`, `schedule_pattern_id` and `updated_at`.
+   */
+  async rosterShifts(
+    db: Tx,
+    query: {
+      readonly employee_id?: string;
+      readonly branch_ids?: readonly string[];
+      readonly from: string;
+      readonly to: string;
+    },
+  ): Promise<RosterShiftRow[]> {
+    if (query.branch_ids?.length === 0) return [];
+    const rows = await db.schedule_shifts.findMany({
+      where: {
+        ...(query.employee_id === undefined ? {} : { employee_id: query.employee_id }),
+        ...(query.branch_ids === undefined ? {} : { branch_id: { in: [...query.branch_ids] } }),
+        shift_date: {
+          gte: new Date(`${query.from}T00:00:00.000Z`),
+          lte: new Date(`${query.to}T00:00:00.000Z`),
+        },
+        archived_at: null,
+      },
+      orderBy: [
+        { shift_date: 'asc' },
+        { starts_at: 'asc' },
+        { employees: { employee_code: 'asc' } },
+        { id: 'asc' },
+      ],
+      take: READ_ROW_CEILING + 1,
+      select: {
+        id: true,
+        employee_id: true,
+        branch_id: true,
+        shift_date: true,
+        starts_at: true,
+        ends_at: true,
+        source: true,
+        schedule_pattern_id: true,
+        updated_at: true,
+      },
+    });
+    return assertWithinCeiling(rows, 'ShiftsRepository.rosterShifts').map((row) => ({
+      ...row,
+      shift_date: businessDateOf(row.shift_date),
+    }));
   }
 
   // The website's read (add-website-management design D1 · D8 · P8.WEB.09).
