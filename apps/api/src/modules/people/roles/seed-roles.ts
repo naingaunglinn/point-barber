@@ -2,10 +2,17 @@ import { Injectable } from '@nestjs/common';
 import {
   BARBER_PART3_CUSTOMER_CODES,
   BARBER_PART4_CODES,
+  MANAGER_ELIGIBILITY_CODES,
+  BARBER_PART6_STOCK_CODES,
   MANAGER_PART2_SERVICE_CODES,
   MANAGER_PART3_CUSTOMER_CODES,
   MANAGER_PART4_CODES,
   MANAGER_PART6_CATALOGUE_CODES,
+  MANAGER_PART7_EXPENSE_INCOME_CODES,
+  MANAGER_PART6_PURCHASE_CODES,
+  MANAGER_PART6_STOCK_CODES,
+  MANAGER_REPORT_CODES,
+  MANAGER_PART6_TRANSFER_CODES,
   MANAGER_SCHEDULE_CODES,
   MANAGER_WEBSITE_CODES,
 } from '@point/shared';
@@ -26,6 +33,7 @@ import { CompanyRepository } from '../repositories/company.repository.js';
 // Names: fixtures §2 and the brief's copy table (owner answer S18).
 // add-customer-management task 1.3 adds the Part 3 customer codes of both (Part 3 §7);
 // add-website-management task 1.2 the two Part 8 website codes of the Manager, none of the Barber;
+// add-service-eligibility task 1.2 the two Part 2 eligibility codes of the Manager, none of the Barber.
 // add-product-catalogue task 1.3 the two Part 6 codes `product.view` and `supplier.view` of the Manager.
 
 /** Part 1 §10 entries whose seed names Manager without a condition. */
@@ -42,6 +50,17 @@ export const MANAGER_SEED_CODES = [
 export const MANAGER_PART2_SEED_CODES = MANAGER_PART2_SERVICE_CODES;
 /** Part 6 §10 — `product.view`, `supplier.view` (packages/shared — the fixture module 190 reads it). */
 export const MANAGER_PART6_SEED_CODES = MANAGER_PART6_CATALOGUE_CODES;
+/** Part 7 §10 — the six view / create / update codes of the two ledgers (packages/shared). */
+export const MANAGER_PART7_SEED_CODES = MANAGER_PART7_EXPENSE_INCOME_CODES;
+/** Part 6 §10 — the four `stock.*` codes of the Manager and `stock.usage` of the Barber (D-STK-04). */
+export const MANAGER_PART6_STOCK_SEED_CODES = MANAGER_PART6_STOCK_CODES;
+export const BARBER_PART6_STOCK_SEED_CODES = BARBER_PART6_STOCK_CODES;
+/** Part 6 §10 — the four CRUD `purchase.*` codes of the Manager, not `purchase.post` (owner D2); the Barber holds none. */
+export const MANAGER_PART6_PURCHASE_SEED_CODES = MANAGER_PART6_PURCHASE_CODES;
+/** Part 8 §14 — the five `report_*.view` codes of the Manager (add-reports-sales task 1.2); the Barber holds none. */
+export const MANAGER_REPORT_SEED_CODES = MANAGER_REPORT_CODES;
+/** Part 6 §10 — the six `transfer.*` codes of the Manager; the Barber holds none (owner D4). */
+export const MANAGER_PART6_TRANSFER_SEED_CODES = MANAGER_PART6_TRANSFER_CODES;
 /** Part 4 §9 (packages/shared — the fixture module 090 reads the same lists). */
 export const MANAGER_PART4_SEED_CODES = MANAGER_PART4_CODES;
 export const BARBER_SEED_CODES = BARBER_PART4_CODES;
@@ -49,8 +68,11 @@ export const BARBER_SEED_CODES = BARBER_PART4_CODES;
 export const MANAGER_PART3_SEED_CODES = MANAGER_PART3_CUSTOMER_CODES;
 export const BARBER_PART3_SEED_CODES = BARBER_PART3_CUSTOMER_CODES;
 
-/** Part 2 §12 — `schedule.view`, `schedule.update` (packages/shared — the fixture module 310 reads it). */
+/** Part 2 §12 — the four `schedule.*` codes (packages/shared — the fixture module 310 reads it). */
 export const MANAGER_SCHEDULE_SEED_CODES = MANAGER_SCHEDULE_CODES;
+
+/** Part 2 §12 — `eligibility.view`, `eligibility.update` (packages/shared — the fixture module 130 reads it). */
+export const MANAGER_ELIGIBILITY_SEED_CODES = MANAGER_ELIGIBILITY_CODES;
 
 /** Part 8 §14 — `website.view`, `website.update` (packages/shared). */
 export const MANAGER_WEBSITE_SEED_CODES = MANAGER_WEBSITE_CODES;
@@ -67,14 +89,20 @@ export const SEED_ROLES = [
       ...MANAGER_PART3_SEED_CODES,
       ...MANAGER_PART4_SEED_CODES,
       ...MANAGER_PART6_SEED_CODES,
+      ...MANAGER_PART7_SEED_CODES,
+      ...MANAGER_PART6_STOCK_SEED_CODES,
+      ...MANAGER_PART6_PURCHASE_SEED_CODES,
+      ...MANAGER_REPORT_SEED_CODES,
+      ...MANAGER_PART6_TRANSFER_SEED_CODES,
       ...MANAGER_SCHEDULE_SEED_CODES,
       ...MANAGER_WEBSITE_SEED_CODES,
+      ...MANAGER_ELIGIBILITY_SEED_CODES,
     ],
   },
   {
     name_en: 'Barber',
     name_mm: 'ဘာဘာ',
-    codes: [...BARBER_PART3_SEED_CODES, ...BARBER_SEED_CODES],
+    codes: [...BARBER_PART3_SEED_CODES, ...BARBER_SEED_CODES, ...BARBER_PART6_STOCK_SEED_CODES],
   },
 ] as const;
 
