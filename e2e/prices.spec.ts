@@ -2,6 +2,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures.js';
+import { restartApi } from './helpers/stack.js';
 import {
   DESKTOP,
   MOBILE,
@@ -34,6 +35,8 @@ let hnin: Session;
 let aung: Session;
 
 test.beforeAll(async ({ playwright }) => {
+  // Empties the per-IP code-sign-in limiter before this file's 3 code requests (e2e/README.md).
+  await restartApi(playwright);
   for (const email of Object.values(EMAIL)) setLanguage(email, 'en');
   kyawZin = await sessionOf(playwright, EMAIL.kyawZin);
   hnin = await sessionOf(playwright, EMAIL.hnin);
