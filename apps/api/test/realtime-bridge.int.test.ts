@@ -50,7 +50,7 @@ const finished = {
 };
 
 beforeAll(async () => {
-  t = await startTestApp();
+  t = await startTestApp({ now: new Date('2026-10-05T03:35:00Z') });
   runner = t.app.get(TransactionRunner);
   events = t.app.get(DomainEvents);
   background = t.app.get(BackgroundTasks);
