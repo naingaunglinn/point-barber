@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { LOCALE_COOKIE, resolveLocale } from '@point/i18n';
 
+import { getEnv } from '../../../env';
 import { SessionLayer } from '../../../lib/session/session-layer';
 
 // `cacheComponents` is on for the whole app (add-public-website-pages design D6 · R1): the staff tree reads the cookie, the
@@ -14,5 +15,9 @@ export const instant = false;
 // is valid, and the session layer follows its answer.
 export default async function AuthedLayout({ children }: Readonly<{ children: ReactNode }>) {
   const locale = resolveLocale({ cookie: (await cookies()).get(LOCALE_COOKIE)?.value });
-  return <SessionLayer locale={locale}>{children}</SessionLayer>;
+  return (
+    <SessionLayer locale={locale} statusUrl={`${getEnv().SITE_ORIGIN}/status`}>
+      {children}
+    </SessionLayer>
+  );
 }

@@ -16,6 +16,7 @@
     "title": "Under maintenance",
     "body": "The app is closed for a short time. Anything you were saving was not saved — do it again when it's back.",
     "until": "Expected back at {datetime}",
-    "retry": "Try again"
+    "retry": "Try again",
+    "status_link": "See the public status page"
   }
 }

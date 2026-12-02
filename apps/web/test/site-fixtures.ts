@@ -1,5 +1,6 @@
 import type {
   PublicBarber,
+  PublicBranch,
   PublicBranchSummary,
   PublicClosure,
   PublicHoursRow,
@@ -139,3 +140,92 @@ export const barber = (patch: Partial<PublicBarber> = {}): PublicBarber => ({
   book_url: '/book?branch=B3&barber=0199a3f2-0000-7000-8000-0000000000a1',
   ...patch,
 });
+
+const OPTION = {
+  colour: '0199a3f2-0000-7000-8000-0000000000d1',
+  length: '0199a3f2-0000-7000-8000-0000000000d2',
+  black: '0199a3f2-0000-7000-8000-0000000000e1',
+  brown: '0199a3f2-0000-7000-8000-0000000000e2',
+  blonde: '0199a3f2-0000-7000-8000-0000000000e3',
+  short: '0199a3f2-0000-7000-8000-0000000000e4',
+  long: '0199a3f2-0000-7000-8000-0000000000e5',
+} as const;
+
+/** The Colour × Length grid of Hair colour at B3: five sold cells — Brown · Long is not sold (spec scenario rows). */
+const colourGrid = {
+  groups: [
+    {
+      id: OPTION.colour,
+      name_mm: 'အရောင်',
+      name_en: 'Colour',
+      values: [
+        { id: OPTION.black, name_mm: 'အနက်', name_en: 'Black' },
+        { id: OPTION.brown, name_mm: 'အညို', name_en: 'Brown' },
+        { id: OPTION.blonde, name_mm: 'ရွှေဝါ', name_en: 'Blonde' },
+      ],
+    },
+    {
+      id: OPTION.length,
+      name_mm: 'အရှည်',
+      name_en: 'Length',
+      values: [
+        { id: OPTION.short, name_mm: 'တို', name_en: 'Short' },
+        { id: OPTION.long, name_mm: 'ရှည်', name_en: 'Long' },
+      ],
+    },
+  ],
+  cells: [
+    { value_ids: [OPTION.black, OPTION.short], price_amount: 25000, duration_minutes: 90 },
+    { value_ids: [OPTION.black, OPTION.long], price_amount: 35000, duration_minutes: 120 },
+    { value_ids: [OPTION.brown, OPTION.short], price_amount: 27000, duration_minutes: 90 },
+    { value_ids: [OPTION.blonde, OPTION.short], price_amount: 40000, duration_minutes: 120 },
+    { value_ids: [OPTION.blonde, OPTION.long], price_amount: 50000, duration_minutes: 150 },
+  ],
+};
+
+/** The branch page payload of B3 (P8.PUB.03): prices off by default, `prices: true` is `site.show_prices`. */
+export const branchPage = (
+  { prices = false, home = false }: { prices?: boolean; home?: boolean } = {},
+  patch: Partial<PublicBranch> = {},
+): PublicBranch => {
+  const item = (id: string, name: string, minutes: number, extra: object = {}) => ({
+    service_id: id,
+    name_mm: name,
+    name_en: name,
+    public_description_mm: null,
+    public_description_en: `${name} description`,
+    image_url: null,
+    pricing_mode: 1 as const,
+    duration_minutes: minutes,
+    duration_range: null,
+    ...extra,
+  });
+  return {
+    ...branch('B3'),
+    email: null,
+    social_links: {},
+    services: [
+      {
+        category: { id: ID.category, name_mm: 'ဝန်ဆောင်မှု', name_en: 'Services' },
+        items: [
+          item(ID.haircut, 'Haircut', 30, prices ? { price_amount: 8000, price_varies_by_barber: true, ...(home ? { home_price_amount: 12000 } : {}) } : {}),
+          item(ID.shave, 'Shave', 20, prices ? { price_amount: 3000, price_varies_by_barber: false } : {}),
+          item(ID.wash, 'Hair wash', 15, prices ? { price_amount: 2000, price_varies_by_barber: false } : {}),
+        ],
+      },
+      {
+        category: { id: '0199a3f2-0000-7000-8000-0000000000c2', name_mm: 'ဆိုး', name_en: 'Colour' },
+        items: [
+          item(ID.colour, 'Hair colour', 90, { pricing_mode: 2 as const, ...(prices ? { option_grid: colourGrid } : {}) }),
+        ],
+      },
+    ],
+    home_service: home
+      ? { available: true, ...(prices ? { transport_fee_amount: 6000 } : {}) }
+      : { available: false },
+    prices_shown: prices,
+    barbers: [],
+    server_time: SERVER_TIME,
+    ...patch,
+  };
+};

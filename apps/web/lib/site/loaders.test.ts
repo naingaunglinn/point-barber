@@ -13,7 +13,7 @@ vi.mock('next/navigation', () => ({
   },
 }));
 
-const { getBarbers, getBranch, getBranches, getSite } = await import('./loaders');
+const { findBranch, getBarbers, getBranch, getBranches, getSite, getSystemStatus } = await import('./loaders');
 
 const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
 
@@ -101,5 +101,34 @@ describe('the site loaders', () => {
   it('an answer that is not the public shape throws', async () => {
     answer({ company: {} });
     await expect(getSite()).rejects.toThrow();
+  });
+});
+
+// add-public-website-pages tasks 6.5 / 7.5 — the two reads of the entry route and the status page.
+describe('findBranch and getSystemStatus', () => {
+  it('findBranch is null for a branch the site cannot show, with the same tags — the /book route never answers 404', async () => {
+    answer({ code: 'not_found' }, 404);
+    expect(await findBranch('B2')).toBeNull();
+    expect(cache.tags).toEqual([['branch:B2', 'services', 'barbers']]);
+  });
+
+  it('getSystemStatus reads the internal base on every request: no cache tag, no cache', async () => {
+    answer({
+      maintenance: true,
+      until: '2026-10-05T14:00:00+06:30',
+      message_mm: null,
+      message_en: 'Backup restore',
+      version: '1.0.0',
+      server_time: '2026-10-05T10:00:00+06:30',
+    });
+    expect((await getSystemStatus()).message_en).toBe('Backup restore');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('http://api:3001/api/v1/system/status');
+    expect(fetchMock.mock.calls[0]?.[1]).toEqual({ cache: 'no-store' });
+    expect(cache.tags).toEqual([]);
+  });
+
+  it('a failing status answer throws', async () => {
+    answer({ code: 'internal_error' }, 500);
+    await expect(getSystemStatus()).rejects.toThrow('answered 500');
   });
 });

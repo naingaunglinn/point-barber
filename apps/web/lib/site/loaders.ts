@@ -9,6 +9,7 @@ import {
   publicBranchListSchema,
   publicBranchSchema,
   publicSiteSchema,
+  systemStatusSchema,
 } from '@point/shared';
 
 import { getEnv } from '../../env';
@@ -94,4 +95,12 @@ export async function getBarbers({
   const query = new URLSearchParams({ limit: String(limit) });
   if (branch !== undefined) query.set('branch', branch);
   return required(`/public/barbers?${query.toString()}`, publicBarberListSchema);
+}
+
+/** P1.SYS.02 — the service state for the status page: read on every request, never cached (it is the live truth). */
+export async function getSystemStatus() {
+  const { API_INTERNAL_BASE } = getEnv();
+  const response = await fetch(`${API_INTERNAL_BASE}/system/status`, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`GET /system/status answered ${String(response.status)}`);
+  return systemStatusSchema.parse(await response.json());
 }

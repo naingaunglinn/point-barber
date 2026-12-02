@@ -83,7 +83,18 @@
     "not_here_today": "Not here today"
   },
   "system": {
-    "booking_unavailable": "Online booking is temporarily unavailable. Please call the branch."
+    "booking_unavailable": "Online booking is temporarily unavailable. Please call the branch.",
+    "not_found_title": "We can't find that page",
+    "not_found_body": "The address may be wrong, or the page has moved.",
+    "home": "Home",
+    "error_title": "Something went wrong on our side",
+    "error_body": "Please try again. You can also call a branch.",
+    "status_title": "Service status",
+    "maintenance_on": "Maintenance is on",
+    "maintenance_off": "No maintenance — everything is running",
+    "until": "Until {datetime}",
+    "version": "Version {version}",
+    "server_time": "Server time {datetime}"
   },
   "seo": {
     "book_title": "Book a haircut — {company}"
