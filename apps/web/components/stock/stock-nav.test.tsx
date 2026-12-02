@@ -3,6 +3,7 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderPos } from '../../test/pos-render';
+import { AUNG as BARBER, HNIN as MANAGER, POSTER } from '../../test/purchase-fixtures';
 import { AUNG, HNIN, VIEWER } from '../../test/stock-fixtures';
 const { stockScreenOf, useStockScreens } = await import('./stock-nav');
 
@@ -41,11 +42,33 @@ describe('the Stock menu', () => {
     expect(screen.queryByText(/Stock levels/)).toBeNull();
   });
 
+  // add-purchases task 7.1 — spec "The purchases list screen" (AD-NAV-02 · AD-PERM-02): *Purchases* for a holder
+  // of any `purchase.*` code, after *Stock levels*, and on its own for a user with no stock code.
+  it('Scenario: The manager’s Stock menu lists Purchases after Stock levels', () => {
+    renderPos(<Screens />, { me: { ...HNIN, grants: [...HNIN.grants, ...MANAGER.grants] } });
+    const items = screen.getAllByRole('listitem').map((item) => item.textContent);
+    expect(items).toEqual(['Stock levels /stock/levels', 'Purchases /stock/purchases']);
+  });
+
+  it('Scenario: A poster with no stock code sees Purchases alone', () => {
+    renderPos(<Screens />, { me: POSTER });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Purchases /stock/purchases',
+    ]);
+  });
+
+  it('Scenario: No menu for a barber — Ko Aung has no purchase code', () => {
+    renderPos(<Screens />, { me: BARBER });
+    expect(screen.queryByText(/Purchases/)).toBeNull();
+  });
+
   it('the screen of a path: the most specific address wins, other paths belong to none', () => {
     const screens = [{ key: 'levels', label: 'Stock levels', href: '/stock/levels' }] as const;
     expect(stockScreenOf(screens, '/stock/levels')?.key).toBe('levels');
     expect(stockScreenOf(screens, '/stock/levels/anything')?.key).toBe('levels');
     expect(stockScreenOf(screens, '/stock/purchases')).toBeUndefined();
     expect(stockScreenOf(screens, '/today')).toBeUndefined();
+    const both = [...screens, { key: 'purchases', label: 'Purchases', href: '/stock/purchases' }] as const;
+    expect(stockScreenOf(both, '/stock/purchases/new')?.key).toBe('purchases');
   });
 });
