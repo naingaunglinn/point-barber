@@ -17,7 +17,7 @@ beforeAll(() => {
 });
 
 const { default: sitemap } = await import('./sitemap');
-const { default: robots } = await import('./robots');
+const { GET: robots } = await import('./robots.txt/route');
 
 // add-public-website-pages task 7.3 — spec "The sitemap lists the public pages and robots keeps the manage pages out".
 describe('the sitemap', () => {
@@ -38,13 +38,14 @@ describe('the sitemap', () => {
 });
 
 describe('robots', () => {
-  it('Scenario: The booking pages stay out — both disallow rules and the sitemap', () => {
-    const rules = robots();
-    expect(rules.rules).toMatchObject({
-      userAgent: '*',
-      allow: '/',
-      disallow: ['/*/booking/', '/booking/'],
-    });
-    expect(rules.sitemap).toBe('https://point.test/sitemap.xml');
+  it('Scenario: The booking pages stay out — both disallow rules and the sitemap', async () => {
+    const response = await robots();
+    expect(response.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
+    const lines = (await response.text()).split('\n');
+    expect(lines).toContain('User-Agent: *');
+    expect(lines).toContain('Allow: /');
+    expect(lines).toContain('Disallow: /*/booking/');
+    expect(lines).toContain('Disallow: /booking/');
+    expect(lines).toContain('Sitemap: https://point.test/sitemap.xml');
   });
 });
