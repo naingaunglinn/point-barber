@@ -11,6 +11,7 @@ export const DEFAULT_LOCALE: Locale = 'my';
  */
 export const NAMESPACES = [
   'attachment',
+  'attendance',
   'auth',
   'branch',
   'cancelReason',
@@ -27,6 +28,7 @@ export const NAMESPACES = [
   'me',
   'permission',
   'pos',
+  'prices',
   'profile',
   'pwa',
   'reason',
@@ -36,6 +38,7 @@ export const NAMESPACES = [
   'services',
   'settings',
   'status',
+  'stock',
   'team',
   'today',
   'warning',

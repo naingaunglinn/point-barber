@@ -58,6 +58,12 @@ export interface QuotedItem {
   /** The service names, for a sale line's snapshot (not part of the Quote DTO). */
   readonly name_mm: string | null;
   readonly name_en: string | null;
+  /**
+   * The names of the chosen option values in group order, archived values included — the text of a sale
+   * line's snapshot (add-option-services design D1 · D7); null for a simple service or a refused item.
+   * Not part of the Quote DTO.
+   */
+  readonly option_values: readonly { name_mm: string; name_en: string | null }[] | null;
 }
 
 export interface Quote {
@@ -90,6 +96,7 @@ const refused = (
   price_source: null,
   name_mm: names?.name_mm ?? null,
   name_en: names?.name_en ?? null,
+  option_values: null,
 });
 
 @Injectable()
@@ -111,6 +118,12 @@ export class PriceQuote {
     const serviceOf = new Map(services.map((service) => [service.id, service]));
     const soldAt = new Map(branchServices.map((row) => [row.service_id, row]));
     const employeeId = input.employee_id ?? null;
+    const optionValues = await this.repository.variantValues(
+      db,
+      input.items.flatMap((item) =>
+        typeof item.service_variant_id === 'string' ? [item.service_variant_id] : [],
+      ),
+    );
 
     const items = input.items.map((item): QuotedItem => {
       const service = serviceOf.get(item.service_id);
@@ -146,6 +159,7 @@ export class PriceQuote {
         buffer_minutes: service.buffer_minutes,
         price_source: price.source,
         ...names,
+        option_values: variantId === null ? null : (optionValues.get(variantId) ?? []),
       };
     });
 
