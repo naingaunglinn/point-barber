@@ -2,12 +2,14 @@ import { Injectable } from '@nestjs/common';
 import {
   BARBER_PART3_CUSTOMER_CODES,
   BARBER_PART4_CODES,
+  MANAGER_ATTENDANCE_QR_CODES,
   MANAGER_ELIGIBILITY_CODES,
   BARBER_PART6_STOCK_CODES,
   MANAGER_PART2_SERVICE_CODES,
   MANAGER_PART3_CUSTOMER_CODES,
   MANAGER_PART4_CODES,
   MANAGER_PART6_CATALOGUE_CODES,
+  MANAGER_PART6_COUNT_CODES,
   MANAGER_PRICE_CODES,
   MANAGER_PART7_EXPENSE_INCOME_CODES,
   MANAGER_PART6_PURCHASE_CODES,
@@ -36,6 +38,7 @@ import { CompanyRepository } from '../repositories/company.repository.js';
 // add-website-management task 1.2 the two Part 8 website codes of the Manager, none of the Barber;
 // add-service-eligibility task 1.2 the two Part 2 eligibility codes of the Manager, none of the Barber.
 // add-product-catalogue task 1.3 the two Part 6 codes `product.view` and `supplier.view` of the Manager.
+// add-attendance-clock task 1.2 the two Part 5 codes `attendance_qr.view` and `attendance_qr.create` of the Manager.
 
 /** Part 1 §10 entries whose seed names Manager without a condition. */
 export const MANAGER_SEED_CODES = [
@@ -47,6 +50,8 @@ export const MANAGER_SEED_CODES = [
   'settings.update',
 ] as const;
 
+/** Part 5 §14 — `attendance_qr.view`, `attendance_qr.create` (packages/shared — the fixture module 330 reads it). */
+export const MANAGER_ATTENDANCE_QR_SEED_CODES = MANAGER_ATTENDANCE_QR_CODES;
 /** Part 2 §12 (packages/shared — the fixture module 100 reads the same list). */
 export const MANAGER_PART2_SEED_CODES = MANAGER_PART2_SERVICE_CODES;
 /** Part 2 §12 — `price.view` (packages/shared — the fixture module 140 reads it). */
@@ -58,6 +63,8 @@ export const MANAGER_PART7_SEED_CODES = MANAGER_PART7_EXPENSE_INCOME_CODES;
 /** Part 6 §10 — the four `stock.*` codes of the Manager and `stock.usage` of the Barber (D-STK-04). */
 export const MANAGER_PART6_STOCK_SEED_CODES = MANAGER_PART6_STOCK_CODES;
 export const BARBER_PART6_STOCK_SEED_CODES = BARBER_PART6_STOCK_CODES;
+/** Part 6 §10 — `stock.count` of the Manager; the Barber holds none (owner D9). */
+export const MANAGER_PART6_COUNT_SEED_CODES = MANAGER_PART6_COUNT_CODES;
 /** Part 6 §10 — the four CRUD `purchase.*` codes of the Manager, not `purchase.post` (owner D2); the Barber holds none. */
 export const MANAGER_PART6_PURCHASE_SEED_CODES = MANAGER_PART6_PURCHASE_CODES;
 /** Part 8 §14 — the five `report_*.view` codes of the Manager (add-reports-sales task 1.2); the Barber holds none. */
@@ -88,6 +95,7 @@ export const SEED_ROLES = [
     name_mm: 'မန်နေဂျာ',
     codes: [
       ...MANAGER_SEED_CODES,
+      ...MANAGER_ATTENDANCE_QR_SEED_CODES,
       ...MANAGER_PART2_SEED_CODES,
       ...MANAGER_PART3_SEED_CODES,
       ...MANAGER_PART4_SEED_CODES,
@@ -95,6 +103,7 @@ export const SEED_ROLES = [
       ...MANAGER_PRICE_SEED_CODES,
       ...MANAGER_PART7_SEED_CODES,
       ...MANAGER_PART6_STOCK_SEED_CODES,
+      ...MANAGER_PART6_COUNT_SEED_CODES,
       ...MANAGER_PART6_PURCHASE_SEED_CODES,
       ...MANAGER_REPORT_SEED_CODES,
       ...MANAGER_PART6_TRANSFER_SEED_CODES,
