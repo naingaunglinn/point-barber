@@ -169,19 +169,21 @@ export function SaleLinesEditor({
         branchId={sale.branch_id}
         onPick={(product) => {
           const line = activeProductLine(sale, product.id);
-          void action.run(
-            () =>
-              line === undefined
-                ? api<SaleDto>(`/sales/${sale.id}/items`, {
-                    method: 'POST',
-                    body: { line_type: SaleItemLineType.PRODUCT, product_id: product.id },
-                  })
-                : api<SaleDto>(`/sales/${sale.id}/items/${line.id}`, {
-                    method: 'PATCH',
-                    body: { quantity: line.quantity + 1 },
-                  }),
-            stored,
-          ).then(() => setPickingProduct(false));
+          void action
+            .run(
+              () =>
+                line === undefined
+                  ? api<SaleDto>(`/sales/${sale.id}/items`, {
+                      method: 'POST',
+                      body: { line_type: SaleItemLineType.PRODUCT, product_id: product.id },
+                    })
+                  : api<SaleDto>(`/sales/${sale.id}/items/${line.id}`, {
+                      method: 'PATCH',
+                      body: { quantity: line.quantity + 1 },
+                    }),
+              stored,
+            )
+            .then(() => setPickingProduct(false));
         }}
       />
     </section>

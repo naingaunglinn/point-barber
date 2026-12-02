@@ -105,7 +105,9 @@ export function formatSettingValue(key: SettingKey, value: unknown, ctx: FormatC
     }
     case 'ref:stock_adjustment_reasons':
       // The name, never the id (settings spec "The Stock group …"); a row that is not in the list shows none.
-      return (typeof value === 'string' ? refNames?.get(value) : undefined) ?? t('settings.value.none');
+      return (
+        (typeof value === 'string' ? refNames?.get(value) : undefined) ?? t('settings.value.none')
+      );
     case 'time':
     case 'uuid':
       return String(value);

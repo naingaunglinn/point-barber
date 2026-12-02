@@ -90,22 +90,22 @@ export function SaleScreen({
               ),
             }
           : visit.data?.status === VisitStatus.COMPLETED
-          ? {
-              title: t('pos.checkout.title'),
-              content: (
-                <Checkout
-                  sale={current}
-                  visit={visit.data}
-                  onFinished={() => setJustFinished(true)}
-                />
-              ),
-            }
-          : visit.data !== undefined
             ? {
-                title: t('today.inProgress'),
-                content: <InProgress sale={current} visit={visit.data} />,
+                title: t('pos.checkout.title'),
+                content: (
+                  <Checkout
+                    sale={current}
+                    visit={visit.data}
+                    onFinished={() => setJustFinished(true)}
+                  />
+                ),
               }
-            : null;
+            : visit.data !== undefined
+              ? {
+                  title: t('today.inProgress'),
+                  content: <InProgress sale={current} visit={visit.data} />,
+                }
+              : null;
 
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-4" data-testid="sale-screen">
