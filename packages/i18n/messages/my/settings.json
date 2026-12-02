@@ -139,6 +139,11 @@
       "label": "ငွေသား ကွာဟခွင့်",
       "help": "စာရင်းပိတ်ချိန် ငွေသား ကွာဟချက် ဒီထက်ကျော်ရင် သတိပေးပြီး admin ကို အသိပေးပါမယ်။ 0 = ကွာတိုင်း။",
       "impact": "အခုကစ စာရင်းပိတ်မှုတွေမှာ သက်ရောက်ပါမယ်။ ပိတ်ပြီးသား နေ့တွေ မပြောင်းပါ။"
+    },
+    "opening_float_amount": {
+      "label": "[needs text] closing.opening_float_amount label",
+      "help": "[needs text] closing.opening_float_amount help",
+      "impact": "[needs text] closing.opening_float_amount impact"
     }
   },
   "attendance": {
