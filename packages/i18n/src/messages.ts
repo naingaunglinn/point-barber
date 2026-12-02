@@ -12,11 +12,13 @@ import discountsEn from '../messages/en/discounts.json';
 import eligibilityEn from '../messages/en/eligibility.json';
 import employeeEn from '../messages/en/employee.json';
 import errorEn from '../messages/en/error.json';
+import leaveEn from '../messages/en/leave.json';
 import leaveTypeEn from '../messages/en/leaveType.json';
 import maintenanceEn from '../messages/en/maintenance.json';
 import meEn from '../messages/en/me.json';
 import permissionEn from '../messages/en/permission.json';
 import posEn from '../messages/en/pos.json';
+import pricesEn from '../messages/en/prices.json';
 import profileEn from '../messages/en/profile.json';
 import pwaEn from '../messages/en/pwa.json';
 import reasonEn from '../messages/en/reason.json';
@@ -26,6 +28,7 @@ import scheduleEn from '../messages/en/schedule.json';
 import servicesEn from '../messages/en/services.json';
 import settingsEn from '../messages/en/settings.json';
 import statusEn from '../messages/en/status.json';
+import stockEn from '../messages/en/stock.json';
 import teamEn from '../messages/en/team.json';
 import todayEn from '../messages/en/today.json';
 import warningEn from '../messages/en/warning.json';
@@ -43,11 +46,13 @@ import discountsMy from '../messages/my/discounts.json';
 import eligibilityMy from '../messages/my/eligibility.json';
 import employeeMy from '../messages/my/employee.json';
 import errorMy from '../messages/my/error.json';
+import leaveMy from '../messages/my/leave.json';
 import leaveTypeMy from '../messages/my/leaveType.json';
 import maintenanceMy from '../messages/my/maintenance.json';
 import meMy from '../messages/my/me.json';
 import permissionMy from '../messages/my/permission.json';
 import posMy from '../messages/my/pos.json';
+import pricesMy from '../messages/my/prices.json';
 import profileMy from '../messages/my/profile.json';
 import pwaMy from '../messages/my/pwa.json';
 import reasonMy from '../messages/my/reason.json';
@@ -57,6 +62,7 @@ import scheduleMy from '../messages/my/schedule.json';
 import servicesMy from '../messages/my/services.json';
 import settingsMy from '../messages/my/settings.json';
 import statusMy from '../messages/my/status.json';
+import stockMy from '../messages/my/stock.json';
 import teamMy from '../messages/my/team.json';
 import todayMy from '../messages/my/today.json';
 import warningMy from '../messages/my/warning.json';
@@ -80,11 +86,13 @@ const MESSAGES = {
     eligibility: eligibilityEn,
     employee: employeeEn,
     error: errorEn,
+    leave: leaveEn,
     leaveType: leaveTypeEn,
     maintenance: maintenanceEn,
     me: meEn,
     permission: permissionEn,
     pos: posEn,
+    prices: pricesEn,
     profile: profileEn,
     pwa: pwaEn,
     reason: reasonEn,
@@ -94,6 +102,7 @@ const MESSAGES = {
     services: servicesEn,
     settings: settingsEn,
     status: statusEn,
+    stock: stockEn,
     team: teamEn,
     today: todayEn,
     warning: warningEn,
@@ -113,11 +122,13 @@ const MESSAGES = {
     eligibility: eligibilityMy,
     employee: employeeMy,
     error: errorMy,
+    leave: leaveMy,
     leaveType: leaveTypeMy,
     maintenance: maintenanceMy,
     me: meMy,
     permission: permissionMy,
     pos: posMy,
+    prices: pricesMy,
     profile: profileMy,
     pwa: pwaMy,
     reason: reasonMy,
@@ -127,6 +138,7 @@ const MESSAGES = {
     services: servicesMy,
     settings: settingsMy,
     status: statusMy,
+    stock: stockMy,
     team: teamMy,
     today: todayMy,
     warning: warningMy,

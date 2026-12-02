@@ -56,6 +56,7 @@ import { CanTableDemo, GateDemo } from './demos/permission-demos';
 import {
   OptionPickerDemo,
   PriceGridDemo,
+  PriceGridBarbersDemo,
   PriceGridHomeDemo,
   TimeSlotDemo,
 } from './demos/picker-demos';
@@ -426,6 +427,7 @@ export const MANIFEST: readonly ManifestEntry[] = [
     demos: [
       { id: 'hair-colour', title: 'priceGrid', Demo: PriceGridDemo, wide: true },
       { id: 'home', title: 'priceGridHome', Demo: PriceGridHomeDemo },
+      { id: 'barbers', title: 'priceGridBarbers', Demo: PriceGridBarbersDemo },
     ],
   },
   // Data-less components

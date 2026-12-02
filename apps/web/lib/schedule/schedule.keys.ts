@@ -8,4 +8,8 @@ export const scheduleKeys = {
   employees: (branchId: string) => ['schedule', 'employees', branchId] as const,
   assignments: (employeeId: string) => ['schedule', 'assignments', employeeId] as const,
   mine: (from: string, to: string) => ['schedule', 'mine', from, to] as const,
+  roster: (branchId: string, employeeId: string, from: string, to: string) =>
+    ['schedule', 'roster', branchId, employeeId, from, to] as const,
+  conflicts: (branchId: string, from: string, to: string) =>
+    ['schedule', 'conflicts', branchId, from, to] as const,
 };
