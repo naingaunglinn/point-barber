@@ -119,43 +119,52 @@ afterAll(async () => {
   await t.close();
 });
 
-describe.each(routes)('add-product-catalogue · inventory · Zawgyi text is refused — $master', (route) => {
-  it.each(route.members)('create with %s in Zawgyi is 400 zawgyi_text and nothing is stored', async (member) => {
-    const before = await counts();
-    const { path, body } = route.create({ [member]: ZAWGYI });
-    const res = await t.http.post(path).set('Cookie', cookie).send(body);
-    expect(res.status).toBe(400);
-    expect(res.body).toMatchObject({
-      code: 'zawgyi_text',
-      errors: [{ field: member, code: 'zawgyi_text' }],
+describe.each(routes)(
+  'add-product-catalogue · inventory · Zawgyi text is refused — $master',
+  (route) => {
+    it.each(route.members)(
+      'create with %s in Zawgyi is 400 zawgyi_text and nothing is stored',
+      async (member) => {
+        const before = await counts();
+        const { path, body } = route.create({ [member]: ZAWGYI });
+        const res = await t.http.post(path).set('Cookie', cookie).send(body);
+        expect(res.status).toBe(400);
+        expect(res.body).toMatchObject({
+          code: 'zawgyi_text',
+          errors: [{ field: member, code: 'zawgyi_text' }],
+        });
+        expect(await counts()).toBe(before);
+      },
+    );
+
+    it.each(route.members)(
+      'edit with %s in Zawgyi is 400 zawgyi_text and nothing changes',
+      async (member) => {
+        const { path, body } = await route.edit({ [member]: ZAWGYI });
+        const res = await t.http.patch(path).set('Cookie', cookie).send(body);
+        expect(res.status).toBe(400);
+        expect(res.body).toMatchObject({
+          code: 'zawgyi_text',
+          errors: [{ field: member, code: 'zawgyi_text' }],
+        });
+      },
+    );
+
+    it('every Zawgyi member is listed once in errors[]', async () => {
+      const over = Object.fromEntries(route.members.map((member) => [member, ZAWGYI]));
+      const { path, body } = route.create(over);
+      const res = await t.http.post(path).set('Cookie', cookie).send(body);
+      expect(res.status).toBe(400);
+      expect(res.body.errors.map((e: { field: string }) => e.field).sort()).toStrictEqual(
+        [...route.members].sort(),
+      );
     });
-    expect(await counts()).toBe(before);
-  });
 
-  it.each(route.members)('edit with %s in Zawgyi is 400 zawgyi_text and nothing changes', async (member) => {
-    const { path, body } = await route.edit({ [member]: ZAWGYI });
-    const res = await t.http.patch(path).set('Cookie', cookie).send(body);
-    expect(res.status).toBe(400);
-    expect(res.body).toMatchObject({
-      code: 'zawgyi_text',
-      errors: [{ field: member, code: 'zawgyi_text' }],
+    it('Unicode Myanmar text is stored as sent', async () => {
+      const { path, body } = route.create({ [route.members[0] ?? '']: `${UNICODE} ၁` });
+      const res = await t.http.post(path).set('Cookie', cookie).send(body);
+      expect(res.status).toBe(201);
+      expect(res.body[route.members[0] ?? '']).toBe(`${UNICODE} ၁`);
     });
-  });
-
-  it('every Zawgyi member is listed once in errors[]', async () => {
-    const over = Object.fromEntries(route.members.map((member) => [member, ZAWGYI]));
-    const { path, body } = route.create(over);
-    const res = await t.http.post(path).set('Cookie', cookie).send(body);
-    expect(res.status).toBe(400);
-    expect(
-      res.body.errors.map((e: { field: string }) => e.field).sort(),
-    ).toStrictEqual([...route.members].sort());
-  });
-
-  it('Unicode Myanmar text is stored as sent', async () => {
-    const { path, body } = route.create({ [route.members[0] ?? '']: `${UNICODE} ၁` });
-    const res = await t.http.post(path).set('Cookie', cookie).send(body);
-    expect(res.status).toBe(201);
-    expect(res.body[route.members[0] ?? '']).toBe(`${UNICODE} ၁`);
-  });
-});
+  },
+);

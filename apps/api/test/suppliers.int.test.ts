@@ -4,12 +4,7 @@ import { type Mmk, supplierSchema } from '@point/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { draftPurchase } from './builders/inventory.js';
-import {
-  PRODUCT,
-  SUPPLIER,
-  auditTracker,
-  resetSuppliers,
-} from './helpers/product-catalogue.js';
+import { PRODUCT, SUPPLIER, auditTracker, resetSuppliers } from './helpers/product-catalogue.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
@@ -46,7 +41,8 @@ const patch = (id: string, body: unknown) =>
     .patch(`/api/v1/suppliers/${id}`)
     .set('Cookie', kyawZin.cookie)
     .send(body as object);
-const post = (path: string) => t.http.post(`/api/v1/suppliers/${path}`).set('Cookie', kyawZin.cookie);
+const post = (path: string) =>
+  t.http.post(`/api/v1/suppliers/${path}`).set('Cookie', kyawZin.cookie);
 const list = (query = '') => t.http.get(`/api/v1/suppliers${query}`).set('Cookie', kyawZin.cookie);
 const row = (id: string) => t.prisma.suppliers.findUniqueOrThrow({ where: { id } });
 const current = async (id: string) => (await row(id)).updated_at.toISOString();
@@ -88,20 +84,23 @@ describe('add-product-catalogue · inventory · Create and edit a supplier', () 
     ['notes', 2000],
     ['address', 1000],
     ['phone', 50],
-  ])('Scenario: %s at %i characters is 200, one over is 400 too_big on the member', async (member, max) => {
-    const first = await patch(SHWE, {
-      [member]: 'x'.repeat(max),
-      expected_updated_at: await current(SHWE),
-    });
-    expect(first.status).toBe(200);
-    expect(first.body[member]).toHaveLength(max);
-    const over = await patch(SHWE, {
-      [member]: 'x'.repeat(max + 1),
-      expected_updated_at: await current(SHWE),
-    });
-    expect(over.status).toBe(400);
-    expect(over.body).toMatchObject({ errors: [{ field: member, code: 'too_big' }] });
-  });
+  ])(
+    'Scenario: %s at %i characters is 200, one over is 400 too_big on the member',
+    async (member, max) => {
+      const first = await patch(SHWE, {
+        [member]: 'x'.repeat(max),
+        expected_updated_at: await current(SHWE),
+      });
+      expect(first.status).toBe(200);
+      expect(first.body[member]).toHaveLength(max);
+      const over = await patch(SHWE, {
+        [member]: 'x'.repeat(max + 1),
+        expected_updated_at: await current(SHWE),
+      });
+      expect(over.status).toBe(400);
+      expect(over.body).toMatchObject({ errors: [{ field: member, code: 'too_big' }] });
+    },
+  );
 
   it('Scenario: the name with a trailing space is taken — 409 already_exists, nothing stored', async () => {
     const res = await create({ name: 'Shwe Hla Trading ' });
@@ -188,9 +187,9 @@ describe('add-product-catalogue · inventory · The suppliers list and one suppl
     expect(names(second.body)).toStrictEqual(['Shwe Hla Trading']);
     expect(second.body.next_cursor).toBeNull();
     expect(second.body.total).toBe(4);
-    expect(
-      [...names(first.body), ...names(second.body)].sort(),
-    ).toStrictEqual(names(res.body).sort());
+    expect([...names(first.body), ...names(second.body)].sort()).toStrictEqual(
+      names(res.body).sort(),
+    );
   });
 
   it('Scenario: search by phone — q=450 000 222 finds only Shwe Hla Trading; q matches name, ignores case, escapes wildcards', async () => {
@@ -204,9 +203,11 @@ describe('add-product-catalogue · inventory · The suppliers list and one suppl
 
   it('status and include_archived — the archived and the switched-off rows follow the filters', async () => {
     await seed();
-    const golden = (await t.prisma.suppliers.findFirstOrThrow({
-      where: { name: 'Golden Comb Supplies' },
-    })).id;
+    const golden = (
+      await t.prisma.suppliers.findFirstOrThrow({
+        where: { name: 'Golden Comb Supplies' },
+      })
+    ).id;
     await patch(golden, { status: 0, expected_updated_at: await current(golden) });
     await post(`${SHWE}/archive`);
     expect(names((await list()).body)).toStrictEqual(['a_b%c', 'Alpha Barber Tools']);
@@ -218,7 +219,9 @@ describe('add-product-catalogue · inventory · The suppliers list and one suppl
     ]);
     const all = await list('?include_archived=true&status=0&status=1');
     expect(names(all.body)).toContain('Shwe Hla Trading');
-    expect(all.body.items.find((s: { name: string }) => s.name === 'Shwe Hla Trading')).toMatchObject({
+    expect(
+      all.body.items.find((s: { name: string }) => s.name === 'Shwe Hla Trading'),
+    ).toMatchObject({
       archived_at: expect.any(String),
     });
   });

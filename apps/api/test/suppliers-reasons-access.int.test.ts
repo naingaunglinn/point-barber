@@ -50,7 +50,8 @@ afterAll(async () => {
 });
 
 const shweHla = () => t.prisma.suppliers.findUniqueOrThrow({ where: { id: SUPPLIER.SHWE_HLA } });
-const lost = () => t.prisma.stock_adjustment_reasons.findUniqueOrThrow({ where: { id: REASON.LOST } });
+const lost = () =>
+  t.prisma.stock_adjustment_reasons.findUniqueOrThrow({ where: { id: REASON.LOST } });
 
 type Write = readonly [code: string, request: () => Test];
 /** The four supplier writes with valid bodies, each with the code it needs (P6.SUP.03 · 05 · 06 · 07). */
@@ -123,7 +124,10 @@ const expectNothingWritten = async () => {
 
 describe('add-product-catalogue · inventory · Catalogue writes need the code (suppliers and reasons)', () => {
   it('Scenario: a Manager cannot add a supplier — Ma Hnin gets 403 forbidden naming the code on all eight writes', async () => {
-    for (const [code, request] of [...(await supplierWrites(hnin)), ...(await reasonWrites(hnin))]) {
+    for (const [code, request] of [
+      ...(await supplierWrites(hnin)),
+      ...(await reasonWrites(hnin)),
+    ]) {
       const res = await request();
       expect(res.status, code).toBe(403);
       expect(res.body, code).toMatchObject({ code: 'forbidden', context: { required: code } });
@@ -132,7 +136,10 @@ describe('add-product-catalogue · inventory · Catalogue writes need the code (
   });
 
   it('Scenario: a barber cannot add a reason — Ko Aung gets 403 forbidden naming the code on all eight writes', async () => {
-    for (const [code, request] of [...(await supplierWrites(aung)), ...(await reasonWrites(aung))]) {
+    for (const [code, request] of [
+      ...(await supplierWrites(aung)),
+      ...(await reasonWrites(aung)),
+    ]) {
       const res = await request();
       expect(res.status, code).toBe(403);
       expect(res.body, code).toMatchObject({ code: 'forbidden', context: { required: code } });
@@ -183,7 +190,8 @@ describe('add-product-catalogue · inventory · Catalogue writes need the code (
       () => t.http.post('/api/v1/suppliers').send({}),
       () => t.http.get('/api/v1/stock-adjustment-reasons'),
       () => t.http.post('/api/v1/stock-adjustment-reasons').send({}),
-      () => t.http.post(`/api/v1/stock-adjustment-reasons/${REASON.LOST}/status`).send({ status: 0 }),
+      () =>
+        t.http.post(`/api/v1/stock-adjustment-reasons/${REASON.LOST}/status`).send({ status: 0 }),
     ]) {
       const res = await request();
       expect(res.status).toBe(401);

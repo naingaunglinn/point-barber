@@ -51,7 +51,14 @@ async function newRows() {
   const rows = await t.prisma.audit_events.findMany({
     where: { entity_type: { in: ENTITIES } },
     orderBy: [{ occurred_at: 'asc' }, { id: 'asc' }],
-    select: { id: true, action: true, entity_type: true, branch_id: true, before_data: true, after_data: true },
+    select: {
+      id: true,
+      action: true,
+      entity_type: true,
+      branch_id: true,
+      before_data: true,
+      after_data: true,
+    },
   });
   const fresh = rows.filter((row) => !seen.has(row.id));
   for (const row of fresh) seen.add(row.id);
@@ -59,7 +66,10 @@ async function newRows() {
 }
 const call = (method: 'post' | 'patch' | 'put', path: string, body?: object) =>
   t.http[method](`/api/v1/${path}`).set('Cookie', cookie).send(body);
-const stamp = async (table: 'product_categories' | 'products' | 'suppliers' | 'stock_adjustment_reasons', id: string) => {
+const stamp = async (
+  table: 'product_categories' | 'products' | 'suppliers' | 'stock_adjustment_reasons',
+  id: string,
+) => {
   const delegate = t.prisma[table] as unknown as {
     findUniqueOrThrow: (a: { where: { id: string } }) => Promise<{ updated_at: Date }>;
   };
@@ -69,7 +79,10 @@ const actions = async () => (await newRows()).map((row) => row.action).sort();
 
 describe('add-product-catalogue · inventory · Every catalogue change leaves one audit row', () => {
   it('categories — create, update, reorder, archive, restore: one row each, none for a repeat or a no-op', async () => {
-    const created = await call('post', 'product-categories', { name_mm: 'မုတ်ဆိတ်ရိတ်', name_en: 'Shaving' });
+    const created = await call('post', 'product-categories', {
+      name_mm: 'မုတ်ဆိတ်ရိတ်',
+      name_en: 'Shaving',
+    });
     expect(await newRows()).toMatchObject([
       { action: 'product_category.create', entity_type: 'product_categories', branch_id: null },
     ]);
@@ -90,9 +103,13 @@ describe('add-product-catalogue · inventory · Every catalogue change leaves on
       name_en: 'Shaving kit',
       expected_updated_at: await stamp('product_categories', id),
     });
-    await call('put', 'product-categories/order', { ids: [PC.STYLING, PC.HAIR_COLOUR, PC.HAIR_CARE, id] });
+    await call('put', 'product-categories/order', {
+      ids: [PC.STYLING, PC.HAIR_COLOUR, PC.HAIR_CARE, id],
+    });
     expect(await actions()).toStrictEqual([]);
-    await call('put', 'product-categories/order', { ids: [id, PC.STYLING, PC.HAIR_COLOUR, PC.HAIR_CARE] });
+    await call('put', 'product-categories/order', {
+      ids: [id, PC.STYLING, PC.HAIR_COLOUR, PC.HAIR_CARE],
+    });
     expect(await actions()).toStrictEqual(['product_category.reorder']);
     await call('post', `product-categories/${id}/archive`);
     await call('post', `product-categories/${id}/archive`);
@@ -138,8 +155,19 @@ describe('add-product-catalogue · inventory · Every catalogue change leaves on
     expect(created.status).toBe(201);
     const id = created.body.id as string;
     expect(await actions()).toStrictEqual(['product.create']);
-    expect((await call('patch', `products/${id}`, { name_en: 'Wax', expected_updated_at: '2026-01-01T00:00:00+06:30' })).status).toBe(409);
-    await stockLevel(t.prisma, { branch: FIXTURE_IDS.branches.B3, product: PRODUCT.HAIR_COLOUR_BLACK, quantity: 3 });
+    expect(
+      (
+        await call('patch', `products/${id}`, {
+          name_en: 'Wax',
+          expected_updated_at: '2026-01-01T00:00:00+06:30',
+        })
+      ).status,
+    ).toBe(409);
+    await stockLevel(t.prisma, {
+      branch: FIXTURE_IDS.branches.B3,
+      product: PRODUCT.HAIR_COLOUR_BLACK,
+      quantity: 3,
+    });
     expect((await call('post', `products/${PRODUCT.HAIR_COLOUR_BLACK}/archive`)).status).toBe(409);
     expect(await newRows()).toStrictEqual([]);
     await call('post', `products/${id}/archive`);
@@ -153,8 +181,14 @@ describe('add-product-catalogue · inventory · Every catalogue change leaves on
   it('suppliers — create, update, archive, restore: one row each, none for a no-op or a repeat', async () => {
     const created = await call('post', 'suppliers', { name: 'Golden Comb Supplies' });
     const id = created.body.id as string;
-    await call('patch', `suppliers/${id}`, { phone: '09 1', expected_updated_at: created.body.updated_at });
-    await call('patch', `suppliers/${id}`, { phone: '09 1', expected_updated_at: await stamp('suppliers', id) });
+    await call('patch', `suppliers/${id}`, {
+      phone: '09 1',
+      expected_updated_at: created.body.updated_at,
+    });
+    await call('patch', `suppliers/${id}`, {
+      phone: '09 1',
+      expected_updated_at: await stamp('suppliers', id),
+    });
     expect(await actions()).toStrictEqual(['supplier.create', 'supplier.update']);
     await call('post', `suppliers/${id}/archive`);
     await call('post', `suppliers/${id}/archive`);
@@ -167,20 +201,41 @@ describe('add-product-catalogue · inventory · Every catalogue change leaves on
   });
 
   it('reasons — create, update, disable, enable, reorder: one row each; an unchanged status writes none', async () => {
-    const created = await call('post', 'stock-adjustment-reasons', { name_mm: 'သက်တမ်းကုန်', name_en: 'Expired' });
+    const created = await call('post', 'stock-adjustment-reasons', {
+      name_mm: 'သက်တမ်းကုန်',
+      name_en: 'Expired',
+    });
     const id = created.body.id as string;
-    await call('patch', `stock-adjustment-reasons/${id}`, { name_en: 'Out of date', expected_updated_at: created.body.updated_at });
-    expect(await actions()).toStrictEqual(['stock_adjustment_reason.create', 'stock_adjustment_reason.update']);
+    await call('patch', `stock-adjustment-reasons/${id}`, {
+      name_en: 'Out of date',
+      expected_updated_at: created.body.updated_at,
+    });
+    expect(await actions()).toStrictEqual([
+      'stock_adjustment_reason.create',
+      'stock_adjustment_reason.update',
+    ]);
     await call('post', `stock-adjustment-reasons/${REASON.LOST}/status`, { status: 1 });
     expect(await newRows()).toStrictEqual([]);
     await call('post', `stock-adjustment-reasons/${REASON.LOST}/status`, { status: 0 });
     expect(await newRows()).toMatchObject([
-      { action: 'stock_adjustment_reason.disable', entity_type: 'stock_adjustment_reasons', branch_id: null },
+      {
+        action: 'stock_adjustment_reason.disable',
+        entity_type: 'stock_adjustment_reasons',
+        branch_id: null,
+      },
     ]);
     await call('post', `stock-adjustment-reasons/${REASON.LOST}/status`, { status: 1 });
     expect(await actions()).toStrictEqual(['stock_adjustment_reason.enable']);
-    const all = (await t.prisma.stock_adjustment_reasons.findMany({ select: { id: true } })).map((r) => r.id);
-    expect((await call('put', 'stock-adjustment-reasons/order', { ids: [id, ...all.filter((x) => x !== id)] })).status).toBe(200);
+    const all = (await t.prisma.stock_adjustment_reasons.findMany({ select: { id: true } })).map(
+      (r) => r.id,
+    );
+    expect(
+      (
+        await call('put', 'stock-adjustment-reasons/order', {
+          ids: [id, ...all.filter((x) => x !== id)],
+        })
+      ).status,
+    ).toBe(200);
     expect(await actions()).toStrictEqual(['stock_adjustment_reason.reorder']);
   });
 });

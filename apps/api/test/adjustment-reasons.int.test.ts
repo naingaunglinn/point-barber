@@ -56,8 +56,7 @@ const reorder = (ids: unknown) =>
   t.http.put('/api/v1/stock-adjustment-reasons/order').set('Cookie', kyawZin.cookie).send({ ids });
 const list = (caller: Caller, query = '') =>
   t.http.get(`/api/v1/stock-adjustment-reasons${query}`).set('Cookie', caller.cookie);
-const row = (id: string) =>
-  t.prisma.stock_adjustment_reasons.findUniqueOrThrow({ where: { id } });
+const row = (id: string) => t.prisma.stock_adjustment_reasons.findUniqueOrThrow({ where: { id } });
 const current = async (id: string) => (await row(id)).updated_at.toISOString();
 const order = (body: { items: { id: string; sort_order: number }[] }) =>
   body.items.map((r) => [r.id, r.sort_order] as const);
@@ -81,9 +80,9 @@ describe('add-product-catalogue · inventory · Every staff member lists the act
     await setStatus(REASON.LOST, { status: 0 });
     expect(order((await list(kyawZin, '?status=0')).body)).toStrictEqual([[REASON.LOST, 2]]);
     expect((await list(kyawZin, '?status=1&status=0')).body.items).toHaveLength(4);
-    expect(
-      (await list(aung)).body.items.map((r: { id: string }) => r.id),
-    ).not.toContain(REASON.LOST);
+    expect((await list(aung)).body.items.map((r: { id: string }) => r.id)).not.toContain(
+      REASON.LOST,
+    );
     expect((await list(kyawZin, '?status=2')).status).toBe(400);
   });
 });
@@ -132,9 +131,9 @@ describe('add-product-catalogue · inventory · Create and rename an adjustment 
   it('two connections creating the same name at once — one 201 and one 409 (the index decides)', async () => {
     const [a, b] = await Promise.all([create(EXPIRED), create(EXPIRED)]);
     expect([a.status, b.status].sort()).toStrictEqual([201, 409]);
-    expect(await t.prisma.stock_adjustment_reasons.count({ where: { name_mm: EXPIRED.name_mm } })).toBe(
-      1,
-    );
+    expect(
+      await t.prisma.stock_adjustment_reasons.count({ where: { name_mm: EXPIRED.name_mm } }),
+    ).toBe(1);
   });
 
   it('Scenario: rename keeps the history — Entry error to "Typing mistake" leaves the movement on its reason id', async () => {
@@ -168,15 +167,15 @@ describe('add-product-catalogue · inventory · Create and rename an adjustment 
     const taken = await rename(REASON.LOST, { name_mm: 'ရိုက်မှား', expected_updated_at: stamp });
     expect(taken.status).toBe(409);
     expect(taken.body).toMatchObject({ code: 'already_exists' });
-    expect((await rename(REASON.LOST, { name_en: 'Missing', expected_updated_at: stamp })).status).toBe(
-      200,
-    );
+    expect(
+      (await rename(REASON.LOST, { name_en: 'Missing', expected_updated_at: stamp })).status,
+    ).toBe(200);
     const stale = await rename(REASON.LOST, { name_en: 'Gone', expected_updated_at: stamp });
     expect(stale.status).toBe(409);
     expect(stale.body).toMatchObject({ code: 'conflict' });
-    expect((await rename(REASON.LOST, { expected_updated_at: await current(REASON.LOST) })).status).toBe(
-      200,
-    );
+    expect(
+      (await rename(REASON.LOST, { expected_updated_at: await current(REASON.LOST) })).status,
+    ).toBe(200);
     expect((await rename(REASON.LOST, { name_en: 'Gone' })).status).toBe(400);
     expect((await trail.rows()).map((r) => r.action)).toStrictEqual([
       'stock_adjustment_reason.update',
@@ -197,9 +196,11 @@ describe('add-product-catalogue · inventory · An adjustment reason is disabled
     const off = await setStatus(REASON.LOST, { status: 0 });
     expect(off.status).toBe(200);
     expect(off.body).toMatchObject({ id: REASON.LOST, status: 0, sort_order: 2 });
-    expect(
-      (await list(aung)).body.items.map((r: { name_en: string }) => r.name_en),
-    ).toStrictEqual(['Damaged', 'Damaged — customer return', 'Entry error']);
+    expect((await list(aung)).body.items.map((r: { name_en: string }) => r.name_en)).toStrictEqual([
+      'Damaged',
+      'Damaged — customer return',
+      'Entry error',
+    ]);
     const on = await setStatus(REASON.LOST, { status: 1 });
     expect(on.status).toBe(200);
     expect(on.body).toMatchObject({ status: 1, sort_order: 2 });

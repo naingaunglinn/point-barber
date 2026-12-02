@@ -207,7 +207,8 @@ export class AdjustmentReasonWrites {
   /** The row read after a write inside the same transaction. */
   private async read(tx: Tx, companyId: string, id: string): Promise<AdjustmentReasonRow> {
     const row = await this.repository.find(tx, companyId, id);
-    if (row === null) throw new Error(`stock adjustment reason ${id} vanished inside its transaction`);
+    if (row === null)
+      throw new Error(`stock adjustment reason ${id} vanished inside its transaction`);
     return row;
   }
 }

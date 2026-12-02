@@ -183,12 +183,10 @@ export class StockAdjustmentReasonsRepository {
   }
 
   /** Writes exactly the given members and `updated_at`. */
-  async updateMembers(
-    tx: Tx,
-    id: string,
-    members: AdjustmentReasonWrite,
-    at: Date,
-  ): Promise<void> {
-    await tx.stock_adjustment_reasons.update({ where: { id }, data: { ...members, updated_at: at } });
+  async updateMembers(tx: Tx, id: string, members: AdjustmentReasonWrite, at: Date): Promise<void> {
+    await tx.stock_adjustment_reasons.update({
+      where: { id },
+      data: { ...members, updated_at: at },
+    });
   }
 }

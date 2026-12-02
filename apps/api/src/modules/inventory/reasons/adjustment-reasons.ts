@@ -30,9 +30,7 @@ export class AdjustmentReasons {
 
   /** The company's reason with this id, disabled ones included; null when it is no reason of the company. */
   async find(db: Db, id: string): Promise<AdjustmentReasonRef | null> {
-    const row = isUuid(id)
-      ? await this.repository.find(db, await this.company.id(), id)
-      : null;
+    const row = isUuid(id) ? await this.repository.find(db, await this.company.id(), id) : null;
     return row === null
       ? null
       : { id: row.id, name_mm: row.name_mm, name_en: row.name_en, status: row.status };
