@@ -17,7 +17,10 @@ export function StatusView({ locale, status }: Readonly<{ locale: Locale; status
       ? (status.message_en ?? status.message_mm)
       : (status.message_mm ?? status.message_en);
   return (
-    <div data-testid="site-status" className="mx-auto flex w-full max-w-[70rem] flex-col gap-3 px-4 py-12">
+    <div
+      data-testid="site-status"
+      className="mx-auto flex w-full max-w-[70rem] flex-col gap-3 px-4 py-12"
+    >
       <h1 className="font-display text-3xl font-bold">{t('status_title')}</h1>
       <p className="text-xl font-semibold" data-slot="maintenance-state">
         {status.maintenance ? t('maintenance_on') : t('maintenance_off')}
@@ -27,7 +30,9 @@ export function StatusView({ locale, status }: Readonly<{ locale: Locale; status
           {t('until', { datetime: formatDateTime(status.until, { locale }) })}
         </p>
       ) : null}
-      {status.maintenance && message !== null ? <p className="text-base break-words">{message}</p> : null}
+      {status.maintenance && message !== null ? (
+        <p className="text-base break-words">{message}</p>
+      ) : null}
       <p className="font-numeric text-base text-muted-foreground">
         {t('version', { version: status.version })}
       </p>

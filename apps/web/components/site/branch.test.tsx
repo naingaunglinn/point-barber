@@ -19,7 +19,9 @@ describe('the head of the branch page (6.1)', () => {
     renderSite(<BranchHeader locale="en" branch={branchPage()} />);
     expect(screen.getByRole('heading', { level: 1, name: 'Point 3.0' })).not.toBeNull();
     expect(screen.getByText('No. 3, Example Road')).not.toBeNull();
-    expect(screen.getByRole('link', { name: 'Call' }).getAttribute('href')).toBe('tel:+95977000003');
+    expect(screen.getByRole('link', { name: 'Call' }).getAttribute('href')).toBe(
+      'tel:+95977000003',
+    );
     expect(screen.getByRole('link', { name: 'Directions' }).getAttribute('href')).toBe(
       'https://www.google.com/maps/search/?api=1&query=16.8409,96.1735',
     );
@@ -30,10 +32,7 @@ describe('the head of the branch page (6.1)', () => {
 
   it("Directions prefers the admin's map link, and is left out without a link or coordinates", () => {
     const { rerender } = renderSite(
-      <BranchHeader
-        locale="en"
-        branch={branchPage({}, { map_url: 'https://maps.example/b3' })}
-      />,
+      <BranchHeader locale="en" branch={branchPage({}, { map_url: 'https://maps.example/b3' })} />,
     );
     expect(screen.getByRole('link', { name: 'Directions' }).getAttribute('href')).toBe(
       'https://maps.example/b3',
@@ -62,7 +61,9 @@ describe('the head of the branch page (6.1)', () => {
     expect(bar?.className).toContain('fixed');
     expect(bar?.className).toContain('bottom-0');
     expect(bar?.className).toContain('md:hidden');
-    expect(within(bar as HTMLElement).getByRole('link', { name: 'Book at this branch' })).not.toBeNull();
+    expect(
+      within(bar as HTMLElement).getByRole('link', { name: 'Book at this branch' }),
+    ).not.toBeNull();
     expect(container.querySelector('iframe, [data-slot="map"], script')).toBeNull();
   });
 
@@ -86,7 +87,12 @@ describe('OpeningHoursTable (6.2)', () => {
   });
 
   it('Scenario: Monday closed — the highlighted first row reads "Monday · Closed"', () => {
-    renderSite(<OpeningHoursTable hours={week({ 1: { is_closed: true, opens_at: null, closes_at: null } })} locale="en" />);
+    renderSite(
+      <OpeningHoursTable
+        hours={week({ 1: { is_closed: true, opens_at: null, closes_at: null } })}
+        locale="en"
+      />,
+    );
     const first = screen.getAllByRole('row')[0];
     expect(first?.getAttribute('data-today')).toBe('true');
     expect(first?.textContent).toBe('MondayClosed');
@@ -99,7 +105,9 @@ describe('OpeningHoursTable (6.2)', () => {
 
   it('marks no row before the browser knows the time (the server HTML)', () => {
     renderSite(<OpeningHoursTable hours={week()} locale="en" />, { now: null });
-    expect(screen.getAllByRole('row').filter((row) => row.hasAttribute('data-today'))).toHaveLength(0);
+    expect(screen.getAllByRole('row').filter((row) => row.hasAttribute('data-today'))).toHaveLength(
+      0,
+    );
   });
 
   it('a day without a row is closed', () => {
@@ -115,7 +123,10 @@ describe('OpeningHoursTable (6.2)', () => {
 
   it('the Myanmar weekday names and the closed word', () => {
     renderSite(
-      <OpeningHoursTable hours={week({ 1: { is_closed: true, opens_at: null, closes_at: null } })} locale="my" />,
+      <OpeningHoursTable
+        hours={week({ 1: { is_closed: true, opens_at: null, closes_at: null } })}
+        locale="my"
+      />,
       { locale: 'my' },
     );
     expect(screen.getAllByRole('row')[0]?.textContent).toBe('တနင်္လာနေ့ပိတ်');
@@ -133,12 +144,14 @@ describe('the services (6.3)', () => {
     expect(screen.queryByText(/Options and prices/)).toBeNull();
   });
 
-  it('Scenario: A service row\'s link — /en/book?branch=B3&svc=<Haircut id>', () => {
+  it("Scenario: A service row's link — /en/book?branch=B3&svc=<Haircut id>", () => {
     view();
     const link = screen.getByRole('link', { name: 'Book Haircut' });
     expect(link.getAttribute('href')).toBe(`/en/book?branch=B3&svc=${ID.haircut}`);
     expect(link.textContent).toBe('Book');
-    expect(screen.getAllByRole('link', { name: /^Book / })).toHaveLength(4);
+    expect(
+      screen.getAllByRole('link', { name: /^Book (Haircut|Shave|Hair wash|Hair colour)$/ }),
+    ).toHaveLength(4);
   });
 
   it('Scenario: Prices shown in English — 8,000 Ks, Prices vary by barber', () => {
@@ -163,12 +176,11 @@ describe('the services (6.3)', () => {
     const texts = rows.map((row) => row.textContent);
     expect(texts).toContain('BlackShort25,000 Ks1 h 30 min');
     expect(texts.some((text) => text?.startsWith('BrownLong'))).toBe(false);
-    expect(within(grid).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
-      'Colour',
-      'Length',
-      'Price',
-      'Time',
-    ]);
+    expect(
+      within(grid)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Colour', 'Length', 'Price', 'Time']);
   });
 
   it('the Myanmar grid keeps 25,000 Ks for Black · Short', () => {

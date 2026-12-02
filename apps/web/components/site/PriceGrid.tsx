@@ -15,10 +15,7 @@ import { useFormat } from '@point/ui';
 // The option grid of an option service (FE-BR-03 · FE-CMP-03 · D-SVC-05): an expandable table with one column per
 // option group and a price and a time per sold combination — only the cells the branch sells, never a "from" price.
 // A closed `<details>` keeps the page short; its summary is a real button for the keyboard.
-export function PriceGrid({
-  locale,
-  grid,
-}: Readonly<{ locale: Locale; grid: PublicOptionGrid }>) {
+export function PriceGrid({ locale, grid }: Readonly<{ locale: Locale; grid: PublicOptionGrid }>) {
   const t = useTranslations('site.branch');
   const format = useFormat('PriceGrid');
   if (grid.cells.length === 0) return null;

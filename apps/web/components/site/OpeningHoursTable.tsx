@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { formatTime, isoWeekdayOf, businessDateOf, type PublicHoursRow } from '@point/shared';
+import { businessDateOf, formatTime, isoWeekdayOf, type PublicHoursRow } from '@point/shared';
 
 import { useMmtNow } from '../../lib/site/use-mmt-now';
 import { SectionHeading } from './SectionHeading';
@@ -30,11 +30,13 @@ export function OpeningHoursTable({
             <tbody>
               {WEEK.map((day) => {
                 const row = hours.find((candidate) => candidate.day_of_week === day);
-                const open =
-                  row !== undefined &&
-                  !row.is_closed &&
-                  row.opens_at !== null &&
-                  row.closes_at !== null;
+                const hoursText =
+                  row === undefined ||
+                  row.is_closed ||
+                  row.opens_at === null ||
+                  row.closes_at === null
+                    ? t('hours_closed')
+                    : `${formatTime(row.opens_at, { locale })} – ${formatTime(row.closes_at, { locale })}`;
                 const isToday = day === today;
                 return (
                   <tr
@@ -50,11 +52,7 @@ export function OpeningHoursTable({
                     <th scope="row" className="py-3 pe-4 ps-2 text-start font-medium">
                       {t(`weekday.${String(day) as '1'}`)}
                     </th>
-                    <td className="py-3 pe-2 font-numeric">
-                      {open
-                        ? `${formatTime(row.opens_at, { locale })} – ${formatTime(row.closes_at, { locale })}`
-                        : t('hours_closed')}
-                    </td>
+                    <td className="py-3 pe-2 font-numeric">{hoursText}</td>
                   </tr>
                 );
               })}

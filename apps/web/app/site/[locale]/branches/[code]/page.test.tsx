@@ -3,11 +3,11 @@ import { screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderSite } from '../../../../test/render-site';
-import { branchPage, site } from '../../../../test/site-fixtures';
+import { renderSite } from '../../../../../test/render-site';
+import { branchPage, site } from '../../../../../test/site-fixtures';
 
 const loaders = vi.hoisted(() => ({ getBranch: vi.fn(), getSite: vi.fn() }));
-vi.mock('../../../../lib/site/loaders', () => loaders);
+vi.mock('../../../../../lib/site/loaders', () => loaders);
 vi.mock('next/server', () => ({ connection: async () => undefined }));
 vi.mock('next/navigation', () => ({
   notFound: () => {

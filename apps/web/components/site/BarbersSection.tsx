@@ -30,7 +30,9 @@ export function BarbersSection({
       className="scroll-mt-16"
     >
       <div className="mx-auto flex w-full max-w-[70rem] flex-col gap-4 px-4 py-8">
-        <SectionHeading id="barbers-title">{here === undefined ? t('home.barbers_title') : t('branch.barbers_title')}</SectionHeading>
+        <SectionHeading id="barbers-title">
+          {here === undefined ? t('home.barbers_title') : t('branch.barbers_title')}
+        </SectionHeading>
         <ul className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible lg:grid-cols-4">
           {barbers.slice(0, HOME_BARBERS).map((barber) => (
             <li key={barber.id} className="flex w-[82%] shrink-0 snap-start md:w-auto">

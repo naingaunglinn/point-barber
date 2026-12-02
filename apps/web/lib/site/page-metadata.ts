@@ -9,7 +9,11 @@ import { siteMetadata, type PublicSite, type SiteMetadata } from '@point/shared'
 
 /** The share image of the payload as `siteMetadata()` wants it: an absolute URL with its size, or none. */
 export function shareImageOf(site: PublicSite) {
-  const { share_image_url: url, share_image_width: width, share_image_height: height } = site.content;
+  const {
+    share_image_url: url,
+    share_image_width: width,
+    share_image_height: height,
+  } = site.content;
   return url === null || width === null || height === null
     ? null
     : { url: `${site.site_origin}${url}`, width, height };

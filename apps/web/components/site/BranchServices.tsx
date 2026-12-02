@@ -3,12 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import type { Locale } from '@point/i18n';
-import {
-  formatMoney,
-  localized,
-  moneyFromWire,
-  type PublicBranch,
-} from '@point/shared';
+import { formatMoney, localized, moneyFromWire, type PublicBranch } from '@point/shared';
 import { useFormat } from '@point/ui';
 
 import { SectionHeading } from './SectionHeading';

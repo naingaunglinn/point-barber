@@ -10,7 +10,10 @@ export function NotFoundView() {
   const t = useTranslations('site');
   const locale = useLocale();
   return (
-    <div data-testid="site-not-found" className="mx-auto flex w-full max-w-[70rem] flex-col gap-4 px-4 py-12">
+    <div
+      data-testid="site-not-found"
+      className="mx-auto flex w-full max-w-[70rem] flex-col gap-4 px-4 py-12"
+    >
       <h1 className="font-display text-3xl font-bold">{t('system.not_found_title')}</h1>
       <p className="text-base">{t('system.not_found_body')}</p>
       <nav className="flex flex-wrap gap-2">

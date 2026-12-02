@@ -19,7 +19,10 @@ export function ErrorView({ onRetry }: Readonly<{ onRetry: () => void }>) {
     return phone === 'phone_invalid' ? [] : [{ branch, phone }];
   });
   return (
-    <div data-testid="site-error" className="mx-auto flex w-full max-w-[70rem] flex-col gap-4 px-4 py-12">
+    <div
+      data-testid="site-error"
+      className="mx-auto flex w-full max-w-[70rem] flex-col gap-4 px-4 py-12"
+    >
       <h1 className="font-display text-3xl font-bold">{t('error_title')}</h1>
       <p className="text-base">{t('error_body')}</p>
       <div>

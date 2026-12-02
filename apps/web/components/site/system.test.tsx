@@ -25,7 +25,9 @@ describe('the 404 page', () => {
     renderSite(<NotFoundView />);
     expect(screen.getByRole('heading', { name: "We can't find that page" })).not.toBeNull();
     expect(screen.getByRole('link', { name: 'Home' }).getAttribute('href')).toBe('/en');
-    expect(screen.getByRole('link', { name: 'Branches' }).getAttribute('href')).toBe('/en#branches');
+    expect(screen.getByRole('link', { name: 'Branches' }).getAttribute('href')).toBe(
+      '/en#branches',
+    );
     expect(screen.getByRole('link', { name: 'Book now' }).getAttribute('href')).toBe('/en/book');
   });
 
@@ -44,11 +46,17 @@ describe('the error page', () => {
         <ErrorView onRetry={retry} />
       </SiteContactsProvider>,
     );
-    expect(screen.getByRole('heading', { name: 'Something went wrong on our side' })).not.toBeNull();
+    expect(
+      screen.getByRole('heading', { name: 'Something went wrong on our side' }),
+    ).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(retry).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('link', { name: '09 7700 0001' }).getAttribute('href')).toBe('tel:+95977000001');
-    expect(screen.getByRole('link', { name: '09 7700 0003' }).getAttribute('href')).toBe('tel:+95977000003');
+    expect(screen.getByRole('link', { name: '09 7700 0001' }).getAttribute('href')).toBe(
+      'tel:+95977000001',
+    );
+    expect(screen.getByRole('link', { name: '09 7700 0003' }).getAttribute('href')).toBe(
+      'tel:+95977000003',
+    );
   });
 
   it('without a frame there are no phone numbers, only the message and the retry', () => {
@@ -77,7 +85,10 @@ describe('the status page', () => {
 
   it('without maintenance it says so and shows no end and no message', () => {
     renderSite(
-      <StatusView locale="en" status={{ ...STATUS, maintenance: false, until: null, message_en: null, message_mm: null }} />,
+      <StatusView
+        locale="en"
+        status={{ ...STATUS, maintenance: false, until: null, message_en: null, message_mm: null }}
+      />,
     );
     expect(screen.getByText('No maintenance — everything is running')).not.toBeNull();
     expect(screen.queryByText(/^Until/)).toBeNull();

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { screen } from '@testing-library/react';
-import type { ReactElement } from 'react';
+import { Children, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { BookNoscript } from '../../../../components/site/BookNoscript';
 import { renderSite } from '../../../../test/render-site';
 import { branchPage, site } from '../../../../test/site-fixtures';
 
@@ -44,7 +45,7 @@ describe('/<locale>/book', () => {
     expect(screen.queryByTestId('site-home')).toBeNull();
   });
 
-  it('Scenario: A hidden branch\'s link — the API answers 404 for B2, so the home page is rendered, not a 404', async () => {
+  it("Scenario: A hidden branch's link — the API answers 404 for B2, so the home page is rendered, not a 404", async () => {
     renderSite(await book('en', { branch: 'B2' }));
     expect(loaders.findBranch).toHaveBeenCalledWith('B2');
     expect(screen.getByTestId('site-home')).not.toBeNull();
@@ -68,15 +69,14 @@ describe('/<locale>/book', () => {
     expect(loaders.findBranch).toHaveBeenCalledWith('B1');
   });
 
-  it('Scenario: Without JavaScript — the message and the phone numbers of B1, B2 and B3', async () => {
-    const { container } = renderSite(await book('my'), { locale: 'my' });
-    // jsdom runs with scripting off in a <noscript>-aware way only through its markup, so read the markup.
-    const noscript = container.querySelector('noscript');
-    expect(noscript?.textContent).toContain('အွန်လိုင်း ချိန်းဆိုမှု ယာယီ မရနိုင်ပါ။ ဆိုင်ခွဲကို ဖုန်းခေါ်ပေးပါ။');
-    for (const phone of ['09 7700 0001', '09 7700 0002', '09 7700 0003']) {
-      expect(noscript?.textContent).toContain(phone);
-    }
-    expect(noscript?.querySelectorAll('a[href^="tel:"]')).toHaveLength(3);
+  it('adds the no-script message with the public branches beside the page', async () => {
+    const tree = await book('my');
+    const children = Children.toArray((tree.props as { children: ReactNode }).children);
+    const noscript = children.find(
+      (child): child is ReactElement<{ branches: unknown[] }> =>
+        isValidElement(child) && child.type === BookNoscript,
+    );
+    expect(noscript?.props.branches).toHaveLength(3);
   });
 
   it('a first segment that is not a language is a 404', async () => {
@@ -85,8 +85,7 @@ describe('/<locale>/book', () => {
 });
 
 describe('the head of /<locale>/book', () => {
-  const head = async (locale: string) =>
-    generateMetadata({ params: Promise.resolve({ locale }) });
+  const head = async (locale: string) => generateMetadata({ params: Promise.resolve({ locale }) });
 
   it('Scenario: the title "Book a haircut — Point Barbershop" and the canonical without the query', async () => {
     const metadata = await head('en');

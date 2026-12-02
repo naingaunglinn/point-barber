@@ -16,4 +16,5 @@ export function SiteContactsProvider({
   return <SiteContactsContext.Provider value={branches}>{children}</SiteContactsContext.Provider>;
 }
 
-export const useSiteContacts = (): readonly PublicBranchSummary[] => useContext(SiteContactsContext);
+export const useSiteContacts = (): readonly PublicBranchSummary[] =>
+  useContext(SiteContactsContext);

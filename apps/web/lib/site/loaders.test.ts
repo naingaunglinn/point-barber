@@ -13,7 +13,8 @@ vi.mock('next/navigation', () => ({
   },
 }));
 
-const { findBranch, getBarbers, getBranch, getBranches, getSite, getSystemStatus } = await import('./loaders');
+const { findBranch, getBarbers, getBranch, getBranches, getSite, getSystemStatus } =
+  await import('./loaders');
 
 const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
 

@@ -208,15 +208,43 @@ export const branchPage = (
       {
         category: { id: ID.category, name_mm: 'ဝန်ဆောင်မှု', name_en: 'Services' },
         items: [
-          item(ID.haircut, 'Haircut', 30, prices ? { price_amount: 8000, price_varies_by_barber: true, ...(home ? { home_price_amount: 12000 } : {}) } : {}),
-          item(ID.shave, 'Shave', 20, prices ? { price_amount: 3000, price_varies_by_barber: false } : {}),
-          item(ID.wash, 'Hair wash', 15, prices ? { price_amount: 2000, price_varies_by_barber: false } : {}),
+          item(
+            ID.haircut,
+            'Haircut',
+            30,
+            prices
+              ? {
+                  price_amount: 8000,
+                  price_varies_by_barber: true,
+                  ...(home ? { home_price_amount: 12000 } : {}),
+                }
+              : {},
+          ),
+          item(
+            ID.shave,
+            'Shave',
+            20,
+            prices ? { price_amount: 3000, price_varies_by_barber: false } : {},
+          ),
+          item(
+            ID.wash,
+            'Hair wash',
+            15,
+            prices ? { price_amount: 2000, price_varies_by_barber: false } : {},
+          ),
         ],
       },
       {
-        category: { id: '0199a3f2-0000-7000-8000-0000000000c2', name_mm: 'ဆိုး', name_en: 'Colour' },
+        category: {
+          id: '0199a3f2-0000-7000-8000-0000000000c2',
+          name_mm: 'ဆိုး',
+          name_en: 'Colour',
+        },
         items: [
-          item(ID.colour, 'Hair colour', 90, { pricing_mode: 2 as const, ...(prices ? { option_grid: colourGrid } : {}) }),
+          item(ID.colour, 'Hair colour', 90, {
+            pricing_mode: 2 as const,
+            ...(prices ? { option_grid: colourGrid } : {}),
+          }),
         ],
       },
     ],
