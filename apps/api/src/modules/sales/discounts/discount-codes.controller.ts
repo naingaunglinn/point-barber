@@ -1,21 +1,32 @@
-import { Controller, Get, Param, Post, Res } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Patch, Post, Res } from '@nestjs/common';
 import {
+  type AvailableCode,
+  type AvailableQuery,
   type CursorPage,
   type DiscountCode,
   type DiscountCodeCreateBody,
   type DiscountCodeListQuery,
+  type DiscountCodeUpdateBody,
+  availableQuerySchema,
   discountCodeCreateSchema,
   discountCodeListQuerySchema,
+  discountCodeUpdateSchema,
 } from '@point/shared';
 import type { Response } from 'express';
 
-import { Can, CanView } from '../../../common/access/declarations.js';
+import { AccessContext } from '../../../common/access/access-context.js';
+import { Can, CanView, Staff } from '../../../common/access/declarations.js';
 import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
-import { DISCOUNT_CODE_CREATE, DiscountCodes } from './discount-codes.js';
+import {
+  DISCOUNT_CODE_ARCHIVE,
+  DISCOUNT_CODE_CREATE,
+  DISCOUNT_CODE_RESTORE,
+  DISCOUNT_CODE_UPDATE,
+  DiscountCodes,
+} from './discount-codes.js';
 
-// The P4.DSC list, detail and create endpoints of add-discount-codes (design D2; edit, archive, restore and the
-// checkout list follow in PR A2b): one access declaration each (API-PERM-02 ·
+// The seven P4.DSC endpoints of add-discount-codes (design D2): one access declaration each (API-PERM-02 ·
 // CG-API-02); the master is company scope, so a write needs its code at company scope (API-PERM-07 ·
 // ADR-012 · owner B7 a); every handler calls one service method (CG-API-01).
 @Controller('v1/discount-codes')
@@ -29,6 +40,15 @@ export class DiscountCodesController {
     @ZQuery(discountCodeListQuerySchema) query: DiscountCodeListQuery,
   ): Promise<CursorPage<DiscountCode>> {
     return this.codes.list(query);
+  }
+
+  /** P4.DSC.02 — the checkout list; any signed-in staff member, read scope applied by the service. */
+  @Get('available')
+  @Staff()
+  available(
+    @ZQuery(availableQuerySchema) query: AvailableQuery,
+  ): Promise<{ items: AvailableCode[] }> {
+    return this.codes.available(query, AccessContext.scope());
   }
 
   /** P4.DSC.04 */
@@ -49,5 +69,34 @@ export class DiscountCodesController {
     const code = await this.codes.create(body);
     res.location(`/api/v1/discount-codes/${code.id}`);
     return code;
+  }
+
+  /** P4.DSC.05 — `discount.update` at company scope; partial, `expected_updated_at` required. */
+  @Patch(':id')
+  @Can('discount.update', { level: 'company' })
+  @Audited({ actions: [DISCOUNT_CODE_UPDATE] })
+  update(
+    @Param('id') id: string,
+    @ZBody(discountCodeUpdateSchema) body: DiscountCodeUpdateBody,
+  ): Promise<DiscountCode> {
+    return this.codes.update(id, body);
+  }
+
+  /** P4.DSC.06 — `discount.delete` at company scope; archive, never delete (D-DAT-05). */
+  @Post(':id/archive')
+  @HttpCode(200)
+  @Can('discount.delete', { level: 'company' })
+  @Audited({ actions: [DISCOUNT_CODE_ARCHIVE] })
+  archive(@Param('id') id: string): Promise<DiscountCode> {
+    return this.codes.archive(id);
+  }
+
+  /** P4.DSC.07 */
+  @Post(':id/restore')
+  @HttpCode(200)
+  @Can('discount.delete', { level: 'company' })
+  @Audited({ actions: [DISCOUNT_CODE_RESTORE] })
+  restore(@Param('id') id: string): Promise<DiscountCode> {
+    return this.codes.restore(id);
   }
 }

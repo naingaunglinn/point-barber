@@ -22,9 +22,10 @@ import { mockViewport } from '../../../../../test/viewport';
 // warning as a toast, the key made when the sheet opens, the 15-second check with *Retry* on the same key, the
 // one-time branch choice on `branch_required`, *My recent usage* and the refused page.
 const toastSuccess = vi.hoisted(() => vi.fn());
+const toastWarning = vi.hoisted(() => vi.fn());
 vi.mock('@point/ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@point/ui')>()),
-  toast: { success: toastSuccess },
+  toast: { success: toastSuccess, warning: toastWarning },
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
@@ -36,6 +37,7 @@ const { UsageScreen } = await import('./usage-screen');
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
   toastSuccess.mockReset();
+  toastWarning.mockReset();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   mockViewport(360);
@@ -95,8 +97,8 @@ describe('Usage', () => {
     // 1 (Usage) is the screen itself: 2 — the product, 3 — Save.
     await pickShampoo();
     fireEvent.click(await screen.findByTestId('usage-save'));
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
-    expect(toastSuccess.mock.calls[0]?.[0]).toBe('Low stock: Shampoo 2 left at Point 3.0.');
+    await waitFor(() => expect(toastWarning).toHaveBeenCalled());
+    expect(toastWarning.mock.calls[0]?.[0]).toBe('Low stock: Shampoo 2 left at Point 3.0.');
     const posts = calls.filter((call) => call.method === 'POST');
     expect(posts).toHaveLength(1);
     // The quantity is preset to 1 and no branch is sent: the server picks it (P6-RULE-06).
@@ -134,8 +136,8 @@ describe('Usage', () => {
     renderPos(<UsageScreen />, { me: AUNG });
     await pickShampoo();
     fireEvent.click(await screen.findByTestId('usage-save'));
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
-    expect(toastSuccess.mock.calls[0]?.[0]).toBe('Stock of Shampoo at Point 3.0 is now −1.');
+    await waitFor(() => expect(toastWarning).toHaveBeenCalled());
+    expect(toastWarning.mock.calls[0]?.[0]).toBe('Stock of Shampoo at Point 3.0 is now −1.');
   });
 
   it('a save without a warning says Saved', async () => {
@@ -191,7 +193,7 @@ describe('Usage', () => {
     const group = await screen.findByTestId('usage-branches');
     expect(within(group).getByText('Which branch are you working at today?')).toBeTruthy();
     fireEvent.click(await screen.findByTestId(`usage-branch-${STOCK_IDS.B3}`));
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
+    await waitFor(() => expect(toastWarning).toHaveBeenCalled());
     const posts = calls.filter((call) => call.method === 'POST');
     expect(posts).toHaveLength(2);
     expect(bodyOf(posts[0]?.init)).not.toHaveProperty('branch_id');
@@ -212,7 +214,7 @@ describe('Usage', () => {
     fireEvent.click(await screen.findByTestId('usage-save'));
     expect((await screen.findByTestId('usage-alert')).textContent).toContain('archived');
     fireEvent.click(screen.getByTestId('usage-save'));
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
+    await waitFor(() => expect(toastWarning).toHaveBeenCalled());
     const posts = calls.filter((call) => call.method === 'POST');
     expect(keyOf(posts[1]?.init)).toBe(keyOf(posts[0]?.init));
   });
@@ -245,7 +247,7 @@ describe('Usage', () => {
       "It wasn't saved. Try again.",
     );
     fireEvent.click(screen.getByTestId('usage-retry'));
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
+    await waitFor(() => expect(toastWarning).toHaveBeenCalled());
     const posts = calls.filter((call) => call.method === 'POST');
     const lookup = calls.find((call) => call.url.pathname.includes('/me/requests/'));
     expect(posts).toHaveLength(2);

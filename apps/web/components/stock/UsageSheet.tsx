@@ -88,7 +88,7 @@ export function UsageSheet({ product, onClose }: UsageSheetProps) {
       const warning = result.warnings.find((w) => w.code === code);
       const params = warningParamsSchema.safeParse(warning?.params);
       if (params.success) {
-        toast.success(
+        toast.warning(
           tWarning(key, {
             product: productName,
             branch: branchName(params.data.branch_id),

@@ -7,6 +7,7 @@
     "branches": "ဆိုင်ခွဲများ",
     "services": "ဝန်ဆောင်မှုနှင့် အမျိုးအစားများ",
     "eligibility": "ဝန်ဆောင်မှု လုပ်ခွင့်",
+    "prices": "ဈေးနှုန်း",
     "leaveTypes": "ခွင့်အမျိုးအစားများ",
     "cancelReasons": "Cancel အကြောင်းပြချက်များ",
     "discountCodes": "လျှော့ငွေ ကုဒ်များ"
@@ -48,6 +49,7 @@
     "leave": "အချိန်ဇယားနဲ့ ခွင့်",
     "sales": "ရောင်းချမှုနဲ့ ငွေပေးချေမှု",
     "closing": "နေ့စဉ်စာရင်းပိတ်",
+    "payroll": "လစာ",
     "attendance": "လစာနဲ့ တက်ရောက်မှု",
     "stock": "ပစ္စည်း",
     "website": "Website",
@@ -146,6 +148,16 @@
       "impact": "[needs text] closing.opening_float_amount impact"
     }
   },
+  "payroll": {
+    "manual_allocation": {
+      "label": "Manual allocation shares",
+      "help": "Each employee's split of salary over branches. Set on the employee's Pay tab; it cannot be edited here."
+    },
+    "late_grace_minutes": {
+      "label": "နောက်ကျ ခွင့်ပြုမိနစ်",
+      "help": "ဒီမိနစ်အထိ နောက်ကျ / စောထွက်ကို exception မလုပ်ပါ။ 0 = တစ်မိနစ်မှ ရေတွက်။"
+    }
+  },
   "attendance": {
     "default_radius_meters": {
       "label": "မူလ Clock-in အကွာအဝေး",
@@ -162,12 +174,6 @@
     "qr_required": {
       "label": "QR နဲ့ clock in",
       "help": "ပိတ်ရင် ဝန်ထမ်း ကိုယ်တိုင် clock in မရ၊ manager က မှတ်ပေးရပါမယ်။"
-    }
-  },
-  "payroll": {
-    "late_grace_minutes": {
-      "label": "နောက်ကျ ခွင့်ပြုမိနစ်",
-      "help": "ဒီမိနစ်အထိ နောက်ကျ / စောထွက်ကို exception မလုပ်ပါ။ 0 = တစ်မိနစ်မှ ရေတွက်။"
     }
   },
   "stock": {

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { businessDateOf } from '@point/shared';
+import { ServiceCategoryStatus, ServiceStatus, businessDateOf } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { READ_ROW_CEILING, assertWithinCeiling } from '../../../common/limits.js';
@@ -155,5 +155,77 @@ export class CatalogRepository {
       select: { id: true },
     });
     return row !== null;
+  }
+
+  /**
+   * The non-archived eligibility rows of `employee_ids` × `service_ids` at the branch that overlap
+   * `from` … `to` — one query for many (employee, service, date) pairs (P2.SHF.07 · design D5).
+   */
+  async eligibilityRowsOverlapping(
+    db: Tx,
+    key: {
+      branch_id: string;
+      /** Absent = every employee of the branch. */
+      employee_ids?: readonly string[];
+      service_ids: readonly string[];
+      from: string;
+      to: string;
+    },
+  ): Promise<
+    {
+      employee_id: string;
+      service_id: string;
+      effective_from: string;
+      effective_to: string | null;
+      home_allowed: boolean;
+    }[]
+  > {
+    if (key.employee_ids?.length === 0 || key.service_ids.length === 0) return [];
+    const rows = await db.employee_service_eligibilities.findMany({
+      where: {
+        branch_id: key.branch_id,
+        ...(key.employee_ids === undefined ? {} : { employee_id: { in: [...key.employee_ids] } }),
+        service_id: { in: [...key.service_ids] },
+        archived_at: null,
+        effective_from: { lte: day(key.to) },
+        OR: [{ effective_to: null }, { effective_to: { gte: day(key.from) } }],
+      },
+      select: {
+        employee_id: true,
+        service_id: true,
+        effective_from: true,
+        effective_to: true,
+        home_allowed: true,
+      },
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'CatalogRepository.eligibilityRowsOverlapping').map((row) => ({
+      ...row,
+      effective_from: isoDate(row.effective_from),
+      effective_to: row.effective_to === null ? null : isoDate(row.effective_to),
+    }));
+  }
+
+  /**
+   * The ids among `service_ids` that are sellable at the branch: the service and its category ACTIVE and
+   * not archived, with an ACTIVE `branch_services` row there (owner RS5).
+   */
+  async sellableServiceIds(
+    db: Tx,
+    branchId: string,
+    serviceIds: readonly string[],
+  ): Promise<string[]> {
+    if (serviceIds.length === 0) return [];
+    const rows = await db.services.findMany({
+      where: {
+        id: { in: [...serviceIds] },
+        status: ServiceStatus.ACTIVE,
+        archived_at: null,
+        service_categories: { status: ServiceCategoryStatus.ACTIVE, archived_at: null },
+        branch_services: { some: { branch_id: branchId, status: ServiceStatus.ACTIVE } },
+      },
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
   }
 }

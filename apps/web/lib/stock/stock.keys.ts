@@ -12,6 +12,7 @@ export const stockKeys = {
   picker: (branchId: string, purpose: string, q: string, categoryId: string) =>
     ['product-picker', branchId, purpose, q, categoryId] as const,
   pickerAll: ['product-picker'] as const,
+  reasonsAll: ['stock-adjustment-reasons'] as const,
   reasons: ['stock-adjustment-reasons', 'active'] as const,
   categories: ['product-categories', 'active'] as const,
 };
