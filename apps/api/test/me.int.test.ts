@@ -43,6 +43,11 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'booking.update',
         'booking.view',
         'branch.view',
+        'cashout.create',
+        'cashout.delete',
+        'cashout.return',
+        'cashout.update',
+        'cashout.view',
         'closing.close',
         'closing.view',
         'customer.create',
@@ -145,6 +150,12 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'stock.update',
         'stock.usage',
         'stock.adjust',
+        // add-cash-outs-returns "Five cash-out permission codes exist at branch level" (Part 7 §10 · D-ROLE-09).
+        'cashout.view',
+        'cashout.create',
+        'cashout.update',
+        'cashout.delete',
+        'cashout.return',
         // add-stock-counts "Stock counts have one permission code" (Part 6 §10 · D-ROLE-09 · owner D9).
         'stock.count',
         // add-reports-sales "Seeds after the catalogue sync" (Part 8 §14 · D-ROLE-09): the five report codes.

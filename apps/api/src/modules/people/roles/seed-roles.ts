@@ -17,6 +17,7 @@ import {
   MANAGER_PART7_EXPENSE_INCOME_CODES,
   MANAGER_PART6_PURCHASE_CODES,
   MANAGER_PART6_STOCK_CODES,
+  MANAGER_PART7_CASHOUT_CODES,
   MANAGER_REPORT_CODES,
   MANAGER_PART6_TRANSFER_CODES,
   MANAGER_SCHEDULE_CODES,
@@ -68,6 +69,8 @@ export const MANAGER_PART7_SEED_CODES = MANAGER_PART7_EXPENSE_INCOME_CODES;
 /** Part 6 §10 — the four `stock.*` codes of the Manager and `stock.usage` of the Barber (D-STK-04). */
 export const MANAGER_PART6_STOCK_SEED_CODES = MANAGER_PART6_STOCK_CODES;
 export const BARBER_PART6_STOCK_SEED_CODES = BARBER_PART6_STOCK_CODES;
+/** Part 7 §10 — the five `cashout.*` codes of the Manager (packages/shared — the fixture module 210 reads it). */
+export const MANAGER_PART7_CASHOUT_SEED_CODES = MANAGER_PART7_CASHOUT_CODES;
 /** Part 6 §10 — `stock.count` of the Manager; the Barber holds none (owner D9). */
 export const MANAGER_PART6_COUNT_SEED_CODES = MANAGER_PART6_COUNT_CODES;
 /** Part 6 §10 — the four CRUD `purchase.*` codes of the Manager, not `purchase.post` (owner D2); the Barber holds none. */
@@ -114,6 +117,7 @@ export const SEED_ROLES = [
       ...MANAGER_PRICE_SEED_CODES,
       ...MANAGER_PART7_SEED_CODES,
       ...MANAGER_PART6_STOCK_SEED_CODES,
+      ...MANAGER_PART7_CASHOUT_SEED_CODES,
       ...MANAGER_PART6_COUNT_SEED_CODES,
       ...MANAGER_PART6_PURCHASE_SEED_CODES,
       ...MANAGER_REPORT_SEED_CODES,

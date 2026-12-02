@@ -21,6 +21,7 @@ import {
   MANAGER_PART6_STOCK_SEED_CODES,
   MANAGER_REPORT_SEED_CODES,
   MANAGER_PART6_TRANSFER_SEED_CODES,
+  MANAGER_PART7_CASHOUT_SEED_CODES,
   MANAGER_SCHEDULE_SEED_CODES,
   MANAGER_SEED_CODES,
   MANAGER_WEBSITE_SEED_CODES,
@@ -84,6 +85,7 @@ describe('seed roles — Part 4 codes', () => {
       ...MANAGER_PART6_COUNT_SEED_CODES,
       ...MANAGER_REPORT_SEED_CODES,
       ...MANAGER_PART6_TRANSFER_SEED_CODES,
+      ...MANAGER_PART7_CASHOUT_SEED_CODES,
       ...MANAGER_PART6_PURCHASE_SEED_CODES,
       ...MANAGER_BOOKING_SEED_CODES,
       ...MANAGER_SCHEDULE_SEED_CODES,
@@ -494,5 +496,29 @@ describe('seed roles — Part 3 booking codes', () => {
       'booking.view',
     ]);
     expect(SEED_ROLES.find((role) => role.name_en === 'Admin')?.codes).toBe('all');
+  });
+});
+
+// add-cash-outs-returns task 1.2 — finance-closing "Five cash-out permission codes exist at branch level"
+// (Part 7 §10 · D-ROLE-09): the Manager holds all five, the Barber none. The roles on an empty database:
+// base-seed.int.test.ts.
+describe('seed roles — Part 7 cash-out codes', () => {
+  it('Manager: cashout.view, create, update, delete and return', () => {
+    expect([...MANAGER_PART7_CASHOUT_SEED_CODES]).toStrictEqual([
+      'cashout.view',
+      'cashout.create',
+      'cashout.update',
+      'cashout.delete',
+      'cashout.return',
+    ]);
+  });
+
+  it('the seed roles list them: Manager five, Barber none', () => {
+    const codes = (name: string) =>
+      SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
+        role.codes === 'all' ? [] : [...role.codes],
+      );
+    expect(codes('Manager').filter((code) => code.startsWith('cashout.'))).toHaveLength(5);
+    expect(codes('Barber').filter((code) => code.startsWith('cashout.'))).toStrictEqual([]);
   });
 });

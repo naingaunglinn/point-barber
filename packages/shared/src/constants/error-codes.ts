@@ -12,6 +12,8 @@ export const ErrorCode = {
   ALREADY_EXISTS: 'already_exists',
   // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
   ALREADY_IN_COUNT: 'already_in_count',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
+  AMOUNT_BELOW_RETURNED: 'amount_below_returned',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   AMOUNT_EXCEEDS_REMAINING: 'amount_exceeds_remaining',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
@@ -38,6 +40,10 @@ export const ErrorCode = {
   BRANCH_REQUIRED: 'branch_required',
   // add-expenses-incomes — Part 7 §12 · API-ERR-02 · P7-RULE-16 (task 1.4; 422, a cash manual income has no branch)
   CASH_INCOME_REQUIRES_BRANCH: 'cash_income_requires_branch',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
+  CASH_OUT_CONVERTED: 'cash_out_converted',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
+  CASH_OUT_HAS_RETURNS: 'cash_out_has_returns',
   // add-receivables — Part 5 §16 · API-ERR-02 · P5-RULE-11 (task 1.3)
   CASH_OUT_LINKED: 'cash_out_linked',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
@@ -158,6 +164,8 @@ export const ErrorCode = {
   NOT_FOUND: 'not_found',
   // add-staff-booking — API-ERR-02 · Part 3 §9 · P3.BKG.06 · D-BKG-22 (task 2.2; texts proposed in the pull request, S18)
   NOT_HOME_BOOKING: 'not_home_booking',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
+  NOT_MUST_RETURN: 'not_must_return',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   NOT_SOLD_HERE: 'not_sold_here',
   // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★)
@@ -226,6 +234,8 @@ export const ErrorCode = {
   REASON_IN_USE_BY_SETTING: 'reason_in_use_by_setting',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   REASON_REQUIRED: 'reason_required',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
+  REASON_TYPE_CHANGE: 'reason_type_change',
   // add-receivables — Part 5 §16 · API-ERR-02 · P5-RULE-11 (task 1.3)
   RECEIVABLE_IN_USE: 'receivable_in_use',
   // add-stock-transfers — API-ERR-02 · Part 6 §12 · P6-RULE-09 (task 1.3)
@@ -240,6 +250,8 @@ export const ErrorCode = {
   REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
   // add-reports-sales — Part 8 §16 · API-ERR-02 (task 1.6): a report statement over 15 s → 422.
   REPORT_TIMEOUT: 'report_timeout',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
+  RETURN_EXCEEDS_OUTSTANDING: 'return_exceeds_outstanding',
   // add-stock-transfers — API-ERR-02 · Part 6 §12 · P6-RULE-09 (task 1.3)
   SAME_BRANCH: 'same_branch',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · D-SCH-02 (task 2.2)
@@ -270,6 +282,8 @@ export const ErrorCode = {
   SYSTEM_CATEGORY_NOT_ALLOWED: 'system_category_not_allowed',
   // add-booking-cancel-reasons — Part 3 §9 · API-ERR-02 · D-BKG-17 · P3.CRS.03 / 04 (task 2.2)
   SYSTEM_ROW: 'system_row',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
+  TAKER_REQUIRED: 'taker_required',
   // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)
   TIERS_INVALID: 'tiers_invalid',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
@@ -284,6 +298,8 @@ export const ErrorCode = {
   UNAUTHENTICATED: 'unauthenticated',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   UNPAID_VISIT_OPEN: 'unpaid_visit_open',
+  // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
+  USE_CANCEL: 'use_cancel',
   // add-service-catalogue — Part 2 §13b · API-ERR-02 · P2.CAT.04 · P2-RULE-02 (task 2.2)
   USE_OPTIONS_ENDPOINT: 'use_options_endpoint',
   // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★)
