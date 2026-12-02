@@ -85,6 +85,12 @@ const MANAGER = [
   'stock.update',
   'stock.usage',
   'stock.adjust',
+  // Part 8 §14 (add-reports-sales task 1.2).
+  'report_sales.view',
+  'report_barber_performance.view',
+  'report_payments.view',
+  'report_discounts_refunds.view',
+  'report_closing_cash.view',
   // Part 6 §10 (add-stock-transfers task 1.2).
   'transfer.view',
   'transfer.create',

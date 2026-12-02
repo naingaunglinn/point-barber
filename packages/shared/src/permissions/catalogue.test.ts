@@ -46,6 +46,14 @@ const PART5_ATTENDANCE_QR_MODULES = new Set(['attendance_qr']);
 const PART7_MODULES = new Set(['expense', 'income']);
 /** The `stock` module of add-stock-levels-usage (below); `stock.count` comes with add-stock-counts. */
 const PART6_STOCK_MODULES = new Set(['stock']);
+/** The five report modules of add-reports-sales (below); report ⑥ is gated by `pnl.view`. */
+const PART8_REPORT_MODULES = new Set([
+  'report_sales',
+  'report_barber_performance',
+  'report_payments',
+  'report_discounts_refunds',
+  'report_closing_cash',
+]);
 /** The `transfer` module of add-stock-transfers (below); `purchase` comes with add-purchases. */
 const PART6_TRANSFER_MODULES = new Set(['transfer']);
 
@@ -132,6 +140,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART6_MODULES,
       ...PART7_MODULES,
       ...PART6_STOCK_MODULES,
+      ...PART8_REPORT_MODULES,
       ...PART6_TRANSFER_MODULES,
       ...PART8_MODULES,
     ]);
@@ -434,6 +443,36 @@ describe('add-stock-levels-usage · inventory · Stock has four permission codes
 
   it('types a stock code', () => {
     const code: PermissionCode = 'stock.usage';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-reports-sales task 1.2 — spec "Reports ① – ⑤ have one view code each" (Part 8 §14 · D-RPT-01): five crud codes
+// at branch level, module `report_<key>`, and no code for report ⑥. The seed roles: base-seed.int.test.ts.
+describe('add-reports-sales · reports-dashboards · Reports ① – ⑤ have one view code each', () => {
+  it('holds the five codes, each branch level with its label key', () => {
+    const reports = PERMISSIONS.filter((entry) => PART8_REPORT_MODULES.has(entry.module));
+    expect(
+      reports.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual(
+      [
+        'report_sales',
+        'report_barber_performance',
+        'report_payments',
+        'report_discounts_refunds',
+        'report_closing_cash',
+      ].map((module) => [`${module}.view`, 'crud · branch', `permission.${module}.view`]),
+    );
+  });
+
+  it('Scenario: No code for report ⑥ is added', () => {
+    expect(PERMISSIONS.filter((entry) => entry.code.startsWith('report_expenses'))).toStrictEqual(
+      [],
+    );
+  });
+
+  it('types a report code', () => {
+    const code: PermissionCode = 'report_sales.view';
     expect(permissionLevel(code)).toBe('branch');
   });
 });

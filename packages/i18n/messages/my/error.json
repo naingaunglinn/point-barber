@@ -99,6 +99,7 @@
   "reference_required": "Reference နံပါတ် ထည့်ပါ။",
   "refund_exceeds_remaining": "ပြန်အမ်းမယ့်ပမာဏက ပြန်အမ်းလို့ရတဲ့ကျန်ငွေထက် များနေပါတယ်။",
   "repayment_exceeds_balance": "The repayment is more than the balance of {balance_amount}.",
+  "report_timeout": "ဒီ report ကြာလွန်းပါတယ်။ ရက် ကျဉ်းပါ။",
   "required": "ဒီအကွက်ကို ဖြည့်ပါ။",
   "same_branch": "တခြားဆိုင်ခွဲ ရွေးပါ။ ပစ္စည်းကို ဆိုင်ခွဲတစ်ခုတည်းကို ပို့လို့ မရပါ။",
   "segment_overlap": "အချိန်ချင်း ထပ်နေပါတယ်။",
