@@ -138,10 +138,16 @@ describe('PriceQuote.checkItems (design D3 step 2)', () => {
     }
   });
 
-  it('Scenario: two loads whatever the items', async () => {
-    const statements = await statementsOf(() =>
-      quotes.checkItems(prisma, B3, [{ service_id: HAIRCUT }, { service_id: SHAVE }]),
+  it('Scenario: the same loads whatever the number of items', async () => {
+    const one = await statementsOf(() => quotes.checkItems(prisma, B3, [{ service_id: HAIRCUT }]));
+    const two = await statementsOf(() =>
+      quotes.checkItems(prisma, B3, [
+        { service_id: HAIRCUT },
+        { service_id: SHAVE },
+        { service_id: HAIR_COLOUR },
+      ]),
     );
-    expect(statements).toHaveLength(2);
+    expect(two).toHaveLength(one.length);
+    expect(one.length).toBeLessThanOrEqual(3);
   });
 });

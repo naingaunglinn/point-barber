@@ -12,6 +12,7 @@ import {
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import type { PrismaService } from '../../src/common/database/prisma.service.js';
+import { seedCancelReasons } from './bookings.js';
 
 // add-availability-lookup design D10 — the rows of the availability scenarios, inserted directly (#30 / #32 /
 // #36 / #61 later write them through their own services). Nothing here is seeded. Dates are Myanmar
@@ -140,7 +141,11 @@ export async function bookingRow(prisma: PrismaService, spec: BookingSpec): Prom
       status: spec.status ?? BookingStatus.BOOKED,
       manage_token_hash: `availability-${id}`,
       ...(spec.status === BookingStatus.CANCELLED
-        ? { cancelled_at: NOW, cancelled_by_actor: 3 }
+        ? {
+            cancelled_at: NOW,
+            cancelled_by_actor: 3,
+            cancel_reason_id: (await seedCancelReasons(prisma)).CHANGE,
+          }
         : {}),
       booking_items: {
         create: (spec.items ?? []).map((item, index) => ({

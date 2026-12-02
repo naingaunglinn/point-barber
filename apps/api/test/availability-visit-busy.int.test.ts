@@ -72,7 +72,7 @@ describe('VisitBusy.inProgress (VisitBusyPort)', () => {
       employee: KO_HTET,
       branch: B1,
       date: '2026-10-05',
-      start: '10:20',
+      start: '10:08',
       lines: [HAIRCUT, SHAVE],
     });
     const [visit] = await inProgress([KO_HTET]);
