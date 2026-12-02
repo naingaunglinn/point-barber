@@ -28,6 +28,7 @@ import {
 } from '../effective/effective-sale.js';
 import { type VisitForSale, isPhoneUnavailableRecorder } from '../ports/visits-port.js';
 import { VisitsRegistry } from '../ports/visits-registry.js';
+import { isAutomaticChange } from '../refunds/refund-flags.js';
 import type { PaymentMethodRef } from '../repositories/payments.repository.js';
 import { RefundsRepository } from '../repositories/refunds.repository.js';
 import type { AdjustmentRow } from '../repositories/sale-adjustments.repository.js';
@@ -131,10 +132,12 @@ export class SaleView {
     viewer: SaleViewer,
     warnings: readonly WarningDto[] = [],
   ): Promise<SaleDto> {
-    const [{ items, payments, adjustments }, refunds] = await Promise.all([
+    const [{ items, payments, adjustments }, refunds, sums] = await Promise.all([
       this.effective.of(db, sale.id),
       this.refunds.ofSale(db, sale.id),
+      this.refunds.itemSums(db, sale.id),
     ]);
+    const refundedOf = new Map(sums.map((sum) => [sum.sale_item_id, sum.amount]));
     const locale = await this.names.callerLocale();
     const userIds = [
       sale.finished_by_user_id,
@@ -205,7 +208,7 @@ export class SaleView {
       price_override_by: user(item.price_override_by_user_id),
       line_discount_amount: wire(item.line_discount_amount),
       line_total_amount: wire(item.line_total_amount ?? 0n),
-      refunded_amount: 0,
+      refunded_amount: wire(refundedOf.get(item.id) ?? 0n),
       added_reason: item.added_reason,
       removed_at: instant(item.removed_at),
       removed_by: user(item.removed_by_user_id),
@@ -301,11 +304,8 @@ export class SaleView {
         amount: wire(refund.amount),
         refund_receipt_number: refund.refund_receipt_number,
         refunded_at: toMmtIso(refund.refunded_at),
-        // The change of an over-transfer is written by FINISH at its finish time (owner B5).
-        automatic_change:
-          refund.kind === RefundKind.OVERPAYMENT_RETURN &&
-          sale.finished_at !== null &&
-          refund.refunded_at.getTime() === sale.finished_at.getTime(),
+        // The change of an over-transfer is written by FINISH (owner B5): recorded reading 6.
+        automatic_change: isAutomaticChange(refund, sale.finished_at),
       })),
       refunded_amount: wire(
         sumMoney(
