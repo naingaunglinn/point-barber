@@ -182,6 +182,18 @@ export const SETTING_ENTRIES = [
     impact_key: 'settings.closing.cash_difference_tolerance_amount.impact',
   },
   {
+    key: 'closing.opening_float_amount',
+    module: 'closing',
+    type: 'number',
+    default: 0,
+    scope: 'branch',
+    client_readable: false,
+    validation: { unit: 'MMK', min: 0 },
+    label_key: 'settings.closing.opening_float_amount.label',
+    help_key: 'settings.closing.opening_float_amount.help',
+    impact_key: 'settings.closing.opening_float_amount.impact',
+  },
+  {
     key: 'attendance.gps_required',
     module: 'attendance',
     type: 'boolean',

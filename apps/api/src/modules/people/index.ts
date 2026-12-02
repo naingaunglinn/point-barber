@@ -21,6 +21,7 @@ export {
 } from './picker/eligibility-filter.js';
 export { InvitedUsers } from './employees/invited-users.js';
 export { PublicPeople } from './directory/public-people.js';
+export { RecipientDirectory } from './directory/recipient-directory.js';
 export { PeopleModule } from './people.module.js';
 export { PeopleSeedLock, type PilotPeopleResult, PilotPeople } from './pilot/pilot-people.js';
 export { CompanyAdmin, ROLE_CODES } from './roles/company-admin.js';
