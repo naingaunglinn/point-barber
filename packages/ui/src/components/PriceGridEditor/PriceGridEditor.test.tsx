@@ -182,7 +182,11 @@ const BARBERS: readonly GridBarber[] = [
   { id: 'E004', name: { mm: 'ကိုအောင်', en: 'Ko Aung' } },
   { id: 'E005', name: { mm: 'ကိုမင်း', en: 'Ko Min' } },
 ];
-const BRANCH_CELL: PriceCell = { valueIds: [], price_amount: moneyFromWire(8000), duration_minutes: null };
+const BRANCH_CELL: PriceCell = {
+  valueIds: [],
+  price_amount: moneyFromWire(8000),
+  duration_minutes: null,
+};
 const KO_AUNG_CELL: BarberPriceCell = {
   employeeId: 'E004',
   price_amount: moneyFromWire(10000),
@@ -227,9 +231,9 @@ describe('PriceGridEditor barber rows (task 7.1)', { timeout: 10_000 }, () => {
     expect(min.value).toBe('');
     expect(min.getAttribute('placeholder')).toBe('8,000 Ks');
     // The duration field is named by the barber and its unit (AD-A11Y-04); the default is the placeholder.
-    expect((screen.getByRole('textbox', { name: 'Ko Min min' }) as HTMLInputElement).placeholder).toBe(
-      '30',
-    );
+    expect(
+      (screen.getByRole('textbox', { name: 'Ko Min min' }) as HTMLInputElement).placeholder,
+    ).toBe('30');
   });
 
   it('shows the name in the Myanmar locale', () => {
@@ -261,7 +265,12 @@ describe('PriceGridEditor barber rows (task 7.1)', { timeout: 10_000 }, () => {
     const { onBarberCellsChange, onChange } = barberEditor();
     fireEvent.change(price('Ko Min'), { target: { value: '9000' } });
     const cells = onBarberCellsChange.mock.lastCall?.[0] as BarberPriceCell[];
-    expect(cells.map((cell) => [cell.employeeId, cell.price_amount === null ? null : moneyToWire(cell.price_amount)])).toEqual([
+    expect(
+      cells.map((cell) => [
+        cell.employeeId,
+        cell.price_amount === null ? null : moneyToWire(cell.price_amount),
+      ]),
+    ).toEqual([
       ['E004', 10000],
       ['E005', 9000],
     ]);
@@ -270,10 +279,16 @@ describe('PriceGridEditor barber rows (task 7.1)', { timeout: 10_000 }, () => {
 
   it('reports a typed duration and a cleared price of an existing barber cell', () => {
     const { onBarberCellsChange } = barberEditor();
-    fireEvent.change(screen.getByRole('textbox', { name: 'Ko Aung min' }), { target: { value: '45' } });
-    expect((onBarberCellsChange.mock.lastCall?.[0] as BarberPriceCell[])[0]?.duration_minutes).toBe(45);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Ko Aung min' }), {
+      target: { value: '45' },
+    });
+    expect((onBarberCellsChange.mock.lastCall?.[0] as BarberPriceCell[])[0]?.duration_minutes).toBe(
+      45,
+    );
     fireEvent.change(price('Ko Aung'), { target: { value: '' } });
-    expect((onBarberCellsChange.mock.lastCall?.[0] as BarberPriceCell[])[0]?.price_amount).toBeNull();
+    expect(
+      (onBarberCellsChange.mock.lastCall?.[0] as BarberPriceCell[])[0]?.price_amount,
+    ).toBeNull();
   });
 
   it('shows the placeholder "—" when the branch has no price', () => {
@@ -288,7 +303,10 @@ describe('PriceGridEditor barber rows (task 7.1)', { timeout: 10_000 }, () => {
 
   it('Scenario: No barber rows on an option service', () => {
     barberEditor({ mode: 'options', groups: [COLOUR, LENGTH], cells: GRID_CELLS });
-    expect(screen.getAllByRole('rowheader').map((th) => th.textContent)).toEqual(['Black', 'Brown']);
+    expect(screen.getAllByRole('rowheader').map((th) => th.textContent)).toEqual([
+      'Black',
+      'Brown',
+    ]);
   });
 
   it('read-only mode shows text, and only the barbers that have a price', () => {
@@ -311,3 +329,53 @@ describe('PriceGridEditor barber rows (task 7.1)', { timeout: 10_000 }, () => {
     expect(onEffectiveFromChange).not.toHaveBeenCalledWith('2026-10-04');
   });
 });
+
+describe(
+  'PriceGridEditor cell selection (add-service-prices task 8.5)',
+  { timeout: 10_000 },
+  () => {
+    it('a read-only cell is a button that reports its key; the branch cell has no employee', () => {
+      const onCellSelect = vi.fn();
+      barberEditor({ readOnly: true, onCellSelect });
+      fireEvent.click(screen.getByText('8,000 Ks'));
+      expect(onCellSelect).toHaveBeenLastCalledWith({ valueIds: [], employeeId: null });
+      fireEvent.click(screen.getByText('10,000 Ks'));
+      expect(onCellSelect).toHaveBeenLastCalledWith({ valueIds: [], employeeId: 'E004' });
+    });
+
+    it('an option cell reports its values in group order', () => {
+      const onCellSelect = vi.fn();
+      editor({ readOnly: true, onCellSelect });
+      fireEvent.click(screen.getByText('25,000 Ks'));
+      expect(onCellSelect).toHaveBeenLastCalledWith({
+        valueIds: ['Black', 'Short'],
+        employeeId: null,
+      });
+    });
+
+    it('without the prop a read-only cell is plain text', () => {
+      barberEditor({ readOnly: true });
+      expect(document.querySelector('[data-slot="price-cell-button"]')).toBeNull();
+    });
+  },
+);
+
+describe('PriceGridEditor without tabs (add-service-prices task 8.3)', { timeout: 10_000 }, () => {
+  it('leaves out the branch and Shop / Home tabs and keeps the grid', () => {
+    barberEditor({ tabs: false, readOnly: true });
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(screen.getByText('8,000 Ks')).toBeDefined();
+  });
+});
+
+describe(
+  'PriceGridEditor cell errors (add-service-prices task 9.3 · AD-FORM-02)',
+  { timeout: 10_000 },
+  () => {
+    it('shows a server field error under its cell and under its barber row', () => {
+      barberEditor({ cellErrors: { '': 'Too small', 'barber:E005': 'Not at this branch' } });
+      const alerts = screen.getAllByRole('alert').map((node) => node.textContent);
+      expect(alerts).toEqual(['Too small', 'Not at this branch']);
+    });
+  },
+);

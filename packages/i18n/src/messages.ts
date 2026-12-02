@@ -16,6 +16,7 @@ import maintenanceEn from '../messages/en/maintenance.json';
 import meEn from '../messages/en/me.json';
 import permissionEn from '../messages/en/permission.json';
 import posEn from '../messages/en/pos.json';
+import pricesEn from '../messages/en/prices.json';
 import profileEn from '../messages/en/profile.json';
 import pwaEn from '../messages/en/pwa.json';
 import reasonEn from '../messages/en/reason.json';
@@ -46,6 +47,7 @@ import maintenanceMy from '../messages/my/maintenance.json';
 import meMy from '../messages/my/me.json';
 import permissionMy from '../messages/my/permission.json';
 import posMy from '../messages/my/pos.json';
+import pricesMy from '../messages/my/prices.json';
 import profileMy from '../messages/my/profile.json';
 import pwaMy from '../messages/my/pwa.json';
 import reasonMy from '../messages/my/reason.json';
@@ -82,6 +84,7 @@ const MESSAGES = {
     me: meEn,
     permission: permissionEn,
     pos: posEn,
+    prices: pricesEn,
     profile: profileEn,
     pwa: pwaEn,
     reason: reasonEn,
@@ -114,6 +117,7 @@ const MESSAGES = {
     me: meMy,
     permission: permissionMy,
     pos: posMy,
+    prices: pricesMy,
     profile: profileMy,
     pwa: pwaMy,
     reason: reasonMy,

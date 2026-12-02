@@ -72,6 +72,12 @@ export interface BarberPriceCell {
   readonly duration_minutes: number | null;
 }
 
+/** The key of one cell: the option values in group order, and the barber of a barber row. */
+export interface GridCellKey {
+  readonly valueIds: readonly string[];
+  readonly employeeId: string | null;
+}
+
 export type GridLocation = 'shop' | 'home';
 
 const LOCATIONS: readonly GridLocation[] = ['shop', 'home'];
@@ -96,6 +102,18 @@ export interface PriceGridEditorProps {
   readonly barbers?: readonly GridBarber[];
   readonly barberCells?: readonly BarberPriceCell[];
   readonly onBarberCellsChange?: (cells: readonly BarberPriceCell[]) => void;
+  /**
+   * A server field error under its cell (AD-FORM-02 / 04): the key is the option value ids joined by `|` in
+   * group order (empty for a simple service's branch cell), or `barber:<employee id>`; the value is the text.
+   */
+  readonly cellErrors?: Readonly<Record<string, string>>;
+  /**
+   * `false` leaves out the branch and Shop / Home tabs: a page that shows several grids side by side picks the
+   * branch and the location itself (add-service-prices design D9). Default `true`.
+   */
+  readonly tabs?: boolean;
+  /** Read-only mode: a cell becomes a button that reports its key (the price history drawer — D-SVC-08). */
+  readonly onCellSelect?: (cell: GridCellKey) => void;
   readonly onChange: (cells: readonly PriceCell[]) => void;
   readonly onBranchChange?: (branchId: string) => void;
   readonly onLocationChange?: (location: GridLocation) => void;
@@ -122,6 +140,28 @@ export function PriceGridEditor(props: PriceGridEditorProps) {
   const [rowGroup, columnGroup] = mode === 'simple' ? [undefined, undefined] : groups;
   const rows = rowGroup?.values ?? [undefined];
   const columns = columnGroup?.values ?? [undefined];
+
+  // Read-only cells open the history when the page asks for it.
+  const selectable = (key: GridCellKey, content: ReactNode): ReactNode =>
+    props.onCellSelect === undefined ? (
+      content
+    ) : (
+      <button
+        type="button"
+        className="rounded-md text-end outline-offset-2 hover:bg-muted"
+        data-slot="price-cell-button"
+        onClick={() => props.onCellSelect?.(key)}
+      >
+        {content}
+      </button>
+    );
+
+  const errorOf = (key: string): ReactNode =>
+    props.cellErrors?.[key] === undefined ? null : (
+      <p role="alert" className="text-sm text-destructive" data-slot="cell-error">
+        {props.cellErrors[key]}
+      </p>
+    );
 
   const update = (valueIds: readonly string[], change: Partial<PriceCell>) => {
     const key = keyOf(valueIds);
@@ -179,7 +219,8 @@ export function PriceGridEditor(props: PriceGridEditorProps) {
         : DASH;
     const notSold = location === 'shop' && (current?.price_amount ?? null) === null;
     if (readOnly) {
-      return (
+      return selectable(
+        { valueIds, employeeId: null },
         <div className="flex flex-col items-end gap-0.5" data-slot="price-cell">
           {current?.price_amount === null || current === undefined ? (
             <span className="text-muted-foreground" title={notSold ? t('notSold') : undefined}>
@@ -191,7 +232,7 @@ export function PriceGridEditor(props: PriceGridEditorProps) {
           <span className="text-xs text-muted-foreground">
             {formatDuration(current?.duration_minutes ?? defaultDurationMinutes, { locale })}
           </span>
-        </div>
+        </div>,
       );
     }
     return (
@@ -232,6 +273,7 @@ export function PriceGridEditor(props: PriceGridEditorProps) {
             {words('min')}
           </span>
         </div>
+        {errorOf(keyOf(valueIds))}
       </div>
     );
   };
@@ -242,7 +284,8 @@ export function PriceGridEditor(props: PriceGridEditorProps) {
     const headerOf = `${gridId}-barber-${barber.id}`;
     const minutesId = `${gridId}-barber-minutes-${barber.id}`;
     if (readOnly) {
-      return (
+      return selectable(
+        { valueIds: [], employeeId: barber.id },
         <div className="flex flex-col items-end gap-0.5" data-slot="price-cell">
           {current?.price_amount === null || current === undefined ? (
             <span className="text-muted-foreground">{DASH}</span>
@@ -252,15 +295,11 @@ export function PriceGridEditor(props: PriceGridEditorProps) {
           <span className="text-xs text-muted-foreground">
             {formatDuration(current?.duration_minutes ?? defaultDurationMinutes, { locale })}
           </span>
-        </div>
+        </div>,
       );
     }
     return (
-      <div
-        className="flex min-w-36 flex-col gap-2"
-        data-slot="price-cell"
-        data-barber={barber.id}
-      >
+      <div className="flex min-w-36 flex-col gap-2" data-slot="price-cell" data-barber={barber.id}>
         <MoneyInput
           aria-labelledby={headerOf}
           value={current?.price_amount ?? null}
@@ -289,6 +328,7 @@ export function PriceGridEditor(props: PriceGridEditorProps) {
             {words('min')}
           </span>
         </div>
+        {errorOf(`barber:${barber.id}`)}
       </div>
     );
   };
@@ -393,6 +433,17 @@ export function PriceGridEditor(props: PriceGridEditorProps) {
       </div>
     </>
   );
+
+  if (props.tabs === false) {
+    return (
+      <div className="flex flex-col gap-4" data-slot="price-grid">
+        <span id={notSoldId} hidden>
+          {t('notSold')}
+        </span>
+        {editor}
+      </div>
+    );
+  }
 
   // Branch and location are two sets of tabs over the one grid: each trigger controls its own panel,
   // and only the panel of the chosen branch and location holds the grid (WAI-ARIA tabs — every
