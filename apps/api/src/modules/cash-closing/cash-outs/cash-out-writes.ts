@@ -84,7 +84,7 @@ export class CashOutWrites {
           }
           const type = reason.accounting_type as CashOutAccountingType;
           if (type === CashOutAccountingType.EMPLOYEE_BALANCE) this.assertMayIssue();
-          const takerName = await this.fields(tx, type, body);
+          const taker = await this.fields(tx, type, body);
           const mustReturn = type === CashOutAccountingType.MUST_RETURN;
           const stored = await this.repository.insert(tx, {
             id: uuidV7(now.getTime()),
@@ -94,8 +94,8 @@ export class CashOutWrites {
             accounting_type: type,
             amount,
             note: body.note ?? null,
-            taken_by_user_id: mustReturn ? (body.taken_by_user_id ?? null) : null,
-            taken_by_name: takerName,
+            taken_by_user_id: mustReturn ? taker.user_id : null,
+            taken_by_name: taker.name,
             expected_return_date:
               mustReturn && body.expected_return_date != null
                 ? dateColumn(body.expected_return_date)
@@ -169,13 +169,19 @@ export class CashOutWrites {
     tx: Tx,
     type: CashOutAccountingType,
     body: CashOutCreate,
-  ): Promise<string | null> {
+  ): Promise<{ name: string | null; user_id: string | null }> {
     const takerUserActive =
       body.taken_by_user_id == null
         ? false
         : await this.directory.userIsActive(tx, body.taken_by_user_id);
     const verdict = fieldsByType(type, body, takerUserActive);
-    if (verdict.ok) return verdict.taken_by_name;
+    if (verdict.ok) {
+      // An unusable user id is never stored: the typed name is the taker (reviewer must-fix).
+      return {
+        name: verdict.taken_by_name,
+        user_id: takerUserActive ? (body.taken_by_user_id ?? null) : null,
+      };
+    }
     if (verdict.error === 'taker_required') {
       throw new ProblemException(ErrorCode.TAKER_REQUIRED, 422);
     }

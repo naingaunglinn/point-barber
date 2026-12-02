@@ -347,6 +347,19 @@ describe('4.1b · the taker of a must-return cash out (spec "The fields of a cas
     expect(res.body.expected_return_date).toBeNull();
   });
 
+  it('an unusable user id with a typed name stores the name and no user (disabled and unknown ids)', async () => {
+    for (const userId of [users.E009, randomUUID()]) {
+      const res = await record('E002', MUST_RETURN, {
+        taken_by_user_id: userId,
+        taken_by_name: 'Driver Ko Lin',
+      });
+      expect(res.status).toBe(201);
+      expect(res.body.taken_by).toStrictEqual({ display_name: 'Driver Ko Lin' });
+      const stored = await s.prisma.cash_outs.findUniqueOrThrow({ where: { id: res.body.id } });
+      expect(stored.taken_by_user_id).toBeNull();
+    }
+  });
+
   it('no taker, a blank name and a DISABLED user are 422 taker_required', async () => {
     expect(problem(await record('E002', MUST_RETURN, { amount: 60_000 }))).toStrictEqual([
       422,
