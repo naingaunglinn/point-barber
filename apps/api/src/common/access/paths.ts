@@ -30,6 +30,15 @@ export type BranchPath =
       readonly optional: boolean;
     }
   /**
+   * `body.from_branch_id|body.to_branch_id` — several named members, each one branch id; a write needs every
+   * one covered (add-service-prices design D2: the copy names two branches).
+   */
+  | {
+      readonly kind: 'fields';
+      readonly members: readonly { readonly source: PathSource; readonly field: string }[];
+      readonly optional: boolean;
+    }
+  /**
    * `params.id→entity.branch_id` — the branches of the entity the route's loader returns; or
    * `body.sale_id→entity.branch_id` — the same, the entity's id read from the body (add-refunds D2).
    */
@@ -45,6 +54,9 @@ const SOURCES: readonly string[] = ['body', 'query', 'params'];
 const NAME = '[A-Za-z_][A-Za-z0-9_]*';
 const FIELD = new RegExp(`^(${SOURCES.join('|')})\\.(${NAME})$`);
 const LIST = new RegExp(`^(${SOURCES.join('|')})\\.(${NAME})\\[\\](?:\\.(${NAME}))?$`);
+const FIELDS = new RegExp(
+  `^(?:${SOURCES.join('|')})\\.${NAME}(?:\\|(?:${SOURCES.join('|')})\\.${NAME})+$`,
+);
 const ENTITY = new RegExp(`^(params|body)\\.(${NAME})(?:→|->)entity\\.(${NAME})$`);
 
 /** Parses a branch path; throws on a malformed one, which is a programming error of the route. */
@@ -54,6 +66,13 @@ export function parseBranchPath(path: string): BranchPath {
   const field = FIELD.exec(body);
   if (field !== null) {
     return { kind: 'field', source: field[1] as PathSource, field: field[2] ?? '', optional };
+  }
+  if (FIELDS.test(body)) {
+    const members = body.split('|').map((part) => {
+      const [source = '', name = ''] = part.split('.');
+      return { source: source as PathSource, field: name };
+    });
+    return { kind: 'fields', members, optional };
   }
   const list = LIST.exec(body);
   if (list !== null) {
@@ -92,6 +111,16 @@ export function branchIdsAt(
   path: Exclude<BranchPath, { kind: 'entity' }>,
   parts: RequestParts,
 ): { readonly empty: true } | { readonly empty: false; readonly ids: readonly string[] } {
+  if (path.kind === 'fields') {
+    const values = path.members.map((entry) => member(parts[entry.source], entry.field));
+    if (path.optional && values.every(isBlank)) return { empty: true };
+    return {
+      empty: false,
+      ids: values.every((value): value is string => typeof value === 'string' && value !== '')
+        ? values
+        : [],
+    };
+  }
   const root = parts[path.source];
   if (path.kind === 'field') {
     const value = member(root, path.field);
