@@ -233,8 +233,10 @@ describe('add-product-catalogue · inventory · The management reads need any co
     }
   });
 
-  it('a supplier id that is no uuid or no row is 404, never taken for a route', async () => {
-    for (const id of ['picker', 'not-a-uuid', '0198c0de-0000-7000-8000-000000000000']) {
+  it('a supplier id that is no uuid or no row is 404; `picker` is the picker above the id route (add-purchases A2)', async () => {
+    const picker = await t.http.get('/api/v1/suppliers/picker').set('Cookie', kyawZin.cookie);
+    expect(picker.status).toBe(200);
+    for (const id of ['not-a-uuid', '0198c0de-0000-7000-8000-000000000000']) {
       const res = await t.http.get(`/api/v1/suppliers/${id}`).set('Cookie', kyawZin.cookie);
       expect(res.status, id).toBe(404);
     }
