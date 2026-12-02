@@ -150,6 +150,7 @@
     "optionPicker": "Hair colour at Point 3.0",
     "priceGrid": "Hair colour price grid at Point 3.0",
     "priceGridHome": "Haircut at Point 2.0 — Home tab",
+    "priceGridBarbers": "Haircut at Point 3.0 — barber rows",
     "receiptSale": "Sale receipt — English in both languages"
   },
   "log": {

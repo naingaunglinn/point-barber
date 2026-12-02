@@ -166,6 +166,8 @@ export {
 } from './components/PhoneInput/PhoneInput';
 export {
   PriceGridEditor,
+  type BarberPriceCell,
+  type GridBarber,
   type GridBranch,
   type GridLocation,
   type PriceCell,

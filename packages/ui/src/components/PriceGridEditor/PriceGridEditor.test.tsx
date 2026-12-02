@@ -1,14 +1,20 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { moneyToWire } from '@point/shared';
+import { moneyFromWire, moneyToWire } from '@point/shared';
 
 import { BRANCHES, HAIR_COLOUR_GRID, SERVICES } from '../../catalogue/fixtures';
 import { ClockProvider } from '../../providers/clock';
 import { FormatProvider } from '../../providers/format';
 import { renderIntl } from '../../test/intl';
 import type { OptionGroup } from '../OptionPicker/OptionPicker';
-import { PriceGridEditor, type PriceCell, type PriceGridGroups } from './PriceGridEditor';
+import {
+  PriceGridEditor,
+  type BarberPriceCell,
+  type GridBarber,
+  type PriceCell,
+  type PriceGridGroups,
+} from './PriceGridEditor';
 
 // ui-foundation "PriceGridEditor distinguishes not sold, zero and the inherited home price" (AD-CMP-13 ·
 // D-SVC-05 · D-SVC-06 · D-SVC-08 · design D10), on spec-fixtures.md §3 and §8.
@@ -167,5 +173,141 @@ describe('PriceGridEditor', { timeout: 10_000 }, () => {
     // @ts-expect-error -- at most 2 option groups (AD-CMP-13).
     const three: PriceGridGroups = [COLOUR, LENGTH, COLOUR];
     expect([two, three]).toHaveLength(2);
+  });
+});
+
+// add-service-prices task 7.1 — the barber rows (AD-CMP-13 · D-SVC-03 · D-SVC-05 · AD-A11Y-04 · design D10):
+// Haircut at B3 is 8,000 and Ko Aung's own price is 10,000.
+const BARBERS: readonly GridBarber[] = [
+  { id: 'E004', name: { mm: 'ကိုအောင်', en: 'Ko Aung' } },
+  { id: 'E005', name: { mm: 'ကိုမင်း', en: 'Ko Min' } },
+];
+const BRANCH_CELL: PriceCell = { valueIds: [], price_amount: moneyFromWire(8000), duration_minutes: null };
+const KO_AUNG_CELL: BarberPriceCell = {
+  employeeId: 'E004',
+  price_amount: moneyFromWire(10000),
+  duration_minutes: null,
+};
+
+function barberEditor(overrides: Partial<Parameters<typeof PriceGridEditor>[0]> = {}) {
+  const onChange = vi.fn();
+  const onBarberCellsChange = vi.fn();
+  renderIntl(
+    <ClockProvider now="2026-10-05T10:42:00+06:30">
+      <FormatProvider locale="en" profile="app">
+        <PriceGridEditor
+          mode="simple"
+          groups={[]}
+          branches={GRID_BRANCHES}
+          branchId="B3"
+          location="shop"
+          cells={[BRANCH_CELL]}
+          barbers={BARBERS}
+          barberCells={[KO_AUNG_CELL]}
+          defaultDurationMinutes={30}
+          onChange={onChange}
+          onBarberCellsChange={onBarberCellsChange}
+          {...overrides}
+        />
+      </FormatProvider>
+    </ClockProvider>,
+  );
+  return { onChange, onBarberCellsChange };
+}
+
+describe('PriceGridEditor barber rows (task 7.1)', { timeout: 10_000 }, () => {
+  it('Scenario: Barber rows at B3 — one row each, Ko Aung holds 10,000, Ko Min shows the branch price', () => {
+    barberEditor();
+    expect(screen.getAllByRole('rowheader').map((th) => th.textContent)).toEqual([
+      'Ko Aung',
+      'Ko Min',
+    ]);
+    expect(price('Ko Aung').value).toBe('10,000');
+    const min = price('Ko Min');
+    expect(min.value).toBe('');
+    expect(min.getAttribute('placeholder')).toBe('8,000 Ks');
+    // The duration field is named by the barber and its unit (AD-A11Y-04); the default is the placeholder.
+    expect((screen.getByRole('textbox', { name: 'Ko Min min' }) as HTMLInputElement).placeholder).toBe(
+      '30',
+    );
+  });
+
+  it('shows the name in the Myanmar locale', () => {
+    renderIntl(
+      <ClockProvider now="2026-10-05T10:42:00+06:30">
+        <FormatProvider locale="my" profile="app">
+          <PriceGridEditor
+            mode="simple"
+            groups={[]}
+            branches={GRID_BRANCHES}
+            branchId="B3"
+            location="shop"
+            cells={[BRANCH_CELL]}
+            barbers={BARBERS}
+            defaultDurationMinutes={30}
+            onChange={() => {}}
+          />
+        </FormatProvider>
+      </ClockProvider>,
+      { locale: 'my' },
+    );
+    expect(screen.getAllByRole('rowheader').map((th) => th.textContent)).toEqual([
+      'ကိုအောင်',
+      'ကိုမင်း',
+    ]);
+  });
+
+  it('Scenario: Give Ko Min his own price — the typed 9,000 is reported through onBarberCellsChange', () => {
+    const { onBarberCellsChange, onChange } = barberEditor();
+    fireEvent.change(price('Ko Min'), { target: { value: '9000' } });
+    const cells = onBarberCellsChange.mock.lastCall?.[0] as BarberPriceCell[];
+    expect(cells.map((cell) => [cell.employeeId, cell.price_amount === null ? null : moneyToWire(cell.price_amount)])).toEqual([
+      ['E004', 10000],
+      ['E005', 9000],
+    ]);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('reports a typed duration and a cleared price of an existing barber cell', () => {
+    const { onBarberCellsChange } = barberEditor();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Ko Aung min' }), { target: { value: '45' } });
+    expect((onBarberCellsChange.mock.lastCall?.[0] as BarberPriceCell[])[0]?.duration_minutes).toBe(45);
+    fireEvent.change(price('Ko Aung'), { target: { value: '' } });
+    expect((onBarberCellsChange.mock.lastCall?.[0] as BarberPriceCell[])[0]?.price_amount).toBeNull();
+  });
+
+  it('shows the placeholder "—" when the branch has no price', () => {
+    barberEditor({ cells: [] });
+    expect(price('Ko Min').getAttribute('placeholder')).toBe('—');
+  });
+
+  it('Scenario: No barber rows on the Home tab, on an option service, or without barbers', () => {
+    barberEditor({ location: 'home' });
+    expect(screen.queryAllByRole('rowheader')).toHaveLength(0);
+  });
+
+  it('Scenario: No barber rows on an option service', () => {
+    barberEditor({ mode: 'options', groups: [COLOUR, LENGTH], cells: GRID_CELLS });
+    expect(screen.getAllByRole('rowheader').map((th) => th.textContent)).toEqual(['Black', 'Brown']);
+  });
+
+  it('read-only mode shows text, and only the barbers that have a price', () => {
+    barberEditor({ readOnly: true });
+    expect(document.querySelector('[data-slot="price-grid"] input')).toBeNull();
+    expect(screen.getAllByRole('rowheader').map((th) => th.textContent)).toEqual(['Ko Aung']);
+    expect(screen.getByText('10,000 Ks')).toBeDefined();
+  });
+
+  it('Scenario: Yesterday cannot be chosen — today (05/Oct/2026) is accepted, 04/Oct/2026 is not', () => {
+    const onEffectiveFromChange = vi.fn();
+    barberEditor({ onEffectiveFromChange });
+    const field = screen.getByRole('textbox', { name: 'Change prices from' });
+    fireEvent.change(field, { target: { value: '05/Oct/2026' } });
+    fireEvent.blur(field);
+    expect(onEffectiveFromChange).toHaveBeenLastCalledWith('2026-10-05');
+    onEffectiveFromChange.mockClear();
+    fireEvent.change(field, { target: { value: '04/Oct/2026' } });
+    fireEvent.blur(field);
+    expect(onEffectiveFromChange).not.toHaveBeenCalledWith('2026-10-04');
   });
 });
