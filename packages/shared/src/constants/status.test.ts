@@ -355,7 +355,7 @@ describe('payroll constants of DB Part 5', () => {
   );
 
   it('PayrollSystemCode = payroll_line_categories.system_code, 1 to 8, EARNING 1 – 2', () => {
-    const between = /system_code IS NULL OR system_code BETWEEN (d+) AND (d+)/.exec(part5);
+    const between = /system_code IS NULL OR system_code BETWEEN (\d+) AND (\d+)/.exec(part5);
     expect(sorted(PayrollSystemCode)).toStrictEqual(
       Array.from(
         { length: Number(between?.[2]) - Number(between?.[1]) + 1 },
@@ -367,7 +367,7 @@ describe('payroll constants of DB Part 5', () => {
   });
 
   it('AllocationBasis = payroll_entry_branch_allocations.basis, 1 to 4', () => {
-    const list = /allocated_gross_amount >= 0 AND basis IN (([0-9, ]+))/.exec(part5);
+    const list = /allocated_gross_amount >= 0 AND basis IN \(([0-9, ]+)\)/.exec(part5);
     expect(sorted(AllocationBasis)).toStrictEqual(list?.[1]?.split(',').map(Number));
   });
 
