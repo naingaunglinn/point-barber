@@ -4,6 +4,9 @@
 
 export const stockKeys = {
   levels: ['stock-levels'] as const,
+  movements: ['stock-movements'] as const,
+  movement: (id: string) => ['stock-movement', id] as const,
+  myUsages: ['my-stock-usages'] as const,
   picker: (branchId: string, purpose: string, q: string, categoryId: string) =>
     ['product-picker', branchId, purpose, q, categoryId] as const,
   pickerAll: ['product-picker'] as const,

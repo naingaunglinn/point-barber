@@ -169,5 +169,15 @@
     "ACTIVE": "Active",
     "INACTIVE": "Inactive",
     "ARCHIVED": "Archived"
+  },
+  "movementType": {
+    "1": "Purchase",
+    "2": "Transfer out",
+    "3": "Transfer in",
+    "4": "Sale",
+    "5": "Sale return",
+    "6": "Used up",
+    "7": "Count adjustment",
+    "8": "Manual adjustment"
   }
 }

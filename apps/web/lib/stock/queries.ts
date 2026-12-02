@@ -8,12 +8,17 @@ import type {
   AdjustmentReasonList,
   CursorPage,
   MovementResult,
+  MovementType,
   PickerPurpose,
   ProductCategoryList,
   ProductPick,
+  RecomputeBody,
+  RecomputeResult,
   StockLevel,
   StockLevelUpdate,
+  StockMovement,
   StockState,
+  UsageCreate,
 } from '@point/shared';
 import { type PagedList, type PageSize, usePagedList } from '@point/ui';
 
@@ -24,6 +29,24 @@ import { stockKeys } from './stock.keys';
 // the picker are loaded again on mount and on window focus; every own write invalidates the levels and the
 // picker (the realtime `stock.changed` of part B3 does the same for other people's writes). No write is
 // optimistic (CG-UI-08).
+
+let listVersions = 0;
+
+/**
+ * A number that changes when the query key is invalidated (an own write, later the realtime `stock.changed`):
+ * the paged lists hold their pages in state, so they start again from page 1 when it changes. It is made
+ * once per mount; only an invalidation makes a new one (the query never goes stale by time).
+ */
+function useListVersion(queryKey: readonly string[]): number {
+  return useQuery({
+    queryKey: [...queryKey, 'version'],
+    queryFn: () => ++listVersions,
+    initialData: () => ++listVersions,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: false,
+  }).data;
+}
 
 const LIVE = { staleTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: true } as const;
 
@@ -58,6 +81,7 @@ export function useStockLevels(
   filter: LevelsFilter,
 ): PagedList<StockLevel> & { readonly retry: () => void } {
   const [attempt, setAttempt] = useState(0);
+  const version = useListVersion(stockKeys.levels);
   const key = JSON.stringify([
     filter.branchId,
     filter.q.trim(),
@@ -66,6 +90,7 @@ export function useStockLevels(
     filter.categoryId,
     filter.includeZero,
     attempt,
+    version,
   ]);
   const list = usePagedList<StockLevel>({
     fetchPage: ({ limit, cursor }) =>
@@ -141,9 +166,112 @@ export function useAdjustStock() {
         body: input.body,
         headers: { 'Idempotency-Key': input.key },
       }),
-    onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: stockKeys.levels });
-      await client.invalidateQueries({ queryKey: stockKeys.pickerAll });
-    },
+    onSuccess: () => invalidateStock(client),
   });
+}
+
+/** After an own write: the levels, the movements, the picker and the barber's own usage list load again. */
+async function invalidateStock(client: ReturnType<typeof useQueryClient>): Promise<void> {
+  await Promise.all([
+    client.invalidateQueries({ queryKey: stockKeys.levels }),
+    client.invalidateQueries({ queryKey: stockKeys.movements }),
+    client.invalidateQueries({ queryKey: stockKeys.pickerAll }),
+    client.invalidateQueries({ queryKey: stockKeys.myUsages }),
+  ]);
+}
+
+/** The filters of the movements list as P6.STK.03 takes them. */
+export interface MovementsFilter {
+  /** Absent = every branch in scope. */
+  readonly branchId: string | undefined;
+  readonly productId: string | undefined;
+  readonly types: readonly MovementType[];
+  /** Business dates `YYYY-MM-DD`. */
+  readonly from: string | undefined;
+  readonly to: string | undefined;
+  readonly recordedByUserId: string | undefined;
+}
+
+function movementsPath(filter: MovementsFilter, limit: PageSize, cursor: string | null): string {
+  const query = new URLSearchParams();
+  if (filter.branchId !== undefined) query.set('branch_id', filter.branchId);
+  if (filter.productId !== undefined) query.set('product_id', filter.productId);
+  for (const type of filter.types) query.append('type', String(type));
+  if (filter.from !== undefined) query.set('from', filter.from);
+  if (filter.to !== undefined) query.set('to', filter.to);
+  if (filter.recordedByUserId !== undefined) {
+    query.set('recorded_by_user_id', filter.recordedByUserId);
+  }
+  query.set('limit', String(limit));
+  if (cursor !== null) query.set('cursor', cursor);
+  return `/stock-movements?${query.toString()}`;
+}
+
+/** P6.STK.03 — a page of movements, newest first, 25 at a time; a changed filter starts again. */
+export function useStockMovements(
+  filter: MovementsFilter,
+): PagedList<StockMovement> & { readonly retry: () => void } {
+  const [attempt, setAttempt] = useState(0);
+  const version = useListVersion(stockKeys.movements);
+  const key = JSON.stringify([
+    filter.branchId,
+    filter.productId,
+    filter.types,
+    filter.from,
+    filter.to,
+    filter.recordedByUserId,
+    attempt,
+    version,
+  ]);
+  const list = usePagedList<StockMovement>({
+    fetchPage: ({ limit, cursor }) =>
+      api<CursorPage<StockMovement>>(movementsPath(filter, limit, cursor)),
+    resetKey: key,
+  });
+  return { ...list, retry: () => setAttempt((value) => value + 1) };
+}
+
+/** P6.STK.04 — one movement: the drawer of `/stock/movements/<id>`. */
+export function useStockMovement(id: string | null) {
+  return useQuery({
+    queryKey: stockKeys.movement(id ?? ''),
+    queryFn: () => api<StockMovement>(`/stock-movements/${id ?? ''}`),
+    enabled: id !== null,
+    ...LIVE,
+    retry: false,
+  });
+}
+
+/** P6.STK.08 — recomputes the cached quantities from the ledger; no `branch_id` = every branch the caller may. */
+export function useRecomputeLevels() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: RecomputeBody) =>
+      api<RecomputeResult>('/stock-levels/recompute', { method: 'POST', body }),
+    onSuccess: () => invalidateStock(client),
+  });
+}
+
+/** P6.STK.06 — the caller's own usages of the last 30 days, newest first. */
+export function useMyUsages() {
+  return useQuery({
+    queryKey: stockKeys.myUsages,
+    queryFn: async () => (await api<{ items: StockMovement[] }>('/me/stock-usages')).items,
+    ...LIVE,
+    retry: false,
+  });
+}
+
+/** P6.STK.05 — "Used up": the request with the sheet's key, and the refresh after an own write. */
+export function useUsageActions() {
+  const client = useQueryClient();
+  return {
+    record: (body: UsageCreate, key: string) =>
+      api<MovementResult>('/stock-usages', {
+        method: 'POST',
+        body,
+        headers: { 'Idempotency-Key': key },
+      }),
+    refresh: () => invalidateStock(client),
+  };
 }
