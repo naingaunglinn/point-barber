@@ -729,6 +729,22 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       'created_at',
     ],
   },
+  // add-daily-closing task 1.6 — P4.PAY.01 (OpenAPI Part 4 v1.7 `PaymentListItem`).
+  PaymentListItem: {
+    allOf: [
+      { $ref: '#/components/schemas/Payment' },
+      {
+        type: 'object',
+        properties: {
+          branch_id: { type: 'string', format: 'uuid' },
+          receipt_number: { type: ['string', 'null'] },
+          sale_status: { type: 'integer', enum: [0, 1, 2] },
+          sale_business_date: { type: ['string', 'null'], format: 'date' },
+        },
+        required: ['branch_id', 'sale_status'],
+      },
+    ],
+  },
   PaymentMethod: {
     type: 'object',
     properties: {
@@ -1513,6 +1529,46 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       visit_id: { type: ['string', 'null'], format: 'uuid' },
     },
     required: ['client_request_id', 'resource_type', 'id'],
+  },
+  // add-sale-adjustments task 1.5 — the request bodies of P4.ADJ.01, P4.SAL.12, P4.SAL.13 and P4.PAY.07,
+  // copied from part4-visits-sales-payments.yaml: `AdjustmentCreate`, `CustomerCorrectionRequest`,
+  // `DifferenceSaleRequest` and the inline body of `paymentReferenceCorrect` (named here
+  // `PaymentReferenceCorrectRequest`).
+  AdjustmentCreate: {
+    type: 'object',
+    required: ['adjustment_type', 'reason'],
+    properties: {
+      adjustment_type: { type: 'integer', enum: [1, 2, 3, 9] },
+      payment_id: { type: ['string', 'null'], format: 'uuid' },
+      sale_item_id: { type: ['string', 'null'], format: 'uuid' },
+      new_payment_method_id: { type: ['string', 'null'], format: 'uuid' },
+      new_employee_id: { type: ['string', 'null'], format: 'uuid' },
+      external_reference: { type: ['string', 'null'] },
+      reason: { type: 'string' },
+    },
+  },
+  CustomerCorrectionRequest: {
+    type: 'object',
+    required: ['phone', 'reason'],
+    properties: {
+      phone: { type: ['string', 'null'] },
+      name: { type: ['string', 'null'] },
+      reason: { type: 'string' },
+    },
+  },
+  DifferenceSaleRequest: {
+    type: 'object',
+    required: ['sale_item_id', 'amount', 'reason'],
+    properties: {
+      sale_item_id: { type: 'string', format: 'uuid' },
+      amount: { type: 'integer' },
+      reason: { type: 'string' },
+    },
+  },
+  PaymentReferenceCorrectRequest: {
+    type: 'object',
+    required: ['external_reference', 'reason'],
+    properties: { external_reference: { type: 'string' }, reason: { type: 'string' } },
   },
 };
 
