@@ -40,7 +40,8 @@
   },
   "nav": {
     "levels": "Stock အခြေအနေ",
-    "title": "Stock"
+    "title": "Stock",
+    "purchases": "ပစ္စည်းဝယ်"
   },
   "picker": {
     "empty": "ကိုက်ညီတဲ့ ပစ္စည်း မရှိပါ။",

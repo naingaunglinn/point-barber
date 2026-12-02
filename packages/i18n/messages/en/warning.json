@@ -1,4 +1,5 @@
 {
   "variants_archived_with_prices": "{count} option combinations were archived, and their prices end today.",
-  "simple_prices_closed": "{count} simple prices end today because this service is now priced by options."
+  "simple_prices_closed": "{count} simple prices end today because this service is now priced by options.",
+  "previous_month_pnl": "This date is in an earlier month — that month's P&L changes."
 }
