@@ -241,13 +241,12 @@ export function RosterScreen() {
       <div className="flex flex-wrap items-center gap-2" data-testid="roster-week">
         <Button
           variant="secondary"
-          shape="icon"
+          iconOnly
+          icon={<ChevronLeft aria-hidden />}
           aria-label={tCommon('action.previous')}
           onClick={() => move({ week: plusDays(monday, -7) })}
           data-testid="roster-week-prev"
-        >
-          <ChevronLeft aria-hidden />
-        </Button>
+        />
         <Button
           variant="secondary"
           onClick={() => move({ week: mondayOf(today) })}
@@ -257,13 +256,12 @@ export function RosterScreen() {
         </Button>
         <Button
           variant="secondary"
-          shape="icon"
+          iconOnly
+          icon={<ChevronRight aria-hidden />}
           aria-label={tCommon('action.next')}
           onClick={() => move({ week: plusDays(monday, 7) })}
           data-testid="roster-week-next"
-        >
-          <ChevronRight aria-hidden />
-        </Button>
+        />
         <p className="font-semibold" data-testid="roster-week-label">
           {formatDate(from, { locale })} – {formatDate(to, { locale })}
         </p>
