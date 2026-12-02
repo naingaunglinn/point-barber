@@ -4,7 +4,7 @@ import { ErrorCode } from '@point/shared';
 import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { PeopleModule } from '../people/index.js';
-import { CodeTables, PlatformModule, SettingRefs } from '../platform/index.js';
+import { CodeTables, Jobs, PlatformModule, SettingRefs } from '../platform/index.js';
 import { SchedulingModule } from '../scheduling/index.js';
 import { ProductCategoriesController } from './categories/product-categories.controller.js';
 import { ProductCategoryReads } from './categories/product-category-reads.js';
@@ -22,6 +22,9 @@ import { ProductsRepository } from './repositories/products.repository.js';
 import { StockAdjustmentReasonsRepository } from './repositories/stock-adjustment-reasons.repository.js';
 import { StockLedgerRepository } from './repositories/stock-ledger.repository.js';
 import { StockMovementsRepository } from './repositories/stock-movements.repository.js';
+import { LevelReconcileRepository } from './repositories/level-reconcile.repository.js';
+import { ProductPickerRepository } from './repositories/product-picker.repository.js';
+import { StockLevelReadsRepository } from './repositories/stock-level-reads.repository.js';
 import { PurchaseAccess } from './purchases/purchase-access.js';
 import { PurchaseChecks } from './purchases/purchase-checks.js';
 import { PurchaseDtos } from './purchases/purchase-dtos.js';
@@ -34,6 +37,11 @@ import { Adjustments } from './stock/adjustments.js';
 import { LowStock } from './stock/low-stock.js';
 import { ProductPickerController } from './stock/product-picker.controller.js';
 import { ProductPicker } from './stock/product-picker.js';
+import {
+  ReconcileLevelsJob,
+  STOCK_RECONCILE_LEVELS,
+  STOCK_RECONCILE_LEVELS_CRON,
+} from './stock/reconcile-levels-job.js';
 import { StockAccess } from './stock/stock-access.js';
 import { StockAdjustmentsController } from './stock/stock-adjustments.controller.js';
 import { StockLedger } from './stock/stock-ledger.js';
@@ -84,6 +92,10 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     SalesStockRegistry,
     StockLedgerRepository,
     StockMovementsRepository,
+    LevelReconcileRepository,
+    ProductPickerRepository,
+    ReconcileLevelsJob,
+    StockLevelReadsRepository,
     StockReadsRepository,
     LowStock,
     StockLedger,
@@ -134,10 +146,17 @@ export class InventoryModule implements OnModuleInit {
     private readonly reasons: AdjustmentReasons,
     private readonly purchaseAccess: PurchaseAccess,
     private readonly orSelf: OrSelfResolvers,
+    private readonly jobs: Jobs,
+    private readonly reconcileJob: ReconcileLevelsJob,
   ) {}
 
   onModuleInit(): void {
     this.access.register(this.targets);
+    // add-stock-levels-usage design D11: the nightly comparison of the cache with the ledger, 01:30 Myanmar time.
+    this.jobs.register<unknown>(STOCK_RECONCILE_LEVELS, () =>
+      this.reconcileJob.run().then(() => undefined),
+    );
+    this.jobs.schedule(STOCK_RECONCILE_LEVELS, STOCK_RECONCILE_LEVELS_CRON);
     // After the payment methods (30), before the notification types (40) — design D3.
     this.codeTables.contribute('stock adjustment reasons', 35, () =>
       this.runner.run((tx) => this.reasonSeed.ensure(tx)),

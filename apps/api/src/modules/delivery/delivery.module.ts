@@ -3,6 +3,7 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 
 import { CashClosingModule } from '../cash-closing/index.js';
+import { InventoryModule } from '../inventory/index.js';
 import { PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
 import { PlatformModule } from '../platform/index.js';
@@ -19,7 +20,14 @@ import { Visits } from './visits/visits.js';
 // VisitsPort, registered at start-up, so there is no import cycle (design D1). Its entity loaders and
 // actor sets join the access registries the same way (design D2).
 @Module({
-  imports: [PlatformModule, PeopleModule, CashClosingModule, PayrollModule, SalesModule],
+  imports: [
+    PlatformModule,
+    PeopleModule,
+    CashClosingModule,
+    PayrollModule,
+    SalesModule,
+    InventoryModule,
+  ],
   controllers: [VisitsController],
   providers: [VisitsRepository, VisitView, Visits, DeliveryVisitsPort, VisitAccess],
   exports: [Visits],
