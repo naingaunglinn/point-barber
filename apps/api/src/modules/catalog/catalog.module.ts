@@ -18,6 +18,7 @@ import { CategoryWritesRepository } from './repositories/category-writes.reposit
 import { Eligibility } from './eligibility/eligibility.js';
 import { ServiceOptions } from './options/service-options.js';
 import { ServiceOptionsWrites } from './options/service-options-writes.js';
+import { VariantCells } from './options/variant-cells.js';
 import { PriceGridReader } from './prices/price-grid-reader.js';
 import { PriceGridWriter } from './prices/price-grid-writer.js';
 import { PricesController } from './prices/prices.controller.js';
@@ -58,6 +59,7 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     OptionsRepository,
     ServiceOptions,
     ServiceOptionsWrites,
+    VariantCells,
     PriceGridReader,
     PriceGridRepository,
     PriceGridWriter,

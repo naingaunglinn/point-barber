@@ -40,6 +40,24 @@ export const AttendanceExceptionStatus = {
   CONFIRMED: 3,
   LEAVE: 4,
 } as const;
+/** part5 — attendance_records.method; QR_GPS = the own phone, MANUAL = a manager (D-ATT-06). */
+export const AttendanceMethod = { QR_GPS: 1, MANUAL: 2 } as const;
+export type AttendanceMethod = (typeof AttendanceMethod)[keyof typeof AttendanceMethod];
+/** part5 — attendance_records.clock_out_source; NULL = still clocked in (D-ATT-04). */
+export const ClockOutSource = { SELF: 1, MANUAL: 2, AUTO_SHIFT_END: 3 } as const;
+export type ClockOutSource = (typeof ClockOutSource)[keyof typeof ClockOutSource];
+/** part5 — attendance_exceptions.exception_type (D-ATT-03). */
+export const AttendanceExceptionType = {
+  LATE: 1,
+  EARLY_LEAVE: 2,
+  ABSENT: 3,
+  INCOMPLETE: 4,
+} as const;
+export type AttendanceExceptionType =
+  (typeof AttendanceExceptionType)[keyof typeof AttendanceExceptionType];
+/** part5 — attendance_records.manual_reason; MANUAL records only (D-ATT-06 preset). */
+export const ManualReason = { PHONE_UNAVAILABLE: 1, OTHER: 9 } as const;
+export type ManualReason = (typeof ManualReason)[keyof typeof ManualReason];
 /** part6 — POSTED is immutable. */
 export const PurchaseStatus = { CANCELLED: 0, DRAFT: 1, POSTED: 2 } as const;
 /** part6. */
