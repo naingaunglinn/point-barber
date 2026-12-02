@@ -107,7 +107,7 @@ describe('saleItemUpdateSchema — P4.SAL.05 quantity', () => {
   });
 
   it('an empty body is refused — exactly one member is required', () => {
-    expect(issueOf(saleItemUpdateSchema.safeParse({}))).toBe('invalid_type');
+    expect(issueOf(saleItemUpdateSchema.safeParse({}))).toBe('custom');
   });
 });
 

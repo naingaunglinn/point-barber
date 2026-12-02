@@ -90,6 +90,10 @@ export const ErrorCode = {
   FILE_TYPE_NOT_ALLOWED: 'file_type_not_allowed',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   FORBIDDEN: 'forbidden',
+  // add-service-prices — Part 2 §13b · API-ERR-02 · P2-RULE-04 (task 2.2; texts proposed for the owner, S18)
+  GRID_EFFECTIVE: 'grid_effective',
+  // add-option-services — Part 2 §13b · API-ERR-02 · P2-RULE-02 (task 1.5)
+  HAS_VARIANT_PRICES: 'has_variant_prices',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
   IDEMPOTENCY_IN_PROGRESS: 'idempotency_in_progress',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
@@ -128,6 +132,8 @@ export const ErrorCode = {
   ONCE_PER_CUSTOMER: 'once_per_customer',
   // add-service-catalogue — Part 2 §13b · API-ERR-02 · P2.CAT.04 · P2-RULE-02 (task 2.2)
   OPTIONS_REQUIRED: 'options_required',
+  // add-option-services — Part 2 §13b · API-ERR-02 · P2-RULE-02 (task 1.5)
+  OPTION_GROUPS_LIMIT: 'option_groups_limit',
   // add-foundation-auth-access — API-ERR-03 v1.6 · Part 1 v1.6 §11b · D4 (catalogue field code)
   OTP_FORMAT: 'otp_format',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
@@ -138,6 +144,8 @@ export const ErrorCode = {
   OUT_OF_SCOPE: 'out_of_scope',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
   OVERNIGHT_NOT_ALLOWED: 'overnight_not_allowed',
+  // add-service-prices — Part 2 §13b · API-ERR-02 · P2-RULE-04 (task 2.2; texts proposed for the owner, S18)
+  OVERRIDE_NOT_ALLOWED: 'override_not_allowed',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   PAYMENTS_EXIST: 'payments_exist',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
@@ -148,10 +156,14 @@ export const ErrorCode = {
   PLAN_INACTIVE: 'plan_inactive',
   // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)
   PLAN_IN_USE: 'plan_in_use',
+  // add-service-prices — Part 2 §13b · API-ERR-02 · P2-RULE-04 (task 2.2; texts proposed for the owner, S18)
+  PRICE_OVERLAP: 'price_overlap',
   // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-03 · P6.STK.02 / 05 / 07 (task 1.4)
   PRODUCT_ARCHIVED: 'product_archived',
   // add-product-catalogue — Part 6 §12 · API-ERR-02 · P6.PRD.06 (task 2.5; texts proposed for the owner, S18)
   PRODUCT_HAS_STOCK: 'product_has_stock',
+  // add-purchases — Part 6 §12 · P6-RULE-03 · P6-RULE-08 (task 1.3; an INACTIVE product on a purchase line; texts proposed for the owner, PU11)
+  PRODUCT_INACTIVE: 'product_inactive',
   // add-product-catalogue — Part 6 §12 · API-ERR-02 · P6.PRD.06 (task 2.5; texts proposed for the owner, S18)
   PRODUCT_IN_OPEN_DOCUMENTS: 'product_in_open_documents',
   // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★) · P4.SAL.03 – 05
@@ -180,6 +192,8 @@ export const ErrorCode = {
   REFUND_EXCEEDS_REMAINING: 'refund_exceeds_remaining',
   // add-receivables — Part 5 §16 · API-ERR-02 · P5-RULE-11 (task 1.3)
   REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
+  // add-reports-sales — Part 8 §16 · API-ERR-02 (task 1.6): a report statement over 15 s → 422.
+  REPORT_TIMEOUT: 'report_timeout',
   // add-stock-transfers — API-ERR-02 · Part 6 §12 · P6-RULE-09 (task 1.3)
   SAME_BRANCH: 'same_branch',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · D-SCH-02 (task 2.2)
@@ -204,6 +218,8 @@ export const ErrorCode = {
   SHARES_INVALID: 'shares_invalid',
   // add-schedule-patterns — D-SCH-02 · Part 2 §13b · design D4 (409 from schedule_shifts_no_overlap; text S18)
   SHIFT_OVERLAP: 'shift_overlap',
+  // add-purchases — Part 6 §12 · P6-RULE-08 · P6.SUP.06 (task 1.3; an INACTIVE or archived supplier on a purchase; texts proposed for the owner, PU11)
+  SUPPLIER_INACTIVE: 'supplier_inactive',
   // add-booking-cancel-reasons — Part 3 §9 · API-ERR-02 · D-BKG-17 · P3.CRS.03 / 04 (task 2.2)
   SYSTEM_ROW: 'system_row',
   // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)
@@ -224,6 +240,8 @@ export const ErrorCode = {
   USE_VISIT_INCOMPLETE: 'use_visit_incomplete',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   VALIDATION: 'validation',
+  // add-service-prices — Part 2 §13b · API-ERR-02 · P2-RULE-04 (task 2.2; texts proposed for the owner, S18)
+  VARIANT_NOT_OF_SERVICE: 'variant_not_of_service',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   VARIANT_REQUIRED: 'variant_required',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)

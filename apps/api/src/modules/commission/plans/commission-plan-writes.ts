@@ -31,10 +31,10 @@ import { CommissionPlanReads } from './commission-plan-reads.js';
 export const PLAN_CREATE = 'commission.plan_create';
 export const PLAN_ENTITY = 'commission_plans';
 /** The name index of non-archived plans: a race on a name ends here (D8). */
-const NAME_INDEX = 'commission_plans_name_active';
+export const NAME_INDEX = 'commission_plans_name_active';
 
 /** Zawgyi text in a name or the description is 400 `zawgyi_text`, one `errors[]` item per member. */
-function assertNoZawgyi(body: {
+export function assertNoZawgyi(body: {
   readonly name_mm?: string;
   readonly name_en?: string | null;
   readonly description_mm?: string | null;
@@ -49,7 +49,7 @@ function assertNoZawgyi(body: {
 }
 
 /** A blank optional text is stored as null. */
-const blankToNull = (text: string | null | undefined): string | null =>
+export const blankToNull = (text: string | null | undefined): string | null =>
   text === undefined || text === null || text.trim() === '' ? null : text;
 
 /** The tiers of a request as rows (`tier_order` 1 to n); the rule check comes first (spec "Tier rules"). */

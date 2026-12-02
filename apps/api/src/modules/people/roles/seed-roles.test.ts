@@ -10,8 +10,11 @@ import {
   MANAGER_PART3_SEED_CODES,
   MANAGER_PART4_SEED_CODES,
   MANAGER_PART6_SEED_CODES,
+  MANAGER_PRICE_SEED_CODES,
   MANAGER_PART7_SEED_CODES,
+  MANAGER_PART6_PURCHASE_SEED_CODES,
   MANAGER_PART6_STOCK_SEED_CODES,
+  MANAGER_REPORT_SEED_CODES,
   MANAGER_PART6_TRANSFER_SEED_CODES,
   MANAGER_SCHEDULE_SEED_CODES,
   MANAGER_SEED_CODES,
@@ -72,7 +75,9 @@ describe('seed roles — Part 4 codes', () => {
       ...MANAGER_PART6_SEED_CODES,
       ...MANAGER_PART7_SEED_CODES,
       ...MANAGER_PART6_STOCK_SEED_CODES,
+      ...MANAGER_REPORT_SEED_CODES,
       ...MANAGER_PART6_TRANSFER_SEED_CODES,
+      ...MANAGER_PART6_PURCHASE_SEED_CODES,
       ...MANAGER_SCHEDULE_SEED_CODES,
       ...MANAGER_WEBSITE_SEED_CODES,
       ...BARBER_SEED_CODES,
@@ -291,6 +296,51 @@ describe('seed roles — Part 6 stock codes', () => {
   });
 });
 
+// add-service-prices task 1.2 — services-pricing "Price management needs the three price codes" (Part 2 §12 ·
+// D-ROLE-09 · recorded reading 2): the Manager reads prices, writes and withdrawals stay with the Admin
+// (price.update is ticked by the admin), the Barber holds none. The roles on an empty database:
+// base-seed.int.test.ts.
+describe('seed roles — Part 2 price codes', () => {
+  it('Manager: price.view only', () => {
+    expect([...MANAGER_PRICE_SEED_CODES]).toStrictEqual(['price.view']);
+  });
+
+  it('keeps price.update and price.delete out of every non-Admin seed list', () => {
+    const others = [
+      ...MANAGER_SEED_CODES,
+      ...MANAGER_PART2_SEED_CODES,
+      ...MANAGER_PART3_SEED_CODES,
+      ...MANAGER_PART4_SEED_CODES,
+      ...MANAGER_PART6_SEED_CODES,
+      ...MANAGER_PRICE_SEED_CODES,
+      ...MANAGER_SCHEDULE_SEED_CODES,
+      ...MANAGER_WEBSITE_SEED_CODES,
+      ...BARBER_SEED_CODES,
+      ...BARBER_PART3_SEED_CODES,
+    ];
+    expect(others.filter((code) => code.startsWith('price.'))).toStrictEqual(['price.view']);
+  });
+});
+
+// add-reports-sales task 1.2 — spec "Reports ① – ⑤ have one view code each" (Part 8 §14 · D-ROLE-09): the Manager seed
+// holds the five codes, the Barber none. The roles on an empty database: base-seed.int.test.ts.
+describe('seed roles — Part 8 report codes', () => {
+  it('Manager: the five report codes, no code for report ⑥', () => {
+    expect([...MANAGER_REPORT_SEED_CODES]).toStrictEqual([
+      'report_sales.view',
+      'report_barber_performance.view',
+      'report_payments.view',
+      'report_discounts_refunds.view',
+      'report_closing_cash.view',
+    ]);
+  });
+
+  it('Barber: none', () => {
+    const barber = SEED_ROLES.find((role) => role.name_en === 'Barber');
+    expect(barber?.codes.filter((code) => code.startsWith('report_'))).toStrictEqual([]);
+  });
+});
+
 // add-stock-transfers task 1.2 — inventory "Transfers have six permission codes" (Part 6 §10 · D-ROLE-09): the
 // Manager holds all six, the Barber none (the receiver needs no code — owner D4).
 describe('seed roles — Part 6 transfer codes', () => {
@@ -312,5 +362,29 @@ describe('seed roles — Part 6 transfer codes', () => {
       );
     expect(codes('Manager').filter((code) => code.startsWith('transfer.'))).toHaveLength(6);
     expect(codes('Barber').filter((code) => code.startsWith('transfer.'))).toStrictEqual([]);
+  });
+});
+
+// add-purchases task 1.2 — inventory "Purchases have five permission codes" (Part 6 §10 · D-ROLE-09 · owner D2): the
+// Manager holds the four CRUD codes and not `purchase.post`, the Barber none. The roles on an empty database:
+// base-seed.int.test.ts.
+describe('seed roles — Part 6 purchase codes', () => {
+  it('Manager: the four CRUD codes, not purchase.post', () => {
+    expect([...MANAGER_PART6_PURCHASE_SEED_CODES]).toStrictEqual([
+      'purchase.view',
+      'purchase.create',
+      'purchase.update',
+      'purchase.delete',
+    ]);
+  });
+
+  it('the seed roles list them for the Manager and for no Barber', () => {
+    const codes = (name: string) =>
+      SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
+        role.codes === 'all' ? [] : [...role.codes],
+      );
+    expect(codes('Manager').filter((code) => code.startsWith('purchase.'))).toHaveLength(4);
+    expect(codes('Manager')).not.toContain('purchase.post');
+    expect(codes('Barber').filter((code) => code.startsWith('purchase.'))).toStrictEqual([]);
   });
 });
