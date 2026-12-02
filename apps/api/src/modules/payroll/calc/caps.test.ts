@@ -1,4 +1,4 @@
-import type { Mmk } from '@point/shared';
+import { type Mmk, moneyToWire } from '@point/shared';
 import { describe, expect, it } from 'vitest';
 
 import { type DeductionInput, DeductionGroup as G, applyCaps } from './caps.js';
@@ -20,11 +20,11 @@ const line = (
 const figures = (gross: number, inputs: DeductionInput[]) => {
   const result = applyCaps(k(gross), inputs);
   return {
-    amounts: result.lines.map((row) => Number(row.amount)),
-    left: result.lines.map((row) => Number(row.left)),
+    amounts: result.lines.map((row) => moneyToWire(row.amount)),
+    left: result.lines.map((row) => moneyToWire(row.left)),
     capped: result.lines.map((row) => row.capped),
-    net: Number(result.net),
-    deduction: Number(result.deduction),
+    net: moneyToWire(result.net),
+    deduction: moneyToWire(result.deduction),
   };
 };
 

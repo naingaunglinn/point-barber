@@ -2,6 +2,7 @@ import {
   AttendanceExceptionStatus as Status,
   LeaveStatus,
   type Mmk,
+  moneyToWire,
   PayrollAttendanceItemType as ItemType,
 } from '@point/shared';
 import { describe, expect, it } from 'vitest';
@@ -60,7 +61,7 @@ const context = (
   salary = 300_000,
 ): RateContext => ({ rules: { ...RULES, ...rules }, shifts, basicOn: () => k(salary) });
 const amounts = (items: { auto_deduction_amount: Mmk }[]) =>
-  items.map((item) => Number(item.auto_deduction_amount));
+  items.map((item) => moneyToWire(item.auto_deduction_amount));
 
 describe('lateItems and earlyItems', () => {
   const late = (id: string, date: string, status: number, minutes = 15) =>
