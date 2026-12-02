@@ -819,6 +819,15 @@
     "description": "stock · manual adjustment with reason (owner D9) — P6.STK.07"
   },
   {
+    "code": "stock.count",
+    "module": "stock",
+    "action": "count",
+    "kind": "special",
+    "level": "branch",
+    "label_key": "permission.stock.count",
+    "description": "stock · count (start, enter, add, review, post, cancel a stock count; owner D9) — P6.CNT.02/04/05/06/07/08"
+  },
+  {
     "code": "stock_adjustment_reason.view",
     "module": "stock_adjustment_reason",
     "action": "view",
