@@ -56,13 +56,13 @@ const tickedEligible = (page: Page) =>
   page.locator('[data-testid^="eligible-"][data-state="checked"]');
 
 test.describe('add-service-eligibility · services-pricing · Settings › Eligibility end to end', () => {
-  test('6.1 — Ma Hnin ticks Ma Thida × Haircut with Home and × Shave, saves, reloads and sees 8 ticked cells "from <today>" (1280 × 800, EN then MY)', async ({
+  test('6.1 — Ma Hnin ticks Ma Thida × Haircut with Home and × Shave, saves, reloads and sees 10 ticked cells "from <today>" (1280 × 800, EN then MY)', async ({
     browser,
   }) => {
     const { context, page } = await pageAs(browser, hnin, DESKTOP);
     await page.goto('/settings/eligibility');
     await expect(page.getByTestId('eligibility-screen')).toBeVisible();
-    await expect(tickedEligible(page)).toHaveCount(6);
+    await expect(tickedEligible(page)).toHaveCount(8);
     const today = await page.getByRole('textbox', { name: /From/ }).inputValue();
 
     await eligibleBox(page, 'Ma Thida', 'Haircut').click();
@@ -75,18 +75,18 @@ test.describe('add-service-eligibility · services-pricing · Settings › Eligi
     const answer = await saved;
     expect(answer.status()).toBe(200);
     const cells = await readJson(z.object({ cells: z.array(looseObject) }), answer);
-    expect(cells.cells).toHaveLength(8);
+    expect(cells.cells).toHaveLength(10);
 
     await page.reload();
-    await expect(tickedEligible(page)).toHaveCount(8);
+    await expect(tickedEligible(page)).toHaveCount(10);
     await expect(page.getByText(`from ${today}`, { exact: true })).toHaveCount(2);
     await expect(homeBox(page, 'Ma Thida', 'Haircut')).toBeChecked();
     await expect(homeBox(page, 'Ma Thida', 'Shave')).not.toBeChecked();
 
-    // The same table in Myanmar: the 8 ticked cells and the Save button are there.
+    // The same table in Myanmar: the 10 ticked cells and the Save button are there.
     setLanguage(EMAIL.hnin, 'my');
     await page.reload();
-    await expect(tickedEligible(page)).toHaveCount(8);
+    await expect(tickedEligible(page)).toHaveCount(10);
     await expect(page.getByTestId('eligibility-save')).toBeVisible();
     setLanguage(EMAIL.hnin, 'en');
     await context.close();

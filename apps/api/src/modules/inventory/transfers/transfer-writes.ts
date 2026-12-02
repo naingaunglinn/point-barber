@@ -36,9 +36,6 @@ export const TRANSFER_CREATE = 'transfer.create';
 export const TRANSFER_UPDATE = 'transfer.update';
 export const TRANSFER_UPDATE_ITEMS = 'transfer.update_items';
 export const TRANSFER_CANCEL = 'transfer.cancel';
-/** The audit actions of send and receive: declared by their routes now, written by the send / receive part (A3). */
-export const TRANSFER_SEND = 'transfer.send';
-export const TRANSFER_RECEIVE = 'transfer.receive';
 
 export const TRANSFER_ENTITY = 'stock_transfers';
 const notFound = () => new ProblemException(ErrorCode.NOT_FOUND, 404);
@@ -96,7 +93,11 @@ export class TransferWrites {
           created_by_user_id: actor.user_id,
           at,
         },
-        body.items.map((item) => ({ id: uuidV7(at.getTime()), ...item })),
+        body.items.map((item) => ({
+          id: uuidV7(at.getTime()),
+          product_id: item.product_id,
+          quantity_sent: item.quantity_sent,
+        })),
       );
       const row = await this.stored(tx, id);
       await this.audit.emit({
@@ -179,13 +180,13 @@ export class TransferWrites {
       const at = this.clock.now();
       const kept = new Map(before.map((line) => [line.id, line]));
       const keptIds = new Set(
-        body.items.flatMap((item) => (item.id === undefined ? [] : [item.id])),
+        body.items.flatMap((item) => (typeof item.id === 'string' ? [item.id] : [])),
       );
       // The unique index (transfer, product) is not deferrable: a kept line that takes another product (a swap of
       // two lines, or a product freed by a removed line) is deleted and inserted again with its id and creation time,
       // after every removed line is gone — so no statement meets a duplicate. Quantity-only changes stay updates.
       const moved = body.items.flatMap((item) => {
-        const line = item.id === undefined ? undefined : kept.get(item.id);
+        const line = typeof item.id === 'string' ? kept.get(item.id) : undefined;
         return line !== undefined && line.product_id !== item.product_id ? [{ line, item }] : [];
       });
       await this.repository.deleteItems(tx, [
@@ -193,7 +194,7 @@ export class TransferWrites {
         ...moved.map(({ line }) => line.id),
       ]);
       for (const item of body.items) {
-        const line = item.id === undefined ? undefined : kept.get(item.id);
+        const line = typeof item.id === 'string' ? kept.get(item.id) : undefined;
         if (line?.product_id === item.product_id && line.quantity_sent !== item.quantity_sent) {
           await this.repository.updateItem(tx, line.id, { quantity_sent: item.quantity_sent }, at);
         }
@@ -213,7 +214,7 @@ export class TransferWrites {
         tx,
         id,
         body.items
-          .filter((item) => item.id === undefined)
+          .filter((item) => typeof item.id !== 'string')
           .map((item) => ({
             id: uuidV7(at.getTime()),
             product_id: item.product_id,

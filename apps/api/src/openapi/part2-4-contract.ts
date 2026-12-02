@@ -169,13 +169,90 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       expected_updated_at: { type: 'string', format: 'date-time' },
     },
   },
-  // add-service-catalogue task 3.5 — copied on 20/Nov/2026 from part2-catalogue-scheduling.yaml v1.6.0:
-  // `Service` (P2.SVC.03) and `OptionsView`; the option group and variant items are written by
-  // add-option-services (#13), so the two arrays are empty here and their item schemas are not copied.
+  // add-service-catalogue task 3.5 — `Service` (P2.SVC.03) copied on 20/Nov/2026 from
+  // part2-catalogue-scheduling.yaml v1.6.0; add-option-services task 1.3 (30/Nov/2026, same file) adds the
+  // option schemas it references: OptionValue, OptionGroup, Variant, OptionsView, OptionsSet, VariantCell.
+  OptionValue: {
+    type: 'object',
+    required: ['id', 'name_mm', 'name_en', 'sort_order'],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      name_mm: { type: 'string' },
+      name_en: { type: ['string', 'null'] },
+      sort_order: { type: 'integer' },
+    },
+  },
+  OptionGroup: {
+    type: 'object',
+    required: ['id', 'name_mm', 'name_en', 'sort_order', 'values'],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      name_mm: { type: 'string' },
+      name_en: { type: ['string', 'null'] },
+      sort_order: { type: 'integer' },
+      values: { type: 'array', items: { $ref: '#/components/schemas/OptionValue' } },
+    },
+  },
+  Variant: {
+    type: 'object',
+    required: ['id', 'value_ids', 'variant_key', 'sold_at_branch_ids'],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      value_ids: { type: 'array', items: { type: 'string', format: 'uuid' } },
+      variant_key: { type: 'string' },
+      sold_at_branch_ids: { type: 'array', items: { type: 'string', format: 'uuid' } },
+    },
+  },
   OptionsView: {
     type: 'object',
     required: ['groups', 'variants'],
-    properties: { groups: { type: 'array' }, variants: { type: 'array' } },
+    properties: {
+      groups: { type: 'array', items: { $ref: '#/components/schemas/OptionGroup' } },
+      variants: { type: 'array', items: { $ref: '#/components/schemas/Variant' } },
+    },
+  },
+  OptionsSet: {
+    type: 'object',
+    required: ['groups'],
+    properties: {
+      groups: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['name_mm', 'values'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            name_mm: { type: 'string' },
+            name_en: { type: ['string', 'null'] },
+            values: {
+              type: 'array',
+              items: {
+                type: 'object',
+                required: ['name_mm'],
+                properties: {
+                  id: { type: 'string', format: 'uuid' },
+                  name_mm: { type: 'string' },
+                  name_en: { type: ['string', 'null'] },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  VariantCell: {
+    type: 'object',
+    required: ['id', 'value_ids', 'label_mm', 'label_en', 'sold'],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      value_ids: { type: 'array', items: { type: 'string', format: 'uuid' } },
+      label_mm: { type: 'string' },
+      label_en: { type: ['string', 'null'] },
+      price_amount: { type: ['integer', 'null'] },
+      duration_minutes: { type: ['integer', 'null'] },
+      sold: { type: 'boolean' },
+    },
   },
   Service: {
     type: 'object',
