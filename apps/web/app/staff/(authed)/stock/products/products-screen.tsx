@@ -43,15 +43,10 @@ import { useMe } from '../../../../../lib/session/use-me';
 import { quantityText } from '../../../../../lib/stock/format';
 
 // /stock/products — Stock › Products (add-product-catalogue spec "The products screen and its category panel" ·
-// AD-STK-01 · AD-LIST-01 / 02 / 05 · AD-CMP-05 / 06 · AD-PERM-02 · design D11): the management list from
-// P6.PRD.01 — name in the UI language (Myanmar when the English one is empty), category, SKU, price
-// (`12,000 Ks`) or "Shop use", the low-stock threshold and the badge (none for ACTIVE, muted for INACTIVE and
-// archived) — a table from 768 px, one card per product below; 25 rows a page by cursor. Filters: the search
-// "Name or SKU" and the status chips (in the address; none = Active and Inactive), the category, "Sold to
-// customers" / "Shop use" and "Show archived" (also in the address). With a branch chosen in the branch
-// switcher the list adds that branch's quantity with the flags Negative stock / Low stock. The category panel
-// is on the same screen. *Add product* and the panel's writes need company-scope codes; without any `product.*`
-// code the forbidden page.
+// AD-STK-01 · AD-LIST-01 / 02 / 05 · AD-CMP-05 / 06 · design D11): the management list of P6.PRD.01 as a table
+// from 768 px and cards below, 25 a page by cursor; filters in the address (search, status chips, category,
+// Sold / Shop use, Show archived); with a branch chosen the quantity column with its flags; the category panel
+// beside it. Without a `product.*` code the forbidden page; the write controls need company-scope codes.
 
 const NOTHING = '–';
 const STATUS_CODES = [ProductStatus.ACTIVE, ProductStatus.INACTIVE];

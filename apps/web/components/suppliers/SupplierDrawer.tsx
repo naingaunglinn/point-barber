@@ -52,13 +52,10 @@ import {
 } from '../../lib/suppliers/queries';
 
 // The supplier drawer of Stock › Suppliers (add-product-catalogue spec "The suppliers screen" · AD-NAV-06 ·
-// AD-FORM-01 / 02 / 04 / 08 · AD-CONF-02 · AD-RT-02 · design D11): `?drawer=supplier:new` / `supplier:<id>`, so
-// the address opens it and Back closes it. The form — name (required), phone (free text), address, notes and,
-// on edit, Status — is validated with the API's schema; the server's `errors[]` land under their fields, 409
-// `already_exists` under the name, 409 `conflict` keeps the input and shows the banner with Reload. Save sends
-// only the changed members and the `updated_at` the form loaded. Archive asks in a confirm dialog; an archived
-// supplier shows its values as text and offers Restore. Without company-scope `supplier.update` the values are
-// text and there is no Save. Closing with unsaved edits asks "Discard changes?" (the drawer's own prompt).
+// AD-FORM-01 / 02 / 04 / 08 · AD-RT-02 · design D11), at `?drawer=supplier:new` / `supplier:<id>`. Validated
+// with the API's schema; Save sends the changed members and the `updated_at` the form loaded; 409
+// `already_exists` shows under the name, 409 `conflict` a banner with Reload. Archive asks first; an archived
+// supplier is text with Restore, as is every supplier without company-scope `supplier.update`.
 
 type Refusal = Pick<Problem, 'code' | 'request_id'>;
 const NO_ANSWER: Refusal = { code: 'unknown', request_id: '' };

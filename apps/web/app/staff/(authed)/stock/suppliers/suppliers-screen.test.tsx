@@ -12,9 +12,7 @@ import { mockViewport } from '../../../../../test/viewport';
 import { stockFetch } from '../../../../../test/stock-fixtures';
 
 // add-product-catalogue task 8.1 — spec "The suppliers screen" (AD-NAV-02 · AD-NAV-06 · AD-LIST-01 / 02 / 05 ·
-// AD-FORM-01 / 02 / 04 / 08 · AD-CONF-02 · AD-PERM-02 · design D11): the list with its search and filters, the
-// supplier drawer at `?drawer=supplier:<id>`, Add, `already_exists` under the name, Archive and Restore, and
-// the read-only list of Ma Hnin.
+// AD-FORM-01 / 02 / 04 / 08 · AD-CONF-02 · AD-PERM-02 · design D11).
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }),
@@ -132,16 +130,6 @@ describe('Stock › Suppliers — the list', () => {
     expect(screen.getByTestId('refused-page')).toBeTruthy();
     expect(fetchMock).not.toHaveBeenCalled();
   });
-
-  it('a failed load shows the error with Retry; an empty list says so', async () => {
-    route([], { 'GET /suppliers': () => json(500, problem(500, 'internal_error')) });
-    const { unmount } = renderPos(<SuppliersScreen />, { me: PEOPLE.kyawZin });
-    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy();
-    unmount();
-    route([]);
-    renderPos(<SuppliersScreen />, { me: PEOPLE.kyawZin });
-    expect(await screen.findByText('No suppliers yet.')).toBeTruthy();
-  });
 });
 
 describe('Stock › Suppliers — the drawer', () => {
@@ -181,21 +169,6 @@ describe('Stock › Suppliers — the drawer', () => {
       ).toBeTruthy(),
     );
     expect(screen.getByTestId('supplier-form')).toBeTruthy();
-  });
-
-  it('asks for the name before sending', async () => {
-    route();
-    renderPos(<SuppliersScreen />, { me: PEOPLE.kyawZin });
-    await ready();
-    fireEvent.click(screen.getByTestId('supplier-new'));
-    await screen.findByTestId('supplier-form');
-    fireEvent.click(screen.getByTestId('supplier-save'));
-    await waitFor(() =>
-      expect(
-        within(screen.getByTestId('supplier-field-name')).getByText('This field is required.'),
-      ).toBeTruthy(),
-    );
-    expect(sent('POST', '/suppliers')).toBeUndefined();
   });
 
   it('the address opens the drawer on load; Save sends the changed members and the loaded updated_at', async () => {

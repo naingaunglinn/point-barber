@@ -9,10 +9,7 @@ import { routeFetch } from '../../test/pos-render';
 import { json, renderStaff } from '../../test/render';
 
 // add-product-catalogue task 7.1 — spec "The Stock menu and the adjustment-reasons entry follow the grants"
-// (AD-NAV-02 · AD-NAV-03 · AD-PERM-02 · AD-STATE-04): the rail's Stock module and the phone's More list show
-// *Products* and *Suppliers* to a holder of a `product.*` / `supplier.*` code, hidden — never disabled — to the
-// barber; the module opens its first screen and its screens are the sub-navigation. (The adjustment-reasons
-// entry of Settings comes with its screen, which waits for add-product-lines task 2.2.)
+// (AD-NAV-02 · AD-NAV-03 · AD-PERM-02 · AD-STATE-04). The Settings entry comes with its screen (add-product-lines 2.2).
 const path = vi.hoisted(() => ({ current: '/stock/products' }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn() }),

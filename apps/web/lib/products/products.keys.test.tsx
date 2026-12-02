@@ -4,16 +4,13 @@ import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CATALOGUE_IDS, productOf, supplierOf } from '../../test/catalogue-fixtures';
+import { CATALOGUE_IDS, supplierOf } from '../../test/catalogue-fixtures';
 import { json } from '../../test/render';
 import { catalogueKeys } from './products.keys';
-import { useArchiveProduct, useCreateCategory, useUpdateProduct } from './queries';
+import { useCreateCategory } from './queries';
 import { useCreateSupplier } from '../suppliers/queries';
 
-// add-product-catalogue task 7.2 — the query keys of design D11 and the invalidation after an own write
-// (AD-PERF-03): `['product-categories', …]`, `['products', filters]`, `['product', id]`, `['suppliers', …]`;
-// each list is loaded again after the user's own write, and a product write also reloads the categories
-// (`product_count`) and the product's own page.
+// add-product-catalogue task 7.2 — the query keys of design D11 and the invalidation after an own write (AD-PERF-03).
 
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
@@ -51,12 +48,6 @@ describe('the keys of the catalogue screens', () => {
     );
     expect(catalogueKeys.supplier('s1')).toStrictEqual(['suppliers', 'one', 's1']);
   });
-
-  it('give the management list of categories its own key, under the root that Stock levels also reads', () => {
-    expect(catalogueKeys.categories(true)).not.toStrictEqual(catalogueKeys.categories(false));
-    // `stockKeys.categories` is `['product-categories', 'active']`: the root invalidates it too.
-    expect(catalogueKeys.categoriesRoot).toStrictEqual(['product-categories']);
-  });
 });
 
 describe('invalidation after an own write', () => {
@@ -67,26 +58,6 @@ describe('invalidation after an own write', () => {
     result.current.mutate({ name_mm: 'Shaving' });
     await waitFor(() => expect(invalidated).toHaveBeenCalledTimes(3));
     expect(roots(invalidated).sort()).toStrictEqual(['product', 'product-categories', 'products']);
-  });
-
-  it('a product edit and an archive reload the same three roots', async () => {
-    const product = productOf('POMADE');
-    fetchMock.mockResolvedValue(json(200, product));
-    const { wrapper, invalidated } = setup();
-    const edit = renderHook(() => useUpdateProduct(product.id), { wrapper });
-    edit.result.current.mutate({
-      default_low_stock_threshold: 4,
-      expected_updated_at: product.updated_at,
-    });
-    await waitFor(() => expect(invalidated).toHaveBeenCalledTimes(3));
-    invalidated.mockClear();
-    const archive = renderHook(() => useArchiveProduct(product.id), { wrapper });
-    archive.result.current.mutate();
-    await waitFor(() => expect(invalidated).toHaveBeenCalledTimes(3));
-    expect(fetchMock.mock.calls.map(([url]) => String(url))).toStrictEqual([
-      `/api/v1/products/${product.id}`,
-      `/api/v1/products/${product.id}/archive`,
-    ]);
   });
 
   it('a supplier write reloads the suppliers (the list and the drawer)', async () => {

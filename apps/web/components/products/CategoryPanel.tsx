@@ -40,11 +40,8 @@ import { CategoryDialog } from './CategoryDialog';
 
 // The category panel of Stock › Products (add-product-catalogue spec "The products screen and its category
 // panel" · AD-SET-04 · PC2 ★ · design D11a): the non-archived categories in `sort_order` as the shared reorder
-// list — name in the UI language, `product_count`, the muted badge of an INACTIVE one, Rename (the dialog
-// holds the Status) and Archive — and one "Save order" that sends every non-archived id (the INACTIVE ones
-// too, so the set is exact). "Show archived" adds the archived categories below with Restore. Add, Rename,
-// Archive, Restore and the order controls only with the code at company scope (AD-PERM-02). 409
-// `category_in_use` shows the count of products still in the category.
+// list, with `product_count`, Rename (the dialog holds Status), Archive and one "Save order" that sends every
+// non-archived id; "Show archived" lists the archived ones with Restore. Writes need company-scope codes.
 
 type Refusal = Pick<Problem, 'code' | 'request_id'>;
 const NO_ANSWER: Refusal = { code: 'unknown', request_id: '' };

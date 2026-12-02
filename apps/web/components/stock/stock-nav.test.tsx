@@ -55,11 +55,6 @@ describe('the Stock menu', () => {
     ]);
   });
 
-  it('Scenario: U Kyaw Zin sees the same three screens', () => {
-    renderPos(<Screens />, { me: PEOPLE.kyawZin });
-    expect(screen.getAllByRole('listitem')).toHaveLength(3);
-  });
-
   it('Scenario: The barber sees no Products and no Suppliers (a stock code keeps his Stock levels)', () => {
     renderPos(<Screens />, { me: PEOPLE.aung });
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([

@@ -36,11 +36,9 @@ import {
 } from '../../lib/products/category-values';
 import { useCreateCategory, useUpdateCategory } from '../../lib/products/queries';
 
-// The category dialog of the product screen's panel (add-product-catalogue spec "The products screen and its
-// category panel" · AD-SET-04 · AD-FORM-01 / 02 / 04 / 08 / 09 · AD-RT-02 · design D11a), as the cancel-reason
-// dialog: the Myanmar name (`BilingualInput`, required), the English name and, on edit, Status. Validated
-// with the API's schema; the server's `errors[]` under their fields, 409 `already_exists` under the Myanmar
-// name, 409 `conflict` (with Reload) in the alert at the top. Closing with edits asks "Discard changes?".
+// The category dialog of the panel (add-product-catalogue design D11a · AD-FORM-01 / 02 / 04 / 08 / 09), as
+// the cancel-reason dialog: the name pair, on edit Status; the server's errors under their fields, 409
+// `conflict` with Reload; closing with edits asks "Discard changes?".
 
 type Refusal = Pick<Problem, 'code' | 'request_id'>;
 const NO_ANSWER: Refusal = { code: 'unknown', request_id: '' };

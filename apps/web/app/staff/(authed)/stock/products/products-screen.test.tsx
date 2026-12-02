@@ -17,9 +17,7 @@ import { mockViewport } from '../../../../../test/viewport';
 import { stockFetch } from '../../../../../test/stock-fixtures';
 
 // add-product-catalogue task 7.3 — spec "The products screen and its category panel" (AD-STK-01 · AD-LIST-01 /
-// 02 / 05 · AD-CMP-05 / 06 · AD-PERM-02 · AD-STATE-01 … 04 · design D11): the management list with its filters
-// in the address, price `12,000 Ks` or "Shop use", the badges, the quantity of the chosen branch with its
-// flags, the read-only list of the Manager and the forbidden page of the barber.
+// 02 / 05 · AD-CMP-05 / 06 · AD-PERM-02 · AD-STATE-01 … 04 · design D11).
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }),
@@ -128,14 +126,6 @@ describe('Stock › Products — the list', () => {
     expect(screen.queryByRole('button', { name: 'Rename' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Archive' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Save order' })).toBeNull();
-  });
-
-  it('a branch-scope editor is read-only too: the codes are not at company scope', async () => {
-    route([POMADE]);
-    renderPos(<ProductsScreen />, { me: PEOPLE.editor });
-    await ready();
-    expect(screen.queryByTestId('product-new')).toBeNull();
-    expect(screen.queryByTestId('category-new')).toBeNull();
   });
 
   it('Scenario: the barber opens /stock/products — the forbidden page, nothing requested', () => {

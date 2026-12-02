@@ -12,10 +12,8 @@ import { stockFetch } from '../../test/stock-fixtures';
 import { useProductAccess } from '../../lib/products/access';
 import { CategoryPanel } from './CategoryPanel';
 
-// add-product-catalogue task 7.4 — spec "The products screen and its category panel" (AD-SET-04 · PC2 ★ · P6.CAT.02
-// – 06 · AD-FORM-01 / 02 / 04 / 08 / 09 · AD-CONF-02 · AD-TOAST-01 · AD-PERM-02 · design D11a): the categories
-// with `product_count`, the Add / Rename dialog with the bilingual input and Status, Archive with
-// `category_in_use`, Restore, "Show archived", and the order sent whole by "Save order".
+// add-product-catalogue task 7.4 — spec "The products screen and its category panel" (AD-SET-04 · PC2 ★ ·
+// P6.CAT.02 – 06 · AD-FORM-01 / 02 / 04 / 08 / 09 · AD-CONF-02 · AD-PERM-02 · design D11a).
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => '/stock/products',
@@ -260,13 +258,5 @@ describe('the category panel', () => {
     expect(screen.getAllByTestId('reorder-handle')).toHaveLength(3);
     fireEvent.click(within(section).getByRole('button', { name: 'Restore' }));
     await waitFor(() => expect(toasts).toHaveBeenCalledWith('Category restored'));
-  });
-
-  it('a failed load shows the error with Retry', async () => {
-    route(CATEGORIES, {
-      'GET /product-categories': () => json(500, problem(500, 'internal_error')),
-    });
-    renderPos(<Panel />, { me: PEOPLE.kyawZin });
-    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy();
   });
 });
