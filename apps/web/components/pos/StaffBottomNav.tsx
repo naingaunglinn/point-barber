@@ -129,10 +129,10 @@ export function useStaffRail(): {
             : pathname.startsWith('/team')
               ? 'team'
               : website !== undefined
-              ? 'website'
-              : setting !== undefined
-                ? 'settings'
-                : undefined,
+                ? 'website'
+                : setting !== undefined
+                  ? 'settings'
+                  : undefined,
     activeItemKey: pathname.startsWith('/receipts')
       ? 'receipts'
       : pathname.startsWith('/today')

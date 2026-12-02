@@ -105,10 +105,7 @@ export function ThresholdDialog({ level, onClose }: ThresholdDialogProps) {
             {t('useDefault')}
           </span>
         </div>
-        <FormField
-          label={t('label')}
-          {...(invalid ? { error: { code: 'invalid_type' } } : {})}
-        >
+        <FormField label={t('label')} {...(invalid ? { error: { code: 'invalid_type' } } : {})}>
           {(control) => (
             <TextInput
               {...control}

@@ -39,7 +39,9 @@ function setup() {
     'GET /product-categories': () => json(200, CATEGORIES),
   });
   const onPick = vi.fn();
-  renderPos(<ProductPicker branchId={STOCK_IDS.B3} purpose="usage" onPick={onPick} />, { me: HNIN });
+  renderPos(<ProductPicker branchId={STOCK_IDS.B3} purpose="usage" onPick={onPick} />, {
+    me: HNIN,
+  });
   return { calls, onPick };
 }
 
@@ -52,10 +54,12 @@ describe('ProductPicker', () => {
     expect(pomade.textContent).toContain('−1');
     expect(pomade.textContent).toContain('Negative stock');
     expect(pomade.textContent).toContain('Recent');
-    expect(screen.getByTestId(`picker-row-${STOCK_IDS.SHAMPOO}`).textContent).toContain('Low stock');
-    expect(screen.getByTestId(`picker-row-${STOCK_IDS.HAIR_COLOUR_BLACK}`).textContent).not.toContain(
-      'stock',
+    expect(screen.getByTestId(`picker-row-${STOCK_IDS.SHAMPOO}`).textContent).toContain(
+      'Low stock',
     );
+    expect(
+      screen.getByTestId(`picker-row-${STOCK_IDS.HAIR_COLOUR_BLACK}`).textContent,
+    ).not.toContain('stock');
     const first = calls.find((call) => call.url.pathname.endsWith('/products/picker'));
     expect(first?.url.searchParams.get('branch_id')).toBe(STOCK_IDS.B3);
     expect(first?.url.searchParams.get('purpose')).toBe('usage');

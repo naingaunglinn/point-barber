@@ -3,6 +3,9 @@ import {
   type MeResponse,
   type ProductPick,
   type StockLevel,
+  AdjustmentReasonStatus,
+  ProductCategoryStatus,
+  ProductStatus,
   ScopeType,
   productPickSchema,
   stockLevelSchema,
@@ -30,7 +33,13 @@ export const STOCK_IDS = {
 } as const;
 
 const PRODUCTS = {
-  POMADE: { name_mm: 'ပိုမိတ်', name_en: 'Pomade', sku: 'PMD-001', sellable: true, category: STOCK_IDS.STYLING },
+  POMADE: {
+    name_mm: 'ပိုမိတ်',
+    name_en: 'Pomade',
+    sku: 'PMD-001',
+    sellable: true,
+    category: STOCK_IDS.STYLING,
+  },
   HAIR_COLOUR_BLACK: {
     name_mm: 'ဆံပင်ဆေး အနက်',
     name_en: 'Hair colour black',
@@ -75,7 +84,10 @@ export function levelOf(
   });
 }
 
-export function pickOf(product: keyof typeof PRODUCTS, overrides: Partial<ProductPick> = {}): ProductPick {
+export function pickOf(
+  product: keyof typeof PRODUCTS,
+  overrides: Partial<ProductPick> = {},
+): ProductPick {
   const p = PRODUCTS[product];
   return productPickSchema.parse({
     id: STOCK_IDS[product],
@@ -84,7 +96,7 @@ export function pickOf(product: keyof typeof PRODUCTS, overrides: Partial<Produc
     name_en: p.name_en,
     sku: p.sku,
     is_sellable: p.sellable,
-    status: 1,
+    status: ProductStatus.ACTIVE,
     quantity_on_hand: 5,
     state: 'ok',
     recent: false,
@@ -99,7 +111,7 @@ export const CATEGORIES = {
   ].map((c, i) => ({
     ...c,
     sort_order: i + 1,
-    status: 1,
+    status: ProductCategoryStatus.ACTIVE,
     archived_at: null,
     product_count: 1,
     updated_at: '2026-10-01T09:00:00.000+06:30',
@@ -116,7 +128,7 @@ export const REASONS = {
     name_mm: mm,
     name_en: en,
     sort_order: i + 1,
-    status: 1,
+    status: AdjustmentReasonStatus.ACTIVE,
     used_by_setting: null,
     updated_at: '2026-10-01T09:00:00.000+06:30',
   })),
@@ -142,14 +154,19 @@ export const VIEWER: MeResponse = meOf({ grants: [grant('product.view', STOCK_ID
 type Handler = (url: URL, init: RequestInit | undefined) => Response | Promise<Response>;
 
 /** Answers `fetch` by method and path (the query is read by the handler); an unrouted call answers 404. */
-export function stockFetch(fetchMock: ReturnType<typeof vi.fn<typeof fetch>>, routes: Record<string, Handler>) {
+export function stockFetch(
+  fetchMock: ReturnType<typeof vi.fn<typeof fetch>>,
+  routes: Record<string, Handler>,
+) {
   const calls: { method: string; url: URL; init: RequestInit | undefined }[] = [];
   fetchMock.mockImplementation(async (input, init) => {
     const url = new URL(String(input), 'http://localhost');
     const method = init?.method ?? 'GET';
     calls.push({ method, url, init });
     const route = routes[`${method} ${url.pathname.replace(/^\/api\/v1/, '')}`];
-    return route === undefined ? json(404, { code: 'not_found', request_id: '' }) : route(url, init);
+    return route === undefined
+      ? json(404, { code: 'not_found', request_id: '' })
+      : route(url, init);
   });
   return calls;
 }

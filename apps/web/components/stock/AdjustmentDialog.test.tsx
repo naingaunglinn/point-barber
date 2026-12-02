@@ -38,8 +38,7 @@ afterEach(() => {
 
 const POMADE = levelOf('POMADE').product;
 const bodyOf = (init: RequestInit | undefined) => JSON.parse(String(init?.body));
-const keyOf = (init: RequestInit | undefined) =>
-  new Headers(init?.headers).get('Idempotency-Key');
+const keyOf = (init: RequestInit | undefined) => new Headers(init?.headers).get('Idempotency-Key');
 const RESULT = { movement: {}, level: levelOf('POMADE', { quantity_on_hand: 4 }), warnings: [] };
 
 function open(extra: { product?: typeof POMADE } = { product: POMADE }) {
@@ -94,7 +93,9 @@ describe('AdjustmentDialog', () => {
   });
 
   it('Scenario: The reason is required — the message shows under Reason and nothing is sent', async () => {
-    const calls = stockFetch(fetchMock, { 'GET /stock-adjustment-reasons': () => json(200, REASONS) });
+    const calls = stockFetch(fetchMock, {
+      'GET /stock-adjustment-reasons': () => json(200, REASONS),
+    });
     open();
     await screen.findByRole('radio', { name: 'Damaged' });
     fireEvent.change(screen.getByRole('textbox', { name: /Quantity/ }), { target: { value: '1' } });
@@ -104,7 +105,9 @@ describe('AdjustmentDialog', () => {
   });
 
   it('a quantity of 0 or above 100,000 sends nothing', async () => {
-    const calls = stockFetch(fetchMock, { 'GET /stock-adjustment-reasons': () => json(200, REASONS) });
+    const calls = stockFetch(fetchMock, {
+      'GET /stock-adjustment-reasons': () => json(200, REASONS),
+    });
     open();
     fireEvent.click(await screen.findByRole('radio', { name: 'Lost' }));
     for (const value of ['0', '100001']) {

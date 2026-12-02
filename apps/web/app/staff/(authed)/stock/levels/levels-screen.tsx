@@ -138,7 +138,10 @@ function LevelsList() {
     <span className="flex items-center justify-end gap-2">
       {level.state === StockState.NEGATIVE ? <FlagChip flag="negative_stock" /> : null}
       {level.state === StockState.LOW ? <FlagChip flag="low_stock" /> : null}
-      <span className="tabular-nums font-semibold" data-testid={`level-quantity-${level.product.id}`}>
+      <span
+        className="tabular-nums font-semibold"
+        data-testid={`level-quantity-${level.product.id}`}
+      >
         {quantityText(level.quantity_on_hand)}
       </span>
     </span>
@@ -207,7 +210,12 @@ function LevelsList() {
       : []),
     { key: 'quantity', header: t('column.quantity'), kind: 'custom', render: quantityCell },
     { key: 'threshold', header: t('column.threshold'), kind: 'custom', render: thresholdCell },
-    { key: 'incoming', header: t('column.incoming'), kind: 'qty', value: (l) => l.incoming_quantity },
+    {
+      key: 'incoming',
+      header: t('column.incoming'),
+      kind: 'qty',
+      value: (l) => l.incoming_quantity,
+    },
     { key: 'actions', kind: 'custom', render: actions },
   ];
 
@@ -272,10 +280,16 @@ function LevelsList() {
                   {t(`filter.${state}`)}
                 </ChipToggle>
               ))}
-              <ChipToggle pressed={sellable === true} onPress={() => setSellable(sellable === true ? undefined : true)}>
+              <ChipToggle
+                pressed={sellable === true}
+                onPress={() => setSellable(sellable === true ? undefined : true)}
+              >
                 {t('filter.sold')}
               </ChipToggle>
-              <ChipToggle pressed={sellable === false} onPress={() => setSellable(sellable === false ? undefined : false)}>
+              <ChipToggle
+                pressed={sellable === false}
+                onPress={() => setSellable(sellable === false ? undefined : false)}
+              >
                 {t('filter.shopUse')}
               </ChipToggle>
               {productId === '' ? null : (
@@ -285,7 +299,11 @@ function LevelsList() {
               )}
             </div>
             {categories.length > 1 ? (
-              <div className="flex flex-wrap gap-2" role="group" aria-label={t('filter.allCategories')}>
+              <div
+                className="flex flex-wrap gap-2"
+                role="group"
+                aria-label={t('filter.allCategories')}
+              >
                 <ChipToggle pressed={categoryId === ''} onPress={() => setCategoryId('')}>
                   {t('filter.allCategories')}
                 </ChipToggle>

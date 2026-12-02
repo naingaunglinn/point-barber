@@ -106,7 +106,9 @@ describe('Stock levels', () => {
     await screen.findByTestId(`level-row-${STOCK_IDS.POMADE}`);
     fireEvent.click(screen.getByTestId('levels-state-low'));
     await waitFor(() =>
-      expect(calls.some((call) => call.url.searchParams.getAll('state').includes('low'))).toBe(true),
+      expect(calls.some((call) => call.url.searchParams.getAll('state').includes('low'))).toBe(
+        true,
+      ),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Sold' }));
     fireEvent.click(screen.getByTestId('levels-hide-zero'));
@@ -134,7 +136,9 @@ describe('Stock levels', () => {
     await screen.findByTestId(`level-row-${STOCK_IDS.POMADE}`);
     fireEvent.click(screen.getAllByTestId(`set-threshold-${STOCK_IDS.POMADE}`)[0]!);
     const dialog = await screen.findByTestId('threshold-dialog');
-    expect(within(dialog.closest('[role="dialog"]') as HTMLElement).getByText('Pomade')).toBeTruthy();
+    expect(
+      within(dialog.closest('[role="dialog"]') as HTMLElement).getByText('Pomade'),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(screen.getAllByTestId(`adjust-${STOCK_IDS.POMADE}`)[0]!);
     expect(await screen.findByTestId('adjustment-dialog')).toBeTruthy();

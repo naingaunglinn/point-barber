@@ -2,11 +2,10 @@
 
 import type { ReactNode } from 'react';
 
-// A pressed / not pressed filter chip of the stock lists (AD-LIST-01): the same look as the FilterBar's
-// status chips, which only offer the statuses of a table. A 44 px target (AD-A11Y-06).
-const CHIP =
-  'relative inline-flex min-h-11 items-center gap-1 rounded-full border px-3 text-sm aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground';
+import { Button } from '@point/ui';
 
+// A pressed / not pressed filter chip of the stock lists (AD-LIST-01): the FilterBar's own chips only offer
+// the statuses of a table, so these are the shared Button (a 44 px target — AD-A11Y-06), primary while pressed.
 export function ChipToggle({
   pressed,
   onPress,
@@ -19,14 +18,13 @@ export function ChipToggle({
   testId?: string;
 }>) {
   return (
-    <button
-      type="button"
+    <Button
+      variant={pressed ? 'primary' : 'secondary'}
       aria-pressed={pressed}
       onClick={onPress}
-      className={CHIP}
       {...(testId === undefined ? {} : { 'data-testid': testId })}
     >
       {children}
-    </button>
+    </Button>
   );
 }

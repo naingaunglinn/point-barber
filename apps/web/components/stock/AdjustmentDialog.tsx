@@ -26,13 +26,22 @@ import { ProductPicker } from './ProductPicker';
 
 type Refusal = Pick<Problem, 'code' | 'request_id'>;
 type Direction = 'add' | 'remove';
+interface ProductName {
+  readonly id: string;
+  readonly name_mm: string;
+  readonly name_en?: string | null | undefined;
+}
 const NO_ANSWER: Refusal = { code: 'unknown', request_id: '' };
 const QUANTITY = /^\d{1,6}$/;
 
 export interface AdjustmentDialogProps {
   readonly branchId: string;
   /** A product chosen from a levels row; the picker is shown when absent. */
-  readonly product?: { readonly id: string; readonly name_mm: string; readonly name_en: string | null };
+  readonly product?: {
+    readonly id: string;
+    readonly name_mm: string;
+    readonly name_en: string | null;
+  };
   readonly onClose: () => void;
 }
 
@@ -44,9 +53,7 @@ export function AdjustmentDialog({ branchId, product: preset, onClose }: Adjustm
   const [key] = useState(() => crypto.randomUUID());
   const reasons = useAdjustmentReasons();
   const save = useAdjustStock();
-  const [product, setProduct] = useState<
-    { id: string; name_mm: string; name_en: string | null } | undefined
-  >(preset);
+  const [product, setProduct] = useState<ProductName | undefined>(preset);
   const [direction, setDirection] = useState<Direction>('add');
   const [quantity, setQuantity] = useState('');
   const [reasonId, setReasonId] = useState<string | null>(null);
@@ -170,4 +177,3 @@ export function AdjustmentDialog({ branchId, product: preset, onClose }: Adjustm
 
 /** `error` as an optional prop, so `exactOptionalPropertyTypes` accepts an absent error. */
 const fieldError = (error: { code: string } | undefined) => (error === undefined ? {} : { error });
-

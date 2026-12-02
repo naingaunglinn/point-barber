@@ -5,7 +5,15 @@ import { useEffect, useState } from 'react';
 
 import { isLocale } from '@point/i18n';
 import { type PickerPurpose, type ProductPick, StockState, localized } from '@point/shared';
-import { DataText, EmptyState, ErrorState, FlagChip, SearchInput, Skeleton } from '@point/ui';
+import {
+  Button,
+  DataText,
+  EmptyState,
+  ErrorState,
+  FlagChip,
+  SearchInput,
+  Skeleton,
+} from '@point/ui';
 
 import { screenProblem } from '../../lib/pos/problem';
 import { quantityText } from '../../lib/stock/format';
@@ -62,34 +70,38 @@ export function ProductPicker({ branchId, purpose, onPick, selectedId }: Product
       <ul className="grid divide-y divide-border rounded-md border border-border">
         {picker.data.map((product) => (
           <li key={product.id}>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              fullWidth
               aria-pressed={product.id === selectedId}
               data-testid={`picker-row-${product.id}`}
               onClick={() => onPick(product)}
-              className="flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2 text-start hover:bg-muted aria-pressed:bg-muted"
             >
-              <span className="grid min-w-0 gap-0.5">
-                <span className="font-semibold break-words">
-                  <DataText>{localized(product, 'name', locale)}</DataText>
-                </span>
-                {product.sku === null || product.sku === undefined ? null : (
-                  <span className="text-sm text-muted-foreground">
-                    <DataText>{product.sku}</DataText>
+              <span className="flex w-full items-center justify-between gap-3 text-start">
+                <span className="grid min-w-0 gap-0.5">
+                  <span className="font-semibold break-words">
+                    <DataText>{localized(product, 'name', locale)}</DataText>
                   </span>
-                )}
-                {product.recent === true ? (
-                  <span className="text-xs font-semibold text-primary">{t('picker.recent')}</span>
-                ) : null}
-              </span>
-              <span className="flex shrink-0 flex-col items-end gap-1">
-                <span className="tabular-nums text-end font-semibold">
-                  {quantityText(product.quantity_on_hand)}
+                  {product.sku === null || product.sku === undefined ? null : (
+                    <span className="text-sm text-muted-foreground">
+                      <DataText>{product.sku}</DataText>
+                    </span>
+                  )}
+                  {product.recent === true ? (
+                    <span className="text-xs font-semibold text-primary">{t('picker.recent')}</span>
+                  ) : null}
                 </span>
-                {product.state === StockState.NEGATIVE ? <FlagChip flag="negative_stock" /> : null}
-                {product.state === StockState.LOW ? <FlagChip flag="low_stock" /> : null}
+                <span className="flex shrink-0 flex-col items-end gap-1">
+                  <span className="tabular-nums text-end font-semibold">
+                    {quantityText(product.quantity_on_hand)}
+                  </span>
+                  {product.state === StockState.NEGATIVE ? (
+                    <FlagChip flag="negative_stock" />
+                  ) : null}
+                  {product.state === StockState.LOW ? <FlagChip flag="low_stock" /> : null}
+                </span>
               </span>
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
@@ -105,7 +117,11 @@ export function ProductPicker({ branchId, purpose, onPick, selectedId }: Product
         placeholder={t('picker.searchPlaceholder')}
       />
       {categories.length > 1 ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t('levels.filter.allCategories')}>
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label={t('levels.filter.allCategories')}
+        >
           <ChipToggle pressed={categoryId === ''} onPress={() => setCategoryId('')}>
             {t('levels.filter.allCategories')}
           </ChipToggle>
