@@ -127,6 +127,7 @@ import {
   variantCellSchema,
   variantSchema,
   userAccessSchema,
+  visitListItemSchema,
   visitSchema,
   warningSchema,
 } from '@point/shared';
@@ -1385,6 +1386,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ServiceListItem: schema(serviceListItemSchema),
         UpcomingBooking: schema(upcomingBookingSchema),
         Visit: schema(visitSchema),
+        VisitListItem: schema(visitListItemSchema),
         Warning: schema(warningSchema),
         // add-branch-management tasks 1.7 / 3.12 — P1.BR.02 – 05 (Part 1 v1.7 · owner BR1 – BR3).
         Branch: schema(branchSchema),
