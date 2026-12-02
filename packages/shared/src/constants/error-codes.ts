@@ -60,6 +60,8 @@ export const ErrorCode = {
   CUSTOMER_HAS_ACTIVE_BOOKINGS: 'customer_has_active_bookings',
   // add-discount-codes — API-ERR-02
   CUSTOMER_REQUIRED: 'customer_required',
+  // add-availability-lookup — P2.AVL.02 · P2-RULE-10 step 4 · Part 2 §13b (task 1.3; texts proposed in the pull request, D-PLT-20 S18)
+  DATE_CLOSED: 'date_closed',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   DATE_IN_FUTURE: 'date_in_future',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)

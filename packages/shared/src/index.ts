@@ -41,6 +41,7 @@ export * from './realtime/guards.js';
 export * from './realtime/rooms.js';
 export * from './schemas/attachments.js';
 export * from './schemas/auth.js';
+export * from './schemas/availability.js';
 export * from './schemas/branches.js';
 export * from './schemas/cancel-reasons.js';
 export * from './schemas/catalog.js';
