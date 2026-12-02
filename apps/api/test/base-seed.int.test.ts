@@ -90,6 +90,12 @@ const MANAGER = [
   'stock.update',
   'stock.usage',
   'stock.adjust',
+  // Part 7 §10 (add-cash-outs-returns task 1.2).
+  'cashout.view',
+  'cashout.create',
+  'cashout.update',
+  'cashout.delete',
+  'cashout.return',
   // Part 6 §10 (add-stock-counts task 1.2).
   'stock.count',
   // Part 8 §14 (add-reports-sales task 1.2).
@@ -748,5 +754,42 @@ describe('add-stock-counts · inventory · Stock counts have one permission code
     const roles = await roleCodes();
     expect(countCode(roles.Admin?.codes)).toStrictEqual(['stock.count']);
     expect(countCode(roles.Manager?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-cash-outs-returns task 1.2 — finance-closing "Five cash-out permission codes exist at branch level"
+// (Part 7 §10 · API-PERM-06 · D-ROLE-09): the Admin holds all five (the catalogue sync), the Manager all five
+// for its branches, the Barber none.
+describe('add-cash-outs-returns · finance-closing · Five cash-out permission codes exist at branch level', () => {
+  const FIVE = [
+    'cashout.create',
+    'cashout.delete',
+    'cashout.return',
+    'cashout.update',
+    'cashout.view',
+  ];
+  const cashoutCodes = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code.startsWith('cashout.'));
+
+  it('Scenario: The seed roles on a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(cashoutCodes(roles.Admin?.codes)).toStrictEqual(FIVE);
+    expect(cashoutCodes(roles.Manager?.codes)).toStrictEqual(FIVE);
+    expect(cashoutCodes(roles.Barber?.codes)).toStrictEqual([]);
+  });
+
+  it('the catalogue sync gives the five codes to a company-admin role created before them', async () => {
+    await firstStart();
+    // hard-delete: CG-TEST-09 — the links and codes of a database as a deploy before this change left it
+    await prisma.role_permissions.deleteMany({ where: { permissions: { module: 'cashout' } } });
+    // hard-delete: CG-TEST-09 — the same database: the cash-out codes are not there yet
+    await prisma.permissions.deleteMany({ where: { module: 'cashout' } });
+    expect(cashoutCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(cashoutCodes(roles.Admin?.codes)).toStrictEqual(FIVE);
+    expect(cashoutCodes(roles.Manager?.codes)).toStrictEqual([]);
+    expect(cashoutCodes(roles.Barber?.codes)).toStrictEqual([]);
   });
 });

@@ -18,6 +18,7 @@ export {
 export { UploaderNames } from './attachments/uploader-names.js';
 export { type AttachmentVariant, type VariantSource } from './attachments/variant-object.js';
 export { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
+export { AuditReads } from './audit/audit-reads.js';
 export { Audit, type AuditEvent } from './audit/audit.service.js';
 export { Audited, type AuditedOptions } from './audit/audited.js';
 export { CodeTables, SYNC_CODE_TABLES } from './code-tables/code-tables.js';
@@ -79,7 +80,7 @@ export {
   SettingsWrites,
 } from './settings/settings-writes.js';
 export { type RefCheck, SettingRefs } from './settings/setting-refs.js';
-export { TodayBranch } from './settings/today-branch.js';
+export { TodayBranch, TodayBranchRegistry } from './settings/today-branch.js';
 export { InMemoryStorageService } from './storage/in-memory-storage.service.js';
 export {
   StorageObjectMissing,

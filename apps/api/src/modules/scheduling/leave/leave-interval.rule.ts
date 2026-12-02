@@ -8,6 +8,13 @@ import { type BusinessDate, mmtInstant, plusDays } from '@point/shared';
 //   AFTERNOON → the cut-off to 00:00 of the next date
 // A date outside `start_date … end_date` (both inclusive) has none.
 
+/**
+ * The half-day cut-off, `HH:mm` Myanmar Time (D-LV-05): the setting `leave.half_day_cutoff_time` defaults to
+ * this value. The setting belongs to add-leave-requests (#32, with its label / help texts), so until it
+ * merges the reads that need the cut-off take it from here (add-schedule-roster departure).
+ */
+export const LEAVE_HALF_DAY_CUTOFF = '13:00';
+
 /** `leaves.day_portion` (DB Part 2 — 1 FULL · 2 MORNING · 3 AFTERNOON; a half day is one date only). */
 export const DAY_PORTION = { FULL: 1, MORNING: 2, AFTERNOON: 3 } as const;
 
