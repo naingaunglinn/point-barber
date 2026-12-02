@@ -4,6 +4,7 @@ import { ErrorCode, MovementType } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { SalesStockRegistry } from '../src/modules/inventory/index.js';
 import { scenarioOpeningStock } from './builders/stock.js';
 import { type SeededApp, seededApp } from './helpers/seeded.js';
 import { type WalkinHttp, walkinHttp } from './helpers/walkin-http.js';
@@ -16,7 +17,7 @@ import { type WalkinHttp, walkinHttp } from './helpers/walkin-http.js';
 // Haircut 10,000, Pomade 12,000.
 const { branches, products, services } = FIXTURE_IDS;
 const AUNG = 'E004' as const;
-const KYAW_ZIN = 'E001' as const;
+const MIN = 'E005' as const;
 const NOW = new Date('2026-10-05T10:42:00+06:30');
 
 let s: SeededApp;
@@ -53,18 +54,18 @@ const saleOutRows = async (saleId: string) => {
 };
 const pomadeLine = { line_type: 2, product_id: products.POMADE };
 
-/** A visit sale of Ko Aung: Haircut 10,000 and Pomade `quantity`, COMPLETED, paid in full in cash. */
-async function paidVisitSale(quantity: number) {
-  const visit = await api.start(AUNG, [services.HAIRCUT]);
-  const added = await api.post(AUNG, `/sales/${visit.sale.id}/items`, { ...pomadeLine, quantity });
+/** A visit sale of `who`: Haircut 10,000 and Pomade `quantity`, COMPLETED, paid in full in cash. */
+async function paidVisitSale(quantity: number, who: typeof AUNG | typeof MIN = AUNG) {
+  const visit = await api.start(who, [services.HAIRCUT]);
+  const added = await api.post(who, `/sales/${visit.sale.id}/items`, { ...pomadeLine, quantity });
   expect(added.status).toBe(200);
-  await api.complete(AUNG, visit.id);
-  const total = 10_000 + quantity * 12_000;
-  await api.pay(AUNG, visit.sale.id, { payment_method_id: cash, amount: total });
+  await api.complete(who, visit.id);
+  const total = (who === AUNG ? 10_000 : 8_000) + quantity * 12_000;
+  await api.pay(who, visit.sale.id, { payment_method_id: cash, amount: total });
   return { saleId: visit.sale.id as string, total };
 }
-const finish = (saleId: string, total: number) =>
-  api.post(AUNG, `/sales/${saleId}/finish`, { expected_total_amount: total });
+const finish = (saleId: string, total: number, who: typeof AUNG | typeof MIN = AUNG) =>
+  api.post(who, `/sales/${saleId}/finish`, { expected_total_amount: total });
 
 describe('FINISH takes each sold product out of stock (step 16 · P6-RULE-02 · owner D5)', () => {
   it('Scenario: Two Pomade leave the shelf — one SALE_OUT of −2, Pomade 3, the Haircut posts nothing, the list shows the receipt label', async () => {
@@ -90,16 +91,13 @@ describe('FINISH takes each sold product out of stock (step 16 · P6-RULE-02 · 
     expect(movements[0]?.occurred_at).toStrictEqual(sale.finished_at);
     expect(movements[0]?.business_date.toISOString().slice(0, 10)).toBe('2026-10-05');
     expect(await onHand()).toBe(3);
-    const list = await api.get(
-      KYAW_ZIN,
-      `/stock-movements?branch_id=${branches.B3}&product_id=${products.POMADE}&type=${MovementType.SALE_OUT}`,
-    );
-    expect(list.status).toBe(200);
-    expect(list.body.items[0]).toMatchObject({
-      quantity_delta: -2,
-      balance_after: 3,
-      reference: { type: 'sale', id: saleId, item_id: line.id, label: 'B3-2026-OCT-00001' },
+    // The movements list (P6.STK.03) is add-stock-levels-usage A4 and is not on `main` yet; its reference label
+    // comes from this change's side of the port, which is checked here (Departures).
+    const labels = await s.app.get(SalesStockRegistry).sales.referenceLabels(s.prisma, {
+      sale_item_ids: [line.id],
+      refund_item_ids: [],
     });
+    expect(labels.get(line.id)).toStrictEqual({ id: saleId, label: 'B3-2026-OCT-00001' });
   });
 
   it('Scenario: FINISH twice — 200 with the same number and still exactly one SALE_OUT; Pomade stays at 3', async () => {
@@ -158,6 +156,9 @@ describe('FINISH takes each sold product out of stock (step 16 · P6-RULE-02 · 
     expect(res.body.code).toBe(ErrorCode.AMOUNT_MISMATCH);
     expect(await saleOutRows(visit.sale.id)).toHaveLength(0);
     expect(await onHand()).toBe(5);
+    // Close the visit so Ko Aung's next START is not blocked by an unpaid one.
+    await api.pay(AUNG, visit.sale.id, { payment_method_id: cash, amount: 12_000 });
+    expect((await finish(visit.sale.id, 22_000)).status).toBe(200);
   });
 
   it('Scenario: A product sale — one SALE_OUT of −1 at B3, Pomade 4; its receipt has no barber', async () => {
@@ -192,11 +193,11 @@ describe('FINISH takes each sold product out of stock (step 16 · P6-RULE-02 · 
 
   it('Scenario: Two sales at the same moment — Pomade 2 and 1 finished together leave 2, no deadlock', async () => {
     await setOnHand(5);
-    const first = await paidVisitSale(2);
-    const second = await paidVisitSale(1);
+    const first = await paidVisitSale(2, AUNG);
+    const second = await paidVisitSale(1, MIN);
     const [a, b] = await Promise.all([
-      finish(first.saleId, first.total),
-      finish(second.saleId, second.total),
+      finish(first.saleId, first.total, AUNG),
+      finish(second.saleId, second.total, MIN),
     ]);
     expect([a.status, b.status]).toStrictEqual([200, 200]);
     expect(await saleOutRows(first.saleId)).toHaveLength(1);
