@@ -42,6 +42,7 @@ export * from './realtime/rooms.js';
 export * from './schemas/attachments.js';
 export * from './schemas/attendance.js';
 export * from './schemas/auth.js';
+export * from './schemas/booking.js';
 export * from './schemas/branches.js';
 export * from './schemas/cancel-reasons.js';
 export * from './schemas/catalog.js';
