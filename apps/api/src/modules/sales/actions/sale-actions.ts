@@ -11,6 +11,8 @@ export interface ActionRights {
   readonly visit_update: boolean;
   readonly visit_delete: boolean;
   readonly sale_finish_override: boolean;
+  /** `sale.refund` covering the sale's branch (P4.RFD.02 · add-refunds D9). */
+  readonly sale_refund: boolean;
   readonly sale_delete: boolean;
 }
 
@@ -40,7 +42,7 @@ export function saleActions(facts: ActionFacts, rights: ActionRights): SaleActio
     mark_incomplete: open && visitOpen && (checkoutActor || rights.visit_delete),
     override_price: false,
     request_discount: false,
-    refund: false,
+    refund: facts.sale_status === SaleStatus.FINISHED && rights.sale_refund,
     adjust: false,
   };
 }
