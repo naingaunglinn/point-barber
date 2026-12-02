@@ -5,7 +5,7 @@
 
 export const transferKeys = {
   list: ['stock-transfers'] as const,
-  page: (filter: string, limit: number, cursor: string | null) =>
+  page: (filter: object, limit: number, cursor: string | null) =>
     ['stock-transfers', filter, limit, cursor] as const,
   oneAll: ['stock-transfer'] as const,
   one: (id: string) => ['stock-transfer', id] as const,

@@ -221,8 +221,8 @@ export function TransferDraftForm({ transfer, onReload }: TransferDraftFormProps
       line_id: '',
       product_id: product.id,
       name_mm: product.name_mm,
-      name_en: product.name_en,
-      sku: product.sku,
+      name_en: product.name_en ?? null,
+      sku: product.sku ?? null,
       quantity_sent: '',
     });
   };

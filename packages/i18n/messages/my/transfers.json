@@ -8,7 +8,8 @@
   },
   "card": {
     "quantities": "ပို့ {sent} · လက်ခံ {received}",
-    "receiverLines": "{receiver} · {count} မျိုး"
+    "receiverMany": "{receiver} · {count} မျိုး",
+    "receiverOne": "{receiver} · 1 မျိုး"
   },
   "chooseFromFirst": "ပစ္စည်းထည့်ဖို့ ပို့မယ့် ဆိုင်ခွဲကို အရင်ရွေးပါ။",
   "column": {
@@ -90,6 +91,7 @@
   },
   "today": {
     "line": "{branch} က · {count} မျိုး · {time}",
+    "lineOne": "{branch} က · 1 မျိုး · {time}",
     "title": "လက်ခံရမယ့် ပစ္စည်း"
   },
   "warning": {

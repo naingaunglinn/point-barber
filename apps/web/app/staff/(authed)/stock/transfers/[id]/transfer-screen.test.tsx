@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { StockTransferStatus } from '@point/shared';
+import { type MeResponse, StockTransferStatus } from '@point/shared';
 import { Toaster } from '@point/ui';
 
 import { renderPos } from '../../../../../../test/pos-render';
@@ -51,10 +51,7 @@ const GET = `GET /stock-transfers/${TRANSFER_IDS.T1}`;
 const LOCK_SENT =
   'In transit — sent by Ko Zaw at 10:00 AM. To correct it, receive 0 with a reason at the receiving branch.';
 
-function open(
-  me: Parameters<typeof renderPos>[1] extends infer O ? NonNullable<O>['me'] : never,
-  transfer: object,
-) {
+function open(me: MeResponse, transfer: object) {
   const calls = stockFetch(fetchMock, {
     'GET /branches': () => json(200, BRANCHES),
     'GET /product-categories': () => json(200, { items: [] }),

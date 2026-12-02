@@ -138,7 +138,8 @@ export function draftChanges(
     body.items.every((line, index) => {
       const old = stored.items[index];
       return (
-        old?.id === line.id &&
+        old !== undefined &&
+        old.id === line.id &&
         old.product.id === line.product_id &&
         old.quantity_sent === line.quantity_sent
       );

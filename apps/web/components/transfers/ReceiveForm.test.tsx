@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { StockTransferStatus } from '@point/shared';
 import { Toaster } from '@point/ui';
 
 import { renderPos } from '../../test/pos-render';
@@ -69,7 +70,7 @@ describe('The receive form', () => {
     const calls = open(SENT, {
       [RECEIVE]: () =>
         json(200, {
-          ...transferOf({ status: 3 }),
+          ...transferOf({ status: StockTransferStatus.RECEIVED }),
           warnings: [{ code: 'short_received', params: {} }],
         }),
     });
@@ -99,7 +100,8 @@ describe('The receive form', () => {
 
   it('Scenario: More than sent is "Over N"; back to the sent quantity the reason goes and is not sent', async () => {
     const calls = open(SENT, {
-      [RECEIVE]: () => json(200, { ...transferOf({ status: 3 }), warnings: [] }),
+      [RECEIVE]: () =>
+        json(200, { ...transferOf({ status: StockTransferStatus.RECEIVED }), warnings: [] }),
     });
     fireEvent.change(quantity(), { target: { value: '6' } });
     expect(
@@ -121,7 +123,8 @@ describe('The receive form', () => {
 
   it('Scenario: Nothing arrived — 0 with a reason is allowed', async () => {
     const calls = open(SENT, {
-      [RECEIVE]: () => json(200, { ...transferOf({ status: 3 }), warnings: [] }),
+      [RECEIVE]: () =>
+        json(200, { ...transferOf({ status: StockTransferStatus.RECEIVED }), warnings: [] }),
     });
     fireEvent.change(quantity(), { target: { value: '0' } });
     fireEvent.change(await screen.findByTestId(`receive-reason-${TRANSFER_IDS.L1}`), {
@@ -139,7 +142,8 @@ describe('The receive form', () => {
   it('Scenario: Two lines — both are sent once, in order', async () => {
     const two = sentTransferOf({ items: [...SENT.items, SHAMPOO_LINE] });
     const calls = open(two, {
-      [RECEIVE]: () => json(200, { ...transferOf({ status: 3 }), warnings: [] }),
+      [RECEIVE]: () =>
+        json(200, { ...transferOf({ status: StockTransferStatus.RECEIVED }), warnings: [] }),
     });
     expect(screen.getByTestId(`receive-quantity-${SHAMPOO_LINE.id}`)).toBeTruthy();
     fireEvent.click(screen.getByTestId('receive-submit'));

@@ -30,7 +30,7 @@ function TransferCards({ rows }: Readonly<{ rows: readonly TransferListItem[] }>
             <span key="title" data-testid={`today-transfer-${item.id}`}>
               {t('title')}
             </span>,
-            t('line', {
+            t(item.line_count === 1 ? 'lineOne' : 'line', {
               branch: branchName(item.from_branch_id),
               count: item.line_count,
               time: item.sent_at === null ? '' : formatTime(item.sent_at, { locale: 'en' }),

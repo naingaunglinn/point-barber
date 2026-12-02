@@ -75,7 +75,7 @@ export function useTransfers(
   const pageIndex = cursors.length - 1;
   const cursor = cursors[pageIndex] ?? null;
   const query = useQuery({
-    queryKey: transferKeys.page(key, limit, cursor),
+    queryKey: transferKeys.page(filter, limit, cursor),
     queryFn: () => api<CursorPage<TransferListItem>>(listPath(filter, limit, cursor)),
     placeholderData: keepPreviousData,
     ...LIVE,

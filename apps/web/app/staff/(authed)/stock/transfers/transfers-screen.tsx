@@ -167,7 +167,9 @@ function TransfersList() {
                 {routeOf(item)}
               </span>,
               <span key="receiver">
-                {t('card.receiverLines', { receiver: receiverOf(item), count: item.line_count })}
+                {item.line_count === 1
+                  ? t('card.receiverOne', { receiver: receiverOf(item) })
+                  : t('card.receiverMany', { receiver: receiverOf(item), count: item.line_count })}
               </span>,
               <span key="quantity" className="tabular-nums">
                 {t('card.quantities', { sent: item.quantity_sent, received: receivedOf(item) })}

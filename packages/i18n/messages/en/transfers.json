@@ -8,7 +8,8 @@
   },
   "card": {
     "quantities": "Sent {sent} · Received {received}",
-    "receiverLines": "{receiver} · {count, plural, one {# line} other {# lines}}"
+    "receiverMany": "{receiver} · {count} lines",
+    "receiverOne": "{receiver} · 1 line"
   },
   "chooseFromFirst": "Choose the sending branch to add products.",
   "column": {
@@ -89,7 +90,8 @@
     "sent": "Transfer sent."
   },
   "today": {
-    "line": "From {branch} · {count, plural, one {# line} other {# lines}} · {time}",
+    "line": "From {branch} · {count} lines · {time}",
+    "lineOne": "From {branch} · 1 line · {time}",
     "title": "Transfer to receive"
   },
   "warning": {

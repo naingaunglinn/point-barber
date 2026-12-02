@@ -88,9 +88,13 @@ async function setQuantity(
     levelsBody,
     await api.get(`/api/v1/stock-levels?branch_id=${branchId}&limit=100`),
   );
-  const current = levels.items.find((level) => level.product.id === productId)?.quantity_on_hand ?? 0;
+  const current =
+    levels.items.find((level) => level.product.id === productId)?.quantity_on_hand ?? 0;
   if (current === target) return;
-  const reasons = await readJson(reasonsBody, await api.get('/api/v1/stock-adjustment-reasons?status=1'));
+  const reasons = await readJson(
+    reasonsBody,
+    await api.get('/api/v1/stock-adjustment-reasons?status=1'),
+  );
   const reason = reasons.items[0];
   if (reason === undefined) throw new Error('no adjustment reason');
   const adjusted = await api.post('/api/v1/stock-adjustments', {
@@ -156,7 +160,9 @@ async function sendOnScreen(page: Page): Promise<void> {
 }
 
 async function expectNoOverflow(page: Page, width: number): Promise<void> {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    width,
+  );
 }
 
 async function expectNoViolations(page: Page): Promise<void> {

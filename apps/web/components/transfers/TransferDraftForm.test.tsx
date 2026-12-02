@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { StockTransferStatus } from '@point/shared';
 import { Toaster } from '@point/ui';
 
 import { renderPos } from '../../test/pos-render';
@@ -15,7 +16,8 @@ import { mockViewport } from '../../test/viewport';
 // empty quantity, Save with `expected_updated_at`, the errors at their fields, Send and Cancel behind their dialogs.
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }),
+  // A dirty form's guard leaves through `replace` (its history entry), a clean one through `push`.
+  useRouter: () => ({ push, replace: push, refresh: vi.fn() }),
   usePathname: () => '/stock/transfers/new',
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -276,7 +278,10 @@ describe('Send and Cancel', () => {
     const calls = routes({
       ['POST /stock-transfers/' + stored.id + '/send']: () =>
         json(200, {
-          ...transferOf({ status: 2, updated_at: '2026-10-05T10:00:00.000+06:30' }),
+          ...transferOf({
+            status: StockTransferStatus.SENT,
+            updated_at: '2026-10-05T10:00:00.000+06:30',
+          }),
           warnings: [
             {
               code: 'negative_stock',
@@ -329,7 +334,13 @@ describe('Send and Cancel', () => {
     const stored = transferOf();
     const calls = routes({
       ['POST /stock-transfers/' + stored.id + '/cancel']: () =>
-        json(200, transferOf({ status: 0, cancelled_at: '2026-10-05T10:10:00.000+06:30' })),
+        json(
+          200,
+          transferOf({
+            status: StockTransferStatus.CANCELLED,
+            cancelled_at: '2026-10-05T10:10:00.000+06:30',
+          }),
+        ),
     });
     open(stored);
     fireEvent.click(await screen.findByTestId('transfer-cancel'));
