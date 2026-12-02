@@ -17,12 +17,16 @@ import {
   purchaseUpdateSchema,
 } from '@point/shared';
 
+import { AccessContext } from '../../../common/access/access-context.js';
 import { Can, CanView } from '../../../common/access/declarations.js';
+import { toReadScope } from '../../../common/access/read-scope.js';
 import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
+import { EMPTY_PAGE, outsideScope } from '../stock/empty-page.js';
 import { callerActor, callerGrants } from '../stock/stock-reach.js';
 import { PurchaseAccess } from './purchase-access.js';
 import { PurchasePost } from './purchase-post.js';
+import { PurchaseReads } from './purchase-reads.js';
 import {
   PURCHASE_CANCEL,
   PURCHASE_CREATE,
@@ -35,14 +39,15 @@ import {
 
 // The eight purchase routes P6.PUR.01 – 08 (add-purchases design D2 · API-PERM-02: one access declaration each).
 // The writes name every line's branch (the stored lines through the loaders of `PurchaseAccess`, the body's for
-// create) and answer 403 `out_of_scope` for a holder of the code at other branches. The two reads are built by
-// part B (tasks 4.2 / 4.4): the guard is in place and tested now, the handlers throw until then.
+// create) and answer 403 `out_of_scope` for a holder of the code at other branches. The two reads answer what the
+// caller's `purchase` scope shows (the partial view — P6-RULE-08).
 
 @Controller('v1/purchases')
 export class PurchasesController {
   constructor(
     private readonly writes: PurchaseWrites,
     private readonly posting: PurchasePost,
+    private readonly reads: PurchaseReads,
     private readonly access: PurchaseAccess,
   ) {}
 
@@ -50,9 +55,12 @@ export class PurchasesController {
   @Get()
   @CanView('purchase')
   list(
-    @ZQuery(purchaseListQuerySchema) _query: PurchaseListQuery,
+    @ZQuery(purchaseListQuerySchema) query: PurchaseListQuery,
   ): Promise<CursorPage<PurchaseListItem>> {
-    return Promise.reject(notBuilt('4.2'));
+    const scope = toReadScope(AccessContext.requireViewScope('purchase'));
+    // A branch outside the caller's scope is an empty page, never an error (API-PERM-03).
+    if (outsideScope(scope, query.branch_id)) return Promise.resolve(EMPTY_PAGE);
+    return this.reads.list(query, scope);
   }
 
   /** P6.PUR.02 — `purchase.create` at every line's branch. */
@@ -66,8 +74,12 @@ export class PurchasesController {
   /** P6.PUR.03 — a read when any line's branch is in scope (404 when none is). */
   @Get(':id')
   @CanView('purchase', { branch: 'params.id→entity.branch_ids' })
-  get(@Param('id') _id: string): Promise<Purchase> {
-    return Promise.reject(notBuilt('4.4'));
+  get(@Param('id') id: string): Promise<Purchase> {
+    return this.reads.get(
+      id,
+      toReadScope(AccessContext.requireViewScope('purchase')),
+      callerGrants(),
+    );
   }
 
   /** P6.PUR.04 */
@@ -117,10 +129,6 @@ export class PurchasesController {
     @ZBody(purchasePostSchema) body: PurchasePostBody,
   ): Promise<Purchase> {
     return this.posting.post(id, body, callerActor(), callerGrants());
-    @Param('id') _id: string,
-    @ZBody(purchasePostSchema) _body: PurchasePostBody,
-  ): Promise<Purchase> {
-    return Promise.reject(notBuilt('3.2'));
   }
 
   /** P6.PUR.08 — `purchase.delete` at every line's branch. */
@@ -134,9 +142,4 @@ export class PurchasesController {
   ): Promise<Purchase> {
     return this.writes.cancel(id, body, callerGrants());
   }
-}
-
-/** The body of a declared route whose part has not landed (the stock routes do the same — `stock/not-built.ts`). */
-function notBuilt(task: string): Error {
-  return new Error(`not built yet: add-purchases task ${task}`);
 }

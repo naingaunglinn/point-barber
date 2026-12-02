@@ -26,10 +26,14 @@ import { StockMovementsRepository } from './repositories/stock-movements.reposit
 import { PurchaseAccess } from './purchases/purchase-access.js';
 import { PurchaseChecks } from './purchases/purchase-checks.js';
 import { PurchaseDtos } from './purchases/purchase-dtos.js';
+import { PurchaseCosts } from './purchases/purchase-costs.js';
 import { PurchaseLabelsAdapter } from './purchases/purchase-labels-adapter.js';
 import { PurchasePost } from './purchases/purchase-post.js';
+import { PurchaseReads } from './purchases/purchase-reads.js';
 import { PurchaseWrites } from './purchases/purchase-writes.js';
 import { PurchasesController } from './purchases/purchases.controller.js';
+import { SupplierPickerController } from './purchases/supplier-picker.controller.js';
+import { SupplierPicker } from './purchases/supplier-picker.js';
 import { PurchasesRepository } from './repositories/purchases.repository.js';
 import { StockReadsRepository } from './repositories/stock-reads.repository.js';
 import { TransfersRepository } from './repositories/transfers.repository.js';
@@ -72,6 +76,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
   imports: [PlatformModule, PeopleModule, FinanceModule, SchedulingModule],
   controllers: [
     ProductPickerController,
+    SupplierPickerController,
     StockLevelsController,
     StockMovementsController,
     StockUsagesController,
@@ -114,6 +119,9 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     PurchaseDtos,
     PurchaseWrites,
     PurchasePost,
+    PurchaseReads,
+    PurchaseCosts,
+    SupplierPicker,
     PurchaseLabelsAdapter,
     PurchaseAccess,
     TransfersRepository,
