@@ -59,7 +59,9 @@ describe('add-stock-levels-usage · inventory · The product picker answers each
   it('Scenario: A branch with no row answers 0 and the state against the product default', async () => {
     const res = await pick(kyawZin, `branch_id=${branches.B2}&purpose=purchase`);
     expect(names(res.body)).toStrictEqual(['Pomade', 'Hair colour black', 'Shampoo']);
-    expect(res.body.items.map((i: { quantity_on_hand: number }) => i.quantity_on_hand)).toStrictEqual([0, 0, 0]);
+    expect(
+      res.body.items.map((i: { quantity_on_hand: number }) => i.quantity_on_hand),
+    ).toStrictEqual([0, 0, 0]);
     expect(res.body.items.every((i: { state: string }) => i.state === 'low')).toBe(true);
   });
 
@@ -67,26 +69,30 @@ describe('add-stock-levels-usage · inventory · The product picker answers each
     await setProduct(products.HAIR_COLOUR_BLACK, { status: 0 });
     const adjust = await pick(hnin, `branch_id=${branches.B3}&purpose=adjust`);
     expect(names(adjust.body)).toContain('Hair colour black');
-    expect(adjust.body.items.find((i: { name_en: string }) => i.name_en === 'Hair colour black').status).toBe(0);
+    expect(
+      adjust.body.items.find((i: { name_en: string }) => i.name_en === 'Hair colour black').status,
+    ).toBe(0);
     for (const purpose of ['transfer', 'count']) {
-      expect(names((await pick(hnin, `branch_id=${branches.B3}&purpose=${purpose}`)).body)).toContain(
-        'Hair colour black',
-      );
+      expect(
+        names((await pick(hnin, `branch_id=${branches.B3}&purpose=${purpose}`)).body),
+      ).toContain('Hair colour black');
     }
     for (const purpose of ['usage', 'sale', 'purchase']) {
-      expect(names((await pick(hnin, `branch_id=${branches.B3}&purpose=${purpose}`)).body)).not.toContain(
-        'Hair colour black',
-      );
+      expect(
+        names((await pick(hnin, `branch_id=${branches.B3}&purpose=${purpose}`)).body),
+      ).not.toContain('Hair colour black');
     }
-    expect(names((await pick(kyawZin, `branch_id=${branches.B2}&purpose=adjust`)).body)).not.toContain(
-      'Hair colour black',
-    );
+    expect(
+      names((await pick(kyawZin, `branch_id=${branches.B2}&purpose=adjust`)).body),
+    ).not.toContain('Hair colour black');
     await setProduct(products.HAIR_COLOUR_BLACK, { status: 1 });
   });
 
   it('Scenario: An archived product is never listed', async () => {
     await setProduct(products.SHAMPOO, { archived_at: NOW });
-    expect(names((await pick(hnin, `branch_id=${branches.B3}&purpose=adjust`)).body)).not.toContain('Shampoo');
+    expect(names((await pick(hnin, `branch_id=${branches.B3}&purpose=adjust`)).body)).not.toContain(
+      'Shampoo',
+    );
     await setProduct(products.SHAMPOO, { archived_at: null });
   });
 
@@ -98,9 +104,13 @@ describe('add-stock-levels-usage · inventory · The product picker answers each
 
   it('Scenario: A product of an inactive or an archived category is left out', async () => {
     await setCategory(productCategories.HAIR_CARE, { status: 0 });
-    expect(names((await pick(aung, `branch_id=${branches.B3}&purpose=usage`)).body)).not.toContain('Shampoo');
+    expect(names((await pick(aung, `branch_id=${branches.B3}&purpose=usage`)).body)).not.toContain(
+      'Shampoo',
+    );
     await setCategory(productCategories.HAIR_CARE, { status: 1, archived_at: NOW });
-    expect(names((await pick(aung, `branch_id=${branches.B3}&purpose=adjust`)).body)).not.toContain('Shampoo');
+    expect(names((await pick(aung, `branch_id=${branches.B3}&purpose=adjust`)).body)).not.toContain(
+      'Shampoo',
+    );
     await setCategory(productCategories.HAIR_CARE, { archived_at: null });
   });
 
@@ -110,10 +120,12 @@ describe('add-stock-levels-usage · inventory · The product picker answers each
       `branch_id=${branches.B3}&purpose=usage&category_id=${productCategories.HAIR_COLOUR}`,
     );
     expect(names(byCategory.body)).toStrictEqual(['Hair colour black']);
-    expect(names((await pick(aung, `branch_id=${branches.B3}&purpose=usage&q=shamp`)).body)).toStrictEqual([
-      'Shampoo',
-    ]);
-    expect((await pick(aung, `branch_id=${branches.B3}&purpose=usage&q=%25`)).body.items).toStrictEqual([]);
+    expect(
+      names((await pick(aung, `branch_id=${branches.B3}&purpose=usage&q=shamp`)).body),
+    ).toStrictEqual(['Shampoo']);
+    expect(
+      (await pick(aung, `branch_id=${branches.B3}&purpose=usage&q=%25`)).body.items,
+    ).toStrictEqual([]);
   });
 
   it('Scenario: branch_id or purpose missing, a bad purpose, limit 0 and 201 — 400 validation', async () => {
@@ -137,7 +149,11 @@ describe('add-stock-levels-usage · inventory · The usage list puts the barber�
   it('Scenario: Shop use first — Hair colour black, Shampoo, Pomade, none recent', async () => {
     const res = await pick(aung, `branch_id=${branches.B3}&purpose=usage`);
     expect(names(res.body)).toStrictEqual(['Hair colour black', 'Shampoo', 'Pomade']);
-    expect(res.body.items.map((i: { recent: boolean }) => i.recent)).toStrictEqual([false, false, false]);
+    expect(res.body.items.map((i: { recent: boolean }) => i.recent)).toStrictEqual([
+      false,
+      false,
+      false,
+    ]);
   });
 
   it('Scenario: Recent on top — after "Used up" of Pomade at 9:30 AM: Pomade (recent), then the shop-use products', async () => {
@@ -155,7 +171,11 @@ describe('add-stock-levels-usage · inventory · The usage list puts the barber�
     });
     const res = await pick(aung, `branch_id=${branches.B3}&purpose=usage`);
     expect(names(res.body)).toStrictEqual(['Pomade', 'Hair colour black', 'Shampoo']);
-    expect(res.body.items.map((i: { recent: boolean }) => i.recent)).toStrictEqual([true, false, false]);
+    expect(res.body.items.map((i: { recent: boolean }) => i.recent)).toStrictEqual([
+      true,
+      false,
+      false,
+    ]);
     // Another barber's usage, another branch's and another purpose do not count.
     const manager = await pick(hnin, `branch_id=${branches.B3}&purpose=usage`);
     expect(names(manager.body)).toStrictEqual(['Hair colour black', 'Shampoo', 'Pomade']);
@@ -187,11 +207,7 @@ describe('add-stock-levels-usage · inventory · The usage list puts the barber�
   it('Scenario: The picker is one query', async () => {
     const picker = s.app.get(ProductPicker);
     const sent = await statementsOf(() =>
-      picker.list(
-        { branch_id: branches.B3, purpose: 'usage', limit: 100 },
-        'all',
-        users.E004,
-      ),
+      picker.list({ branch_id: branches.B3, purpose: 'usage', limit: 100 }, 'all', users.E004),
     );
     expect(sent.filter((sql) => /^\s*(WITH|SELECT)/i.test(sql))).toHaveLength(1);
     expect(sent).toHaveLength(1);

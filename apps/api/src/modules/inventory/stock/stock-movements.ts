@@ -133,7 +133,9 @@ export class StockMovements {
   private async salesLabels(
     rows: readonly MovementPageRow[],
   ): Promise<ReadonlyMap<string, { id: string; label: string | null }>> {
-    const saleItems = rows.flatMap((row) => (row.source?.type === 'sale' ? [row.source.item_id] : []));
+    const saleItems = rows.flatMap((row) =>
+      row.source?.type === 'sale' ? [row.source.item_id] : [],
+    );
     const refundItems = rows.flatMap((row) =>
       row.source?.type === 'refund' ? [row.source.item_id] : [],
     );

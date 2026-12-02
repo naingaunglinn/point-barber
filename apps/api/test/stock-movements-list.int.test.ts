@@ -88,7 +88,10 @@ describe('add-stock-levels-usage · inventory · The movement ledger lists movem
       recorded_by: { user_id: users.E004 },
     });
     expect(latest.recorded_by.display_name).not.toBe('');
-    expect(opening).toMatchObject({ business_date: '2026-10-01', recorded_by: { user_id: users.E001 } });
+    expect(opening).toMatchObject({
+      business_date: '2026-10-01',
+      recorded_by: { user_id: users.E001 },
+    });
     expect(opening.reference).toMatchObject({ type: 'count', label: null });
     const asc = await get(hnin, `${pomadeAtB3}&sort=occurred_at`);
     expect(shape(asc.body)).toStrictEqual([
@@ -181,7 +184,10 @@ describe('add-stock-levels-usage · inventory · The movement ledger lists movem
       where: { id: item.id },
       data: { adjustment_reason_id: stockAdjustmentReasons.LOST },
     });
-    const res = await get(hnin, `/stock-movements?branch_id=${branches.B3}&product_id=${products.SHAMPOO}`);
+    const res = await get(
+      hnin,
+      `/stock-movements?branch_id=${branches.B3}&product_id=${products.SHAMPOO}`,
+    );
     expect(res.body.items).toHaveLength(1);
     expect(res.body.items[0].adjustment_reason).toMatchObject({
       id: stockAdjustmentReasons.LOST,
@@ -215,10 +221,15 @@ describe('add-stock-levels-usage · inventory · The movement ledger lists movem
   });
 
   it('Scenario: Filter by type and date — only the usages of 05/Oct/2026 at B3', async () => {
-    const res = await get(hnin, `/stock-movements?branch_id=${branches.B3}&type=6&from=2026-10-05&to=2026-10-05`);
+    const res = await get(
+      hnin,
+      `/stock-movements?branch_id=${branches.B3}&type=6&from=2026-10-05&to=2026-10-05`,
+    );
     expect(res.status).toBe(200);
     expect(res.body.total).toBe(2);
-    expect(res.body.items.every((i: { movement_type: number }) => i.movement_type === 6)).toBe(true);
+    expect(res.body.items.every((i: { movement_type: number }) => i.movement_type === 6)).toBe(
+      true,
+    );
     const twoTypes = await get(hnin, `/stock-movements?branch_id=${branches.B3}&type=6&type=4`);
     expect(twoTypes.body.total).toBe(3);
     const byUser = await get(hnin, `/stock-movements?recorded_by_user_id=${users.E004}`);
@@ -245,7 +256,9 @@ describe('add-stock-levels-usage · inventory · The movement ledger lists movem
 
   it('Scenario: Reach — Ma Hnin sees B3 only, Ko Zaw gets an empty page for B3 and 404 for one movement', async () => {
     const own = await get(hnin, '/stock-movements?limit=100');
-    expect(own.body.items.every((i: { branch_id: string }) => i.branch_id === branches.B3)).toBe(true);
+    expect(own.body.items.every((i: { branch_id: string }) => i.branch_id === branches.B3)).toBe(
+      true,
+    );
     const other = await get(zaw, `/stock-movements?branch_id=${branches.B3}`);
     expect(other.body).toStrictEqual({ items: [], next_cursor: null, total: 0 });
     const one = (await get(hnin, pomadeAtB3)).body.items[0].id;
@@ -259,10 +272,9 @@ describe('add-stock-levels-usage · inventory · There is no self-undo; the barb
     const res = await get(aung, '/me/stock-usages');
     expect(res.status).toBe(200);
     expect(res.body.items).toHaveLength(2);
-    expect(res.body.items.map((i: { occurred_at: string }) => i.occurred_at.slice(11, 16))).toStrictEqual([
-      '11:00',
-      '10:00',
-    ]);
+    expect(
+      res.body.items.map((i: { occurred_at: string }) => i.occurred_at.slice(11, 16)),
+    ).toStrictEqual(['11:00', '10:00']);
     expect(res.body).not.toHaveProperty('next_cursor');
     expect((await get(min, '/me/stock-usages')).body.items).toStrictEqual([]);
   });

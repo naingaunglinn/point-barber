@@ -108,10 +108,10 @@ export class StockLevelReadsRepository {
     const rows = await db.$queryRaw<unknown[]>`
       WITH raw AS (${this.source(filter)}),
       base AS (
-        SELECT raw.*, CASE WHEN raw.quantity < 0 THEN ${RANK[StockState.NEGATIVE]}
+        SELECT raw.*, CASE WHEN raw.quantity < 0 THEN ${RANK[StockState.NEGATIVE]}::int
           WHEN raw.effective_threshold IS NOT NULL AND raw.quantity <= raw.effective_threshold
-            THEN ${RANK[StockState.LOW]}
-          ELSE ${RANK[StockState.OK]} END AS state_rank
+            THEN ${RANK[StockState.LOW]}::int
+          ELSE ${RANK[StockState.OK]}::int END AS state_rank
         FROM raw),
       filtered AS (SELECT * FROM base WHERE ${this.where(filter)})
       SELECT t.total, pg.* FROM (SELECT count(*)::int AS total FROM filtered) t

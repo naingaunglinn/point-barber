@@ -65,12 +65,14 @@ describe('add-stock-levels-usage · inventory · A holder of stock.update recomp
     });
     expect(await quantity(branches.B3, products.POMADE)).toBe(5);
     expect(await prisma.stock_movements.count()).toBe(movements);
-    const rows = await prisma.audit_events.findMany({ where: { action: 'stock.levels_recomputed' } });
+    const rows = await prisma.audit_events.findMany({
+      where: { action: 'stock.levels_recomputed' },
+    });
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       branch_id: branches.B3,
-      before: { levels: [{ product_id: products.POMADE, quantity_on_hand: 7 }] },
-      after: { levels: [{ product_id: products.POMADE, quantity_on_hand: 5 }] },
+      before_data: { levels: [{ product_id: products.POMADE, quantity_on_hand: 7 }] },
+      after_data: { levels: [{ product_id: products.POMADE, quantity_on_hand: 5 }] },
     });
   });
 
@@ -105,9 +107,9 @@ describe('add-stock-levels-usage · inventory · A holder of stock.update recomp
     expect(await quantity(branches.B1, products.POMADE)).toBe(2);
     const rows = await prisma.audit_events.findMany({
       where: { action: 'stock.levels_recomputed' },
-      orderBy: { created_at: 'asc' },
+      orderBy: { occurred_at: 'asc' },
     });
-    expect(rows.map((row) => row.branch_id)).toStrictEqual([branches.B3, branches.B3, null]);
+    expect(rows.map((row) => row.branch_id)).toStrictEqual([branches.B3, null, null]);
   });
 
   it('Scenario: Low stock is re-evaluated on the fixed rows — a flag set by a wrong cache is re-armed', async () => {

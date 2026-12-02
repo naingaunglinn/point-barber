@@ -123,7 +123,10 @@ describe('add-stock-levels-usage · inventory · The levels list of one branch s
   });
 
   it('Scenario: An INACTIVE product shows only with stock; an archived one never', async () => {
-    await prisma.products.update({ where: { id: products.HAIR_COLOUR_BLACK }, data: { status: 0 } });
+    await prisma.products.update({
+      where: { id: products.HAIR_COLOUR_BLACK },
+      data: { status: 0 },
+    });
     const b3 = await get(hnin, `?branch_id=${branches.B3}`);
     expect(names(b3.body)).toStrictEqual(['Shampoo', 'Hair colour black', 'Pomade']);
     const b2 = await get(kyawZin, `?branch_id=${branches.B2}`);
@@ -166,16 +169,16 @@ describe('add-stock-levels-usage · inventory · The levels list filters, sorts 
     expect(names((await get(hnin, `?branch_id=${branches.B3}&sellable=true`)).body)).toStrictEqual([
       'Pomade',
     ]);
-    expect(
-      names((await get(hnin, `?branch_id=${branches.B3}&sellable=false`)).body),
-    ).toStrictEqual(['Shampoo', 'Hair colour black']);
+    expect(names((await get(hnin, `?branch_id=${branches.B3}&sellable=false`)).body)).toStrictEqual(
+      ['Shampoo', 'Hair colour black'],
+    );
   });
 
   it('Scenario: Sorted by quantity — equal quantities by name_mm in the Myanmar order (ခ before ဆ)', async () => {
     const res = await get(hnin, `?branch_id=${branches.B3}&sort=quantity`);
-    expect(res.body.items.map((item: { quantity_on_hand: number }) => item.quantity_on_hand)).toStrictEqual([
-      3, 3, 5,
-    ]);
+    expect(
+      res.body.items.map((item: { quantity_on_hand: number }) => item.quantity_on_hand),
+    ).toStrictEqual([3, 3, 5]);
     expect(names(res.body)).toStrictEqual(['Shampoo', 'Hair colour black', 'Pomade']);
   });
 
@@ -226,7 +229,8 @@ describe('add-stock-levels-usage · inventory · The levels list filters, sorts 
     expect(second.body.items).toHaveLength(1);
     expect(second.body.next_cursor).toBeNull();
     const ids = [...first.body.items, ...second.body.items].map(
-      (item: { branch_id: string; product: { id: string } }) => `${item.branch_id}/${item.product.id}`,
+      (item: { branch_id: string; product: { id: string } }) =>
+        `${item.branch_id}/${item.product.id}`,
     );
     expect(new Set(ids).size).toBe(4);
   });

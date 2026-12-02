@@ -36,8 +36,18 @@ export interface MovementsFilter {
 
 /** The document a movement came from, as far as `inventory` can name it (sales and refunds go through the port). */
 export type MovementSource =
-  | { readonly type: 'purchase'; readonly id: string; readonly item_id: string; readonly label: string | null }
-  | { readonly type: 'transfer'; readonly id: string; readonly item_id: string; readonly label: string }
+  | {
+      readonly type: 'purchase';
+      readonly id: string;
+      readonly item_id: string;
+      readonly label: string | null;
+    }
+  | {
+      readonly type: 'transfer';
+      readonly id: string;
+      readonly item_id: string;
+      readonly label: string;
+    }
   | { readonly type: 'count'; readonly id: string; readonly item_id: string; readonly label: null }
   | { readonly type: 'sale'; readonly item_id: string }
   | { readonly type: 'refund'; readonly item_id: string };

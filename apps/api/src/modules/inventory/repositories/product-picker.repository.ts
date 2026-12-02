@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { MovementType, type PickerPurpose, ProductCategoryStatus, ProductStatus } from '@point/shared';
+import {
+  MovementType,
+  type PickerPurpose,
+  ProductCategoryStatus,
+  ProductStatus,
+} from '@point/shared';
 import { z } from 'zod';
 
 import { likeText } from '../../../common/database/like-text.js';
