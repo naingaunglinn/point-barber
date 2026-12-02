@@ -105,6 +105,10 @@
   "report_payments": { "view": "ငွေလက်ခံ နဲ့ KBZPay report ကြည့်ခွင့်" },
   "report_discounts_refunds": { "view": "လျှော့ငွေ နဲ့ ပြန်အမ်းငွေ report ကြည့်ခွင့်" },
   "report_closing_cash": { "view": "နေ့စဉ် စာရင်းပိတ် နဲ့ ငွေသား report ကြည့်ခွင့်" },
+  "report_commission_payroll": { "view": "ကော်မရှင် နဲ့ လစာ report ကြည့်ခွင့်" },
+  "report_attendance_leave": { "view": "အလုပ်ဆင်း နဲ့ ခွင့် report ကြည့်ခွင့်" },
+  "report_bookings_customers": { "view": "ကြိုတင်ချိန်းဆိုမှု နဲ့ ဧည့်သည် report ကြည့်ခွင့်" },
+  "report_stock": { "view": "Stock report ကြည့်ခွင့်" },
   "schedule": {
     "view": "အလုပ်ချိန်ဇယား — ကြည့်",
     "update": "အလုပ်ချိန်ဇယား — ပြင်"

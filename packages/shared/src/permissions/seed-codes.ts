@@ -145,8 +145,9 @@ export const MANAGER_PART6_PURCHASE_CODES = [
 ] as const;
 
 /**
- * Manager — Part 8 §14 seed (add-reports-sales task 1.2 · D-ROLE-09): the five `report_*.view` codes for the
- * Manager's branches. The Barber seed holds none. Report ⑥ is gated by `pnl.view` (add-pnl), not here.
+ * Manager — Part 8 §14 seed (add-reports-sales task 1.2 · add-reports-operations task 1.2 · D-ROLE-09 · owner F1): the
+ * `report_*.view` codes for the Manager's branches — ① – ⑤ and ⑧ ⑨ ⑩. Not ⑦ (`report_commission_payroll.view` is
+ * private — Admin only) and not ⑥ (`pnl.view`, add-pnl). The Barber seed holds none.
  */
 export const MANAGER_REPORT_CODES = [
   'report_sales.view',
@@ -154,6 +155,9 @@ export const MANAGER_REPORT_CODES = [
   'report_payments.view',
   'report_discounts_refunds.view',
   'report_closing_cash.view',
+  'report_attendance_leave.view',
+  'report_bookings_customers.view',
+  'report_stock.view',
 ] as const;
 
 /**

@@ -104,11 +104,15 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       // add-settings-store task 3.12 — P1.SET.01 – 05.
       // add-reports-sales task 1.12 — P8.RPT.01 – .06.
       '/reports',
+      '/reports/attendance-leave',
       '/reports/barber-performance',
+      '/reports/bookings-customers',
       '/reports/closing-cash',
+      '/reports/commission-payroll',
       '/reports/discounts-refunds',
       '/reports/payments',
       '/reports/sales',
+      '/reports/stock',
       '/settings',
       '/settings/effective',
       '/settings/{key}',

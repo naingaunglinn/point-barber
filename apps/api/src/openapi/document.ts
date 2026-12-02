@@ -186,8 +186,8 @@ const ID_PARAMETER = {
 };
 
 // add-reports-sales task 1.12 — P8.RPT.01 – .06 as OpenAPI Part 8 lists them (P8.RPT.07, report ⑥, comes with its
-// part). The query parameters are the ones of §12; the request schemas of each report are in packages/shared.
-const REPORT_PARAMETERS = (extra: readonly string[]) => [
+// part; P8.RPT.08 – .11 are add-reports-operations's). The query parameters are the ones of §12; the request schemas of each report are in packages/shared.
+const REPORT_PARAMETERS = (extra: readonly (string | Record<string, unknown>)[]) => [
   ...['from', 'to'].map((name) => ({
     name,
     in: 'query',
@@ -200,7 +200,11 @@ const REPORT_PARAMETERS = (extra: readonly string[]) => [
     explode: true,
     schema: { type: 'array', items: { type: 'string', format: 'uuid' } },
   },
-  ...extra.map((name) => ({ name, in: 'query', schema: { type: 'string' } })),
+  ...extra.map((parameter) =>
+    typeof parameter === 'string'
+      ? { name: parameter, in: 'query', schema: { type: 'string' } }
+      : parameter,
+  ),
   { name: 'cursor', in: 'query', schema: { type: 'string' } },
   {
     name: 'limit',
@@ -208,17 +212,25 @@ const REPORT_PARAMETERS = (extra: readonly string[]) => [
     schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
   },
 ];
+const uuidListParameter = (name: string) => ({
+  name,
+  in: 'query',
+  style: 'form',
+  explode: true,
+  schema: { type: 'array', items: { type: 'string', format: 'uuid' } },
+});
 const reportPath = (
   operationId: string,
   summary: string,
   code: string,
-  extra: readonly string[],
+  extra: readonly (string | Record<string, unknown>)[],
+  permission = `${code} (branch data)`,
 ) => ({
   get: {
     tags: ['reports'],
     operationId,
     summary,
-    'x-permission': `${code} (branch data)`,
+    'x-permission': permission,
     parameters: REPORT_PARAMETERS(extra),
     responses: {
       '200': { description: 'OK', ...json('ReportResult') },
@@ -289,6 +301,47 @@ const REPORT_PATHS = {
     'report_closing_cash.view',
     ['difference_state', 'detail', 'sort'],
   ),
+  // add-reports-operations task 1.8 — P8.RPT.08 – .11 (§12): ⑦ is private (company scope only); ⑨ takes `compare`
+  // (boolean) and the integer filters `channel` / `location_type`; ⑩ takes the id lists and `movement_type` 1 – 8.
+  '/reports/commission-payroll': reportPath(
+    'reportCommissionPayroll',
+    '⑦ Commission & payroll (P8.RPT.08)',
+    'report_commission_payroll.view',
+    [uuidListParameter('employee_id'), 'detail'],
+    'report_commission_payroll.view (private — company scope)',
+  ),
+  '/reports/attendance-leave': reportPath(
+    'reportAttendanceLeave',
+    '⑧ Attendance & leave (P8.RPT.09)',
+    'report_attendance_leave.view',
+    [uuidListParameter('employee_id'), 'detail'],
+  ),
+  '/reports/bookings-customers': reportPath(
+    'reportBookingsCustomers',
+    '⑨ Bookings & customers (P8.RPT.10)',
+    'report_bookings_customers.view',
+    [
+      { name: 'compare', in: 'query', schema: { type: 'boolean' } },
+      { name: 'channel', in: 'query', schema: { type: 'integer', enum: [1, 2] } },
+      uuidListParameter('booked_employee_id'),
+      { name: 'location_type', in: 'query', schema: { type: 'integer', enum: [1, 2] } },
+      'detail',
+      'sort',
+    ],
+  ),
+  '/reports/stock': reportPath('reportStock', '⑩ Stock (P8.RPT.11)', 'report_stock.view', [
+    uuidListParameter('product_id'),
+    uuidListParameter('category_id'),
+    {
+      name: 'movement_type',
+      in: 'query',
+      style: 'form',
+      explode: true,
+      schema: { type: 'array', items: { type: 'integer', enum: [1, 2, 3, 4, 5, 6, 7, 8] } },
+    },
+    'detail',
+    'sort',
+  ]),
 };
 
 // add-branch-management task 3.12 — P1.BR.02 – 05 as Part 1 v1.7 writes them (owner BR1 – BR3).

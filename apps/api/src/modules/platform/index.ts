@@ -50,6 +50,7 @@ export {
   type ReportNote,
   type ReportScopeValue,
 } from './reports/report-definition.js';
+export { PrivateScope } from './reports/report-private-scope.js';
 export { ReportRegistry } from './reports/report-registry.js';
 export { ReportRunner } from './reports/report-runner.js';
 export { ReportScope } from './reports/report-scope.js';

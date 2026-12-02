@@ -98,6 +98,10 @@ const MANAGER = [
   'report_payments.view',
   'report_discounts_refunds.view',
   'report_closing_cash.view',
+  // Part 8 §14 (add-reports-operations task 1.2): ⑧ ⑨ ⑩ — never ⑦, which is private.
+  'report_attendance_leave.view',
+  'report_bookings_customers.view',
+  'report_stock.view',
   // Part 6 §10 (add-stock-transfers task 1.2).
   'transfer.view',
   'transfer.create',

@@ -105,6 +105,10 @@
   "report_payments": { "view": "View the Payments and KBZPay report" },
   "report_discounts_refunds": { "view": "View the Discounts and refunds report" },
   "report_closing_cash": { "view": "View the Daily closing and cash report" },
+  "report_commission_payroll": { "view": "View the Commission and payroll report" },
+  "report_attendance_leave": { "view": "View the Attendance and leave report" },
+  "report_bookings_customers": { "view": "View the Bookings and customers report" },
+  "report_stock": { "view": "View the Stock report" },
   "schedule": {
     "view": "Schedule — view",
     "update": "Schedule — update"
