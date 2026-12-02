@@ -11,6 +11,7 @@ import {
 } from '@point/shared';
 
 import type { GrantSet } from '../../../common/access/grant-set.js';
+import { type ReadScope, inReadScope } from '../../../common/access/read-scope.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { DisplayNames } from '../../people/index.js';
 import {
@@ -22,8 +23,8 @@ import { branchIdsOf, lineTotal, subtotalsByBranch } from './purchase-rules.js';
 
 // The response shape of a purchase (add-purchases design D8 · OpenAPI `Purchase`): the lines, the totals per
 // branch, what the caller may do and the standing post request. The writes answer a caller who covers every
-// line's branch (the guard saw to it — D2), so nothing is hidden here; the partial view of a reader that sees
-// only some branches comes with the reads (part B, tasks 4.3 / 4.4).
+// line's branch (the guard saw to it — D2), so nothing is hidden there; a reader that sees only some branches
+// gets the partial view (D8 · P6-RULE-08): the lines in scope, `other_branches`, no total and no actions.
 
 export interface DetailOptions {
   /** The warnings of this write (`previous_month_pnl`, the ledger's). */
@@ -32,6 +33,8 @@ export interface DetailOptions {
   readonly expenseIds?: ReadonlyMap<string, string>;
   /** A send to admin of this very request: its audit row is written after the response is built (D6). */
   readonly requestedBy?: { readonly at: Date; readonly user_id: string };
+  /** A read: the branches the caller sees (P6.PUR.03); a write answers everything (the guard covered every line). */
+  readonly viewScope?: ReadScope;
 }
 
 const iso = (value: Date | null): string | null => (value === null ? null : toMmtIso(value));
@@ -50,7 +53,10 @@ export class PurchaseDtos {
     grants: GrantSet,
     options: DetailOptions = {},
   ): Promise<Purchase> {
-    const lines = await this.repository.items(db, row.id);
+    const every = await this.repository.items(db, row.id);
+    const scope = options.viewScope ?? 'all';
+    const lines = every.filter((line) => inReadScope(scope, line.branch_id)).sort(byBranchCode);
+    const hidden = every.length - lines.length;
     const supplier =
       row.supplier_id === null ? null : await this.repository.supplier(db, row.supplier_id);
     const request =
@@ -65,8 +71,8 @@ export class PurchaseDtos {
     ].filter((id): id is string => id !== null);
     const users = await this.names.ofUsers(userIds, locale);
     const user = (id: string) => ({ user_id: id, display_name: users.get(id) ?? '' });
-    const branches = branchIdsOf(lines);
-    const draft = row.status === PurchaseStatus.DRAFT;
+    const branches = branchIdsOf(every);
+    const draft = row.status === PurchaseStatus.DRAFT && hidden === 0;
     const covers = (code: string) => branches.every((branchId) => grants.covers(code, branchId));
     return {
       id: row.id,
@@ -84,9 +90,9 @@ export class PurchaseDtos {
         amount: moneyToWire(total.total),
         expense_id: options.expenseIds?.get(total.branch_id) ?? null,
       })),
-      other_branches: [],
-      partial_view: false,
-      total_amount: moneyToWire(row.total_amount as Mmk),
+      other_branches: otherBranches(every, scope),
+      partial_view: hidden > 0,
+      total_amount: hidden > 0 ? null : moneyToWire(row.total_amount as Mmk),
       created_by: user(row.created_by_user_id),
       created_at: toMmtIso(row.created_at),
       post_requested:
@@ -115,6 +121,28 @@ export class PurchaseDtos {
       ? null
       : { at: found.occurred_at, user_id: found.actor_user_id };
   }
+}
+
+/** The lines in the order the page shows them: branch code, then creation time, then id (D8). */
+const byBranchCode = (a: PurchaseItemRow, b: PurchaseItemRow): number =>
+  a.branches.code.localeCompare(b.branches.code) ||
+  a.created_at.getTime() - b.created_at.getTime() ||
+  a.id.localeCompare(b.id);
+
+/** The branches outside the caller's scope with their line counts, in branch id order (P6.PUR.03). */
+function otherBranches(
+  lines: readonly PurchaseItemRow[],
+  scope: ReadScope,
+): Purchase['other_branches'] {
+  const counts = new Map<string, number>();
+  for (const line of lines) {
+    if (!inReadScope(scope, line.branch_id)) {
+      counts.set(line.branch_id, (counts.get(line.branch_id) ?? 0) + 1);
+    }
+  }
+  return [...counts]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([branch_id, line_count]) => ({ branch_id, line_count }));
 }
 
 /** A stored line as the money rules read it. */

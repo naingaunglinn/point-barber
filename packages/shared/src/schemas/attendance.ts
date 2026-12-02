@@ -194,6 +194,43 @@ export const attendanceQrSchema = z.strictObject({
   ),
 });
 
+/** What an exception costs in payroll (P5-RULE-16 · F-P5-05): OPEN and CONFIRMED are deducted, INCOMPLETE never. */
+export const payrollEffect = z.enum(['deducted', 'not_deducted', 'not_deductible']);
+
+/** `AttendanceException` (P5.ATT.04 — the caller's own exceptions, with their status and payroll effect). */
+export const attendanceExceptionSchema = z.strictObject({
+  id: z.uuid(),
+  employee: z.strictObject({
+    id: z.uuid(),
+    display_name: z.string(),
+    employee_code: z.string().nullable().optional(),
+  }),
+  branch_id: z.uuid(),
+  business_date: wireDate,
+  exception_type: codeOf(AttendanceExceptionType),
+  minutes: z.int().nullable(),
+  shift: shiftRef.nullable(),
+  attendance_record_id: z.uuid().nullable(),
+  detected_at: wireDateTime,
+  status: codeOf(AttendanceExceptionStatus),
+  leave_id: z.uuid().nullable(),
+  resolution_reason: z.string().nullable(),
+  resolved_by: userRefSchema.nullable(),
+  resolved_at: wireDateTime.nullable(),
+  payroll_effect: payrollEffect,
+  locked: z.boolean(),
+  changed_after_resolution: z.boolean(),
+  updated_at: wireDateTime,
+});
+
+/** P5.ATT.04 answer: the caller's records and exceptions of the dates asked. */
+export const myAttendanceSchema = z.strictObject({
+  items: z.array(attendanceRecordSchema),
+  exceptions: z.array(attendanceExceptionSchema),
+});
+
 export type AttendanceRecord = z.infer<typeof attendanceRecordSchema>;
+export type AttendanceException = z.infer<typeof attendanceExceptionSchema>;
+export type MyAttendance = z.infer<typeof myAttendanceSchema>;
 export type AttendanceStatus = z.infer<typeof attendanceStatusSchema>;
 export type AttendanceQr = z.infer<typeof attendanceQrSchema>;

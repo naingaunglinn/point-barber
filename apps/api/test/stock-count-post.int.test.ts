@@ -1,4 +1,4 @@
-import { StockCountStatus } from '@point/shared';
+import { StockCountStatus, businessDateOf } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -172,7 +172,7 @@ describe('add-stock-counts · inventory · Posting writes one COUNT_ADJUST per d
       recorded_by_user_id: users.E002,
       occurred_at: at('10:30:00'),
     });
-    expect(written_[0]?.business_date.toISOString().slice(0, 10)).toBe('2026-10-05');
+    expect(written_.map((row) => businessDateOf(row.business_date))).toStrictEqual(['2026-10-05']);
     expect(await quantity(branches.B3, products.POMADE)).toBe(4);
     // The line keeps its reason and note; the movement list shows the reason read from the line.
     const list = await c.get(

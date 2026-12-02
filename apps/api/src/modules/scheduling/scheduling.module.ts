@@ -1,21 +1,28 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 
-import { TargetResolvers } from '../../common/access/resolvers.js';
+import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { PrismaService } from '../../common/database/prisma.service.js';
+import { CatalogModule } from '../catalog/index.js';
 import { PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
-import { Jobs, PlatformModule, WebsiteShifts } from '../platform/index.js';
+import { Jobs, PlatformModule, TodayBranchRegistry, WebsiteShifts } from '../platform/index.js';
 import { AttendanceDetector } from './attendance/attendance-detector.js';
 import { AttendanceExceptions } from './attendance/attendance-exceptions.js';
 import { AttendanceLock } from './attendance/attendance-lock.js';
 import { AttendanceRecordView } from './attendance/attendance-record-view.js';
+import { AttendanceTodayBranch } from './attendance/attendance-today-branch.js';
 import { Attendance } from './attendance/attendance.js';
 import { BranchAttendanceQr } from './attendance/branch-attendance-qr.js';
 import { BranchAttendanceQrController } from './attendance/branch-attendance-qr.controller.js';
 import { ClockService } from './attendance/clock-service.js';
+import { MyAttendance } from './attendance/my-attendance.js';
 import { MyAttendanceController } from './attendance/my-attendance.controller.js';
 import { QrTokens } from './attendance/qr-tokens.js';
+import { VisitBusyRegistry } from './availability/visit-busy-port.js';
 import { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
+import { LeaveAccess } from './leave/leave-access.js';
+import { LeavesController, MyLeavesController } from './leave/leaves.controller.js';
+import { Leaves } from './leave/leaves.js';
 import { LeaveTypesController } from './leave-types/leave-types.controller.js';
 import { LeaveTypes } from './leave-types/leave-types.js';
 import { PatternSets } from './patterns/pattern-sets.js';
@@ -25,11 +32,13 @@ import { PatternsController } from './patterns/patterns.controller.js';
 import { ScheduleLock } from './patterns/schedule-lock.js';
 import { AttendanceExceptionsRepository } from './repositories/attendance-exceptions.repository.js';
 import { AttendanceRepository } from './repositories/attendance.repository.js';
+import { LeavesRepository } from './repositories/leaves.repository.js';
 import { LeaveTypesRepository } from './repositories/leave-types.repository.js';
 import { QrTokensRepository } from './repositories/qr-tokens.repository.js';
 import { PatternsRepository } from './repositories/patterns.repository.js';
 import { ShiftWritesRepository } from './repositories/shift-writes.repository.js';
 import { ShiftsRepository } from './repositories/shifts.repository.js';
+import { ConflictsReader } from './shifts/conflicts-reader.js';
 import { DayResetter } from './shifts/day-reset.js';
 import { GenerateNow } from './shifts/generate-now.js';
 import { ManualDay } from './shifts/manual-day.js';
@@ -54,14 +63,17 @@ import { TodayShifts } from './shifts/today-shifts.js';
 // `ScheduleLock` and the job `shifts.generate` join it part by part (design D11). It reads `people` and
 // `platform` through their index only and never imports `booking` (design D1).
 // add-leave-types (design D1): the leave-type master list — LeaveTypes and its repository.
+// add-leave-requests (design D1): the leave requests — `Leaves`, `LeavesRepository`, `LeaveAccess` and the two controllers.
 // add-payment-collector-picker (D4): `Attendance.openRecordsAt` — the open records of a branch (CL1).
 // add-stock-levels-usage (design D9): the usage branch reads `Attendance.openRecordOf` and
 // `ShiftsRepository.activeShifts`, both exported for it.
 @Module({
-  imports: [PlatformModule, PeopleModule, PayrollModule],
+  imports: [PlatformModule, PeopleModule, PayrollModule, CatalogModule],
   controllers: [
     BranchAttendanceQrController,
     LeaveTypesController,
+    LeavesController,
+    MyLeavesController,
     MyAttendanceController,
     PatternsController,
     ShiftsController,
@@ -85,14 +97,20 @@ import { TodayShifts } from './shifts/today-shifts.js';
     ShiftsGenerateJob,
     GenerateNow,
     RosterReader,
+    ConflictsReader,
     LeaveTypes,
     LeaveTypesRepository,
+    Leaves,
+    LeaveAccess,
+    LeavesRepository,
     AttendanceExceptions,
     AttendanceExceptionsRepository,
     AttendanceLock,
     AttendanceRecordView,
     AttendanceRepository,
+    AttendanceTodayBranch,
     ClockService,
+    MyAttendance,
     ShiftWritesRepository,
     ManualDay,
     AttendanceDetector,
@@ -101,6 +119,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     ShiftAccess,
     Attendance,
     TodayShifts,
+    VisitBusyRegistry,
   ],
   exports: [
     LeaveTypes,
@@ -109,6 +128,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     AttendanceDetector,
     TodayShifts,
     ShiftsRepository,
+    VisitBusyRegistry,
   ],
 })
 export class SchedulingModule implements OnModuleInit {
@@ -116,13 +136,19 @@ export class SchedulingModule implements OnModuleInit {
     private readonly jobs: Jobs,
     private readonly job: ShiftsGenerateJob,
     private readonly shiftAccess: ShiftAccess,
+    private readonly leaveAccess: LeaveAccess,
     private readonly targets: TargetResolvers,
+    private readonly orSelf: OrSelfResolvers,
     private readonly websiteShifts: WebsiteShifts,
     private readonly todayShifts: TodayShifts,
     private readonly prisma: PrismaService,
+    private readonly todayBranch: TodayBranchRegistry,
+    private readonly attendanceTodayBranch: AttendanceTodayBranch,
   ) {}
 
   onModuleInit(): void {
+    // add-attendance-clock design D1 · AC1 ★: `/me.today_branch_id` follows the open record, then the shifts.
+    this.todayBranch.use(this.attendanceTodayBranch);
     // add-website-management design D8: where the team works today (P8.WEB.09).
     this.websiteShifts.use({
       branchesOf: (query) => this.todayShifts.branchesOf(this.prisma, query),
@@ -132,5 +158,8 @@ export class SchedulingModule implements OnModuleInit {
     this.jobs.schedule(SHIFTS_GENERATE, SHIFTS_GENERATE_CRON);
     // add-schedule-roster design D2: the loader behind `params.id→entity.branch_id` of P2.SHF.04 / 05.
     this.shiftAccess.register(this.targets);
+    // add-leave-requests design D1: the loader behind `params.id→entity.branch_ids` of P2.LV.04 – 09 and the
+    // orSelf resolver `leave.parties`.
+    this.leaveAccess.register(this.targets, this.orSelf);
   }
 }

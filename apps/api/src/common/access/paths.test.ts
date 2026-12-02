@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { branchIdsAt, parseBranchPath } from './paths.js';
+import {
+  branchIdsAt,
+  entityIdAt,
+  isBlank,
+  parseBranchPath,
+  parseEmployeeTarget,
+  parseOrSelf,
+} from './paths.js';
 
 // add-employee-management task 2.2 — the list-of-ids path `body.branch_ids[]` of `POST /v1/employees`
 // (design D2), beside the list-of-objects path the guard already reads.
@@ -40,6 +47,45 @@ describe('the access path body.branch_ids[]', () => {
       expect(at(body)).toEqual({ empty: false, ids: [] });
     },
   );
+});
+
+// add-refunds task 3.13 — `body.sale_id→entity.branch_id` (design D2): the entity's id is read from the
+// body; a missing or non-string one is no id, so the loader finds nothing and the guard answers 404.
+describe('the access path body.sale_id→entity.branch_id', () => {
+  const path = parseBranchPath('body.sale_id→entity.branch_id');
+  if (path.kind !== 'entity') throw new Error('not an entity path');
+  const idIn = (body: unknown) => entityIdAt(path, { body, query: {}, params: {} });
+
+  it('parses as an entity path read from the body', () => {
+    expect(path).toEqual({
+      kind: 'entity',
+      source: 'body',
+      param: 'sale_id',
+      field: 'branch_id',
+      optional: false,
+    });
+    expect(parseBranchPath('params.id→entity.branch_id')).toMatchObject({
+      source: 'params',
+      param: 'id',
+    });
+  });
+
+  it('reads the id from the body', () => {
+    expect(idIn({ sale_id: 'abc' })).toBe('abc');
+  });
+
+  it.each([{}, { sale_id: 5 }, { sale_id: null }, null, 'text'])(
+    'a missing or non-string sale_id (%j) names no id',
+    (body) => {
+      expect(idIn(body)).toBeUndefined();
+    },
+  );
+
+  it('a route parameter path still reads the parameter', () => {
+    const byParam = parseBranchPath('params.id→entity.branch_id');
+    if (byParam.kind !== 'entity') throw new Error('not an entity path');
+    expect(entityIdAt(byParam, { body: { id: 'x' }, query: {}, params: { id: 'p' } })).toBe('p');
+  });
 });
 
 // add-service-prices task 3.1 — the two-member path of the copy, `body.from_branch_id|body.to_branch_id`
@@ -82,5 +128,36 @@ describe('the access path body.from_branch_id|body.to_branch_id', () => {
   it('still rejects a malformed path', () => {
     expect(() => parseBranchPath('body.a|')).toThrow('malformed access path');
     expect(() => parseBranchPath('body.a|nope.b')).toThrow('malformed access path');
+  });
+});
+
+// add-leave-requests task 2.1 — design D4: the optional employee target and the optional orSelf path.
+describe('add-leave-requests · the optional employee member (design D4)', () => {
+  it('parseEmployeeTarget reads the name and the trailing `?`', () => {
+    expect(parseEmployeeTarget('employee:id')).toStrictEqual({ name: 'id', optional: false });
+    expect(parseEmployeeTarget('employee:body.employee_id')).toStrictEqual({
+      name: 'body.employee_id',
+      optional: false,
+    });
+    expect(parseEmployeeTarget('employee:body.employee_id?')).toStrictEqual({
+      name: 'body.employee_id',
+      optional: true,
+    });
+  });
+
+  it('parseOrSelf reads the path and the trailing `?`', () => {
+    expect(parseOrSelf('body.employee_id?')).toStrictEqual({
+      path: 'body.employee_id',
+      optional: true,
+    });
+    expect(parseOrSelf('entity.employee_id')).toStrictEqual({
+      path: 'entity.employee_id',
+      optional: false,
+    });
+  });
+
+  it('isBlank: absent, null and the empty text are blank; an id and 0 are not', () => {
+    expect([undefined, null, ''].map(isBlank)).toStrictEqual([true, true, true]);
+    expect(['x', 0, false].map(isBlank)).toStrictEqual([false, false, false]);
   });
 });
