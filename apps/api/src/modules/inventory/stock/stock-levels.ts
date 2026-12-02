@@ -16,14 +16,19 @@ import { Clock } from '../../../common/clock/clock.js';
 import { TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { isUuid } from '../../../common/http/uuid-v7.js';
+import { PrismaService } from '../../../common/database/prisma.service.js';
+import { CurrentCompany } from '../../people/index.js';
 import { Audit } from '../../platform/index.js';
+import { StockLevelReadsRepository } from '../repositories/stock-level-reads.repository.js';
 import { StockLedgerRepository } from '../repositories/stock-ledger.repository.js';
 import { StockReadsRepository } from '../repositories/stock-reads.repository.js';
 import { STOCK_THRESHOLD_UPDATE } from './audit-actions.js';
+import { decodeLevelsCursor, encodeLevelsCursor } from './levels-cursor.js';
 import { LowStock } from './low-stock.js';
 import { StockLedger } from './stock-ledger.js';
 import { notBuilt } from './not-built.js';
 import { StockViews } from './stock-views.js';
+import { toStockLevel } from './stock-dto.js';
 
 // The levels service of P6.STK.01 / 02 / 08 (design D1 · D4 · D7 · D11). Each method is built in the task
 // named on it and throws until then.
@@ -35,14 +40,49 @@ export class StockLevels {
     private readonly ledgerRows: StockLedgerRepository,
     private readonly lowStock: LowStock,
     private readonly reads: StockReadsRepository,
+    private readonly levelReads: StockLevelReadsRepository,
+    private readonly read: PrismaService,
+    private readonly company: CurrentCompany,
     private readonly views: StockViews,
     private readonly audit: Audit,
     private readonly clock: Clock,
   ) {}
 
-  /** P6.STK.01 — task 4.2. */
-  list(_query: StockLevelsQuery, _scope: ReadScope): Promise<CursorPage<StockLevel>> {
-    return notBuilt('4.2');
+  /**
+   * P6.STK.01 (design D7): one branch lists every active product there, a product without a row at 0 (SL3 ★);
+   * without `branch_id` the existing rows of the branches in scope. One statement gives the page and `total`.
+   */
+  async list(query: StockLevelsQuery, scope: ReadScope): Promise<CursorPage<StockLevel>> {
+    const { rows, total } = await this.levelReads.page(this.read, {
+      companyId: await this.company.id(),
+      ...(query.branch_id === undefined ? {} : { branchId: query.branch_id }),
+      branchIds: scope === 'all' ? null : scope,
+      ...(query.category_id === undefined ? {} : { categoryId: query.category_id }),
+      ...(query.q === undefined ? {} : { q: query.q }),
+      ...(query.state === undefined ? {} : { states: query.state }),
+      ...(query.sellable === undefined ? {} : { sellable: query.sellable }),
+      includeZero: query.include_zero,
+      sort: query.sort,
+      ...(query.cursor === undefined ? {} : { after: decodeLevelsCursor(query.cursor) }),
+      take: query.limit + 1,
+    });
+    const page = rows.slice(0, query.limit);
+    const last = page.at(-1);
+    return {
+      items: page.map((row) =>
+        toStockLevel({
+          branch_id: row.branch_id,
+          product: row.product,
+          level: row.level,
+          incoming_quantity: row.incoming_quantity,
+        }),
+      ),
+      next_cursor:
+        rows.length > query.limit && last !== undefined
+          ? encodeLevelsCursor({ product_id: last.product.id, branch_id: last.branch_id })
+          : null,
+      total,
+    };
   }
 
   /**
