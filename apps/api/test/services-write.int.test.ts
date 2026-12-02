@@ -163,7 +163,7 @@ describe('The reach of P2.SVC.02 / 04 / 07 (task 5.1 · P2-RULE-01 · API-PERM-0
         { required: code },
       ]);
       expect(await snapshotCatalogue(t.prisma)).toStrictEqual(before);
-      expect(await t.prisma.services.count()).toBe(3);
+      expect(await t.prisma.services.count()).toBe(4);
       expect(await newAudits()).toHaveLength(0);
     },
   );
@@ -180,7 +180,13 @@ describe('The reach of P2.SVC.02 / 04 / 07 (task 5.1 · P2-RULE-01 · API-PERM-0
         })
       ).status,
     ).toBe(200);
-    const order = [services.SHAVE, services.HAIRCUT, services.HAIR_WASH, row.id];
+    const order = [
+      services.SHAVE,
+      services.HAIRCUT,
+      services.HAIR_WASH,
+      services.HAIR_COLOUR,
+      row.id,
+    ];
     expect(
       (await put(ADMIN, '/services/order', { category_id: serviceCategories.SERVICES, ids: order }))
         .status,
@@ -225,18 +231,19 @@ describe('Create a service (task 5.2 · P2.SVC.02 · SC2 ★ · SC3 ★ · desig
     });
   });
 
-  it('Scenario: A new service comes after Hair wash — sort_order 4, last in the B3 list', async () => {
+  it('Scenario: A new service comes after Hair wash and Hair colour — sort_order 5, last in the B3 list', async () => {
     const res = await post(
       ADMIN,
       '/services',
       KIDS_HAIRCUT(serviceCategories.SERVICES, { branches: AT_B3 }),
     );
-    expect(res.body.sort_order).toBe(4);
+    expect(res.body.sort_order).toBe(5);
     // The API list shows it (the POS leaves it out until it has a price — unpriced_branch_ids).
     expect(names((await get(MIN, `/services?branch_id=${branches.B3}`)).body)).toStrictEqual([
       'Haircut',
       'Shave',
       'Hair wash',
+      'Hair colour',
       'Kids haircut',
     ]);
   });
@@ -276,7 +283,7 @@ describe('Create a service (task 5.2 · P2.SVC.02 · SC2 ★ · SC3 ★ · desig
       );
       expect(res.status).toBe(status);
       if (code !== undefined) expect(res.body.errors[0].code).toBe(code);
-      if (status === 400) expect(await t.prisma.services.count()).toBe(3);
+      if (status === 400) expect(await t.prisma.services.count()).toBe(4);
     },
   );
 
@@ -291,7 +298,7 @@ describe('Create a service (task 5.2 · P2.SVC.02 · SC2 ★ · SC3 ★ · desig
       'too_big',
       { maximum: 200 },
     ]);
-    expect(await t.prisma.services.count()).toBe(3);
+    expect(await t.prisma.services.count()).toBe(4);
   });
 
   it('Scenario: Hair colour as an option service — 422 options_required and no service', async () => {
@@ -302,7 +309,7 @@ describe('Create a service (task 5.2 · P2.SVC.02 · SC2 ★ · SC3 ★ · desig
       pricing_mode: 2,
     });
     expect([res.status, res.body.code]).toStrictEqual([422, ErrorCode.OPTIONS_REQUIRED]);
-    expect(await t.prisma.services.count()).toBe(3);
+    expect(await t.prisma.services.count()).toBe(4);
   });
 
   it('Scenario: Into an archived or unknown category — 422 category_inactive and no service', async () => {
@@ -312,7 +319,7 @@ describe('Create a service (task 5.2 · P2.SVC.02 · SC2 ★ · SC3 ★ · desig
       const res = await post(ADMIN, '/services', KIDS_HAIRCUT(category));
       expect([res.status, res.body.code]).toStrictEqual([422, ErrorCode.CATEGORY_INACTIVE]);
     }
-    expect(await t.prisma.services.count()).toBe(3);
+    expect(await t.prisma.services.count()).toBe(4);
     expect(await newAudits('service.create')).toHaveLength(0);
   });
 
@@ -324,6 +331,7 @@ describe('Create a service (task 5.2 · P2.SVC.02 · SC2 ★ · SC3 ★ · desig
       'Haircut',
       'Shave',
       'Hair wash',
+      'Hair colour',
     ]);
   });
 
@@ -360,7 +368,7 @@ describe('Create a service (task 5.2 · P2.SVC.02 · SC2 ★ · SC3 ★ · desig
         { field: 'public_description_en', code: ErrorCode.ZAWGYI_TEXT },
       ],
     ]);
-    expect(await t.prisma.services.count()).toBe(3);
+    expect(await t.prisma.services.count()).toBe(4);
   });
 });
 
@@ -519,6 +527,7 @@ describe('Edit a service (task 5.3 · P2.SVC.04 · API-IDEM-04 · P2-RULE-03 · 
     expect(names((await get(AUNG, `/services?branch_id=${branches.B3}`)).body)).toStrictEqual([
       'Haircut',
       'Hair wash',
+      'Hair colour',
     ]);
     expect(await quote(services.SHAVE)).toMatchObject({
       items: [{ sold: false, reason: ErrorCode.SERVICE_INACTIVE }],
@@ -562,7 +571,7 @@ describe('Reorder the services of a category (task 5.6 · P2.SVC.07 · design D7
     const res = await put(
       ADMIN,
       '/services/order',
-      order(services.SHAVE, services.HAIRCUT, services.HAIR_WASH),
+      order(services.SHAVE, services.HAIRCUT, services.HAIR_WASH, services.HAIR_COLOUR),
     );
     expect(res.status).toBe(200);
     expect(
@@ -571,18 +580,20 @@ describe('Reorder the services of a category (task 5.6 · P2.SVC.07 · design D7
       [services.SHAVE, 1],
       [services.HAIRCUT, 2],
       [services.HAIR_WASH, 3],
+      [services.HAIR_COLOUR, 4],
     ]);
     expect(names((await get(AUNG, `/services?branch_id=${branches.B3}`)).body)).toStrictEqual([
       'Shave',
       'Haircut',
       'Hair wash',
+      'Hair colour',
     ]);
     const [row, ...rest] = await newAudits('service.reorder');
     expect(rest).toStrictEqual([]);
     expect(row).toMatchObject({ branch_id: null });
     expect(row?.after_data).toStrictEqual({
       category_id: serviceCategories.SERVICES,
-      ids: [services.SHAVE, services.HAIRCUT, services.HAIR_WASH],
+      ids: [services.SHAVE, services.HAIRCUT, services.HAIR_WASH, services.HAIR_COLOUR],
     });
   });
 
@@ -590,15 +601,36 @@ describe('Reorder the services of a category (task 5.6 · P2.SVC.07 · design D7
     ['a service is missing', () => order(services.SHAVE, services.HAIRCUT)],
     [
       'a service of another category is added',
-      () => order(services.SHAVE, services.HAIRCUT, services.HAIR_WASH, kidsHaircut),
+      () =>
+        order(
+          services.SHAVE,
+          services.HAIRCUT,
+          services.HAIR_WASH,
+          services.HAIR_COLOUR,
+          kidsHaircut,
+        ),
     ],
     [
       'an id is repeated',
-      () => order(services.SHAVE, services.SHAVE, services.HAIRCUT, services.HAIR_WASH),
+      () =>
+        order(
+          services.SHAVE,
+          services.SHAVE,
+          services.HAIRCUT,
+          services.HAIR_WASH,
+          services.HAIR_COLOUR,
+        ),
     ],
     [
       'an id is unknown',
-      () => order(services.SHAVE, services.HAIRCUT, services.HAIR_WASH, randomUUID()),
+      () =>
+        order(
+          services.SHAVE,
+          services.HAIRCUT,
+          services.HAIR_WASH,
+          services.HAIR_COLOUR,
+          randomUUID(),
+        ),
     ],
   ])('Scenario: %s — 400 validation on ids and the positions stay 1, 2, 3', async (_name, body) => {
     const kids = await build.category(KIDS);
@@ -609,7 +641,12 @@ describe('Reorder the services of a category (task 5.6 · P2.SVC.07 · design D7
       ErrorCode.VALIDATION,
       'ids',
     ]);
-    expect(await positions()).toStrictEqual([services.HAIRCUT, services.SHAVE, services.HAIR_WASH]);
+    expect(await positions()).toStrictEqual([
+      services.HAIRCUT,
+      services.SHAVE,
+      services.HAIR_WASH,
+      services.HAIR_COLOUR,
+    ]);
     expect(await newAudits('service.reorder')).toHaveLength(0);
   });
 
@@ -618,7 +655,7 @@ describe('Reorder the services of a category (task 5.6 · P2.SVC.07 · design D7
     const withArchived = await put(
       ADMIN,
       '/services/order',
-      order(services.HAIRCUT, services.SHAVE, services.HAIR_WASH),
+      order(services.HAIRCUT, services.SHAVE, services.HAIR_WASH, services.HAIR_COLOUR),
     );
     expect([withArchived.status, withArchived.body.errors[0].field]).toStrictEqual([400, 'ids']);
     const kids = await build.category(KIDS);

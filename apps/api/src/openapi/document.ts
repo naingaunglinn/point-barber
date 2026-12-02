@@ -47,9 +47,12 @@ import {
   leaveTypeSchema,
   leaveTypeUpdateSchema,
   maintenanceBodySchema,
+  meResponseSchema,
+  optionGroupSchema,
+  optionValueSchema,
+  optionsSetSchema,
   optionsViewSchema,
   outstandingItemSchema,
-  meResponseSchema,
   paymentMethodCreateSchema,
   paymentMethodSchema,
   collectorSchema,
@@ -108,6 +111,8 @@ import {
   systemStatusSchema,
   timelineEntrySchema,
   upcomingBookingSchema,
+  variantCellSchema,
+  variantSchema,
   userAccessSchema,
   visitSchema,
   warningSchema,
@@ -1166,6 +1171,10 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ServiceBranch: schema(serviceBranchSchema),
         ServiceCreate: schema(serviceCreateSchema, 'input'),
         ServiceUpdate: schema(serviceUpdateSchema, 'input'),
+        // add-service-catalogue task 3.5 — P2.SVC.03; add-option-services task 1.3 — the option schemas.
+        OptionValue: schema(optionValueSchema),
+        OptionGroup: schema(optionGroupSchema),
+        Variant: schema(variantSchema),
         // add-employee-management task 1.7 — the Part 1 v1.8 employee DTOs and bodies (EM2); their
         // paths are added with the endpoints. `Warning` is the one shared schema.
         Employee: schema(employeeSchema),
@@ -1180,8 +1189,9 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         BranchEndRequest: schema(branchEndSchema, 'input'),
         PublicRatingRequest: schema(publicRatingSchema, 'input'),
         RevokeAllRequest: schema(revokeAllSchema, 'input'),
-        // add-service-catalogue task 3.5 — P2.SVC.03; the options item schemas come with #13.
         OptionsView: schema(optionsViewSchema),
+        OptionsSet: schema(optionsSetSchema, 'input'),
+        VariantCell: schema(variantCellSchema),
         Service: schema(serviceSchema),
         // add-receivables task 1.6 — P5.RCV.01 – 08 (Part 5 §8); the paths come with the controllers (A2 – A4).
         Receivable: schema(receivableSchema),

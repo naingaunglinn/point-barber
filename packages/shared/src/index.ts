@@ -1,5 +1,8 @@
 export * from './commission/tiers.js';
 export * from './constants/attachments.js';
+export * from './catalog/line-description.js';
+export * from './catalog/option-label.js';
+export * from './catalog/variant-key.js';
 export * from './constants/error-codes.js';
 export * from './constants/http-status.js';
 export * from './constants/limits.js';
@@ -57,6 +60,8 @@ export * from './schemas/discount-requests.js';
 export * from './schemas/list-query.js';
 export * from './schemas/me.js';
 export * from './schemas/notification-catalogue.js';
+export * from './schemas/options.js';
+export * from './schemas/prices.js';
 export * from './schemas/problem.js';
 export * from './schemas/product-categories.js';
 export * from './schemas/products.js';
