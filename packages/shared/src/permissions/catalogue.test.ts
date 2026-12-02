@@ -368,7 +368,7 @@ describe('add-customer-management · the four Part 3 customer codes', () => {
 // (Part 8 §14 · P8-RULE-01 · ADR-011 · ADR-012 — owner F7: one `website.update`, no branch twin).
 describe('add-website-management · website · Website has two permission codes with the mixed level', () => {
   it('holds the two codes of this change with their kind, level and label key', () => {
-    const website = PERMISSIONS.filter((entry) => PART8_MODULES.has(entry.module));
+    const website = PERMISSIONS.filter((entry) => entry.module === 'website');
     expect(
       website.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
     ).toStrictEqual([
