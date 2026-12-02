@@ -24,16 +24,18 @@ export interface FormatContext {
   readonly t: Translate;
   readonly locale: Locale;
   readonly profile: MoneyProfile;
+  /** The name of each referenced row by id (a `ref:` key): the reasons' names in the UI language. */
+  readonly refNames?: ReadonlyMap<string, string>;
 }
 
 /**
  * The control of a key: by its type and unit (settings.json). `json` and `uuid` (the website's image
  * keys, written only in Website › Site content) have no control here; nor has `time` (the half-day leave
  * cut-off of add-availability-lookup: the 12-hour time field of the settings-store design D10 note is not yet
- * built), which the row shows as text; nor has `ref:stock_adjustment_reasons`
- * until add-product-lines B1 adds its `RefChoiceControl` (task 7.5).
+ * built), which the row shows as text. `ref:stock_adjustment_reasons` is a choice among the ACTIVE reasons
+ * (`RefChoiceControl` — add-product-lines task 7.5): its value is the reason's id, shown by the reason's name.
  */
-export type ControlKind = 'money' | 'number' | 'switch' | 'choice' | 'text' | 'none';
+export type ControlKind = 'money' | 'number' | 'switch' | 'choice' | 'text' | 'ref' | 'none';
 
 export function controlOf(key: SettingKey): ControlKind {
   const entry = settingEntry(key);
@@ -46,10 +48,11 @@ export function controlOf(key: SettingKey): ControlKind {
       return 'choice';
     case 'text_mm_en':
       return 'text';
+    case 'ref:stock_adjustment_reasons':
+      return 'ref';
     case 'time':
     case 'json':
     case 'uuid':
-    case 'ref:stock_adjustment_reasons':
       return 'none';
   }
 }
@@ -68,7 +71,7 @@ export function choicesOf(key: SettingKey): readonly number[] {
 
 /** The value as text: `2,000 Ks`, `14 days`, `30 min`, `On`, the text in the UI language, or `—`. */
 export function formatSettingValue(key: SettingKey, value: unknown, ctx: FormatContext): string {
-  const { t, locale, profile } = ctx;
+  const { t, locale, profile, refNames } = ctx;
   if (value === null || value === undefined) return t('settings.value.none');
   const entry = settingEntry(key);
   switch (entry.type) {
@@ -100,9 +103,11 @@ export function formatSettingValue(key: SettingKey, value: unknown, ctx: FormatC
           : 'settings.value.off',
       );
     }
+    case 'ref:stock_adjustment_reasons':
+      // The name, never the id (settings spec "The Stock group …"); a row that is not in the list shows none.
+      return (typeof value === 'string' ? refNames?.get(value) : undefined) ?? t('settings.value.none');
     case 'time':
     case 'uuid':
-    case 'ref:stock_adjustment_reasons':
       return String(value);
   }
 }
@@ -113,7 +118,8 @@ export type Draft =
   | { readonly kind: 'number'; readonly value: string }
   | { readonly kind: 'switch'; readonly value: boolean }
   | { readonly kind: 'choice'; readonly value: string | null }
-  | { readonly kind: 'text'; readonly value: { readonly mm: string; readonly en: string | null } };
+  | { readonly kind: 'text'; readonly value: { readonly mm: string; readonly en: string | null } }
+  | { readonly kind: 'ref'; readonly value: string | null };
 
 /** The form's value of a control: the draft member alone (`{ value }`). */
 export type DraftValue = Draft['value'];
@@ -134,6 +140,8 @@ export function draftOf(key: SettingKey, value: unknown): DraftValue {
       const text = value as { readonly mm: string; readonly en: string | null };
       return { mm: text.mm, en: text.en };
     }
+    case 'ref':
+      return typeof value === 'string' ? value : null;
     case 'none':
       return null;
   }
@@ -176,6 +184,11 @@ export function rowSchemaOf(key: SettingKey) {
           .string()
           .nullable()
           .transform((v) => (v === null ? undefined : Number(v)));
+      case 'ref':
+        return z
+          .string()
+          .nullable()
+          .transform((v) => v ?? undefined);
       case 'text':
         return z
           .object({ mm: z.string(), en: z.string().nullable() })
