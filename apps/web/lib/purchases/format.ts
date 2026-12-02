@@ -4,10 +4,9 @@ import { useLocale } from 'next-intl';
 
 import { isLocale } from '@point/i18n';
 import {
-  type BranchSummary,
+  type BranchView,
   type Instant,
   type Mmk,
-  type MeResponse,
   formatDate,
   formatMoney,
   formatTime,
@@ -26,9 +25,7 @@ export interface PurchaseFormatters {
   readonly branchName: (id: string) => string | undefined;
 }
 
-export function usePurchaseFormatters(
-  branches: MeResponse['branches_in_scope'] | readonly BranchSummary[],
-): PurchaseFormatters {
+export function usePurchaseFormatters(branches: readonly BranchView[]): PurchaseFormatters {
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
   const format = useFormat('purchases');

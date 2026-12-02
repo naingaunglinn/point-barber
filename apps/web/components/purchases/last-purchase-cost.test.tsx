@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { renderPos } from '../../test/pos-render';
 import { HNIN } from '../../test/purchase-fixtures';
@@ -9,6 +9,11 @@ import { LastPurchaseCost } from './LastPurchaseCost';
 // add-purchases task 7.5 — spec "The product page and the count review show the cost when it is given" (AD-STK-01 ·
 // P6.PRD.04 · PU8 ★): "Last purchase cost" with the amount when `last_unit_cost_amount` is not null, nothing when
 // it is null. The row is mounted by the product page of add-product-catalogue.
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/stock/levels',
+  useSearchParams: () => new URLSearchParams(),
+}));
 afterEach(cleanup);
 
 describe('Last purchase cost', () => {

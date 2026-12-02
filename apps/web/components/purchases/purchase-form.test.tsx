@@ -125,7 +125,7 @@ describe('The purchase form — a new draft', () => {
     });
     renderPos(<PurchaseForm onSaved={vi.fn()} />, { me: ZAW });
     await fill(0, STOCK_IDS.POMADE, '3', '6000');
-    const date = screen.getByLabelText(/Purchase date/);
+    const date = screen.getByLabelText(/Purchase date/, { selector: 'input' });
     type(date, '30/09/2026');
     fireEvent.blur(date);
     fireEvent.click(screen.getByTestId('purchase-save'));

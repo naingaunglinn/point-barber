@@ -62,12 +62,7 @@ export function valuesOfPurchase(purchase: Purchase): PurchaseFormValues {
       key: item.id,
       id: item.id,
       branchId: item.branch_id,
-      product: {
-        id: item.product.id,
-        name_mm: item.product.name_mm,
-        name_en: item.product.name_en,
-        sku: item.product.sku,
-      },
+      product: item.product,
       quantity: String(item.quantity),
       unitCost: moneyFromWire(item.unit_cost_amount),
     })),
@@ -99,33 +94,21 @@ export interface BranchTotal {
 
 /** The totals per branch of the lines typed so far, in the order the branches first appear. */
 export function branchTotalsOf(lines: readonly LineValues[]): readonly BranchTotal[] {
-  const order: string[] = [];
   const by = new Map<string, { lines: number; quantity: number; amounts: Mmk[] }>();
   for (const line of lines) {
     if (line.branchId === '') continue;
-    let entry = by.get(line.branchId);
-    if (entry === undefined) {
-      entry = { lines: 0, quantity: 0, amounts: [] };
-      by.set(line.branchId, entry);
-      order.push(line.branchId);
-    }
+    const entry = by.get(line.branchId) ?? { lines: 0, quantity: 0, amounts: [] };
     entry.lines += 1;
     entry.quantity += quantityOf(line.quantity) ?? 0;
     entry.amounts.push(lineTotalOf(line) ?? (0n as Mmk));
+    by.set(line.branchId, entry);
   }
-  return order.flatMap((branchId) => {
-    const entry = by.get(branchId);
-    return entry === undefined
-      ? []
-      : [
-          {
-            branchId,
-            lines: entry.lines,
-            quantity: entry.quantity,
-            amount: sumMoney(entry.amounts),
-          },
-        ];
-  });
+  return [...by].map(([branchId, entry]) => ({
+    branchId,
+    lines: entry.lines,
+    quantity: entry.quantity,
+    amount: sumMoney(entry.amounts),
+  }));
 }
 
 /** The sum of the branch totals. */

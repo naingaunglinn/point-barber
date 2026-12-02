@@ -97,7 +97,8 @@ describe('Purchases list', () => {
     await screen.findAllByTestId(`purchase-row-${P2.id}`);
     const line = within(rowOf(P2.id));
     expect(line.getByLabelText('— (other branches hidden)')).toBeTruthy();
-    expect(line.getByText(/Point 1\.0/).textContent).toContain('+2');
+    expect(line.getByText('Point 1.0')).toBeTruthy();
+    expect(line.getByText(/\+2/)).toBeTruthy();
     expect(line.queryByText('Waiting to post')).toBeNull();
   });
 

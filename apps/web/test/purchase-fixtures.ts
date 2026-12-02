@@ -140,6 +140,21 @@ const PRODUCTS = {
   },
 } as const;
 
+/** One `totals_by_branch` row. */
+export const totalOf = (
+  branchId: string,
+  lineCount: number,
+  quantity: number,
+  amount: number,
+  expenseId: string | null = null,
+) => ({
+  branch_id: branchId,
+  line_count: lineCount,
+  quantity,
+  amount,
+  expense_id: expenseId,
+});
+
 export function itemOf(
   id: string,
   branchId: string,

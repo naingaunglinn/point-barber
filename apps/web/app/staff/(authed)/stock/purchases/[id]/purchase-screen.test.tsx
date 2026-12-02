@@ -14,6 +14,7 @@ import {
   PURCHASE_IDS,
   POSTER,
   SENT,
+  totalOf,
   ZAW,
   purchaseOf,
   purchaseP2,
@@ -96,13 +97,7 @@ describe('The purchase page — Ma Hnin', () => {
       purchaseOf({
         ...POSTED_BY_ADMIN,
         totals_by_branch: [
-          {
-            branch_id: PURCHASE_IDS.B3,
-            line_count: 2,
-            quantity: 13,
-            amount: 85_000,
-            expense_id: '0199a3f2-0000-7000-800e-000000000001',
-          },
+          totalOf(PURCHASE_IDS.B3, 2, 13, 85_000, '0199a3f2-0000-7000-800e-000000000001'),
         ],
       }),
     );
@@ -152,15 +147,14 @@ describe('The purchase page — the Admin', () => {
     expect(screen.getByRole('alertdialog').textContent).toContain(
       "Stock goes in at each branch now and the expenses are recorded. This can't be undone.",
     );
-    expect(within(dialog).getByTestId(`post-row-${PURCHASE_IDS.B1}`).textContent).toBe(
-      'Point 1.0 · 1 line(s) · 5 pcs · 30,000 Ks — recorded as an expense',
-    );
-    expect(within(dialog).getByTestId(`post-row-${PURCHASE_IDS.B2}`).textContent).toBe(
-      'Point 2.0 · 1 line(s) · 1 pcs · 0 — no expense',
-    );
-    expect(within(dialog).getByTestId(`post-row-${PURCHASE_IDS.B3}`).textContent).toBe(
-      'Point 3.0 · 2 line(s) · 10 pcs · 55,000 Ks — recorded as an expense',
-    );
+    const rows = [
+      [PURCHASE_IDS.B1, 'Point 1.0 · 1 line(s) · 5 pcs · 30,000 Ks — recorded as an expense'],
+      [PURCHASE_IDS.B2, 'Point 2.0 · 1 line(s) · 1 pcs · 0 — no expense'],
+      [PURCHASE_IDS.B3, 'Point 3.0 · 2 line(s) · 10 pcs · 55,000 Ks — recorded as an expense'],
+    ] as const;
+    for (const [branch, text] of rows) {
+      expect(within(dialog).getByTestId(`post-row-${branch}`).textContent).toBe(text);
+    }
     expect(within(dialog).getByTestId('post-total').textContent).toBe('Total 85,000 Ks');
     expect(within(dialog).getByText(/Stock purchase payment — recorded in Stock/)).toBeTruthy();
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
@@ -183,21 +177,9 @@ describe('The purchase page — the Admin', () => {
       updated_at: '2026-10-05T10:40:00.000+06:30',
       total_amount: 95_000,
       totals_by_branch: [
-        {
-          branch_id: PURCHASE_IDS.B1,
-          line_count: 1,
-          quantity: 5,
-          amount: 30_000,
-          expense_id: null,
-        },
-        { branch_id: PURCHASE_IDS.B2, line_count: 1, quantity: 1, amount: 0, expense_id: null },
-        {
-          branch_id: PURCHASE_IDS.B3,
-          line_count: 2,
-          quantity: 10,
-          amount: 65_000,
-          expense_id: null,
-        },
+        totalOf(PURCHASE_IDS.B1, 1, 5, 30_000),
+        totalOf(PURCHASE_IDS.B2, 1, 1, 0),
+        totalOf(PURCHASE_IDS.B3, 2, 10, 65_000),
       ],
     });
     let reads = 0;
@@ -259,15 +241,7 @@ describe('The purchase page — the Admin', () => {
     routes(
       purchaseP2({
         ...POSTED_BY_ADMIN,
-        totals_by_branch: [
-          {
-            branch_id: PURCHASE_IDS.B1,
-            line_count: 1,
-            quantity: 5,
-            amount: 30_000,
-            expense_id: expense,
-          },
-        ],
+        totals_by_branch: [totalOf(PURCHASE_IDS.B1, 1, 5, 30_000, expense)],
       }),
     );
     renderPos(<PurchaseScreen id={PURCHASE_IDS.P2} />, {
@@ -296,15 +270,7 @@ describe('The purchase page — other readers', () => {
       purchaseOf({
         id: PURCHASE_IDS.P2,
         items: [purchaseP2().items[0] ?? purchaseP2().items[0]!],
-        totals_by_branch: [
-          {
-            branch_id: PURCHASE_IDS.B1,
-            line_count: 1,
-            quantity: 5,
-            amount: 30_000,
-            expense_id: null,
-          },
-        ],
+        totals_by_branch: [totalOf(PURCHASE_IDS.B1, 1, 5, 30_000)],
         other_branches: [
           { branch_id: PURCHASE_IDS.B2, line_count: 1 },
           { branch_id: PURCHASE_IDS.B3, line_count: 2 },

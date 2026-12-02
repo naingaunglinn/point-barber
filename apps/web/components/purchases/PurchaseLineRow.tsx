@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 
 import { isLocale } from '@point/i18n';
-import { type BranchSummary, localized } from '@point/shared';
+import { type BranchView, localized } from '@point/shared';
 import {
   Button,
   ChoiceGroup,
@@ -24,7 +24,7 @@ import { type LineErrors, type LineValues, lineTotalOf } from '../../lib/purchas
 export interface PurchaseLineRowProps {
   readonly line: LineValues;
   readonly index: number;
-  readonly branches: readonly BranchSummary[];
+  readonly branches: readonly BranchView[];
   readonly errors: LineErrors | undefined;
   readonly onChange: (patch: Partial<LineValues>) => void;
   readonly onChoose: () => void;

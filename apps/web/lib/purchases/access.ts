@@ -1,6 +1,6 @@
 'use client';
 
-import type { BranchSummary } from '@point/shared';
+import type { BranchView } from '@point/shared';
 
 import { useCan, useGrantsMe } from '../session/grants';
 
@@ -22,7 +22,7 @@ export interface PurchaseAccess {
   /** `purchase.create` at any branch: *New purchase*. */
   readonly canCreate: boolean;
   /** The branches of the user's scope where a line may be added (`purchase.create`). */
-  readonly createBranches: readonly BranchSummary[];
+  readonly createBranches: readonly BranchView[];
 }
 
 export function usePurchaseAccess(): PurchaseAccess {
