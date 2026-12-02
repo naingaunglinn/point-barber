@@ -56,6 +56,11 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'payment.view',
         'price.view',
         'product.view',
+        'report_barber_performance.view',
+        'report_closing_cash.view',
+        'report_discounts_refunds.view',
+        'report_payments.view',
+        'report_sales.view',
         'role.assign',
         'sale.create',
         'sale.delete',
@@ -127,6 +132,12 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'stock.update',
         'stock.usage',
         'stock.adjust',
+        // add-reports-sales "Seeds after the catalogue sync" (Part 8 §14 · D-ROLE-09): the five report codes.
+        'report_sales.view',
+        'report_barber_performance.view',
+        'report_payments.view',
+        'report_discounts_refunds.view',
+        'report_closing_cash.view',
         // add-stock-transfers "Transfers have six permission codes" (Part 6 §10 · D-ROLE-09).
         'transfer.view',
         'transfer.create',
@@ -177,6 +188,10 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         session: { device_label: 'Android · Chrome' },
       });
       expect(body.branches_in_scope).toMatchObject([{ code: 'B3' }]);
+      // add-reports-sales "Seeds after the catalogue sync": Ko Aung holds none of the five report codes.
+      expect(
+        (body.grants as { code: string }[]).filter((g) => g.code.startsWith('report_')),
+      ).toStrictEqual([]);
       // add-stock-levels-usage "The barber records usage only": `stock.usage` and none of the other three.
       expect(
         (body.grants as { code: string }[]).filter((g) => g.code.startsWith('stock.')),
