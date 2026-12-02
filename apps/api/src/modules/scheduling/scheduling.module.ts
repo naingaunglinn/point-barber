@@ -6,9 +6,14 @@ import { PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
 import { Jobs, PlatformModule, WebsiteShifts } from '../platform/index.js';
 import { AttendanceDetector } from './attendance/attendance-detector.js';
+import { AttendanceExceptions } from './attendance/attendance-exceptions.js';
+import { AttendanceLock } from './attendance/attendance-lock.js';
+import { AttendanceRecordView } from './attendance/attendance-record-view.js';
 import { Attendance } from './attendance/attendance.js';
 import { BranchAttendanceQr } from './attendance/branch-attendance-qr.js';
 import { BranchAttendanceQrController } from './attendance/branch-attendance-qr.controller.js';
+import { ClockService } from './attendance/clock-service.js';
+import { MyAttendanceController } from './attendance/my-attendance.controller.js';
 import { QrTokens } from './attendance/qr-tokens.js';
 import { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
 import { LeaveAccess } from './leave/leave-access.js';
@@ -21,6 +26,7 @@ import { PatternValidator } from './patterns/pattern-validator.js';
 import { PatternWriter } from './patterns/pattern-writer.js';
 import { PatternsController } from './patterns/patterns.controller.js';
 import { ScheduleLock } from './patterns/schedule-lock.js';
+import { AttendanceExceptionsRepository } from './repositories/attendance-exceptions.repository.js';
 import { AttendanceRepository } from './repositories/attendance.repository.js';
 import { LeaveTypesRepository } from './repositories/leave-types.repository.js';
 import { LeavesRepository } from './repositories/leaves.repository.js';
@@ -63,6 +69,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     LeaveTypesController,
     LeavesController,
     MyLeavesController,
+    MyAttendanceController,
     PatternsController,
     ShiftsController,
     MyShiftsController,
@@ -90,7 +97,12 @@ import { TodayShifts } from './shifts/today-shifts.js';
     Leaves,
     LeaveAccess,
     LeavesRepository,
+    AttendanceExceptions,
+    AttendanceExceptionsRepository,
+    AttendanceLock,
+    AttendanceRecordView,
     AttendanceRepository,
+    ClockService,
     ShiftWritesRepository,
     ManualDay,
     AttendanceDetector,
