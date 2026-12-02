@@ -424,7 +424,7 @@ describe('add-reports-operations · reports-dashboards · Report ⑩ — contrac
   });
 
   // The statements of the report itself (levels, transit, movements, usage, write-offs, purchases, transfers, counts +
-  // the detail page's three); the receipt and RF numbers of a page that holds a sale or a refund are one more read of
+  // the detail page's two: rows and count); the receipt and RF numbers of a page that holds a sale or a refund are one more read of
   // the sales port, outside the filter below.
   it('issues the same statements whatever the data: B3 and the company, with and without a detail page', async () => {
     const run = async (person: FixturePerson, query: string) => {
@@ -441,6 +441,6 @@ describe('add-reports-operations · reports-dashboards · Report ⑩ — contrac
     expect(large).toBe(small);
     expect(empty).toBe(small);
     const noDetail = await run('E002', '?from=2026-10-01&to=2026-10-05');
-    expect(noDetail).toBe(small - 3);
+    expect(noDetail).toBe(small - 2);
   });
 });

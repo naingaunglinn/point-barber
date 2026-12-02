@@ -1,4 +1,12 @@
-import { ScopeType, reportCommonQuerySchema, type Metric } from '@point/shared';
+import {
+  ScopeType,
+  attendanceLeaveQuerySchema,
+  bookingsCustomersQuerySchema,
+  commissionPayrollQuerySchema,
+  type Metric,
+  type ReportCommonQuery,
+} from '@point/shared';
+import type { z } from 'zod';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -19,41 +27,36 @@ const now = new Date('2026-10-05T18:00:00+06:30');
 let t: SeededApp;
 const runs = { commission_payroll: 0, attendance_leave: 0, bookings_customers: 0 };
 
-const probe = (
+const probe = <Q extends ReportCommonQuery>(
+  querySchema: z.ZodType<Q>,
   spec: Pick<
-    ReportDefinition<never>,
+    ReportDefinition<Q>,
     'key' | 'number' | 'code' | 'level' | 'monthly' | 'details' | 'filters'
   > &
-    Partial<Pick<ReportDefinition<never>, 'defaultPreset' | 'futureDays'>>,
-): ReportDefinition<ReturnType<typeof reportCommonQuerySchema.parse>> => {
+    Partial<Pick<ReportDefinition<Q>, 'defaultPreset' | 'futureDays'>>,
+): ReportDefinition<Q> => {
   const key = spec.key as keyof typeof runs;
-  const definition: ReportDefinition<ReturnType<typeof reportCommonQuerySchema.parse>> = {
+  const summary = async (): Promise<readonly Metric[]> => [
+    { key: 'probe', value: 1, unit: 'count', comparison: null },
+  ];
+  return {
     ...spec,
     compare: false,
     defaultDetail: null,
-    querySchema: reportCommonQuerySchema,
-    async summary(): Promise<readonly Metric[]> {
-      return [{ key: 'probe', value: 1, unit: 'count', comparison: null }];
-    },
+    querySchema,
+    summary,
     async run() {
       runs[key] += 1;
-      return {
-        summary: await definition.summary({} as never),
-        breakdowns: [],
-        detail: null,
-        flags: [],
-        notes: [],
-      };
+      return { summary: await summary(), breakdowns: [], detail: null, flags: [], notes: [] };
     },
   };
-  return definition;
 };
 
 beforeAll(async () => {
   t = await seededApp(now);
   const registry = t.app.get(ReportRegistry);
   registry.register(
-    probe({
+    probe(commissionPayrollQuerySchema, {
       key: 'commission_payroll',
       number: 7,
       code: 'report_commission_payroll.view',
@@ -64,7 +67,7 @@ beforeAll(async () => {
     }),
   );
   registry.register(
-    probe({
+    probe(attendanceLeaveQuerySchema, {
       key: 'attendance_leave',
       number: 8,
       code: 'report_attendance_leave.view',
@@ -76,7 +79,7 @@ beforeAll(async () => {
     }),
   );
   registry.register(
-    probe({
+    probe(bookingsCustomersQuerySchema, {
       key: 'bookings_customers',
       number: 9,
       code: 'report_bookings_customers.view',
@@ -168,7 +171,8 @@ describe('add-reports-operations · reports-dashboards · The catalogue adds rep
         default_preset: 'this_month',
         filters: ['employee_id'],
         details: ['by_employee_month', 'receivables'],
-        export_allowed: true,
+        // `data.export` arrives with add-data-export (row 68): no one holds it yet, Admin included.
+        export_allowed: false,
       },
       expect.objectContaining({
         key: 'attendance_leave',
