@@ -15,7 +15,7 @@ import {
   formatWeekday,
   localized,
 } from '@point/shared';
-import { DataText } from '@point/ui';
+import { Button, DataText } from '@point/ui';
 
 import type { CellRights } from '../../lib/schedule/cell-rights';
 
@@ -48,12 +48,10 @@ function Chips({
   shifts,
   actions,
   branchName,
-  code,
 }: Readonly<{
   shifts: readonly Shift[];
   actions: CellActions;
   branchName?: (branchId: string) => string;
-  code: string;
 }>) {
   const t = useTranslations('schedule');
   const locale = useLocale() as Locale;
@@ -92,16 +90,15 @@ function Chips({
     );
     const edit = actions.rightsOf(shift.employee_id, shift.shift_date, shift.branch_id).edit;
     return edit ? (
-      <button
+      <Button
         key={shift.id}
-        type="button"
-        className="min-h-11 rounded-md border border-border px-2 py-1 text-start text-sm hover:bg-muted"
+        variant="secondary"
+        className="h-auto justify-start text-start font-normal"
         data-testid={`roster-shift-${shift.id}`}
-        aria-label={`${t('roster.editShift')}: ${code} ${hours}`}
         onClick={() => actions.onEdit(shift)}
       >
         {body}
-      </button>
+      </Button>
     ) : (
       <span
         key={shift.id}
@@ -179,7 +176,7 @@ export function RosterGrid({
     <div
       className="overflow-x-auto rounded-md border border-border"
       data-testid="roster-scroll"
-      tabIndex={0}
+      role="region"
       aria-label={t('roster.title')}
     >
       <table className="w-full min-w-[56rem] border-collapse text-sm" data-testid="roster-grid">
@@ -234,7 +231,7 @@ export function RosterGrid({
                     data-testid={`roster-cell-${employee.code}-${date}`}
                   >
                     <div className="grid gap-1">
-                      <Chips shifts={shifts} actions={actions} code={employee.code} />
+                      <Chips shifts={shifts} actions={actions} />
                       <Notices
                         roster={roster}
                         employeeId={employee.id}
@@ -242,16 +239,14 @@ export function RosterGrid({
                         branchId={branchId}
                       />
                       {rights.add || (shifts.length === 0 && rights.reset) ? (
-                        <button
-                          type="button"
-                          className="flex min-h-11 items-center gap-1 rounded-md px-2 text-muted-foreground hover:bg-muted"
+                        <Button
+                          variant="ghost"
+                          icon={<Plus aria-hidden />}
                           data-testid={`roster-add-${employee.code}-${date}`}
-                          aria-label={`${t('roster.addShift')}: ${employee.code} ${formatDate(date, { locale })}`}
                           onClick={() => actions.onAdd(employee.id, date)}
                         >
-                          <Plus aria-hidden className="size-4" />
-                          {shifts.length === 0 ? t('roster.addShift') : null}
-                        </button>
+                          {t('roster.addShift')}
+                        </Button>
                       ) : null}
                     </div>
                   </td>
@@ -303,7 +298,6 @@ export function BarberWeek({
                 shifts={shifts}
                 actions={actions}
                 branchName={branchName}
-                code={employee.code}
               />
             </div>
             <Notices roster={roster} employeeId={employee.id} date={date} branchId={null} />
@@ -311,16 +305,14 @@ export function BarberWeek({
               <p className="text-sm text-muted-foreground">{t('pattern.dayOff')}</p>
             ) : null}
             {rights.add || (shifts.length === 0 && rights.reset) ? (
-              <button
-                type="button"
-                className="flex min-h-11 w-fit items-center gap-1 rounded-md px-2 text-muted-foreground hover:bg-muted"
+              <Button
+                variant="ghost"
+                icon={<Plus aria-hidden />}
                 data-testid={`roster-add-${employee.code}-${date}`}
-                data-branch={addBranchId}
                 onClick={() => actions.onAdd(employee.id, date)}
               >
-                <Plus aria-hidden className="size-4" />
                 {t('roster.addShift')}
-              </button>
+              </Button>
             ) : null}
           </li>
         );

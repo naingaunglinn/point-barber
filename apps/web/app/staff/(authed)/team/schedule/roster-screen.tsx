@@ -56,6 +56,8 @@ import { useMe } from '../../../../../lib/session/use-me';
 
 const DEFAULT_WINDOW_DAYS = 14;
 const WHOLE_BRANCH = '';
+/** Between the first and the last date of the week. */
+const TO = ' – ';
 
 type DialogState =
   | { readonly kind: 'add'; readonly employeeId: string; readonly date: BusinessDate }
@@ -263,7 +265,9 @@ export function RosterScreen() {
           data-testid="roster-week-next"
         />
         <p className="font-semibold" data-testid="roster-week-label">
-          {formatDate(from, { locale })} – {formatDate(to, { locale })}
+          {formatDate(from, { locale })}
+          {TO}
+          {formatDate(to, { locale })}
         </p>
       </div>
       {locked === null ? null : (
