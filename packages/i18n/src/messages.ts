@@ -1,5 +1,6 @@
 import type { Locale } from './config';
 import attachmentEn from '../messages/en/attachment.json';
+import attendanceEn from '../messages/en/attendance.json';
 import authEn from '../messages/en/auth.json';
 import branchEn from '../messages/en/branch.json';
 import cancelReasonEn from '../messages/en/cancelReason.json';
@@ -25,10 +26,13 @@ import scheduleEn from '../messages/en/schedule.json';
 import servicesEn from '../messages/en/services.json';
 import settingsEn from '../messages/en/settings.json';
 import statusEn from '../messages/en/status.json';
+import stockEn from '../messages/en/stock.json';
 import teamEn from '../messages/en/team.json';
 import todayEn from '../messages/en/today.json';
+import warningEn from '../messages/en/warning.json';
 import websiteEn from '../messages/en/website.json';
 import attachmentMy from '../messages/my/attachment.json';
+import attendanceMy from '../messages/my/attendance.json';
 import authMy from '../messages/my/auth.json';
 import branchMy from '../messages/my/branch.json';
 import cancelReasonMy from '../messages/my/cancelReason.json';
@@ -54,8 +58,10 @@ import scheduleMy from '../messages/my/schedule.json';
 import servicesMy from '../messages/my/services.json';
 import settingsMy from '../messages/my/settings.json';
 import statusMy from '../messages/my/status.json';
+import stockMy from '../messages/my/stock.json';
 import teamMy from '../messages/my/team.json';
 import todayMy from '../messages/my/today.json';
+import warningMy from '../messages/my/warning.json';
 import websiteMy from '../messages/my/website.json';
 
 // The messages of one language, one JSON file per namespace (D-PLT-03 · AD-L10N-01 · design D6).
@@ -64,6 +70,7 @@ import websiteMy from '../messages/my/website.json';
 const MESSAGES = {
   en: {
     attachment: attachmentEn,
+    attendance: attendanceEn,
     auth: authEn,
     branch: branchEn,
     cancelReason: cancelReasonEn,
@@ -89,12 +96,15 @@ const MESSAGES = {
     services: servicesEn,
     settings: settingsEn,
     status: statusEn,
+    stock: stockEn,
     team: teamEn,
     today: todayEn,
+    warning: warningEn,
     website: websiteEn,
   },
   my: {
     attachment: attachmentMy,
+    attendance: attendanceMy,
     auth: authMy,
     branch: branchMy,
     cancelReason: cancelReasonMy,
@@ -120,8 +130,10 @@ const MESSAGES = {
     services: servicesMy,
     settings: settingsMy,
     status: statusMy,
+    stock: stockMy,
     team: teamMy,
     today: todayMy,
+    warning: warningMy,
     website: websiteMy,
   },
 } as const;

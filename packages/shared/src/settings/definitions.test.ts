@@ -178,6 +178,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'booking home_service.transport_fee_amount',
       'booking home_service.travel_minutes',
       'schedule schedule.cross_branch_gap_minutes',
+      // add-availability-lookup task 1.4 — the half-day cut-off (owner LR5), in the Schedule & leave group.
+      'leave leave.half_day_cutoff_time',
       'sales receipt.auto_print',
       'sales receipt.printer_width_mm',
       'sales receipt.thank_you_text',
@@ -188,6 +190,13 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales sales.tax_enabled',
       'sales sales.tax_rate',
       'closing closing.cash_difference_tolerance_amount',
+      // add-daily-closing task 1.3 — Part 7 §13 (branch-overridable, not client-readable).
+      'closing closing.opening_float_amount',
+      // add-attendance-clock task 1.4 — Part 5 §17: the clock switches and limits, by key, before the radius.
+      'attendance attendance.gps_required',
+      'attendance attendance.max_gps_accuracy_meters',
+      'attendance attendance.qr_required',
+      'attendance payroll.late_grace_minutes',
       'attendance attendance.default_radius_meters',
       'dashboard dashboard.show_own_earnings_all',
       'system system.default_language',
@@ -209,6 +218,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales.service_charge_rate': 0, // add-tax-service-charge D6 — a rate of 0 charges nothing
       'sales.tax_rate': 0,
       'closing.cash_difference_tolerance_amount': 0,
+      'closing.opening_float_amount': 0, // OPEN-05 A
       'home_service.transport_fee_amount': 0, // 0 = the shop pays (D-SVC-06)
       'system.default_language': 1, // 1 MY (D-PLT-03)
       'system.upload_max_mb': 10,
@@ -217,18 +227,24 @@ describe('add-settings-store · settings · The settings of this change and thei
       'dashboard.show_own_earnings_all': false, // D-DSH-03
       'home_service.travel_minutes': 30, // D-SCH-03
       'schedule.cross_branch_gap_minutes': 60, // D-SCH-02 (add-schedule-patterns)
+      'leave.half_day_cutoff_time': '13:00', // D-LV-05 (add-availability-lookup)
       // New in this change: no thank-you line (owner SS1); maintenance off (D-PLT-08).
       'receipt.thank_you_text': null,
       'system.maintenance': { enabled: false },
       // add-branch-management design D5 — Part 5 §17; a new branch's radius (P1.BR.02).
       'attendance.default_radius_meters': 100,
+      // add-attendance-clock task 1.4 — owner AC2 ★ (grace 0 = every minute counts), owner AC-S2 = A.
+      'attendance.gps_required': true,
+      'attendance.max_gps_accuracy_meters': 100,
+      'attendance.qr_required': true,
+      'payroll.late_grace_minutes': 0,
       // add-customer-management design D9 — 3 of the last 5 (D-CUS-08 · owner #6).
       'customer.preferred_barber_min_visits': 3,
       'customer.preferred_barber_window': 5,
     });
   });
 
-  it('Scenario: The client-readable set — exactly the ten keys of P1.SET.02', () => {
+  it('Scenario: The client-readable set — the ten keys of P1.SET.02 and the half-day cut-off (v1.8 · owner LR5)', () => {
     expect(
       STORE.filter((entry) => entry.client_readable)
         .map((entry) => entry.key)
@@ -245,17 +261,19 @@ describe('add-settings-store · settings · The settings of this change and thei
         'system.upload_max_mb',
         'receipt.printer_width_mm',
         'receipt.auto_print',
+        'leave.half_day_cutoff_time',
       ].sort(),
     );
   });
 
-  it('Scenario: Which keys allow a branch override — exactly the three branch keys', () => {
+  it('Scenario: Which keys allow a branch override — the three of Part 2 / 4 and closing.opening_float_amount', () => {
     expect(
       STORE.filter((entry) => entry.scope === 'branch').map((entry) => entry.key),
     ).toStrictEqual([
       'home_service.transport_fee_amount',
       'home_service.travel_minutes',
       'receipt.printer_width_mm',
+      'closing.opening_float_amount',
     ]);
   });
 
@@ -279,6 +297,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales.tax_enabled',
       'sales.tax_rate',
       'closing.cash_difference_tolerance_amount',
+      'closing.opening_float_amount',
     ]);
   });
 
@@ -289,6 +308,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'home_service.transport_fee_amount': { unit: 'MMK', min: 0 },
       'home_service.travel_minutes': { unit: 'minutes', min: 0 },
       'schedule.cross_branch_gap_minutes': { unit: 'minutes', min: 0 },
+      'leave.half_day_cutoff_time': {},
       'receipt.auto_print': {},
       'receipt.printer_width_mm': { unit: 'mm', choices: [58, 80] },
       'receipt.thank_you_text': { max_length: 200, nullable: true },
@@ -298,7 +318,12 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales.tax_enabled': {},
       'sales.tax_rate': { unit: '%', min: 0, max: 100 },
       'closing.cash_difference_tolerance_amount': { unit: 'MMK', min: 0 },
+      'closing.opening_float_amount': { unit: 'MMK', min: 0 },
       'attendance.default_radius_meters': { min: 10, max: 2000 },
+      'attendance.gps_required': {},
+      'attendance.max_gps_accuracy_meters': { unit: 'meters', min: 10, max: 2000 },
+      'attendance.qr_required': {},
+      'payroll.late_grace_minutes': { unit: 'minutes', min: 0 },
       'dashboard.show_own_earnings_all': {},
       'system.default_language': { choices: [1, 2] },
       'system.maintenance': {},
@@ -414,6 +439,50 @@ describe('add-website-management · website · The nine site.* keys', () => {
   it('a site default is handed out as a copy', () => {
     expect(settingDefault('site.hero_title')).toStrictEqual({ mm: '', en: null });
     expect(settingDefault('site.show_prices')).toBe(false);
+  });
+});
+
+// add-attendance-clock task 1.4 — spec "Four company settings control the clock" (Part 5 §17 · Part 1 §8 ·
+// P1-RULE-08 · D-PLT-16 · owner AC2 ★ · AC-S2 = A): company scope only (a branch override is refused as
+// `setting_scope`), none client-readable (the clock screen gets its mode from P5.ATT.01).
+describe('add-attendance-clock · attendance · Four company settings control the clock', () => {
+  const clock = SETTINGS.filter((entry) =>
+    [
+      'attendance.qr_required',
+      'attendance.gps_required',
+      'attendance.max_gps_accuracy_meters',
+      'payroll.late_grace_minutes',
+    ].includes(entry.key),
+  );
+
+  it('holds the four entries in the Payroll & attendance group, company scope, not client-readable', () => {
+    expect(clock.map((entry) => entry.key)).toStrictEqual([
+      'attendance.gps_required',
+      'attendance.max_gps_accuracy_meters',
+      'attendance.qr_required',
+      'payroll.late_grace_minutes',
+    ]);
+    for (const entry of clock) {
+      expect(entry).toMatchObject({
+        module: 'attendance',
+        scope: 'company',
+        client_readable: false,
+        impact_key: null,
+        label_key: `settings.${entry.key}.label`,
+        help_key: `settings.${entry.key}.help`,
+      });
+      expect('read_only' in entry).toBe(false);
+    }
+  });
+
+  it('none of the four is a branch setting', () => {
+    expect(clock.filter((entry) => entry.scope === 'branch')).toStrictEqual([]);
+  });
+
+  it('every key has its label and help text in my and en', () => {
+    expect(
+      settingTextProblems(clock, { my: settingsTexts('my'), en: settingsTexts('en') }),
+    ).toStrictEqual([]);
   });
 });
 

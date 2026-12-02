@@ -64,6 +64,12 @@ export const BARBER_PART3_CUSTOMER_CODES = ['customer.view', 'customer.create'] 
 export const MANAGER_WEBSITE_CODES = ['website.view', 'website.update'] as const;
 
 /**
+ * Manager — Part 7 §10 seed (add-daily-closing task 1.2 · D-FIN-06 (2)): the Manager saves the count and
+ * closes the day; `closing.reopen` stays with the Admin and the Barber holds none.
+ */
+export const MANAGER_CLOSING_CODES = ['closing.view', 'closing.close'] as const;
+
+/**
  * Manager — the two eligibility codes of add-service-eligibility (Part 2 §12: Admin; Manager — branch
  * scope, the path branch only — owner EL2); the Barber seed role gets none. Fixture module 130 adds them
  * to roles created before.
@@ -76,6 +82,21 @@ export const MANAGER_ELIGIBILITY_CODES = ['eligibility.view', 'eligibility.updat
  * module 190 adds them to roles created before Part 6.
  */
 export const MANAGER_PART6_CATALOGUE_CODES = ['product.view', 'supplier.view'] as const;
+
+/**
+ * Manager — Part 5 §14 seed (add-attendance-clock task 1.2 · D-ROLE-09): the branch QR is read and
+ * issued for the branches of the assignment; revoking without replacement (`attendance_qr.delete`) stays
+ * with the Admin, and the Barber holds none. Fixture module 330 adds them to roles created before.
+ */
+export const MANAGER_ATTENDANCE_QR_CODES = ['attendance_qr.view', 'attendance_qr.create'] as const;
+
+/**
+ * Manager — Part 2 §12 seed of the three price codes (add-service-prices recorded reading 2): `price.view`
+ * only; `price.update` ("Manager if the owner wants") is ticked by the admin in the role matrix, `price.delete`
+ * stays with the Admin, and the Barber holds none (D-ROLE-09). Fixture module 140 adds the code to roles
+ * created before Part 2 prices.
+ */
+export const MANAGER_PRICE_CODES = ['price.view'] as const;
 
 /**
  * Manager — Part 7 §10 seed (add-expenses-incomes design D3): the expense and manual income ledgers, view,
@@ -102,8 +123,26 @@ export const MANAGER_PART6_STOCK_CODES = [
   'stock.adjust',
 ] as const;
 
+/**
+ * Manager — Part 6 §10 seed (add-stock-counts design D3 · owner D9): `stock.count` for the Manager's branches;
+ * the Barber holds none. Fixture module 230 adds it to a Manager role created before this change.
+ */
+export const MANAGER_PART6_COUNT_CODES = ['stock.count'] as const;
+
 /** Barber — Part 6 §10 seed (D-STK-04): "used up a bottle / box" only; the other three stay with the Manager. */
 export const BARBER_PART6_STOCK_CODES = ['stock.usage'] as const;
+
+/**
+ * Manager — Part 6 §10 seed (add-purchases design D13 · owner D2): the four CRUD purchase codes for the
+ * Manager's branches, not `purchase.post` (the Admin posts); the Barber holds none. Fixture module 210 adds
+ * them to a Manager role created before this change.
+ */
+export const MANAGER_PART6_PURCHASE_CODES = [
+  'purchase.view',
+  'purchase.create',
+  'purchase.update',
+  'purchase.delete',
+] as const;
 
 /**
  * Manager — Part 8 §14 seed (add-reports-sales task 1.2 · D-ROLE-09): the five `report_*.view` codes for the

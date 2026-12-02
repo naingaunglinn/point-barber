@@ -58,6 +58,53 @@ export class CatalogRepository {
     });
   }
 
+  /**
+   * The option values of each variant in group order, then value order — archived values included (a line
+   * keeps the text of the combination it was sold with). add-option-services design D1 · task 3.4.
+   */
+  async variantValues(
+    db: Tx,
+    variantIds: readonly string[],
+  ): Promise<Map<string, { name_mm: string; name_en: string | null }[]>> {
+    if (variantIds.length === 0) return new Map();
+    const rows = await db.service_variant_values.findMany({
+      take: READ_ROW_CEILING + 1,
+      where: { service_variant_id: { in: [...variantIds] } },
+      select: {
+        service_variant_id: true,
+        service_option_values: {
+          select: {
+            name_mm: true,
+            name_en: true,
+            sort_order: true,
+            service_option_groups: { select: { sort_order: true } },
+          },
+        },
+      },
+    });
+    assertWithinCeiling(rows, 'CatalogRepository.variantValues');
+    const byVariant = new Map<string, typeof rows>();
+    for (const row of rows) {
+      byVariant.set(row.service_variant_id, [
+        ...(byVariant.get(row.service_variant_id) ?? []),
+        row,
+      ]);
+    }
+    return new Map(
+      [...byVariant].map(([variantId, values]) => [
+        variantId,
+        values
+          .map((row) => row.service_option_values)
+          .sort(
+            (a, b) =>
+              a.service_option_groups.sort_order - b.service_option_groups.sort_order ||
+              a.sort_order - b.sort_order,
+          )
+          .map((value) => ({ name_mm: value.name_mm, name_en: value.name_en })),
+      ]),
+    );
+  }
+
   /** The non-archived price rows of the services at the branch, keyed by service id. */
   async priceRows(
     db: Tx,

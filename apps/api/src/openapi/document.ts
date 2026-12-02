@@ -3,6 +3,10 @@ import {
   alreadyExistsContextSchema,
   attachmentSchema,
   attachmentUploadSchema,
+  attendanceQrRevokeSchema,
+  attendanceQrSchema,
+  attendanceRecordSchema,
+  attendanceStatusSchema,
   branchAssignSchema,
   branchAssignmentSchema,
   branchCreateSchema,
@@ -16,8 +20,14 @@ import {
   cancelReasonOrderSchema,
   cancelReasonSchema,
   cancelReasonUpdateSchema,
+  cashRefundLineSchema,
   categoryCreateSchema,
   categoryUpdateSchema,
+  closingCloseSchema,
+  closingDraftSchema,
+  closingListItemSchema,
+  clockInSchema,
+  clockOutSchema,
   commissionEstimateSchema,
   commissionPlanCreateSchema,
   commissionPlanNewVersionSchema,
@@ -34,7 +44,11 @@ import {
   customerStatsSchema,
   customerStatusSchema,
   customerUpdateSchema,
+  saleAdjustmentCreateSchema,
+  customerCorrectionSchema,
+  differenceSaleSchema,
   discountRequestSchema,
+  dailyClosingSchema,
   durationRangeSchema,
   employeeCreateSchema,
   employeeListItemSchema,
@@ -47,11 +61,21 @@ import {
   leaveTypeSchema,
   leaveTypeUpdateSchema,
   maintenanceBodySchema,
-  optionsViewSchema,
-  outstandingItemSchema,
   meResponseSchema,
+  openSaleSchema,
+  optionGroupSchema,
+  optionsSetSchema,
+  optionsViewSchema,
+  optionValueSchema,
+  outstandingItemSchema,
+  paymentListItemSchema,
   paymentMethodCreateSchema,
   paymentMethodSchema,
+  priceCellSchema,
+  priceGridSchema,
+  priceGridWriteSchema,
+  priceRowPageSchema,
+  priceRowSchema,
   collectorSchema,
   paymentCollectorChangeSchema,
   paymentMethodUpdateSchema,
@@ -92,6 +116,7 @@ import {
   saleSchema,
   serviceBranchSchema,
   serviceCategorySchema,
+  referenceCorrectionSchema,
   serviceCreateSchema,
   SETTING_KEY_PATTERN,
   serviceListItemSchema,
@@ -105,10 +130,21 @@ import {
   settingViewSchema,
   signedUrlSchema,
   socialLinksSchema,
+  stockTransferSchema,
+  stockTransferWithWarningsSchema,
   systemStatusSchema,
   timelineEntrySchema,
+  transferCreateSchema,
+  transferItemsReplaceSchema,
+  transferListItemSchema,
+  transferReceiveSchema,
+  transferUpdateSchema,
   upcomingBookingSchema,
+  variantCellSchema,
+  variantSchema,
   userAccessSchema,
+  verificationItemSchema,
+  visitListItemSchema,
   visitSchema,
   warningSchema,
 } from '@point/shared';
@@ -327,6 +363,193 @@ const X_REQUESTED_WITH = {
   description: 'CSRF guard for cookie-authenticated mutations (API-AUTH-02)',
 };
 
+// add-stock-transfers task 4.6 — P6.TRF.01 – 09 as API Part 6 v1.2 and OpenAPI Part 6 1.2.0 write them. Send and
+// cancel carry their small bodies inline, as the contract does; every other body and answer is a component.
+const TRANSFER_STATUS_QUERY = {
+  name: 'status',
+  in: 'query',
+  schema: { type: 'array', items: { type: 'integer', enum: [0, 1, 2, 3] } },
+  style: 'form',
+  explode: true,
+};
+const transferListOk = (item: string, withPaging: boolean) => ({
+  description: 'OK',
+  content: {
+    'application/json': {
+      schema: {
+        type: 'object',
+        required: withPaging ? ['items', 'next_cursor'] : ['items'],
+        properties: {
+          items: { type: 'array', items: { $ref: `#/components/schemas/${item}` } },
+          ...(withPaging
+            ? { next_cursor: { type: ['string', 'null'] }, total: { type: ['integer', 'null'] } }
+            : {}),
+        },
+      },
+    },
+  },
+});
+const TRANSFER_PATHS = {
+  '/stock-transfers': {
+    get: {
+      tags: ['transfers'],
+      operationId: 'transferList',
+      summary: 'Transfers — either branch in scope (P6.TRF.01)',
+      'x-permission': 'transfer.view+ (branch data — either branch)',
+      parameters: [
+        TRANSFER_STATUS_QUERY,
+        { name: 'branch_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        {
+          name: 'direction',
+          in: 'query',
+          schema: { type: 'string', enum: ['in', 'out', 'any'], default: 'any' },
+        },
+        { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
+        {
+          name: 'flag',
+          in: 'query',
+          schema: { type: 'string', enum: ['short', 'over', 'in_transit'] },
+        },
+        { name: 'cursor', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+        },
+      ],
+      responses: { '200': transferListOk('TransferListItem', true), default: PROBLEM_RESPONSE },
+    },
+    post: {
+      tags: ['transfers'],
+      operationId: 'transferCreate',
+      summary: 'Create a DRAFT transfer (P6.TRF.03) — D-STK-03',
+      'x-permission': 'transfer.create (branch data — the sending branch)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('TransferCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('StockTransfer') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/me/stock-transfers': {
+    get: {
+      tags: ['transfers'],
+      operationId: 'myTransferList',
+      summary: 'Transfers I may receive (P6.TRF.02) — owner D4',
+      'x-permission':
+        'self (named receiver, or staff of the receiving branch for BRANCH_STAFF transfers)',
+      parameters: [TRANSFER_STATUS_QUERY],
+      responses: { '200': transferListOk('TransferListItem', false), default: PROBLEM_RESPONSE },
+    },
+  },
+  '/stock-transfers/{id}': {
+    get: {
+      tags: ['transfers'],
+      operationId: 'transferGet',
+      summary: 'Transfer detail (P6.TRF.04)',
+      'x-permission': 'transfer.view+ (branch data — either branch) | self (receiver — owner D4)',
+      parameters: [ID_PARAMETER],
+      responses: {
+        '200': { description: 'OK', ...json('StockTransfer') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+    patch: {
+      tags: ['transfers'],
+      operationId: 'transferUpdate',
+      summary: 'Edit a DRAFT (P6.TRF.05)',
+      'x-permission': 'transfer.update (branch data — the sending branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('TransferUpdate') },
+      responses: {
+        '200': { description: 'OK', ...json('StockTransfer') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-transfers/{id}/items': {
+    put: {
+      tags: ['transfers'],
+      operationId: 'transferItemsReplace',
+      summary: 'Replace DRAFT lines (P6.TRF.06)',
+      'x-permission': 'transfer.update (branch data — the sending branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('TransferItemsReplace') },
+      responses: {
+        '200': { description: 'OK', ...json('StockTransfer') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-transfers/{id}/send': {
+    post: {
+      tags: ['transfers'],
+      operationId: 'transferSend',
+      summary: 'Send — stock leaves the branch (P6.TRF.07) — D-STK-03 / REC-14',
+      'x-permission': 'transfer.send (branch data — the sending branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['expected_updated_at'],
+              properties: { expected_updated_at: { type: 'string', format: 'date-time' } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'OK', ...json('StockTransferWithWarnings') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-transfers/{id}/receive': {
+    post: {
+      tags: ['transfers'],
+      operationId: 'transferReceive',
+      summary: 'Receive with actual quantities (P6.TRF.08) — D-STK-03, owner D4, research E7',
+      'x-permission':
+        'transfer.receive (branch data — the receiving branch) | self (named receiver, or staff of the receiving branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('TransferReceive') },
+      responses: {
+        '200': { description: 'OK', ...json('StockTransferWithWarnings') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-transfers/{id}/cancel': {
+    post: {
+      tags: ['transfers'],
+      operationId: 'transferCancel',
+      summary: 'Cancel a DRAFT (P6.TRF.09)',
+      'x-permission': 'transfer.delete (branch data — the sending branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['reason'],
+              properties: { reason: { type: 'string', minLength: 1, maxLength: 1000 } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'OK', ...json('StockTransfer') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 // add-booking-cancel-reasons A2 / A3 — P3.CRS.01 – 05 as API Part 3 v1.2 and OpenAPI Part 3 1.2.0 write
 // them (owner CR1).
 const CANCEL_REASON_LIST = {
@@ -533,6 +756,76 @@ const CANCEL_REASON_PATHS = {
       parameters: [ID_PARAMETER, X_REQUESTED_WITH],
       responses: {
         '200': { description: 'OK', ...json('CancelReason') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
+// add-attendance-clock A2 — P5.QR.01 – 03 as OpenAPI Part 5 writes them: the branch's attendance QR, read
+// with `attendance_qr.view⁺`, issued with `attendance_qr.create`, revoked with `attendance_qr.delete`. The
+// four own-clock paths (P5.ATT.01 – 04) come with A3 and A4.
+const QR_PATH_RESPONSES = { '404': PROBLEM_RESPONSE, default: PROBLEM_RESPONSE };
+const ATTENDANCE_QR_PATHS = {
+  '/branches/{id}/attendance-qr': {
+    parameters: [ID_PARAMETER],
+    get: {
+      tags: ['attendance-qr'],
+      operationId: 'attendanceQrGet',
+      summary: 'Branch attendance QR — active token + history (P5.QR.01) — AD-QR-02',
+      'x-permission': 'attendance_qr.view+ (branch data)',
+      responses: { '200': { description: 'OK', ...json('AttendanceQr') }, ...QR_PATH_RESPONSES },
+    },
+    post: {
+      tags: ['attendance-qr'],
+      operationId: 'attendanceQrIssue',
+      summary: 'Issue / regenerate the token (P5.QR.02)',
+      'x-permission': 'attendance_qr.create (branch data)',
+      description: 'The active token is revoked in the same transaction (history kept).',
+      parameters: [X_REQUESTED_WITH],
+      responses: {
+        '201': { description: 'Created', ...json('AttendanceQr') },
+        ...QR_PATH_RESPONSES,
+      },
+    },
+  },
+  '/branches/{id}/attendance-qr/revoke': {
+    parameters: [ID_PARAMETER],
+    post: {
+      tags: ['attendance-qr'],
+      operationId: 'attendanceQrRevoke',
+      summary: 'Revoke without replacement (P5.QR.03)',
+      'x-permission': 'attendance_qr.delete (branch data)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: false, ...json('AttendanceQrRevokeRequest') },
+      responses: { '200': { description: 'OK', ...json('AttendanceQr') }, ...QR_PATH_RESPONSES },
+    },
+  },
+};
+
+// add-attendance-clock A3 — P5.ATT.02 as OpenAPI Part 5 writes it: the own clock-in, `@Self()`. A repeat
+// within 120 seconds answers 200 with `Idempotent-Replayed: true` (a natural replay — no Idempotency-Key).
+// P5.ATT.01, .03 and .04 come with A4.
+const ATTENDANCE_OWN_PATHS = {
+  '/me/attendance/clock-in': {
+    post: {
+      tags: ['attendance'],
+      operationId: 'clockIn',
+      summary: 'Clock in with the branch QR token and the position (P5.ATT.02) — AD-ATT-01',
+      'x-permission': 'self',
+      description:
+        'Checks in order: manual_only_mode, qr_invalid / qr_revoked, not_assigned_to_branch, already_clocked_in, branch_location_missing, gps_inaccurate, too_far (the last two only while attendance.gps_required is on). Warnings: late, no_shift_today, previous_record_closed.',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ClockInRequest') },
+      responses: {
+        '200': {
+          description: 'Replay within 120 s (Idempotent-Replayed: true)',
+          ...json('AttendanceRecord'),
+        },
+        '201': { description: 'Created', ...json('AttendanceRecord') },
+        '400': PROBLEM_RESPONSE,
+        '409': PROBLEM_RESPONSE,
+        '422': PROBLEM_RESPONSE,
         default: PROBLEM_RESPONSE,
       },
     },
@@ -1032,6 +1325,8 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         },
       },
       ...BRANCH_PATHS,
+      ...ATTENDANCE_OWN_PATHS,
+      ...ATTENDANCE_QR_PATHS,
       // add-company-profile task 2.10 — P1.CO.01 / P1.CO.02 as Part 1 v1.7 lists them.
       '/company': {
         get: {
@@ -1066,6 +1361,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...COMMISSION_PATHS,
       ...CUSTOMER_PATHS,
       ...LEAVE_TYPE_PATHS,
+      ...TRANSFER_PATHS,
       ...REPORT_PATHS,
     },
     components: {
@@ -1137,6 +1433,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ServiceListItem: schema(serviceListItemSchema),
         UpcomingBooking: schema(upcomingBookingSchema),
         Visit: schema(visitSchema),
+        VisitListItem: schema(visitListItemSchema),
         Warning: schema(warningSchema),
         // add-branch-management tasks 1.7 / 3.12 — P1.BR.02 – 05 (Part 1 v1.7 · owner BR1 – BR3).
         Branch: schema(branchSchema),
@@ -1166,6 +1463,10 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ServiceBranch: schema(serviceBranchSchema),
         ServiceCreate: schema(serviceCreateSchema, 'input'),
         ServiceUpdate: schema(serviceUpdateSchema, 'input'),
+        // add-service-catalogue task 3.5 — P2.SVC.03; add-option-services task 1.3 — the option schemas.
+        OptionValue: schema(optionValueSchema),
+        OptionGroup: schema(optionGroupSchema),
+        Variant: schema(variantSchema),
         // add-employee-management task 1.7 — the Part 1 v1.8 employee DTOs and bodies (EM2); their
         // paths are added with the endpoints. `Warning` is the one shared schema.
         Employee: schema(employeeSchema),
@@ -1180,8 +1481,15 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         BranchEndRequest: schema(branchEndSchema, 'input'),
         PublicRatingRequest: schema(publicRatingSchema, 'input'),
         RevokeAllRequest: schema(revokeAllSchema, 'input'),
-        // add-service-catalogue task 3.5 — P2.SVC.03; the options item schemas come with #13.
         OptionsView: schema(optionsViewSchema),
+        OptionsSet: schema(optionsSetSchema, 'input'),
+        VariantCell: schema(variantCellSchema),
+        // add-service-prices task 2.1 — the price grid of P2.PRC.01 – 05 (paths come with the controller).
+        PriceCell: schema(priceCellSchema),
+        PriceGrid: schema(priceGridSchema),
+        PriceGridWrite: schema(priceGridWriteSchema, 'input'),
+        PriceRow: schema(priceRowSchema),
+        PriceRowPage: schema(priceRowPageSchema),
         Service: schema(serviceSchema),
         // add-receivables task 1.6 — P5.RCV.01 – 08 (Part 5 §8); the paths come with the controllers (A2 – A4).
         Receivable: schema(receivableSchema),
@@ -1189,12 +1497,36 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ReceivableUpdate: schema(receivableUpdateSchema, 'input'),
         RepaymentCreate: schema(repaymentCreateSchema, 'input'),
         OutstandingItem: schema(outstandingItemSchema),
+        // add-sale-adjustments task 1.5 — the request bodies of P4.ADJ.01, P4.SAL.12, P4.SAL.13 and
+        // P4.PAY.07; their paths are added with the endpoints (PRs A2 – A8).
+        AdjustmentCreate: schema(saleAdjustmentCreateSchema, 'input'),
+        CustomerCorrectionRequest: schema(customerCorrectionSchema, 'input'),
+        DifferenceSaleRequest: schema(differenceSaleSchema, 'input'),
+        PaymentReferenceCorrectRequest: schema(referenceCorrectionSchema, 'input'),
+        // add-attendance-clock task 1.5 — P5.ATT.01 – 04 and P5.QR.01 – 03 (Part 5 §10 / §13); the QR
+        // paths come with A2, the own-clock paths with A3 and A4.
+        AttendanceQr: schema(attendanceQrSchema),
+        AttendanceQrRevokeRequest: schema(attendanceQrRevokeSchema, 'input'),
+        AttendanceRecord: schema(attendanceRecordSchema),
+        AttendanceStatus: schema(attendanceStatusSchema),
+        ClockInRequest: schema(clockInSchema, 'input'),
+        ClockOutRequest: schema(clockOutSchema, 'input'),
         // add-reports-sales task 1.3 / 1.12 — P8.RPT.01 – .07 (Part 8 §12): the result shapes.
         Metric: schema(metricSchema),
         ReportCatalogItem: schema(reportCatalogItemSchema),
         ReportResult: schema(reportResultSchema),
         ReportTable: schema(reportTableSchema),
 
+        // add-daily-closing tasks 1.5 / 1.6 — P7.CLS.01 – 05 (Part 7 §14) and P4.PAY.01; the paths come
+        // with the controllers (A3 – A5).
+        ClosingDraft: schema(closingDraftSchema, 'input'),
+        ClosingClose: schema(closingCloseSchema, 'input'),
+        DailyClosing: schema(dailyClosingSchema),
+        ClosingListItem: schema(closingListItemSchema),
+        VerificationItem: schema(verificationItemSchema),
+        OpenSale: schema(openSaleSchema),
+        CashRefundLine: schema(cashRefundLineSchema),
+        PaymentListItem: schema(paymentListItemSchema),
         // add-commission-plans task 1.6 — P5.COM / P5.CPA / P5.CMS (Part 5 §2 – §4); the paths come with the controllers (A2 – A6).
         CommissionPlan: schema(commissionPlanSchema),
         CommissionPlanCreate: schema(commissionPlanCreateSchema, 'input'),
@@ -1204,6 +1536,14 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         PlanAssignmentCreate: schema(planAssignmentCreateSchema, 'input'),
         PlanAssignmentUpdate: schema(planAssignmentUpdateSchema, 'input'),
         CommissionPreviewItem: schema(commissionPreviewItemSchema),
+        // add-stock-transfers task 4.6 — P6.TRF.01 – 09 (Part 6 §14 · OpenAPI Part 6 1.2.0).
+        StockTransfer: schema(stockTransferSchema),
+        StockTransferWithWarnings: schema(stockTransferWithWarningsSchema),
+        TransferListItem: schema(transferListItemSchema),
+        TransferCreate: schema(transferCreateSchema, 'input'),
+        TransferUpdate: schema(transferUpdateSchema, 'input'),
+        TransferItemsReplace: schema(transferItemsReplaceSchema, 'input'),
+        TransferReceive: schema(transferReceiveSchema, 'input'),
       },
     },
   };

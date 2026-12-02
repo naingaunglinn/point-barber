@@ -1,0 +1,4 @@
+{
+  "variants_archived_with_prices": "{count} option combinations were archived, and their prices end today.",
+  "simple_prices_closed": "{count} simple prices end today because this service is now priced by options."
+}
