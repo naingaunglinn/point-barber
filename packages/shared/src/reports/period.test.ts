@@ -103,10 +103,10 @@ describe('resolveReportPeriod — add-reports-operations', () => {
   });
 
   it('⑨: the 366-date limit still applies to the looked-ahead range', () => {
-    expect(resolveReportPeriod({ from: '2025-10-19', to: '2026-10-19' }, ahead, TODAY)).toStrictEqual(
-      { ok: false, code: 'range_too_long', maxDays: 366 },
-    );
-    expect(resolveReportPeriod({ from: '2025-10-20', to: '2026-10-19' }, ahead, TODAY).ok).toBe(
+    expect(
+      resolveReportPeriod({ from: '2025-10-18', to: '2026-10-19' }, ahead, TODAY),
+    ).toStrictEqual({ ok: false, code: 'range_too_long', maxDays: 366 });
+    expect(resolveReportPeriod({ from: '2025-10-19', to: '2026-10-19' }, ahead, TODAY).ok).toBe(
       true,
     );
   });

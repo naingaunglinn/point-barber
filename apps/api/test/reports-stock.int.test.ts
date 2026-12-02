@@ -2,6 +2,8 @@ import { type Mmk, PurchaseStatus } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { TransactionRunner } from '../src/common/database/transaction-runner.js';
+import { StockReport } from '../src/modules/inventory/index.js';
 import { draftPurchase } from './builders/inventory.js';
 import { seedStockScenario } from './builders/report-ops-stock.js';
 import { mmt, seedSalesScenario } from './builders/report-scenario.js';
@@ -147,6 +149,16 @@ describe('add-reports-operations · reports-dashboards · Report ⑩ shows stock
     expect(metric(other.body, 'in_transit_quantity')).toBe(0);
   });
 
+  it('StockReport.lowStockCount (the tile function of row 65) equals the report: B3 2, every branch 3', async () => {
+    const report = t.app.get(StockReport);
+    const runner = t.app.get(TransactionRunner);
+    const count = (branch_ids: string[]) =>
+      runner.snapshot((db) => report.lowStockCount(db, { scope: { branch_ids } }));
+    expect(await count([B3])).toBe(2);
+    expect(await count([B1, B2, B3])).toBe(3);
+    expect(await count([])).toBe(0);
+  });
+
   it('the scenario ledger agrees with the level rows (the fixture test of design.md "Levels at 6:00 PM")', async () => {
     const rows = await t.prisma.$queryRaw<
       { branch_id: string; product_id: string; level: number; ledger: number }[]
@@ -156,7 +168,8 @@ describe('add-reports-operations · reports-dashboards · Report ⑩ shows stock
           WHERE m.branch_id = l.branch_id AND m.product_id = l.product_id), 0)::int AS ledger
       FROM branch_stock_levels l`;
     expect(rows).toHaveLength(4);
-    for (const row of rows) expect(row.level, `${row.branch_id}/${row.product_id}`).toBe(row.ledger);
+    for (const row of rows)
+      expect(row.level, `${row.branch_id}/${row.product_id}`).toBe(row.ledger);
   });
 });
 
@@ -195,7 +208,11 @@ describe('add-reports-operations · reports-dashboards · Report ⑩ shows the p
     const res = await get('E002', RANGE);
     const counts = table(res.body, 'counts').rows;
     expect(counts).toHaveLength(1);
-    expect(counts[0]).toMatchObject({ items_count: 3, differing_count: 1, difference_quantity: -1 });
+    expect(counts[0]).toMatchObject({
+      items_count: 3,
+      differing_count: 1,
+      difference_quantity: -1,
+    });
     const before = await get('E002', '?from=2026-10-01&to=2026-10-03');
     expect(table(before.body, 'counts').rows).toHaveLength(0);
     expect(metric(before.body, 'count_difference_quantity')).toBe(0);
@@ -296,7 +313,10 @@ describe('add-reports-operations · reports-dashboards · Report ⑩ shows trans
     expect(table(received.body, 'transfers').rows).toHaveLength(1);
     const none = await get('E001', '?from=2026-10-04&to=2026-10-04');
     expect(table(none.body, 'transfers').rows).toHaveLength(0);
-    const both = await get('E001', `?from=2026-10-01&to=2026-10-05&branch_id=${B1}&branch_id=${B3}`);
+    const both = await get(
+      'E001',
+      `?from=2026-10-01&to=2026-10-05&branch_id=${B1}&branch_id=${B3}`,
+    );
     expect(table(both.body, 'transfers').rows).toHaveLength(2);
   });
 });

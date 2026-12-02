@@ -2,10 +2,7 @@ import { ScopeType, reportCommonQuerySchema, type Metric } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import {
-  type ReportDefinition,
-  ReportRegistry,
-} from '../src/modules/platform/index.js';
+import { type ReportDefinition, ReportRegistry } from '../src/modules/platform/index.js';
 import { assignRole } from './helpers/roles.js';
 import { storeSetting } from './helpers/settings.js';
 import { type FixturePerson, type SeededApp, seededApp } from './helpers/seeded.js';
@@ -40,7 +37,13 @@ const probe = (
     },
     async run() {
       runs[key] += 1;
-      return { summary: await definition.summary({} as never), breakdowns: [], detail: null, flags: [], notes: [] };
+      return {
+        summary: await definition.summary({} as never),
+        breakdowns: [],
+        detail: null,
+        flags: [],
+        notes: [],
+      };
     },
   };
   return definition;
@@ -266,7 +269,7 @@ describe('add-reports-operations · reports-dashboards · Report ⑨ may look ah
   });
 
   it('the 366-date limit still applies to the looked-ahead range', async () => {
-    const res = await get('E002', '/bookings-customers?from=2025-10-19&to=2026-10-19');
+    const res = await get('E002', '/bookings-customers?from=2025-10-18&to=2026-10-19');
     expect([res.status, res.body.code]).toStrictEqual([422, 'range_too_long']);
   });
 

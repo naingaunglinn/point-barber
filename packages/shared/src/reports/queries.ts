@@ -98,20 +98,25 @@ export const expensesPnlQuerySchema = z.object({
 // parameter they do not take), ⑦ – ⑩ REFUSE the ones the spec names: `compare` on ⑦ ⑧ ⑩ and `sort` on ⑦ ⑧ answer 400
 // `validation` (spec "Report ⑨ compares …", "Report ⑧ lists the exceptions"). `refused` accepts only an absent member.
 const refused = z.never().optional();
-const oneOrTwo = z.coerce.number().pipe(z.union([z.literal(1), z.literal(2)])).optional();
+const oneOrTwo = z.coerce
+  .number()
+  .pipe(z.union([z.literal(1), z.literal(2)]))
+  .optional();
 const movementType = repeated(
-  z.coerce.number().pipe(
-    z.union([
-      z.literal(1),
-      z.literal(2),
-      z.literal(3),
-      z.literal(4),
-      z.literal(5),
-      z.literal(6),
-      z.literal(7),
-      z.literal(8),
-    ]),
-  ),
+  z.coerce
+    .number()
+    .pipe(
+      z.union([
+        z.literal(1),
+        z.literal(2),
+        z.literal(3),
+        z.literal(4),
+        z.literal(5),
+        z.literal(6),
+        z.literal(7),
+        z.literal(8),
+      ]),
+    ),
 ).optional();
 
 /** P8.RPT.08 — ⑦ Commission & payroll (monthly; no `compare`, no `sort`). */

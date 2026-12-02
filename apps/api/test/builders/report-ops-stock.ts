@@ -89,7 +89,11 @@ export interface PurchaseLine {
  */
 export async function postedPurchase(
   prisma: PrismaService,
-  spec: { readonly purchasedAt: Date; readonly postedAt: Date; readonly lines: readonly PurchaseLine[] },
+  spec: {
+    readonly purchasedAt: Date;
+    readonly postedAt: Date;
+    readonly lines: readonly PurchaseLine[];
+  },
 ): Promise<{ purchaseId: string; itemIds: string[] }> {
   const company = await prisma.companies.findFirstOrThrow({ select: { id: true } });
   const total = spec.lines.reduce((sum, line) => sum + BigInt(line.quantity * line.unitCost), 0n);
@@ -164,9 +168,7 @@ export async function movedTransfer(
       updated_at: spec.sentAt,
       sent_at: spec.sentAt,
       sent_by_user_id: ADMIN,
-      ...(received === undefined
-        ? {}
-        : { received_at: received.at, received_by_user_id: ADMIN }),
+      ...(received === undefined ? {} : { received_at: received.at, received_by_user_id: ADMIN }),
     },
   });
   await prisma.stock_transfer_items.create({

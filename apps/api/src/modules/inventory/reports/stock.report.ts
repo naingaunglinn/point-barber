@@ -100,7 +100,8 @@ const metric = (key: string, value: number, unit: Metric['unit']): Metric => ({
   unit,
   comparison: null,
 });
-const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0);
+const sum = (values: readonly number[]): number =>
+  values.reduce((total, value) => total + value, 0);
 
 @Injectable()
 export class StockReport {
@@ -115,7 +116,10 @@ export class StockReport {
   }
 
   /** The low-stock count of the branches in `scope`, now — the tile `low_stock_count` of row 65 (P8-RULE-16). */
-  lowStockCount(db: Tx, input: { readonly scope: Pick<ReportScopeValue, 'branch_ids'> }): Promise<number> {
+  lowStockCount(
+    db: Tx,
+    input: { readonly scope: Pick<ReportScopeValue, 'branch_ids'> },
+  ): Promise<number> {
     return this.repository.lowStockCount(db, input.scope.branch_ids);
   }
 
@@ -152,7 +156,11 @@ export class StockReport {
 
   private metrics(g: Gathered): Metric[] {
     return [
-      metric('low_stock_count', g.levels.filter((l) => isLow(l.quantity, l.threshold)).length, 'count'),
+      metric(
+        'low_stock_count',
+        g.levels.filter((l) => isLow(l.quantity, l.threshold)).length,
+        'count',
+      ),
       metric('negative_count', g.levels.filter((l) => l.quantity < 0).length, 'count'),
       metric('in_transit_quantity', g.inTransit, 'quantity'),
       metric('purchases_amount', sum(g.purchases.map((p) => Number(p.amount))), 'money'),
@@ -181,12 +189,12 @@ export class StockReport {
             state: stockState(level.quantity, level.threshold),
           })),
         ),
-        ReportTables.breakdown('movements_by_type', BY_TYPE_COLUMNS, [...g.byType]),
-        ReportTables.breakdown('usage_by_barber', USAGE_COLUMNS, [...g.usage]),
-        ReportTables.breakdown('purchases', PURCHASE_COLUMNS, [...g.purchases]),
-        ReportTables.breakdown('transfers', TRANSFER_COLUMNS, [...g.transfers]),
-        ReportTables.breakdown('counts', COUNT_COLUMNS, [...g.counts]),
-        ReportTables.breakdown('writeoffs_by_reason', WRITEOFF_COLUMNS, [...g.writeoffs]),
+        ReportTables.breakdown('movements_by_type', BY_TYPE_COLUMNS, g.byType.map((row) => ({ ...row }))),
+        ReportTables.breakdown('usage_by_barber', USAGE_COLUMNS, g.usage.map((row) => ({ ...row }))),
+        ReportTables.breakdown('purchases', PURCHASE_COLUMNS, g.purchases.map((row) => ({ ...row }))),
+        ReportTables.breakdown('transfers', TRANSFER_COLUMNS, g.transfers.map((row) => ({ ...row }))),
+        ReportTables.breakdown('counts', COUNT_COLUMNS, g.counts.map((row) => ({ ...row }))),
+        ReportTables.breakdown('writeoffs_by_reason', WRITEOFF_COLUMNS, g.writeoffs.map((row) => ({ ...row }))),
       ],
       detail,
       flags: [],
@@ -217,7 +225,12 @@ export class StockReport {
     return {
       ...table,
       rows: table.rows.map(({ sale_item_id: saleItem, refund_item_id: refundItem, ...row }) => {
-        const item = typeof saleItem === 'string' ? saleItem : typeof refundItem === 'string' ? refundItem : null;
+        const item =
+          typeof saleItem === 'string'
+            ? saleItem
+            : typeof refundItem === 'string'
+              ? refundItem
+              : null;
         return item === null ? row : { ...row, reference: labels.get(item)?.label ?? null };
       }),
     };

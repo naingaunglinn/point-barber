@@ -148,10 +148,16 @@ describe('the report queries of ⑦ – ⑩', () => {
 
   it('⑩ takes product_id and category_id lists and sort; compare answers a refusal', () => {
     expect(
-      stockReportQuerySchema.parse({ product_id: BRANCH, category_id: [BRANCH], sort: 'occurred_at' }),
+      stockReportQuerySchema.parse({
+        product_id: BRANCH,
+        category_id: [BRANCH],
+        sort: 'occurred_at',
+      }),
     ).toMatchObject({ product_id: [BRANCH], category_id: [BRANCH], sort: 'occurred_at' });
     expect(stockReportQuerySchema.safeParse({ product_id: 'Pomade' }).success).toBe(false);
-    expect(failed(stockReportQuerySchema.safeParse({ compare: 'true' }))).toStrictEqual(['compare']);
+    expect(failed(stockReportQuerySchema.safeParse({ compare: 'true' }))).toStrictEqual([
+      'compare',
+    ]);
     expect(failed(stockReportQuerySchema.safeParse({ compare: 'false' }))).toStrictEqual([
       'compare',
     ]);
