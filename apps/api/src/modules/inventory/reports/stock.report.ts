@@ -4,6 +4,8 @@ import {
   MovementType,
   type ReportColumn,
   type StockReportQuery,
+  moneyToWire,
+  sumMoney,
   stockReportQuerySchema,
 } from '@point/shared';
 
@@ -163,7 +165,7 @@ export class StockReport {
       ),
       metric('negative_count', g.levels.filter((l) => l.quantity < 0).length, 'count'),
       metric('in_transit_quantity', g.inTransit, 'quantity'),
-      metric('purchases_amount', sum(g.purchases.map((p) => Number(p.amount))), 'money'),
+      metric('purchases_amount', moneyToWire(sumMoney(g.purchases.map((p) => p.amount))), 'money'),
       metric('usage_quantity', sum(g.usage.map((u) => u.quantity)), 'quantity'),
       metric('writeoff_quantity', sum(g.writeoffs.map((w) => w.quantity)), 'quantity'),
       metric(
@@ -189,12 +191,36 @@ export class StockReport {
             state: stockState(level.quantity, level.threshold),
           })),
         ),
-        ReportTables.breakdown('movements_by_type', BY_TYPE_COLUMNS, g.byType.map((row) => ({ ...row }))),
-        ReportTables.breakdown('usage_by_barber', USAGE_COLUMNS, g.usage.map((row) => ({ ...row }))),
-        ReportTables.breakdown('purchases', PURCHASE_COLUMNS, g.purchases.map((row) => ({ ...row }))),
-        ReportTables.breakdown('transfers', TRANSFER_COLUMNS, g.transfers.map((row) => ({ ...row }))),
-        ReportTables.breakdown('counts', COUNT_COLUMNS, g.counts.map((row) => ({ ...row }))),
-        ReportTables.breakdown('writeoffs_by_reason', WRITEOFF_COLUMNS, g.writeoffs.map((row) => ({ ...row }))),
+        ReportTables.breakdown(
+          'movements_by_type',
+          BY_TYPE_COLUMNS,
+          g.byType.map((row) => ({ ...row })),
+        ),
+        ReportTables.breakdown(
+          'usage_by_barber',
+          USAGE_COLUMNS,
+          g.usage.map((row) => ({ ...row })),
+        ),
+        ReportTables.breakdown(
+          'purchases',
+          PURCHASE_COLUMNS,
+          g.purchases.map((row) => ({ ...row })),
+        ),
+        ReportTables.breakdown(
+          'transfers',
+          TRANSFER_COLUMNS,
+          g.transfers.map((row) => ({ ...row })),
+        ),
+        ReportTables.breakdown(
+          'counts',
+          COUNT_COLUMNS,
+          g.counts.map((row) => ({ ...row })),
+        ),
+        ReportTables.breakdown(
+          'writeoffs_by_reason',
+          WRITEOFF_COLUMNS,
+          g.writeoffs.map((row) => ({ ...row })),
+        ),
       ],
       detail,
       flags: [],

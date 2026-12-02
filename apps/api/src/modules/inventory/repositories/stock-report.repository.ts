@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { MovementType, PurchaseStatus, StockCountStatus, StockTransferStatus } from '@point/shared';
+import {
+  type Mmk,
+  MovementType,
+  PurchaseStatus,
+  StockCountStatus,
+  StockTransferStatus,
+} from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { Prisma } from '../../../generated/prisma/client.js';
@@ -57,7 +63,7 @@ export interface PurchaseRow {
   readonly branch: NamedCell;
   readonly lines_count: number;
   readonly quantity: number;
-  readonly amount: bigint;
+  readonly amount: Mmk;
 }
 
 export interface TransferRow {
