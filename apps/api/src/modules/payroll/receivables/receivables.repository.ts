@@ -74,6 +74,17 @@ export interface ReceivableInsert {
   readonly now: Date;
 }
 
+export interface RepaymentInsert {
+  readonly id: string;
+  readonly client_request_id: string;
+  readonly employee_receivable_id: string;
+  readonly amount: Mmk;
+  readonly received_at: Date;
+  readonly received_by_user_id: string;
+  readonly note: string | null;
+  readonly now: Date;
+}
+
 export interface ReceivableChange {
   readonly installment_amount?: Mmk | null;
   readonly repayment_start_date?: string | null;
@@ -120,6 +131,8 @@ const NEWEST_FIRST = [{ issued_at: 'desc' as const }, { id: 'desc' as const }];
 
 const ZERO = 0n as Mmk;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 @Injectable()
 export class ReceivablesRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -160,6 +173,7 @@ export class ReceivablesRepository {
 
   /** The row held `FOR UPDATE` — the one lock of every receivable write (design D1). */
   async findForUpdate(tx: Tx, id: string): Promise<ReceivableRow | null> {
+    if (!UUID.test(id)) return null;
     const locked = await tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM employee_receivables WHERE id = ${id}::uuid FOR UPDATE`;
     return locked.length === 0 ? null : this.findById(id, tx);
@@ -256,6 +270,40 @@ export class ReceivablesRepository {
       },
     });
     return rowOf(row);
+  }
+
+  /** The receivable an `Idempotency-Key` created, if any (API-IDEM-01). */
+  async findByClientRequestId(tx: Tx, key: string): Promise<ReceivableRow | null> {
+    const row = await tx.employee_receivables.findUnique({ where: { client_request_id: key } });
+    return row === null ? null : rowOf(row);
+  }
+
+  /** The cash repayment an `Idempotency-Key` created, if any. */
+  async findRepaymentByKey(
+    tx: Tx,
+    key: string,
+  ): Promise<{ employee_receivable_id: string; amount: Mmk } | null> {
+    const row = await tx.employee_receivable_repayments.findUnique({
+      where: { client_request_id: key },
+      select: { employee_receivable_id: true, amount: true },
+    });
+    return row === null ? null : { ...row, amount: row.amount as Mmk };
+  }
+
+  /** One cash repayment row: no payroll line, `received_by_user_id` = the caller (P5.RCV.05). */
+  async insertRepayment(tx: Tx, repayment: RepaymentInsert): Promise<void> {
+    await tx.employee_receivable_repayments.create({
+      data: {
+        id: repayment.id,
+        client_request_id: repayment.client_request_id,
+        employee_receivable_id: repayment.employee_receivable_id,
+        amount: repayment.amount,
+        received_at: repayment.received_at,
+        received_by_user_id: repayment.received_by_user_id,
+        note: repayment.note,
+        created_at: repayment.now,
+      },
+    });
   }
 
   /** Writes only the members given, and moves `updated_at` to `now`. */

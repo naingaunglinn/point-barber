@@ -2,7 +2,7 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 
 import { CashClosingModule } from '../cash-closing/index.js';
 import { PrismaService } from '../../common/database/prisma.service.js';
-import { PeopleModule } from '../people/index.js';
+import { EligibilityFilter, PeopleModule } from '../people/index.js';
 import { PlatformModule, WebsiteCatalog } from '../platform/index.js';
 import { CatalogAdminController } from './catalog-admin.controller.js';
 import { CatalogController } from './catalog.controller.js';
@@ -11,6 +11,7 @@ import { EligibilityController } from './eligibility.controller.js';
 import { EligibilityLock } from './eligibility/eligibility-lock.js';
 import { EligibilityMatrixReader } from './eligibility/eligibility-matrix.js';
 import { EligibilityWriter } from './eligibility/eligibility-writer.js';
+import { EligibleEmployees } from './eligibility/eligible-employees.js';
 import { EmployeeEligibilities } from './eligibility/employee-eligibilities.js';
 import { CatalogueOrder } from './catalogue-order.js';
 import { CategoryWrites } from './category-writes/category-writes.js';
@@ -20,7 +21,9 @@ import { ServiceOptions } from './options/service-options.js';
 import { ServiceOptionsWrites } from './options/service-options-writes.js';
 import { VariantCells } from './options/variant-cells.js';
 import { PriceGridReader } from './prices/price-grid-reader.js';
+import { PriceCopy } from './prices/price-copy.js';
 import { PriceGridWriter } from './prices/price-grid-writer.js';
+import { PriceWithdraw } from './prices/price-withdraw.js';
 import { PricesController } from './prices/prices.controller.js';
 import { PriceQuote } from './price-quote/price-quote.js';
 import { PriceGridRepository } from './repositories/price-grid.repository.js';
@@ -63,6 +66,8 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     PriceGridReader,
     PriceGridRepository,
     PriceGridWriter,
+    PriceCopy,
+    PriceWithdraw,
     PriceWriteRepository,
     ServiceWritesRepository,
     ServiceWrites,
@@ -73,6 +78,7 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     EligibilityMatrixReader,
     EligibilityWriter,
     EmployeeEligibilities,
+    EligibleEmployees,
     ServiceCatalog,
     ServiceDetail,
     PilotCatalogue,
@@ -98,9 +104,13 @@ export class CatalogModule implements OnModuleInit {
     private readonly publicCatalog: PublicCatalog,
     private readonly homeService: HomeService,
     private readonly prisma: PrismaService,
+    private readonly eligibilityFilter: EligibilityFilter,
+    private readonly eligibleEmployees: EligibleEmployees,
   ) {}
 
   onModuleInit(): void {
+    // The employee picker of `people` filters by eligibility through this port (add-service-prices D1 / D8).
+    this.eligibilityFilter.use((db, key) => this.eligibleEmployees.keep(db, key));
     // The website management counts the services shown on the site (add-website-management design D1).
     this.websiteCatalog.use({
       countOnWebsite: () => this.serviceCatalog.countOnWebsite(this.prisma),

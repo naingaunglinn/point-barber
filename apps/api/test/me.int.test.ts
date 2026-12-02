@@ -43,6 +43,8 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'booking.update',
         'booking.view',
         'branch.view',
+        'closing.close',
+        'closing.view',
         'customer.create',
         'customer.update',
         'customer.view',

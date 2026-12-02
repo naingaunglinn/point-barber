@@ -702,6 +702,33 @@
     "description": "receivable · issue (issue, change, cash repayment and cancel of an advance or loan; a staff-advance cash out) — P5.RCV.03 – 06, P5-RULE-18"
   },
   {
+    "code": "closing.view",
+    "module": "closing",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.closing.view",
+    "description": "closing · view (closings list / company table, past closings) — P7.CLS.01/02"
+  },
+  {
+    "code": "closing.close",
+    "module": "closing",
+    "action": "close",
+    "kind": "special",
+    "level": "branch",
+    "label_key": "permission.closing.close",
+    "description": "closing · save the count and close the day (D-FIN-06 (2)) — P7.CLS.03/04"
+  },
+  {
+    "code": "closing.reopen",
+    "module": "closing",
+    "action": "reopen",
+    "kind": "special",
+    "level": "branch",
+    "label_key": "permission.closing.reopen",
+    "description": "closing · reopen a closed day with a reason (D-FIN-06 admin) — P7.CLS.05"
+  },
+  {
     "code": "commission.view",
     "module": "commission",
     "action": "view",
@@ -898,6 +925,78 @@
     "level": "company",
     "label_key": "permission.stock_adjustment_reason.delete",
     "description": "stock_adjustment_reason · delete (disable / enable — never deleted, D-STK-05) — P6.RSN.04"
+  },
+  {
+    "code": "cashout_reason.view",
+    "module": "cashout_reason",
+    "action": "view",
+    "kind": "crud",
+    "level": "company",
+    "label_key": "permission.cashout_reason.view",
+    "description": "cashout_reason · view (archived rows) — Settings › Cash-out reasons menu, P7.COR.01 status 0 / include_archived"
+  },
+  {
+    "code": "cashout_reason.create",
+    "module": "cashout_reason",
+    "action": "create",
+    "kind": "crud",
+    "level": "company",
+    "label_key": "permission.cashout_reason.create",
+    "description": "cashout_reason · create — P7.COR.02"
+  },
+  {
+    "code": "cashout_reason.update",
+    "module": "cashout_reason",
+    "action": "update",
+    "kind": "crud",
+    "level": "company",
+    "label_key": "permission.cashout_reason.update",
+    "description": "cashout_reason · update (edit, reorder) — P7.COR.03, P7.COR.06"
+  },
+  {
+    "code": "cashout_reason.delete",
+    "module": "cashout_reason",
+    "action": "delete",
+    "kind": "crud",
+    "level": "company",
+    "label_key": "permission.cashout_reason.delete",
+    "description": "cashout_reason · delete (archive, restore) — P7.COR.04 / 05"
+  },
+  {
+    "code": "finance_category.view",
+    "module": "finance_category",
+    "action": "view",
+    "kind": "crud",
+    "level": "company",
+    "label_key": "permission.finance_category.view",
+    "description": "finance_category · view (archived rows) — Settings › Expense / income categories menu, P7.CAT.01 / 07 status 0 / include_archived"
+  },
+  {
+    "code": "finance_category.create",
+    "module": "finance_category",
+    "action": "create",
+    "kind": "crud",
+    "level": "company",
+    "label_key": "permission.finance_category.create",
+    "description": "finance_category · create — P7.CAT.02 / 08"
+  },
+  {
+    "code": "finance_category.update",
+    "module": "finance_category",
+    "action": "update",
+    "kind": "crud",
+    "level": "company",
+    "label_key": "permission.finance_category.update",
+    "description": "finance_category · update (edit, reorder) — P7.CAT.03 / 06 / 09 / 12"
+  },
+  {
+    "code": "finance_category.delete",
+    "module": "finance_category",
+    "action": "delete",
+    "kind": "crud",
+    "level": "company",
+    "label_key": "permission.finance_category.delete",
+    "description": "finance_category · delete (archive, restore) — P7.CAT.04 / 05 / 10 / 11"
   },
   {
     "code": "expense.view",

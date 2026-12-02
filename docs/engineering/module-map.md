@@ -38,7 +38,7 @@ and fails a repository that writes a table its module does not own.
 | Module         | Writes                                                                                                                                                                                                                 | Added by                     |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | `delivery`     | `visits`                                                                                                                                                                                                               | `add-walkin-visit-checkout`  |
-| `sales`        | `sales`, `sale_items`, `receipt_counters`, `payment_methods`, `payments`, `refunds`                                                                                                                                    | `add-walkin-visit-checkout`  |
+| `sales`        | `sales`, `sale_items`, `receipt_counters`, `payment_methods`, `payments`, `refunds`, `sale_adjustments`                                                                                                                | `add-walkin-visit-checkout`  |
 | `sales`        | `discount_codes`, `discount_code_branches`, `discount_code_customer_uses`                                                                                                                                              | `add-discount-codes`         |
 | `sales`        | `discount_requests`                                                                                                                                                                                                    | `add-discount-requests`      |
 | `booking`      | `customers`                                                                                                                                                                                                            | `add-walkin-visit-checkout`  |
@@ -71,6 +71,8 @@ and fails a repository that writes a table its module does not own.
 | `auth`         | `login_otps`, `user_sessions`, `users` (the INVITED row is created by `createInvited`, which `people` calls through its registry)                                                                                      | `add-foundation-auth-access` |
 | `people`       | `branches`                                                                                                                                                                                                             | `add-branch-management`      |
 | `people`       | `employees`, `employee_roles`, `permissions`, `role_permissions`, `roles`                                                                                                                                              | `add-foundation-auth-access` |
+| `finance`      | `expense_categories`, `income_categories` — the P7.CAT writes and the base-seed step `system expense categories` (order 50); exports the port `ExpenseCategoryUsage` and `StarterCategories`                           | `add-finance-master-lists`   |
+| `cash-closing` | `cash_out_reasons` — the P7.COR writes and the base-seed step `cash-out reasons` (order 60); reads `cash_outs` (used count); implements `ExpenseCategoryUsage`                                                         | `add-finance-master-lists`   |
 | `finance`      | `expenses`, `manual_incomes` (add-expenses-incomes) · reads the expense and income categories, `payment_methods` (through the port `PaymentMethodLookup`) and `attachments` (through `Attachments`)                    | `add-expenses-incomes`       |
 | `catalog`      | `employee_service_eligibilities` — the P2.ELG.02 bulk set (insert, close, archive; first writer outside the seeds; `catalog` owns the table — add-service-eligibility design D1 · ADR-001 rule 1)                      | `add-service-eligibility`    |
 | `platform`     | nothing — the report shell (`platform/reports`) reads `branches` for the company scope of a report and writes no table; reports are read-only (ADR-015)                                                                | `add-reports-sales`          |
@@ -111,6 +113,13 @@ that hold a product) and `referenceLabels` (the receipt and RF numbers of a move
 declared by `inventory` and implemented by `sales` (`SalesStockAdapter`, registered in
 `SalesModule.onModuleInit` through `SalesStockRegistry`), because later `sales` code calls
 `StockLedger.post` and so imports `inventory`: `inventory` never imports `sales` (`import-x/no-cycle`).
+
+`add-service-prices` (design D1, D8) adds the port `EligibilityFilter` — `keep(db, { branch_id, service_ids, home,
+date, employee_ids })`, the employees among `employee_ids` that are eligible for every listed service. It is declared
+by `people` (the employee picker P1.EMP.09, `GET /v1/employees/pickable`) and implemented by `catalog`
+(`EligibleEmployees`, registered in `CatalogModule.onModuleInit` through `EligibilityFilter.use`), because the
+eligibility rows are `catalog`'s and `people` never imports `catalog`. The grid writes of `service_prices` (the
+write, the copy and the withdraw) are `catalog`'s (the table row above).
 
 The website refresh (API-PUB-03 · ADR-006) has one owner: `platform/website` — `SiteContent.touch(tx,
 tags)`, which every writer of website data calls inside its write transaction; it raises
