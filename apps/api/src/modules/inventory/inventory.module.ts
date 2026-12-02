@@ -24,7 +24,6 @@ import { ProductCatalog } from './products/product-catalog.js';
 import { ProductReads } from './products/product-reads.js';
 import { ProductWrites } from './products/product-writes.js';
 import { ProductsController } from './products/products.controller.js';
-import { ProductCatalog } from './products/product-catalog.js';
 import { StockSummary } from './products/stock-summary.js';
 import { AdjustmentReasonReads } from './reasons/adjustment-reason-reads.js';
 import { AdjustmentReasonWrites } from './reasons/adjustment-reason-writes.js';
@@ -147,7 +146,6 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     ProductArchiveGuard,
     ProductReads,
     ProductWrites,
-    ProductCatalog,
     SuppliersRepository,
     SupplierReads,
     SupplierWrites,
