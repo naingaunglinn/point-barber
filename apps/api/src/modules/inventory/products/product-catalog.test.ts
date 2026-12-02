@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CompanyRepository } from '../../people/repositories/company.repository.js';
-import { CurrentCompany } from '../../people/index.js';
+import type { CurrentCompany } from '../../people/index.js';
 import { type ProductRow, ProductsRepository } from '../repositories/products.repository.js';
 import { ProductCatalog } from './product-catalog.js';
 
@@ -39,21 +38,13 @@ class FakeProducts extends ProductsRepository {
     return Promise.resolve(this.rows.find((candidate) => candidate.id === id) ?? null);
   }
 }
-class FakeCompany extends CurrentCompany {
-  constructor() {
-    // The repository is never reached: `id` is answered here.
-    super(Object.create(CompanyRepository.prototype));
-  }
-  override id(): Promise<string> {
-    return Promise.resolve(COMPANY);
-  }
-}
+const FAKE_COMPANY = { id: () => Promise.resolve(COMPANY) } as unknown as CurrentCompany;
 
 const catalog = (rows: readonly ProductRow[]) => {
   const repository = new FakeProducts(rows);
   return {
     repository,
-    catalog: new ProductCatalog(repository, new FakeCompany()),
+    catalog: new ProductCatalog(repository, FAKE_COMPANY),
   };
 };
 type Db = Parameters<ProductsRepository['find']>[0];

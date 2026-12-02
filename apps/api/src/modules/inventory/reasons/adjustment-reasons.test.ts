@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CurrentCompany } from '../../people/index.js';
-import { CompanyRepository } from '../../people/repositories/company.repository.js';
+import type { CurrentCompany } from '../../people/index.js';
 import {
   type AdjustmentReasonRow,
   StockAdjustmentReasonsRepository,
@@ -33,21 +32,13 @@ class FakeReasons extends StockAdjustmentReasonsRepository {
     return Promise.resolve(this.rows.find((candidate) => candidate.id === id) ?? null);
   }
 }
-class FakeCompany extends CurrentCompany {
-  constructor() {
-    // The repository is never reached: `id` is answered here.
-    super(Object.create(CompanyRepository.prototype));
-  }
-  override id(): Promise<string> {
-    return Promise.resolve(COMPANY);
-  }
-}
+const FAKE_COMPANY = { id: () => Promise.resolve(COMPANY) } as unknown as CurrentCompany;
 
 const reasons = (rows: readonly AdjustmentReasonRow[]) => {
   const repository = new FakeReasons(rows);
   return {
     repository,
-    reasons: new AdjustmentReasons(repository, new FakeCompany()),
+    reasons: new AdjustmentReasons(repository, FAKE_COMPANY),
   };
 };
 type Db = Parameters<StockAdjustmentReasonsRepository['find']>[0];
