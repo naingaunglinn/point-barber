@@ -3,6 +3,7 @@ import { ErrorCode } from '@point/shared';
 
 import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
+import { FinanceModule, PurchaseLabelsRegistry } from '../finance/index.js';
 import { PeopleModule } from '../people/index.js';
 import { CodeTables, Jobs, PlatformModule, SettingRefs } from '../platform/index.js';
 import { SchedulingModule } from '../scheduling/index.js';
@@ -42,8 +43,14 @@ import { StockLevelReadsRepository } from './repositories/stock-level-reads.repo
 import { PurchaseAccess } from './purchases/purchase-access.js';
 import { PurchaseChecks } from './purchases/purchase-checks.js';
 import { PurchaseDtos } from './purchases/purchase-dtos.js';
+import { PurchaseCosts } from './purchases/purchase-costs.js';
+import { PurchaseLabelsAdapter } from './purchases/purchase-labels-adapter.js';
+import { PurchasePost } from './purchases/purchase-post.js';
+import { PurchaseReads } from './purchases/purchase-reads.js';
 import { PurchaseWrites } from './purchases/purchase-writes.js';
 import { PurchasesController } from './purchases/purchases.controller.js';
+import { SupplierPickerController } from './purchases/supplier-picker.controller.js';
+import { SupplierPicker } from './purchases/supplier-picker.js';
 import { PurchasesRepository } from './repositories/purchases.repository.js';
 import { StockReadsRepository } from './repositories/stock-reads.repository.js';
 import { TransfersRepository } from './repositories/transfers.repository.js';
@@ -91,9 +98,10 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
 // add-product-lines adds the base-seed write-off reason (design D3) and the check that the setting
 // `stock.refund_damaged_reason_id` points only at an ACTIVE reason (design D10).
 @Module({
-  imports: [PlatformModule, PeopleModule, SchedulingModule],
+  imports: [PlatformModule, PeopleModule, FinanceModule, SchedulingModule],
   controllers: [
     ProductPickerController,
+    SupplierPickerController,
     StockLevelsController,
     StockMovementsController,
     StockUsagesController,
@@ -134,10 +142,10 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     ProductCategoryWrites,
     ProductsRepository,
     StockSummary,
+    ProductCatalog,
     ProductArchiveGuard,
     ProductReads,
     ProductWrites,
-    ProductCatalog,
     SuppliersRepository,
     SupplierReads,
     SupplierWrites,
@@ -150,6 +158,11 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     PurchaseChecks,
     PurchaseDtos,
     PurchaseWrites,
+    PurchasePost,
+    PurchaseReads,
+    PurchaseCosts,
+    SupplierPicker,
+    PurchaseLabelsAdapter,
     PurchaseAccess,
     TransfersRepository,
     TransferDtos,
@@ -190,6 +203,8 @@ export class InventoryModule implements OnModuleInit {
     private readonly settingRefs: SettingRefs,
     private readonly reasons: AdjustmentReasons,
     private readonly purchaseAccess: PurchaseAccess,
+    private readonly purchaseLabels: PurchaseLabelsAdapter,
+    private readonly labelsRegistry: PurchaseLabelsRegistry,
     private readonly orSelf: OrSelfResolvers,
     private readonly jobs: Jobs,
     private readonly reconcileJob: ReconcileLevelsJob,
@@ -213,6 +228,8 @@ export class InventoryModule implements OnModuleInit {
       ErrorCode.REASON_INACTIVE,
     );
     this.purchaseAccess.register(this.targets);
+    // `finance` declares the port; the description of a purchase expense needs the invoice and the supplier.
+    this.labelsRegistry.use(this.purchaseLabels);
     this.transfers.register(this.targets, this.orSelf);
     this.counts.register(this.targets);
   }

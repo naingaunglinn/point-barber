@@ -121,6 +121,28 @@ export const p3Body = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+/**
+ * The system expense category "Product purchase" (`system_code` 2 — D-FIN-02), which a post writes into. The base
+ * seed of add-finance-master-lists makes it on every start; until that change is on `main` a test makes it.
+ */
+export async function productPurchaseCategory(prisma: PrismaService): Promise<void> {
+  const company = await prisma.companies.findFirstOrThrow({ select: { id: true } });
+  const found = await prisma.expense_categories.findFirst({
+    where: { company_id: company.id, system_code: 2 },
+    select: { id: true },
+  });
+  if (found !== null) return;
+  await prisma.expense_categories.create({
+    data: {
+      id: randomUUID(),
+      company_id: company.id,
+      name_mm: 'ပစ္စည်းဝယ်ယူမှု',
+      name_en: 'Product purchase',
+      system_code: 2,
+    },
+  });
+}
+
 /** Golden Comb Supplies, archived (the `archivedSupplier` builder of #45). */
 export async function archivedSupplier(prisma: PrismaService): Promise<string> {
   const company = await prisma.companies.findFirstOrThrow({ select: { id: true } });
