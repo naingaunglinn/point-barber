@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { LocationType, VisitStatus } from '@point/shared';
+import { type CustomerQuery, LocationType, VisitStatus } from '@point/shared';
+import { z } from 'zod';
 
+import type { ReadScope } from '../../../common/access/read-scope.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
+import { Prisma } from '../../../generated/prisma/client.js';
 
 // The visits table (Part 4 — the delivery module owns it).
 
@@ -60,6 +63,108 @@ const VISIT = {
 } as const;
 
 const day = (date: string): Date => new Date(`${date}T00:00:00Z`);
+
+/** The filters of P4.VIS.01 (design D2), every one optional and AND-ed; the dates are business dates. */
+export interface VisitListFilter {
+  readonly scope: ReadScope;
+  readonly from: string;
+  readonly to: string;
+  readonly branch_id?: string | undefined;
+  readonly performed_by_employee_id?: string | undefined;
+  readonly status?: readonly number[] | undefined;
+  readonly is_late_entry?: boolean | undefined;
+  readonly proxy?: boolean | undefined;
+  readonly location_type?: number | undefined;
+  readonly booking_id?: string | undefined;
+  readonly awaiting_payment?: boolean | undefined;
+  /** The trimmed `q` and how it reads (a receipt number always; a phone or a name by its shape). */
+  readonly search?: { readonly text: string; readonly query: CustomerQuery } | undefined;
+}
+
+/** The place after which a page continues: `started_at` as PostgreSQL prints it, and the id. */
+export interface VisitListPosition {
+  readonly started_key: string;
+  readonly id: string;
+}
+
+const listRowSchema = z.object({
+  id: z.string(),
+  branch_id: z.string(),
+  business_date: z.date(),
+  status: z.number().int(),
+  performed_by_employee_id: z.string(),
+  started_by_user_id: z.string(),
+  booking_id: z.string().nullable(),
+  customer_name: z.string().nullable(),
+  services_label_mm: z.string().nullable(),
+  services_label_en: z.string().nullable(),
+  started_at: z.date(),
+  completed_at: z.date().nullable(),
+  finished_at: z.date().nullable(),
+  sale_id: z.string(),
+  sale_status: z.number().int(),
+  total_amount: z.bigint(),
+  receipt_number: z.string().nullable(),
+  is_late_entry: z.boolean(),
+  proxy_reason: z.number().int().nullable(),
+  location_type: z.number().int(),
+  started_key: z.string(),
+});
+export type VisitListRow = z.infer<typeof listRowSchema>;
+
+const FROM_VISITS = Prisma.sql`
+  FROM visits v JOIN sales s ON s.visit_id = v.id
+    LEFT JOIN customers c ON c.id = s.customer_id
+    LEFT JOIN bookings bk ON bk.id = v.booking_id`;
+
+/** The WHERE of the list and the count (D2): the scope is in the same clause as every filter. */
+function whereOf(filter: VisitListFilter): Prisma.Sql {
+  const parts: Prisma.Sql[] = [
+    Prisma.sql`v.business_date BETWEEN ${filter.from}::date AND ${filter.to}::date`,
+  ];
+  if (filter.scope !== 'all') {
+    parts.push(Prisma.sql`v.branch_id = ANY(${[...filter.scope]}::uuid[])`);
+  }
+  if (filter.branch_id !== undefined) {
+    parts.push(Prisma.sql`v.branch_id = ${filter.branch_id}::uuid`);
+  }
+  if (filter.performed_by_employee_id !== undefined) {
+    parts.push(Prisma.sql`v.performed_by_employee_id = ${filter.performed_by_employee_id}::uuid`);
+  }
+  if (filter.status !== undefined) {
+    parts.push(Prisma.sql`v.status = ANY(${[...filter.status]}::smallint[])`);
+  }
+  if (filter.is_late_entry !== undefined) {
+    parts.push(Prisma.sql`v.is_late_entry = ${filter.is_late_entry}`);
+  }
+  if (filter.proxy !== undefined) {
+    parts.push(Prisma.sql`(v.proxy_reason IS NOT NULL) = ${filter.proxy}`);
+  }
+  if (filter.location_type !== undefined) {
+    parts.push(Prisma.sql`v.location_type = ${filter.location_type}`);
+  }
+  if (filter.booking_id !== undefined) {
+    parts.push(Prisma.sql`v.booking_id = ${filter.booking_id}::uuid`);
+  }
+  if (filter.awaiting_payment !== undefined) {
+    parts.push(Prisma.sql`(v.status = 2 AND s.status = 1) = ${filter.awaiting_payment}`);
+  }
+  if (filter.search !== undefined) parts.push(searchOf(filter.search.text, filter.search.query));
+  return Prisma.sql`WHERE ${Prisma.join(parts, ' AND ')}`;
+}
+
+/** The receipt number, or the phone digits of the sale's customer, or a name (VL1); LIKE signs are literal. */
+function searchOf(text: string, query: CustomerQuery): Prisma.Sql {
+  const byReceipt = Prisma.sql`upper(s.receipt_number) = upper(${text})`;
+  if (query.kind === 'phone') {
+    const phones = query.digits.map(
+      (digits) => Prisma.sql`c.phone_normalized LIKE ${`%${digits}%`}`,
+    );
+    return Prisma.sql`(${byReceipt} OR ${Prisma.join(phones, ' OR ')})`;
+  }
+  const pattern = `%${query.pattern}%`;
+  return Prisma.sql`(${byReceipt} OR c.name ILIKE ${pattern} OR bk.customer_name ILIKE ${pattern})`;
+}
 
 @Injectable()
 export class VisitsRepository {
@@ -221,5 +326,57 @@ export class VisitsRepository {
       orderBy: [{ started_at: 'asc' }, { id: 'asc' }],
       select: VISIT,
     });
+  }
+
+  /**
+   * P4.VIS.01 — one page of the list in `started_at, id` order (`take` rows: the caller asks for
+   * `limit + 1`). The page is cut first and only then joined to the labels of its services, so the
+   * lateral aggregates run for at most `take` rows (design D2 · CG-PERF-02). Raw SQL, parameters bound.
+   */
+  async listPage(
+    db: Tx,
+    filter: VisitListFilter,
+    descending: boolean,
+    after: VisitListPosition | undefined,
+    take: number,
+  ): Promise<VisitListRow[]> {
+    const order = descending
+      ? Prisma.sql`v.started_at DESC, v.id DESC`
+      : Prisma.sql`v.started_at, v.id`;
+    const outer = descending
+      ? Prisma.sql`p.started_at DESC, p.id DESC`
+      : Prisma.sql`p.started_at, p.id`;
+    const keyset =
+      after === undefined
+        ? Prisma.empty
+        : Prisma.sql`AND (v.started_at, v.id) ${Prisma.raw(descending ? '<' : '>')}
+            (${after.started_key}::timestamptz, ${after.id}::uuid)`;
+    const rows = await db.$queryRaw<unknown[]>`
+      WITH p AS (
+        SELECT v.id, v.branch_id, v.business_date, v.status, v.performed_by_employee_id,
+          v.started_by_user_id, v.booking_id, coalesce(c.name, bk.customer_name) AS customer_name,
+          v.started_at, v.completed_at, v.finished_at, s.id AS sale_id, s.status AS sale_status,
+          s.total_amount::bigint AS total_amount, s.receipt_number, v.is_late_entry, v.proxy_reason,
+          v.location_type, v.started_at::text AS started_key
+        ${FROM_VISITS}
+        ${whereOf(filter)} ${keyset}
+        ORDER BY ${order}
+        LIMIT ${take})
+      SELECT p.*, l.services_label_mm, l.services_label_en
+      FROM p LEFT JOIN LATERAL (
+        SELECT string_agg(sv.name_mm, ', ' ORDER BY si.sort_order, si.id) AS services_label_mm,
+          string_agg(coalesce(nullif(sv.name_en, ''), sv.name_mm), ', ' ORDER BY si.sort_order, si.id)
+            AS services_label_en
+        FROM sale_items si JOIN services sv ON sv.id = si.service_id
+        WHERE si.sale_id = p.sale_id AND si.line_type = 1 AND si.removed_at IS NULL) l ON true
+      ORDER BY ${outer}`;
+    return rows.map((row) => listRowSchema.parse(row));
+  }
+
+  /** P4.VIS.01 `total` — the visits the filters match, whatever the page. */
+  async count(db: Tx, filter: VisitListFilter): Promise<number> {
+    const rows = await db.$queryRaw<unknown[]>`
+      SELECT count(*)::int AS total ${FROM_VISITS} ${whereOf(filter)}`;
+    return z.object({ total: z.number().int() }).parse(rows[0]).total;
   }
 }

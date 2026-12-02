@@ -143,6 +143,24 @@
     "default_radius_meters": {
       "label": "Default attendance radius",
       "help": "Used at clock-in by a branch with no radius of its own, and given to each new branch (10–2,000 m)."
+    },
+    "gps_required": {
+      "label": "Location check at clock-in",
+      "help": "Off = distance and accuracy are still recorded but don't stop a clock-in."
+    },
+    "max_gps_accuracy_meters": {
+      "label": "Location accuracy limit",
+      "help": "While the location check is on, a phone whose location is less precise than this can't clock in (10–2,000 m)."
+    },
+    "qr_required": {
+      "label": "Clock-in with the QR code",
+      "help": "Off = manual-only: staff can't clock themselves in; a manager records attendance."
+    }
+  },
+  "payroll": {
+    "late_grace_minutes": {
+      "label": "Late grace",
+      "help": "Lateness and early leave up to this many minutes are not exceptions. 0 = every minute counts."
     }
   },
   "stock": {
@@ -217,6 +235,7 @@
     "days": "days",
     "MB": "MB",
     "mm": "mm",
+    "meters": "m",
     "%": "%"
   },
   "source": {
