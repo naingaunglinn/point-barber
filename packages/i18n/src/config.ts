@@ -29,6 +29,7 @@ export const NAMESPACES = [
   'me',
   'permission',
   'pos',
+  'prices',
   'profile',
   'pwa',
   'reason',

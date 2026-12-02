@@ -104,8 +104,11 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/leaves/{id}/approve',
       '/leaves/{id}/cancel',
       '/leaves/{id}/reject',
-      // add-attendance-clock A3 — P5.ATT.02.
+      // add-attendance-clock A3 / A4 — P5.ATT.01 – 04.
+      '/me/attendance',
       '/me/attendance/clock-in',
+      '/me/attendance/clock-out',
+      '/me/attendance/status',
       '/me/leaves',
       // add-stock-transfers task 4.6 — P6.TRF.02.
       '/me/stock-transfers',

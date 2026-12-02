@@ -1,6 +1,8 @@
 // Public surface of the `inventory` module (CG-ARCH-01 · ADR-001 rule 1).
 export { InventoryModule } from './inventory.module.js';
 export { AdjustmentReasons } from './reasons/adjustment-reasons.js';
+export { ProductCatalog, type SellableProduct } from './products/product-catalog.js';
+export { type ProductStockSummary, StockSummary } from './products/stock-summary.js';
 // add-stock-levels-usage (design D1): the one writer of stock and its callers' shapes, the low-stock rule,
 // the state function, and the port `sales` implements.
 export {

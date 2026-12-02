@@ -52,6 +52,11 @@ export class PeopleDirectory {
     return this.assignments.namesOf(db, ids);
   }
 
+  /** `employees.status` of each of `employeeIds` that exists, in one query (the conflicts list — P2.SHF.07). */
+  statusesOf(db: Tx, employeeIds: readonly string[]): Promise<Map<string, number>> {
+    return this.assignments.statusesOf(db, employeeIds);
+  }
+
   /** `employees.user_id` — the id a `user:<user_id>` room holds (API-RT-01 · #41 design D9); null if none. */
   userIdOfEmployee(db: Tx, employeeId: string): Promise<string | null> {
     return this.assignments.userIdOf(db, employeeId);
