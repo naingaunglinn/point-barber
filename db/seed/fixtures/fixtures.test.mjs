@@ -42,6 +42,11 @@ import {
   seed as seedTransferGrants,
 } from './220-transfer-grants.mjs';
 import {
+  FIRST_ROW as COUNT_GRANT_ROW,
+  GRANTS as COUNT_GRANTS,
+  seed as seedCountGrants,
+} from './230-count-grants.mjs';
+import {
   EFFECTIVE_FROM as PATTERN_FROM,
   PATTERN_ROWS,
   PATTERNS,
@@ -454,5 +459,33 @@ describe('fixture 220-transfer-grants (add-stock-transfers task 1.5)', () => {
     await seedTransferGrants(db, { companyId: 'company' });
     expect(ids).toHaveLength(6);
     expect(new Set(ids).size).toBe(6);
+  });
+});
+
+// add-stock-counts task 1.5 — module 230: `stock.count` on the Manager role (Part 6 §10 · design D3);
+// dev-seed.int.test.ts runs it on a database.
+describe('fixture 230-count-grants (add-stock-counts task 1.5)', () => {
+  it('gives the Manager stock.count and the Barber nothing', () => {
+    expect(COUNT_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['stock.count']],
+    ]);
+  });
+
+  it('numbers its role_permissions row in a block of its own (23001), clear of module 220', () => {
+    expect(COUNT_GRANT_ROW).toBe(23001);
+    expect(COUNT_GRANT_ROW).toBeGreaterThan(TRANSFER_GRANT_ROW + TRANSFER_GRANTS[0].codes.length);
+  });
+
+  it('writes one link, once, with a row id of its own', async () => {
+    const ids = [];
+    const db = {
+      query: async (sql, values) => {
+        expect(sql).toContain('INSERT INTO role_permissions');
+        ids.push(values[0]);
+      },
+    };
+    await seedCountGrants(db, { companyId: 'company' });
+    expect(ids).toHaveLength(1);
+    expect(ids[0]).not.toBe(undefined);
   });
 });

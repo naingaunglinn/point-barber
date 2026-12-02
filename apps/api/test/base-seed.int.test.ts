@@ -82,6 +82,8 @@ const MANAGER = [
   'stock.update',
   'stock.usage',
   'stock.adjust',
+  // Part 6 §10 (add-stock-counts task 1.2).
+  'stock.count',
   // Part 8 §14 (add-reports-sales task 1.2).
   'report_sales.view',
   'report_barber_performance.view',
@@ -518,8 +520,9 @@ describe('add-expenses-incomes · finance-closing · Ten expense and income perm
 // for its branches, the Barber `stock.usage` only.
 describe('add-stock-levels-usage · inventory · Stock has four permission codes of this change', () => {
   const FOUR = ['stock.adjust', 'stock.update', 'stock.usage', 'stock.view'];
+  // `stock.count` belongs to add-stock-counts (its own describe below).
   const stockCodes = (codes: readonly string[] | undefined) =>
-    (codes ?? []).filter((code) => code.startsWith('stock.'));
+    (codes ?? []).filter((code) => code.startsWith('stock.') && code !== 'stock.count');
 
   it('Scenario: The seed roles on a database without roles', async () => {
     await firstStart();
@@ -580,5 +583,34 @@ describe('add-stock-transfers · inventory · Transfers have six permission code
     const roles = await roleCodes();
     expect(transferCodes(roles.Admin?.codes)).toStrictEqual(SIX);
     expect(transferCodes(roles.Manager?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-stock-counts task 1.2 — inventory "Stock counts have one permission code" (Part 6 §10 · API-PERM-06 ·
+// D-ROLE-09 · owner D9): the Admin holds `stock.count` (the catalogue sync), the Manager for its branches, the
+// Barber not.
+describe('add-stock-counts · inventory · Stock counts have one permission code', () => {
+  const countCode = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code === 'stock.count');
+
+  it('Scenario: The seed roles on a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(countCode(roles.Admin?.codes)).toStrictEqual(['stock.count']);
+    expect(countCode(roles.Manager?.codes)).toStrictEqual(['stock.count']);
+    expect(countCode(roles.Barber?.codes)).toStrictEqual([]);
+  });
+
+  it('the catalogue sync gives the code to a company-admin role created before it', async () => {
+    await firstStart();
+    // hard-delete: CG-TEST-09 — the links of a database as a deploy before this change left it
+    await prisma.role_permissions.deleteMany({ where: { permissions: { code: 'stock.count' } } });
+    // hard-delete: CG-TEST-09 — the same database: the code is not there yet
+    await prisma.permissions.deleteMany({ where: { code: 'stock.count' } });
+    expect(countCode((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(countCode(roles.Admin?.codes)).toStrictEqual(['stock.count']);
+    expect(countCode(roles.Manager?.codes)).toStrictEqual([]);
   });
 });
