@@ -111,6 +111,13 @@ declared by `inventory` and implemented by `sales` (`SalesStockAdapter`, registe
 `SalesModule.onModuleInit` through `SalesStockRegistry`), because later `sales` code calls
 `StockLedger.post` and so imports `inventory`: `inventory` never imports `sales` (`import-x/no-cycle`).
 
+`add-service-prices` (design D1, D8) adds the port `EligibilityFilter` — `keep(db, { branch_id, service_ids, home,
+date, employee_ids })`, the employees among `employee_ids` that are eligible for every listed service. It is declared
+by `people` (the employee picker P1.EMP.09, `GET /v1/employees/pickable`) and implemented by `catalog`
+(`EligibleEmployees`, registered in `CatalogModule.onModuleInit` through `EligibilityFilter.use`), because the
+eligibility rows are `catalog`'s and `people` never imports `catalog`. The grid writes of `service_prices` (the
+write, the copy and the withdraw) are `catalog`'s (the table row above).
+
 The website refresh (API-PUB-03 · ADR-006) has one owner: `platform/website` — `SiteContent.touch(tx,
 tags)`, which every writer of website data calls inside its write transaction; it raises
 `site.content_changed` and queues `site.revalidate` (no table of its own). Added by
