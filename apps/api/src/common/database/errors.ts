@@ -85,6 +85,25 @@ export function isCancelReasonNameTaken(error: unknown): boolean {
   return uniqueViolationIndex(error) === 'booking_cancel_reasons_name_active';
 }
 
+/** The five unique indexes of the Part 6 masters (DB Part 6 v1.2): a name, a SKU or a reason name taken. */
+const INVENTORY_NAME_INDEXES: ReadonlySet<string> = new Set([
+  'product_categories_name_active',
+  'products_name_active',
+  'products_sku_active',
+  'suppliers_name_active',
+  'stock_adjustment_reasons_name',
+]);
+
+/**
+ * A second non-archived product category, product, SKU or supplier with a name the company already has,
+ * or a second reason with a Myanmar name (add-product-catalogue design D8 · API-IDEM-05): the final
+ * word behind the service's pre-check, answered 409 already_exists.
+ */
+export function isInventoryNameTaken(error: unknown): boolean {
+  const index = uniqueViolationIndex(error);
+  return index !== null && INVENTORY_NAME_INDEXES.has(index);
+}
+
 /**
  * A customer whose phone another request took first hit the unique index on
  * `customers (company_id, phone_normalized)` (P3.CUS.05 · add-customer-management design D5): the
@@ -148,6 +167,14 @@ export function isClosureOverlap(error: unknown): boolean {
   const message =
     typeof error === 'object' && error !== null ? (error as PrismaLikeError).message : null;
   return typeof message === 'string' && message.includes('branch_closures_no_overlap');
+}
+
+/**
+ * A second code with the text a code of the company already has (archived ones too) hit
+ * discount_codes_company_id_code_idx (P4.DSC.03 / 05 · add-discount-codes design D3): 409 already_exists.
+ */
+export function isDiscountCodeTaken(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'discount_codes_company_id_code_idx';
 }
 
 /**

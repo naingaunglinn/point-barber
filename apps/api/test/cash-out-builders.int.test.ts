@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
-import { DailyClosingStatus } from '@point/shared';
+import { DailyClosingStatus, PERMISSIONS } from '@point/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { PrismaService } from '../src/common/database/prisma.service.js';
+import { TransactionRunner } from '../src/common/database/transaction-runner.js';
+import { PermissionCatalogue } from '../src/modules/people/index.js';
 import {
   buildClosedDay,
   FakeReceivableLedger,
@@ -24,6 +26,10 @@ let person: { userId: string; employeeId: string };
 beforeAll(async () => {
   db = await freshDatabase();
   t = await startTestApp({ databaseUrl: db.url, now: new Date('2026-10-05T10:00:00+06:30') });
+  // A fresh migrated database has an empty `permissions` table: sync the catalogue (as seededApp does).
+  await t.app
+    .get(TransactionRunner)
+    .run((tx) => t.app.get(PermissionCatalogue).sync(tx, [...PERMISSIONS]));
   prisma = t.app.get(PrismaService);
   const companyId = await testCompany(prisma);
   branchId = await createBranch(prisma, companyId);

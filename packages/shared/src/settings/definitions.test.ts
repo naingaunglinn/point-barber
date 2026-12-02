@@ -9,8 +9,16 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { SETTINGS, type SettingKey, settingDefault } from './catalogue.js';
+import { REFUND_DAMAGED_REASON_ID } from '../seed/ids.js';
+import {
+  SETTINGS,
+  SETTING_KEYS,
+  type SettingKey,
+  settingDefault,
+  settingEntry,
+} from './catalogue.js';
 import { type MessageTree, settingDefinitionProblems, settingTextProblems } from './definitions.js';
+import { valueSchema } from './values.js';
 
 // add-settings-store tasks 1.1 – 1.3 — the definition file (D-PLT-16 · P1-RULE-08 · design D2 / D3):
 // the entry shape, the key pattern of the DB CHECK, unique keys, every default within its own
@@ -153,8 +161,11 @@ describe('add-settings-store · settings · Setting definitions live in one file
   });
 });
 
-/** The entries of this change and its note: every module but the later changes' (website below). */
-const STORE = SETTINGS.filter((entry) => entry.module !== 'website');
+/**
+ * The entries of this change and its note: every module but the later changes' (website, stock — each
+ * has its own block below).
+ */
+const STORE = SETTINGS.filter((entry) => entry.module !== 'website' && entry.module !== 'stock');
 
 // Design D3 — the fourteen entries, and attendance.default_radius_meters of add-branch-management,
 // which merged after this change (design D3 note · add-branch-management design D5), and
@@ -170,6 +181,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales receipt.auto_print',
       'sales receipt.printer_width_mm',
       'sales receipt.thank_you_text',
+      // add-discount-codes design D12 — the rounding unit of a percent discount (P4 §12 · owner B6).
+      'sales sales.discount_round_to_amount',
       'sales sales.service_charge_enabled',
       'sales sales.service_charge_rate',
       'sales sales.tax_enabled',
@@ -190,6 +203,7 @@ describe('add-settings-store · settings · The settings of this change and thei
     expect(Object.fromEntries(STORE.map((entry) => [entry.key, entry.default]))).toStrictEqual({
       'booking.slot_interval_minutes': 15,
       'booking.advance_window_days': 14,
+      'sales.discount_round_to_amount': 100, // owner B6 — the nearest 100 Ks
       'sales.tax_enabled': false, // D-PAY-08 — OFF
       'sales.service_charge_enabled': false, // D-PAY-08 — OFF
       'sales.service_charge_rate': 0, // add-tax-service-charge D6 — a rate of 0 charges nothing
@@ -258,6 +272,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'booking.advance_window_days',
       'booking.slot_interval_minutes',
       'home_service.transport_fee_amount', // owner SS3 = C, 02/Nov/2026
+      'sales.discount_round_to_amount', // add-discount-codes D12
       // add-tax-service-charge D6 — owner texts of 26/Nov/2026.
       'sales.service_charge_enabled',
       'sales.service_charge_rate',
@@ -277,6 +292,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'receipt.auto_print': {},
       'receipt.printer_width_mm': { unit: 'mm', choices: [58, 80] },
       'receipt.thank_you_text': { max_length: 200, nullable: true },
+      'sales.discount_round_to_amount': { unit: 'MMK', choices: [1, 50, 100, 500] },
       'sales.service_charge_enabled': {},
       'sales.service_charge_rate': { unit: '%', min: 0, max: 100 },
       'sales.tax_enabled': {},
@@ -297,6 +313,25 @@ describe('add-settings-store · settings · The settings of this change and thei
         min_key: 'customer.preferred_barber_min_visits',
       },
     });
+  });
+
+  // add-discount-codes task 1.7 — "The rounding unit is a company setting": company scope, choice 1 / 50 /
+  // 100 / 500, default 100, not client-readable, writable; 75 is refused by the validation (D12).
+  it('sales.discount_round_to_amount: company, default 100, not client-readable, writable', () => {
+    const entry = SETTINGS.find((setting) => setting.key === 'sales.discount_round_to_amount');
+    expect(entry).toMatchObject({ scope: 'company', client_readable: false, default: 100 });
+    expect(entry).not.toHaveProperty('read_only');
+  });
+
+  it('Scenario: A value outside the choices — 75 is refused, 1 / 50 / 100 / 500 are not', () => {
+    const entry = (value: number) =>
+      withEntry('sales.discount_round_to_amount', { default: value });
+    expect(settingDefinitionProblems(entry(75))).toStrictEqual([
+      'sales.discount_round_to_amount: the default 75 fails its validation',
+    ]);
+    for (const value of [1, 50, 100, 500]) {
+      expect(settingDefinitionProblems(entry(value))).toStrictEqual([]);
+    }
   });
 
   it('Scenario: The two rates are company settings of whole percent from 0 to 100, not client-readable (D6)', () => {
@@ -333,9 +368,10 @@ describe('add-settings-store · settings · The settings of this change and thei
 describe('add-website-management · website · The nine site.* keys', () => {
   const site = SETTINGS.filter((entry) => entry.module === 'website');
 
-  it('holds the nine keys after Payroll & attendance and before Dashboard (AD-SET-01), by key', () => {
+  it('holds the nine keys after Stock and before Dashboard (AD-SET-01), by key', () => {
+    // AD-SET-01: Payroll & attendance, Stock (add-product-lines), Website, Dashboard.
     const modules = SETTINGS.map((entry) => entry.module);
-    expect(modules.indexOf('website')).toBe(modules.lastIndexOf('attendance') + 1);
+    expect(modules.indexOf('website')).toBe(modules.lastIndexOf('stock') + 1);
     expect(modules.lastIndexOf('website') + 1).toBe(modules.indexOf('dashboard'));
     expect(
       site.map((entry) => [entry.key, entry.type, entry.default, entry.validation]),
@@ -378,5 +414,46 @@ describe('add-website-management · website · The nine site.* keys', () => {
   it('a site default is handed out as a copy', () => {
     expect(settingDefault('site.hero_title')).toStrictEqual({ mm: '', en: null });
     expect(settingDefault('site.show_prices')).toBe(false);
+  });
+});
+
+// add-product-lines task 1.3 — spec "The refund write-off reason is a company setting" (Part 6 §13 ·
+// P1-RULE-08 · D-STK-05 · AD-SET-01 · PL8 ★ · design D3): the key, its type and default, its place.
+describe('add-product-lines · settings · stock.refund_damaged_reason_id', () => {
+  const entry = SETTINGS.find((candidate) => candidate.key === 'stock.refund_damaged_reason_id');
+
+  it('is defined as the spec says', () => {
+    expect(entry).toStrictEqual({
+      key: 'stock.refund_damaged_reason_id',
+      module: 'stock',
+      type: 'ref:stock_adjustment_reasons',
+      default: REFUND_DAMAGED_REASON_ID,
+      scope: 'company',
+      client_readable: false,
+      validation: {},
+      label_key: 'settings.stock.refund_damaged_reason_id.label',
+      help_key: 'settings.stock.refund_damaged_reason_id.help',
+      impact_key: null,
+    });
+  });
+
+  it('the default is the seeded write-off reason and a UUID (Scenario: The admin sees the default)', () => {
+    expect(settingDefault('stock.refund_damaged_reason_id')).toBe(REFUND_DAMAGED_REASON_ID);
+    expect(
+      valueSchema(settingEntry('stock.refund_damaged_reason_id')).safeParse(entry?.default),
+    ).toMatchObject({ success: true });
+  });
+
+  it('sits after attendance.default_radius_meters and before the website keys and the dashboard key', () => {
+    const keys = SETTING_KEYS;
+    const at = keys.indexOf('stock.refund_damaged_reason_id');
+    expect(keys[at - 1]).toBe('attendance.default_radius_meters');
+    expect(keys.indexOf('dashboard.show_own_earnings_all')).toBeGreaterThan(at);
+  });
+
+  it('is not client-readable, so /me.settings never carries it (Scenario: Not for the client)', () => {
+    expect(
+      SETTINGS.filter((candidate) => candidate.client_readable).map((candidate) => candidate.key),
+    ).not.toContain('stock.refund_damaged_reason_id');
   });
 });

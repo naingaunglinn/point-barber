@@ -39,7 +39,7 @@ import {
 // holds (SaleDiscount, DiscountRequest, SaleAdjustment, CommissionEstimate) are written whole so the
 // Sale equals its contract; in this change they are always null or empty.
 
-const paymentMethodRefSchema = z.strictObject({
+export const paymentMethodRefSchema = z.strictObject({
   id: z.uuid(),
   code: z.string(),
   name_mm: z.string(),
@@ -254,11 +254,13 @@ export const saleDiscountSchema = z.strictObject({
   code_name_mm: z.string().nullable(),
   code_name_en: z.string().nullable(),
   discount_request_id: z.uuid().nullable(),
-  discount_type: codeOf(DiscountType),
+  // LS4 (owner 20/Nov/2026): a FINISHED sale shows the amount and the code text only, so these two are
+  // null there; the OpenAPI copy still says non-null until API Part 4 v1.8 is on main (add-discount-codes 1.6).
+  discount_type: codeOf(DiscountType).nullable(),
   discount_percent: z.int().min(1).max(100).nullable(),
   discount_value_amount: wireAmount.nullable(),
   eligible_amount: wireAmount,
-  rounded_to_amount: z.int(),
+  rounded_to_amount: z.int().nullable(),
 });
 
 /** `DiscountRequest` — P4.DRQ (D-PAY-04). */
@@ -488,6 +490,61 @@ export const saleItemCreateSchema = z.object({
   added_reason: reasonText.nullish(),
 });
 
+/**
+ * The quantity of a product line, whole pieces 1 … 100,000 (owner PL11 = A, 17/Nov/2026: the bound Part 6
+ * uses for hand-typed quantities; it keeps the SALE_OUT of FINISH inside the `integer` stock columns).
+ */
+export const PRODUCT_LINE_QUANTITY_MAX = 100_000;
+
+const productQuantity = z.int().min(1).max(PRODUCT_LINE_QUANTITY_MAX);
+
+/**
+ * P4.SAL.04 add a line, line type 2 (add-product-lines design D5): priced by the server from the product
+ * (no price member), `quantity` default 1. The members of the other line type are ignored (reading 4).
+ */
+export const productItemCreateSchema = z.object({
+  line_type: z.literal(SaleItemLineType.PRODUCT),
+  product_id: z.uuid(),
+  quantity: productQuantity.default(1),
+});
+
+/**
+ * P4.SAL.04 body of either line type — the controller takes this once `SaleLines.addProduct` exists
+ * (add-product-lines A2); until then `saleItemCreateSchema` is the route's body.
+ */
+export const saleLineCreateSchema = z.discriminatedUnion('line_type', [
+  saleItemCreateSchema,
+  productItemCreateSchema,
+]);
+
+/**
+ * P4.SAL.05 `PATCH /v1/sales/{id}/items/{item_id}`: the quantity of a product line (design D5). #13
+ * (`add-option-services`) adds `service_variant_id` — exactly one of the two per request — when it
+ * merges; until then `quantity` is the one member, so an empty body is a 400.
+ */
+export const saleItemUpdateSchema = z.object({ quantity: productQuantity });
+
+/** P4.SAL.03 one product of a product-only sale. */
+export const productSaleItemSchema = z.object({
+  product_id: z.uuid(),
+  quantity: productQuantity.default(1),
+});
+
+/**
+ * P4.SAL.03 create a product-only sale: no `items` limit (the OpenAPI schema has no `maxItems` — design
+ * D6, reading 9), and `items` may be absent or empty — the lines are added afterwards.
+ */
+export const productSaleCreateSchema = z.object({
+  branch_id: z.uuid(),
+  items: z.array(productSaleItemSchema).optional(),
+});
+
+/**
+ * P4.SAL.11 cancel an OPEN visit-less sale (PL1 = A): the reason is trimmed and at most 1,000 characters;
+ * blank is the service's 400 `reason_required`, as for a line removal.
+ */
+export const saleCancelSchema = z.object({ reason: z.string().trim().max(1000) });
+
 /** `ReasonBody` — line removal, payment void, INCOMPLETE. */
 export const reasonBodySchema = z.object({ reason: reasonText.nullish() });
 
@@ -552,6 +609,11 @@ export type LateEntry = z.infer<typeof lateEntrySchema>;
 export type StartVisitRequest = z.infer<typeof startVisitRequestSchema>;
 export type CompleteRequest = z.infer<typeof completeRequestSchema>;
 export type SaleItemCreate = z.infer<typeof saleItemCreateSchema>;
+export type ProductItemCreate = z.infer<typeof productItemCreateSchema>;
+export type SaleLineCreate = z.infer<typeof saleLineCreateSchema>;
+export type SaleItemUpdate = z.infer<typeof saleItemUpdateSchema>;
+export type ProductSaleCreate = z.infer<typeof productSaleCreateSchema>;
+export type SaleCancel = z.infer<typeof saleCancelSchema>;
 export type ReasonBody = z.infer<typeof reasonBodySchema>;
 export type PaymentCreate = z.infer<typeof paymentCreateSchema>;
 export type PaymentCollectorChange = z.infer<typeof paymentCollectorChangeSchema>;
