@@ -9,6 +9,7 @@ import type {
   BranchBookedBlock,
 } from '../../scheduling/index.js';
 import { type BookedBlockRow, BookingsRepository } from '../repositories/bookings.repository.js';
+import { BusyBlocksRepository } from '../repositories/busy-blocks.repository.js';
 
 const blockOf = (row: BookedBlockRow): BookedBlock => ({
   booking_id: row.id,
@@ -29,7 +30,10 @@ const blockOf = (row: BookedBlockRow): BookedBlock => ({
 // registers it at start-up; `scheduling` never imports `booking`.
 @Injectable()
 export class BookedBlocks implements BookedBlocksPort {
-  constructor(private readonly bookings: BookingsRepository) {}
+  constructor(
+    private readonly bookings: BookingsRepository,
+    private readonly busy: BusyBlocksRepository,
+  ) {}
 
   async forEmployeeDates(
     db: Tx,
@@ -50,5 +54,18 @@ export class BookedBlocks implements BookedBlocksPort {
 
   itemsOf(db: Tx, bookingIds: readonly string[]): Promise<BookedItem[]> {
     return this.bookings.itemsOf(db, bookingIds);
+  }
+
+  async busyBlocks(
+    db: Tx,
+    query: {
+      readonly employee_ids: readonly string[];
+      readonly from_at: Date;
+      readonly to_at: Date;
+      readonly exclude_booking_id?: string | null;
+    },
+  ): Promise<BookedBlock[]> {
+    const rows = await this.busy.busy(db, { ...query, exclude_booking_id: query.exclude_booking_id ?? null });
+    return rows.map(blockOf);
   }
 }

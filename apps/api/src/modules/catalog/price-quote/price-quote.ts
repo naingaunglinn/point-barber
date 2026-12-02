@@ -21,7 +21,11 @@ import type { Tx } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { DayLock } from '../../cash-closing/index.js';
 import { SettingsReader } from '../../platform/index.js';
-import { CatalogRepository } from '../repositories/catalog.repository.js';
+import {
+  type BranchServiceRow,
+  CatalogRepository,
+  type QuoteService,
+} from '../repositories/catalog.repository.js';
 import { resolvePrice } from './resolve-price.js';
 
 // The price quote — the only price calculator (P2-RULE-05 · D-SVC-04 · API-DATA-07 · add-walkin-visit-
@@ -99,6 +103,52 @@ const refused = (
   option_values: null,
 });
 
+/** An item the date-independent checks refuse: its position in the request and the first failing code. */
+export interface ItemRefusal {
+  readonly index: number;
+  readonly code: QuoteRefusal;
+}
+
+/** One (date, barber) of `quoteEach`; `employee_id` null = the branch's own lengths and prices (no barber). */
+export interface QuotePair {
+  readonly date: BusinessDate;
+  readonly employee_id: string | null;
+}
+
+export interface QuoteEachInput {
+  readonly branch_id: string;
+  readonly location_type: number;
+  readonly items: QuoteInput['items'];
+  readonly pairs: readonly QuotePair[];
+}
+
+/**
+ * The first date-independent check that refuses an item (P2-RULE-05 · D-SVC-05): unknown service, INACTIVE
+ * or archived service, INACTIVE or archived category, no ACTIVE `branch_services` row, an OPTIONS service
+ * without a variant. Null = the item passes; its price on a date is the next question.
+ */
+function refusalOf(
+  item: QuoteInput['items'][number],
+  service: QuoteService | undefined,
+  branchService: BranchServiceRow | undefined,
+): QuoteRefusal | null {
+  if (service === undefined) return ErrorCode.NOT_SOLD_HERE;
+  if (service.status !== ServiceStatus.ACTIVE || service.archived_at !== null)
+    return ErrorCode.SERVICE_INACTIVE;
+  if (
+    service.service_categories.status !== ServiceStatus.ACTIVE ||
+    service.service_categories.archived_at !== null
+  )
+    return ErrorCode.CATEGORY_INACTIVE;
+  if (branchService?.status !== ServiceStatus.ACTIVE) return ErrorCode.NOT_SOLD_HERE;
+  if (
+    service.pricing_mode === ServicePricingMode.OPTIONS &&
+    (item.service_variant_id ?? null) === null
+  )
+    return ErrorCode.VARIANT_REQUIRED;
+  return null;
+}
+
 @Injectable()
 export class PriceQuote {
   constructor(
@@ -108,7 +158,47 @@ export class PriceQuote {
     private readonly clock: Clock,
   ) {}
 
+  /**
+   * The date-independent part of the quote for a whole request (add-availability-lookup design D3 step 2):
+   * the items that fail, in request order, each with the first failing code. Two loads, whatever the items.
+   */
+  async checkItems(
+    db: Tx,
+    branchId: string,
+    items: QuoteInput['items'],
+  ): Promise<ItemRefusal[]> {
+    const serviceIds = [...new Set(items.map((item) => item.service_id))];
+    const [services, branchServices] = await Promise.all([
+      this.repository.servicesWithCategory(db, serviceIds),
+      this.repository.branchServices(db, branchId, serviceIds),
+    ]);
+    const serviceOf = new Map(services.map((service) => [service.id, service]));
+    const soldAt = new Map(branchServices.map((row) => [row.service_id, row]));
+    return items.flatMap((item, index) => {
+      const code = refusalOf(item, serviceOf.get(item.service_id), soldAt.get(item.service_id));
+      return code === null ? [] : [{ index, code }];
+    });
+  }
+
+  /** One pair: `quoteEach` with a single (date, employee) — there is only one calculator (P2-RULE-05). */
   async quote(db: Tx, input: QuoteInput): Promise<Quote> {
+    const [quote] = await this.quoteEach(db, {
+      branch_id: input.branch_id,
+      location_type: input.location_type,
+      items: input.items,
+      pairs: [{ date: input.date, employee_id: input.employee_id ?? null }],
+    });
+    if (quote === undefined) throw new Error('PriceQuote.quoteEach answered no quote for one pair');
+    return quote;
+  }
+
+  /**
+   * The quote of the same items for many (date, barber) pairs, in the order of `pairs` — the catalogue,
+   * the price rows, the variant names and the settings are loaded once, then every pair is resolved in
+   * memory with `resolvePrice` (add-availability-lookup design D5). An item that cannot be sold is
+   * `sold: false` with a reason, never an error.
+   */
+  async quoteEach(db: Tx, input: QuoteEachInput): Promise<Quote[]> {
     const serviceIds = [...new Set(input.items.map((item) => item.service_id))];
     const [services, branchServices, prices] = await Promise.all([
       this.repository.servicesWithCategory(db, serviceIds),
@@ -117,73 +207,69 @@ export class PriceQuote {
     ]);
     const serviceOf = new Map(services.map((service) => [service.id, service]));
     const soldAt = new Map(branchServices.map((row) => [row.service_id, row]));
-    const employeeId = input.employee_id ?? null;
     const optionValues = await this.repository.variantValues(
       db,
       input.items.flatMap((item) =>
         typeof item.service_variant_id === 'string' ? [item.service_variant_id] : [],
       ),
     );
-
-    const items = input.items.map((item): QuotedItem => {
-      const service = serviceOf.get(item.service_id);
-      if (service === undefined) return refused(item, ErrorCode.NOT_SOLD_HERE);
-      const names = { name_mm: service.name_mm, name_en: service.name_en };
-      if (service.status !== ServiceStatus.ACTIVE || service.archived_at !== null)
-        return refused(item, ErrorCode.SERVICE_INACTIVE, names);
-      if (
-        service.service_categories.status !== ServiceStatus.ACTIVE ||
-        service.service_categories.archived_at !== null
-      )
-        return refused(item, ErrorCode.CATEGORY_INACTIVE, names);
-      const branchService = soldAt.get(service.id);
-      if (branchService?.status !== ServiceStatus.ACTIVE)
-        return refused(item, ErrorCode.NOT_SOLD_HERE, names);
-      const options = service.pricing_mode === ServicePricingMode.OPTIONS;
-      const variantId = options ? (item.service_variant_id ?? null) : null;
-      if (options && variantId === null) return refused(item, ErrorCode.VARIANT_REQUIRED, names);
-      const price = resolvePrice(prices.get(service.id) ?? [], {
-        date: input.date,
-        location: input.location_type,
-        employeeId,
-        variantId,
-      });
-      if (price === null) return refused(item, ErrorCode.NOT_SOLD_HERE, names);
-      return {
-        service_id: service.id,
-        service_variant_id: variantId,
-        sold: true,
-        reason: null,
-        unit_price: price.row.price_amount as Mmk,
-        duration_minutes: price.row.duration_minutes ?? branchService.duration_minutes,
-        buffer_minutes: service.buffer_minutes,
-        price_source: price.source,
-        ...names,
-        option_values: variantId === null ? null : (optionValues.get(variantId) ?? []),
-      };
-    });
-
     const home = input.location_type === LocationType.HOME;
     const settings = await this.settings.effective(
       ['home_service.transport_fee_amount', 'home_service.travel_minutes'],
       input.branch_id,
     );
-    const sold = items.filter((item) => item.sold);
-    const duration = sold.reduce((sum, item) => sum + (item.duration_minutes ?? 0), 0);
-    const buffer = sold.reduce((sum, item) => sum + (item.buffer_minutes ?? 0), 0);
     const travel = home ? settings['home_service.travel_minutes'] : 0;
-    return {
-      branch_id: input.branch_id,
-      location_type: input.location_type,
-      date: input.date,
-      employee_id: employeeId,
-      complete: sold.length === items.length,
-      items,
-      transport_fee: moneyFromWire(home ? settings['home_service.transport_fee_amount'] : 0),
-      subtotal: sumMoney(sold.map((item) => item.unit_price as Mmk)),
-      duration_minutes: duration,
-      block_minutes: travel + duration + buffer + travel,
-    };
+
+    return input.pairs.map((pair) => {
+      const items = input.items.map((item): QuotedItem => {
+        const service = serviceOf.get(item.service_id);
+        const names =
+          service === undefined ? null : { name_mm: service.name_mm, name_en: service.name_en };
+        const branchService = soldAt.get(item.service_id);
+        const refusal = refusalOf(item, service, branchService);
+        if (refusal !== null || service === undefined || branchService === undefined)
+          return refused(item, refusal ?? ErrorCode.NOT_SOLD_HERE, names);
+        const variantId =
+          service.pricing_mode === ServicePricingMode.OPTIONS
+            ? (item.service_variant_id ?? null)
+            : null;
+        const price = resolvePrice(prices.get(service.id) ?? [], {
+          date: pair.date,
+          location: input.location_type,
+          employeeId: pair.employee_id,
+          variantId,
+        });
+        if (price === null) return refused(item, ErrorCode.NOT_SOLD_HERE, names);
+        return {
+          service_id: service.id,
+          service_variant_id: variantId,
+          sold: true,
+          reason: null,
+          unit_price: price.row.price_amount as Mmk,
+          duration_minutes: price.row.duration_minutes ?? branchService.duration_minutes,
+          buffer_minutes: service.buffer_minutes,
+          price_source: price.source,
+          name_mm: service.name_mm,
+          name_en: service.name_en,
+          option_values: variantId === null ? null : (optionValues.get(variantId) ?? []),
+        };
+      });
+      const sold = items.filter((item) => item.sold);
+      const duration = sold.reduce((sum, item) => sum + (item.duration_minutes ?? 0), 0);
+      const buffer = sold.reduce((sum, item) => sum + (item.buffer_minutes ?? 0), 0);
+      return {
+        branch_id: input.branch_id,
+        location_type: input.location_type,
+        date: pair.date,
+        employee_id: pair.employee_id,
+        complete: sold.length === items.length,
+        items,
+        transport_fee: moneyFromWire(home ? settings['home_service.transport_fee_amount'] : 0),
+        subtotal: sumMoney(sold.map((item) => item.unit_price as Mmk)),
+        duration_minutes: duration,
+        block_minutes: travel + duration + buffer + travel,
+      };
+    });
   }
 
   /**
