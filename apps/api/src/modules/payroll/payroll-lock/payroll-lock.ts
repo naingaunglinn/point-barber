@@ -11,6 +11,13 @@ import { PayrollRunsRepository } from '../repositories/payroll-runs.repository.j
 
 const isoDate = (date: Date): string => businessDateOf(date);
 
+/** A frozen payroll run covering a date, as `PayrollLock.finalizedRunFor` answers (P5-RULE-10). */
+export interface FinalizedRunRef {
+  readonly run_id: string;
+  readonly period: { readonly start: BusinessDate; readonly end: BusinessDate };
+  readonly status: number;
+}
+
 @Injectable()
 export class PayrollLock {
   constructor(
@@ -60,5 +67,20 @@ export class PayrollLock {
         status: run.status,
       },
     });
+  }
+
+  /**
+   * The FINALIZED / PUBLISHED / PAID run whose period holds `date`, or null — a read-only lookup that
+   * takes no lock (P5-RULE-10 "Read-only lookups"; add-attendance-clock design D13). The automatic close
+   * of a stale open record asks it: inside a frozen period it writes no exception.
+   */
+  async finalizedRunFor(db: Tx, date: BusinessDate): Promise<FinalizedRunRef | null> {
+    const run = await this.repository.frozenRunCovering(db, await this.company.id(db), [date]);
+    if (run === null) return null;
+    return {
+      run_id: run.id,
+      period: { start: isoDate(run.period_start), end: isoDate(run.period_end) },
+      status: run.status,
+    };
   }
 }

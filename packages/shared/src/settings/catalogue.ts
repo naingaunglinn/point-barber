@@ -25,20 +25,22 @@ type ValueOf<E> = E extends { readonly type: 'number' }
     ? C
     : E extends { readonly type: 'boolean' }
       ? boolean
-      : E extends { readonly type: 'text_mm_en' }
-        ? TextMmEn | null
-        : E extends { readonly type: 'uuid' }
-          ? string | null
-          : E extends { readonly type: 'ref:stock_adjustment_reasons' }
-            ? string
-            : E extends { readonly key: 'system.maintenance' }
-              ? MaintenanceSetting
-              : E extends { readonly key: 'site.announcement' }
-                ? SiteAnnouncement | null
-                : never;
+      : E extends { readonly type: 'time' }
+        ? string
+        : E extends { readonly type: 'text_mm_en' }
+          ? TextMmEn | null
+          : E extends { readonly type: 'uuid' }
+            ? string | null
+            : E extends { readonly type: 'ref:stock_adjustment_reasons' }
+              ? string
+              : E extends { readonly key: 'system.maintenance' }
+                ? MaintenanceSetting
+                : E extends { readonly key: 'site.announcement' }
+                  ? SiteAnnouncement | null
+                  : never;
 
 /**
- * number / choice → the number (a choice: one of its choices), boolean, `{ mm, en } | null`, a uuid or
+ * number / choice → the number (a choice: one of its choices), boolean, `time` → `HH:mm`, `{ mm, en } | null`, a uuid or
  * null, the maintenance value, the site announcement or null.
  */
 export type SettingValue<K extends SettingKey> = ValueOf<EntryOf<K>>;
