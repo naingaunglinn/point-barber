@@ -55,7 +55,7 @@ const route = (extra: Parameters<typeof stockFetch>[1] = {}, product = POMADE) =
     ...extra,
   });
 const sent = (method: string, path: string) => {
-  const call = fetchMock.mock.calls.find(
+  const call = fetchMock.mock.calls.findLast(
     ([url, init]) => String(url) === `/api/v1${path}` && init?.method === method,
   );
   return call === undefined ? undefined : (JSON.parse(String(call[1]?.body ?? 'null')) as unknown);
