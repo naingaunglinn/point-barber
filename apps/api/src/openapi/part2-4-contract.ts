@@ -254,6 +254,87 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       sold: { type: 'boolean' },
     },
   },
+  // add-service-prices task 2.1 / 5.3 — the price grid schemas of P2.PRC.01 – 05, copied on 02/Dec/2026 from
+  // part2-catalogue-scheduling.yaml v1.6.0 (PriceCell, PriceGrid, PriceGridWrite, PriceRow, PriceRowPage).
+  PriceCell: {
+    type: 'object',
+    required: ['price_amount'],
+    properties: {
+      service_variant_id: { type: ['string', 'null'], format: 'uuid' },
+      employee_id: { type: ['string', 'null'], format: 'uuid' },
+      price_amount: { type: ['integer', 'null'] },
+      duration_minutes: { type: ['integer', 'null'] },
+      inherited_from_branch: { type: 'boolean' },
+    },
+  },
+  PriceGrid: {
+    type: 'object',
+    required: ['branch_id', 'location_type', 'as_of', 'cells', 'scheduled'],
+    properties: {
+      branch_id: { type: 'string', format: 'uuid' },
+      location_type: { type: 'integer', enum: [1, 2] },
+      as_of: { type: 'string', format: 'date' },
+      effective_from: { type: ['string', 'null'], format: 'date' },
+      effective_to: { type: ['string', 'null'], format: 'date' },
+      cells: { type: 'array', items: { $ref: '#/components/schemas/PriceCell' } },
+      scheduled: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['effective_from', 'cells'],
+          properties: {
+            effective_from: { type: 'string', format: 'date' },
+            cells: { type: 'array', items: { $ref: '#/components/schemas/PriceCell' } },
+          },
+        },
+      },
+    },
+  },
+  PriceGridWrite: {
+    type: 'object',
+    required: ['branch_id', 'location_type', 'effective_from', 'cells'],
+    properties: {
+      branch_id: { type: 'string', format: 'uuid' },
+      location_type: { type: 'integer', enum: [1, 2] },
+      effective_from: { type: 'string', format: 'date' },
+      cells: { type: 'array', items: { $ref: '#/components/schemas/PriceCell' } },
+    },
+  },
+  PriceRow: {
+    type: 'object',
+    required: [
+      'id',
+      'service_variant_id',
+      'location_type',
+      'employee_id',
+      'price_amount',
+      'effective_from',
+      'effective_to',
+      'created_at',
+    ],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      branch_id: { type: 'string', format: 'uuid' },
+      service_variant_id: { type: ['string', 'null'], format: 'uuid' },
+      location_type: { type: 'integer', enum: [1, 2] },
+      employee_id: { type: ['string', 'null'], format: 'uuid' },
+      price_amount: { type: 'integer' },
+      duration_minutes: { type: ['integer', 'null'] },
+      effective_from: { type: 'string', format: 'date' },
+      effective_to: { type: ['string', 'null'], format: 'date' },
+      created_at: { type: 'string', format: 'date-time' },
+      archived_at: { type: ['string', 'null'], format: 'date-time' },
+    },
+  },
+  PriceRowPage: {
+    type: 'object',
+    required: ['items', 'next_cursor'],
+    properties: {
+      items: { type: 'array', items: { $ref: '#/components/schemas/PriceRow' } },
+      next_cursor: { type: ['string', 'null'] },
+      total: { type: ['integer', 'null'] },
+    },
+  },
   Service: {
     type: 'object',
     required: [
