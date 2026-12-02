@@ -22,6 +22,11 @@
     "update": "Edit leave types",
     "delete": "Archive leave types"
   },
+  "attendance_qr": {
+    "view": "View branch QR",
+    "create": "Issue branch QR",
+    "delete": "Revoke branch QR"
+  },
   "product": {
     "view": "View products and categories",
     "create": "Add products and categories",
@@ -38,7 +43,8 @@
     "view": "View stock levels and movements",
     "update": "Set branch low-stock thresholds and recompute stock",
     "usage": "Record used-up products",
-    "adjust": "Adjust stock with a reason"
+    "adjust": "Adjust stock with a reason",
+    "count": "Count stock"
   },
   "stock_adjustment_reason": {
     "view": "View stock adjustment reasons",

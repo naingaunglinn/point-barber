@@ -1,5 +1,6 @@
 import type { Locale } from './config';
 import attachmentEn from '../messages/en/attachment.json';
+import attendanceEn from '../messages/en/attendance.json';
 import authEn from '../messages/en/auth.json';
 import branchEn from '../messages/en/branch.json';
 import cancelReasonEn from '../messages/en/cancelReason.json';
@@ -30,6 +31,7 @@ import todayEn from '../messages/en/today.json';
 import warningEn from '../messages/en/warning.json';
 import websiteEn from '../messages/en/website.json';
 import attachmentMy from '../messages/my/attachment.json';
+import attendanceMy from '../messages/my/attendance.json';
 import authMy from '../messages/my/auth.json';
 import branchMy from '../messages/my/branch.json';
 import cancelReasonMy from '../messages/my/cancelReason.json';
@@ -66,6 +68,7 @@ import websiteMy from '../messages/my/website.json';
 const MESSAGES = {
   en: {
     attachment: attachmentEn,
+    attendance: attendanceEn,
     auth: authEn,
     branch: branchEn,
     cancelReason: cancelReasonEn,
@@ -98,6 +101,7 @@ const MESSAGES = {
   },
   my: {
     attachment: attachmentMy,
+    attendance: attendanceMy,
     auth: authMy,
     branch: branchMy,
     cancelReason: cancelReasonMy,

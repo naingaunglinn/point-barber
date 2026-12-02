@@ -4,8 +4,12 @@
 // Keep sorted; new entries go in their sorted place (a test fails otherwise). One comment line per
 // code: the change and the spec or decision it comes from.
 export const ErrorCode = {
+  // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
+  ALREADY_CLOCKED_IN: 'already_clocked_in',
   // add-branch-management — API-ERR-02 · Part 1 §11b · P1.BR.02 · P1-RULE-09 (task 1.1)
   ALREADY_EXISTS: 'already_exists',
+  // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
+  ALREADY_IN_COUNT: 'already_in_count',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   AMOUNT_EXCEEDS_REMAINING: 'amount_exceeds_remaining',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
@@ -26,6 +30,8 @@ export const ErrorCode = {
   BRANCHES_REQUIRED: 'branches_required',
   // add-branch-management — API-ERR-02 · Part 1 §11b · P1.BR.02 · P1-RULE-09 (task 1.1)
   BRANCH_IN_USE: 'branch_in_use',
+  // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
+  BRANCH_LOCATION_MISSING: 'branch_location_missing',
   // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-06 (task 1.4; usage branch not found)
   BRANCH_REQUIRED: 'branch_required',
   // add-expenses-incomes — Part 7 §12 · API-ERR-02 · P7-RULE-16 (task 1.4; 422, a cash manual income has no branch)
@@ -52,6 +58,10 @@ export const ErrorCode = {
   COMPANY_SCOPE_REQUIRED: 'company_scope_required',
   // add-company-profile — API-ERR-02 · Part 1 v1.7 §11b · API-IDEM-04 · API-SHAPE-05 (design D10)
   CONFLICT: 'conflict',
+  // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
+  COUNT_INCOMPLETE: 'count_incomplete',
+  // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
+  COUNT_IN_PROGRESS: 'count_in_progress',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · D-SCH-02 (task 2.2)
   CROSS_BRANCH_GAP: 'cross_branch_gap',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
@@ -92,6 +102,8 @@ export const ErrorCode = {
   FILE_TYPE_NOT_ALLOWED: 'file_type_not_allowed',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   FORBIDDEN: 'forbidden',
+  // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
+  GPS_INACCURATE: 'gps_inaccurate',
   // add-service-prices — Part 2 §13b · API-ERR-02 · P2-RULE-04 (task 2.2; texts proposed for the owner, S18)
   GRID_EFFECTIVE: 'grid_effective',
   // add-option-services — Part 2 §13b · API-ERR-02 · P2-RULE-02 (task 1.5)
@@ -120,10 +132,16 @@ export const ErrorCode = {
   LOGIN_LOCKED: 'login_locked',
   // add-settings-store — API-ERR-02 · Part 1 §11b · P1-RULE-08 · API-AUTH-06 (task 1.8)
   MAINTENANCE: 'maintenance',
+  // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
+  MANUAL_ONLY_MODE: 'manual_only_mode',
   // add-walkin-visit-checkout — Part 7 §12 · P4.PAY.02 (a payment method that is not ACTIVE)
   METHOD_INACTIVE: 'method_inactive',
+  // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
+  NOTHING_TO_COUNT: 'nothing_to_count',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   NOT_ASSIGNED_TO_BRANCH: 'not_assigned_to_branch',
+  // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
+  NOT_CLOCKED_IN: 'not_clocked_in',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   NOT_FOUND: 'not_found',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
@@ -170,6 +188,10 @@ export const ErrorCode = {
   PRODUCT_IN_OPEN_DOCUMENTS: 'product_in_open_documents',
   // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★) · P4.SAL.03 – 05
   PRODUCT_NOT_SELLABLE: 'product_not_sellable',
+  // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
+  QR_INVALID: 'qr_invalid',
+  // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
+  QR_REVOKED: 'qr_revoked',
   // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★)
   QUANTITY_NOT_ALLOWED: 'quantity_not_allowed',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
@@ -228,6 +250,8 @@ export const ErrorCode = {
   TIMES_NOT_ALLOWED: 'times_not_allowed',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
   TIMES_REQUIRED: 'times_required',
+  // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
+  TOO_FAR: 'too_far',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   TOTAL_CHANGED: 'total_changed',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)

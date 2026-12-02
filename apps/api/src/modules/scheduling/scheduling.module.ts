@@ -7,6 +7,9 @@ import { PeopleModule } from '../people/index.js';
 import { Jobs, PlatformModule, WebsiteShifts } from '../platform/index.js';
 import { AttendanceDetector } from './attendance/attendance-detector.js';
 import { Attendance } from './attendance/attendance.js';
+import { BranchAttendanceQr } from './attendance/branch-attendance-qr.js';
+import { BranchAttendanceQrController } from './attendance/branch-attendance-qr.controller.js';
+import { QrTokens } from './attendance/qr-tokens.js';
 import { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
 import { LeaveTypesController } from './leave-types/leave-types.controller.js';
 import { LeaveTypes } from './leave-types/leave-types.js';
@@ -17,6 +20,7 @@ import { PatternsController } from './patterns/patterns.controller.js';
 import { ScheduleLock } from './patterns/schedule-lock.js';
 import { AttendanceRepository } from './repositories/attendance.repository.js';
 import { LeaveTypesRepository } from './repositories/leave-types.repository.js';
+import { QrTokensRepository } from './repositories/qr-tokens.repository.js';
 import { PatternsRepository } from './repositories/patterns.repository.js';
 import { ShiftWritesRepository } from './repositories/shift-writes.repository.js';
 import { ShiftsRepository } from './repositories/shifts.repository.js';
@@ -50,6 +54,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
 @Module({
   imports: [PlatformModule, PeopleModule, PayrollModule],
   controllers: [
+    BranchAttendanceQrController,
     LeaveTypesController,
     PatternsController,
     ShiftsController,
@@ -57,6 +62,9 @@ import { TodayShifts } from './shifts/today-shifts.js';
     ShiftWritesController,
   ],
   providers: [
+    BranchAttendanceQr,
+    QrTokens,
+    QrTokensRepository,
     PatternsRepository,
     ShiftsRepository,
     PatternValidator,
