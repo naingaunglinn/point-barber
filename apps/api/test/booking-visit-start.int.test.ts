@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 
-import { BookingStatus, ErrorCode, LocationType, VisitStatus, visitSchema } from '@point/shared';
+import {
+  BookingStatus,
+  ErrorCode,
+  LocationType,
+  type Mmk,
+  VisitStatus,
+  visitSchema,
+} from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -164,7 +171,7 @@ describe('A booking that cannot be started (task 2.1 · P4-RULE-02 · D-BKG-16)'
       status: BookingStatus.BOOKED,
       startsAt: new Date('2026-10-06T10:00:00+06:30'),
       employee: 'E004',
-      items: [{ service: services.HAIRCUT, price: 10_000, minutes: 30 }],
+      items: [{ service: services.HAIRCUT, price: 10_000n as Mmk, minutes: 30 }],
     });
     const before = await counts();
     const error = await refusal(() => startBooking(KO_AUNG, id));
@@ -179,7 +186,7 @@ describe('A booking that cannot be started (task 2.1 · P4-RULE-02 · D-BKG-16)'
       status: BookingStatus.CANCELLED,
       startsAt: new Date('2026-10-06T11:00:00+06:30'),
       employee: 'E004',
-      items: [{ service: services.HAIRCUT, price: 10_000, minutes: 30 }],
+      items: [{ service: services.HAIRCUT, price: 10_000n as Mmk, minutes: 30 }],
     });
     const error = await refusal(() => startBooking(KO_AUNG, id));
     expect([error.code, error.status]).toStrictEqual([ErrorCode.INVALID_TRANSITION, 409]);

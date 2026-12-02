@@ -1,4 +1,4 @@
-import { BookingStatus, type StatusCode } from '@point/shared';
+import { BookingStatus, type Mmk, type StatusCode } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import type { PrismaService } from '../../src/common/database/prisma.service.js';
@@ -38,7 +38,9 @@ export function booked(prisma: PrismaService, spec: BookedSpec = {}): Promise<st
     status: spec.status ?? BookingStatus.BOOKED,
     startsAt: spec.startsAt ?? nextSlot(),
     employee: spec.employee ?? 'E004',
-    items: spec.items ?? [{ service: services.HAIRCUT, price: 10_000, minutes: 15 }],
+    items: (spec.items ?? [{ service: services.HAIRCUT, price: 10_000, minutes: 15 }]).map(
+      (item) => ({ ...item, price: BigInt(item.price) as Mmk }),
+    ),
   });
 }
 
