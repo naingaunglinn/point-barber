@@ -37,6 +37,7 @@ export const NAMESPACES = [
   'services',
   'settings',
   'status',
+  'stock',
   'team',
   'today',
   'warning',
