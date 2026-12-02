@@ -8,6 +8,7 @@ import { PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
 import { PlatformModule } from '../platform/index.js';
 import { SalesModule, VisitsRegistry } from '../sales/index.js';
+import { EvidenceVisitsRegistry, SchedulingModule } from '../scheduling/index.js';
 import { VisitsRepository } from './repositories/visits.repository.js';
 import { DeliveryVisitsPort } from './visits/delivery-visits-port.js';
 import { VisitAccess } from './visits/visit-access.js';
@@ -28,6 +29,7 @@ import { Visits } from './visits/visits.js';
     PayrollModule,
     SalesModule,
     InventoryModule,
+    SchedulingModule,
   ],
   controllers: [VisitsController],
   providers: [VisitsRepository, VisitView, VisitList, Visits, DeliveryVisitsPort, VisitAccess],
@@ -36,6 +38,8 @@ import { Visits } from './visits/visits.js';
 export class DeliveryModule implements OnModuleInit {
   constructor(
     private readonly registry: VisitsRegistry,
+    private readonly evidence: EvidenceVisitsRegistry,
+    private readonly visits: Visits,
     private readonly port: DeliveryVisitsPort,
     private readonly access: VisitAccess,
     private readonly targets: TargetResolvers,
@@ -44,6 +48,8 @@ export class DeliveryModule implements OnModuleInit {
 
   onModuleInit(): void {
     this.registry.use(this.port);
+    // add-attendance-records design D1: the evidence panel's visits (P5.ATR.07) — scheduling declares the port.
+    this.evidence.use({ evidenceOf: (db, query) => this.visits.evidenceOf(db, query) });
     this.access.register(this.targets, this.orSelf);
   }
 }

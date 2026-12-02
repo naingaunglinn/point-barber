@@ -6,7 +6,12 @@ import { CatalogModule } from '../catalog/index.js';
 import { PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
 import { Jobs, PlatformModule, TodayBranchRegistry, WebsiteShifts } from '../platform/index.js';
+import { AttendanceAccess } from './attendance/attendance-access.js';
 import { AttendanceDetector } from './attendance/attendance-detector.js';
+import { AttendanceExceptionsController } from './attendance/attendance-exceptions.controller.js';
+import { AttendanceListView } from './attendance/attendance-list-view.js';
+import { AttendanceReads } from './attendance/attendance-reads.js';
+import { AttendanceRecordsController } from './attendance/attendance-records.controller.js';
 import { AttendanceExceptions } from './attendance/attendance-exceptions.js';
 import { AttendanceLock } from './attendance/attendance-lock.js';
 import { AttendanceRecordView } from './attendance/attendance-record-view.js';
@@ -15,6 +20,8 @@ import { Attendance } from './attendance/attendance.js';
 import { BranchAttendanceQr } from './attendance/branch-attendance-qr.js';
 import { BranchAttendanceQrController } from './attendance/branch-attendance-qr.controller.js';
 import { ClockService } from './attendance/clock-service.js';
+import { EvidenceVisitsRegistry } from './attendance/evidence-visits.js';
+import { AttendanceExceptionView } from './attendance/exception-view.js';
 import { MyAttendance } from './attendance/my-attendance.js';
 import { MyAttendanceController } from './attendance/my-attendance.controller.js';
 import { QrTokens } from './attendance/qr-tokens.js';
@@ -65,6 +72,8 @@ import { TodayShifts } from './shifts/today-shifts.js';
 @Module({
   imports: [PlatformModule, PeopleModule, PayrollModule, CatalogModule],
   controllers: [
+    AttendanceExceptionsController,
+    AttendanceRecordsController,
     BranchAttendanceQrController,
     LeaveTypesController,
     MyAttendanceController,
@@ -94,10 +103,15 @@ import { TodayShifts } from './shifts/today-shifts.js';
     LeaveTypes,
     LeaveTypesRepository,
     LeavesRepository,
+    AttendanceAccess,
     AttendanceExceptions,
     AttendanceExceptionsRepository,
+    AttendanceExceptionView,
+    AttendanceListView,
     AttendanceLock,
+    AttendanceReads,
     AttendanceRecordView,
+    EvidenceVisitsRegistry,
     AttendanceRepository,
     AttendanceTodayBranch,
     ClockService,
@@ -116,6 +130,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     BookingsOutsideShift,
     Attendance,
     AttendanceDetector,
+    EvidenceVisitsRegistry,
     TodayShifts,
     ShiftsRepository,
   ],
@@ -125,6 +140,7 @@ export class SchedulingModule implements OnModuleInit {
     private readonly jobs: Jobs,
     private readonly job: ShiftsGenerateJob,
     private readonly shiftAccess: ShiftAccess,
+    private readonly attendanceAccess: AttendanceAccess,
     private readonly targets: TargetResolvers,
     private readonly websiteShifts: WebsiteShifts,
     private readonly todayShifts: TodayShifts,
@@ -145,5 +161,7 @@ export class SchedulingModule implements OnModuleInit {
     this.jobs.schedule(SHIFTS_GENERATE, SHIFTS_GENERATE_CRON);
     // add-schedule-roster design D2: the loader behind `params.id→entity.branch_id` of P2.SHF.04 / 05.
     this.shiftAccess.register(this.targets);
+    // add-attendance-records design D1: the loaders behind `params.id→entity.branch_id` of P5.ATR.02 – 06 and P5.EXC.02.
+    this.attendanceAccess.register(this.targets);
   }
 }
