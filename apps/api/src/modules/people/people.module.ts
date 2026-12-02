@@ -37,6 +37,10 @@ import { InvitedUsers } from './employees/invited-users.js';
 import { EmployeeDirectory } from './employees/employee-directory.js';
 import { Employees } from './employees/employees.js';
 import { EmployeesController } from './employees/employees.controller.js';
+import { EligibilityFilter } from './picker/eligibility-filter.js';
+import { EmployeePicker } from './picker/employee-picker.js';
+import { EmployeePickerController } from './picker/employee-picker.controller.js';
+import { EmployeePickerRepository } from './picker/employee-picker.repository.js';
 import { OrganizationController } from './organization/organization.controller.js';
 import { AccessRepository } from './repositories/access.repository.js';
 import { AssignmentsRepository } from './repositories/assignments.repository.js';
@@ -67,7 +71,14 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
 // D11).
 @Module({
   imports: [PlatformModule],
-  controllers: [OrganizationController, CompanyController, BranchesController, EmployeesController],
+  // `EmployeePickerController` first: `GET /v1/employees/pickable` must not reach `GET /v1/employees/:id`.
+  controllers: [
+    OrganizationController,
+    CompanyController,
+    BranchesController,
+    EmployeePickerController,
+    EmployeesController,
+  ],
   providers: [
     PeopleRepository,
     AccessRepository,
@@ -112,6 +123,10 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     EmployeeDirectory,
     Employees,
     EmployeeAssignments,
+    // add-service-prices (design D1 / D8): the picker and the port `catalog` implements.
+    EmployeePickerRepository,
+    EligibilityFilter,
+    EmployeePicker,
   ],
   exports: [
     GrantSource,
@@ -132,6 +147,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     BranchUsage,
     RecipientDirectory,
     InvitedUsers,
+    EligibilityFilter,
   ],
 })
 export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
