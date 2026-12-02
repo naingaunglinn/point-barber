@@ -510,7 +510,7 @@ describe('fixture 200-stock-grants (add-stock-levels-usage task 1.6)', () => {
     prisma.$queryRaw<{ role: string; code: string }[]>`
       SELECT r.name_en AS role, p.code FROM role_permissions rp
       JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
-      WHERE p.module = 'stock' AND r.name_en IN ('Manager', 'Barber')
+      WHERE p.module = 'stock' AND p.code <> 'stock.count' AND r.name_en IN ('Manager', 'Barber')
       ORDER BY r.name_en, p.code`;
 
   it('leaves a fresh database as the base seed made it, and a second run adds nothing', async () => {
@@ -606,6 +606,36 @@ describe('fixture 210-purchase-grants (add-purchases task 1.5)', () => {
     await runSeed(t.app, FIXTURES);
     await runSeed(t.app, FIXTURES);
     expect(await links()).toHaveLength(4);
+  });
+});
+
+// add-stock-counts task 1.5 — fixture module 230 (design D3): `stock.count` on a Manager role created before this
+// change; the Barber gets none. A fresh database already has it from the base seed.
+describe('fixture 230-count-grants (add-stock-counts task 1.5)', () => {
+  const links = () =>
+    prisma.$queryRaw<{ role: string; code: string }[]>`
+      SELECT r.name_en AS role, p.code FROM role_permissions rp
+      JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
+      WHERE p.code = 'stock.count' AND r.name_en IN ('Manager', 'Barber')
+      ORDER BY r.name_en`;
+
+  it('leaves a fresh database as the base seed made it, and a second run adds nothing', async () => {
+    await runSeed(t.app, FIXTURES);
+    const first = await links();
+    await runSeed(t.app, FIXTURES);
+    expect(await links()).toStrictEqual(first);
+    expect(first).toStrictEqual([{ role: 'Manager', code: 'stock.count' }]);
+  });
+
+  it('gives the code to a role created before this change, once', async () => {
+    // hard-delete: CG-TEST-09 — the link of a role created before this change, so the module adds it again
+    await prisma.role_permissions.deleteMany({
+      where: { permissions: { code: 'stock.count' }, roles: { name_en: 'Manager' } },
+    });
+    expect(await links()).toStrictEqual([]);
+    await runSeed(t.app, FIXTURES);
+    await runSeed(t.app, FIXTURES);
+    expect(await links()).toStrictEqual([{ role: 'Manager', code: 'stock.count' }]);
   });
 });
 

@@ -117,6 +117,12 @@ export const MANAGER_PART6_STOCK_CODES = [
   'stock.adjust',
 ] as const;
 
+/**
+ * Manager — Part 6 §10 seed (add-stock-counts design D3 · owner D9): `stock.count` for the Manager's branches;
+ * the Barber holds none. Fixture module 230 adds it to a Manager role created before this change.
+ */
+export const MANAGER_PART6_COUNT_CODES = ['stock.count'] as const;
+
 /** Barber — Part 6 §10 seed (D-STK-04): "used up a bottle / box" only; the other three stay with the Manager. */
 export const BARBER_PART6_STOCK_CODES = ['stock.usage'] as const;
 

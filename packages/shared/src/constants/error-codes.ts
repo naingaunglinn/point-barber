@@ -8,6 +8,8 @@ export const ErrorCode = {
   ALREADY_CLOCKED_IN: 'already_clocked_in',
   // add-branch-management — API-ERR-02 · Part 1 §11b · P1.BR.02 · P1-RULE-09 (task 1.1)
   ALREADY_EXISTS: 'already_exists',
+  // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
+  ALREADY_IN_COUNT: 'already_in_count',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   AMOUNT_EXCEEDS_REMAINING: 'amount_exceeds_remaining',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
@@ -56,6 +58,10 @@ export const ErrorCode = {
   COMPANY_SCOPE_REQUIRED: 'company_scope_required',
   // add-company-profile — API-ERR-02 · Part 1 v1.7 §11b · API-IDEM-04 · API-SHAPE-05 (design D10)
   CONFLICT: 'conflict',
+  // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
+  COUNT_INCOMPLETE: 'count_incomplete',
+  // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
+  COUNT_IN_PROGRESS: 'count_in_progress',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · D-SCH-02 (task 2.2)
   CROSS_BRANCH_GAP: 'cross_branch_gap',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
@@ -128,6 +134,8 @@ export const ErrorCode = {
   MANUAL_ONLY_MODE: 'manual_only_mode',
   // add-walkin-visit-checkout — Part 7 §12 · P4.PAY.02 (a payment method that is not ACTIVE)
   METHOD_INACTIVE: 'method_inactive',
+  // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
+  NOTHING_TO_COUNT: 'nothing_to_count',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   NOT_ASSIGNED_TO_BRANCH: 'not_assigned_to_branch',
   // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
