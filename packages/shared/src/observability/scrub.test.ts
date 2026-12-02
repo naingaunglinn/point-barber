@@ -151,6 +151,24 @@ describe('scrubEvent · branch QR token and positions (add-attendance-clock task
   });
 });
 
+// add-staff-booking task 1.6 — D-BKG-11 · P3-RULE-10 · CG-OBS-03 · design D10: the manage token of a booking and
+// the captcha token of the website booking (#63) never reach an error report.
+describe('scrubEvent · manage and captcha tokens (add-staff-booking task 1.6)', () => {
+  it.each(['manage_token', 'captcha_token'])('drops %s from extra and contexts', (key) => {
+    const scrubbed = scrubEvent({
+      extra: { [key]: 'A'.repeat(43), kept: 1 },
+      contexts: { [key]: 'B'.repeat(43), runtime: { name: 'node' } },
+    });
+    expect(scrubbed.extra).toStrictEqual({ kept: 1 });
+    expect(scrubbed.contexts).toStrictEqual({ runtime: { name: 'node' } });
+  });
+
+  it('the one list holds both keys', () => {
+    expect(REDACTED_KEYS).toContain('manage_token');
+    expect(REDACTED_KEYS).toContain('captcha_token');
+  });
+});
+
 // add-salaries-pay-tab task 1.9 — P5-RULE-19 · CG-OBS-03: the Sentry `beforeSend` drops a salary, the
 // shares and the withdraw reason from `extra` and `contexts`.
 describe('scrubEvent · salary and shares (add-salaries-pay-tab task 1.9)', () => {
