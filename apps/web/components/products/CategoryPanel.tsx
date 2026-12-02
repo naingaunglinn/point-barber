@@ -6,7 +6,13 @@ import { useId, useState } from 'react';
 import { z } from 'zod';
 
 import type { Locale } from '@point/i18n';
-import { ErrorCode, type Problem, type ProductCategory, ProductCategoryStatus, localized } from '@point/shared';
+import {
+  ErrorCode,
+  type Problem,
+  type ProductCategory,
+  ProductCategoryStatus,
+  localized,
+} from '@point/shared';
 import {
   Button,
   ConfirmDialog,
@@ -114,7 +120,10 @@ export function CategoryPanel({ access }: Readonly<{ access: ProductAccess }>) {
       ) : null}
       <span className="ms-auto flex gap-2">
         {access.update ? (
-          <Button onClick={() => setOpen({ category })} data-testid={`category-edit-${category.id}`}>
+          <Button
+            onClick={() => setOpen({ category })}
+            data-testid={`category-edit-${category.id}`}
+          >
             {t('list.rename')}
           </Button>
         ) : null}

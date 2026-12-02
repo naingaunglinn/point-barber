@@ -45,7 +45,8 @@ export function ProductStock({ branches }: Readonly<{ branches: readonly BranchS
       key: 'threshold',
       header: t('column.threshold'),
       kind: 'text',
-      value: (row) => (row.effective_threshold === null ? NOTHING : String(row.effective_threshold)),
+      value: (row) =>
+        row.effective_threshold === null ? NOTHING : String(row.effective_threshold),
     },
     {
       key: 'incoming',
@@ -61,7 +62,11 @@ export function ProductStock({ branches }: Readonly<{ branches: readonly BranchS
     },
   ];
   return (
-    <section className="grid gap-3" data-testid="product-stock" aria-labelledby="product-stock-title">
+    <section
+      className="grid gap-3"
+      data-testid="product-stock"
+      aria-labelledby="product-stock-title"
+    >
       <h2 id="product-stock-title" className="text-lg font-semibold">
         {t('title')}
       </h2>

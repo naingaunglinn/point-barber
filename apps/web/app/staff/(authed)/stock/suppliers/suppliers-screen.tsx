@@ -4,10 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useState } from 'react';
 
-import {
-  type Supplier,
-  SupplierStatus,
-} from '@point/shared';
+import { type Supplier, SupplierStatus } from '@point/shared';
 import {
   DataTable,
   type DataTableColumn,
@@ -71,7 +68,8 @@ function SuppliersList() {
 
   const filters: SupplierFilters = {
     q: filter.q ?? '',
-    statuses: filter.status !== undefined && filter.status.length > 0 ? filter.status : STATUS_CODES,
+    statuses:
+      filter.status !== undefined && filter.status.length > 0 ? filter.status : STATUS_CODES,
     includeArchived: archived,
   };
   const list = useSupplierList(filters);

@@ -35,6 +35,18 @@ export interface ProductFormValues {
   status: Status;
 }
 
+/** The inputs of the form, by name. */
+export const PRODUCT_FIELDS = [
+  'category_id',
+  'name_mm',
+  'name_en',
+  'sku',
+  'is_sellable',
+  'sell_price_amount',
+  'default_low_stock_threshold',
+  'status',
+] as const satisfies readonly (keyof ProductFormValues)[];
+
 export function emptyProductValues(): ProductFormValues {
   return {
     category_id: '',
@@ -101,9 +113,14 @@ export function updateBody(
   if (values.name_en !== stored.name_en)
     body.name_en = blank(values.name_en) ? null : values.name_en;
   if (values.sku !== stored.sku) body.sku = blank(values.sku) ? null : values.sku;
-  if (values.is_sellable !== stored.is_sellable) body.is_sellable = values.is_sellable === SALE.SOLD;
+  if (values.is_sellable !== stored.is_sellable)
+    body.is_sellable = values.is_sellable === SALE.SOLD;
   const sold = values.is_sellable === SALE.SOLD;
-  if (sold && (values.is_sellable !== stored.is_sellable || values.sell_price_amount !== stored.sell_price_amount))
+  if (
+    sold &&
+    (values.is_sellable !== stored.is_sellable ||
+      values.sell_price_amount !== stored.sell_price_amount)
+  )
     body.sell_price_amount = numberOf(values.sell_price_amount);
   if (values.default_low_stock_threshold !== stored.default_low_stock_threshold)
     body.default_low_stock_threshold = numberOf(values.default_low_stock_threshold);
@@ -118,8 +135,7 @@ export const isUnchanged = (body: object): boolean => Object.keys(body).length =
 /** The two fields the form asks for before the API's schema: a category, and a price while sold. */
 function requireFields(values: ProductFormValues, ctx: z.RefinementCtx): void {
   const message = catalogueCode('required').error;
-  if (blank(values.category_id))
-    ctx.addIssue({ code: 'custom', message, path: ['category_id'] });
+  if (blank(values.category_id)) ctx.addIssue({ code: 'custom', message, path: ['category_id'] });
   if (values.is_sellable === SALE.SOLD && blank(values.sell_price_amount))
     ctx.addIssue({ code: 'custom', message, path: ['sell_price_amount'] });
 }

@@ -2,7 +2,7 @@
 
 import { TriangleAlert } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { z } from 'zod';
 
 import type { Locale } from '@point/i18n';
@@ -35,6 +35,7 @@ import {
 
 import { ApiProblem } from '../../lib/api/client';
 import {
+  PRODUCT_FIELDS,
   type ProductFormValues,
   SALE,
   STATUS,
@@ -70,8 +71,13 @@ export interface ProductFormProps<B extends object> {
   readonly save: (body: B) => Promise<Product>;
   readonly onSaved: (product: Product) => void;
   readonly onCancel: () => void;
-  /** Loads the product again after a 409 `conflict` (AD-RT-02). */
-  readonly onReload?: () => void | Promise<unknown>;
+  /**
+   * Loads the product again after a 409 `conflict` (AD-RT-02); gets the typed values, which the page hands
+   * back as `typed` to the form it starts from the stored product.
+   */
+  readonly onReload?: (typed: ProductFormValues) => void | Promise<unknown>;
+  /** Values typed before a Reload: put back over the stored ones, so the edits survive it (D11b). */
+  readonly typed?: ProductFormValues;
   /** Told whether the form holds unsaved edits. */
   readonly onDirtyChange?: (dirty: boolean) => void;
 }
@@ -84,7 +90,10 @@ function takenFields(problem: Problem, body: object): readonly ('name_mm' | 'sku
   if (named.length > 0) return named;
   const sent = (member: string) =>
     member in body && (body as Record<string, unknown>)[member] !== null;
-  return [...(sent('name_mm') ? (['name_mm'] as const) : []), ...(sent('sku') ? (['sku'] as const) : [])];
+  return [
+    ...(sent('name_mm') ? (['name_mm'] as const) : []),
+    ...(sent('sku') ? (['sku'] as const) : []),
+  ];
 }
 
 export function ProductForm<B extends object>({
@@ -96,6 +105,7 @@ export function ProductForm<B extends object>({
   onSaved,
   onCancel,
   onReload,
+  typed,
   onDirtyChange,
 }: ProductFormProps<B>) {
   const t = useTranslations();
@@ -116,6 +126,16 @@ export function ProductForm<B extends object>({
   const sold = form.watch('is_sellable') === SALE.SOLD;
 
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
+  // The form that follows a Reload starts from the stored product with the typed values on top, once.
+  const applied = useRef(false);
+  useEffect(() => {
+    if (applied.current || typed === undefined) return;
+    applied.current = true;
+    for (const member of PRODUCT_FIELDS) {
+      if (typed[member] !== defaultValues[member])
+        form.setValue(member, typed[member], { shouldDirty: true });
+    }
+  }, [typed, defaultValues, form]);
   // Leaving with unsaved edits — Cancel, a link, Back, closing the tab — asks through the one shared guard.
   useUnsavedChanges(dirty);
 
@@ -156,7 +176,7 @@ export function ProductForm<B extends object>({
       : async () => {
           setAlert(null);
           try {
-            await onReload();
+            await onReload(form.getValues());
           } catch (error) {
             setAlert(refusalOf(error));
           }
@@ -174,7 +194,10 @@ export function ProductForm<B extends object>({
     const both = errors.name_mm !== undefined && errors.sku !== undefined;
     return both
       ? error
-      : { ...error, message: t(field === 'sku' ? 'products.field.skuTaken' : 'products.field.nameTaken') };
+      : {
+          ...error,
+          message: t(field === 'sku' ? 'products.field.skuTaken' : 'products.field.nameTaken'),
+        };
   };
   const categoryError = fieldErrorOf(errors, 'category_id');
   const categoryShown =

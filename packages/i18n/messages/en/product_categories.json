@@ -1,0 +1,36 @@
+{
+  "list": {
+    "title": "Categories",
+    "label": "Categories in order",
+    "new": "Add category",
+    "empty": "No categories yet.",
+    "showArchived": "Show archived",
+    "archivedHeading": "Archived",
+    "productCount": "{count, plural, one {# product} other {# products}}",
+    "rename": "Rename",
+    "archive": "Archive",
+    "restore": "Restore"
+  },
+  "form": {
+    "titleNew": "Add category",
+    "titleEdit": "Rename category"
+  },
+  "field": {
+    "name": "Name",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive"
+  },
+  "toast": {
+    "saved": "Category saved",
+    "archived": "Category archived",
+    "restored": "Category restored",
+    "reordered": "Order saved"
+  },
+  "archive": {
+    "title": "Archive category",
+    "confirm": "Archive “{name}”? It will no longer be offered for a new product.",
+    "action": "Archive",
+    "inUse": "{count} products still in this category."
+  }
+}

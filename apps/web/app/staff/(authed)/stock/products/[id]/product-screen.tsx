@@ -20,7 +20,11 @@ import { ProductForm } from '../../../../../../components/products/ProductForm';
 import { ProductStock } from '../../../../../../components/products/ProductStock';
 import { screenProblem } from '../../../../../../lib/pos/problem';
 import { useProductAccess } from '../../../../../../lib/products/access';
-import { productValues, updateFormSchema } from '../../../../../../lib/products/form-values';
+import {
+  type ProductFormValues,
+  productValues,
+  updateFormSchema,
+} from '../../../../../../lib/products/form-values';
 import { useProduct, useUpdateProduct } from '../../../../../../lib/products/queries';
 import { MainQueryState, RefusedPage } from '../../../../../../lib/session/main-query-state';
 import { useProductCategories } from '../../../../../../lib/stock/queries';
@@ -51,10 +55,15 @@ function Editor({ product, reload }: Readonly<{ product: Product; reload: Reload
   const [base, setBase] = useState(product);
   const [version, setVersion] = useState(0);
   const [dirty, setDirty] = useState(false);
+  const [typed, setTyped] = useState<ProductFormValues | undefined>(undefined);
   const stored = useMemo(() => productValues(base), [base]);
-  const schema = useMemo(() => updateFormSchema(stored, base.updated_at), [stored, base.updated_at]);
-  const restart = (next: Product) => {
+  const schema = useMemo(
+    () => updateFormSchema(stored, base.updated_at),
+    [stored, base.updated_at],
+  );
+  const restart = (next: Product, keep?: ProductFormValues) => {
     setBase(next);
+    setTyped(keep);
     setVersion((value) => value + 1);
     setDirty(false);
   };
@@ -72,7 +81,8 @@ function Editor({ product, reload }: Readonly<{ product: Product; reload: Reload
       onSaved={restart}
       onCancel={() => router.push('/stock/products')}
       onDirtyChange={setDirty}
-      onReload={async () => restart(await reload())}
+      typed={typed}
+      onReload={async (values) => restart(await reload(), values)}
     />
   );
 }
@@ -82,17 +92,20 @@ function Values({ product }: Readonly<{ product: Product }>) {
   const t = useTranslations('products');
   const locale = useLocale() as Locale;
   const rows: readonly (readonly [string, React.ReactNode])[] = [
-    [t('field.category'), <DataText key="c">{localized(product.category, 'name', locale)}</DataText>],
+    [
+      t('field.category'),
+      <DataText key="c">{localized(product.category, 'name', locale)}</DataText>,
+    ],
     [t('field.name'), <DataText key="n">{localized(product, 'name', locale)}</DataText>],
     [t('field.sku'), product.sku ?? '–'],
-    [
-      t('field.sale'),
-      product.is_sellable ? t('field.sellable.sold') : t('field.sellable.shopUse'),
-    ],
+    [t('field.sale'), product.is_sellable ? t('field.sellable.sold') : t('field.sellable.shopUse')],
     ...(product.sell_price_amount === null
       ? []
       : ([
-          [t('field.sellPrice'), <MoneyText key="p" amount={moneyFromWire(product.sell_price_amount)} />],
+          [
+            t('field.sellPrice'),
+            <MoneyText key="p" amount={moneyFromWire(product.sell_price_amount)} />,
+          ],
         ] as const)),
     [
       t('field.threshold'),

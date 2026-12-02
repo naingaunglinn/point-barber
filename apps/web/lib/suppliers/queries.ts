@@ -2,12 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type {
-  CursorPage,
-  Supplier,
-  SupplierCreate,
-  SupplierUpdate,
-} from '@point/shared';
+import type { CursorPage, Supplier, SupplierCreate, SupplierUpdate } from '@point/shared';
 
 import { api } from '../api/client';
 import { LIVE, usePagedQuery } from '../list/use-paged-query';

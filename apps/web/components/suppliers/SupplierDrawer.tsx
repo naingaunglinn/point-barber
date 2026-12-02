@@ -140,7 +140,8 @@ function DrawerBody({
     setDirty(false);
   };
   useEffect(() => {
-    if (supplier !== undefined && !dirty && supplier.updated_at !== base?.updated_at) restart(supplier);
+    if (supplier !== undefined && !dirty && supplier.updated_at !== base?.updated_at)
+      restart(supplier);
   });
   return (
     <SupplierPanel
@@ -184,7 +185,9 @@ function SupplierPanel({
       supplier === undefined ? createFormSchema : updateFormSchema(stored, supplier.updated_at),
     [supplier, stored],
   );
-  const form = useAppForm<SupplierFormValues, SupplierCreate | SupplierUpdate>(schema, { defaultValues: stored });
+  const form = useAppForm<SupplierFormValues, SupplierCreate | SupplierUpdate>(schema, {
+    defaultValues: stored,
+  });
   const [alert, setAlert] = useState<Refusal | null>(null);
   const [conflict, setConflict] = useState(false);
   const [archiving, setArchiving] = useState(false);
@@ -215,7 +218,11 @@ function SupplierPanel({
     } catch (error) {
       const problem = refusalOf(error);
       if (problem.code === ErrorCode.ALREADY_EXISTS) {
-        form.setError('name', { type: ErrorCode.ALREADY_EXISTS, message: '{}' }, { shouldFocus: true });
+        form.setError(
+          'name',
+          { type: ErrorCode.ALREADY_EXISTS, message: '{}' },
+          { shouldFocus: true },
+        );
       } else if (problem.code === ErrorCode.CONFLICT) {
         setConflict(true);
       } else {
@@ -244,13 +251,19 @@ function SupplierPanel({
   const footer = (
     <>
       {supplier !== undefined && access.archive && !archived ? (
-        <Button variant="destructive" onClick={() => setArchiving(true)} data-testid="supplier-archive">
+        <Button
+          variant="destructive"
+          onClick={() => setArchiving(true)}
+          data-testid="supplier-archive"
+        >
           {t('suppliers.archive.action')}
         </Button>
       ) : null}
       {supplier !== undefined && access.archive && archived ? (
         <Button
-          onClick={() => void run(() => restore.mutateAsync(supplier.id), t('suppliers.toast.restored'))}
+          onClick={() =>
+            void run(() => restore.mutateAsync(supplier.id), t('suppliers.toast.restored'))
+          }
           data-testid="supplier-restore"
         >
           {t('suppliers.restore.action')}

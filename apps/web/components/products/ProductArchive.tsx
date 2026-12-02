@@ -9,7 +9,11 @@ import { ErrorCode, type Problem, type Product, localized } from '@point/shared'
 import { type Action, ConfirmDialog, FormAlert, toast } from '@point/ui';
 
 import { ApiProblem } from '../../lib/api/client';
-import { type ArchiveRefusal, archiveRefusalOf, remainingPieces } from '../../lib/products/archive-context';
+import {
+  type ArchiveRefusal,
+  archiveRefusalOf,
+  remainingPieces,
+} from '../../lib/products/archive-context';
 import { useProductAccess } from '../../lib/products/access';
 import { useArchiveProduct, useRestoreProduct } from '../../lib/products/queries';
 import { useMe } from '../../lib/session/use-me';
@@ -74,10 +78,15 @@ function ArchiveAlert({ refusal }: Readonly<{ refusal: ArchiveRefusal }>) {
       <ul className="grid gap-0.5">
         {branches.map((row) => (
           <li key={row.branch_id} className="tabular-nums">
-            {t('branchRow', { branch: branchName(row.branch_id), quantity: quantityText(row.quantity) })}
+            {t('branchRow', {
+              branch: branchName(row.branch_id),
+              quantity: quantityText(row.quantity),
+            })}
           </li>
         ))}
-        {inTransit > 0 ? <li className="tabular-nums">{t('inTransit', { quantity: inTransit })}</li> : null}
+        {inTransit > 0 ? (
+          <li className="tabular-nums">{t('inTransit', { quantity: inTransit })}</li>
+        ) : null}
       </ul>
     </Box>
   );
@@ -133,7 +142,11 @@ export function useProductArchive(product: Product): ProductArchive {
     const known = archiveRefusalOf(refusal);
     if (known !== null) alert = <ArchiveAlert refusal={known} />;
     else if (refusal.code === ErrorCode.CATEGORY_INACTIVE)
-      alert = <Box testId="product-restore-alert"><p>{t('field.categoryInactive')}</p></Box>;
+      alert = (
+        <Box testId="product-restore-alert">
+          <p>{t('field.categoryInactive')}</p>
+        </Box>
+      );
     else alert = <FormAlert problem={refusal} data-testid="product-action-alert" />;
   }
 

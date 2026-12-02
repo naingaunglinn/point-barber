@@ -99,7 +99,8 @@ function ProductsList() {
 
   const filters: ProductFilters = {
     q: filter.q ?? '',
-    statuses: filter.status !== undefined && filter.status.length > 0 ? filter.status : STATUS_CODES,
+    statuses:
+      filter.status !== undefined && filter.status.length > 0 ? filter.status : STATUS_CODES,
     categoryId: categoryId === '' ? undefined : categoryId,
     sellable,
     includeArchived: archived,
@@ -216,7 +217,9 @@ function ProductsList() {
             fields: [
               nameCell(product),
               <DataText key="category">
-                {[categoryName(product.category_id), product.sku].filter((x) => x !== null).join(' · ')}
+                {[categoryName(product.category_id), product.sku]
+                  .filter((x) => x !== null)
+                  .join(' · ')}
               </DataText>,
               <span key="price" className="flex flex-wrap items-center gap-2">
                 {priceCell(product)}

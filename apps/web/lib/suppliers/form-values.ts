@@ -56,7 +56,8 @@ export function updateBody(
   const body: Record<string, unknown> = {};
   if (values.name !== stored.name) body.name = values.name;
   for (const member of TEXTS)
-    if (values[member] !== stored[member]) body[member] = blank(values[member]) ? null : values[member];
+    if (values[member] !== stored[member])
+      body[member] = blank(values[member]) ? null : values[member];
   if (values.status !== stored.status) body.status = Number(values.status);
   body.expected_updated_at = expectedUpdatedAt;
   return body;

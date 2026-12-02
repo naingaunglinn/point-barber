@@ -53,8 +53,9 @@ export function useManagedCategories(includeArchived: boolean) {
     queryKey: catalogueKeys.categories(includeArchived),
     queryFn: async () => {
       const archived = includeArchived ? '&include_archived=true' : '';
-      return (await api<{ items: ProductCategory[] }>(`/product-categories?status=0&status=1${archived}`))
-        .items;
+      return (
+        await api<{ items: ProductCategory[] }>(`/product-categories?status=0&status=1${archived}`)
+      ).items;
     },
     retry: false,
     ...LIVE,
@@ -138,9 +139,13 @@ export function useUpdateProduct(id: string) {
 
 /** P6.PRD.06 / 07 — archive (409 `product_has_stock` / `product_in_open_documents`) and restore. */
 export function useArchiveProduct(id: string) {
-  return useCatalogueWrite((_: void) => api<Product>(`/products/${id}/archive`, { method: 'POST' }));
+  return useCatalogueWrite((_: void) =>
+    api<Product>(`/products/${id}/archive`, { method: 'POST' }),
+  );
 }
 
 export function useRestoreProduct(id: string) {
-  return useCatalogueWrite((_: void) => api<Product>(`/products/${id}/restore`, { method: 'POST' }));
+  return useCatalogueWrite((_: void) =>
+    api<Product>(`/products/${id}/restore`, { method: 'POST' }),
+  );
 }

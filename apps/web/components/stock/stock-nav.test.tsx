@@ -3,6 +3,7 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderPos } from '../../test/pos-render';
+import { PEOPLE } from '../../test/catalogue-fixtures';
 import { AUNG, HNIN, VIEWER } from '../../test/stock-fixtures';
 const { stockScreenOf, useStockScreens } = await import('./stock-nav');
 
@@ -41,9 +42,45 @@ describe('the Stock menu', () => {
     expect(screen.queryByText(/Stock levels/)).toBeNull();
   });
 
+  // add-product-catalogue task 7.1 — spec "The Stock menu and the adjustment-reasons entry follow the grants"
+  // (AD-NAV-02 · AD-NAV-03 · AD-PERM-02): *Products* for any `product.*` code and *Suppliers* for any
+  // `supplier.*` code, in the order of AD-NAV-02 (Products, Stock levels, Suppliers); hidden — never
+  // disabled — otherwise.
+  it('Scenario: The Manager sees Stock — Products, Stock levels and Suppliers in menu order', () => {
+    renderPos(<Screens />, { me: PEOPLE.hnin });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
+      'Products /stock/products',
+      'Stock levels /stock/levels',
+      'Suppliers /stock/suppliers',
+    ]);
+  });
+
+  it('Scenario: U Kyaw Zin sees the same three screens', () => {
+    renderPos(<Screens />, { me: PEOPLE.kyawZin });
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('Scenario: The barber sees no Products and no Suppliers (a stock code keeps his Stock levels)', () => {
+    renderPos(<Screens />, { me: PEOPLE.aung });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
+      'Stock levels /stock/levels',
+    ]);
+  });
+
+  it('a user with only product.view sees Products and nothing else; only supplier.view, Suppliers', () => {
+    renderPos(<Screens />, { me: VIEWER });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
+      'Products /stock/products',
+    ]);
+  });
+
   it('the screen of a path: the most specific address wins, other paths belong to none', () => {
-    const screens = [{ key: 'levels', label: 'Stock levels', href: '/stock/levels' }] as const;
+    const screens = [
+      { key: 'products', label: 'Products', href: '/stock/products' },
+      { key: 'levels', label: 'Stock levels', href: '/stock/levels' },
+    ] as const;
     expect(stockScreenOf(screens, '/stock/levels')?.key).toBe('levels');
+    expect(stockScreenOf(screens, '/stock/products/new')?.key).toBe('products');
     expect(stockScreenOf(screens, '/stock/levels/anything')?.key).toBe('levels');
     expect(stockScreenOf(screens, '/stock/purchases')).toBeUndefined();
     expect(stockScreenOf(screens, '/today')).toBeUndefined();

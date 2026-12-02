@@ -31,9 +31,7 @@ export function NewProductScreen() {
         schema={createFormSchema}
         categories={categories.data ?? []}
         save={(body) => create.mutateAsync(body)}
-        onSaved={(product) =>
-          router.bypass(() => router.push(`/stock/products/${product.id}`))
-        }
+        onSaved={(product) => router.bypass(() => router.push(`/stock/products/${product.id}`))}
         onCancel={() => router.push('/stock/products')}
       />
     </div>
