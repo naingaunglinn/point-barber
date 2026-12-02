@@ -221,9 +221,9 @@ describe('add-notifications-inbox · the notification events (task 1.4)', () => 
     expect(notificationCreated.payload.safeParse({ ...created, text: 'New booking' }).success).toBe(
       false,
     );
-    const updated = { notification_id: ID, change: 'read', unread_count: 2 };
+    const updated = { notification_id: ID, action: 'read', unread_count: 2 };
     expect(notificationUpdated.payload.safeParse(updated).success).toBe(true);
-    expect(notificationUpdated.payload.safeParse({ ...updated, change: 'moved' }).success).toBe(
+    expect(notificationUpdated.payload.safeParse({ ...updated, action: 'moved' }).success).toBe(
       false,
     );
     expect(notificationReadAll.payload.safeParse({ unread_count: 0 }).success).toBe(true);
