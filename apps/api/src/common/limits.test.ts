@@ -1,7 +1,7 @@
 import { PAYMENT_METHOD_ORDER_MAX } from '@point/shared';
 import { describe, expect, it } from 'vitest';
 
-import { READ_ROW_CEILING, assertWithinCeiling } from './limits.js';
+import { MONTH_END_BATCH, READ_ROW_CEILING, assertWithinCeiling } from './limits.js';
 
 // add-ci-lint-api design D3, kind C (CG-PERF-02) — the ceiling read fails loudly instead of cutting.
 describe('assertWithinCeiling', () => {
@@ -23,5 +23,13 @@ describe('assertWithinCeiling', () => {
 describe('PAYMENT_METHOD_ORDER_MAX', () => {
   it('equals READ_ROW_CEILING', () => {
     expect(PAYMENT_METHOD_ORDER_MAX).toBe(READ_ROW_CEILING);
+  });
+});
+
+// add-cash-outs-returns task 1.5 — the month-end job's page (design D3): 100 candidate rows, well under the ceiling.
+describe('MONTH_END_BATCH', () => {
+  it('is 100 and stays below READ_ROW_CEILING', () => {
+    expect(MONTH_END_BATCH).toBe(100);
+    expect(MONTH_END_BATCH).toBeLessThan(READ_ROW_CEILING);
   });
 });

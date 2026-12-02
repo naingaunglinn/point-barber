@@ -56,6 +56,30 @@ describe('language files', () => {
     ]);
   });
 
+  // add-leave-requests task 1.8 — the label `permission.<code>` of each `leave.*` code (design D11).
+  it.each(LOCALES)('labels the five leave codes in %s', (locale) => {
+    expect(Object.keys(loadMessages(locale).permission.leave)).toStrictEqual([
+      'view',
+      'create',
+      'update',
+      'delete',
+      'approve',
+    ]);
+  });
+
+  // add-leave-requests task 1.8 — the `leave` namespace: both languages carry the same keys, the notice of
+  // AD-LV-01 is the locked English text, and the two menu items exist.
+  it('has the leave namespace, the AD-LV-01 notice and the two menu items', () => {
+    const en = loadMessages('en');
+    expect(en.leave.form.blocksBookings).toBe('Pending leave already blocks bookings.');
+    expect(en.me.nav.leave).toBe('My leave');
+    expect(en.team.nav.leave).toBe('Leave');
+    for (const locale of LOCALES) {
+      expect(typeof loadMessages(locale).leave.portion.morningUntil).toBe('string');
+      expect(typeof loadMessages(locale).me.nav.leave).toBe('string');
+    }
+  });
+
   // add-leave-types task 1.2 — the label `permission.<code>` of each `leave_type.*` code (design D10).
   it.each(LOCALES)('labels the four leave-type codes in %s', (locale) => {
     expect(Object.keys(loadMessages(locale).permission.leave_type)).toStrictEqual([

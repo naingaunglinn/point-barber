@@ -1,5 +1,8 @@
 {
   "nav": {
+    "attendance": "My attendance",
+    "clock": "Clock in/out",
+    "leave": "My leave",
     "schedule": "My schedule"
   }
 }

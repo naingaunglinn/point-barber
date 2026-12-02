@@ -28,7 +28,9 @@ export interface FormatContext {
 
 /**
  * The control of a key: by its type and unit (settings.json). `json` and `uuid` (the website's image
- * keys, written only in Website › Site content) have no control here; nor has `ref:stock_adjustment_reasons`
+ * keys, written only in Website › Site content) have no control here; nor has `time` (the half-day leave
+ * cut-off of add-availability-lookup: the 12-hour time field of the settings-store design D10 note is not yet
+ * built), which the row shows as text; nor has `ref:stock_adjustment_reasons`
  * until add-product-lines B1 adds its `RefChoiceControl` (task 7.5).
  */
 export type ControlKind = 'money' | 'number' | 'switch' | 'choice' | 'text' | 'none';
@@ -44,6 +46,7 @@ export function controlOf(key: SettingKey): ControlKind {
       return 'choice';
     case 'text_mm_en':
       return 'text';
+    case 'time':
     case 'json':
     case 'uuid':
     case 'ref:stock_adjustment_reasons':
@@ -97,6 +100,7 @@ export function formatSettingValue(key: SettingKey, value: unknown, ctx: FormatC
           : 'settings.value.off',
       );
     }
+    case 'time':
     case 'uuid':
     case 'ref:stock_adjustment_reasons':
       return String(value);

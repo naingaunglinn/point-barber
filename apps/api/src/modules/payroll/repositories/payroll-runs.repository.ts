@@ -52,4 +52,26 @@ export class PayrollRunsRepository {
       select: { id: true, period_start: true, period_end: true, status: true },
     });
   }
+
+  /** The frozen runs whose period overlaps `from` … `to` (Myanmar calendar dates, both inclusive). */
+  async frozenRunsOverlapping(
+    db: Tx,
+    companyId: string,
+    range: { readonly from: string; readonly to: string },
+  ): Promise<FinalizedRun[]> {
+    return db.payroll_runs.findMany({
+      where: {
+        company_id: companyId,
+        status: { in: FROZEN },
+        period_start: { lte: new Date(`${range.to}T00:00:00Z`) },
+        period_end: { gte: new Date(`${range.from}T00:00:00Z`) },
+      },
+      orderBy: { period_start: 'asc' },
+      take: FROZEN_RUNS_CEILING,
+      select: { id: true, period_start: true, period_end: true, status: true },
+    });
+  }
 }
+
+/** A month of dates overlaps at most a handful of runs (one period per month); the ceiling is generous. */
+const FROZEN_RUNS_CEILING = 50;

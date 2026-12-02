@@ -162,4 +162,41 @@ export class AssignmentsRepository {
       (row) => row.employee_id,
     );
   }
+
+  /**
+   * Every assignment of `branch_id` overlapping `from` … `to` (both inclusive), ended ones included, with
+   * its employee — the periods behind "assigned on date d" for many employees in one query (P2.SHF.01
+   * leave blocks). Ordered by employee, effective_from, id; bounded by the ceiling.
+   */
+  async periodsAt(
+    db: Tx,
+    key: { branch_id: string; from: string; to: string },
+  ): Promise<(AssignmentPeriod & { employee_id: string })[]> {
+    const rows = await db.employee_branches.findMany({
+      where: {
+        branch_id: key.branch_id,
+        effective_from: { lte: dayOf(key.to) },
+        OR: [{ effective_to: null }, { effective_to: { gte: dayOf(key.from) } }],
+      },
+      orderBy: [{ employee_id: 'asc' }, { effective_from: 'asc' }, { id: 'asc' }],
+      select: { employee_id: true, branch_id: true, effective_from: true, effective_to: true },
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'AssignmentsRepository.periodsAt').map((row) => ({
+      employee_id: row.employee_id,
+      branch_id: row.branch_id,
+      effective_from: isoDate(row.effective_from),
+      effective_to: row.effective_to === null ? null : isoDate(row.effective_to),
+    }));
+  }
+
+  /** `employees.status` of each of `employeeIds` (those that exist) — one query. */
+  async statusesOf(db: Tx, employeeIds: readonly string[]): Promise<Map<string, number>> {
+    if (employeeIds.length === 0) return new Map();
+    const rows = await db.employees.findMany({
+      where: { id: { in: [...employeeIds] } },
+      select: { id: true, status: true },
+    });
+    return new Map(rows.map((row) => [row.id, row.status]));
+  }
 }

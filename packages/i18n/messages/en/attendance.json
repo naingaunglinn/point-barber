@@ -1,0 +1,51 @@
+{
+  "clock": {
+    "title": "Clock in / out",
+    "explain": {
+      "title": "Before you clock in",
+      "body": "We use the camera to scan the STAFF ATTENDANCE code and your location to check you are at the branch. Your location is taken only now and when you clock out.",
+      "continue": "Continue"
+    },
+    "scanHint": "Scan the STAFF ATTENDANCE code at your branch",
+    "locating": "Checking your location…",
+    "clockIn": "Clock in",
+    "clockOut": "Clock out",
+    "tryAgain": "Try again",
+    "inDone": "Clocked in {time} at {branch}",
+    "outDone": "Clocked out {time} at {branch}",
+    "locationDenied": "Location is blocked for this app. Allow location, then try again.",
+    "locationSteps": {
+      "android": "Chrome: tap the icon left of the address → Permissions → Location → Allow.",
+      "iphone": "iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using the App."
+    },
+    "cameraDenied": "The camera is blocked for this app. Allow the camera, or scan the poster with your phone's camera.",
+    "staleOpen": "You didn't clock out on {date}; it will be closed when you clock in."
+  },
+  "warning": {
+    "late": "Late {minutes} min",
+    "early_leave": "Left {minutes} min early",
+    "no_shift_today": "No shift matches this time — your time is recorded.",
+    "previous_record_closed": "{branch} closed at {time}"
+  },
+  "chip": {
+    "in": "Clocked in {time} · {branch}",
+    "clockIn": "Clock in"
+  },
+  "my": {
+    "title": "My attendance",
+    "empty": "No attendance in this month.",
+    "open": "open",
+    "voided": "Voided"
+  },
+  "qr": {
+    "title": "Branch QR",
+    "header": "STAFF ATTENDANCE — not for customers",
+    "issued": "Issued {date} by {name}",
+    "regenerate": "Regenerate",
+    "issue": "Issue code",
+    "revoke": "Revoke",
+    "regenerateConfirm": "If this code is replaced, the old one stops working.",
+    "revokeConfirm": "Revoke this code? Staff can't clock in at {branch} until a new code is issued.",
+    "empty": "No code for this branch yet."
+  }
+}

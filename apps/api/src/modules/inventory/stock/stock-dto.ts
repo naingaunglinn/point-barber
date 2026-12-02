@@ -1,4 +1,5 @@
 import {
+  type MovementReference,
   type MovementType,
   type StockLevel,
   type StockMovement,
@@ -58,13 +59,14 @@ export function toStockLevel(input: {
   };
 }
 
-/** A stored movement of a usage or an adjustment: no reference (those types carry none). */
+/** A stored movement; a usage or an adjustment carries no reference (the default). */
 export function toStockMovement(input: {
   readonly movement: MovementRow;
   readonly product: ProductRow;
   readonly reason: ReasonRow | null;
   readonly balance_after: number;
   readonly recorded_by: string;
+  readonly reference?: MovementReference | null;
 }): StockMovement {
   const { movement, reason } = input;
   return {
@@ -74,7 +76,7 @@ export function toStockMovement(input: {
     movement_type: movement.movement_type as MovementType,
     quantity_delta: movement.quantity_delta,
     balance_after: input.balance_after,
-    reference: null,
+    reference: input.reference ?? null,
     adjustment_reason:
       reason === null ? null : { id: reason.id, name_mm: reason.name_mm, name_en: reason.name_en },
     note: movement.note,
