@@ -60,6 +60,11 @@ export class SocketIoPublisher extends RealtimePublisher {
     this.server = server;
   }
 
+  /** The Socket.IO server, for the tests' view of the rooms (undefined before the gateway starts). */
+  get io(): RealtimeServer | undefined {
+    return this.server;
+  }
+
   get count(): number {
     return this.sockets.size;
   }
