@@ -21,9 +21,19 @@ import {
   cashReturnCreated,
   expenseUpdated,
   incomeUpdated,
+  paymentVoided,
   receivableChanged,
+  SESSION_UPDATE_REASONS,
+  saleFinished,
+  saleUpdated,
+  sessionRevoked,
+  sessionUpdatedEvent,
+  visitCompleted,
+  visitFinished,
+  visitIncomplete,
+  visitStarted,
 } from './events.js';
-import { moneyMember } from './guards.js';
+import { moneyMember, moneyMembersOf, openStringMembers } from './guards.js';
 
 // add-expenses-incomes task 1.8 — spec "Changes are announced to the right rooms without an amount"
 // (API-RT-02 · P7 §11 · P7-RULE-19): the two entries are in the catalogue, strict, entity-named, and no
@@ -32,7 +42,7 @@ const B3 = '3f9a2c1e-5b7d-4e8f-9a0b-1c2d3e4f5a6b';
 const ID = '7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f';
 
 describe('realtime catalogue — finance entries', () => {
-  it('holds expense.updated, income.updated and receivable.changed', () => {
+  it('holds the finance entries and those of add-realtime-gateway, in alphabetical order', () => {
     expect(REALTIME_EVENT_NAMES).toStrictEqual([
       'cash_out.created',
       'cash_out.updated',
@@ -40,8 +50,19 @@ describe('realtime catalogue — finance entries', () => {
       'cash_return.created',
       'expense.updated',
       'income.updated',
+      'payment.voided',
       'receivable.changed',
+      'sale.cancelled',
+      'sale.finished',
+      'sale.updated',
+      'session.revoked',
+      'session.updated',
+      'visit.completed',
+      'visit.finished',
+      'visit.incomplete',
+      'visit.started',
     ]);
+    expect([...REALTIME_EVENT_NAMES]).toStrictEqual([...REALTIME_EVENT_NAMES].sort());
   });
 
   it('names the entity of each entry', () => {
@@ -74,12 +95,12 @@ describe('realtime catalogue — finance entries', () => {
     expect(expenseUpdated.payload.safeParse({ ...expense, status: 0 }).success).toBe(false);
   });
 
-  it('has no member named like an amount or a text', () => {
+  // The two member rules of API-RT-02 over the whole catalogue (task 1.3 replaced the name-regex check that
+  // stood here: `reason` and `revoke_reason` are closed lists, `receipt_number` a pattern).
+  it('has no money member and no open string member in any entry', () => {
     for (const event of REALTIME_EVENTS) {
-      const members = Object.keys(event.payload.shape);
-      expect(
-        members.filter((name) => /amount|total|price|text|description|reason|name/.test(name)),
-      ).toStrictEqual([]);
+      expect(moneyMembersOf(event.payload), event.name).toStrictEqual([]);
+      expect(openStringMembers(event.payload), event.name).toStrictEqual([]);
     }
   });
 });
@@ -252,5 +273,135 @@ describe('add-cash-outs-returns · the cash-out catalogue rows (task 2.3)', () =
       for (const [name, member] of Object.entries(event.payload.shape))
         // A string member (an enum such as `change`) is not money; only a number can be.
         expect(moneyMember(name, member instanceof z.ZodNumber ? 1 : 'x')).toBe(false);
+  });
+});
+
+// add-realtime-gateway task 1.4 — scenarios "The ten entries" and "A reason outside the list": the ten
+// names of the change, each strict, with its entity (null for `session.*`) and no member that fails the
+// two member rules.
+const VISIT = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a01';
+const SALE = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a02';
+const PAYMENT = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a03';
+const KO_AUNG_USER = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a04';
+const EMPLOYEE = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a05';
+const lifted = { branch_id: B3, actor_user_id: KO_AUNG_USER };
+
+const GATEWAY_ENTRIES = {
+  'payment.voided': {
+    payload: { payment_id: PAYMENT, sale_id: SALE, ...lifted },
+    entity: 'payments',
+  },
+  'sale.cancelled': { payload: { sale_id: SALE, ...lifted }, entity: 'sales' },
+  'sale.finished': {
+    payload: {
+      sale_id: SALE,
+      visit_id: VISIT,
+      receipt_number: 'B3-2026-OCT-00001',
+      business_date: '2026-10-05',
+      finished_by_user_id: KO_AUNG_USER,
+      ...lifted,
+    },
+    entity: 'sales',
+  },
+  'sale.updated': { payload: { sale_id: SALE, change: 'lines', ...lifted }, entity: 'sales' },
+  'session.revoked': { payload: { session_id: SALE, revoke_reason: 1 }, entity: null },
+  'session.updated': { payload: { reason: 'role_changed' }, entity: null },
+  'visit.completed': {
+    payload: { visit_id: VISIT, sale_id: SALE, status: 2, ...lifted },
+    entity: 'visits',
+  },
+  'visit.finished': {
+    payload: { visit_id: VISIT, sale_id: SALE, status: 3, ...lifted },
+    entity: 'visits',
+  },
+  'visit.incomplete': {
+    payload: { visit_id: VISIT, sale_id: SALE, status: 0, ...lifted },
+    entity: 'visits',
+  },
+  'visit.started': {
+    payload: {
+      visit_id: VISIT,
+      sale_id: SALE,
+      performed_by_employee_id: EMPLOYEE,
+      started_at: '2026-10-05T10:05:00+06:30',
+      is_late_entry: false,
+      proxy_reason: null,
+      ...lifted,
+    },
+    entity: 'visits',
+  },
+} as const;
+
+const entryOf = (name: string) => REALTIME_EVENTS.find((entry) => entry.name === name);
+
+describe('add-realtime-gateway · the ten entries (task 1.4)', () => {
+  it.each(Object.entries(GATEWAY_ENTRIES))(
+    '%s: accepts its payload, refuses a note',
+    (name, spec) => {
+      const entry = entryOf(name);
+      expect(entry).toBeDefined();
+      expect(entry?.payload.safeParse(spec.payload).success).toBe(true);
+      expect(entry?.payload.safeParse({ ...spec.payload, note: 'customer late' }).success).toBe(
+        false,
+      );
+      expect(entry?.entity?.type ?? null).toBe(spec.entity);
+    },
+  );
+
+  it('refuses a reason outside the list: password_changed', () => {
+    expect(sessionUpdatedEvent.payload.safeParse({ reason: 'password_changed' }).success).toBe(
+      false,
+    );
+    for (const reason of SESSION_UPDATE_REASONS) {
+      expect(sessionUpdatedEvent.payload.safeParse({ reason }).success).toBe(true);
+    }
+  });
+
+  it('keeps the revoke reason to 1 – 4 and the visit status to its own code', () => {
+    expect(sessionRevoked.payload.safeParse({ session_id: SALE, revoke_reason: 4 }).success).toBe(
+      true,
+    );
+    expect(sessionRevoked.payload.safeParse({ session_id: SALE, revoke_reason: 5 }).success).toBe(
+      false,
+    );
+    const completed = GATEWAY_ENTRIES['visit.completed'].payload;
+    expect(visitCompleted.payload.safeParse({ ...completed, status: 3 }).success).toBe(false);
+    expect(visitFinished.payload.safeParse({ ...completed, status: 3 }).success).toBe(true);
+    expect(visitIncomplete.payload.safeParse({ ...completed, status: 0 }).success).toBe(true);
+  });
+
+  it('accepts visit.started with a proxy reason 1 or 2 and a booking, and refuses 3', () => {
+    const started = GATEWAY_ENTRIES['visit.started'].payload;
+    const booking = { ...started, booking_id: SALE };
+    expect(visitStarted.payload.safeParse({ ...booking, proxy_reason: 1 }).success).toBe(true);
+    expect(visitStarted.payload.safeParse({ ...booking, proxy_reason: 2 }).success).toBe(true);
+    expect(visitStarted.payload.safeParse({ ...booking, proxy_reason: 3 }).success).toBe(false);
+  });
+
+  it('refuses an amount and a name inside the Part 4 entries', () => {
+    const finished = GATEWAY_ENTRIES['sale.finished'].payload;
+    expect(saleFinished.payload.safeParse({ ...finished, paid_amount: 10000 }).success).toBe(false);
+    expect(saleFinished.payload.safeParse({ ...finished, receipt_number: 'Ma Hnin' }).success).toBe(
+      false,
+    );
+    expect(saleUpdated.payload.safeParse({ ...finished, change: 'refund' }).success).toBe(false);
+  });
+
+  it('puts the visit and sale events — not payment.voided and not session.* — in the coalescing family', () => {
+    const family = REALTIME_EVENTS.filter((entry) => 'family' in entry).map((entry) => entry.name);
+    expect(family).toStrictEqual([
+      'sale.cancelled',
+      'sale.finished',
+      'sale.updated',
+      'visit.completed',
+      'visit.finished',
+      'visit.incomplete',
+      'visit.started',
+    ]);
+    expect(paymentVoided.family).toBeUndefined();
+  });
+
+  it('refuses an event name outside the catalogue', () => {
+    expect(entryOf('visit.rolled_back')).toBeUndefined();
   });
 });

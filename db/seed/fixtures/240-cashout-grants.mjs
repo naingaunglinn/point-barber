@@ -1,4 +1,4 @@
-// Fixture module 210 — the Part 7 cash-out codes on the fixture Manager role (API Part 7 §10 · D-ROLE-09 ·
+// Fixture module 240 — the Part 7 cash-out codes on the fixture Manager role (API Part 7 §10 · D-ROLE-09 ·
 // add-cash-outs-returns design D3): `cashout.view`, `.create`, `.update`, `.delete` and `.return`. The base seed
 // gives them to the roles it creates; a development database whose roles were created before this change had
 // none, and roles are never re-seeded (D-ROLE-09), so this module adds the missing links — and on a fresh
@@ -11,11 +11,11 @@ import { fixtureRowId } from '../../../packages/shared/src/testing/fixture-ids.t
 export const GRANTS = [{ role: 'Manager', codes: MANAGER_PART7_CASHOUT_CODES }];
 
 /**
- * The `role_permissions` row numbers of this module: 210 × 100 + n, a block of its own (as modules 100, 190,
+ * The `role_permissions` row numbers of this module: 240 × 100 + n, a block of its own (as modules 100, 190,
  * 200 and 310), so they never meet the rows of another module (an id taken there would make ON CONFLICT
  * skip the link).
  */
-export const FIRST_ROW = 210 * 100 + 1;
+export const FIRST_ROW = 240 * 100 + 1;
 
 /**
  * @param {{

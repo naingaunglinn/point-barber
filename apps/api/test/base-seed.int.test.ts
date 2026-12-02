@@ -73,6 +73,9 @@ const MANAGER = [
   // Part 6 §10 (add-product-catalogue task 1.3).
   'product.view',
   'supplier.view',
+  // Part 7 §10 (add-daily-closing task 1.2).
+  'closing.view',
+  'closing.close',
   // Part 2 §12 (add-service-prices task 1.2).
   'price.view',
   // Part 7 §10 (add-expenses-incomes task 1.2).
@@ -316,6 +319,21 @@ describe('add-receivables · payroll · The catalogue gains receivable.issue, he
     expect(pay('Admin')).toStrictEqual(['payroll.update', 'payroll.view', 'receivable.issue']);
     expect(pay('Manager')).toStrictEqual([]);
     expect(pay('Barber')).toStrictEqual([]);
+  });
+});
+
+// add-daily-closing task 1.2 — spec "Three closing permission codes at branch level" (Part 7 §10 ·
+// D-FIN-06 · D-ROLE-09): the sync gives the company-admin role the three codes; the seed Manager holds
+// `closing.view` and `closing.close` and not `closing.reopen`; the seed Barber holds none.
+describe('add-daily-closing · finance-closing · Three closing permission codes at branch level', () => {
+  it('Scenario: The admin holds the three codes, the Manager two, the Barber none', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const closing = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('closing.'));
+    expect(closing('Admin')).toStrictEqual(['closing.close', 'closing.reopen', 'closing.view']);
+    expect(closing('Manager')).toStrictEqual(['closing.close', 'closing.view']);
+    expect(closing('Barber')).toStrictEqual([]);
   });
 });
 

@@ -91,6 +91,11 @@
   "receivable": {
     "issue": "Issue and manage advances and loans"
   },
+  "closing": {
+    "view": "[needs text] closing.view",
+    "close": "[needs text] closing.close",
+    "reopen": "[needs text] closing.reopen"
+  },
   "commission": {
     "view": "View commission plans",
     "create": "Create commission plans",
