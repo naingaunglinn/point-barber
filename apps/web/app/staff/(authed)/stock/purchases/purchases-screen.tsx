@@ -2,12 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 
 import { type PurchaseListItem, PurchaseStatus, moneyFromWire } from '@point/shared';
 import {
   ALL_BRANCHES,
-  type CardFields,
   ChoiceGroup,
   DataTable,
   type DataTableColumn,
@@ -35,28 +34,16 @@ import { useGrantsMe } from '../../../../../lib/session/grants';
 import { MainQueryState, RefusedPage } from '../../../../../lib/session/main-query-state';
 import { useMe } from '../../../../../lib/session/use-me';
 
-// /stock/purchases — Purchases (add-purchases spec "The purchases list screen" · AD-STK-03 · AD-LIST-01 / 05 ·
-// AD-CMP-05 · AD-PERM-02 · PU10 ★ · design D11 · task 7.2): per purchase the date, supplier, invoice, branches,
-// number of lines, total ("—" when other branches' lines are hidden), the status badge and the chip *Waiting to
-// post* while the post request stands. Filters, kept in the address: status chips (Draft and Posted on open),
-// the date range, the search "Invoice or supplier", the supplier and *Waiting to post*; the branch is the
-// branch chip's. 25 rows at a time; a table from 768 px, cards below. *New purchase* only with
-// `purchase.create`. Without a purchase code the forbidden page.
+// /stock/purchases — Purchases (spec "The purchases list screen" · AD-STK-03 · AD-LIST-01 / 05 · PU10 ★ · task 7.2):
+// date, supplier, invoice, branches, lines, total ("—" when other branches' lines are hidden), the status badge and
+// *Waiting to post*. Filters kept in the address: status (Draft and Posted on open), dates, search, supplier and
+// *Waiting to post*; the branch is the branch chip's. 25 rows at a time. Without a purchase code the forbidden page.
 
 const SEARCH_DELAY_MS = 300;
 const NOTHING = '—';
 const STATUS_CODES = [PurchaseStatus.DRAFT, PurchaseStatus.POSTED, PurchaseStatus.CANCELLED];
 const DEFAULT_STATUSES = [PurchaseStatus.DRAFT, PurchaseStatus.POSTED];
 const ALL_SUPPLIERS = '';
-
-/** A card: the first field is its title; the rest are the fields that exist (AD-LIST-02 — 1 to 4). */
-function cardFields(first: ReactNode, rest: readonly ReactNode[]): CardFields {
-  const [second, third, fourth] = rest;
-  if (second === undefined) return [first];
-  if (third === undefined) return [first, second];
-  if (fourth === undefined) return [first, second, third];
-  return [first, second, third, fourth];
-}
 
 function PurchaseList() {
   const t = useTranslations('purchases');
@@ -168,13 +155,14 @@ function PurchaseList() {
     { key: 'status', header: t('col.status'), kind: 'custom', render: statusCell },
   ];
 
+  const statuses = filter.status ?? [];
   const filtered =
     q.trim() !== '' ||
     filter.from !== undefined ||
     supplierId !== ALL_SUPPLIERS ||
     waiting ||
-    (filter.status ?? []).length !== DEFAULT_STATUSES.length ||
-    !DEFAULT_STATUSES.every((code) => (filter.status ?? []).includes(code));
+    statuses.length !== DEFAULT_STATUSES.length ||
+    !DEFAULT_STATUSES.every((code) => statuses.includes(code));
   let content;
   if (list.items.length === 0 && list.error !== null) {
     const { code, request_id } = screenProblem(list.error);
@@ -207,19 +195,17 @@ function PurchaseList() {
           rows={list.items}
           rowKey={(purchase) => purchase.id}
           card={(purchase) => ({
-            fields: cardFields(
+            fields: [
               <span key="title" className="flex flex-wrap items-center gap-x-2">
                 {dateCell(purchase)}
                 <span className="font-normal">{supplierCell(purchase)}</span>
               </span>,
-              [
-                <span key="invoice">
-                  {invoiceCell(purchase)} · {branchesCell(purchase)} · {purchase.line_count}
-                </span>,
-                <span key="total">{totalCell(purchase)}</span>,
-                <span key="status">{statusCell(purchase)}</span>,
-              ],
-            ),
+              <span key="invoice">
+                {invoiceCell(purchase)} · {branchesCell(purchase)} · {purchase.line_count}
+              </span>,
+              totalCell(purchase),
+              statusCell(purchase),
+            ],
           })}
           userId={me?.user.id ?? ''}
           storageKey="purchases"

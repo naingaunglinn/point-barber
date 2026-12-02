@@ -17,12 +17,10 @@ import { screenProblem } from '../../../../../../lib/pos/problem';
 import { useGrantsMe } from '../../../../../../lib/session/grants';
 import { MainQueryState, RefusedPage } from '../../../../../../lib/session/main-query-state';
 
-// /stock/purchases/[id] — one purchase (add-purchases spec "The purchase page — steps, send, post, cancel and the
-// lock banner" · AD-STK-03 · AD-WIZ-01 · AD-DET-03 · AD-CONF-01 / 02 · AD-RSN-01 · PU4 ★ – PU6 ★ · design D11 ·
-// task 7.4): the steps Draft → Sent to admin → Posted; a DRAFT the caller may edit is the draft form with Save and
-// the actions beside it; every other purchase shows its lines as text (grouped by branch, the lines of hidden
-// branches only counted) — a POSTED or CANCELLED one under the lock banner. The actions come from the purchase's
-// own `actions`, so a caller who may not take one never sees it. Without a purchase code the forbidden page.
+// /stock/purchases/[id] — one purchase (spec "The purchase page" · AD-WIZ-01 · AD-DET-03 · PU4 ★ – PU6 ★ · task 7.4):
+// the steps Draft → Sent to admin → Posted; a DRAFT the caller may edit is the draft form with its actions, every
+// other purchase its lines as text — POSTED / CANCELLED under the lock banner. Actions come from the purchase's own
+// `actions`. Without a purchase code the forbidden page.
 
 function steps(
   purchase: Purchase,

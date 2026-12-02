@@ -15,12 +15,9 @@ import {
 } from '@point/shared';
 import type { FieldError } from '@point/ui';
 
-// The draft form's values and the rules around them (add-purchases design D11 · PU1 ★ · PU3 ★ · AD-STK-03 ·
-// AD-FORM-13): the lines start with an empty quantity and an empty unit cost (null, never 0); the line totals
-// and the totals per branch are shown as typed — computed here with the money helpers on `Mmk` only, a display
-// of what the Save will send, never a figure the API takes (the API computes its own totals — CG-MONEY-03).
-// The purchase date is a date only: today is saved as the time of saving, an earlier date as 12:00 AM of that
-// day in Myanmar Time.
+// The draft form's values and rules (design D11 · PU1 ★ · PU3 ★): lines start with an empty quantity and cost (null,
+// never 0); line and branch totals are shown as typed, in whole kyats on `Mmk` (the API computes its own totals —
+// CG-MONEY-03). Today is saved as the time of saving, an earlier date as 12:00 AM of that day in Myanmar Time.
 
 /** The product of a line, as the picker gave it (kept for display; only `id` is sent). */
 export interface LineProduct {

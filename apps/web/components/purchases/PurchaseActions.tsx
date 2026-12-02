@@ -11,10 +11,9 @@ import { type PurchaseFormatters } from '../../lib/purchases/format';
 import { useCancelPurchase, useRequestPost } from '../../lib/purchases/queries';
 import { PurchasePostDialog } from './PurchasePostDialog';
 
-// The actions of a draft purchase, each only for the caller who may take it — the purchase's own `actions` (spec
-// "The purchase page" · P6.PUR.03 · AD-PERM-02 · PU4 ★ – PU5 ★): *Send to admin for posting* when the caller can
-// send but not post it, *Post purchase* (the confirmation) and *Cancel purchase* (a reason). `held` disables
-// them while the form holds edits that are not saved: the post dialog shows the stored lines.
+// The actions of a draft purchase, each only for the caller whose `actions` allow it (spec "The purchase page" ·
+// PU4 ★ – PU5 ★): *Send to admin for posting* (can send, cannot post), *Post purchase* (the confirmation) and
+// *Cancel purchase* (a reason). `held` disables them while the form holds unsaved edits.
 
 type Refusal = Pick<Problem, 'code' | 'request_id'>;
 

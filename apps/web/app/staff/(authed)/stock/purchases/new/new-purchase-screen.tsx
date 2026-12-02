@@ -8,9 +8,8 @@ import { PurchaseForm } from '../../../../../../components/purchases/PurchaseFor
 import { usePurchaseAccess } from '../../../../../../lib/purchases/access';
 import { RefusedPage } from '../../../../../../lib/session/main-query-state';
 
-// /stock/purchases/new — New purchase (add-purchases spec "The purchase form" · AD-PERM-02 · design D11 · task 7.3):
-// only with `purchase.create` at a branch, else the forbidden page. Save → P6.PUR.02 → the toast and the new
-// draft's page; Cancel goes back to the list and, like any leave, asks "Discard changes?" first.
+// /stock/purchases/new — New purchase (spec "The purchase form" · task 7.3): only with `purchase.create` at a branch,
+// else the forbidden page. Save → the new draft's page; Cancel asks "Discard changes?" when edits are unsaved.
 export function NewPurchaseScreen() {
   const t = useTranslations('purchases');
   const router = useGuardedRouter();

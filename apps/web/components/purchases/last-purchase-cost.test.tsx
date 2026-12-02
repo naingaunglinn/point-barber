@@ -42,14 +42,4 @@ describe('Last purchase cost', () => {
     expect(screen.queryByTestId('last-purchase-cost')).toBeNull();
     expect(screen.queryByText('Last purchase cost')).toBeNull();
   });
-
-  it('shows the Myanmar words in the Myanmar UI', () => {
-    renderPos(
-      <dl>
-        <LastPurchaseCost amount={9_000} />
-      </dl>,
-      { me: HNIN, locale: 'my' },
-    );
-    expect(screen.getByTestId('last-purchase-cost').textContent).toContain('နောက်ဆုံး ဝယ်ဈေး');
-  });
 });

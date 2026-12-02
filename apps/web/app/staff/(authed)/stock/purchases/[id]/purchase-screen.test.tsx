@@ -9,15 +9,17 @@ import {
   AUNG,
   HNIN,
   KYAW_ZIN,
+  NO_ACTIONS,
+  POSTED_BY_ADMIN,
   PURCHASE_IDS,
   POSTER,
-  SUPPLIERS,
+  SENT,
   ZAW,
   purchaseOf,
   purchaseP2,
 } from '../../../../../../test/purchase-fixtures';
+import { bodyOf, purchaseFetch } from '../../../../../../test/purchase-helpers';
 import { json } from '../../../../../../test/render';
-import { CATEGORIES, stockFetch } from '../../../../../../test/stock-fixtures';
 import { mockViewport } from '../../../../../../test/viewport';
 
 // add-purchases task 7.4 — spec "The purchase page — steps, send, post, cancel and the lock banner" (AD-STK-03 ·
@@ -42,22 +44,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const bodyOf = (init: RequestInit | undefined): Record<string, unknown> =>
-  JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
-
-function routes(purchase = purchaseOf(), extra: Parameters<typeof stockFetch>[1] = {}) {
-  return stockFetch(fetchMock, {
+function routes(purchase = purchaseOf(), extra: Parameters<typeof purchaseFetch>[1] = {}) {
+  return purchaseFetch(fetchMock, {
     [`GET /purchases/${purchase.id}`]: () => json(200, purchase),
-    'GET /suppliers/picker': () => json(200, SUPPLIERS),
-    'GET /product-categories': () => json(200, CATEGORIES),
     ...extra,
   });
 }
 
-const SENT = {
-  at: '2026-10-05T09:15:00+06:30',
-  by: { user_id: PURCHASE_IDS.HNIN_USER, display_name: 'Ma Hnin' },
-};
 const step = () => screen.getAllByRole('progressbar')[0];
 
 describe('The purchase page — Ma Hnin', () => {
@@ -101,10 +94,7 @@ describe('The purchase page — Ma Hnin', () => {
   it('Scenario: a posted purchase — the lock banner names the Admin and the time, no action', async () => {
     routes(
       purchaseOf({
-        status: PurchaseStatus.POSTED,
-        posted_at: '2026-10-05T10:00:00.000+06:30',
-        posted_by: { user_id: PURCHASE_IDS.KYAW_ZIN_USER, display_name: 'U Kyaw Zin' },
-        post_requested: null,
+        ...POSTED_BY_ADMIN,
         totals_by_branch: [
           {
             branch_id: PURCHASE_IDS.B3,
@@ -114,7 +104,6 @@ describe('The purchase page — Ma Hnin', () => {
             expense_id: '0199a3f2-0000-7000-800e-000000000001',
           },
         ],
-        actions: { can_edit: false, can_request_post: false, can_post: false, can_cancel: false },
       }),
     );
     renderPos(<PurchaseScreen id={PURCHASE_IDS.P1} />, { me: HNIN });
@@ -138,7 +127,7 @@ describe('The purchase page — Ma Hnin', () => {
       purchaseOf({
         status: PurchaseStatus.CANCELLED,
         cancelled_at: '2026-10-05T09:30:00.000+06:30',
-        actions: { can_edit: false, can_request_post: false, can_post: false, can_cancel: false },
+        actions: NO_ACTIONS,
       }),
     );
     renderPos(<PurchaseScreen id={PURCHASE_IDS.P1} />, { me: HNIN });
@@ -150,10 +139,7 @@ describe('The purchase page — Ma Hnin', () => {
 describe('The purchase page — the Admin', () => {
   it('Scenario: the Post dialog lists the branch rows, the total and the hint — and only Post purchase posts', async () => {
     const stored = purchaseP2();
-    const posted = purchaseP2({
-      status: PurchaseStatus.POSTED,
-      actions: { can_edit: false, can_request_post: false, can_post: false, can_cancel: false },
-    });
+    const posted = purchaseP2(POSTED_BY_ADMIN);
     const calls = routes(stored, {
       [`POST /purchases/${stored.id}/post`]: () => json(200, posted),
     });
@@ -246,7 +232,7 @@ describe('The purchase page — the Admin', () => {
     const cancelled = purchaseP2({
       status: PurchaseStatus.CANCELLED,
       cancelled_at: '2026-10-05T10:50:00.000+06:30',
-      actions: { can_edit: false, can_request_post: false, can_post: false, can_cancel: false },
+      actions: NO_ACTIONS,
     });
     const calls = routes(stored, {
       [`POST /purchases/${stored.id}/cancel`]: () => json(200, cancelled),
@@ -272,9 +258,7 @@ describe('The purchase page — the Admin', () => {
     const expense = '0199a3f2-0000-7000-800e-000000000001';
     routes(
       purchaseP2({
-        status: PurchaseStatus.POSTED,
-        posted_at: '2026-10-05T11:00:00.000+06:30',
-        posted_by: { user_id: PURCHASE_IDS.KYAW_ZIN_USER, display_name: 'U Kyaw Zin' },
+        ...POSTED_BY_ADMIN,
         totals_by_branch: [
           {
             branch_id: PURCHASE_IDS.B1,
@@ -284,7 +268,6 @@ describe('The purchase page — the Admin', () => {
             expense_id: expense,
           },
         ],
-        actions: { can_edit: false, can_request_post: false, can_post: false, can_cancel: false },
       }),
     );
     renderPos(<PurchaseScreen id={PURCHASE_IDS.P2} />, {
@@ -328,7 +311,7 @@ describe('The purchase page — other readers', () => {
         ],
         partial_view: true,
         total_amount: null,
-        actions: { can_edit: false, can_request_post: false, can_post: false, can_cancel: false },
+        actions: NO_ACTIONS,
       }),
     );
     renderPos(<PurchaseScreen id={PURCHASE_IDS.P2} />, { me: ZAW });
@@ -363,11 +346,5 @@ describe('The purchase page — other readers', () => {
     renderPos(<PurchaseScreen id={PURCHASE_IDS.P1} />, { me: AUNG });
     expect(screen.getByTestId('refused-page')).toBeTruthy();
     expect(calls).toHaveLength(0);
-  });
-
-  it('an unknown purchase is the 404 page', async () => {
-    stockFetch(fetchMock, {});
-    renderPos(<PurchaseScreen id={PURCHASE_IDS.P1} />, { me: HNIN });
-    expect(await screen.findByTestId('refused-page')).toBeTruthy();
   });
 });

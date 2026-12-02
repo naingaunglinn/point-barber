@@ -20,11 +20,9 @@ import { api } from '../api/client';
 import { stockKeys } from '../stock/stock.keys';
 import { purchaseKeys } from './purchases.keys';
 
-// The purchase screens' server state (add-purchases design D11 · AD-STATE-01 · AD-PERF-03): lists, the page and
-// the supplier choice are loaded again on mount and on window focus; every own write puts the purchase it
-// returns into the cache and invalidates the lists and the waiting count (the realtime `stock.purchase_posted`
-// of part C does the same for other people's writes). A post also invalidates the stock levels and the picker,
-// whose quantities it changed. No write is optimistic (CG-UI-08).
+// The purchase screens' server state (add-purchases design D11 · AD-PERF-03): reads load again on mount and on window
+// focus; every own write puts the purchase it returns into the cache and invalidates the lists and the waiting
+// count, a post also the stock levels and the picker. No write is optimistic (CG-UI-08).
 
 const LIVE = { staleTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: true } as const;
 
@@ -103,75 +101,55 @@ export function useSupplierPicker(q = '') {
   });
 }
 
-/** What every write does with the purchase it returns. */
-function useStored() {
+/** A write of a purchase: the answer goes into the cache, the lists and the waiting count are loaded again. */
+function usePurchaseWrite<V>(write: (value: V) => Promise<Purchase>, alsoStock = false) {
   const client = useQueryClient();
-  return async (purchase: Purchase, alsoStock = false) => {
-    client.setQueryData(purchaseKeys.detail(purchase.id), purchase);
-    await client.invalidateQueries({ queryKey: purchaseKeys.list });
-    await client.invalidateQueries({ queryKey: purchaseKeys.waiting });
-    if (alsoStock) {
-      await client.invalidateQueries({ queryKey: stockKeys.levels });
-      await client.invalidateQueries({ queryKey: stockKeys.pickerAll });
-    }
-    return purchase;
-  };
+  return useMutation({
+    mutationFn: write,
+    onSuccess: async (purchase) => {
+      client.setQueryData(purchaseKeys.detail(purchase.id), purchase);
+      await client.invalidateQueries({ queryKey: purchaseKeys.list });
+      await client.invalidateQueries({ queryKey: purchaseKeys.waiting });
+      if (alsoStock) {
+        await client.invalidateQueries({ queryKey: stockKeys.levels });
+        await client.invalidateQueries({ queryKey: stockKeys.pickerAll });
+      }
+    },
+  });
 }
+
+const call = (id: string, tail: string, method: 'POST' | 'PATCH' | 'PUT', body?: unknown) =>
+  api<Purchase>(`/purchases/${id}${tail}`, { method, ...(body === undefined ? {} : { body }) });
 
 /** P6.PUR.02 — a new draft. */
-export function useCreatePurchase() {
-  const stored = useStored();
-  return useMutation({
-    mutationFn: (body: PurchaseCreate) => api<Purchase>('/purchases', { method: 'POST', body }),
-    onSuccess: (purchase) => stored(purchase),
-  });
-}
+export const useCreatePurchase = () =>
+  usePurchaseWrite((body: PurchaseCreate) => api<Purchase>('/purchases', { method: 'POST', body }));
 
 /** P6.PUR.04 — the header of a draft. */
-export function useUpdatePurchase() {
-  const stored = useStored();
-  return useMutation({
-    mutationFn: (input: { id: string; body: PurchaseUpdate }) =>
-      api<Purchase>(`/purchases/${input.id}`, { method: 'PATCH', body: input.body }),
-    onSuccess: (purchase) => stored(purchase),
-  });
-}
+export const useUpdatePurchase = () =>
+  usePurchaseWrite((input: { id: string; body: PurchaseUpdate }) =>
+    call(input.id, '', 'PATCH', input.body),
+  );
 
 /** P6.PUR.05 — the lines of a draft, replaced by id. */
-export function useReplaceItems() {
-  const stored = useStored();
-  return useMutation({
-    mutationFn: (input: { id: string; body: PurchaseItemsReplace }) =>
-      api<Purchase>(`/purchases/${input.id}/items`, { method: 'PUT', body: input.body }),
-    onSuccess: (purchase) => stored(purchase),
-  });
-}
+export const useReplaceItems = () =>
+  usePurchaseWrite((input: { id: string; body: PurchaseItemsReplace }) =>
+    call(input.id, '/items', 'PUT', input.body),
+  );
 
 /** P6.PUR.06 — send to admin (no body). */
-export function useRequestPost() {
-  const stored = useStored();
-  return useMutation({
-    mutationFn: (id: string) => api<Purchase>(`/purchases/${id}/request-post`, { method: 'POST' }),
-    onSuccess: (purchase) => stored(purchase),
-  });
-}
+export const useRequestPost = () =>
+  usePurchaseWrite((id: string) => call(id, '/request-post', 'POST'));
 
-/** P6.PUR.07 — post: the reviewed total and the version read. */
-export function usePostPurchase() {
-  const stored = useStored();
-  return useMutation({
-    mutationFn: (input: { id: string; body: PurchasePost }) =>
-      api<Purchase>(`/purchases/${input.id}/post`, { method: 'POST', body: input.body }),
-    onSuccess: (purchase) => stored(purchase, true),
-  });
-}
+/** P6.PUR.07 — post: the reviewed total and the version read; the stock it changed is loaded again. */
+export const usePostPurchase = () =>
+  usePurchaseWrite(
+    (input: { id: string; body: PurchasePost }) => call(input.id, '/post', 'POST', input.body),
+    true,
+  );
 
 /** P6.PUR.08 — cancel a draft with a reason. */
-export function useCancelPurchase() {
-  const stored = useStored();
-  return useMutation({
-    mutationFn: (input: { id: string; body: PurchaseCancel }) =>
-      api<Purchase>(`/purchases/${input.id}/cancel`, { method: 'POST', body: input.body }),
-    onSuccess: (purchase) => stored(purchase),
-  });
-}
+export const useCancelPurchase = () =>
+  usePurchaseWrite((input: { id: string; body: PurchaseCancel }) =>
+    call(input.id, '/cancel', 'POST', input.body),
+  );

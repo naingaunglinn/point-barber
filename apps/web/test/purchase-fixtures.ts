@@ -37,6 +37,26 @@ const HNIN_REF = { user_id: PURCHASE_IDS.HNIN_USER, display_name: 'Ma Hnin' };
 const KYAW_ZIN_REF = { user_id: PURCHASE_IDS.KYAW_ZIN_USER, display_name: 'U Kyaw Zin' };
 const UPDATED = '2026-10-05T09:00:00.000+06:30';
 
+/** The actions of a purchase nobody may act on (POSTED, CANCELLED, or a partly hidden one). */
+export const NO_ACTIONS = {
+  can_edit: false,
+  can_request_post: false,
+  can_post: false,
+  can_cancel: false,
+} as const;
+/** `post_requested` of P1: sent to admin by Ma Hnin at 9:15 AM. */
+export const SENT = {
+  at: '2026-10-05T09:15:00+06:30',
+  by: { user_id: PURCHASE_IDS.HNIN_USER, display_name: 'Ma Hnin' },
+} as const;
+/** POSTED by U Kyaw Zin at 10:00 AM. */
+export const POSTED_BY_ADMIN = {
+  status: PurchaseStatus.POSTED,
+  posted_at: '2026-10-05T10:00:00.000+06:30',
+  posted_by: KYAW_ZIN_REF,
+  actions: NO_ACTIONS,
+} as const;
+
 export const SHWE_HLA = { id: PURCHASE_IDS.SHWE_HLA, name: 'Shwe Hla Trading' };
 
 const BRANCHES = [
@@ -217,4 +237,3 @@ export function listItemOf(overrides: Partial<PurchaseListItem> = {}): PurchaseL
 export const SUPPLIERS = {
   items: [SHWE_HLA, { id: PURCHASE_IDS.GOLDEN_COMB, name: 'Golden Comb Supplies' }],
 };
-export const POSTER_REF = KYAW_ZIN_REF;

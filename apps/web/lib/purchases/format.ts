@@ -15,9 +15,8 @@ import {
 } from '@point/shared';
 import { useFormat } from '@point/ui';
 
-// The words the purchase screens put into sentences (spec "The purchase form" · D-PLT-04 · D-PLT-05): money,
-// times and dates only through the shared formatters (AD-FMT-01 … 03), in Myanmar Time; a branch by its name in
-// the language of the screen. A branch outside the user's scope has no name here (the API gives its id only).
+// The words the purchase screens put into sentences (D-PLT-04 · D-PLT-05): money and times only through the shared
+// formatters, a branch by its name. A branch outside the user's scope has no name here (the API gives its id only).
 
 export interface PurchaseFormatters {
   readonly money: (amount: Mmk) => string;

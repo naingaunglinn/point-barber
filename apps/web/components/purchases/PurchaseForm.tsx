@@ -19,6 +19,7 @@ import {
 } from '@point/ui';
 
 import { ApiProblem } from '../../lib/api/client';
+import { screenProblem, type ScreenProblem } from '../../lib/pos/problem';
 import { usePurchaseFormatters } from '../../lib/purchases/format';
 import { useBranch } from '../../lib/session/branch';
 import { useGrantsMe } from '../../lib/session/grants';
@@ -51,14 +52,11 @@ import {
 import { ProductPicker } from '../stock/ProductPicker';
 import { PurchaseLineRow } from './PurchaseLineRow';
 
-// The draft form (add-purchases spec "The purchase form" · design D11 · PU1 ★ · PU3 ★ · AD-STK-03 · AD-FORM-01 /
-// 04 / 08 / 13 · task 7.3): the supplier (optional, from P6.SUP.02, with the hint), the invoice reference, the
-// purchase date as a date only, the notes and the lines, with every line total and the totals per branch as
-// typed. Save is refused while a quantity or a cost is empty. A new draft is one POST; an existing one is the
-// header PATCH (changed members only) and then the PUT of its lines by id, each with the `updated_at` the
-// previous answer gave. A 409 `conflict` offers Reload; `duplicate_line` lands on its line, `supplier_inactive`
-// and `date_in_future` at their fields, any other refusal in the alert at the top (AD-FORM-04). A saved
-// `previous_month_pnl` warning is said in the toast. Leaving with unsaved edits asks through the shared guard.
+// The draft form (add-purchases spec "The purchase form" · design D11 · PU1 ★ · PU3 ★ · task 7.3): supplier, invoice,
+// date (a date only), notes and the lines with their totals as typed; Save is refused while a quantity or a cost is
+// empty. A new draft is one POST; an existing one the header PATCH (changed members) and then the PUT of its lines by
+// id, each with the `updated_at` the previous answer gave. A 409 `conflict` offers Reload; `duplicate_line` lands
+// on its line, `supplier_inactive` and `date_in_future` at their fields, any other refusal in the alert (AD-FORM-04).
 
 const ACTION_BAR =
   'sticky bottom-[calc(--spacing(14)+1px+env(safe-area-inset-bottom))] z-10 flex flex-wrap items-center gap-2 border-t border-border bg-background py-3 md:bottom-0 md:justify-end';
@@ -80,53 +78,51 @@ const NO_ERRORS: ServerErrors = { byLine: {} };
 
 const fieldError = (error: FieldError | undefined) => (error === undefined ? {} : { error });
 
-/** The `LineErrors` member of an `items[n].<member>` field of the API's `errors[]`. */
+/** Where the API's `errors[]` fields land: a member of a line (`items[n].<member>`) or a header field. */
 const LINE_MEMBER: Readonly<Record<string, keyof LineErrors>> = {
   branch_id: 'branch',
   product_id: 'product',
   quantity: 'quantity',
   unit_cost_amount: 'unitCost',
 };
+const HEADER_FIELD: Readonly<Record<string, 'invoice' | 'notes' | 'supplier' | 'date'>> = {
+  invoice_reference: 'invoice',
+  notes: 'notes',
+  supplier_id: 'supplier',
+  purchased_at: 'date',
+};
 
-function serverErrorsOf(problem: Problem, values: PurchaseFormValues): ServerErrors {
+function serverErrorsOf(problem: ScreenProblem, values: PurchaseFormValues): ServerErrors {
   const sent = values.lines.filter((line) => itemsOf([line]).length === 1);
   const byLine: Record<string, LineErrors> = {};
-  const header: { -readonly [K in 'invoice' | 'notes' | 'supplier' | 'date']?: FieldError } = {};
-  const extra = problem as Problem & {
-    readonly context?: Readonly<Record<string, unknown>>;
-    readonly errors?: readonly { readonly field: string; readonly code: string }[];
+  const fields: { -readonly [K in keyof ServerErrors]?: ServerErrors[K] } = {};
+  const onLine = (key: string | undefined, member: keyof LineErrors | undefined, code: string) => {
+    if (key !== undefined && member !== undefined) {
+      byLine[key] = { ...byLine[key], [member]: { code } };
+    }
   };
-  for (const item of extra.errors ?? []) {
+  for (const item of problem.errors ?? []) {
     const match = /^items\[(\d+)\]\.(\w+)$/.exec(item.field);
-    const line = match === null ? undefined : sent[Number(match[1])];
-    const member = match === null ? undefined : LINE_MEMBER[match[2] ?? ''];
-    if (line !== undefined && member !== undefined) {
-      byLine[line.key] = { ...byLine[line.key], [member]: { code: item.code } };
-    } else if (item.field === 'invoice_reference') header.invoice = { code: item.code };
-    else if (item.field === 'notes') header.notes = { code: item.code };
-    else if (item.field === 'supplier_id') header.supplier = { code: item.code };
-    else if (item.field === 'purchased_at') header.date = { code: item.code };
+    const header = HEADER_FIELD[item.field];
+    if (match !== null) onLine(sent[Number(match[1])]?.key, LINE_MEMBER[match[2] ?? ''], item.code);
+    else if (header !== undefined) fields[header] = { code: item.code };
   }
   if (problem.code === ErrorCode.DUPLICATE_LINE) {
-    const { branch_id, product_id } = extra.context ?? {};
+    const { branch_id, product_id } = problem.context ?? {};
     for (const line of values.lines) {
       if (line.branchId === branch_id && line.product?.id === product_id) {
-        byLine[line.key] = { ...byLine[line.key], product: { code: problem.code } };
+        onLine(line.key, 'product', problem.code);
       }
     }
   }
-  const placed =
-    Object.keys(byLine).length > 0 ||
-    Object.keys(header).length > 0 ||
-    problem.code === ErrorCode.SUPPLIER_INACTIVE ||
-    problem.code === ErrorCode.DATE_IN_FUTURE;
+  if (problem.code === ErrorCode.SUPPLIER_INACTIVE) fields.supplier = { code: problem.code };
+  if (problem.code === ErrorCode.DATE_IN_FUTURE) fields.date = { code: problem.code };
+  const placed = Object.keys(byLine).length > 0 || Object.keys(fields).length > 0;
   return {
     byLine,
-    ...header,
-    ...(problem.code === ErrorCode.SUPPLIER_INACTIVE ? { supplier: { code: problem.code } } : {}),
-    ...(problem.code === ErrorCode.DATE_IN_FUTURE ? { date: { code: problem.code } } : {}),
+    ...fields,
     ...(problem.code === ErrorCode.CONFLICT ? { conflict: true } : {}),
-    ...(placed ? {} : { alert: problem }),
+    ...(placed || problem.code === ErrorCode.CONFLICT ? {} : { alert: problem }),
   };
 }
 
@@ -253,7 +249,7 @@ export function PurchaseForm({
     } catch (error) {
       setServer(
         error instanceof ApiProblem
-          ? serverErrorsOf(error.problem, values)
+          ? serverErrorsOf(screenProblem(error), values)
           : { ...NO_ERRORS, alert: NO_ANSWER },
       );
     } finally {

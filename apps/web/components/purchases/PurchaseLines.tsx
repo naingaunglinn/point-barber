@@ -8,10 +8,9 @@ import { DataText, MoneyText } from '@point/ui';
 
 import { type PurchaseFormatters } from '../../lib/purchases/format';
 
-// The lines of a purchase as text, grouped by branch (spec "The purchase page" · AD-DET-03 · P6-RULE-08): a posted,
-// cancelled or partly hidden purchase is shown, never a disabled form. Each branch shows its totals; the lines of
-// branches outside the caller's scope are only counted ("{n} line(s) at {branch} — hidden"), and the page shows
-// no total of the whole when they exist.
+// The lines of a purchase as text, grouped by branch (spec "The purchase page" · AD-DET-03): a posted, cancelled or
+// partly hidden purchase is shown, never a disabled form. Lines of branches outside the caller's scope are only
+// counted, and no total of the whole is shown when they exist.
 
 export function PurchaseLines({
   purchase,

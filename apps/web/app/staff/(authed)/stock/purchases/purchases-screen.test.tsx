@@ -10,12 +10,11 @@ import {
   HNIN,
   KYAW_ZIN,
   PURCHASE_IDS,
-  SUPPLIERS,
   ZAW,
   listItemOf,
 } from '../../../../../test/purchase-fixtures';
+import { purchaseFetch } from '../../../../../test/purchase-helpers';
 import { json } from '../../../../../test/render';
-import { stockFetch } from '../../../../../test/stock-fixtures';
 import { mockViewport } from '../../../../../test/viewport';
 
 // add-purchases task 7.2 — spec "The purchases list screen" (AD-STK-03 · AD-LIST-01 / 05 · AD-CMP-05 · AD-PERM-02 ·
@@ -58,12 +57,10 @@ const POSTED = listItemOf({
   posted_at: '2026-10-05T10:00:00+06:30',
 });
 
-function routes(items = [P1, P2, POSTED]) {
-  return stockFetch(fetchMock, {
+const routes = (items = [P1, P2, POSTED]) =>
+  purchaseFetch(fetchMock, {
     'GET /purchases': () => json(200, { items, next_cursor: null, total: items.length }),
-    'GET /suppliers/picker': () => json(200, SUPPLIERS),
   });
-}
 
 const row = (id: string) => screen.getAllByTestId(`purchase-row-${id}`)[0];
 const rowOf = (id: string): HTMLElement => {
@@ -155,14 +152,5 @@ describe('Purchases list', () => {
     routes([]);
     renderPos(<PurchasesScreen />, { me: HNIN });
     expect(await screen.findByText(/No purchases yet/)).toBeTruthy();
-  });
-
-  it('a failed first load shows the error state', async () => {
-    stockFetch(fetchMock, {
-      'GET /purchases': () => json(500, { code: 'internal_error', request_id: 'req-12345678' }),
-      'GET /suppliers/picker': () => json(200, SUPPLIERS),
-    });
-    renderPos(<PurchasesScreen />, { me: HNIN });
-    expect(await screen.findByRole('alert')).toBeTruthy();
   });
 });

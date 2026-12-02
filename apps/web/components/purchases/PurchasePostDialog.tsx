@@ -17,12 +17,10 @@ import { ApiProblem } from '../../lib/api/client';
 import { type PurchaseFormatters } from '../../lib/purchases/format';
 import { usePostPurchase } from '../../lib/purchases/queries';
 
-// The post confirmation (add-purchases spec "The purchase page" · PU5 ★ · AD-CONF-01 / 02 · owner D1 · D3 · task
-// 7.4): one row per branch with its lines, pieces and amount — "recorded as an expense", or "no expense" at 0 —
-// the total, "This can't be undone." and the drawer-cash hint that names the Cash Out reason. It sends the shown
-// total as `expected_total_amount` and the version it shows. On 409 `total_changed` (or `conflict`) the page loads
-// the purchase again, so the dialog shows the new rows under the alert; nothing is posted until the admin
-// confirms the numbers he sees.
+// The post confirmation (spec "The purchase page" · PU5 ★ · AD-CONF-01 / 02 · owner D1 / D3 · task 7.4): a row per
+// branch (lines, pieces, amount — "recorded as an expense" or "no expense" at 0), the total, "This can't be undone."
+// and the drawer-cash hint. It sends the shown total and version; on 409 `total_changed` the page loads the purchase
+// again and the dialog shows the new rows under the alert — nothing posts until the admin confirms what he sees.
 
 export interface PurchasePostDialogProps {
   readonly purchase: Purchase;

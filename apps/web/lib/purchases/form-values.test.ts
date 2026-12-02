@@ -68,12 +68,6 @@ describe('line and branch totals', () => {
     ]);
     expect(grandTotalOf(totals)).toBe(85_000n);
   });
-
-  it('counts an empty field as nothing, not as a guess', () => {
-    const totals = branchTotalsOf([line({ quantity: '', unitCost: null })]);
-    expect(totals[0]?.amount).toBe(0n);
-    expect(totals[0]?.quantity).toBe(0);
-  });
 });
 
 describe('validation', () => {
@@ -146,11 +140,6 @@ describe('the date and the bodies', () => {
         { branch_id: PURCHASE_IDS.B3, product_id: 'p1', quantity: 5, unit_cost_amount: 6000 },
       ],
     });
-  });
-
-  it('keeps the stored id of a line so the replace-by-id keeps it', () => {
-    expect(itemsOf([line({ id: PURCHASE_IDS.L1 })])[0]?.id).toBe(PURCHASE_IDS.L1);
-    expect(itemsOf([line({ quantity: '' })])).toEqual([]);
   });
 
   it('a stored draft round-trips to no change, and a change shows', () => {

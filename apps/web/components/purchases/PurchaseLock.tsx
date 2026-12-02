@@ -10,11 +10,9 @@ import { type PurchaseFormatters } from '../../lib/purchases/format';
 import { useCan } from '../../lib/session/grants';
 import { useStockAccess } from '../../lib/stock/access';
 
-// The banner of a finished purchase (spec "The purchase page" · AD-DET-03 · PU6 ★ · task 7.4): POSTED says who and
-// when and names the two corrections — a stock adjustment with the reason "Purchase entry error" (the levels
-// screen of the first line's branch and product) and, for a wrong amount, the branch's expense in Finance;
-// CANCELLED gives the date only (the DTO has no canceller or reason — they are in the Activity rows). A link is
-// shown only to a caller who may take that step (AD-PERM-02); otherwise the sentence stands alone.
+// The banner of a finished purchase (spec "The purchase page" · AD-DET-03 · PU6 ★): POSTED says who and when and
+// names the two corrections (a stock adjustment "Purchase entry error"; the branch's expense in Finance), each a link
+// only for a caller who may take it; CANCELLED gives the date only (the DTO has no canceller or reason).
 
 export function PurchaseLock({
   purchase,

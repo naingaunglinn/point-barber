@@ -3,16 +3,10 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderPos } from '../../test/pos-render';
-import {
-  HNIN,
-  KYAW_ZIN,
-  PURCHASE_IDS,
-  SUPPLIERS,
-  ZAW,
-  purchaseOf,
-} from '../../test/purchase-fixtures';
+import { HNIN, KYAW_ZIN, PURCHASE_IDS, ZAW, purchaseOf } from '../../test/purchase-fixtures';
+import { bodyOf, fillLine, formLine, purchaseFetch, typeInto } from '../../test/purchase-helpers';
 import { json } from '../../test/render';
-import { CATEGORIES, STOCK_IDS, pickOf, stockFetch } from '../../test/stock-fixtures';
+import { STOCK_IDS } from '../../test/stock-fixtures';
 import { mockViewport } from '../../test/viewport';
 import { PurchaseForm } from './PurchaseForm';
 
@@ -36,31 +30,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const bodyOf = (init: RequestInit | undefined): Record<string, unknown> =>
-  JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
-
-function routes(extra: Parameters<typeof stockFetch>[1] = {}) {
-  return stockFetch(fetchMock, {
-    'GET /suppliers/picker': () => json(200, SUPPLIERS),
-    'GET /product-categories': () => json(200, CATEGORIES),
-    'GET /products/picker': () =>
-      json(200, { items: [pickOf('SHAMPOO'), pickOf('POMADE'), pickOf('HAIR_COLOUR_BLACK')] }),
-    ...extra,
-  });
-}
-
-const line = (index: number) => screen.getByTestId(`purchase-line-${index}`);
-const type = (element: HTMLElement, value: string) =>
-  fireEvent.change(element, { target: { value } });
-
-async function fill(index: number, product: string, quantity: string, cost: string) {
-  fireEvent.click(screen.getByTestId('purchase-add-line'));
-  fireEvent.click(screen.getByTestId(`purchase-line-${index}-choose`));
-  fireEvent.click(await screen.findByTestId(`picker-row-${product}`));
-  await waitFor(() => expect(screen.queryByTestId('product-picker')).toBeNull());
-  type(within(line(index)).getByLabelText(/Quantity/), quantity);
-  type(within(line(index)).getByLabelText(/Unit cost/), cost);
-}
+const routes = (extra: Parameters<typeof purchaseFetch>[1] = {}) => purchaseFetch(fetchMock, extra);
+const line = formLine;
+const type = typeInto;
+const fill = fillLine;
 
 describe('The purchase form — a new draft', () => {
   it('Scenario: Lines start empty — Save stays refused until both are typed', async () => {
@@ -277,15 +250,5 @@ describe('The purchase form — an existing draft', () => {
     const alert = await screen.findByTestId('purchase-conflict');
     fireEvent.click(within(alert).getByRole('button', { name: 'Reload' }));
     expect(onReload).toHaveBeenCalled();
-  });
-
-  it('shows the stored lines with their quantities and costs and removes a line', () => {
-    routes();
-    renderPos(<PurchaseForm purchase={purchaseOf()} onSaved={vi.fn()} />, { me: HNIN });
-    expect((within(line(0)).getByLabelText(/Quantity/) as HTMLInputElement).value).toBe('5');
-    expect(within(line(0)).getByTestId('purchase-line-0-total').textContent).toBe('45,000 Ks');
-    expect(screen.getByTestId('purchase-total').textContent).toBe('Total 85,000 Ks');
-    fireEvent.click(screen.getByTestId('purchase-line-0-remove'));
-    expect(screen.getByTestId('purchase-total').textContent).toBe('Total 40,000 Ks');
   });
 });

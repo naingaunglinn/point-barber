@@ -17,10 +17,9 @@ import {
 
 import { type LineErrors, type LineValues, lineTotalOf } from '../../lib/purchases/form-values';
 
-// One line of the draft form (spec "The purchase form" · PU3 ★ · AD-STK-03): the line's own branch (a choice
-// among the caller's `purchase.create` branches, plain text when there is one), the product (chosen through the
-// picker, `purpose=purchase`, at the line's branch), the quantity and the unit cost — both empty until typed —
-// and the line total as typed. Errors sit under their fields.
+// One line of the draft form (spec "The purchase form" · PU3 ★): the line's branch (a choice among the caller's
+// `purchase.create` branches, text when there is one), the product (picker `purpose=purchase` at that branch), the
+// quantity and unit cost — both empty until typed — and the line total as typed.
 
 export interface PurchaseLineRowProps {
   readonly line: LineValues;

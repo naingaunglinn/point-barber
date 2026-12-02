@@ -4,10 +4,8 @@ import type { BranchSummary } from '@point/shared';
 
 import { useCan, useGrantsMe } from '../session/grants';
 
-// Who reaches what on the purchase screens (add-purchases design D11 · AD-PERM-02 · AD-PERM-03 · P6-RULE-01): any
-// `purchase.*` code opens *Purchases* (the menu item and the list); *New purchase* needs `purchase.create` at any
-// branch, and a line's branch choice offers the branches where the user holds it. The screens never show a control
-// the API refuses — the page's actions come from the purchase's own `actions` — and the API checks every request.
+// Who reaches what on the purchase screens (design D11 · AD-PERM-02): any `purchase.*` code opens *Purchases*;
+// *New purchase* needs `purchase.create` at any branch, and a line offers the branches where the user holds it.
 
 /** The five purchase codes (permissions.json). */
 export const PURCHASE_CODES = [
