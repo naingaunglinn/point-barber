@@ -20,7 +20,11 @@ export class EmployeePickerController {
   /** Any signed-in staff member; a branch outside the caller's read scope answers an empty list. */
   @Get()
   @Staff()
-  async list(@ZQuery(pickableQuerySchema) query: PickableQuery): Promise<{ items: EmployeePickDto[] }> {
-    return { items: await this.picker.list(this.prisma, query, toReadScope(AccessContext.scope())) };
+  async list(
+    @ZQuery(pickableQuerySchema) query: PickableQuery,
+  ): Promise<{ items: EmployeePickDto[] }> {
+    return {
+      items: await this.picker.list(this.prisma, query, toReadScope(AccessContext.scope())),
+    };
   }
 }

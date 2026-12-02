@@ -48,11 +48,23 @@ const send = async (
     .post(`/api/v1/services/${service}/prices/${path}`)
     .set('Cookie', await api.cookie(who))
     .send(body);
-const copy = (who: 'E001' | 'E002', from: string, to: string, over: object = {}, service?: string) =>
+const copy = (
+  who: 'E001' | 'E002',
+  from: string,
+  to: string,
+  over: object = {},
+  service?: string,
+) =>
   send(
     who,
     'copy',
-    { from_branch_id: from, to_branch_id: to, location_type: 1, effective_from: '2026-10-06', ...over },
+    {
+      from_branch_id: from,
+      to_branch_id: to,
+      location_type: 1,
+      effective_from: '2026-10-06',
+      ...over,
+    },
     service,
   );
 const withdraw = (who: 'E001' | 'E002', over: object = {}, service?: string) =>
@@ -66,7 +78,13 @@ const putPrices = async (cells: object[], over: object = {}) =>
   s.http
     .put(`/api/v1/services/${services.HAIRCUT}/prices`)
     .set('Cookie', await api.cookie(ADMIN))
-    .send({ branch_id: branches.B3, location_type: 1, effective_from: '2026-10-06', cells, ...over });
+    .send({
+      branch_id: branches.B3,
+      location_type: 1,
+      effective_from: '2026-10-06',
+      cells,
+      ...over,
+    });
 
 /** The non-archived rows of a service at a branch as `[who, location, amount, from, to]`, in date order. */
 async function rowsOf(service = services.HAIRCUT, branch = branches.B3) {
@@ -179,9 +197,11 @@ describe('P2.PRC.04 — copy from branch (task 5.2 · owner SP1 – SP3)', () =>
       ['branch', 1, 7000, '2026-10-06', null],
     ]);
     // The answer is the grid as of today with the copied grid scheduled beside it.
-    expect([res.body.branch_id, res.body.as_of, res.body.scheduled[0].effective_from]).toStrictEqual(
-      [branches.B3, '2026-10-05', '2026-10-06'],
-    );
+    expect([
+      res.body.branch_id,
+      res.body.as_of,
+      res.body.scheduled[0].effective_from,
+    ]).toStrictEqual([branches.B3, '2026-10-05', '2026-10-06']);
     const item = await quote(KO_AUNG, '2026-10-06');
     expect([item.unit_price_amount, item.price_source]).toStrictEqual([7000, 1]);
     expect((await quote(KO_AUNG, '2026-10-05')).unit_price_amount).toBe(10000);
@@ -221,7 +241,7 @@ describe('P2.PRC.04 — copy from branch (task 5.2 · owner SP1 – SP3)', () =>
     const row = await prisma.service_prices.findFirstOrThrow({
       where: { branch_id: branches.B3, employee_id: KO_MIN, archived_at: null },
     });
-    expect([Number(row.price_amount), row.duration_minutes]).toStrictEqual([9500, 40]);
+    expect([moneyToWire(row.price_amount as Mmk), row.duration_minutes]).toStrictEqual([9500, 40]);
   });
 
   describe('Hair colour (option cells)', () => {
@@ -230,7 +250,13 @@ describe('P2.PRC.04 — copy from branch (task 5.2 · owner SP1 – SP3)', () =>
     async function soldAt(branch: string): Promise<() => Promise<void>> {
       const id = randomUUID();
       await prisma.branch_services.create({
-        data: { id, branch_id: branch, service_id: services.HAIR_COLOUR, duration_minutes: 90, status: 1 },
+        data: {
+          id,
+          branch_id: branch,
+          service_id: services.HAIR_COLOUR,
+          duration_minutes: 90,
+          status: 1,
+        },
       });
       return async () => {
         // hard-delete: CG-TEST-09 — remove the prices the copy wrote at the branch, then its sale row
@@ -429,7 +455,10 @@ describe('P2.PRC.05 — withdraw (task 5.5 · D-DAT-05)', () => {
       ['aung', 1, 10000, '2026-09-01', '2026-10-05'],
     ]);
     // Writing the grid again sells Haircut at B3 again from that date.
-    expect((await putPrices([{ price_amount: 8000 }, { employee_id: KO_AUNG, price_amount: 10000 }])).status).toBe(200);
+    expect(
+      (await putPrices([{ price_amount: 8000 }, { employee_id: KO_AUNG, price_amount: 10000 }]))
+        .status,
+    ).toBe(200);
     expect((await quote(KO_MIN, '2026-10-06')).sold).toBe(true);
   });
 
