@@ -105,6 +105,12 @@ const MANAGER = [
   'purchase.create',
   'purchase.update',
   'purchase.delete',
+  // Part 2 §12 (add-leave-requests task 1.2).
+  'leave.view',
+  'leave.create',
+  'leave.update',
+  'leave.delete',
+  'leave.approve',
 ];
 // Part 3 §7 (add-customer-management task 1.3) and Part 4 §9, sorted as roleCodes() reads them.
 // add-stock-levels-usage task 1.3 adds `stock.usage` (D-STK-04).
@@ -364,6 +370,36 @@ describe('add-leave-types · leave · The leave-type module has four permission 
     ]);
     expect(leaveType('Manager')).toStrictEqual([]);
     expect(leaveType('Barber')).toStrictEqual([]);
+  });
+});
+
+// add-leave-requests task 1.2 — leave "The leave module has five permission codes" (Part 2 §12 · ADR-011 ·
+// ADR-012 · API-PERM-06 · D-ROLE-09): the Admin holds all five (the catalogue sync), the Manager all five for
+// its branches, the Barber none.
+describe('add-leave-requests · leave · The leave module has five permission codes', () => {
+  const FIVE = ['leave.approve', 'leave.create', 'leave.delete', 'leave.update', 'leave.view'];
+  const leaveCodes = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code.startsWith('leave.'));
+
+  it('Scenario: The seed roles on a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(leaveCodes(roles.Admin?.codes)).toStrictEqual(FIVE);
+    expect(leaveCodes(roles.Manager?.codes)).toStrictEqual(FIVE);
+    expect(leaveCodes(roles.Barber?.codes)).toStrictEqual([]);
+  });
+
+  it('the catalogue sync gives the five codes to a company-admin role created before them', async () => {
+    await firstStart();
+    // hard-delete: CG-TEST-09 — the links of a database as a deploy before this change left it
+    await prisma.role_permissions.deleteMany({ where: { permissions: { module: 'leave' } } });
+    // hard-delete: CG-TEST-09 — the same database: the leave codes are not there yet
+    await prisma.permissions.deleteMany({ where: { module: 'leave' } });
+    expect(leaveCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(leaveCodes(roles.Admin?.codes)).toStrictEqual(FIVE);
+    expect(leaveCodes(roles.Manager?.codes)).toStrictEqual([]);
   });
 });
 

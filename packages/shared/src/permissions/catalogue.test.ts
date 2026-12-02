@@ -56,6 +56,8 @@ const PART8_REPORT_MODULES = new Set([
 ]);
 /** The `transfer` module of add-stock-transfers (below); `purchase` comes with add-purchases. */
 const PART6_TRANSFER_MODULES = new Set(['transfer']);
+/** The `leave` module of add-leave-requests (below); `leave_type` is the master list of add-leave-types. */
+const PART2_LEAVE_MODULES = new Set(['leave']);
 /** The `purchase` module of add-purchases (below). */
 const PART6_PURCHASE_MODULES = new Set(['purchase']);
 
@@ -134,6 +136,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART1_MODULES,
       ...PART2_MODULES,
       ...PART2_LEAVE_TYPE_MODULES,
+      ...PART2_LEAVE_MODULES,
       ...PART3_MODULES,
       ...PART4_MODULES,
       ...PART5_ATTENDANCE_QR_MODULES,
@@ -544,6 +547,29 @@ describe('add-purchases · inventory · Purchases have five permission codes', (
 
   it('types the codes and answers their level', () => {
     const code: PermissionCode = 'purchase.post';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-leave-requests task 1.2 — spec "The leave module has five permission codes" (Part 2 §12 · ADR-011 ·
+// ADR-012 · API-PERM-06 · D-ROLE-09): four crud codes and the special `leave.approve`, all at branch level, each
+// with its label key. The seed roles: base-seed.int.test.ts.
+describe('add-leave-requests · leave · The leave module has five permission codes', () => {
+  it('holds the five codes, each branch level with its label key', () => {
+    const leave = PERMISSIONS.filter((entry) => PART2_LEAVE_MODULES.has(entry.module));
+    expect(
+      leave.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['leave.view', 'crud · branch', 'permission.leave.view'],
+      ['leave.create', 'crud · branch', 'permission.leave.create'],
+      ['leave.update', 'crud · branch', 'permission.leave.update'],
+      ['leave.delete', 'crud · branch', 'permission.leave.delete'],
+      ['leave.approve', 'special · branch', 'permission.leave.approve'],
+    ]);
+  });
+
+  it('types a leave code', () => {
+    const code: PermissionCode = 'leave.approve';
     expect(permissionLevel(code)).toBe('branch');
   });
 });

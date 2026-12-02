@@ -98,6 +98,8 @@ export const ErrorCode = {
   GPS_INACCURATE: 'gps_inaccurate',
   // add-service-prices — Part 2 §13b · API-ERR-02 · P2-RULE-04 (task 2.2; texts proposed for the owner, S18)
   GRID_EFFECTIVE: 'grid_effective',
+  // add-leave-requests — Part 2 §13b · API-ERR-02 · P2-RULE-09 · D-LV-05 (task 1.3)
+  HALF_DAY_SINGLE_DATE: 'half_day_single_date',
   // add-option-services — Part 2 §13b · API-ERR-02 · P2-RULE-02 (task 1.5)
   HAS_VARIANT_PRICES: 'has_variant_prices',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
@@ -116,6 +118,10 @@ export const ErrorCode = {
   LAST_ADMIN: 'last_admin',
   // add-late-entry — P4-RULE-13 · LE-1 (the four late-entry times out of order or after now)
   LATE_ENTRY_TIME: 'late_entry_time',
+  // add-leave-requests — Part 2 §13b · API-ERR-02 · P2.LV.06 – 08 · owner LR1 (task 1.3)
+  LEAVE_NOT_PENDING: 'leave_not_pending',
+  // add-leave-requests — Part 2 §13b · API-ERR-02 · P2-RULE-09 · D-LV-02 (task 1.3)
+  LEAVE_OVERLAP: 'leave_overlap',
   // add-leave-types — Part 2 §13b · API-ERR-02 · P2.LVT.04 (task 1.3)
   LEAVE_TYPE_IN_USE: 'leave_type_in_use',
   // add-walkin-visit-checkout — 423 from the database guard on a finished record (design D9)
