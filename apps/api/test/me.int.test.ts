@@ -44,6 +44,8 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'cashout.return',
         'cashout.update',
         'cashout.view',
+        'closing.close',
+        'closing.view',
         'customer.create',
         'customer.update',
         'customer.view',
