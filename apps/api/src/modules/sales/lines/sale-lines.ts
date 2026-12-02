@@ -143,6 +143,8 @@ export class SaleLines {
     return this.runner.run(async (tx) => {
       const sale = await this.sales.lockForUpdate(tx, saleId);
       assertSaleOpen(sale, 'difference_sale');
+      // A sale without a visit sells products only (P4-RULE-12 · D6).
+      if (sale.visit_id === null) throw new ProblemException(ErrorCode.SERVICE_REQUIRES_VISIT, 422);
       const visit = await this.visitOf(tx, sale.visit_id);
       const afterComplete = visit.status === VisitStatus.COMPLETED;
       if (afterComplete && blank(body.added_reason))
@@ -190,7 +192,8 @@ export class SaleLines {
         this.audit.skip();
         return { sale_id: sale.id };
       }
-      const visit = await this.visitOf(tx, sale.visit_id);
+      // A sale without a visit holds no SERVICE line, so the COMPLETED-visit rule below never applies.
+      const visit = sale.visit_id === null ? null : await this.visitOf(tx, sale.visit_id);
       const otherServices = lines.filter(
         (item) =>
           item.id !== line.id &&
@@ -198,7 +201,7 @@ export class SaleLines {
           item.removed_at === null,
       );
       if (
-        visit.status === VisitStatus.COMPLETED &&
+        visit?.status === VisitStatus.COMPLETED &&
         line.line_type === SaleItemLineType.SERVICE &&
         otherServices.length === 0
       )

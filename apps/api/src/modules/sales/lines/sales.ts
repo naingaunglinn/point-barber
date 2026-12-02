@@ -16,7 +16,7 @@ import { ProblemException } from '../../../common/http/problem.exception.js';
 import { uuidV7 } from '../../../common/http/uuid-v7.js';
 import { Eligibility, PriceQuote } from '../../catalog/index.js';
 import { type SellableProduct, StockSummary } from '../../inventory/index.js';
-import { SettingsReader } from '../../platform/index.js';
+import { AuditReads, SettingsReader } from '../../platform/index.js';
 import type { VisitForSale } from '../ports/visits-port.js';
 import { PaymentsRepository } from '../repositories/payments.repository.js';
 import { SaleItemsRepository } from '../repositories/sale-items.repository.js';
@@ -43,6 +43,7 @@ export class Sales {
     private readonly eligibility: Eligibility,
     private readonly settings: SettingsReader,
     private readonly stock: StockSummary,
+    private readonly auditReads: AuditReads,
     private readonly clock: Clock,
   ) {}
 
@@ -60,6 +61,30 @@ export class Sales {
       visit_id: visit.id,
       at: now,
     });
+  }
+
+  /** An OPEN sale without a visit (P4.SAL.03), carrying the request key (API-IDEM-02). */
+  createOpenProductOnly(tx: Tx, branchId: string, key: string): Promise<SaleRow> {
+    const now = this.clock.now();
+    return this.sales.insertOpen(tx, {
+      id: uuidV7(now.getTime()),
+      client_request_id: key,
+      branch_id: branchId,
+      visit_id: null,
+      at: now,
+    });
+  }
+
+  findProductOnlyByKey(db: Tx, key: string): Promise<SaleRow | null> {
+    return this.sales.findVisitlessByClientRequestId(db, key);
+  }
+
+  /**
+   * The creator of a sale without a visit: the user of the database trigger's INSERT audit row (P4-RULE-03 —
+   * no column). Read it only for a sale whose `visit_id` is null; a sale with a visit has the visit's actors.
+   */
+  creatorOf(db: Tx, saleId: string): Promise<string | null> {
+    return this.auditReads.insertActor(db, 'sales', saleId);
   }
 
   /** The sale, locked FOR UPDATE; 404 not_found when there is none. */
@@ -134,16 +159,13 @@ export class Sales {
     return warnings;
   }
 
-  /**
-   * One PRODUCT line priced from the product as it stands under the caller's `FOR SHARE` lock (the price and
-   * names are snapshotted — D-STK-01 · P4-RULE-04 / 05), then the totals and the stock warning (PL5 ★).
-   */
-  async addProductLine(
+  /** Writes one PRODUCT line, snapshotting the product's price and names (D-STK-01 · P4-RULE-04 / 05). */
+  async writeProductLine(
     tx: Tx,
     sale: SaleRow,
     product: SellableProduct,
     quantity: number,
-  ): Promise<WarningDto[]> {
+  ): Promise<void> {
     const now = this.clock.now();
     await this.items.insertProductLine(tx, {
       id: uuidV7(now.getTime()),
@@ -155,6 +177,19 @@ export class Sales {
       price_amount: product.sell_price_amount ?? 0n,
       at: now,
     });
+  }
+
+  /**
+   * One PRODUCT line priced from the product as it stands under the caller's `FOR SHARE` lock, then the
+   * totals and the stock warning (PL5 ★).
+   */
+  async addProductLine(
+    tx: Tx,
+    sale: SaleRow,
+    product: SellableProduct,
+    quantity: number,
+  ): Promise<WarningDto[]> {
+    await this.writeProductLine(tx, sale, product, quantity);
     await this.recomputeTotals(tx, sale.id);
     return this.stockWarnings(tx, sale, product.id);
   }

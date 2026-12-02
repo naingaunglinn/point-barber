@@ -5,9 +5,11 @@ import {
   type FinishRequest,
   type PaymentCollectorChange,
   type PaymentCreate,
+  type ProductSaleCreate,
   type ReasonBody,
   type ReceiptQuery,
   type ReceiptViewDto,
+  type SaleCancel,
   type SaleDto,
   type SaleItemUpdate,
   type SaleLineCreate,
@@ -16,6 +18,8 @@ import {
   paymentCreateSchema,
   reasonBodySchema,
   receiptQuerySchema,
+  productSaleCreateSchema,
+  saleCancelSchema,
   saleItemUpdateSchema,
   saleLineCreateSchema,
 } from '@point/shared';
@@ -31,6 +35,7 @@ import { ZBody, ZQuery } from '../../common/http/zod-validation.pipe.js';
 import { CUSTOMER_CREATE, CUSTOMER_REACTIVATE, CUSTOMER_RESTORE } from '../booking/index.js';
 import { Audited, IdempotencyKey, Idempotent } from '../platform/index.js';
 import { SALE_FINISH, SalesFinish } from './finish/sales-finish.js';
+import { ProductSales, SALE_CANCEL, SALE_CREATE } from './lines/product-sales.js';
 import { SaleLines } from './lines/sale-lines.js';
 import { SALE_ITEM_ADD, SALE_ITEM_REMOVE, SALE_ITEM_UPDATE } from './lines/sales.js';
 import { CollectorList } from './collectors/collector-list.js';
@@ -57,11 +62,26 @@ export class SalesController {
     private readonly viewers: SaleViewers,
     private readonly view: SaleView,
     private readonly lines: SaleLines,
+    private readonly productSales: ProductSales,
     private readonly payments: Payments,
     private readonly collectors: CollectorList,
     private readonly finishing: SalesFinish,
     private readonly receipts: ReceiptReads,
   ) {}
+
+  /** P4.SAL.03 — a product-only sale at the counter, 201 (a replay of the key answers 200 — API-IDEM-01). */
+  @Post('sales')
+  @Can('sale.create', { branch: 'body.branch_id' })
+  @Idempotent()
+  @Audited({ actions: [SALE_CREATE] })
+  async create(
+    @ZBody(productSaleCreateSchema) body: ProductSaleCreate,
+    @IdempotencyKey() key: string,
+  ): Promise<SaleDto> {
+    const viewer = await this.viewers.current();
+    const { sale_id, warnings } = await this.productSales.create(viewer.actor, body, key);
+    return this.sale(viewer, sale_id, warnings);
+  }
 
   /**
    * P4.SAL.02 — a reader of the sale (P4-RULE-03), or `sale.view` itself at its branch: the seed
@@ -119,6 +139,20 @@ export class SalesController {
   ): Promise<SaleDto> {
     const viewer = await this.viewers.current();
     const { sale_id } = await this.lines.remove(viewer.actor, id, itemId, body.reason);
+    return this.sale(viewer, sale_id);
+  }
+
+  /** P4.SAL.11 — cancel an OPEN sale without a visit, with a reason (owner PL1 = A). */
+  @Post('sales/:id/cancel')
+  @HttpCode(200)
+  @Can('sale.delete', { branch: SALE_BRANCH, orSelf: 'sale.creator' })
+  @Audited({ actions: [SALE_CANCEL] })
+  async cancel(
+    @Param('id') id: string,
+    @ZBody(saleCancelSchema) body: SaleCancel,
+  ): Promise<SaleDto> {
+    const viewer = await this.viewers.current();
+    const { sale_id } = await this.productSales.cancel(viewer.actor, id, body.reason);
     return this.sale(viewer, sale_id);
   }
 

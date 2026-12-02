@@ -159,18 +159,25 @@ export class SalesFinish {
         throw new ProblemException(ErrorCode.INVALID_TRANSITION, 409, {
           context: { status: SaleStatus.CANCELLED },
         });
-      // 5. Visit FOR UPDATE through the port.
-      if (sale.visit_id === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
-      const visit = await this.registry.visits.lockForUpdate(tx, sale.visit_id);
-      // 6. A checkout actor (the performer, or the recorder of a reason-1 visit — no reason, D-VIS-06),
-      // or the override holder with a reason (the guard let the caller in).
+      // 5. Visit FOR UPDATE through the port; a sale without a visit (P4-RULE-12) has none to lock.
+      const visit =
+        sale.visit_id === null ? null : await this.registry.visits.lockForUpdate(tx, sale.visit_id);
+      // 6. A checkout actor (the performer, or the recorder of a reason-1 visit — no reason, D-VIS-06; the
+      // creator of a sale without a visit — P4-RULE-03), or the override holder with a reason (the guard
+      // let the caller in).
       const override =
-        visit.performed_by_employee_id !== actor.employee_id &&
-        !isPhoneUnavailableRecorder(visit, actor.user_id);
+        visit === null
+          ? (await this.sales.creatorOf(tx, sale.id)) !== actor.user_id
+          : visit.performed_by_employee_id !== actor.employee_id &&
+            !isPhoneUnavailableRecorder(visit, actor.user_id);
       if (override && blank(body.override_reason))
         throw new ProblemException(ErrorCode.REASON_REQUIRED, 400);
-      // 7. The visit must be COMPLETED.
-      if (visit.status !== VisitStatus.COMPLETED)
+      // 7. The visit must be COMPLETED; a sale without a visit needs at least one active line instead.
+      if (visit === null) {
+        const lines = await this.sales.lines(tx, sale.id);
+        if (!lines.some((line) => line.removed_at === null))
+          throw new ProblemException(ErrorCode.NO_LINES, 422);
+      } else if (visit.status !== VisitStatus.COMPLETED)
         throw new ProblemException(ErrorCode.VISIT_NOT_COMPLETED, 422);
       // 10. Customer: match or create by phone; none when omitted (Skip).
       let customerId: string | null = null;
@@ -196,7 +203,8 @@ export class SalesFinish {
       // step 13, so it takes no receipt or RF number.
       await this.sales.lockPayments(tx, sale.id);
       // A late entry re-checks the order of its times under the payments lock first (add-late-entry D4).
-      if (late) finishOrder(visit, await this.sales.receivedAts(tx, sale.id), finishedAt, now);
+      if (visit !== null && late)
+        finishOrder(visit, await this.sales.receivedAts(tx, sale.id), finishedAt, now);
       const refusal = finishRefusal(totals);
       if (refusal === ErrorCode.AMOUNT_MISMATCH)
         throw new ProblemException(ErrorCode.AMOUNT_MISMATCH, 422, {
@@ -225,7 +233,7 @@ export class SalesFinish {
         customer_id: customerId,
         recorded_at: now,
       });
-      await this.registry.visits.markFinished(tx, visit.id, finishedAt, now);
+      if (visit !== null) await this.registry.visits.markFinished(tx, visit.id, finishedAt, now);
       // 15. The change of a non-cash over-transfer, returned in cash (owner B5 · D-PAY-05).
       let refundId: string | null = null;
       let refundNumber: string | null = null;

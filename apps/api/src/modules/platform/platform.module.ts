@@ -16,6 +16,7 @@ import { Attachments } from './attachments/attachments.service.js';
 import { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
 import { UploaderNames } from './attachments/uploader-names.js';
 import { registerUploadPolicies } from './attachments/upload-policies.js';
+import { AuditReads } from './audit/audit-reads.js';
 import { Audit } from './audit/audit.service.js';
 import { AuditedInterceptor } from './audit/audited.js';
 import { CodeTables } from './code-tables/code-tables.js';
@@ -143,6 +144,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     UploaderNames,
     ReceiptFilesLock,
     Audit,
+    AuditReads,
     AuditedInterceptor,
     CodeTables,
     IdempotencyRepository,
@@ -221,6 +223,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     UploaderNames,
     ReceiptFilesLock,
     Audit,
+    AuditReads,
     AuditedInterceptor,
     CodeTables,
     DocumentRenderer,
