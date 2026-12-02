@@ -138,6 +138,7 @@
   "service_requires_visit": "A service can't be added to a sale without a visit.",
   "session_revoked": "You have been signed out.",
   "setting_scope": "This setting can't be changed here.",
+  "shares_invalid": "The shares must add up to 100 and use only the branches this employee works at.",
   "shift_overlap": "This shift overlaps another shift of the same person.",
   "supplier_inactive": "This supplier is no longer active. Choose another or leave it empty.",
   "system_category_not_allowed": "This category is used by the system, so it can't be chosen for a reason.",

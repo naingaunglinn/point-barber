@@ -1,6 +1,7 @@
 import {
   activeBookingsContextSchema,
   alreadyExistsContextSchema,
+  allocationSharesSchema,
   attachmentSchema,
   attachmentUploadSchema,
   attendanceExceptionSchema,
@@ -91,6 +92,8 @@ import {
   paymentCollectorChangeSchema,
   paymentMethodUpdateSchema,
   paymentSchema,
+  payrollCategoryCreateSchema,
+  payrollCategoryUpdateSchema,
   planAssignmentCreateSchema,
   planAssignmentSchema,
   planAssignmentUpdateSchema,
@@ -104,6 +107,7 @@ import {
   purchaseUpdateSchema,
   quoteItemSchema,
   quoteSchema,
+  salaryReasonBodySchema,
   cashOutCreateSchema,
   cashOutListItemSchema,
   cashOutReducedSchema,
@@ -138,6 +142,7 @@ import {
   saleDiscountSchema,
   saleItemSchema,
   saleSchema,
+  salarySetSchema,
   serviceBranchSchema,
   serviceCategorySchema,
   referenceCorrectionSchema,
@@ -2110,6 +2115,13 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         PriceRow: schema(priceRowSchema),
         PriceRowPage: schema(priceRowPageSchema),
         Service: schema(serviceSchema),
+        // add-salaries-pay-tab task 1.5 — P5.EPY.03 – 05 and P5.CAT.02 / 03 (Part 5 §5 · §6); the paths come
+        // with the controllers (A2 – A5). `SalaryEnd` joins after the locked OpenAPI edit (proposal edit 2).
+        SalaryCreate: schema(salarySetSchema, 'input'),
+        ReasonBody: schema(salaryReasonBodySchema, 'input'),
+        AllocationSharesRequest: schema(allocationSharesSchema, 'input'),
+        PayrollCategoryCreate: schema(payrollCategoryCreateSchema, 'input'),
+        PayrollCategoryUpdate: schema(payrollCategoryUpdateSchema, 'input'),
         // add-receivables task 1.6 — P5.RCV.01 – 08 (Part 5 §8); the paths come with the controllers (A2 – A4).
         Receivable: schema(receivableSchema),
         ReceivableCreate: schema(receivableCreateSchema, 'input'),
