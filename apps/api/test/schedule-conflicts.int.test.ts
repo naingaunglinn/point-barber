@@ -14,6 +14,7 @@ import { bookingAt } from './builders/bookings.js';
 import { ROSTER_NOW, type RosterHttp, dayOf, rosterHttp } from './helpers/schedule-roster.js';
 import { generateUnit } from './helpers/schedule-shifts.js';
 import { type FixturePerson, type SeededApp, seededApp } from './helpers/seeded.js';
+import { storeSetting } from './helpers/settings.js';
 import { statementsOf } from './helpers/statements.js';
 
 // add-schedule-roster task 4.5 (tests first) — P2.SHF.07, the conflicts list (P2-RULE-08 · D-BKG-19 · D-LV-05 ·
@@ -106,6 +107,19 @@ describe('add-schedule-roster · scheduling · The conflicts list', () => {
     const late = await book('E005', '2026-10-14T13:00:00');
     const items = await itemsOf();
     expect([reasonsOf(items, early), reasonsOf(items, late)]).toStrictEqual([['on_leave'], []]);
+  });
+
+  it('Scenario: The cut-off is the setting — at 12:30 the 12:30 booking is clear and the 12:15 one conflicts (D-LV-05)', async () => {
+    await storeSetting(s, 'leave.half_day_cutoff_time', '12:30');
+    try {
+      await leave('E005', 2, '2026-10-15', 2);
+      const before = await book('E005', '2026-10-15T12:15:00');
+      const after = await book('E005', '2026-10-15T12:30:00');
+      const items = await itemsOf();
+      expect([reasonsOf(items, before), reasonsOf(items, after)]).toStrictEqual([['on_leave'], []]);
+    } finally {
+      await storeSetting(s, 'leave.half_day_cutoff_time', '13:00');
+    }
   });
 
   it('Scenario: A closure — branch_closed', async () => {
