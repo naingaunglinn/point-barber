@@ -40,6 +40,24 @@ export const AttendanceExceptionStatus = {
   CONFIRMED: 3,
   LEAVE: 4,
 } as const;
+/** part5 — attendance_records.method; QR_GPS = the own phone, MANUAL = a manager (D-ATT-06). */
+export const AttendanceMethod = { QR_GPS: 1, MANUAL: 2 } as const;
+export type AttendanceMethod = (typeof AttendanceMethod)[keyof typeof AttendanceMethod];
+/** part5 — attendance_records.clock_out_source; NULL = still clocked in (D-ATT-04). */
+export const ClockOutSource = { SELF: 1, MANUAL: 2, AUTO_SHIFT_END: 3 } as const;
+export type ClockOutSource = (typeof ClockOutSource)[keyof typeof ClockOutSource];
+/** part5 — attendance_exceptions.exception_type (D-ATT-03). */
+export const AttendanceExceptionType = {
+  LATE: 1,
+  EARLY_LEAVE: 2,
+  ABSENT: 3,
+  INCOMPLETE: 4,
+} as const;
+export type AttendanceExceptionType =
+  (typeof AttendanceExceptionType)[keyof typeof AttendanceExceptionType];
+/** part5 — attendance_records.manual_reason; MANUAL records only (D-ATT-06 preset). */
+export const ManualReason = { PHONE_UNAVAILABLE: 1, OTHER: 9 } as const;
+export type ManualReason = (typeof ManualReason)[keyof typeof ManualReason];
 /** part6 — POSTED is immutable. */
 export const PurchaseStatus = { CANCELLED: 0, DRAFT: 1, POSTED: 2 } as const;
 /** part6. */
@@ -260,6 +278,10 @@ export type SaleAdjustmentType = (typeof SaleAdjustmentType)[keyof typeof SaleAd
 export const ReceivableKind = { SALARY_ADVANCE: 1, STAFF_LOAN: 2 } as const;
 export type ReceivableKind = (typeof ReceivableKind)[keyof typeof ReceivableKind];
 
+/** part5 — commission_plans.status; INACTIVE keeps working for existing assignments (D-COM-01). */
+export const CommissionPlanStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type CommissionPlanStatus = (typeof CommissionPlanStatus)[keyof typeof CommissionPlanStatus];
+
 /** part2 — services.pricing_mode (D-SVC-05). */
 export const ServicePricingMode = { SIMPLE: 1, OPTIONS: 2 } as const;
 export type ServicePricingMode = (typeof ServicePricingMode)[keyof typeof ServicePricingMode];
@@ -285,6 +307,13 @@ export const CancelReasonSystemCode = { NO_SHOW: 1 } as const;
 export type CancelReasonSystemCode =
   (typeof CancelReasonSystemCode)[keyof typeof CancelReasonSystemCode];
 
+// add-stock-transfers — DB Part 6 v1.2 `stock_transfers.receiver_type` (task 1.3 · design D9 · D-DB-03); the
+// CHECK-equality test is in status.test.ts (stock_transfers_receiver_chk).
+
+/** part6 — stock_transfers.receiver_type: one named employee, or every active staff member of the receiving branch. */
+export const ReceiverType = { EMPLOYEE: 1, BRANCH_STAFF: 2 } as const;
+export type ReceiverType = (typeof ReceiverType)[keyof typeof ReceiverType];
+
 // add-product-catalogue — DB Part 6 v1.2 (task 1.4 · design D3 · D-DB-03). Not in STATUS_BY_TABLE (the web
 // groups of this change add their chips there); each set equals the CHECK list of its column in db/source
 // (status.test.ts). The purchase, transfer and count constants (`PurchaseStatus`, `StockTransferStatus`,
@@ -307,6 +336,63 @@ export type SupplierStatus = (typeof SupplierStatus)[keyof typeof SupplierStatus
 export const AdjustmentReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type AdjustmentReasonStatus =
   (typeof AdjustmentReasonStatus)[keyof typeof AdjustmentReasonStatus];
+// add-discount-codes — DB Part 4 `discount_codes` (task 1.3 · D-DB-03 · P4-RULE-07). Not in
+// STATUS_BY_TABLE: the Discount codes screen's status labels and badge are not given by the brief, so
+// they are not added here. Each set equals the CHECK list of its column in db/source (status.test.ts).
+
+/** part4 — discount_codes.scope_type: every branch, also later ones, or the listed set. */
+export const DiscountScope = { ALL_BRANCHES: 1, BRANCHES: 2 } as const;
+export type DiscountScope = (typeof DiscountScope)[keyof typeof DiscountScope];
+
+/** part4 — discount_codes.status; archiving is `archived_at`, not a status. */
+export const DiscountCodeStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type DiscountCodeStatus = (typeof DiscountCodeStatus)[keyof typeof DiscountCodeStatus];
+
+/**
+ * The `reason` of a 422 `discount_code_invalid`, in the order apply checks (API Part 4 · P4-RULE-07).
+ * An API value, no column: each has the language key `pos.discount.reason.<reason>`.
+ */
+export const DiscountInvalidReason = {
+  NOT_FOUND: 'not_found',
+  INACTIVE: 'inactive',
+  NOT_STARTED: 'not_started',
+  EXPIRED: 'expired',
+  NOT_VALID_HERE: 'not_valid_here',
+  EXHAUSTED: 'exhausted',
+} as const;
+export type DiscountInvalidReason =
+  (typeof DiscountInvalidReason)[keyof typeof DiscountInvalidReason];
+
+// add-expenses-incomes — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03 · OpenAPI `ExpenseCreate`). Each set
+// equals the CHECK of its column in db/source (status.test.ts). `ExpenseStatus` and `ManualIncomeStatus`
+// are above. Created by whichever of this change and add-cash-outs-returns merges first (same values).
+
+/** part7 — expenses.source (`expenses_source_chk`: 1 – 6); 1 is the only hand-entered one. */
+export const ExpenseSource = {
+  MANUAL: 1,
+  CASH_OUT: 2,
+  PAYROLL: 3,
+  PURCHASE: 4,
+  MUST_RETURN_AUTO: 5,
+  CASH_RETURN_REVERSAL: 6,
+} as const;
+export type ExpenseSource = (typeof ExpenseSource)[keyof typeof ExpenseSource];
+
+/** part7 — expenses.paid_via (`expenses_paid_via_chk`: NULL or 1 – 3); NULL for the automatic sources. */
+export const ExpensePaidVia = { BANK: 1, OWNER_PERSONAL: 2, OTHER: 3 } as const;
+export type ExpensePaidVia = (typeof ExpensePaidVia)[keyof typeof ExpensePaidVia];
+
+/** part7 §12 — `context.correction_path` of a 423 `locked` (and of `day_closed`: `reopen`). An API value, no column. */
+export const ExpenseCorrectionPath = {
+  REOPEN: 'reopen',
+  DELETE_AND_RECREATE: 'delete_and_recreate',
+  CANCEL_CASH_OUT: 'cancel_cash_out',
+  PAYROLL_REOPEN: 'payroll_reopen',
+  CASH_RETURN: 'cash_return',
+  CANCEL_CASH_RETURN: 'cancel_cash_return',
+} as const;
+export type ExpenseCorrectionPath =
+  (typeof ExpenseCorrectionPath)[keyof typeof ExpenseCorrectionPath];
 
 // add-stock-levels-usage — DB Part 6 v1.2 (task 1.4 · design D3 · D-DB-03).
 
@@ -333,20 +419,8 @@ export type MovementType = (typeof MovementType)[keyof typeof MovementType];
 export const StockState = { NEGATIVE: 'negative', LOW: 'low', OK: 'ok' } as const;
 export type StockState = (typeof StockState)[keyof typeof StockState];
 
-// add-cash-outs-returns — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03). `ExpenseSource` and
-// `CashOutAccountingType` are created by whichever change of this one, add-expenses-incomes and
-// add-finance-master-lists merges first (the values are identical in each).
-
-/** part7 — expenses.source (`expenses_source_chk`: 1 – 6); 1 is the only hand-entered one. */
-export const ExpenseSource = {
-  MANUAL: 1,
-  CASH_OUT: 2,
-  PAYROLL: 3,
-  PURCHASE: 4,
-  MUST_RETURN_AUTO: 5,
-  CASH_RETURN_REVERSAL: 6,
-} as const;
-export type ExpenseSource = (typeof ExpenseSource)[keyof typeof ExpenseSource];
+// add-cash-outs-returns — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03). `ExpenseSource` is above
+// (add-expenses-incomes, #125).
 
 /** part7 — cash_out_reasons.accounting_type and cash_outs.accounting_type (D-FIN-08). */
 export const CashOutAccountingType = {

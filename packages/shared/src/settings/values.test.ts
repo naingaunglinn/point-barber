@@ -298,3 +298,63 @@ describe('add-website-management · website · The site.* values', () => {
     ]);
   });
 });
+
+// add-discount-codes task 1.7 — "A value outside the choices": 75 is refused with the Zod issue
+// `invalid_value`, the four listed choices pass (D12 · owner B6).
+describe('add-discount-codes · settings · sales.discount_round_to_amount takes 1, 50, 100 or 500', () => {
+  it('Scenario: A value outside the choices — 75 is invalid_value', () => {
+    expect(issuesOf(schemaOf('sales.discount_round_to_amount'), 75)).toMatchObject([
+      { code: 'invalid_value', path: [] },
+    ]);
+  });
+
+  it.each([1, 50, 100, 500])('%s passes', (value) => {
+    expect(schemaOf('sales.discount_round_to_amount').parse(value)).toBe(value);
+  });
+});
+
+// add-product-lines task 1.3 — the value of `ref:stock_adjustment_reasons` is a UUID (design D3); that it
+// names an ACTIVE reason is the API's check (SettingRefs). A failure is the Zod issue at `value`.
+describe('add-product-lines · settings · The write-off reason value is a UUID', () => {
+  const reason = schemaOf('stock.refund_damaged_reason_id');
+  const ENTRY_ERROR = '0199a3f2-0000-7000-8014-000000000003';
+
+  it('a UUID passes', () => {
+    expect(reason.parse(ENTRY_ERROR)).toBe(ENTRY_ERROR);
+  });
+
+  it('Scenario: Not a UUID — "damaged" is invalid_format', () => {
+    expect(issuesOf(reason, 'damaged')).toMatchObject([{ code: 'invalid_format', path: [] }]);
+  });
+
+  it('null, a number and an empty string are refused', () => {
+    for (const value of [null, 12, '']) expect(issuesOf(reason, value)).not.toStrictEqual([]);
+  });
+});
+
+// add-attendance-clock task 1.4 — "Four company settings control the clock" (Part 5 §17 · owner AC-S2 = A ·
+// owner AC2 ★): the accuracy limit 10 – 2,000 m and the late grace from 0 with no maximum; the two
+// switches are booleans.
+describe('add-attendance-clock · attendance · Four company settings control the clock — the values', () => {
+  it('Scenario: Accuracy limit bounds — 10 and 2000 pass, 9 too_small 10, 2001 too_big 2000', () => {
+    const limit = schemaOf('attendance.max_gps_accuracy_meters');
+    expect(limit.parse(10)).toBe(10);
+    expect(limit.parse(2000)).toBe(2000);
+    expect(issuesOf(limit, 9)).toMatchObject([{ code: 'too_small', minimum: 10 }]);
+    expect(issuesOf(limit, 2001)).toMatchObject([{ code: 'too_big', maximum: 2000 }]);
+  });
+
+  it('Scenario: Grace bounds — 0 and 240 pass, −1 is too_small with minimum 0', () => {
+    const grace = schemaOf('payroll.late_grace_minutes');
+    expect(grace.parse(0)).toBe(0);
+    expect(grace.parse(240)).toBe(240);
+    expect(issuesOf(grace, -1)).toMatchObject([{ code: 'too_small', minimum: 0 }]);
+  });
+
+  it('the two switches are booleans', () => {
+    for (const key of ['attendance.qr_required', 'attendance.gps_required'] as const) {
+      expect(schemaOf(key).parse(false)).toBe(false);
+      expect(issuesOf(schemaOf(key), 'true')).toMatchObject([{ code: 'invalid_type' }]);
+    }
+  });
+});

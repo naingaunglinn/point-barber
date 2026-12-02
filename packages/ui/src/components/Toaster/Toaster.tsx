@@ -7,17 +7,32 @@ import { Toaster as ToasterPrimitive } from '../../primitives/sonner';
 
 // Success toasts (AD-TOAST-01 · AD-A11Y-04 · design D10): 4 s, one at a time, at the bottom above the
 // bottom navigation below 768 px and top-right from 768 px, announced through the polite live region
-// of the toaster. Errors that need action stay inline (AD-FORM-04), so only `success` exists.
+// of the toaster. Errors that need action stay inline (AD-FORM-04), so only `success` exists; it may carry one
+// action button (AD-WEB-01 *View on website*).
 
 const DURATION_MS = 4_000;
 /** Above the 64 px bottom navigation, with the 16 px gutter (AD-LAY-03 · AD-VIS-07). */
 const ABOVE_BOTTOM_NAV = 'calc(4rem + 1rem + env(safe-area-inset-bottom))';
 
+/** A link-like action beside the sentence ("View on website" — AD-WEB-01); pressing it dismisses the toast. */
+export interface ToastAction {
+  readonly label: string;
+  readonly onPress: () => void;
+}
+
 export const toast = {
-  /** Shows a translated success sentence ("Booking saved"); the toast before it goes away. */
-  success(text: string): void {
+  /**
+   * Shows a translated success sentence ("Booking saved"); the toast before it goes away. An optional
+   * `action` adds one button after the sentence (add-website-management design D15 — *View on website*).
+   */
+  success(text: string, action?: ToastAction): void {
     sonner.dismiss();
-    sonner.success(text, { duration: DURATION_MS });
+    sonner.success(text, {
+      duration: DURATION_MS,
+      ...(action === undefined
+        ? {}
+        : { action: { label: action.label, onClick: () => action.onPress() } }),
+    });
   },
 };
 

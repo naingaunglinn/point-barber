@@ -33,5 +33,47 @@
     "link_pattern": null,
     "toast": false,
     "emitted_by": "Part 7 · job `closing.month_end_must_return`"
+  },
+  {
+    "code": "expense.pending",
+    "category": 3,
+    "mandatory": false,
+    "recipient_rule": 2,
+    "related_code": "expense.approve",
+    "template_key": "notification.expense.pending",
+    "link_pattern": "/finance/expenses/{expense_id}",
+    "toast": false,
+    "emitted_by": "Part 7 · P7.EXP.03 / 04 / 05 / 06"
+  },
+  {
+    "code": "expense.decided",
+    "category": 3,
+    "mandatory": false,
+    "recipient_rule": 3,
+    "template_key": "notification.expense.decided",
+    "link_pattern": "/finance/expenses/{expense_id}",
+    "toast": false,
+    "emitted_by": "Part 7 · P7.EXP.03 / 04 / 05 / 06"
+  },
+  {
+    "code": "income.pending",
+    "category": 3,
+    "mandatory": false,
+    "recipient_rule": 2,
+    "related_code": "income.approve",
+    "template_key": "notification.income.pending",
+    "link_pattern": "/finance/incomes/{income_id}",
+    "toast": false,
+    "emitted_by": "Part 7 · P7.INC.03 / 04 / 05 / 06"
+  },
+  {
+    "code": "income.decided",
+    "category": 3,
+    "mandatory": false,
+    "recipient_rule": 3,
+    "template_key": "notification.income.decided",
+    "link_pattern": "/finance/incomes/{income_id}",
+    "toast": false,
+    "emitted_by": "Part 7 · P7.INC.03 / 04 / 05 / 06"
   }
 ]

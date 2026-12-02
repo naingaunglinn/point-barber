@@ -176,7 +176,7 @@ export type ProductPickerQuery = z.infer<typeof productPickerQuerySchema>;
 
 // ———— responses ————
 
-const productRefSchema = z.strictObject({
+export const productRefSchema = z.strictObject({
   id: z.uuid(),
   name_mm: z.string(),
   name_en: z.string().nullable(),

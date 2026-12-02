@@ -21,6 +21,7 @@ import {
   VisitStatus,
 } from '../constants/status.js';
 import { toMmtIso } from '../time/mmt-iso.js';
+import { listQuerySchema } from './list-query.js';
 import {
   codeOf,
   employeeRefSchema,
@@ -39,7 +40,7 @@ import {
 // holds (SaleDiscount, DiscountRequest, SaleAdjustment, CommissionEstimate) are written whole so the
 // Sale equals its contract; in this change they are always null or empty.
 
-const paymentMethodRefSchema = z.strictObject({
+export const paymentMethodRefSchema = z.strictObject({
   id: z.uuid(),
   code: z.string(),
   name_mm: z.string(),
@@ -254,11 +255,13 @@ export const saleDiscountSchema = z.strictObject({
   code_name_mm: z.string().nullable(),
   code_name_en: z.string().nullable(),
   discount_request_id: z.uuid().nullable(),
-  discount_type: codeOf(DiscountType),
+  // LS4 (owner 20/Nov/2026): a FINISHED sale shows the amount and the code text only, so these two are
+  // null there; the OpenAPI copy still says non-null until API Part 4 v1.8 is on main (add-discount-codes 1.6).
+  discount_type: codeOf(DiscountType).nullable(),
   discount_percent: z.int().min(1).max(100).nullable(),
   discount_value_amount: wireAmount.nullable(),
   eligible_amount: wireAmount,
-  rounded_to_amount: z.int(),
+  rounded_to_amount: z.int().nullable(),
 });
 
 /** `DiscountRequest` — P4.DRQ (D-PAY-04). */
@@ -485,8 +488,69 @@ export const completeRequestSchema = z.object({ completed_at: enteredTime.nullis
 export const saleItemCreateSchema = z.object({
   line_type: z.literal(SaleItemLineType.SERVICE),
   service_id: z.uuid(),
+  // add-option-services — an OPTIONS service needs its variant (P4.SAL.04 · P2-RULE-05); a SIMPLE service ignores it.
+  service_variant_id: z.uuid().nullish(),
   added_reason: reasonText.nullish(),
 });
+
+/**
+ * The quantity of a product line, whole pieces 1 … 100,000 (owner PL11 = A, 17/Nov/2026: the bound Part 6
+ * uses for hand-typed quantities; it keeps the SALE_OUT of FINISH inside the `integer` stock columns).
+ */
+export const PRODUCT_LINE_QUANTITY_MAX = 100_000;
+
+const productQuantity = z.int().min(1).max(PRODUCT_LINE_QUANTITY_MAX);
+
+/**
+ * P4.SAL.04 add a line, line type 2 (add-product-lines design D5): priced by the server from the product
+ * (no price member), `quantity` default 1. The members of the other line type are ignored (reading 4).
+ */
+export const productItemCreateSchema = z.object({
+  line_type: z.literal(SaleItemLineType.PRODUCT),
+  product_id: z.uuid(),
+  quantity: productQuantity.default(1),
+});
+
+/**
+ * P4.SAL.04 body of either line type — the controller takes this once `SaleLines.addProduct` exists
+ * (add-product-lines A2); until then `saleItemCreateSchema` is the route's body.
+ */
+export const saleLineCreateSchema = z.discriminatedUnion('line_type', [
+  saleItemCreateSchema,
+  productItemCreateSchema,
+]);
+
+/**
+ * P4.SAL.05 `PATCH /v1/sales/{id}/items/{item_id}`: exactly one member per request — `quantity` (a product
+ * line, add-product-lines design D5) or `service_variant_id` (the option of a service line,
+ * add-option-services design D2; `null` is 422 `variant_required`). An empty body, or both members, is a 400.
+ */
+export const saleItemUpdateSchema = z
+  .object({ quantity: productQuantity.optional(), service_variant_id: z.uuid().nullish() })
+  .refine((body) => (body.quantity === undefined) !== (body.service_variant_id === undefined), {
+    message: 'send exactly one of quantity and service_variant_id',
+  });
+
+/** P4.SAL.03 one product of a product-only sale. */
+export const productSaleItemSchema = z.object({
+  product_id: z.uuid(),
+  quantity: productQuantity.default(1),
+});
+
+/**
+ * P4.SAL.03 create a product-only sale: no `items` limit (the OpenAPI schema has no `maxItems` — design
+ * D6, reading 9), and `items` may be absent or empty — the lines are added afterwards.
+ */
+export const productSaleCreateSchema = z.object({
+  branch_id: z.uuid(),
+  items: z.array(productSaleItemSchema).optional(),
+});
+
+/**
+ * P4.SAL.11 cancel an OPEN visit-less sale (PL1 = A): the reason is trimmed and at most 1,000 characters;
+ * blank is the service's 400 `reason_required`, as for a line removal.
+ */
+export const saleCancelSchema = z.object({ reason: z.string().trim().max(1000) });
 
 /** `ReasonBody` — line removal, payment void, INCOMPLETE. */
 export const reasonBodySchema = z.object({ reason: reasonText.nullish() });
@@ -524,6 +588,70 @@ export const myVisitsQuerySchema = z.object({
   date: wireDate.optional(),
 });
 
+const visitListFlag = z.stringbool({ truthy: ['true'], falsy: ['false'] }).optional();
+const digitsCode = <T extends Record<string, number>>(set: T) =>
+  z.string().regex(/^\d+$/).transform(Number).pipe(codeOf(set));
+
+/**
+ * P4.VIS.01 query (add-visit-manager-override D2): every filter optional and AND-ed; `from` / `to` are
+ * business dates that default to today in the service (they need the clock), so only a `from` after
+ * a sent `to` is refused here — on `to`. `q` is trimmed and at most 255; `sort` is one of the two.
+ */
+export const visitListQuerySchema = listQuerySchema
+  .extend({
+    branch_id: z.uuid().optional(),
+    from: wireDate.optional(),
+    to: wireDate.optional(),
+    performed_by_employee_id: z.uuid().optional(),
+    status: repeated(digitsCode(VisitStatus)).optional(),
+    is_late_entry: visitListFlag,
+    proxy: visitListFlag,
+    location_type: digitsCode(LocationType).optional(),
+    booking_id: z.uuid().optional(),
+    awaiting_payment: visitListFlag,
+    q: z.string().trim().max(255).optional(),
+    sort: z.enum(['-started_at', 'started_at']).default('-started_at'),
+  })
+  .superRefine((query, ctx) => {
+    if (query.from !== undefined && query.to !== undefined && query.from > query.to) {
+      ctx.addIssue({ code: 'custom', path: ['to'], message: '`to` is before `from`' });
+    }
+  });
+
+/**
+ * `VisitListItem` — one row of the visits list (P4.VIS.01): the visit, its people and its sale's total
+ * and receipt number; no payment, discount, commission or refund member.
+ */
+export const visitListItemSchema = z.strictObject({
+  id: z.uuid(),
+  branch_id: z.uuid(),
+  business_date: wireDate,
+  status: codeOf(VisitStatus),
+  performed_by: employeeRefSchema,
+  started_by: userRefSchema,
+  booking_id: z.uuid().nullable(),
+  customer_name: z.string().nullable(),
+  services_label_mm: z.string().nullable(),
+  services_label_en: z.string().nullable(),
+  started_at: wireDateTime,
+  completed_at: wireDateTime.nullable(),
+  finished_at: wireDateTime.nullable(),
+  sale_id: z.uuid(),
+  sale_status: codeOf(SaleStatus),
+  total_amount: wireAmount,
+  receipt_number: z.string().nullable(),
+  is_late_entry: z.boolean(),
+  proxy_reason: codeOf(ProxyReason).nullable(),
+  location_type: codeOf(LocationType),
+});
+
+/** P4.VIS.01 answer — `{ items, next_cursor, total }` (API-DATA-08); `total` counts every match. */
+export const visitListPageSchema = z.strictObject({
+  items: z.array(visitListItemSchema),
+  next_cursor: z.string().nullable(),
+  total: z.int().min(0),
+});
+
 /** P4.RCP.01 / .02 query: `format` default `json`; `width` default = the branch setting. */
 export const receiptQuerySchema = z.object({
   format: z.enum(['json', 'pdf', 'png']).default('json'),
@@ -552,6 +680,11 @@ export type LateEntry = z.infer<typeof lateEntrySchema>;
 export type StartVisitRequest = z.infer<typeof startVisitRequestSchema>;
 export type CompleteRequest = z.infer<typeof completeRequestSchema>;
 export type SaleItemCreate = z.infer<typeof saleItemCreateSchema>;
+export type ProductItemCreate = z.infer<typeof productItemCreateSchema>;
+export type SaleLineCreate = z.infer<typeof saleLineCreateSchema>;
+export type SaleItemUpdate = z.infer<typeof saleItemUpdateSchema>;
+export type ProductSaleCreate = z.infer<typeof productSaleCreateSchema>;
+export type SaleCancel = z.infer<typeof saleCancelSchema>;
 export type ReasonBody = z.infer<typeof reasonBodySchema>;
 export type PaymentCreate = z.infer<typeof paymentCreateSchema>;
 export type PaymentCollectorChange = z.infer<typeof paymentCollectorChangeSchema>;
@@ -559,4 +692,7 @@ export type CollectorDto = z.infer<typeof collectorSchema>;
 export type CollectorList = z.infer<typeof collectorListSchema>;
 export type FinishRequest = z.infer<typeof finishRequestSchema>;
 export type MyVisitsQuery = z.infer<typeof myVisitsQuerySchema>;
+export type VisitListQuery = z.infer<typeof visitListQuerySchema>;
+export type VisitListItem = z.infer<typeof visitListItemSchema>;
+export type VisitListPage = z.infer<typeof visitListPageSchema>;
 export type ReceiptQuery = z.infer<typeof receiptQuerySchema>;

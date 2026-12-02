@@ -6,6 +6,7 @@ import {
   EmployeeReceivableStatus,
   ExpenseSource,
   ExpenseStatus,
+  ManualIncomeStatus,
 } from '../constants/status.js';
 import { codeOf, wireDate } from '../schemas/wire.js';
 
@@ -33,10 +34,10 @@ export function defineRealtimeEvent<Shape extends z.ZodRawShape>(entry: {
   return entry;
 }
 
-/** `change` of `expense.updated` (P7 §11; an attachment add is `edited`). Created by whichever of add-expenses-incomes and add-cash-outs-returns merges first. */
+/** `change` of `expense.updated` and `income.updated` (P7 §11; an attachment add is `edited`). */
 export const FINANCE_CHANGES = ['created', 'edited', 'approved', 'rejected', 'deleted'] as const;
 
-/** add-cash-outs-returns task 2.3 — every write of an expense, any source (P7-RULE-19); no amount. */
+/** add-expenses-incomes task 1.8 — every write of an expense, any source (P7-RULE-19). */
 export const expenseUpdated = defineRealtimeEvent({
   name: 'expense.updated',
   payload: z.strictObject({
@@ -47,6 +48,19 @@ export const expenseUpdated = defineRealtimeEvent({
     change: z.enum(FINANCE_CHANGES),
   }),
   entity: { type: 'expenses', id_member: 'expense_id' },
+});
+
+/** add-expenses-incomes task 1.8 — every write of a manual income. */
+export const incomeUpdated = defineRealtimeEvent({
+  name: 'income.updated',
+  payload: z.strictObject({
+    income_id: z.uuid(),
+    branch_id: z.uuid().nullable(),
+    status: codeOf(ManualIncomeStatus),
+    in_drawer: z.boolean(),
+    change: z.enum(FINANCE_CHANGES),
+  }),
+  entity: { type: 'manual_incomes', id_member: 'income_id' },
 });
 
 const cashOutPayload = z.strictObject({
@@ -112,5 +126,13 @@ export const REALTIME_EVENTS = [
   cashReturnCancelled,
   cashReturnCreated,
   expenseUpdated,
+  incomeUpdated,
   receivableChanged,
 ] as const;
+
+export type RealtimeEventName = (typeof REALTIME_EVENTS)[number]['name'];
+
+/** Every name of the catalogue. */
+export const REALTIME_EVENT_NAMES: readonly RealtimeEventName[] = REALTIME_EVENTS.map(
+  (event) => event.name,
+);

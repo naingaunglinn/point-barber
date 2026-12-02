@@ -10,6 +10,8 @@ const complete: RawWebEnv = {
   APP_VERSION: '0.1.0',
   NEXT_PUBLIC_API_BASE: '/api/v1',
   API_INTERNAL_BASE: 'http://api:3001/api/v1',
+  INTERNAL_SSR_KEY: 's'.repeat(16),
+  INTERNAL_REVALIDATE_KEY: 'r'.repeat(16),
   APP_ENV: 'staging',
   SENTRY_DSN_WEB: 'https://public@o0.ingest.sentry.io/2',
 };
@@ -29,6 +31,8 @@ describe('apps/web/env.ts (CG-SEC-05 · ADR-009 action item 3 · design D11)', (
     'APP_ORIGIN',
     'NEXT_PUBLIC_API_BASE',
     'API_INTERNAL_BASE',
+    'INTERNAL_SSR_KEY',
+    'INTERNAL_REVALIDATE_KEY',
     'APP_ENV',
   ] as const)('fails with the name of the missing variable %s', (name) => {
     expect(() => parseWebEnv({ ...complete, [name]: undefined })).toThrow(`${name} is required`);
@@ -66,6 +70,20 @@ describe('apps/web/env.ts (CG-SEC-05 · ADR-009 action item 3 · design D11)', (
   it('reads an empty SENTRY_DSN_WEB as not set, and refuses one that is not a URL', () => {
     expect(parseWebEnv({ ...complete, SENTRY_DSN_WEB: '' }).SENTRY_DSN_WEB).toBeUndefined();
     expect(() => parseWebEnv({ ...complete, SENTRY_DSN_WEB: 'sentry' })).toThrow('SENTRY_DSN_WEB');
+  });
+
+  // add-public-website-pages task 3.1 — ADR-009: the revalidate key is its own secret.
+  it('refuses a revalidate key shorter than 16 characters or equal to the SSR key', () => {
+    expect(() => parseWebEnv({ ...complete, INTERNAL_REVALIDATE_KEY: 'r'.repeat(15) })).toThrow(
+      'INTERNAL_REVALIDATE_KEY must be at least 16 characters',
+    );
+    expect(() =>
+      parseWebEnv({ ...complete, INTERNAL_REVALIDATE_KEY: complete.INTERNAL_SSR_KEY }),
+    ).toThrow('INTERNAL_REVALIDATE_KEY must differ from INTERNAL_SSR_KEY');
+  });
+
+  it('never reads INTERNAL_OPS_KEY (the web container does not hold it)', () => {
+    expect(Object.keys(parseWebEnv(complete))).not.toContain('INTERNAL_OPS_KEY');
   });
 
   it('refuses an unknown APP_ENV', () => {
