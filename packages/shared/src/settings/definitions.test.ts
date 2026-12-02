@@ -192,13 +192,13 @@ describe('add-settings-store · settings · The settings of this change and thei
       'closing closing.cash_difference_tolerance_amount',
       // add-daily-closing task 1.3 — Part 7 §13 (branch-overridable, not client-readable).
       'closing closing.opening_float_amount',
+      // add-salaries-pay-tab task 1.6 — Part 5 §17: the manual allocation shares; Payroll group first (screen groups by module run).
+      'payroll payroll.manual_allocation',
       // add-attendance-clock task 1.4 — Part 5 §17: the clock switches and limits, by key, before the radius.
       'attendance attendance.gps_required',
       'attendance attendance.max_gps_accuracy_meters',
       'attendance attendance.qr_required',
       'attendance payroll.late_grace_minutes',
-      // add-salaries-pay-tab task 1.6 — Part 5 §17: the manual allocation shares.
-      'payroll payroll.manual_allocation',
       'attendance attendance.default_radius_meters',
       'dashboard dashboard.show_own_earnings_all',
       'system system.default_language',
