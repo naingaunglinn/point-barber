@@ -1,4 +1,4 @@
-import { ErrorCode } from '@point/shared';
+import { ErrorCode, type Mmk, moneyToWire } from '@point/shared';
 import { describe, expect, it } from 'vitest';
 
 import type { PriceRow } from '../price-quote/resolve-price.js';
@@ -33,7 +33,7 @@ const amounts = (result: ReturnType<typeof selectCopyCells>) =>
   result.cells.map((cell) => [
     cell.service_variant_id,
     cell.employee_id,
-    Number(cell.price_amount),
+    moneyToWire(cell.price_amount as Mmk),
     cell.duration_minutes,
   ]);
 
@@ -104,10 +104,7 @@ describe('selectCopyCells (task 5.1)', () => {
   });
 
   it('a Home copy takes the HOME rows only: the shop rows are never copied as home prices', () => {
-    const rows = [
-      row({ price_amount: 8000n }),
-      row({ price_amount: 12000n, location_type: 2 }),
-    ];
+    const rows = [row({ price_amount: 8000n }), row({ price_amount: 12000n, location_type: 2 })];
     expect(amounts(selectCopyCells(rows, context({ location: 2 })))).toStrictEqual([
       [null, null, 12000, null],
     ]);

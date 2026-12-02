@@ -47,7 +47,10 @@ const code = (...people: string[]) => people.sort();
 describe('P1.EMP.09 — the assignment on a date (task 6.1)', () => {
   it('Scenario: Everyone assigned to B3 today — neither Ko Htet (B1) nor Ko Naing (ended 30/Sep) is listed', async () => {
     const res = await pick('E001', `branch_id=${branches.B3}&date=2026-10-05`);
-    expect([res.status, res.codes]).toStrictEqual([200, code('E001', 'E002', 'E004', 'E005', 'E008')]);
+    expect([res.status, res.codes]).toStrictEqual([
+      200,
+      code('E001', 'E002', 'E004', 'E005', 'E008'),
+    ]);
   });
 
   it('defaults to today (MMT) when no date is given', async () => {
@@ -57,7 +60,9 @@ describe('P1.EMP.09 — the assignment on a date (task 6.1)', () => {
   });
 
   it('Scenario: The last day of an assignment — Ko Naing is listed on 2026-09-30 and not on 2026-10-01', async () => {
-    expect((await pick('E001', `branch_id=${branches.B3}&date=2026-09-30`)).codes).toContain('E009');
+    expect((await pick('E001', `branch_id=${branches.B3}&date=2026-09-30`)).codes).toContain(
+      'E009',
+    );
     expect((await pick('E001', `branch_id=${branches.B3}&date=2026-10-01`)).codes).not.toContain(
       'E009',
     );
@@ -80,7 +85,10 @@ describe('P1.EMP.09 — the assignment on a date (task 6.1)', () => {
 
 describe('P1.EMP.09 — eligibility (task 6.1 · P2-RULE-06)', () => {
   it('Scenario: Eligible for a service — Haircut at B3 lists Ko Aung and Ko Min', async () => {
-    const res = await pick('E001', `branch_id=${branches.B3}&date=2026-10-05&service_id=${services.HAIRCUT}`);
+    const res = await pick(
+      'E001',
+      `branch_id=${branches.B3}&date=2026-10-05&service_id=${services.HAIRCUT}`,
+    );
     expect(res.codes).toStrictEqual(code('E004', 'E005'));
   });
 
@@ -110,7 +118,9 @@ describe('P1.EMP.09 — eligibility (task 6.1 · P2-RULE-06)', () => {
   it('a row that has not started or has ended on the date does not count', async () => {
     const query = `branch_id=${branches.B3}&service_id=${services.HAIRCUT}`;
     expect((await pick('E001', `${query}&date=2026-08-31`)).codes).toStrictEqual([]);
-    expect((await pick('E001', `${query}&date=2026-09-01`)).codes).toStrictEqual(code('E004', 'E005'));
+    expect((await pick('E001', `${query}&date=2026-09-01`)).codes).toStrictEqual(
+      code('E004', 'E005'),
+    );
   });
 
   it('Scenario: Allowed at home — home=true lists no one while no fixture row allows home work', async () => {
@@ -209,7 +219,10 @@ describe('P1.EMP.09 — the caller’s language (task 6.1 · AD-L10N-03)', () =>
       const { items } = await pick('E002', `branch_id=${branches.B3}`);
       expect(items.find((item) => item.employee_code === 'E004')?.display_name).toBe('ကိုအောင်');
     } finally {
-      await prisma.employees.update({ where: { id: employees.E004 }, data: { name_en: 'Ko Aung' } });
+      await prisma.employees.update({
+        where: { id: employees.E004 },
+        data: { name_en: 'Ko Aung' },
+      });
     }
   });
 });

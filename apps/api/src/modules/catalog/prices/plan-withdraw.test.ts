@@ -130,12 +130,19 @@ describe('planWithdraw (task 5.4)', () => {
   });
 
   it('option cells are separate keys: only the variant whose row starts on the date changes', () => {
-    const blackOld = row({ price_amount: 25000n, service_variant_id: 'black', effective_to: '2026-10-05' });
-    const blackNew = row({ price_amount: 26000n, service_variant_id: 'black', effective_from: '2026-10-06' });
+    const blackOld = row({
+      price_amount: 25000n,
+      service_variant_id: 'black',
+      effective_to: '2026-10-05',
+    });
+    const blackNew = row({
+      price_amount: 26000n,
+      service_variant_id: 'black',
+      effective_from: '2026-10-06',
+    });
     const brown = row({ price_amount: 28000n, service_variant_id: 'brown' });
-    expect(brief(planWithdraw([blackOld, blackNew, brown], '2026-10-06', NOW).operations)).toStrictEqual([
-      `archive ${blackNew.id}`,
-      `set-end ${blackOld.id} → null`,
-    ]);
+    expect(
+      brief(planWithdraw([blackOld, blackNew, brown], '2026-10-06', NOW).operations),
+    ).toStrictEqual([`archive ${blackNew.id}`, `set-end ${blackOld.id} → null`]);
   });
 });

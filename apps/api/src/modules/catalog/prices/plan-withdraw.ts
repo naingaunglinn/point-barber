@@ -63,5 +63,8 @@ export function planWithdraw(
     });
   }
   const ordered = [...archives, ...links];
-  return { operations: ordered.map((entry) => entry.op), changes: ordered.map((entry) => entry.change) };
+  return {
+    operations: ordered.map((entry) => entry.op),
+    changes: ordered.map((entry) => entry.change),
+  };
 }

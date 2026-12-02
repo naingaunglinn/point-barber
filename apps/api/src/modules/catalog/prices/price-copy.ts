@@ -77,14 +77,12 @@ export class PriceCopy {
           branch_id: body.to_branch_id,
           location_type: body.location_type,
           effective_from: body.effective_from,
-          cells: selection.cells.map(
-            (cell): PriceCellDto => ({
-              service_variant_id: cell.service_variant_id,
-              employee_id: cell.employee_id,
-              price_amount: cell.price_amount === null ? null : moneyToWire(cell.price_amount as Mmk),
-              duration_minutes: cell.duration_minutes,
-            }),
-          ),
+          cells: selection.cells.map((cell): PriceCellDto => ({
+            service_variant_id: cell.service_variant_id,
+            employee_id: cell.employee_id,
+            price_amount: cell.price_amount === null ? null : moneyToWire(cell.price_amount as Mmk),
+            duration_minutes: cell.duration_minutes,
+          })),
         };
         const { grid } = await this.writer.write(tx, serviceId, write, {
           action: PRICE_COPY,

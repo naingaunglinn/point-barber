@@ -469,21 +469,25 @@ describe('P2.PRC.02 — a snapshot never changes (task 4.7 · D-SVC-04 · API-DA
     const visit = await api.start('E005', [services.HAIRCUT]);
     expect(visit.sale.items.map((item) => item.unit_price_amount)).toStrictEqual([8000]);
     s.clock?.set(new Date('2026-10-05T11:00:00+06:30'));
-    expect((await put(ADMIN, write(standard(), { effective_from: '2026-10-05' }))).status).toBe(200);
+    expect((await put(ADMIN, write(standard(), { effective_from: '2026-10-05' }))).status).toBe(
+      200,
+    );
     s.clock?.set(new Date('2026-10-05T11:05:00+06:30'));
     const res = await api.post('E005', `/sales/${visit.sale.id}/items`, {
       line_type: 1,
       service_id: services.HAIRCUT,
     });
     expect(res.status).toBe(200);
-    expect(res.body.items.map((item: { unit_price_amount: number }) => item.unit_price_amount)).toStrictEqual([
-      8000, 9000,
-    ]);
+    expect(
+      res.body.items.map((item: { unit_price_amount: number }) => item.unit_price_amount),
+    ).toStrictEqual([8000, 9000]);
     expect(res.body.total_amount).toBe(17000);
   });
 
   it('Scenario: A past date keeps the old price — 9,000 from 2026-10-05, the quote for 2026-10-04 is 8,000', async () => {
-    expect((await put(ADMIN, write(standard(), { effective_from: '2026-10-05' }))).status).toBe(200);
+    expect((await put(ADMIN, write(standard(), { effective_from: '2026-10-05' }))).status).toBe(
+      200,
+    );
     expect((await quote(KO_MIN, '2026-10-04')).unit_price_amount).toBe(8000);
     expect((await quote(KO_MIN, '2026-10-05')).unit_price_amount).toBe(9000);
   });
