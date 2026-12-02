@@ -7,6 +7,12 @@ import { PeopleModule } from '../people/index.js';
 import { CodeTables, Jobs, PlatformModule, SettingRefs } from '../platform/index.js';
 import { SchedulingModule } from '../scheduling/index.js';
 import { ProductCategoriesController } from './categories/product-categories.controller.js';
+import { CountAccess } from './counts/count-access.js';
+import { CountDto } from './counts/count-dto.js';
+import { CountReads } from './counts/count-reads.js';
+import { CountScope } from './counts/count-scope.js';
+import { CountStart } from './counts/count-start.js';
+import { StockCountsController } from './counts/stock-counts.controller.js';
 import { ProductCategoryReads } from './categories/product-category-reads.js';
 import { ProductCategoryWrites } from './categories/product-category-writes.js';
 import { SalesStockRegistry } from './ports/sales-stock-port.js';
@@ -21,6 +27,7 @@ import { ProductCategoriesRepository } from './repositories/product-categories.r
 import { ProductsRepository } from './repositories/products.repository.js';
 import { StockAdjustmentReasonsRepository } from './repositories/stock-adjustment-reasons.repository.js';
 import { StockLedgerRepository } from './repositories/stock-ledger.repository.js';
+import { StockCountsRepository } from './repositories/stock-counts.repository.js';
 import { StockMovementsRepository } from './repositories/stock-movements.repository.js';
 import { LevelReconcileRepository } from './repositories/level-reconcile.repository.js';
 import { ProductPickerRepository } from './repositories/product-picker.repository.js';
@@ -66,7 +73,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
 // catalogue (categories, products, suppliers, adjustment reasons), stock levels and movements,
 // purchases, transfers and counts. add-product-catalogue creates the module (design D1) and adds the
 // catalogue's controllers and services group by group; add-stock-levels-usage adds `StockLedger`, the
-// stock routes and the port `SalesStockPort` (its design D1); add-stock-transfers adds the transfer routes (P6.TRF.01 – 09, `transfers/`); the other stock parts come with #57 – #60.
+// stock routes and the port `SalesStockPort` (its design D1); add-stock-transfers adds the transfer routes (P6.TRF.01 – 09, `transfers/`); add-stock-counts adds the count routes (P6.CNT.01 – 08, `counts/`); the other stock parts come with #57 – #59.
 // `ProductPickerController` stays first in `controllers`: `GET /v1/products/picker` must be registered
 // before any `GET /v1/products/:id`.
 // add-purchases adds the purchase routes (P6.PUR.01 – 08, `purchases/`); part A2 adds the post, imports `finance` for
@@ -87,6 +94,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     PurchasesController,
     TransfersController,
     MyTransfersController,
+    StockCountsController,
   ],
   providers: [
     SalesStockRegistry,
@@ -131,6 +139,12 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     TransferReceive,
     TransferReads,
     TransferAccess,
+    StockCountsRepository,
+    CountScope,
+    CountDto,
+    CountReads,
+    CountStart,
+    CountAccess,
   ],
   exports: [SalesStockRegistry, StockLedger, LowStock, StockMovements, AdjustmentReasons],
 })
@@ -138,6 +152,7 @@ export class InventoryModule implements OnModuleInit {
   constructor(
     private readonly access: StockAccess,
     private readonly transfers: TransferAccess,
+    private readonly counts: CountAccess,
     private readonly targets: TargetResolvers,
     private readonly codeTables: CodeTables,
     private readonly runner: TransactionRunner,
@@ -169,5 +184,6 @@ export class InventoryModule implements OnModuleInit {
     );
     this.purchaseAccess.register(this.targets);
     this.transfers.register(this.targets, this.orSelf);
+    this.counts.register(this.targets);
   }
 }

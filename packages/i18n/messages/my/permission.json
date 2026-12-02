@@ -50,7 +50,8 @@
     "view": "Stock အရေအတွက်နဲ့ movement ကြည့်ခွင့်",
     "update": "ဆိုင်ခွဲ low-stock အရေအတွက် သတ်မှတ်ခွင့်နဲ့ stock ပြန်တွက်ခွင့်",
     "usage": "သုံးကုန်ပစ္စည်း မှတ်ခွင့်",
-    "adjust": "အကြောင်းပြချက်နဲ့ stock ပြင်ခွင့်"
+    "adjust": "အကြောင်းပြချက်နဲ့ stock ပြင်ခွင့်",
+    "count": "Stock ရေတွက်ခွင့်"
   },
   "stock_adjustment_reason": {
     "view": "Stock ပြင်ဆင်ရတဲ့ အကြောင်းပြချက် ကြည့်ခွင့်",
@@ -89,6 +90,11 @@
   },
   "receivable": {
     "issue": "Issue and manage advances and loans"
+  },
+  "closing": {
+    "view": "[needs text] closing.view",
+    "close": "[needs text] closing.close",
+    "reopen": "[needs text] closing.reopen"
   },
   "commission": {
     "view": "View commission plans",

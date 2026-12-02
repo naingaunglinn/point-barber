@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-import { type Mmk, MovementType, StockCountStatus, businessDateOf } from '@point/shared';
+import {
+  type Mmk,
+  MovementType,
+  ProductStatus,
+  StockCountStatus,
+  businessDateOf,
+} from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import type { PrismaService } from '../../src/common/database/prisma.service.js';
@@ -83,6 +89,73 @@ export async function openingCount(
         product_id: productId,
         quantity_on_hand: quantity,
         low_stock_notified_at: options.lowNotified?.includes(product) === true ? at : null,
+        updated_at: at,
+      },
+    });
+  }
+  return { countId, itemIds };
+}
+
+/**
+ * A count in progress at `branch` started at `at` by U Kyaw Zin (add-stock-counts design D3 "Scenario rows"): the
+ * header (`status` 1, `stock_counts_one_in_progress` decides a second one) and one line per product of the
+ * P6-RULE-10 set — ACTIVE products, and INACTIVE ones whose level is not 0, never an archived one — limited to
+ * `category_ids` when given. Each line's `expected_quantity` is the branch level now (0 without a row),
+ * `counted_quantity` is null, and the lines are inserted in category `sort_order`, `name_mm`, id order. No level
+ * row and no movement is written, as `CountStart` does not. Test data only.
+ */
+export async function countStarted(
+  prisma: PrismaService,
+  branch: string,
+  options: { readonly category_ids?: readonly string[] },
+  at: Date,
+): Promise<{ countId: string; itemIds: Record<string, string> }> {
+  const categoryIds = options.category_ids ?? [];
+  const products = await prisma.products.findMany({
+    where: {
+      archived_at: null,
+      ...(categoryIds.length > 0 ? { category_id: { in: [...categoryIds] } } : {}),
+    },
+    include: { product_categories: { select: { sort_order: true } } },
+  });
+  const levels = new Map(
+    (await prisma.branch_stock_levels.findMany({ where: { branch_id: branch } })).map((row) => [
+      row.product_id,
+      row.quantity_on_hand,
+    ]),
+  );
+  const lines = products
+    .map((product) => ({ product, expected: levels.get(product.id) ?? 0 }))
+    .filter(({ product, expected }) => product.status === ProductStatus.ACTIVE || expected !== 0)
+    .sort(
+      (a, b) =>
+        a.product.product_categories.sort_order - b.product.product_categories.sort_order ||
+        a.product.name_mm.localeCompare(b.product.name_mm) ||
+        a.product.id.localeCompare(b.product.id),
+    );
+  const countId = randomUUID();
+  await prisma.stock_counts.create({
+    data: {
+      id: countId,
+      branch_id: branch,
+      status: StockCountStatus.IN_PROGRESS,
+      started_at: at,
+      started_by_user_id: ADMIN,
+      created_at: at,
+      updated_at: at,
+    },
+  });
+  const itemIds: Record<string, string> = {};
+  for (const { product, expected } of lines) {
+    const itemId = randomUUID();
+    itemIds[product.id] = itemId;
+    await prisma.stock_count_items.create({
+      data: {
+        id: itemId,
+        stock_count_id: countId,
+        product_id: product.id,
+        expected_quantity: expected,
+        created_at: at,
         updated_at: at,
       },
     });
