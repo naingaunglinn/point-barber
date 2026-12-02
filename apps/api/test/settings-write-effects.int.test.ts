@@ -141,7 +141,7 @@ describe('add-settings-store · settings · A changed value is stored once, with
     const seen = events.length;
     await put('E001', 'booking.slot_interval_minutes', { value: 20 });
     await put('E002', 'booking.slot_interval_minutes', { value: 30 });
-    await put('E001', 'sales.tax_enabled', { value: true });
+    await put('E001', 'system.maintenance', { value: { enabled: true } });
     expect(eventsSince(seen)).toStrictEqual([]);
   });
 
@@ -318,7 +318,7 @@ describe("add-settings-store · settings · Reset sets a value back to its paren
   });
 
   it('a read-only key is 400 setting_scope; a company-only key with a branch too', async () => {
-    expect((await reset('E001', 'sales.service_charge_enabled')).body.code).toBe('setting_scope');
+    expect((await reset('E001', 'system.maintenance')).body.code).toBe('setting_scope');
     expect(
       (await reset('E001', 'booking.slot_interval_minutes', { branch_id: B3 })).body.code,
     ).toBe('setting_scope');

@@ -20,10 +20,10 @@ const json: unknown = JSON.parse(
 /** The modules of Part 1 §10; the codes of later parts are added by their changes (Part 4 §9 below). */
 const PART1_MODULES = new Set(['company', 'branch', 'employee', 'role', 'settings']);
 /**
- * The Part 2 §12 modules on main so far: `schedule` (add-schedule-patterns) and `service`
- * (add-service-catalogue), below.
+ * The Part 2 §12 modules on main so far: `schedule` (add-schedule-patterns), `service` (add-service-catalogue)
+ * and `price` (add-service-prices), below.
  */
-const PART2_MODULES = new Set(['schedule', 'service']);
+const PART2_MODULES = new Set(['price', 'schedule', 'service', 'eligibility']);
 /** Part 2 §12 — the `leave_type` module of add-leave-types (below). */
 const PART2_LEAVE_TYPE_MODULES = new Set(['leave_type']);
 const PART4_MODULES = new Set(['visit', 'sale', 'payment', 'discount', 'payment_method']);
@@ -36,10 +36,30 @@ const PART8_MODULES = new Set(['website']);
 const PART3_MODULES = new Set(['customer', 'booking_cancel_reason']);
 /** The Part 5 §14 modules on main so far: `payroll` and `receivable` (add-receivables), below. */
 const PART5_MODULES = new Set(['payroll', 'receivable']);
+/** The Part 5 §14 module of add-commission-plans (below): `commission`. */
+const PART5_COMMISSION_MODULES = new Set(['commission']);
 /** The Part 6 §10 modules of add-product-catalogue (below); `stock`, `purchase` and `transfer` come later. */
 const PART6_MODULES = new Set(['product', 'supplier', 'stock_adjustment_reason']);
-/** The `stock` module of add-stock-levels-usage (below); `stock.count` comes with add-stock-counts. */
+/** The Part 5 §14 module `attendance_qr` of add-attendance-clock (below). */
+const PART5_ATTENDANCE_QR_MODULES = new Set(['attendance_qr']);
+/** The Part 7 §10 modules of add-expenses-incomes (below); the cash-out codes come later. */
+const PART7_MODULES = new Set(['expense', 'income']);
+/** The `stock` module of add-stock-levels-usage and add-stock-counts (below). */
 const PART6_STOCK_MODULES = new Set(['stock']);
+/** The Part 7 §10 modules of add-finance-master-lists: the cash-out reason and the finance category lists. */
+const PART7_FINANCE_LIST_MODULES = new Set(['cashout_reason', 'finance_category']);
+/** The five report modules of add-reports-sales (below); report ⑥ is gated by `pnl.view`. */
+const PART8_REPORT_MODULES = new Set([
+  'report_sales',
+  'report_barber_performance',
+  'report_payments',
+  'report_discounts_refunds',
+  'report_closing_cash',
+]);
+/** The `transfer` module of add-stock-transfers (below); `purchase` comes with add-purchases. */
+const PART6_TRANSFER_MODULES = new Set(['transfer']);
+/** The `purchase` module of add-purchases (below). */
+const PART6_PURCHASE_MODULES = new Set(['purchase']);
 
 const count = <K extends string>(values: readonly K[]) =>
   values.reduce<Record<string, number>>(
@@ -111,16 +131,23 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
     ]);
   });
 
-  it('holds nothing but the codes of Parts 1, 2, 3, 4, 5, 6 and 8', () => {
+  it('holds nothing but the codes of Parts 1, 2, 3, 4, 5, 6, 7 and 8', () => {
     const modules = new Set([
       ...PART1_MODULES,
       ...PART2_MODULES,
       ...PART2_LEAVE_TYPE_MODULES,
       ...PART3_MODULES,
       ...PART4_MODULES,
+      ...PART5_ATTENDANCE_QR_MODULES,
       ...PART5_MODULES,
+      ...PART5_COMMISSION_MODULES,
       ...PART6_MODULES,
+      ...PART7_MODULES,
       ...PART6_STOCK_MODULES,
+      ...PART7_FINANCE_LIST_MODULES,
+      ...PART8_REPORT_MODULES,
+      ...PART6_TRANSFER_MODULES,
+      ...PART6_PURCHASE_MODULES,
       ...PART8_MODULES,
     ]);
     expect(PERMISSIONS.filter((entry) => !modules.has(entry.module))).toStrictEqual([]);
@@ -204,22 +231,45 @@ describe('add-booking-cancel-reasons · booking · Four cancel-reason permission
   });
 });
 
-// add-schedule-patterns task 1.2 — spec "Two schedule codes exist" (Part 2 §12 · ADR-011 · ADR-012):
-// `schedule.view` and `schedule.update`, kind crud, level branch. `schedule.create` / `schedule.delete`
-// come with add-schedule-roster.
-describe('add-schedule-patterns · scheduling · Two schedule codes exist', () => {
-  it('holds the two codes of this change with their kind, level and label key', () => {
+// add-schedule-patterns task 1.2 and add-schedule-roster task 1.1 — specs "Two schedule codes exist" and
+// "Two more schedule codes exist" (Part 2 §12 · ADR-011 · ADR-012): `schedule.view`, `schedule.update` and
+// `schedule.create`, `schedule.delete`, kind crud, level branch.
+describe('add-schedule-patterns · scheduling · The schedule codes exist', () => {
+  it('holds the four codes with their kind, level and label key', () => {
     const schedule = PERMISSIONS.filter((entry) => entry.module === 'schedule');
     expect(
       schedule.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
     ).toStrictEqual([
       ['schedule.view', 'crud · branch', 'permission.schedule.view'],
+      ['schedule.create', 'crud · branch', 'permission.schedule.create'],
       ['schedule.update', 'crud · branch', 'permission.schedule.update'],
+      ['schedule.delete', 'crud · branch', 'permission.schedule.delete'],
     ]);
   });
 
   it('types a schedule code', () => {
     const code: PermissionCode = 'schedule.update';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-attendance-clock task 1.2 — spec "The branch QR module has three permission codes" (Part 5 §14 ·
+// ADR-011 · ADR-012 · D-ROLE-09): kind crud, level branch; the Admin holds all three, the Manager
+// view and create (seed-roles.test.ts), the Barber none.
+describe('add-attendance-clock · attendance · The branch QR module has three permission codes', () => {
+  it('holds the three codes with their kind, level and label key', () => {
+    const qr = PERMISSIONS.filter((entry) => PART5_ATTENDANCE_QR_MODULES.has(entry.module));
+    expect(
+      qr.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['attendance_qr.view', 'crud · branch', 'permission.attendance_qr.view'],
+      ['attendance_qr.create', 'crud · branch', 'permission.attendance_qr.create'],
+      ['attendance_qr.delete', 'crud · branch', 'permission.attendance_qr.delete'],
+    ]);
+  });
+
+  it('types a branch QR code', () => {
+    const code: PermissionCode = 'attendance_qr.delete';
     expect(permissionLevel(code)).toBe('branch');
   });
 });
@@ -268,6 +318,27 @@ describe('add-service-catalogue · the four Part 2 service codes', () => {
   });
 });
 
+// add-service-prices task 1.1 — the three `price.*` codes of Part 2 §12 with their kind and level
+// (ADR-011 · ADR-012 · D-ROLE-08); the sync that gives them to a company-admin role is in
+// base-seed.int.test.ts.
+describe('add-service-prices · the three Part 2 price codes', () => {
+  it('holds the codes, kinds, levels and label keys of the Part 2 table — every one branch level', () => {
+    const price = PERMISSIONS.filter((entry) => entry.module === 'price');
+    expect(
+      price.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['price.view', 'crud · branch', 'permission.price.view'],
+      ['price.update', 'crud · branch', 'permission.price.update'],
+      ['price.delete', 'crud · branch', 'permission.price.delete'],
+    ]);
+  });
+
+  it('types a price code', () => {
+    const code: PermissionCode = 'price.update';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
 // add-customer-management task 1.2 — customers "The four `customer.*` codes are shared-level codes
 // with their seed" (Part 3 §7 · ADR-011 · ADR-012 · D-ROLE-08).
 describe('add-customer-management · the four Part 3 customer codes', () => {
@@ -309,6 +380,25 @@ describe('add-website-management · website · Website has two permission codes 
   });
 });
 
+// add-service-eligibility task 1.1 — spec "Two eligibility codes exist and the Manager seed holds both"
+// (Part 2 §12 · ADR-011 · ADR-012): kind `crud`, level `branch`, the label key `permission.<code>`.
+describe('add-service-eligibility · services-pricing · Two eligibility codes exist and the Manager seed holds both', () => {
+  it('Scenario: The catalogue', () => {
+    const eligibility = PERMISSIONS.filter((entry) => entry.module === 'eligibility');
+    expect(
+      eligibility.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['eligibility.view', 'crud · branch', 'permission.eligibility.view'],
+      ['eligibility.update', 'crud · branch', 'permission.eligibility.update'],
+    ]);
+  });
+
+  it('types an eligibility code', () => {
+    const code: PermissionCode = 'eligibility.update';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
 // add-product-catalogue task 1.2 — spec "The product catalogue has twelve permission codes" (Part 6 §10 ·
 // ADR-011 · ADR-012 · API-PERM-06 · D-ROLE-09): kind crud, level company, label key `permission.<code>`.
 // The sync that gives them to a company-admin role, and the Manager and Barber seeds: base-seed.int.test.ts.
@@ -337,11 +427,36 @@ describe('add-product-catalogue · inventory · The product catalogue has twelve
   });
 });
 
+// add-expenses-incomes task 1.2 — spec "Ten expense and income permission codes exist at mixed level"
+// (Part 7 §10 · ADR-011 · ADR-012 · D-ROLE-09): level mixed, kind crud, special for the two approve
+// codes. The sync, the Manager and the Barber seeds: base-seed.int.test.ts.
+describe('add-expenses-incomes · finance-closing · Ten expense and income permission codes', () => {
+  it('holds the ten codes, each mixed, approve special, with its label key', () => {
+    const part7 = PERMISSIONS.filter((entry) => PART7_MODULES.has(entry.module));
+    expect(
+      part7.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual(
+      ['expense', 'income'].flatMap((module) =>
+        ['view', 'create', 'update', 'delete', 'approve'].map((action) => [
+          `${module}.${action}`,
+          `${action === 'approve' ? 'special' : 'crud'} · mixed`,
+          `permission.${module}.${action}`,
+        ]),
+      ),
+    );
+  });
+
+  it('types a Part 7 code', () => {
+    const code: PermissionCode = 'income.approve';
+    expect(permissionLevel(code)).toBe('mixed');
+  });
+});
+
 // add-stock-levels-usage task 1.3 — spec "Stock has four permission codes of this change" (Part 6 §10 · ADR-011 ·
 // ADR-012 · API-PERM-06 · D-STK-04): `stock.view` and `stock.update` are crud, `stock.usage` and `stock.adjust`
 // special, all at branch level, each with its label key. The seed roles: base-seed.int.test.ts.
 describe('add-stock-levels-usage · inventory · Stock has four permission codes of this change', () => {
-  it('holds the four codes, each branch level with its label key', () => {
+  it('holds the stock codes, each branch level with its label key', () => {
     const stock = PERMISSIONS.filter((entry) => PART6_STOCK_MODULES.has(entry.module));
     expect(
       stock.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
@@ -350,11 +465,112 @@ describe('add-stock-levels-usage · inventory · Stock has four permission codes
       ['stock.update', 'crud · branch', 'permission.stock.update'],
       ['stock.usage', 'special · branch', 'permission.stock.usage'],
       ['stock.adjust', 'special · branch', 'permission.stock.adjust'],
+      ['stock.count', 'special · branch', 'permission.stock.count'],
     ]);
   });
 
   it('types a stock code', () => {
     const code: PermissionCode = 'stock.usage';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-stock-counts task 1.2 — spec "Stock counts have one permission code" (Part 6 §10 · ADR-011 · ADR-012 ·
+// API-PERM-06 · D-ROLE-09 · owner D9): `stock.count` is special, branch level, with its label key. The seed
+// roles: base-seed.int.test.ts and me.int.test.ts.
+describe('add-stock-counts · inventory · Stock counts have one permission code', () => {
+  it('holds stock.count as a special branch code with its label key', () => {
+    const entries = PERMISSIONS.filter((entry) => entry.code === 'stock.count');
+    expect(
+      entries.map((entry) => [
+        entry.module,
+        entry.action,
+        entry.kind,
+        entry.level,
+        entry.label_key,
+      ]),
+    ).toStrictEqual([['stock', 'count', 'special', 'branch', 'permission.stock.count']]);
+  });
+
+  it('types the code', () => {
+    const code: PermissionCode = 'stock.count';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-reports-sales task 1.2 — spec "Reports ① – ⑤ have one view code each" (Part 8 §14 · D-RPT-01): five crud codes
+// at branch level, module `report_<key>`, and no code for report ⑥. The seed roles: base-seed.int.test.ts.
+describe('add-reports-sales · reports-dashboards · Reports ① – ⑤ have one view code each', () => {
+  it('holds the five codes, each branch level with its label key', () => {
+    const reports = PERMISSIONS.filter((entry) => PART8_REPORT_MODULES.has(entry.module));
+    expect(
+      reports.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual(
+      [
+        'report_sales',
+        'report_barber_performance',
+        'report_payments',
+        'report_discounts_refunds',
+        'report_closing_cash',
+      ].map((module) => [`${module}.view`, 'crud · branch', `permission.${module}.view`]),
+    );
+  });
+
+  it('Scenario: No code for report ⑥ is added', () => {
+    expect(PERMISSIONS.filter((entry) => entry.code.startsWith('report_expenses'))).toStrictEqual(
+      [],
+    );
+  });
+
+  it('types a report code', () => {
+    const code: PermissionCode = 'report_sales.view';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-stock-transfers task 1.2 — spec "Transfers have six permission codes" (Part 6 §10 · ADR-011 · ADR-012 ·
+// API-PERM-06 · D-ROLE-09): four crud and two special codes, all at branch level, each with its label key. The
+// seed roles: base-seed.int.test.ts.
+describe('add-stock-transfers · inventory · Transfers have six permission codes', () => {
+  it('holds the six codes, each branch level with its label key', () => {
+    const transfers = PERMISSIONS.filter((entry) => PART6_TRANSFER_MODULES.has(entry.module));
+    expect(
+      transfers.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['transfer.view', 'crud · branch', 'permission.transfer.view'],
+      ['transfer.create', 'crud · branch', 'permission.transfer.create'],
+      ['transfer.update', 'crud · branch', 'permission.transfer.update'],
+      ['transfer.delete', 'crud · branch', 'permission.transfer.delete'],
+      ['transfer.send', 'special · branch', 'permission.transfer.send'],
+      ['transfer.receive', 'special · branch', 'permission.transfer.receive'],
+    ]);
+  });
+
+  it('types a transfer code', () => {
+    const code: PermissionCode = 'transfer.receive';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-purchases task 1.2 — spec "Purchases have five permission codes" (Part 6 §10 · ADR-011 · ADR-012 ·
+// API-PERM-06 · D-ROLE-09): four `crud` codes and `purchase.post` special, each at level `branch`, each with its
+// label key. The sync that gives them to the company-admin role: base-seed.int.test.ts.
+describe('add-purchases · inventory · Purchases have five permission codes', () => {
+  it('holds the five purchase codes exactly once, branch level, with their label keys', () => {
+    const rows = PERMISSIONS.filter((entry) => PART6_PURCHASE_MODULES.has(entry.module));
+    expect(
+      rows.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['purchase.view', 'crud · branch', 'permission.purchase.view'],
+      ['purchase.create', 'crud · branch', 'permission.purchase.create'],
+      ['purchase.update', 'crud · branch', 'permission.purchase.update'],
+      ['purchase.delete', 'crud · branch', 'permission.purchase.delete'],
+      ['purchase.post', 'special · branch', 'permission.purchase.post'],
+    ]);
+  });
+
+  it('types the codes and answers their level', () => {
+    const code: PermissionCode = 'purchase.post';
     expect(permissionLevel(code)).toBe('branch');
   });
 });
@@ -415,5 +631,33 @@ describe('add-receivables · payroll · The catalogue gains receivable.issue, he
     const issue: PermissionCode = 'receivable.issue';
     expect(permissionLevel(issue)).toBe('private');
     expect(permissionLevel('payroll.view')).toBe('private');
+  });
+});
+
+// add-commission-plans task 1.2 — spec "Five private permission codes, seeded to the Admin role only"
+// (Part 5 §14 · D-ROLE-08 · AD-PERM-07): four `crud` codes and `commission.assign` special, all private,
+// each with its label key. The sync that gives them to the company-admin role, and the Manager and Barber
+// without them: base-seed.int.test.ts. The catalogue total depends on what else has merged, so only this
+// module's rows are counted.
+describe('add-commission-plans · commission · Five private permission codes', () => {
+  it('holds the five commission codes exactly once, private, with their label keys', () => {
+    const rows = PERMISSIONS.filter((entry) => PART5_COMMISSION_MODULES.has(entry.module));
+    expect(
+      rows.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['commission.view', 'crud · private', 'permission.commission.view'],
+      ['commission.create', 'crud · private', 'permission.commission.create'],
+      ['commission.update', 'crud · private', 'permission.commission.update'],
+      ['commission.delete', 'crud · private', 'permission.commission.delete'],
+      ['commission.assign', 'special · private', 'permission.commission.assign'],
+    ]);
+    const codes = PERMISSIONS.map((entry) => entry.code);
+    expect(new Set(codes).size).toBe(codes.length);
+  });
+
+  it('types the codes and answers their level', () => {
+    const assign: PermissionCode = 'commission.assign';
+    expect(permissionLevel(assign)).toBe('private');
+    expect(permissionLevel('commission.view')).toBe('private');
   });
 });

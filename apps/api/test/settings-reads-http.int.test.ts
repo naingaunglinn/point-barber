@@ -1,4 +1,9 @@
-import { SETTINGS, settingHistoryPageSchema, settingListSchema } from '@point/shared';
+import {
+  REFUND_DAMAGED_REASON_ID,
+  SETTINGS,
+  settingHistoryPageSchema,
+  settingListSchema,
+} from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -71,10 +76,20 @@ describe('add-settings-store · settings · The settings of this change and thei
       'receipt.auto_print': false,
       'receipt.printer_width_mm': 58,
       'receipt.thank_you_text': null,
+      'sales.discount_round_to_amount': 100,
       'sales.service_charge_enabled': false,
+      'sales.service_charge_rate': 0,
       'sales.tax_enabled': false,
+      'sales.tax_rate': 0,
       'closing.cash_difference_tolerance_amount': 0,
       'attendance.default_radius_meters': 100,
+      // add-attendance-clock task 1.4 — Part 5 §17 (spec "Defaults").
+      'attendance.gps_required': true,
+      'attendance.max_gps_accuracy_meters': 100,
+      'attendance.qr_required': true,
+      'payroll.late_grace_minutes': 0,
+      // add-product-lines task 1.3 — the base-seeded write-off reason.
+      'stock.refund_damaged_reason_id': REFUND_DAMAGED_REASON_ID,
       // add-website-management task 1.3 — Part 8 §17 defaults (spec "Defaults without rows").
       'site.announcement': null,
       'site.cover_attachment_id': null,
@@ -145,8 +160,11 @@ describe('add-settings-store · settings · editable says which value the caller
     expect(await editable('E001')).toMatchObject({
       'booking.slot_interval_minutes': true,
       'system.maintenance': false,
-      'sales.tax_enabled': false,
-      'sales.service_charge_enabled': false,
+      // add-tax-service-charge D6 — the switches and the rates are writable at company scope.
+      'sales.tax_enabled': true,
+      'sales.tax_rate': true,
+      'sales.service_charge_enabled': true,
+      'sales.service_charge_rate': true,
     });
   });
 

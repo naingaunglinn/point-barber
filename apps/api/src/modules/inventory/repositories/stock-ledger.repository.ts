@@ -107,6 +107,22 @@ export class StockLedgerRepository {
     return row.quantity_on_hand;
   }
 
+  /** Sets the cache to the ledger sum (P6.STK.08): no movement is written. */
+  async setQuantity(tx: Tx, levelId: string, quantity: number, now: Date): Promise<void> {
+    await tx.branch_stock_levels.update({
+      where: { id: levelId },
+      data: { quantity_on_hand: quantity, updated_at: now },
+    });
+  }
+
+  /** Sets the branch threshold override (null = the product default) and stamps `updated_at` (P6.STK.02). */
+  async setThreshold(tx: Tx, levelId: string, threshold: number | null, now: Date): Promise<void> {
+    await tx.branch_stock_levels.update({
+      where: { id: levelId },
+      data: { low_stock_threshold: threshold, updated_at: now },
+    });
+  }
+
   /** Sets or clears the once-per-crossing flag (P6-RULE-04). */
   async setNotifiedAt(tx: Tx, levelId: string, at: Date | null): Promise<void> {
     await tx.branch_stock_levels.update({

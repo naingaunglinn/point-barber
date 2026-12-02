@@ -1,5 +1,6 @@
 // Public surface of the `inventory` module (CG-ARCH-01 · ADR-001 rule 1).
 export { InventoryModule } from './inventory.module.js';
+export { AdjustmentReasons } from './reasons/adjustment-reasons.js';
 // add-stock-levels-usage (design D1): the one writer of stock and its callers' shapes, the low-stock rule,
 // the state function, and the port `sales` implements.
 export {
@@ -24,3 +25,5 @@ export {
   type SalesStockPort,
   SalesStockRegistry,
 } from './ports/sales-stock-port.js';
+// add-purchases (design D1 · D6): the one definition of a standing post request, for the dashboards of #65.
+export { PostRequests } from './repositories/post-requests.js';

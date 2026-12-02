@@ -9,6 +9,8 @@ import { InventoryModule, SalesStockRegistry } from '../inventory/index.js';
 import { PayrollModule } from '../payroll/index.js';
 import { BranchUsage, PeopleModule } from '../people/index.js';
 import { CodeTables, Jobs, PlatformModule } from '../platform/index.js';
+import { SchedulingModule } from '../scheduling/index.js';
+import { CollectorList } from './collectors/collector-list.js';
 import { SaleAccess } from './access/sale-access.js';
 import { SalesCustomerActivity } from './customer-activity/sales-customer-activity.js';
 import { ReceiptNumbers } from './finish/receipt-numbers.js';
@@ -39,6 +41,9 @@ import { ReceiptListRepository } from './repositories/receipt-list.repository.js
 import { RefundsRepository } from './repositories/refunds.repository.js';
 import { SaleItemsRepository } from './repositories/sale-items.repository.js';
 import { SalesRepository } from './repositories/sales.repository.js';
+import { DiscountCodes } from './discounts/discount-codes.js';
+import { DiscountCodesController } from './discounts/discount-codes.controller.js';
+import { DiscountCodesRepository } from './repositories/discount-codes.repository.js';
 import { SalesStockRepository } from './repositories/sales-stock.repository.js';
 import { SalesController } from './sales.controller.js';
 import { PaymentMethodSeed } from './seed/payment-method-seed.js';
@@ -61,14 +66,22 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     CatalogModule,
     CashClosingModule,
     PayrollModule,
+    SchedulingModule,
     InventoryModule,
   ],
-  controllers: [SalesController, PaymentMethodsController, ReceiptsController],
+  controllers: [
+    SalesController,
+    PaymentMethodsController,
+    ReceiptsController,
+    DiscountCodesController,
+  ],
   providers: [
     PaymentMethodsRepository,
     PaymentMethodReads,
     PaymentMethodWrites,
     PaymentMethods,
+    DiscountCodesRepository,
+    DiscountCodes,
     SalesRepository,
     SaleItemsRepository,
     DiscountRequestsRepository,
@@ -85,6 +98,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     SaleLines,
     SaleView,
     Payments,
+    CollectorList,
     ReceiptNumbers,
     SalesFinish,
     ReceiptFiles,
