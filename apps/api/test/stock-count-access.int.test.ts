@@ -7,6 +7,7 @@ import {
   type Callers,
   branches,
   countClient,
+  products,
   signInPeople,
   unknownId,
   written,
@@ -16,9 +17,10 @@ import { type SeededApp, seededApp } from './helpers/seeded.js';
 
 // add-stock-counts task 2.1 — the reach of the eight routes (P6-RULE-01 · API-PERM-02 / 03 · design D2 · CN7 ·
 // CG-TEST-05): U Kyaw Zin, Ma Hnin, Ko Zaw and Ko Aung against Ma Hnin's count at B3, Ko Zaw's at B1 and the
-// Admin's at B2. An allowed request reaches a handler that is not built yet (entry, add, review, post, cancel
-// answer 500 until their part), so what these tests prove is the guard: the allowed pass, the others get the
-// answer the spec names, and nothing is written either way.
+// Admin's at B2. An allowed request reaches its handler: entry and add answer with a refusal that writes nothing
+// (an unknown line 400, a product already on the count 409); post and cancel are not built yet and answer 500 until
+// part A4. So what these tests prove is the guard: the allowed pass, the others get the answer the spec names, and
+// nothing is written either way.
 let s: SeededApp;
 let c: CountClient;
 let who: Callers;
@@ -55,7 +57,7 @@ const countRoutes: [
   (id: string, caller: Callers[keyof Callers]) => ReturnType<CountClient['get']>,
 ][] = [
   ['enter', (id, who_) => c.patch(`/stock-counts/${id}/items`, { items: [item()] }, who_)],
-  ['add', (id, who_) => c.post(`/stock-counts/${id}/items`, { product_id: unknownId() }, who_)],
+  ['add', (id, who_) => c.post(`/stock-counts/${id}/items`, { product_id: products.POMADE }, who_)],
   ['review', (id, who_) => c.get(`/stock-counts/${id}/review`, who_)],
   ['post', (id, who_) => c.post(`/stock-counts/${id}/post`, {}, who_)],
   ['cancel', (id, who_) => c.post(`/stock-counts/${id}/cancel`, { reason: 'No' }, who_)],
@@ -133,7 +135,7 @@ describe('add-stock-counts · inventory · Count writes need stock.count for the
       c.post('/stock-counts', { branch_id: branches.B3 }),
       c.get(`/stock-counts/${b3}`),
       c.patch(`/stock-counts/${b3}/items`, { items: [item()] }),
-      c.post(`/stock-counts/${b3}/items`, { product_id: unknownId() }),
+      c.post(`/stock-counts/${b3}/items`, { product_id: products.POMADE }),
       c.get(`/stock-counts/${b3}/review`),
       c.post(`/stock-counts/${b3}/post`, {}),
       c.post(`/stock-counts/${b3}/cancel`, { reason: 'No' }),
