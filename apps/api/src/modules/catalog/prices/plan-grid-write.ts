@@ -36,7 +36,7 @@ export interface RowSnapshot {
 
 export type PriceOperation =
   | { readonly op: 'archive'; readonly row: PriceRow }
-  | { readonly op: 'shorten'; readonly row: PriceRow; readonly effective_to: string }
+  | { readonly op: 'shorten'; readonly row: PriceRow; readonly effective_to: string | null }
   | {
       readonly op: 'update';
       readonly row: PriceRow;
@@ -78,7 +78,7 @@ const ORDER: Record<PriceOperation['op'], number> = {
 export const cellKey = (variant: string | null, employee: string | null): string =>
   `${variant ?? ''}|${employee ?? ''}`;
 
-const snapshot = (row: PriceRow, archivedAt: string | null = null): RowSnapshot => ({
+export const snapshot = (row: PriceRow, archivedAt: string | null = null): RowSnapshot => ({
   price_amount: moneyToWire(row.price_amount as Mmk),
   duration_minutes: row.duration_minutes,
   effective_from: row.effective_from,

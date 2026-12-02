@@ -62,6 +62,11 @@ import {
   outstandingItemSchema,
   paymentMethodCreateSchema,
   paymentMethodSchema,
+  priceCellSchema,
+  priceGridSchema,
+  priceGridWriteSchema,
+  priceRowPageSchema,
+  priceRowSchema,
   collectorSchema,
   paymentCollectorChangeSchema,
   paymentMethodUpdateSchema,
@@ -1442,6 +1447,12 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         OptionsView: schema(optionsViewSchema),
         OptionsSet: schema(optionsSetSchema, 'input'),
         VariantCell: schema(variantCellSchema),
+        // add-service-prices task 2.1 — the price grid of P2.PRC.01 – 05 (paths come with the controller).
+        PriceCell: schema(priceCellSchema),
+        PriceGrid: schema(priceGridSchema),
+        PriceGridWrite: schema(priceGridWriteSchema, 'input'),
+        PriceRow: schema(priceRowSchema),
+        PriceRowPage: schema(priceRowPageSchema),
         Service: schema(serviceSchema),
         // add-salaries-pay-tab task 1.5 — P5.EPY.03 – 05 and P5.CAT.02 / 03 (Part 5 §5 · §6); the paths come
         // with the controllers (A2 – A5). `SalaryEnd` joins after the locked OpenAPI edit (proposal edit 2).

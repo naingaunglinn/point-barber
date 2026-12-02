@@ -28,6 +28,9 @@ import { MailModule } from './mail/mail.module.js';
 import { Observability } from './observability/observability.js';
 import { PublicLimitGuard } from './rate-limit/public-limit.js';
 import { RateLimiter } from './rate-limit/rate-limiter.js';
+import { InMemoryRealtimePublisher } from './realtime/in-memory-publisher.js';
+import { RealtimeBridge } from './realtime/bridge.js';
+import { RealtimePublisher } from './realtime/publisher.js';
 import { ReportCatalog } from './reports/report-catalog.js';
 import { ReportRegistry } from './reports/report-registry.js';
 import { ReportRunner } from './reports/report-runner.js';
@@ -190,6 +193,10 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     StaffSessions,
     RateLimiter,
     Observability,
+    // add-realtime-gateway A2 — the bridge from a committed event to the publisher; the publisher is the
+    // in-memory fake until the socket (SocketIoPublisher, part A4) replaces it (design D1 · D4).
+    RealtimeBridge,
+    { provide: RealtimePublisher, useClass: InMemoryRealtimePublisher },
     // ADR-013: one headless Chromium per API process, launched on first use (design D10).
     { provide: DocumentRenderer, useClass: ChromiumDocumentRenderer },
     // The seams of design D13: the maintenance gate on the store (add-settings-store design D9);
