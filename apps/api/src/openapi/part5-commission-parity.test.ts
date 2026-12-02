@@ -52,7 +52,14 @@ describe('add-commission-plans task 1.6 — the commission schemas = OpenAPI Par
   });
 
   // The twelve paths are added with the controllers (A2 – A6); each of those parts adds its operations here.
-  const BUILT = ['get /commission-plans', 'post /commission-plans'];
+  const BUILT = [
+    'get /commission-plans',
+    'post /commission-plans',
+    'patch /commission-plans/{id}',
+    'post /commission-plans/{id}/new-version',
+    'post /commission-plans/{id}/archive',
+    'post /commission-plans/{id}/restore',
+  ];
 
   it.each(BUILT)('the document holds %s with its operation id', (key) => {
     const [method, path] = key.split(' ') as [string, string];
@@ -60,5 +67,5 @@ describe('add-commission-plans task 1.6 — the commission schemas = OpenAPI Par
     expect(paths[path]?.[method]?.operationId).toBe(COMMISSION_OPERATIONS[key]);
   });
 
-  it.todo('the document holds the other ten paths with their operation ids');
+  it.todo('the document holds the other six paths with their operation ids');
 });

@@ -170,6 +170,14 @@ export function isClosureOverlap(error: unknown): boolean {
 }
 
 /**
+ * A second code with the text a code of the company already has (archived ones too) hit
+ * discount_codes_company_id_code_idx (P4.DSC.03 / 05 · add-discount-codes design D3): 409 already_exists.
+ */
+export function isDiscountCodeTaken(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'discount_codes_company_id_code_idx';
+}
+
+/**
  * A second PENDING request for one sale hit the partial unique index `discount_requests_one_pending`
  * (P4.DRQ.02 · P4-RULE-08 · add-discount-requests D3): answered 409 discount_request_pending — the
  * final word behind the sale row lock (API-IDEM-05).
