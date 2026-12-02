@@ -1,0 +1,30 @@
+{
+  "pattern": {
+    "title": "အပတ်စဉ် အလုပ်ချိန်",
+    "from": "ကစ",
+    "until": "အထိ",
+    "untilOpen": "အဆုံးသတ်ရက် မရှိ",
+    "addSegment": "အချိန် ထည့်",
+    "removeSegment": "ဒီအချိန်ကို ဖယ်ရှား",
+    "dayOff": "နားရက်",
+    "branch": "ဆိုင်ခွဲ",
+    "employee": "ဝန်ထမ်း",
+    "start": "စချိန်",
+    "end": "ပြီးချိန်",
+    "history": "မှတ်တမ်း",
+    "saved": "ရှေ့ ၁၄ ရက်စာ shift တွေကို အခု update လုပ်ပြီးပါပြီ — တစ်ရက်ချင်းကို roster မှာ ပြင်လို့ရပါတယ်။",
+    "assignFirst": "{name} ကို {branch} မှာ အရင် ထည့်ပါ။",
+    "warningsTitle": "စစ်ကြည့်ပါ",
+    "chooseEmployee": "အလုပ်ချိန်ကြည့်ဖို့ ဝန်ထမ်း ရွေးပါ။",
+    "noEmployees": "ဒီဆိုင်ခွဲမှာ ဝန်ထမ်း မရှိပါ။",
+    "readOnly": "ဒီအလုပ်ချိန်ကို ကြည့်လို့ရပေမယ့် မပြင်နိုင်ပါ။"
+  },
+  "warning": {
+    "bookingsOutsideShift": "Booking {count} ခု shift အပြင် ရောက်သွားပါတယ် — booking ကို မပြောင်းထားပါ။",
+    "shiftKeptAttendance": "{date} shift မှာ attendance ရှိပြီးလို့ ထားခဲ့ပါတယ်။"
+  },
+  "my": {
+    "empty": "Shift မရှိသေးပါ။",
+    "closed": "ပိတ်ထားပါတယ်"
+  }
+}

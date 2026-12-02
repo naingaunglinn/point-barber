@@ -30,6 +30,8 @@ const booking = (
   customer_name: 'Ma Su',
 });
 const shift = (date: string, start: string, end: string, branch = B3): ActiveShift => ({
+  id: '0199a3f2-0000-7000-8003-000000000001',
+  employee_id: KO_AUNG,
   branch_id: branch,
   shift_date: date,
   starts_at: mmt(`${date}T${start}:00`),

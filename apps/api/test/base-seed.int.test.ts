@@ -82,6 +82,19 @@ const MANAGER = [
   'stock.update',
   'stock.usage',
   'stock.adjust',
+  // Part 8 §14 (add-reports-sales task 1.2).
+  'report_sales.view',
+  'report_barber_performance.view',
+  'report_payments.view',
+  'report_discounts_refunds.view',
+  'report_closing_cash.view',
+  // Part 6 §10 (add-stock-transfers task 1.2).
+  'transfer.view',
+  'transfer.create',
+  'transfer.update',
+  'transfer.delete',
+  'transfer.send',
+  'transfer.receive',
 ];
 // Part 3 §7 (add-customer-management task 1.3) and Part 4 §9, sorted as roleCodes() reads them.
 // add-stock-levels-usage task 1.3 adds `stock.usage` (D-STK-04).
@@ -531,5 +544,41 @@ describe('add-stock-levels-usage · inventory · Stock has four permission codes
     expect(stockCodes(roles.Admin?.codes)).toStrictEqual(FOUR);
     expect(stockCodes(roles.Manager?.codes)).toStrictEqual([]);
     expect(stockCodes(roles.Barber?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-stock-transfers task 1.2 — inventory "Transfers have six permission codes" (Part 6 §10 · API-PERM-06 ·
+// D-ROLE-09): the Admin holds all six (the catalogue sync), the Manager all six for its branches, the Barber none.
+describe('add-stock-transfers · inventory · Transfers have six permission codes', () => {
+  const SIX = [
+    'transfer.create',
+    'transfer.delete',
+    'transfer.receive',
+    'transfer.send',
+    'transfer.update',
+    'transfer.view',
+  ];
+  const transferCodes = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code.startsWith('transfer.'));
+
+  it('Scenario: The seed roles on a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(transferCodes(roles.Admin?.codes)).toStrictEqual(SIX);
+    expect(transferCodes(roles.Manager?.codes)).toStrictEqual(SIX);
+    expect(transferCodes(roles.Barber?.codes)).toStrictEqual([]);
+  });
+
+  it('the catalogue sync gives the six codes to a company-admin role created before them', async () => {
+    await firstStart();
+    // hard-delete: CG-TEST-09 — the links of a database as a deploy before this change left it
+    await prisma.role_permissions.deleteMany({ where: { permissions: { module: 'transfer' } } });
+    // hard-delete: CG-TEST-09 — the same database: the transfer codes are not there yet
+    await prisma.permissions.deleteMany({ where: { module: 'transfer' } });
+    expect(transferCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(transferCodes(roles.Admin?.codes)).toStrictEqual(SIX);
+    expect(transferCodes(roles.Manager?.codes)).toStrictEqual([]);
   });
 });

@@ -44,6 +44,16 @@ const PART6_MODULES = new Set(['product', 'supplier', 'stock_adjustment_reason']
 const PART7_MODULES = new Set(['expense', 'income']);
 /** The `stock` module of add-stock-levels-usage (below); `stock.count` comes with add-stock-counts. */
 const PART6_STOCK_MODULES = new Set(['stock']);
+/** The five report modules of add-reports-sales (below); report ⑥ is gated by `pnl.view`. */
+const PART8_REPORT_MODULES = new Set([
+  'report_sales',
+  'report_barber_performance',
+  'report_payments',
+  'report_discounts_refunds',
+  'report_closing_cash',
+]);
+/** The `transfer` module of add-stock-transfers (below); `purchase` comes with add-purchases. */
+const PART6_TRANSFER_MODULES = new Set(['transfer']);
 
 const count = <K extends string>(values: readonly K[]) =>
   values.reduce<Record<string, number>>(
@@ -127,6 +137,8 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART6_MODULES,
       ...PART7_MODULES,
       ...PART6_STOCK_MODULES,
+      ...PART8_REPORT_MODULES,
+      ...PART6_TRANSFER_MODULES,
       ...PART8_MODULES,
     ]);
     expect(PERMISSIONS.filter((entry) => !modules.has(entry.module))).toStrictEqual([]);
@@ -407,6 +419,60 @@ describe('add-stock-levels-usage · inventory · Stock has four permission codes
 
   it('types a stock code', () => {
     const code: PermissionCode = 'stock.usage';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-reports-sales task 1.2 — spec "Reports ① – ⑤ have one view code each" (Part 8 §14 · D-RPT-01): five crud codes
+// at branch level, module `report_<key>`, and no code for report ⑥. The seed roles: base-seed.int.test.ts.
+describe('add-reports-sales · reports-dashboards · Reports ① – ⑤ have one view code each', () => {
+  it('holds the five codes, each branch level with its label key', () => {
+    const reports = PERMISSIONS.filter((entry) => PART8_REPORT_MODULES.has(entry.module));
+    expect(
+      reports.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual(
+      [
+        'report_sales',
+        'report_barber_performance',
+        'report_payments',
+        'report_discounts_refunds',
+        'report_closing_cash',
+      ].map((module) => [`${module}.view`, 'crud · branch', `permission.${module}.view`]),
+    );
+  });
+
+  it('Scenario: No code for report ⑥ is added', () => {
+    expect(PERMISSIONS.filter((entry) => entry.code.startsWith('report_expenses'))).toStrictEqual(
+      [],
+    );
+  });
+
+  it('types a report code', () => {
+    const code: PermissionCode = 'report_sales.view';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-stock-transfers task 1.2 — spec "Transfers have six permission codes" (Part 6 §10 · ADR-011 · ADR-012 ·
+// API-PERM-06 · D-ROLE-09): four crud and two special codes, all at branch level, each with its label key. The
+// seed roles: base-seed.int.test.ts.
+describe('add-stock-transfers · inventory · Transfers have six permission codes', () => {
+  it('holds the six codes, each branch level with its label key', () => {
+    const transfers = PERMISSIONS.filter((entry) => PART6_TRANSFER_MODULES.has(entry.module));
+    expect(
+      transfers.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['transfer.view', 'crud · branch', 'permission.transfer.view'],
+      ['transfer.create', 'crud · branch', 'permission.transfer.create'],
+      ['transfer.update', 'crud · branch', 'permission.transfer.update'],
+      ['transfer.delete', 'crud · branch', 'permission.transfer.delete'],
+      ['transfer.send', 'special · branch', 'permission.transfer.send'],
+      ['transfer.receive', 'special · branch', 'permission.transfer.receive'],
+    ]);
+  });
+
+  it('types a transfer code', () => {
+    const code: PermissionCode = 'transfer.receive';
     expect(permissionLevel(code)).toBe('branch');
   });
 });
