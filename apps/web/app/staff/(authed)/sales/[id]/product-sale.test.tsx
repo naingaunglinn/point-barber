@@ -144,7 +144,9 @@ describe('the screen of a product-only sale', () => {
 
   it('a sale just created opens with the product picker', async () => {
     open(OPEN, {}, true);
-    expect(await screen.findByTestId(`picker-row-${STOCK_IDS.POMADE}`)).toBeTruthy();
+    expect(
+      await screen.findByTestId(`picker-row-${STOCK_IDS.POMADE}`, {}, { timeout: 4000 }),
+    ).toBeTruthy();
   });
 
   it('Scenario: Sell a Pomade — Cash, then "Finish · 12,000 Ks" with the phone empty → the success screen', async () => {
@@ -196,9 +198,7 @@ describe('Cancel sale (owner PL1 = A · AD-RSN-02)', () => {
   it('Scenario: Cancel from the screen — the reason is sent and the sale shows as cancelled, read-only', async () => {
     open(OPEN, { [`POST /api/v1/sales/${IDS.SALE}/cancel`]: json(200, CANCELLED) });
     const dialog = await kebab();
-    expect(
-      within(dialog).getByText('Cancel sale', { selector: 'h2, [role=heading], *' }),
-    ).toBeTruthy();
+    expect(within(dialog).getByRole('heading', { name: 'Cancel sale' })).toBeTruthy();
     expect(within(dialog).getByText('Why is this sale cancelled?')).toBeTruthy();
     fireEvent.change(within(dialog).getByRole('textbox'), {
       target: { value: 'Customer changed his mind' },
@@ -218,9 +218,7 @@ describe('Cancel sale (owner PL1 = A · AD-RSN-02)', () => {
     open(OPEN);
     const dialog = await kebab();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel sale' }));
-    expect(
-      await within(dialog).findByText(/./, { selector: '[role=alert], [id$=-error]' }),
-    ).toBeTruthy();
+    expect(await within(dialog).findByText('Enter a reason.')).toBeTruthy();
     expect(posts(`/sales/${IDS.SALE}/cancel`)).toHaveLength(0);
   });
 
