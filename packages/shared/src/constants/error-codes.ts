@@ -46,6 +46,8 @@ export const ErrorCode = {
   CHANGE_TOO_LARGE: 'change_too_large',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
   CLOSES_BEFORE_OPENS: 'closes_before_opens',
+  // add-daily-closing — Part 7 §12 · API-ERR-02 (task 1.4; placeholder texts)
+  CLOSING_CHANGED: 'closing_changed',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
   CLOSURE_OVERLAP: 'closure_overlap',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
@@ -148,6 +150,8 @@ export const ErrorCode = {
   NO_LINES: 'no_lines',
   // add-discount-codes — API-ERR-02
   ONCE_PER_CUSTOMER: 'once_per_customer',
+  // add-daily-closing — Part 7 §12 · API-ERR-02 (task 1.4; placeholder texts)
+  OPEN_SALES_EXIST: 'open_sales_exist',
   // add-service-catalogue — Part 2 §13b · API-ERR-02 · P2.CAT.04 · P2-RULE-02 (task 2.2)
   OPTIONS_REQUIRED: 'options_required',
   // add-option-services — Part 2 §13b · API-ERR-02 · P2-RULE-02 (task 1.5)
@@ -174,6 +178,8 @@ export const ErrorCode = {
   PLAN_INACTIVE: 'plan_inactive',
   // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)
   PLAN_IN_USE: 'plan_in_use',
+  // add-daily-closing — Part 7 §12 · API-ERR-02 (task 1.4; placeholder texts)
+  PREVIOUS_DAY_OPEN: 'previous_day_open',
   // add-service-prices — Part 2 §13b · API-ERR-02 · P2-RULE-04 (task 2.2; texts proposed for the owner, S18)
   PRICE_OVERLAP: 'price_overlap',
   // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-03 · P6.STK.02 / 05 / 07 (task 1.4)
@@ -272,6 +278,8 @@ export const ErrorCode = {
   VARIANT_NOT_OF_SERVICE: 'variant_not_of_service',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   VARIANT_REQUIRED: 'variant_required',
+  // add-daily-closing — Part 7 §12 · API-ERR-02 (task 1.4; placeholder texts)
+  VERIFICATION_NOT_REQUIRED: 'verification_not_required',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   VISIT_NOT_COMPLETED: 'visit_not_completed',
   // add-company-profile — API-ERR-02 · Part 1 v1.7 §11b · API-IDEM-04 · API-SHAPE-05 (design D10)

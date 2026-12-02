@@ -20,6 +20,7 @@
   "category_inactive": "ဒီဝန်ဆောင်မှုရဲ့ အမျိုးအစားကို ပိတ်ထားပါတယ်။",
   "change_too_large": "ငွေလွှဲ ပမာဏ စစ်ပါ",
   "closes_before_opens": "ပိတ်ချိန်က ဖွင့်ချိန်ထက် နောက်ကျရပါမယ်။",
+  "closing_changed": "[needs text] closing_changed",
   "closure_overlap": "ဒီရက်တွေက ဒီဆိုင်ခွဲရဲ့ တခြား ပိတ်ရက်နဲ့ ထပ်နေပါတယ်။",
   "closure_past": "ဒီပိတ်ရက် ပြီးသွားပါပြီ — ထပ်ပြင်လို့ မရတော့ပါ။",
   "closure_started": "ဒီပိတ်ရက် စပြီးသွားပါပြီ — ပြီးဆုံးရက်နဲ့ အသိပေးစာကိုပဲ ပြင်လို့ရပါတယ်။",
@@ -76,6 +77,7 @@
   "not_sold_here": "ဒီဝန်ဆောင်မှုကို ဒီဆိုင်ခွဲမှာ မရောင်းပါ။",
   "nothing_to_count": "ဒီမှာ ရေတွက်စရာ ပစ္စည်း မရှိပါ။",
   "once_per_customer": "ဤဧည့်သည်သည် ဤကုဒ်ကို သုံးပြီးပြီ",
+  "open_sales_exist": "[needs text] open_sales_exist",
   "option_groups_limit": "Option အုပ်စု ၁ ခု ဒါမှမဟုတ် ၂ ခုပဲ ထားလို့ရပါတယ်။",
   "options_required": "Option နဲ့ ဈေးသတ်မှတ်တဲ့ ဝန်ဆောင်မှုမှာ option တွေ ထည့်ရပါမယ်။",
   "otp_format": "ဂဏန်း 8 လုံး code ကို ထည့်ပါ။",
@@ -89,6 +91,7 @@
   "phone_invalid": "ဖုန်းနံပါတ် မှန်အောင် ထည့်ပါ။",
   "plan_in_use": "This plan is in use by an assignment.",
   "plan_inactive": "This plan is not active, so it can't be assigned.",
+  "previous_day_open": "[needs text] previous_day_open",
   "price_overlap": "တခြား ဈေးပြောင်းမှု တစ်ခု တစ်ပြိုင်နက် သိမ်းသွားပါပြီ။ ပြန်ဖွင့်ပြီး ထပ်လုပ်ပါ။",
   "product_archived": "ဒီပစ္စည်းကို archive လုပ်ထားလို့ stock ပြောင်းလို့ မရပါ။",
   "product_has_stock": "ဒီပစ္စည်းမှာ stock ကျန်နေပါသေးတယ်။ အရင် ရွှေ့ပါ ဒါမှမဟုတ် ပြင်ပါ။",
@@ -142,6 +145,7 @@
   "validation": "အမှတ်ပြထားတဲ့ အကွက်တွေကို စစ်ပါ။",
   "variant_not_of_service": "ဒီ option က ဒီဝန်ဆောင်မှုရဲ့ လက်ရှိ option မဟုတ်ပါ။",
   "variant_required": "ဒီဝန်ဆောင်မှုအတွက် option တစ်ခု ရွေးပါ။",
+  "verification_not_required": "[needs text] verification_not_required",
   "visit_not_completed": "Service done ကို အရင်နှိပ်ပါ။",
   "zawgyi_text": "ဒီစာက Zawgyi ဖြစ်နေပါတယ်။ Unicode နဲ့ ရိုက်ပေးပါ။"
 }

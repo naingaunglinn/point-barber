@@ -729,6 +729,22 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       'created_at',
     ],
   },
+  // add-daily-closing task 1.6 — P4.PAY.01 (OpenAPI Part 4 v1.7 `PaymentListItem`).
+  PaymentListItem: {
+    allOf: [
+      { $ref: '#/components/schemas/Payment' },
+      {
+        type: 'object',
+        properties: {
+          branch_id: { type: 'string', format: 'uuid' },
+          receipt_number: { type: ['string', 'null'] },
+          sale_status: { type: 'integer', enum: [0, 1, 2] },
+          sale_business_date: { type: ['string', 'null'], format: 'date' },
+        },
+        required: ['branch_id', 'sale_status'],
+      },
+    ],
+  },
   PaymentMethod: {
     type: 'object',
     properties: {
