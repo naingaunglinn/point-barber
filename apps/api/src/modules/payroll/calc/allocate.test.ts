@@ -1,4 +1,4 @@
-import { type Mmk, AllocationBasis, sumMoney } from '@point/shared';
+import { type Mmk, AllocationBasis, moneyToWire, sumMoney } from '@point/shared';
 import { describe, expect, it } from 'vitest';
 
 import { type AllocationBranchInput, allocate } from './allocate.js';
@@ -20,7 +20,7 @@ const branch = (
 });
 const primary = (code: string) => ({ branch_id: `id-${code}`, code });
 const rowsOf = (result: ReturnType<typeof allocate>) =>
-  result.rows.map((row) => [row.branch_id, Number(row.allocated_gross_amount), row.ratio]);
+  result.rows.map((row) => [row.branch_id, moneyToWire(row.allocated_gross_amount), row.ratio]);
 
 describe('allocate (task 1.9)', () => {
   it('one branch: the whole gross, ratio 1.0000', () => {
