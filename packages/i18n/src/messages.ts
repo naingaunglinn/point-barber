@@ -25,6 +25,7 @@ import receiptsEn from '../messages/en/receipts.json';
 import scheduleEn from '../messages/en/schedule.json';
 import servicesEn from '../messages/en/services.json';
 import settingsEn from '../messages/en/settings.json';
+import siteEn from '../messages/en/site.json';
 import statusEn from '../messages/en/status.json';
 import teamEn from '../messages/en/team.json';
 import todayEn from '../messages/en/today.json';
@@ -56,6 +57,7 @@ import receiptsMy from '../messages/my/receipts.json';
 import scheduleMy from '../messages/my/schedule.json';
 import servicesMy from '../messages/my/services.json';
 import settingsMy from '../messages/my/settings.json';
+import siteMy from '../messages/my/site.json';
 import statusMy from '../messages/my/status.json';
 import teamMy from '../messages/my/team.json';
 import todayMy from '../messages/my/today.json';
@@ -93,6 +95,7 @@ const MESSAGES = {
     schedule: scheduleEn,
     services: servicesEn,
     settings: settingsEn,
+    site: siteEn,
     status: statusEn,
     team: teamEn,
     today: todayEn,
@@ -126,6 +129,7 @@ const MESSAGES = {
     schedule: scheduleMy,
     services: servicesMy,
     settings: settingsMy,
+    site: siteMy,
     status: statusMy,
     team: teamMy,
     today: todayMy,

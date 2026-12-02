@@ -36,6 +36,7 @@ export const NAMESPACES = [
   'schedule',
   'services',
   'settings',
+  'site',
   'status',
   'team',
   'today',

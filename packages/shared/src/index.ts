@@ -103,5 +103,6 @@ export * from './time/instant.js';
 export * from './time/mmt-instant.js';
 export * from './time/mmt-iso.js';
 export * from './visits/late-entry-order.js';
+export * from './website/open-status.js';
 export * from './website/site-metadata.js';
 export * from './pilot/pilot-data.js';

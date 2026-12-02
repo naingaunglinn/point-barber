@@ -11,7 +11,10 @@ const signedIn = { hasSession: true } as const;
 // (design D18).
 describe('add-repo-scaffold · platform-runtime · The Host header selects the route tree', () => {
   it('Scenario: Public host shows the site tree', () => {
-    expect(resolveRoute('point.test', '/', hosts)).toEqual({ kind: 'rewrite', pathname: '/site' });
+    expect(resolveRoute('point.test', '/my', hosts)).toEqual({
+      kind: 'rewrite',
+      pathname: '/site/my',
+    });
   });
 
   it('Scenario: Staff host shows the staff tree — signed in', () => {
@@ -41,10 +44,10 @@ describe('add-repo-scaffold · platform-runtime · The Host header selects the r
 
 // The remaining cases of task 5.3 (design D11).
 describe('resolveRoute (ADR-001 host rewrite · design D11)', () => {
-  it('rewrites a path on the public host into the site tree: /book → /site/book', () => {
-    expect(resolveRoute('point.test', '/book', hosts)).toEqual({
+  it('rewrites a path on the public host into the site tree: /en/book → /site/en/book', () => {
+    expect(resolveRoute('point.test', '/en/book', hosts)).toEqual({
       kind: 'rewrite',
-      pathname: '/site/book',
+      pathname: '/site/en/book',
     });
   });
 
@@ -64,10 +67,10 @@ describe('resolveRoute (ADR-001 host rewrite · design D11)', () => {
     expect(resolveRoute('web:3000', '/internal/revalidate', hosts)).toEqual({ kind: 'pass' });
   });
 
-  it('matches a tree folder by whole segment: /staffing is an ordinary path', () => {
-    expect(resolveRoute('point.test', '/staffing', hosts)).toEqual({
+  it('matches a tree folder by whole segment: /my/staffing is an ordinary path', () => {
+    expect(resolveRoute('point.test', '/my/staffing', hosts)).toEqual({
       kind: 'rewrite',
-      pathname: '/site/staffing',
+      pathname: '/site/my/staffing',
     });
   });
 
@@ -174,6 +177,66 @@ describe("add-foundation-auth-access · platform-runtime · API is served under 
     expect(resolveRoute('app.point.test', '/v1/health', hosts, signedIn)).toEqual({
       kind: 'rewrite',
       pathname: '/staff/v1/health',
+    });
+  });
+});
+
+// add-public-website-pages task 4.3 — spec "Every page has a language in its address …" (FE-IA-02 · D-BKG-01 ·
+// owner PS4 ★ · design D7): the site rule. The proxy applies the decision; the default-language read is its.
+describe('resolveRoute · the language of a site path', () => {
+  const site = (path: string, localeCookie?: string) =>
+    resolveRoute('point.test', path, hosts, { localeCookie });
+
+  it('Scenario: A printed QR link — a bare path asks for the default language when there is no cookie', () => {
+    expect(site('/book')).toEqual({ kind: 'locale', path: '/book', language: null });
+  });
+
+  it('a booking link keeps its path', () => {
+    expect(site('/booking/abc123')).toEqual({ kind: 'locale', path: '/booking/abc123', language: null });
+  });
+
+  it('Scenario: A returning English visitor — the cookie wins and no default is read', () => {
+    expect(site('/', 'en')).toEqual({ kind: 'locale', path: '/', language: 'en' });
+    expect(site('/branches/B3', 'my')).toEqual({ kind: 'locale', path: '/branches/B3', language: 'my' });
+  });
+
+  it('a cookie that is not a language is ignored', () => {
+    expect(site('/', 'fr')).toEqual({ kind: 'locale', path: '/', language: null });
+  });
+
+  it.each(['/status', '/branches/B3'])('%s is a bare path of the site', (path) => {
+    expect(site(path)).toEqual({ kind: 'locale', path, language: null });
+  });
+
+  it('a path that already has a language is rewritten into the site tree', () => {
+    expect(site('/en/branches/B3')).toEqual({ kind: 'rewrite', pathname: '/site/en/branches/B3' });
+    expect(site('/my')).toEqual({ kind: 'rewrite', pathname: '/site/my' });
+  });
+
+  it('/fr and any other first segment answer 404', () => {
+    expect(site('/fr')).toEqual({ kind: 'not-found' });
+    expect(site('/fr/book')).toEqual({ kind: 'not-found' });
+    expect(site('/foo')).toEqual({ kind: 'not-found' });
+  });
+
+  it('Scenario: a lower-case branch code answers 308 to the upper-case code', () => {
+    expect(site('/en/branches/b3')).toEqual({ kind: 'canonical', pathname: '/en/branches/B3' });
+    expect(site('/my/branches/b3')).toEqual({ kind: 'canonical', pathname: '/my/branches/B3' });
+    expect(site('/en/branches/B3')).toEqual({ kind: 'rewrite', pathname: '/site/en/branches/B3' });
+  });
+
+  it.each(['/sitemap.xml', '/robots.txt'])('%s passes without a language', (path) => {
+    expect(site(path)).toEqual({ kind: 'rewrite', pathname: `/site${path}` });
+  });
+
+  it('/internal/… passes', () => {
+    expect(site('/internal/revalidate')).toEqual({ kind: 'pass' });
+  });
+
+  it('the staff host has no language rule', () => {
+    expect(resolveRoute('app.point.test', '/', hosts, signedIn)).toEqual({
+      kind: 'rewrite',
+      pathname: '/staff',
     });
   });
 });
