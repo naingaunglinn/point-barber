@@ -28,8 +28,9 @@ export {
 export { CollectorList } from './collectors/collector-list.js';
 export { PaymentMethods } from './payments/payment-methods.js';
 export { RefundCaps } from './refunds/refund-caps.js';
-export { REFUND_CREATE } from './refunds/refunds.js';
+export { REFUND_CREATE, Refunds } from './refunds/refunds.js';
 export type { PaymentMethodListRow } from './repositories/payment-methods.repository.js';
+export { RefundsRepository } from './repositories/refunds.repository.js';
 export {
   ADJUSTMENT_CREATE,
   PAYMENT_REFERENCE_CORRECT,

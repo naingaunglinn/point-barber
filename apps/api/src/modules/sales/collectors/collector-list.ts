@@ -12,7 +12,7 @@ import { PrismaService } from '../../../common/database/prisma.service.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { Assignments, DisplayNames, PeopleDirectory } from '../../people/index.js';
 import { Attendance } from '../../scheduling/index.js';
-import { defaultCollectorOf } from '../payments/default-collector.js';
+import { creatorCollectorOf, defaultCollectorOf } from '../payments/default-collector.js';
 import { Sales } from '../lines/sales.js';
 import type { VisitForSale } from '../ports/visits-port.js';
 import { VisitsRegistry } from '../ports/visits-registry.js';
@@ -59,10 +59,13 @@ export class CollectorList {
       this.names.callerLocale(),
     ]);
     const names = await this.names.ofEmployees(assigned, locale);
-    // On `main` every sale belongs to a visit; the product-only and difference sales add their own
-    // branches when they land (P4-RULE-12), so a sale with no visit has no default yet.
-    if (visit === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
-    const defaultId = await defaultCollectorOf(this.people, visit);
+    // A sale without a visit defaults to its creator (P4-RULE-12); one whose visit is gone is a 404.
+    if (visit === null && sale.visit_id !== null)
+      throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+    const defaultId =
+      visit === null
+        ? await creatorCollectorOf(this.people, await this.sales.creatorOf(db, sale.id))
+        : await defaultCollectorOf(this.people, visit);
     // Someone clocked in here but not assigned on the date is not offered ("and no one else").
     const clockedIn = open.filter((record) => assigned.includes(record.employee_id));
     const clockedInIds = new Set(clockedIn.map((record) => record.employee_id));
