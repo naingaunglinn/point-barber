@@ -1,6 +1,6 @@
 import { type Leave, toMmtIso, toMmtIsoMillis } from '@point/shared';
 
-import type { LeaveRow } from '../repositories/leaves.repository.js';
+import type { LeaveDetailRow } from '../repositories/leaves.repository.js';
 
 // The one mapper of the OpenAPI `Leave` (add-leave-requests design D8 · LR6): it names every member, so a new
 // column never leaks. `updated_at` keeps its milliseconds — the value a client echoes as `expected_updated_at`;
@@ -13,7 +13,7 @@ export interface EmployeeNames {
 
 const orNull = (value: Date | null): string | null => (value === null ? null : toMmtIso(value));
 
-export function toLeave(row: LeaveRow, employee: EmployeeNames): Leave {
+export function toLeave(row: LeaveDetailRow, employee: EmployeeNames): Leave {
   return {
     id: row.id,
     employee_id: row.employee_id,

@@ -7,7 +7,7 @@ import type { Clock } from '../../../common/clock/clock.js';
 import type { PrismaService } from '../../../common/database/prisma.service.js';
 import { RequestContext } from '../../../common/http/request-context.js';
 import type { PeopleDirectory } from '../../people/index.js';
-import type { LeaveRow, LeavesRepository } from '../repositories/leaves.repository.js';
+import type { LeaveDetailRow, LeavesRepository } from '../repositories/leaves.repository.js';
 import {
   LEAVE_PARTIES,
   LEAVE_ROUTES,
@@ -28,7 +28,7 @@ const MA_HNIN = '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5e02';
 const MA_HNIN_USER = '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5f02';
 const KO_MIN_USER = '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5f05';
 
-const row = (members: Partial<LeaveRow> = {}): LeaveRow => ({
+const row = (members: Partial<LeaveDetailRow> = {}): LeaveDetailRow => ({
   id: LEAVE,
   employee_id: KO_AUNG,
   leave_type_id: '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5e40',
@@ -51,7 +51,7 @@ const row = (members: Partial<LeaveRow> = {}): LeaveRow => ({
   ...members,
 });
 
-function accessFor(leave: LeaveRow | null, branches: string[] = [B3]) {
+function accessFor(leave: LeaveDetailRow | null, branches: string[] = [B3]) {
   const targets = new TargetResolvers();
   const orSelf = new OrSelfResolvers();
   const access = new LeaveAccess(

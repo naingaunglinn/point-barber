@@ -17,7 +17,7 @@ import { ProblemException } from '../../../common/http/problem.exception.js';
 import { RequestContext } from '../../../common/http/request-context.js';
 import { isUuid } from '../../../common/http/uuid-v7.js';
 import { PeopleDirectory } from '../../people/index.js';
-import { type LeaveRow, LeavesRepository } from '../repositories/leaves.repository.js';
+import { type LeaveDetailRow, LeavesRepository } from '../repositories/leaves.repository.js';
 
 // Access to one leave (add-leave-requests design D1 · D2 · D3 · API-PERM-02 · ADR-012): the loader behind
 // `params.id→entity.branch_ids` of the five routes that name a leave, the orSelf resolver `leave.parties`, and
@@ -106,7 +106,7 @@ export class LeaveAccess {
   }
 
   /** The leave and the branches of its employee with an assignment active today; null for an id that is no leave. */
-  private async load(id: string): Promise<{ row: LeaveRow; branch_ids: string[] } | null> {
+  private async load(id: string): Promise<{ row: LeaveDetailRow; branch_ids: string[] } | null> {
     if (!isUuid(id)) return null;
     const row = await this.rows.findById(this.prisma, id);
     if (row === null) return null;
