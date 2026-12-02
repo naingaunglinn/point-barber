@@ -74,7 +74,7 @@ describe('SiteHeader', () => {
 
   it('Branches goes to the branch section; Book now is last and is a link to the booking entry', () => {
     renderSite(<SiteHeader locale="en" company={company} />);
-    expect(screen.getAllByRole('link', { name: 'Branches' })[0].getAttribute('href')).toBe(
+    expect(screen.getAllByRole('link', { name: 'Branches' })[0]?.getAttribute('href')).toBe(
       '/en#branches',
     );
     const links = within(screen.getByRole('banner')).getAllByRole('link');

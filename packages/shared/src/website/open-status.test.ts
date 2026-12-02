@@ -86,7 +86,7 @@ describe('openStatus', () => {
       closures: [closure('2026-10-06', '2026-10-07')],
       now: at('21:30'),
     });
-    expect(status).toEqual({ kind: 'closed', opensAt: '09:00', opensDay: 3 });
+    expect(status).toEqual({ kind: 'closed', opensAt: '09:00', opensDay: 4 });
   });
 
   it('a branch without hours has no status', () => {
