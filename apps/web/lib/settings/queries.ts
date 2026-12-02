@@ -18,6 +18,7 @@ import type {
 } from '@point/shared';
 
 import { api } from '../api/client';
+import { stockKeys } from '../stock/stock.keys';
 import { ME_QUERY_KEY } from '../session/use-me';
 import { settingsKeys } from './settings.keys';
 
@@ -67,13 +68,17 @@ export function useSettingHistory(key: SettingKey, branchId: string | undefined,
 
 export type SettingHistoryPages = InfiniteData<SettingHistoryPage, string | null>;
 
-/** After a write: every settings query and `/me` load again. */
+/**
+ * After a write: every settings query and `/me` load again — and the stock adjustment reasons, whose
+ * `used_by_setting` follows the write-off key (add-product-lines design D14).
+ */
 function useAfterWrite() {
   const client = useQueryClient();
   return async () => {
     await Promise.all([
       client.invalidateQueries({ queryKey: settingsKeys.all }),
       client.invalidateQueries({ queryKey: ME_QUERY_KEY }),
+      client.invalidateQueries({ queryKey: stockKeys.reasonsAll }),
     ]);
   };
 }

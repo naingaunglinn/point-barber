@@ -266,3 +266,118 @@ describe('late entry on START (add-late-entry)', { timeout: 10_000 }, () => {
     });
   });
 });
+
+// add-product-lines task 7.3 — sales-checkout spec "A product-only sale starts from ＋ Start and has its own
+// screen" (PL2 ★ · AD-POS-01 / 02 · AD-NET-01 / 02): "Sell products only" under the arrival button for a
+// holder of `sale.create` at the branch, one POST with its own key, 15 s of silence → "Was it saved?" with
+// `resource_type` `sale`, and the sale opens with the product picker.
+describe('Sell products only (add-product-lines task 7.3)', () => {
+  const seller = () =>
+    meOf({ grants: [{ code: 'sale.create', scope_type: 2, branch_ids: [IDS.B3] }] });
+  const SALES = 'POST /api/v1/sales';
+  const productSale = saleOf({ visit_id: null, kind: 'product_only', items: [] });
+  const sells = () =>
+    fetchMock.mock.calls.filter(
+      ([url, init]) => init?.method === 'POST' && String(url) === '/api/v1/sales',
+    );
+
+  it('Scenario: Without the code — only the walk-in button is shown', async () => {
+    routeFetch(fetchMock, { [SERVICES]: services });
+    renderPos(<NewVisitScreen />);
+    expect(screen.getByRole('button', { name: 'Walk-in' })).toBeTruthy();
+    expect(screen.queryByTestId('sell-products')).toBeNull();
+  });
+
+  it('sale.create held only at another branch shows nothing here', async () => {
+    routeFetch(fetchMock, { [SERVICES]: services });
+    renderPos(<NewVisitScreen />, {
+      me: meOf({ grants: [{ code: 'sale.create', scope_type: 2, branch_ids: ['other'] }] }),
+    });
+    expect(screen.queryByTestId('sell-products')).toBeNull();
+  });
+
+  it('one tap, one POST with a key and the branch → the sale opens with the picker; a double tap sends one', async () => {
+    routeFetch(fetchMock, { [SERVICES]: services, [SALES]: json(201, productSale) });
+    renderPos(<NewVisitScreen />, { me: seller() });
+    const button = screen.getByRole('button', { name: 'Sell products only' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/sales/${IDS.SALE}?add=product`));
+    expect(sells()).toHaveLength(1);
+    expect(JSON.parse(String(sells()[0]?.[1]?.body))).toStrictEqual({ branch_id: IDS.B3 });
+    expect(keyOf(sells()[0] as Parameters<typeof fetch>)).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('a refusal (422 day_closed) is shown on the screen and the next tap starts a new key', async () => {
+    const keys: string[] = [];
+    routeFetch(fetchMock, {
+      [SERVICES]: services,
+      [SALES]: (init) => {
+        keys.push((init?.headers as Record<string, string>)['Idempotency-Key'] ?? '');
+        return json(422, problem(422, 'day_closed'));
+      },
+    });
+    renderPos(<NewVisitScreen />, { me: seller() });
+    fireEvent.click(screen.getByTestId('sell-products'));
+    expect(await screen.findByText('This day is closed — ask an admin to reopen it.')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('sell-products'));
+    await waitFor(() => expect(keys).toHaveLength(2));
+    expect(keys[1]).not.toBe(keys[0]);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('Scenario: A product sale was saved, the reply was lost — the lookup finds resource_type sale and opens it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let key = '';
+    routeFetch(fetchMock, {
+      [SERVICES]: services,
+      [SALES]: (init) => {
+        key = (init?.headers as Record<string, string>)['Idempotency-Key'] ?? '';
+        return new Promise<Response>(() => undefined);
+      },
+    });
+    renderPos(<NewVisitScreen />, { me: seller() });
+    fireEvent.click(screen.getByTestId('sell-products'));
+    routeFetch(fetchMock, {
+      [SERVICES]: services,
+      [`GET /api/v1/me/requests/${key}`]: json(200, {
+        client_request_id: key,
+        resource_type: 'sale',
+        id: IDS.SALE,
+        sale_id: IDS.SALE,
+        visit_id: null,
+      }),
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_000);
+    });
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/sales/${IDS.SALE}?add=product`));
+  });
+
+  it('nothing saved — "It wasn\'t saved" and Retry sends the same key', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const keys: string[] = [];
+    routeFetch(fetchMock, {
+      [SERVICES]: services,
+      [SALES]: (init) => {
+        keys.push((init?.headers as Record<string, string>)['Idempotency-Key'] ?? '');
+        return keys.length === 1 ? new Promise<Response>(() => undefined) : json(201, productSale);
+      },
+    });
+    renderPos(<NewVisitScreen />, { me: seller() });
+    fireEvent.click(screen.getByTestId('sell-products'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_000);
+    });
+    expect(await screen.findByTestId('saved-not-saved')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/sales/${IDS.SALE}?add=product`));
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it('Myanmar text', async () => {
+    routeFetch(fetchMock, { [SERVICES]: services });
+    renderPos(<NewVisitScreen />, { me: seller(), locale: 'my' });
+    expect(screen.getByRole('button', { name: 'ပစ္စည်းပဲ ရောင်းမယ်' })).toBeTruthy();
+  });
+});
