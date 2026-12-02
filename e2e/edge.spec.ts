@@ -266,7 +266,7 @@ test.describe('add-repo-scaffold · platform-runtime · The Host header selects 
   test('Scenario: The site tree cannot be opened through the staff host', async ({ page }) => {
     const res = await page.goto(`${APP_ORIGIN}/site`);
     expect(res?.status()).toBe(404);
-    await expect(page.locator('[data-testid="site-placeholder"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="site-home"]')).toHaveCount(0);
   });
 
   test("Scenario: A tree's own folder name is not a public path", async ({ page }) => {
