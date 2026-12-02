@@ -98,7 +98,7 @@ export class SaleView {
     visit: VisitForSale | null,
     viewer: SaleViewer,
     finishAllowed: boolean,
-    items: readonly ItemRow[],
+    items: readonly EffectiveItem[],
   ): Promise<SaleDto['actions']> {
     const rights = viewer.rightsAt(sale.branch_id);
     if (sale.visit_id === null)
