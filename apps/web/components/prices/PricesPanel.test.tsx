@@ -69,6 +69,8 @@ const sent = (method: string, suffix: string) =>
   fetchMock.mock.calls
     .filter(([url, init]) => String(url).endsWith(suffix) && init?.method === method)
     .map(([, init]) => JSON.parse(String(init?.body)) as Record<string, unknown>);
+const openCopyMenu = (trigger: HTMLElement) =>
+  fireEvent.pointerDown(trigger, { button: 0, pointerType: 'mouse' });
 const button = (name: string) => screen.getByRole('button', { name });
 const opened = async () => {
   fireEvent.click(await screen.findByTestId('prices-change'));
@@ -122,11 +124,11 @@ describe('Scenario: Current and scheduled side by side (task 8.3)', () => {
   });
 
   it('Scenario: Ko Zaw sees Point 1.0 only; the page asks the grid of that branch', async () => {
+    routeFetch(fetchMock, routes());
     renderPos(<PricesPanel serviceId={services.HAIRCUT} />, {
       me: PRICE_PEOPLE.zaw,
       branchId: branches.B1,
     });
-    routeFetch(fetchMock, routes());
     expect(await screen.findByTestId('prices-branch')).toBeTruthy();
     expect(screen.queryAllByRole('radio', { name: /Point/ })).toHaveLength(0);
   });
@@ -148,7 +150,7 @@ describe('Scenario: Schedule tomorrow’s price (tasks 9.1 · 9.2)', () => {
       'Ma Thida',
     ]);
     expect(barberField('Ko Aung').value).toBe('10,000');
-    expect(barberField('Ko Min').placeholder).toBe('8,000 Ks');
+    expect(barberField('Ko Min').placeholder).toBe('9,000 Ks');
   });
 
   it('Scenario: Give Ko Min his own price — one PUT with the branch cell, Ko Aung’s 10,000 and Ko Min’s 9,000', async () => {
@@ -309,7 +311,7 @@ describe('Scenario: Copy from branch (task 9.7 · owner SP1 = C)', () => {
     show(PRICE_PEOPLE.kyawZin, { [COPY]: json(200, copied) });
     await opened();
     await waitFor(() => expect(shopField().value).toBe('9,000'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Copy from branch…' }));
+    openCopyMenu(await screen.findByRole('button', { name: 'Copy from branch…' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Point 2.0' }));
     const items = await screen.findByTestId('copy-items');
     expect(
@@ -322,7 +324,7 @@ describe('Scenario: Copy from branch (task 9.7 · owner SP1 = C)', () => {
     fireEvent.click(button('Go back'));
     expect(sent('POST', '/prices/copy')).toHaveLength(0);
     expect(shopField().value).toBe('9,000');
-    fireEvent.click(screen.getByRole('button', { name: 'Copy from branch…' }));
+    openCopyMenu(screen.getByRole('button', { name: 'Copy from branch…' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Point 2.0' }));
     await screen.findByTestId('copy-items');
     fireEvent.click(button('Copy prices'));
@@ -353,7 +355,7 @@ describe('Scenario: Copy from branch (task 9.7 · owner SP1 = C)', () => {
     });
     await opened();
     await waitFor(() => expect(shopField().value).toBe('9,000'));
-    fireEvent.click(await screen.findByRole('button', { name: 'Copy from branch…' }));
+    openCopyMenu(await screen.findByRole('button', { name: 'Copy from branch…' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Point 2.0' }));
     await waitFor(() => expect(sent('POST', '/prices/copy')).toHaveLength(1));
     expect(screen.queryByTestId('copy-items')).toBeNull();
