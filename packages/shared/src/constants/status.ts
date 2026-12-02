@@ -40,6 +40,24 @@ export const AttendanceExceptionStatus = {
   CONFIRMED: 3,
   LEAVE: 4,
 } as const;
+/** part5 — attendance_records.method; QR_GPS = the own phone, MANUAL = a manager (D-ATT-06). */
+export const AttendanceMethod = { QR_GPS: 1, MANUAL: 2 } as const;
+export type AttendanceMethod = (typeof AttendanceMethod)[keyof typeof AttendanceMethod];
+/** part5 — attendance_records.clock_out_source; NULL = still clocked in (D-ATT-04). */
+export const ClockOutSource = { SELF: 1, MANUAL: 2, AUTO_SHIFT_END: 3 } as const;
+export type ClockOutSource = (typeof ClockOutSource)[keyof typeof ClockOutSource];
+/** part5 — attendance_exceptions.exception_type (D-ATT-03). */
+export const AttendanceExceptionType = {
+  LATE: 1,
+  EARLY_LEAVE: 2,
+  ABSENT: 3,
+  INCOMPLETE: 4,
+} as const;
+export type AttendanceExceptionType =
+  (typeof AttendanceExceptionType)[keyof typeof AttendanceExceptionType];
+/** part5 — attendance_records.manual_reason; MANUAL records only (D-ATT-06 preset). */
+export const ManualReason = { PHONE_UNAVAILABLE: 1, OTHER: 9 } as const;
+export type ManualReason = (typeof ManualReason)[keyof typeof ManualReason];
 /** part6 — POSTED is immutable. */
 export const PurchaseStatus = { CANCELLED: 0, DRAFT: 1, POSTED: 2 } as const;
 /** part6. */
@@ -289,6 +307,13 @@ export const CancelReasonSystemCode = { NO_SHOW: 1 } as const;
 export type CancelReasonSystemCode =
   (typeof CancelReasonSystemCode)[keyof typeof CancelReasonSystemCode];
 
+// add-stock-transfers — DB Part 6 v1.2 `stock_transfers.receiver_type` (task 1.3 · design D9 · D-DB-03); the
+// CHECK-equality test is in status.test.ts (stock_transfers_receiver_chk).
+
+/** part6 — stock_transfers.receiver_type: one named employee, or every active staff member of the receiving branch. */
+export const ReceiverType = { EMPLOYEE: 1, BRANCH_STAFF: 2 } as const;
+export type ReceiverType = (typeof ReceiverType)[keyof typeof ReceiverType];
+
 // add-product-catalogue — DB Part 6 v1.2 (task 1.4 · design D3 · D-DB-03). Not in STATUS_BY_TABLE (the web
 // groups of this change add their chips there); each set equals the CHECK list of its column in db/source
 // (status.test.ts). The purchase, transfer and count constants (`PurchaseStatus`, `StockTransferStatus`,
@@ -337,6 +362,42 @@ export const DiscountInvalidReason = {
 } as const;
 export type DiscountInvalidReason =
   (typeof DiscountInvalidReason)[keyof typeof DiscountInvalidReason];
+
+// add-finance-master-lists — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03). Each set equals the CHECK
+// list of its column in db/source (status.test.ts). ExpenseStatus and ManualIncomeStatus are above.
+
+/** part7 — cash_out_reasons.accounting_type (D-FIN-08): what a cash out with this reason becomes. */
+export const CashOutAccountingType = {
+  EXPENSE: 1,
+  EMPLOYEE_BALANCE: 2,
+  CASH_MOVEMENT: 3,
+  MUST_RETURN: 4,
+} as const;
+export type CashOutAccountingType =
+  (typeof CashOutAccountingType)[keyof typeof CashOutAccountingType];
+
+/** part7 — cash_out_reasons.status; INACTIVE = not offered for a new cash out. */
+export const CashOutReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type CashOutReasonStatus = (typeof CashOutReasonStatus)[keyof typeof CashOutReasonStatus];
+
+/** part7 — expense_categories.status and income_categories.status. */
+export const FinanceCategoryStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type FinanceCategoryStatus =
+  (typeof FinanceCategoryStatus)[keyof typeof FinanceCategoryStatus];
+
+/** part7 — expense_categories.system_code (D-DB-03); NULL = a category the admin made. */
+export const ExpenseCategorySystemCode = {
+  SALARY: 1,
+  PRODUCT_PURCHASE: 2,
+  HOME_SERVICE_TRANSPORT: 3,
+} as const;
+export type ExpenseCategorySystemCode =
+  (typeof ExpenseCategorySystemCode)[keyof typeof ExpenseCategorySystemCode];
+
+/** part7 — cash_out_reasons.system_code (owner CM6): the system transport reason ④. */
+export const CashOutReasonSystemCode = { HOME_SERVICE_TRANSPORT: 1 } as const;
+export type CashOutReasonSystemCode =
+  (typeof CashOutReasonSystemCode)[keyof typeof CashOutReasonSystemCode];
 
 // add-expenses-incomes — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03 · OpenAPI `ExpenseCreate`). Each set
 // equals the CHECK of its column in db/source (status.test.ts). `ExpenseStatus` and `ManualIncomeStatus`

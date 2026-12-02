@@ -1,0 +1,51 @@
+{
+  "clock": {
+    "title": "အလုပ်ဝင် / ထွက်",
+    "explain": {
+      "title": "Clock in မလုပ်ခင်",
+      "body": "STAFF ATTENDANCE code ကို scan ဖို့ ကင်မရာ၊ ဆိုင်ခွဲမှာ ရှိမရှိ စစ်ဖို့ တည်နေရာ လိုပါတယ်။ တည်နေရာကို အခု နဲ့ clock out လုပ်ချိန်မှာပဲ ယူပါတယ်။",
+      "continue": "ဆက်လုပ်မယ်"
+    },
+    "scanHint": "ကိုယ့်ဆိုင်ခွဲက STAFF ATTENDANCE code ကို scan ပါ",
+    "locating": "တည်နေရာ စစ်နေပါတယ်…",
+    "clockIn": "Clock in",
+    "clockOut": "Clock out",
+    "tryAgain": "ထပ်ကြိုးစားမယ်",
+    "inDone": "{branch} မှာ {time} clock in ဝင်ပြီးပါပြီ",
+    "outDone": "{branch} မှာ {time} clock out ထွက်ပြီးပါပြီ",
+    "locationDenied": "ဒီ app အတွက် တည်နေရာ ပိတ်ထားပါတယ်။ ဖွင့်ပြီးမှ ထပ်ကြိုးစားပါ။",
+    "locationSteps": {
+      "android": "Chrome: လိပ်စာဘေးက icon ကိုနှိပ် → Permissions → Location → Allow။",
+      "iphone": "iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using the App။"
+    },
+    "cameraDenied": "ဒီ app အတွက် ကင်မရာ ပိတ်ထားပါတယ်။ ဖွင့်ပါ၊ ဒါမှမဟုတ် ဖုန်းကင်မရာနဲ့ poster ကို scan ပါ။",
+    "staleOpen": "{date} မှာ clock out မလုပ်ခဲ့ပါ — clock in ဝင်တဲ့အခါ ပိတ်ပေးပါမယ်။"
+  },
+  "warning": {
+    "late": "{minutes} မိနစ် နောက်ကျ",
+    "early_leave": "{minutes} မိနစ် စောထွက်",
+    "no_shift_today": "ဒီအချိန်နဲ့ ကိုက်တဲ့ shift မရှိပါ — အချိန်ကိုတော့ မှတ်ထားပါတယ်။",
+    "previous_record_closed": "{branch} ကို {time} မှာ ပိတ်လိုက်ပါပြီ"
+  },
+  "chip": {
+    "in": "Clock in {time} · {branch}",
+    "clockIn": "Clock in"
+  },
+  "my": {
+    "title": "ကိုယ့်အလုပ်ဝင်ချိန်",
+    "empty": "ဒီလမှာ မှတ်တမ်း မရှိပါ။",
+    "open": "မထွက်ရသေး",
+    "voided": "ပယ်ဖျက်ပြီး"
+  },
+  "qr": {
+    "title": "ဆိုင်ခွဲ QR",
+    "header": "STAFF ATTENDANCE — ဧည့်သည်အတွက် မဟုတ်ပါ",
+    "issued": "{date} မှာ {name} ထုတ်ခဲ့",
+    "regenerate": "အသစ်ပြန်ထုတ်မယ်",
+    "issue": "Code ထုတ်မယ်",
+    "revoke": "ပိတ်မယ်",
+    "regenerateConfirm": "Code အသစ်ထုတ်ရင် အဟောင်း ချက်ချင်း သုံးမရတော့ပါ။",
+    "revokeConfirm": "ဒီ code ကို ပိတ်မလား? Code အသစ် မထုတ်မချင်း {branch} မှာ clock in မရပါ။",
+    "empty": "ဒီဆိုင်ခွဲအတွက် code မထုတ်ရသေးပါ။"
+  }
+}

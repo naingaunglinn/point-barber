@@ -47,6 +47,18 @@ describe('errorMessageKey — add-service-catalogue', () => {
   );
 });
 
+// add-finance-master-lists task 1.4 — Part 7 §12: the three new codes of the master lists; the counts
+// are the context members `cash_out_count` (reason_in_use) and `system_code`.
+describe('errorMessageKey — add-finance-master-lists', () => {
+  it.each(['reason_in_use', 'reason_inactive', 'system_category_not_allowed'])(
+    '%s → error.%s',
+    (code) => {
+      expect(errorMessageKey(code)).toBe(`error.${code}`);
+      expect(Object.values(ErrorCode)).toContain(code);
+    },
+  );
+});
+
 // add-discount-codes task 1.4 — the six Part 4 §11 codes of the discount codes; each is declared once and
 // shown through its `error.<code>` slot (the language files hold the texts — `pnpm i18n:check`).
 describe('errorMessageKey — add-discount-codes', () => {
@@ -67,6 +79,14 @@ describe('errorMessageKey — add-discount-codes', () => {
   it('declares no code twice', () => {
     const values = Object.values(ErrorCode);
     expect(new Set(values).size).toBe(values.length);
+  });
+});
+
+// add-product-catalogue task 2.5 — the two Part 6 §12 codes this change raises (API-ERR-02); the context
+// members are `branches[]` / `in_transit_quantity` and `purchases` / `transfers` / `counts` / `sales`.
+describe('errorMessageKey — add-product-catalogue', () => {
+  it.each(['product_has_stock', 'product_in_open_documents'])('%s → error.%s', (code) => {
+    expect(errorMessageKey(code)).toBe(`error.${code}`);
   });
 });
 

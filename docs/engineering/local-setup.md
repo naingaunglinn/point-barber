@@ -57,8 +57,10 @@ run `openssl` by its full path (section 1).
 
 Before the first start, change these:
 
-- **`INTERNAL_SSR_KEY`, `INTERNAL_OPS_KEY`:** required. Each must be at least 16 characters, and the
-  two must differ, or the API does not start. Generate each one with `openssl rand -hex 32`.
+- **`INTERNAL_SSR_KEY`, `INTERNAL_OPS_KEY`, `INTERNAL_REVALIDATE_KEY`:** required. Each must be at least
+  16 characters, and the three must differ, or the API does not start. Generate each one with
+  `openssl rand -hex 32`. `WEB_INTERNAL_BASE` (where the API reaches the web app's revalidate hook) is
+  `http://web:3000` in Compose; host-run, `http://localhost:3100`.
 - **`OTP_HMAC_SECRET`, `AUDIT_HASH_SECRET`, `MAIL_PAYLOAD_KEY`:** required, or the API does not
   start. The two HMAC secrets: `openssl rand -hex 32` each. `MAIL_PAYLOAD_KEY`:
   `openssl rand -base64 32`.
@@ -334,6 +336,8 @@ SITE_ORIGIN=https://point.test
 APP_ORIGIN=https://app.point.test
 NEXT_PUBLIC_API_BASE=/api/v1
 API_INTERNAL_BASE=http://localhost:3101/api/v1
+INTERNAL_SSR_KEY=<the same value as the root .env>
+INTERNAL_REVALIDATE_KEY=<the same value as the root .env>
 ```
 
 - The origins must equal the ones in the root `.env`: `proxy.ts` compares the request's host with

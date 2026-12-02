@@ -5,6 +5,16 @@ import { JOIN_DATE, PEOPLE } from './020-people.mjs';
 import { ASSIGNMENTS, EFFECTIVE_FROM as BRANCH_FROM } from './030-access.mjs';
 import { BARBER_PRICES, CATEGORY, SERVICES } from './040-services.mjs';
 import {
+  BRANCH as COLOUR_BRANCH,
+  ELIGIBLE as COLOUR_ELIGIBLE,
+  FIRST_ROW as COLOUR_FIRST_ROW,
+  GROUPS as COLOUR_GROUPS,
+  MINUTES as COLOUR_MINUTES,
+  SERVICE as COLOUR_SERVICE,
+  VARIANTS as COLOUR_VARIANTS,
+} from './110-hair-colour.mjs';
+import { FIRST_ROW as PRICE_GRANT_ROW, GRANTS as PRICE_GRANTS } from './140-price-grants.mjs';
+import {
   FIRST_ROW as COMMISSION_FIRST_ROW,
   GRANTS as COMMISSION_GRANTS,
   seed as seedCommissionRoles,
@@ -32,10 +42,25 @@ import {
   GRANTS as CUSTOMER_GRANTS,
 } from './170-customer-grants.mjs';
 import {
+  FIRST_ROW as PURCHASE_GRANT_ROW,
+  GRANTS as PURCHASE_GRANTS,
+  seed as seedPurchaseGrants,
+} from './210-purchase-grants.mjs';
+import {
   FIRST_ROW as STOCK_GRANT_ROW,
   GRANTS as STOCK_GRANTS,
   seed as seedStockGrants,
 } from './200-stock-grants.mjs';
+import {
+  FIRST_ROW as TRANSFER_GRANT_ROW,
+  GRANTS as TRANSFER_GRANTS,
+  seed as seedTransferGrants,
+} from './220-transfer-grants.mjs';
+import {
+  FIRST_ROW as COUNT_GRANT_ROW,
+  GRANTS as COUNT_GRANTS,
+  seed as seedCountGrants,
+} from './230-count-grants.mjs';
 import {
   EFFECTIVE_FROM as PATTERN_FROM,
   PATTERN_ROWS,
@@ -45,6 +70,13 @@ import {
   FIRST_ROW as SCHEDULE_GRANT_ROW,
   GRANTS as SCHEDULE_GRANTS,
 } from './310-schedule-grants.mjs';
+import {
+  BRANCH_POSITIONS,
+  FIRST_ROW as ATTENDANCE_GRANT_ROW,
+  GRANTS as ATTENDANCE_GRANTS,
+  RADIUS_METERS,
+  seed as seedAttendanceClock,
+} from './330-attendance-clock.mjs';
 import {
   BARBER_PART4_CODES,
   MANAGER_PART4_CODES,
@@ -178,9 +210,12 @@ describe('fixture 300-schedule-patterns (task 1.6)', () => {
 });
 
 describe('fixture 310-schedule-grants (task 1.6)', () => {
-  it('gives the fixture Manager role schedule.view and schedule.update; the Barber role none', () => {
+  it('gives the fixture Manager role the four schedule codes; the Barber role none', () => {
     expect(SCHEDULE_GRANTS).toStrictEqual([
-      { role: 'Manager', codes: ['schedule.view', 'schedule.update'] },
+      {
+        role: 'Manager',
+        codes: ['schedule.view', 'schedule.create', 'schedule.update', 'schedule.delete'],
+      },
     ]);
   });
 
@@ -250,6 +285,62 @@ describe('fixture 170-customer-grants (add-customer-management task 1.3)', () =>
 
   it('numbers its role_permissions rows in a block of its own (17001 …)', () => {
     expect(CUSTOMER_FIRST_ROW).toBe(17001);
+  });
+});
+
+// add-option-services task 1.4 — Hair colour of docs/plan/spec-fixtures.md §9 · design D3 (module 110). The rows
+// it writes are counted in apps/api/test/dev-seed.int.test.ts.
+describe('fixture 110-hair-colour (add-option-services task 1.4)', () => {
+  it('is Hair colour at B3 for 90 minutes with Colour (Black, Brown) and Length (Short, Medium, Long)', () => {
+    expect(COLOUR_SERVICE).toStrictEqual({
+      key: 'HAIR_COLOUR',
+      name_en: 'Hair colour',
+      name_mm: 'ဆံပင်ဆေးဆိုး',
+    });
+    expect(COLOUR_BRANCH).toBe('B3');
+    expect(COLOUR_MINUTES).toBe(90);
+    expect(
+      COLOUR_GROUPS.map((group) => [
+        group.name_en,
+        group.name_mm,
+        group.values.map((value) => `${value.name_en} / ${value.name_mm}`),
+      ]),
+    ).toStrictEqual([
+      ['Colour', 'အရောင်', ['Black / အနက်', 'Brown / အညို']],
+      ['Length', 'အရှည်', ['Short / တို', 'Medium / အလယ်အလတ်', 'Long / ရှည်']],
+    ]);
+  });
+
+  it('prices five of the six combinations; Brown · Long is not sold', () => {
+    expect(
+      COLOUR_VARIANTS.map((variant) => [variant.values.join(' · '), variant.price]),
+    ).toStrictEqual([
+      ['BLACK · SHORT', 25000],
+      ['BLACK · MEDIUM', 30000],
+      ['BLACK · LONG', 35000],
+      ['BROWN · SHORT', 28000],
+      ['BROWN · MEDIUM', 33000],
+      ['BROWN · LONG', null],
+    ]);
+  });
+
+  it('is done by Ko Aung and Ko Min, in a block of row numbers of its own (11001 …)', () => {
+    expect(COLOUR_ELIGIBLE).toStrictEqual(['E004', 'E005']);
+    expect(COLOUR_FIRST_ROW).toBe(11001);
+  });
+
+  it('has an id for every group, value and variant, none shared with another row', () => {
+    const ids = [
+      FIXTURE_IDS.services.HAIR_COLOUR,
+      ...Object.values(FIXTURE_IDS.hairColour.groups),
+      ...Object.values(FIXTURE_IDS.hairColour.values),
+      ...Object.values(FIXTURE_IDS.hairColour.variants),
+    ];
+    expect(ids).toHaveLength(14);
+    expect(new Set(ids).size).toBe(14);
+    expect(COLOUR_VARIANTS.every((variant) => FIXTURE_IDS.hairColour.variants[variant.key])).toBe(
+      true,
+    );
   });
 });
 
@@ -408,5 +499,151 @@ describe('fixture 200-stock-grants (add-stock-levels-usage task 1.6)', () => {
     await seedStockGrants(db, { companyId: 'company' });
     expect(ids).toHaveLength(5);
     expect(new Set(ids).size).toBe(5);
+  });
+});
+
+// add-service-prices task 1.3 — fixture module 140 (Part 2 §12 · ADR-012 · spec-fixtures §2): `price.view` on
+// the fixture Manager role, nothing on the Barber role. Ma Hnin holds it for B3 and Ko Zaw for B1 through
+// their Manager grants; the rows on a seeded database: apps/api/test/dev-seed.int.test.ts.
+describe('fixture 140-price-grants (add-service-prices task 1.3)', () => {
+  it('gives the fixture Manager role price.view and nothing else; the Barber role none', () => {
+    expect(PRICE_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['price.view']],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (14001 …)', () => {
+    expect(PRICE_GRANT_ROW).toBe(14001);
+  });
+});
+
+// add-stock-transfers task 1.5 — module 220: the six transfer codes on the Manager role (Part 6 §10 · design D9);
+// dev-seed.int.test.ts runs it on a database.
+describe('fixture 220-transfer-grants (add-stock-transfers task 1.5)', () => {
+  it('gives the Manager the six transfer codes and the Barber none', () => {
+    expect(TRANSFER_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      [
+        'Manager',
+        [
+          'transfer.view',
+          'transfer.create',
+          'transfer.update',
+          'transfer.delete',
+          'transfer.send',
+          'transfer.receive',
+        ],
+      ],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (22001 …), clear of module 200', () => {
+    expect(TRANSFER_GRANT_ROW).toBe(22001);
+    expect(TRANSFER_GRANT_ROW).toBeGreaterThan(STOCK_GRANT_ROW + STOCK_GRANTS[0].codes.length);
+  });
+
+  it('writes one link per code, each once, with a row id of its own', async () => {
+    const ids = [];
+    const db = {
+      query: async (sql, values) => {
+        expect(sql).toContain('INSERT INTO role_permissions');
+        ids.push(values[0]);
+      },
+    };
+    await seedTransferGrants(db, { companyId: 'company' });
+    expect(ids).toHaveLength(6);
+    expect(new Set(ids).size).toBe(6);
+  });
+});
+
+// add-attendance-clock task 1.2 — fixture module 330: the two branch QR codes on the fixture Manager
+// role and the positions of B1 and B3 (B2 stays without). Who holds the codes on a seeded database:
+// apps/api/test/dev-seed.int.test.ts.
+describe('fixture 330-attendance-clock (add-attendance-clock task 1.2)', () => {
+  it('gives the Manager attendance_qr.view and attendance_qr.create — not delete; the Barber none', () => {
+    expect(ATTENDANCE_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['attendance_qr.view', 'attendance_qr.create']],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (33001 …)', () => {
+    expect(ATTENDANCE_GRANT_ROW).toBe(33001);
+    expect(ATTENDANCE_GRANT_ROW).toBeGreaterThan(
+      SCHEDULE_GRANT_ROW + SCHEDULE_GRANTS[0].codes.length,
+    );
+  });
+
+  it('puts B1 at 16.7800000, 96.1600000 and B3 at 16.8000000, 96.1500000 with radius 100; B2 has none', () => {
+    expect(
+      BRANCH_POSITIONS.map(({ code, latitude, longitude }) => [code, latitude, longitude]),
+    ).toStrictEqual([
+      ['B1', '16.7800000', '96.1600000'],
+      ['B3', '16.8000000', '96.1500000'],
+    ]);
+    expect(RADIUS_METERS).toBe(100);
+  });
+
+  it('writes a position only where the branch has none, so a second run changes nothing', async () => {
+    const sql = [];
+    const db = { query: async (text) => void sql.push(text) };
+    await seedAttendanceClock(db, { companyId: 'company' });
+    const updates = sql.filter((text) => text.includes('UPDATE branches'));
+    expect(updates).toHaveLength(2);
+    for (const text of updates) expect(text).toContain('latitude IS NULL AND longitude IS NULL');
+  });
+});
+
+// add-purchases task 1.5 — module 210: the four CRUD purchase codes on the Manager role (Part 6 §10 · design D13 ·
+// owner D2: not `purchase.post`); dev-seed.int.test.ts runs it on a database.
+describe('fixture 210-purchase-grants (add-purchases task 1.5)', () => {
+  it('gives the Manager the four CRUD purchase codes, not purchase.post, and the Barber none', () => {
+    expect(PURCHASE_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['purchase.view', 'purchase.create', 'purchase.update', 'purchase.delete']],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (21001 …), clear of module 200', () => {
+    expect(PURCHASE_GRANT_ROW).toBe(21001);
+    expect(PURCHASE_GRANT_ROW).toBeGreaterThan(STOCK_GRANT_ROW + STOCK_GRANTS[0].codes.length);
+  });
+
+  it('writes one link per code, each once, with a row id of its own', async () => {
+    const ids = [];
+    const db = {
+      query: async (sql, values) => {
+        expect(sql).toContain('INSERT INTO role_permissions');
+        ids.push(values[0]);
+      },
+    };
+    await seedPurchaseGrants(db, { companyId: 'company' });
+    expect(ids).toHaveLength(4);
+    expect(new Set(ids).size).toBe(4);
+  });
+});
+
+// add-stock-counts task 1.5 — module 230: `stock.count` on the Manager role (Part 6 §10 · design D3);
+// dev-seed.int.test.ts runs it on a database.
+describe('fixture 230-count-grants (add-stock-counts task 1.5)', () => {
+  it('gives the Manager stock.count and the Barber nothing', () => {
+    expect(COUNT_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['stock.count']],
+    ]);
+  });
+
+  it('numbers its role_permissions row in a block of its own (23001), clear of module 220', () => {
+    expect(COUNT_GRANT_ROW).toBe(23001);
+    expect(COUNT_GRANT_ROW).toBeGreaterThan(TRANSFER_GRANT_ROW + TRANSFER_GRANTS[0].codes.length);
+  });
+
+  it('writes one link, once, with a row id of its own', async () => {
+    const ids = [];
+    const db = {
+      query: async (sql, values) => {
+        expect(sql).toContain('INSERT INTO role_permissions');
+        ids.push(values[0]);
+      },
+    };
+    await seedCountGrants(db, { companyId: 'company' });
+    expect(ids).toHaveLength(1);
+    expect(ids[0]).not.toBe(undefined);
   });
 });

@@ -21,6 +21,7 @@ import {
   VisitStatus,
 } from '../constants/status.js';
 import { toMmtIso } from '../time/mmt-iso.js';
+import { listQuerySchema } from './list-query.js';
 import {
   codeOf,
   employeeRefSchema,
@@ -39,7 +40,7 @@ import {
 // holds (SaleDiscount, DiscountRequest, SaleAdjustment, CommissionEstimate) are written whole so the
 // Sale equals its contract; in this change they are always null or empty.
 
-const paymentMethodRefSchema = z.strictObject({
+export const paymentMethodRefSchema = z.strictObject({
   id: z.uuid(),
   code: z.string(),
   name_mm: z.string(),
@@ -487,6 +488,8 @@ export const completeRequestSchema = z.object({ completed_at: enteredTime.nullis
 export const saleItemCreateSchema = z.object({
   line_type: z.literal(SaleItemLineType.SERVICE),
   service_id: z.uuid(),
+  // add-option-services — an OPTIONS service needs its variant (P4.SAL.04 · P2-RULE-05); a SIMPLE service ignores it.
+  service_variant_id: z.uuid().nullish(),
   added_reason: reasonText.nullish(),
 });
 
@@ -518,11 +521,15 @@ export const saleLineCreateSchema = z.discriminatedUnion('line_type', [
 ]);
 
 /**
- * P4.SAL.05 `PATCH /v1/sales/{id}/items/{item_id}`: the quantity of a product line (design D5). #13
- * (`add-option-services`) adds `service_variant_id` — exactly one of the two per request — when it
- * merges; until then `quantity` is the one member, so an empty body is a 400.
+ * P4.SAL.05 `PATCH /v1/sales/{id}/items/{item_id}`: exactly one member per request — `quantity` (a product
+ * line, add-product-lines design D5) or `service_variant_id` (the option of a service line,
+ * add-option-services design D2; `null` is 422 `variant_required`). An empty body, or both members, is a 400.
  */
-export const saleItemUpdateSchema = z.object({ quantity: productQuantity });
+export const saleItemUpdateSchema = z
+  .object({ quantity: productQuantity.optional(), service_variant_id: z.uuid().nullish() })
+  .refine((body) => (body.quantity === undefined) !== (body.service_variant_id === undefined), {
+    message: 'send exactly one of quantity and service_variant_id',
+  });
 
 /** P4.SAL.03 one product of a product-only sale. */
 export const productSaleItemSchema = z.object({
@@ -581,6 +588,70 @@ export const myVisitsQuerySchema = z.object({
   date: wireDate.optional(),
 });
 
+const visitListFlag = z.stringbool({ truthy: ['true'], falsy: ['false'] }).optional();
+const digitsCode = <T extends Record<string, number>>(set: T) =>
+  z.string().regex(/^\d+$/).transform(Number).pipe(codeOf(set));
+
+/**
+ * P4.VIS.01 query (add-visit-manager-override D2): every filter optional and AND-ed; `from` / `to` are
+ * business dates that default to today in the service (they need the clock), so only a `from` after
+ * a sent `to` is refused here — on `to`. `q` is trimmed and at most 255; `sort` is one of the two.
+ */
+export const visitListQuerySchema = listQuerySchema
+  .extend({
+    branch_id: z.uuid().optional(),
+    from: wireDate.optional(),
+    to: wireDate.optional(),
+    performed_by_employee_id: z.uuid().optional(),
+    status: repeated(digitsCode(VisitStatus)).optional(),
+    is_late_entry: visitListFlag,
+    proxy: visitListFlag,
+    location_type: digitsCode(LocationType).optional(),
+    booking_id: z.uuid().optional(),
+    awaiting_payment: visitListFlag,
+    q: z.string().trim().max(255).optional(),
+    sort: z.enum(['-started_at', 'started_at']).default('-started_at'),
+  })
+  .superRefine((query, ctx) => {
+    if (query.from !== undefined && query.to !== undefined && query.from > query.to) {
+      ctx.addIssue({ code: 'custom', path: ['to'], message: '`to` is before `from`' });
+    }
+  });
+
+/**
+ * `VisitListItem` — one row of the visits list (P4.VIS.01): the visit, its people and its sale's total
+ * and receipt number; no payment, discount, commission or refund member.
+ */
+export const visitListItemSchema = z.strictObject({
+  id: z.uuid(),
+  branch_id: z.uuid(),
+  business_date: wireDate,
+  status: codeOf(VisitStatus),
+  performed_by: employeeRefSchema,
+  started_by: userRefSchema,
+  booking_id: z.uuid().nullable(),
+  customer_name: z.string().nullable(),
+  services_label_mm: z.string().nullable(),
+  services_label_en: z.string().nullable(),
+  started_at: wireDateTime,
+  completed_at: wireDateTime.nullable(),
+  finished_at: wireDateTime.nullable(),
+  sale_id: z.uuid(),
+  sale_status: codeOf(SaleStatus),
+  total_amount: wireAmount,
+  receipt_number: z.string().nullable(),
+  is_late_entry: z.boolean(),
+  proxy_reason: codeOf(ProxyReason).nullable(),
+  location_type: codeOf(LocationType),
+});
+
+/** P4.VIS.01 answer — `{ items, next_cursor, total }` (API-DATA-08); `total` counts every match. */
+export const visitListPageSchema = z.strictObject({
+  items: z.array(visitListItemSchema),
+  next_cursor: z.string().nullable(),
+  total: z.int().min(0),
+});
+
 /** P4.RCP.01 / .02 query: `format` default `json`; `width` default = the branch setting. */
 export const receiptQuerySchema = z.object({
   format: z.enum(['json', 'pdf', 'png']).default('json'),
@@ -621,4 +692,7 @@ export type CollectorDto = z.infer<typeof collectorSchema>;
 export type CollectorList = z.infer<typeof collectorListSchema>;
 export type FinishRequest = z.infer<typeof finishRequestSchema>;
 export type MyVisitsQuery = z.infer<typeof myVisitsQuerySchema>;
+export type VisitListQuery = z.infer<typeof visitListQuerySchema>;
+export type VisitListItem = z.infer<typeof visitListItemSchema>;
+export type VisitListPage = z.infer<typeof visitListPageSchema>;
 export type ReceiptQuery = z.infer<typeof receiptQuerySchema>;

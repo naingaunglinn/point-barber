@@ -19,6 +19,27 @@ export class PayrollLock {
   ) {}
 
   /**
+   * The shared payroll lock, then the last frozen period: a date on or before its end → 423
+   * `payroll_finalized` with that run (P5-RULE-03 · P5-RULE-10, add-commission-plans design D1). It also
+   * stops a date before the first frozen period, which `assertNotFinalized` (a date inside a run) lets by.
+   * Implements `PayrollLockPort` of `commission`; no frozen run → passes.
+   */
+  async assertOpenFrom(tx: Tx, date: BusinessDate): Promise<void> {
+    const companyId = await this.company.id(tx);
+    await this.repository.lockPayrollShared(tx, companyId);
+    const run = await this.repository.lastFrozenRun(tx, companyId);
+    if (run === null || date > isoDate(run.period_end)) return;
+    throw new ProblemException(ErrorCode.PAYROLL_FINALIZED, 423, {
+      context: {
+        employee_id: null,
+        run_id: run.id,
+        period: { start: isoDate(run.period_start), end: isoDate(run.period_end) },
+        status: run.status,
+      },
+    });
+  }
+
+  /**
    * The shared payroll lock, then the runs covering `dates`: a date inside a FINALIZED / PUBLISHED /
    * PAID run → 423 `payroll_finalized { employee_id, run_id, period: { start, end }, status }`, where
    * `employee_id` is the first of `employee_ids`, null when none was passed.
