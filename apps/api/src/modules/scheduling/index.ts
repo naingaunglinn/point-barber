@@ -6,7 +6,12 @@ export { LeaveTypes } from './leave-types/leave-types.js';
 export type { LeaveTypeRow } from './leave-types/leave-type-mapper.js';
 // add-schedule-patterns (design D1 · D8): the booking port — declared here, implemented by `booking`, which
 // registers it through `BookingsOutsideShift.use` — and the warning of a shift change.
-export type { BookedBlock, BookedBlocksPort } from './bookings/booked-blocks.js';
+export type {
+  BookedBlock,
+  BookedBlocksPort,
+  BookedItem,
+  BranchBookedBlock,
+} from './bookings/booked-blocks.js';
 export { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
 // add-payment-collector-picker (design D4 · owner CL1): the open attendance records of a branch — the
 // read of add-attendance-clock (#47), created here until #47 merges.

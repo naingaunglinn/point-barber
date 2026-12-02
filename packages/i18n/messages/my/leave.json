@@ -1,0 +1,49 @@
+{
+  "list": {
+    "request": "ခွင့်တင်မယ်",
+    "requestFor": "တခြားသူအတွက် ခွင့်တင်မယ်",
+    "empty": "ခွင့် မရှိသေးပါ။",
+    "emptyFiltered": "ဒီ filter နဲ့ ကိုက်တဲ့ ခွင့် မရှိပါ။"
+  },
+  "field": {
+    "employee": "ဝန်ထမ်း",
+    "type": "အမျိုးအစား",
+    "startDate": "စမယ့်ရက်",
+    "endDate": "ပြီးမယ့်ရက်",
+    "portion": "တစ်ရက်လုံး / နေ့တစ်ဝက်",
+    "reason": "အကြောင်းပြချက်",
+    "decisionNote": "မှတ်ချက်"
+  },
+  "portion": {
+    "full": "တစ်ရက်လုံး",
+    "morningUntil": "မနက်ပိုင်း ({time} အထိ)",
+    "afternoonFrom": "ညနေပိုင်း ({time} ကစ)",
+    "halfDayHint": "နေ့တစ်ဝက်ခွင့်က ရက် ၁ ရက်အတွက်ပဲ ရပါတယ်။"
+  },
+  "form": {
+    "blocksBookings": "စောင့်ဆိုင်းဆဲ ခွင့်ကလည်း booking ကို ပိတ်ထားပါပြီ။",
+    "submit": "တင်မယ်"
+  },
+  "toast": {
+    "requested": "ခွင့် တင်ပြီးပါပြီ"
+  },
+  "drawer": {
+    "bookings": "ဒီခွင့်အတွင်း booking များ",
+    "noBookings": "ဒီခွင့်အတွင်း booking မရှိပါ။",
+    "bookingsHint": "ဒီ booking တွေကို auto မဖျက်ပါ။ ရက်ရွှေ့ဖို့ booking ကို ဖွင့်ပါ။"
+  },
+  "action": {
+    "approve": "ခွင့်ပြုမယ်",
+    "reject": "ငြင်းမယ်",
+    "cancel": "ခွင့် Cancel လုပ်မယ်",
+    "edit": "ပြင်မယ်"
+  },
+  "reject": {
+    "title": "ခွင့် ငြင်းမယ်"
+  },
+  "cancel": {
+    "title": "ခွင့် Cancel လုပ်မယ်",
+    "consequence": "{name} ရဲ့ {dates} ခွင့်ကို cancel လုပ်ပြီး အဲ့အချိန်ကို booking ပြန်ယူလို့ ရပါမယ်။ ပြန်ဖွင့်လို့ မရပါ။",
+    "keep": "ခွင့် ဆက်ထားမယ်"
+  }
+}
