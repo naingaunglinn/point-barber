@@ -63,4 +63,12 @@ export class Assignments {
   ): Promise<string[]> {
     return this.repository.employeesAt(db, key);
   }
+
+  /** Every assignment of `branch_id` overlapping `from` … `to`, with its employee (leave blocks, conflicts). */
+  periodsAt(
+    db: Tx,
+    key: { readonly branch_id: string; readonly from: string; readonly to: string },
+  ): Promise<(AssignmentPeriod & { readonly employee_id: string })[]> {
+    return this.repository.periodsAt(db, key);
+  }
 }
