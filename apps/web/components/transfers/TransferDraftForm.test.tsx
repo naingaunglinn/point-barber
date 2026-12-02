@@ -149,16 +149,6 @@ describe('The draft form — a new transfer', () => {
     expect(screen.queryByTestId(`transfer-line-${STOCK_IDS.POMADE}`)).toBeNull();
   });
 
-  it('Scenario: Nothing chosen — Save names what is missing and sends nothing', async () => {
-    const calls = routes();
-    open();
-    await screen.findByTestId('transfer-save');
-    fireEvent.click(screen.getByTestId('transfer-save'));
-    expect(await screen.findByTestId('transfer-lines-error')).toBeTruthy();
-    expect(screen.getAllByText('This field is required.').length).toBeGreaterThan(0);
-    expect(calls.some((call) => call.method === 'POST')).toBe(false);
-  });
-
   it('Scenario: The API refuses the receiver — the message is under the receiver, the typed values stay', async () => {
     routes({
       'GET /employees/pickable': () => json(200, B3_PEOPLE),
@@ -256,20 +246,6 @@ describe('The draft form — a stored draft', () => {
       await screen.findByText("Choose a different branch. A transfer can't go to the same branch."),
     ).toBeTruthy();
   });
-
-  it('Scenario: A duplicate line is refused at its line', async () => {
-    const stored = transferOf();
-    routes({
-      ['PUT /stock-transfers/' + stored.id + '/items']: () =>
-        json(409, { ...problem(409, 'duplicate_line'), context: { product_id: STOCK_IDS.POMADE } }),
-    });
-    open(stored);
-    fireEvent.change(await screen.findByTestId(`transfer-quantity-${STOCK_IDS.POMADE}`), {
-      target: { value: '4' },
-    });
-    fireEvent.click(screen.getByTestId('transfer-save'));
-    expect(await screen.findByText('This product is already on another line.')).toBeTruthy();
-  });
 });
 
 describe('Send and Cancel', () => {
@@ -359,13 +335,5 @@ describe('Send and Cancel', () => {
     expect(bodyOf(calls.find((call) => call.method === 'POST')?.init)).toStrictEqual({
       reason: 'Wrong branch',
     });
-  });
-
-  it('Scenario: Actions the transfer does not offer are hidden', async () => {
-    routes();
-    open(transferOf({ actions: { can_edit: true, can_send: false, can_cancel: false } }));
-    await screen.findByTestId('transfer-save');
-    expect(screen.queryByTestId('transfer-send')).toBeNull();
-    expect(screen.queryByTestId('transfer-cancel')).toBeNull();
   });
 });

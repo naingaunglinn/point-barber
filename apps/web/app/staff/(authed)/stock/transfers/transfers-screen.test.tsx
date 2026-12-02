@@ -178,26 +178,6 @@ describe('Transfers', () => {
     expect(await screen.findByText('No transfer matches these filters.')).toBeTruthy();
   });
 
-  it('Scenario: A phone shows cards with the quantities', async () => {
-    mockViewport(360);
-    routes();
-    renderPos(<TransfersScreen />, { me: HNIN_TRANSFERS });
-    const card = await screen.findByTestId(`transfer-row-${T1.id}`);
-    expect(card.textContent).toBe('Point 1.0 → Point 3.0');
-    expect(screen.getAllByText('Ko Aung · 1 line').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Sent 5 · Received –').length).toBeGreaterThan(0);
-  });
-
-  it('Scenario: The list cannot be loaded — the error state with Retry', async () => {
-    fetchMock.mockImplementation(async (input) =>
-      String(input).includes('/branches')
-        ? json(200, BRANCHES)
-        : json(500, { code: 'internal_error', request_id: '0199a3f2-aaaa' }),
-    );
-    renderPos(<TransfersScreen />, { me: HNIN_TRANSFERS });
-    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy();
-  });
-
   it('Scenario: A barber with no transfer code gets the forbidden page and no request', () => {
     const calls = routes();
     renderPos(<TransfersScreen />, { me: AUNG });

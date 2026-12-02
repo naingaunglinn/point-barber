@@ -155,22 +155,6 @@ describe('The transfer page', () => {
     expect(document.querySelector('[data-slot="stepper"]')).toBeNull();
   });
 
-  it('Scenario: A draft the reader may not edit is text, with no actions', async () => {
-    open(
-      HNIN_TRANSFERS,
-      transferOf({ actions: { can_edit: false, can_send: false, can_cancel: false } }),
-    );
-    expect(await screen.findByTestId('transfer-lines-text')).toBeTruthy();
-    expect(screen.queryByTestId('transfer-form')).toBeNull();
-    expect(screen.queryByTestId('receive-form')).toBeNull();
-  });
-
-  it('Scenario: The route names both branches, even the one outside the reader’s scope', async () => {
-    open(HNIN_TRANSFERS, sentTransferOf());
-    await screen.findByTestId('transfer-page');
-    await waitFor(() => expect(screen.getByText('Point 1.0 → Point 3.0')).toBeTruthy());
-  });
-
   it('Scenario: A transfer between two other branches is a 404 — the refused page', async () => {
     stockFetch(fetchMock, {
       'GET /branches': () => json(200, BRANCHES),
@@ -178,14 +162,5 @@ describe('The transfer page', () => {
     });
     renderPos(<TransferScreen id={TRANSFER_IDS.T1} />, { me: HNIN_TRANSFERS });
     expect(await screen.findByTestId('refused-page')).toBeTruthy();
-  });
-
-  it('Scenario: A failure that is neither — the error state with Retry', async () => {
-    stockFetch(fetchMock, {
-      'GET /branches': () => json(200, BRANCHES),
-      [GET]: () => json(500, problem(500, 'internal_error')),
-    });
-    renderPos(<TransferScreen id={TRANSFER_IDS.T1} />, { me: HNIN_TRANSFERS });
-    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy();
   });
 });

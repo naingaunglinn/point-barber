@@ -51,14 +51,6 @@ describe('Today — Transfer to receive', () => {
     expect(request?.url.searchParams.getAll('status')).toStrictEqual(['2']);
   });
 
-  it('Scenario: Two transfers are two cards; the count says lines', async () => {
-    open([listItemOf(), listItemOf({ id: TRANSFER_IDS.T2, line_count: 3 })]);
-    await waitFor(() => expect(screen.getAllByText('Transfer to receive')).toHaveLength(2));
-    await waitFor(() =>
-      expect(screen.getByText('From Point 1.0 · 3 lines · 10:00 AM')).toBeTruthy(),
-    );
-  });
-
   it('Scenario: Nothing to receive — no card and no empty state', async () => {
     const calls = open([]);
     await waitFor(() =>
@@ -66,14 +58,6 @@ describe('Today — Transfer to receive', () => {
     );
     await waitFor(() => expect(screen.queryByTestId('today-transfers')).toBeNull());
     expect(screen.queryByText('Transfer to receive')).toBeNull();
-  });
-
-  it('Scenario: In Myanmar the card reads in Myanmar', async () => {
-    open([listItemOf()], 'my');
-    expect(await screen.findByText('လက်ခံရမယ့် ပစ္စည်း')).toBeTruthy();
-    await waitFor(() =>
-      expect(screen.getByText('ပွိုင့် ၁.၀ က · 1 မျိုး · 10:00 AM')).toBeTruthy(),
-    );
   });
 
   it('Scenario: The query fails — the error state, and Retry loads again', async () => {

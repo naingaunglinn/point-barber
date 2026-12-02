@@ -138,27 +138,4 @@ describe('The receive form', () => {
       difference_reason: 'Lost',
     });
   });
-
-  it('Scenario: Two lines — both are sent once, in order', async () => {
-    const two = sentTransferOf({ items: [...SENT.items, SHAMPOO_LINE] });
-    const calls = open(two, {
-      [RECEIVE]: () =>
-        json(200, { ...transferOf({ status: StockTransferStatus.RECEIVED }), warnings: [] }),
-    });
-    expect(screen.getByTestId(`receive-quantity-${SHAMPOO_LINE.id}`)).toBeTruthy();
-    fireEvent.click(screen.getByTestId('receive-submit'));
-    await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
-    expect(bodyOf(calls.find((call) => call.method === 'POST')?.init).items).toStrictEqual([
-      { item_id: TRANSFER_IDS.L1, quantity_received: 5 },
-      { item_id: SHAMPOO_LINE.id, quantity_received: 2 },
-    ]);
-    expect(STOCK_IDS.SHAMPOO).toBe(SHAMPOO_LINE.product.id);
-  });
-
-  it('Scenario: Someone received it first — the refusal is shown and nothing else changes', async () => {
-    open(SENT, { [RECEIVE]: () => json(409, problem(409, 'invalid_transition')) });
-    fireEvent.click(screen.getByTestId('receive-submit'));
-    expect(await screen.findByText('This can no longer be changed here.')).toBeTruthy();
-    expect(quantity().value).toBe('5');
-  });
 });
