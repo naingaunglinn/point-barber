@@ -20,6 +20,7 @@
   "category_inactive": "This service's category is switched off.",
   "change_too_large": "Check the transfer amount.",
   "closes_before_opens": "The closing time must be after the opening time.",
+  "closing_changed": "[needs text] closing_changed",
   "closure_overlap": "These dates overlap another closure of this branch.",
   "closure_past": "This closure has ended and can no longer be changed.",
   "closure_started": "This closure has already started — only its end date and notices can change.",
@@ -76,6 +77,7 @@
   "not_sold_here": "This service is not sold at this branch.",
   "nothing_to_count": "There is no product to count here.",
   "once_per_customer": "This customer has already used this code",
+  "open_sales_exist": "[needs text] open_sales_exist",
   "option_groups_limit": "A service can have 1 or 2 option groups.",
   "options_required": "A service priced by options needs its options.",
   "otp_format": "Enter the 8-digit code.",
@@ -89,6 +91,7 @@
   "phone_invalid": "Enter a valid phone number.",
   "plan_in_use": "This plan is in use by an assignment.",
   "plan_inactive": "This plan is not active, so it can't be assigned.",
+  "previous_day_open": "[needs text] previous_day_open",
   "price_overlap": "Another price change was saved at the same time. Reload and try again.",
   "product_archived": "This product is archived, so its stock can't be changed.",
   "product_has_stock": "This product still has stock. Move or adjust it first.",
@@ -141,6 +144,7 @@
   "validation": "Check the marked fields.",
   "variant_not_of_service": "This option isn't one of the service's current options.",
   "variant_required": "Choose an option for this service.",
+  "verification_not_required": "[needs text] verification_not_required",
   "visit_not_completed": "Tap Service done first.",
   "zawgyi_text": "This text is in Zawgyi. Please type it in Unicode."
 }
