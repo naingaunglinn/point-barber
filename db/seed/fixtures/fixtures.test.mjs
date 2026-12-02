@@ -15,6 +15,11 @@ import {
 } from './110-hair-colour.mjs';
 import { FIRST_ROW as PRICE_GRANT_ROW, GRANTS as PRICE_GRANTS } from './140-price-grants.mjs';
 import {
+  FIRST_ROW as LEAVE_GRANT_ROW,
+  GRANTS as LEAVE_GRANTS,
+  seed as seedLeaveGrants,
+} from './160-leave-grants.mjs';
+import {
   FIRST_ROW as COMMISSION_FIRST_ROW,
   GRANTS as COMMISSION_GRANTS,
   seed as seedCommissionRoles,
@@ -714,6 +719,35 @@ describe('fixture 240-cashout-grants (add-cash-outs-returns task 1.8)', () => {
       },
     };
     await seedCashoutGrants(db, { companyId: 'company' });
+    expect(ids).toHaveLength(5);
+    expect(new Set(ids).size).toBe(5);
+  });
+});
+
+// add-leave-requests task 1.2 — module 160: the five leave codes on the Manager role (Part 2 §12 · design D1 ·
+// D-ROLE-09); dev-seed.int.test.ts runs it on a database.
+describe('fixture 160-leave-grants (add-leave-requests task 1.2)', () => {
+  it('gives the Manager the five leave codes, leave.approve among them, and the Barber none', () => {
+    expect(LEAVE_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['leave.view', 'leave.create', 'leave.update', 'leave.delete', 'leave.approve']],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (16001 …), clear of modules 140 and 170', () => {
+    expect(LEAVE_GRANT_ROW).toBe(16001);
+    expect(LEAVE_GRANT_ROW).toBeGreaterThan(PRICE_GRANT_ROW + PRICE_GRANTS[0].codes.length);
+    expect(LEAVE_GRANT_ROW + LEAVE_GRANTS[0].codes.length).toBeLessThan(CUSTOMER_FIRST_ROW);
+  });
+
+  it('writes one link per code, each once, with a row id of its own', async () => {
+    const ids = [];
+    const db = {
+      query: async (sql, values) => {
+        expect(sql).toContain('INSERT INTO role_permissions');
+        ids.push(values[0]);
+      },
+    };
+    await seedLeaveGrants(db, { companyId: 'company' });
     expect(ids).toHaveLength(5);
     expect(new Set(ids).size).toBe(5);
   });

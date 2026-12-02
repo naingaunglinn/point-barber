@@ -195,3 +195,16 @@ export const MANAGER_PART7_CASHOUT_CODES = [
   'cashout.delete',
   'cashout.return',
 ] as const;
+
+/**
+ * Manager — Part 2 §12 seed (add-leave-requests design D1 · D-ROLE-09): all five `leave.*` codes for the
+ * Manager's branches, `leave.approve` among them; the Barber holds none (a barber requests and cancels their own
+ * leave without a code). Fixture module 160 adds them to a Manager role created before this change.
+ */
+export const MANAGER_LEAVE_CODES = [
+  'leave.view',
+  'leave.create',
+  'leave.update',
+  'leave.delete',
+  'leave.approve',
+] as const;

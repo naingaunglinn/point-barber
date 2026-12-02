@@ -1294,5 +1294,50 @@
     "level": "branch",
     "label_key": "permission.transfer.receive",
     "description": "transfer · receive (the receiving branch; the receiver needs no code — owner D4) — P6.TRF.08"
+  },
+  {
+    "code": "leave.view",
+    "module": "leave",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.leave.view",
+    "description": "leave · view (others' leave) — P2.LV.01/04/09"
+  },
+  {
+    "code": "leave.create",
+    "module": "leave",
+    "action": "create",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.leave.create",
+    "description": "leave · create (on someone's behalf) — P2.LV.03"
+  },
+  {
+    "code": "leave.update",
+    "module": "leave",
+    "action": "update",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.leave.update",
+    "description": "leave · update (PENDING, on behalf) — P2.LV.05"
+  },
+  {
+    "code": "leave.delete",
+    "module": "leave",
+    "action": "delete",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.leave.delete",
+    "description": "leave · delete (cancel PENDING on behalf — row kept) — P2.LV.06"
+  },
+  {
+    "code": "leave.approve",
+    "module": "leave",
+    "action": "approve",
+    "kind": "special",
+    "level": "branch",
+    "label_key": "permission.leave.approve",
+    "description": "leave · approve (approve / reject; cancel APPROVED) — P2.LV.06/07/08"
   }
 ]

@@ -7,6 +7,7 @@ import {
   MANAGER_ATTENDANCE_QR_CODES,
   MANAGER_BOOKING_CODES,
   MANAGER_ELIGIBILITY_CODES,
+  MANAGER_LEAVE_CODES,
   BARBER_PART6_STOCK_CODES,
   MANAGER_PART2_SERVICE_CODES,
   MANAGER_PART3_CUSTOMER_CODES,
@@ -79,6 +80,8 @@ export const MANAGER_PART6_PURCHASE_SEED_CODES = MANAGER_PART6_PURCHASE_CODES;
 export const MANAGER_REPORT_SEED_CODES = MANAGER_REPORT_CODES;
 /** Part 6 §10 — the six `transfer.*` codes of the Manager; the Barber holds none (owner D4). */
 export const MANAGER_PART6_TRANSFER_SEED_CODES = MANAGER_PART6_TRANSFER_CODES;
+/** Part 2 §12 — the five `leave.*` codes of the Manager; the Barber holds none (packages/shared — fixture module 160). */
+export const MANAGER_LEAVE_SEED_CODES = MANAGER_LEAVE_CODES;
 /** Part 4 §9 (packages/shared — the fixture module 090 reads the same lists). */
 export const MANAGER_PART4_SEED_CODES = MANAGER_PART4_CODES;
 export const BARBER_SEED_CODES = BARBER_PART4_CODES;
@@ -126,6 +129,7 @@ export const SEED_ROLES = [
       ...MANAGER_WEBSITE_SEED_CODES,
       ...MANAGER_CLOSING_SEED_CODES,
       ...MANAGER_ELIGIBILITY_SEED_CODES,
+      ...MANAGER_LEAVE_SEED_CODES,
     ],
   },
   {
