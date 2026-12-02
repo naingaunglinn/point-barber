@@ -170,6 +170,118 @@ export const generateRequestSchema = z.object({
 
 export type GenerateRequest = z.infer<typeof generateRequestSchema>;
 
+/** The most dates the conflicts list (P2.SHF.07) covers — owner RS4; the same 42 as the roster read. */
+export const CONFLICTS_MAX_DATES = ROSTER_MAX_DATES;
+
+// add-schedule-roster — the single-day writes and the conflicts list (API Part 2 v1.6 P2.SHF.03 / 04 / 05 /
+// 07 / 08 · design D2 · task 2.1). `end_time` not after `start_time` → `end_before_start` on `end_time`
+// (Part 2 §13b: a schema error is answered before any 422).
+
+/** P2.SHF.03 body — the shift's date and times are Myanmar Time. */
+export const shiftCreateSchema = z
+  .object({
+    employee_id: z.uuid(),
+    branch_id: z.uuid(),
+    shift_date: wireDate,
+    start_time: timeOfDaySchema,
+    end_time: timeOfDaySchema,
+  })
+  .check((ctx) => {
+    if (wellFormed(ctx.value) && ctx.value.end_time <= ctx.value.start_time) {
+      ctx.issues.push({
+        code: 'custom',
+        message: catalogue(ErrorCode.END_BEFORE_START),
+        path: ['end_time'],
+        input: ctx.value.end_time,
+      });
+    }
+  });
+
+export type ShiftCreate = z.infer<typeof shiftCreateSchema>;
+
+/**
+ * P2.SHF.04 body: at least one of `branch_id`, `start_time`, `end_time`, plus `expected_updated_at`
+ * (API-IDEM-04). When both times are sent the order is checked here; a single time is checked against the
+ * stored one by the service.
+ */
+export const shiftUpdateSchema = z
+  .object({
+    branch_id: z.uuid().optional(),
+    start_time: timeOfDaySchema.optional(),
+    end_time: timeOfDaySchema.optional(),
+    expected_updated_at: wireDateTime,
+  })
+  .check((ctx) => {
+    const { branch_id: branch, start_time: start, end_time: end } = ctx.value;
+    if (branch === undefined && start === undefined && end === undefined) {
+      ctx.issues.push({
+        code: 'too_small',
+        origin: 'array',
+        minimum: 1,
+        inclusive: true,
+        path: [],
+        input: ctx.value,
+      });
+    }
+    if (
+      start !== undefined &&
+      end !== undefined &&
+      wellFormed({ start_time: start, end_time: end }) &&
+      end <= start
+    ) {
+      ctx.issues.push({
+        code: 'custom',
+        message: catalogue(ErrorCode.END_BEFORE_START),
+        path: ['end_time'],
+        input: end,
+      });
+    }
+  });
+
+export type ShiftUpdate = z.infer<typeof shiftUpdateSchema>;
+
+/** The longest note of a shift removal (audit only). */
+export const SHIFT_NOTE_MAX = 500;
+
+/** P2.SHF.05 body. */
+export const shiftArchiveSchema = z.object({ note: z.string().max(SHIFT_NOTE_MAX).optional() });
+
+export type ShiftArchive = z.infer<typeof shiftArchiveSchema>;
+
+/** P2.SHF.08 body. */
+export const dayResetRequestSchema = z.object({ employee_id: z.uuid(), date: wireDate });
+
+export type DayResetRequest = z.infer<typeof dayResetRequestSchema>;
+
+/**
+ * P2.SHF.07 query: `from` … `to` inclusive, at most 42 dates (owner RS4) — refused on `to` as the roster
+ * read is: before `from` → `end_before_start`; a 43rd date → `too_big` with maximum 42.
+ */
+export const conflictsQuerySchema = z
+  .object({ branch_id: z.uuid(), from: wireDate, to: wireDate })
+  .check((ctx) => {
+    const { from, to } = ctx.value;
+    if (to < from) {
+      ctx.issues.push({
+        code: 'custom',
+        message: catalogue(ErrorCode.END_BEFORE_START),
+        path: ['to'],
+        input: to,
+      });
+    } else if (datesIn(from, to) > CONFLICTS_MAX_DATES) {
+      ctx.issues.push({
+        code: 'too_big',
+        origin: 'number',
+        maximum: CONFLICTS_MAX_DATES,
+        inclusive: true,
+        path: ['to'],
+        input: to,
+      });
+    }
+  });
+
+export type ConflictsQuery = z.infer<typeof conflictsQuerySchema>;
+
 // Response DTOs.
 
 const patternSegmentDto = z.strictObject({
@@ -273,3 +385,51 @@ export const rosterSchema = z.strictObject({
 });
 
 export type Roster = z.infer<typeof rosterSchema>;
+
+/** A single-day write's answer: the shift and the warnings of the change (P2.SHF.03 / 04 / 05). */
+export const shiftWrittenSchema = shiftSchema.extend({
+  /** Set on a removed shift (P2.SHF.05 — the spec scenario "A day off on Friday"). */
+  archived_at: wireDateTime.optional(),
+  warnings: z.array(scheduleWarningSchema),
+});
+
+export type ShiftWritten = z.infer<typeof shiftWrittenSchema>;
+
+/** P2.SHF.08 answer: the date's active shifts and the warnings of the reset. */
+export const dayResetSchema = z.strictObject({
+  items: z.array(shiftSchema),
+  warnings: z.array(scheduleWarningSchema),
+});
+
+export type DayReset = z.infer<typeof dayResetSchema>;
+
+/** The seven reasons of P2.SHF.07, in the order a booking's items are listed (owner RS3). */
+export const CONFLICT_REASONS = [
+  'no_shift',
+  'on_leave',
+  'branch_closed',
+  'not_eligible',
+  'not_assigned',
+  'employee_inactive',
+  'service_inactive',
+] as const;
+
+export const conflictReasonSchema = z.enum(CONFLICT_REASONS);
+
+export type ConflictReason = z.infer<typeof conflictReasonSchema>;
+
+/** One reason that applies to one BOOKED booking (P2.SHF.07). */
+export const scheduleConflictSchema = z.strictObject({
+  booking_id: z.uuid(),
+  employee_id: z.uuid(),
+  branch_id: z.uuid(),
+  starts_at: wireDateTime,
+  ends_at: wireDateTime,
+  reason: conflictReasonSchema,
+});
+
+export type ScheduleConflict = z.infer<typeof scheduleConflictSchema>;
+
+export const conflictsSchema = z.strictObject({ items: z.array(scheduleConflictSchema) });
+
+export type Conflicts = z.infer<typeof conflictsSchema>;

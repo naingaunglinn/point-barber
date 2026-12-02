@@ -18,6 +18,9 @@ import {
   CashOutReasonStatus,
   CompanyStatus,
   CustomerStatus,
+  DiscountCodeStatus,
+  DiscountInvalidReason,
+  DiscountScope,
   DiscountType,
   EmployeeStatus,
   ExpenseCategorySystemCode,
@@ -53,6 +56,7 @@ import {
   ServiceStatus,
   StockCountStatus,
   StockState,
+  ReceiverType,
   StockTransferStatus,
   SupplierStatus,
   UiLanguage,
@@ -211,6 +215,9 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['CashOutReasonStatus', CashOutReasonStatus, 'cash_out_reasons', 'status'],
     ['FinanceCategoryStatus (expense)', FinanceCategoryStatus, 'expense_categories', 'status'],
     ['FinanceCategoryStatus (income)', FinanceCategoryStatus, 'income_categories', 'status'],
+    // add-discount-codes task 1.3 — the discount-code master
+    ['DiscountScope', DiscountScope, 'discount_codes', 'scope_type'],
+    ['DiscountCodeStatus', DiscountCodeStatus, 'discount_codes', 'status'],
   ] as const)('%s = %s.%s', (_, set, table, column) => {
     expect(sorted(set)).toStrictEqual(checkList(table, column));
   });
@@ -240,6 +247,18 @@ describe('add-finance-master-lists · the Part 7 sets of a compound CHECK', () =
   it('ReceivableKind = receivable_kind IN (1, 2) of cash_out_reasons_type_fields_chk', () => {
     const match = /receivable_kind IS NOT NULL AND receivable_kind IN \(([0-9, ]+)\)/.exec(part7);
     expect(sorted(ReceivableKind)).toStrictEqual(numbers(match?.[1]));
+  });
+});
+
+// add-stock-transfers task 1.3 — `ReceiverType` equals the two cases of `stock_transfers_receiver_chk` (D-DB-03).
+describe('ReceiverType = stock_transfers.receiver_type', () => {
+  it('names exactly the receiver_type values of the receiver CHECK', () => {
+    const check = /stock_transfers_receiver_chk CHECK \(\s*([^;]*?)\s*\);/;
+    const text = files.map((sql) => check.exec(sql)?.[1]).find((found) => found !== undefined);
+    if (text === undefined) throw new Error('no stock_transfers_receiver_chk');
+    const used = [...text.matchAll(/receiver_type = (\d+)/g)].map((match) => Number(match[1]));
+    expect(sorted(ReceiverType)).toStrictEqual(used.sort());
+    expect(ReceiverType).toStrictEqual({ EMPLOYEE: 1, BRANCH_STAFF: 2 });
   });
 });
 
@@ -285,6 +304,19 @@ describe('PriceSource (P2-RULE-03 / 05 — an API value, no column)', () => {
       HOME: 3,
       HOME_FALLBACK_BRANCH: 4,
     });
+  });
+});
+
+describe('DiscountInvalidReason (P4-RULE-07 — an API value, no column)', () => {
+  it('names the six reasons of apply, in its fixed order', () => {
+    expect(Object.values(DiscountInvalidReason)).toStrictEqual([
+      'not_found',
+      'inactive',
+      'not_started',
+      'expired',
+      'not_valid_here',
+      'exhausted',
+    ]);
   });
 });
 

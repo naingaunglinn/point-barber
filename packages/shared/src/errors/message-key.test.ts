@@ -59,6 +59,29 @@ describe('errorMessageKey — add-finance-master-lists', () => {
   );
 });
 
+// add-discount-codes task 1.4 — the six Part 4 §11 codes of the discount codes; each is declared once and
+// shown through its `error.<code>` slot (the language files hold the texts — `pnpm i18n:check`).
+describe('errorMessageKey — add-discount-codes', () => {
+  const codes = [
+    'discount_code_invalid',
+    'discount_source_exists',
+    'once_per_customer',
+    'customer_required',
+    'code_in_use',
+    'branches_required',
+  ] as const;
+
+  it.each(codes)('%s is an ErrorCode and → error.%s', (code) => {
+    expect(Object.values(ErrorCode)).toContain(code);
+    expect(errorMessageKey(code)).toBe(`error.${code}`);
+  });
+
+  it('declares no code twice', () => {
+    const values = Object.values(ErrorCode);
+    expect(new Set(values).size).toBe(values.length);
+  });
+});
+
 // add-product-catalogue task 2.5 — the two Part 6 §12 codes this change raises (API-ERR-02); the context
 // members are `branches[]` / `in_transit_quantity` and `purchases` / `transfers` / `counts` / `sales`.
 describe('errorMessageKey — add-product-catalogue', () => {

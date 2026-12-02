@@ -11,6 +11,8 @@ const valid = {
   LOG_LEVEL: 'info',
   INTERNAL_SSR_KEY: 's'.repeat(16),
   INTERNAL_OPS_KEY: 'o'.repeat(16),
+  INTERNAL_REVALIDATE_KEY: 'r'.repeat(16),
+  WEB_INTERNAL_BASE: 'http://web:3000',
   // add-foundation-auth-access — design D18.
   APP_ENV: 'development',
   OTP_HMAC_SECRET: 'h'.repeat(32),
@@ -49,6 +51,31 @@ describe('API environment schema', () => {
     const rest: Record<string, string> = { ...valid };
     delete rest.DATABASE_URL;
     expect(() => parseApiEnv(rest)).toThrow(/DATABASE_URL is required/);
+  });
+
+  // add-public-website-pages task 3.1 — ADR-009: the revalidate key is its own secret.
+  it('stops the start when INTERNAL_REVALIDATE_KEY is missing or shorter than 16 characters', () => {
+    expect(() => parseApiEnv({ ...valid, INTERNAL_REVALIDATE_KEY: undefined })).toThrow(
+      /INTERNAL_REVALIDATE_KEY is required/,
+    );
+    expect(() => parseApiEnv({ ...valid, INTERNAL_REVALIDATE_KEY: 'r'.repeat(15) })).toThrow(
+      /INTERNAL_REVALIDATE_KEY must be at least 16 characters/,
+    );
+  });
+
+  it('stops the start when INTERNAL_REVALIDATE_KEY equals INTERNAL_SSR_KEY or INTERNAL_OPS_KEY', () => {
+    expect(() =>
+      parseApiEnv({ ...valid, INTERNAL_REVALIDATE_KEY: valid.INTERNAL_SSR_KEY }),
+    ).toThrow(/INTERNAL_REVALIDATE_KEY and INTERNAL_SSR_KEY must be different/);
+    expect(() =>
+      parseApiEnv({ ...valid, INTERNAL_REVALIDATE_KEY: valid.INTERNAL_OPS_KEY }),
+    ).toThrow(/INTERNAL_REVALIDATE_KEY and INTERNAL_OPS_KEY must be different/);
+  });
+
+  it('stops the start without WEB_INTERNAL_BASE', () => {
+    expect(() => parseApiEnv({ ...valid, WEB_INTERNAL_BASE: undefined })).toThrow(
+      /WEB_INTERNAL_BASE is required/,
+    );
   });
 
   it('stops the start when INTERNAL_SSR_KEY equals INTERNAL_OPS_KEY', () => {

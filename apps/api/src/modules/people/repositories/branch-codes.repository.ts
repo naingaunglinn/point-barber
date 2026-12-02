@@ -10,4 +10,14 @@ export class BranchCodesRepository {
     const row = await db.branches.findUnique({ where: { id: branchId }, select: { code: true } });
     return row?.code ?? null;
   }
+
+  /** The ids among `ids` that are branches; bounded by the ids asked for. */
+  async existing(db: Tx, ids: readonly string[]): Promise<string[]> {
+    const rows = await db.branches.findMany({
+      where: { id: { in: [...ids] } },
+      select: { id: true },
+      take: ids.length,
+    });
+    return rows.map((row) => row.id);
+  }
 }
