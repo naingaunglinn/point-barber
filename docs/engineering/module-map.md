@@ -87,6 +87,14 @@ and `customers` (`booking`) inside `sales` repositories, and the shell reads `br
 scope. These are the standing read-only cross-module exception of CG-ARCH-02 ("the report queries of ADR-015"); no
 report writes a table, so the ownership list gains no write.
 
+`add-reports-operations` (design D1 · task 1.1) adds the four report definitions of ⑦ – ⑩ to that layer, each registered
+at module start by the module that owns its data: `payroll/reports` (⑦), `scheduling/attendance/reports` (⑧),
+`booking/reports` (⑨) and `inventory/reports` (⑩). They write no table, so the ownership list gains no row. ⑨'s
+read-only joins of `visits`, `sales` (`delivery`, `sales`) and `audit_events` (`platform`) inside `booking`
+repositories are the same standing read-only exception of CG-ARCH-02 (the report queries of ADR-015). ⑦'s `PrivateScope`
+(`platform/reports`) resolves the company-scope-only read of a private code (P5-RULE-01); the exports of the four
+reports are `<module>/reports/<key>.export.ts` (part F).
+
 The availability function of `add-availability-lookup` (design D1 · ADR-001 rule 1) is `scheduling/availability`. It
 reads `catalog`, `people` and `platform` through their public surfaces and reaches `booking` and `delivery`
 through two ports it declares: `BookedBlocksPort` (implemented by `booking`'s `BookedBlocks`; `busyBlocks` is added

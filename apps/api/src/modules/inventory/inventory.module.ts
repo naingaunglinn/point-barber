@@ -4,7 +4,13 @@ import { ErrorCode } from '@point/shared';
 import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { PeopleModule } from '../people/index.js';
-import { CodeTables, Jobs, PlatformModule, SettingRefs } from '../platform/index.js';
+import {
+  CodeTables,
+  Jobs,
+  PlatformModule,
+  ReportRegistry,
+  SettingRefs,
+} from '../platform/index.js';
 import { SchedulingModule } from '../scheduling/index.js';
 import { ProductCategoriesController } from './categories/product-categories.controller.js';
 import { CountAccess } from './counts/count-access.js';
@@ -25,6 +31,8 @@ import { ProductsController } from './products/products.controller.js';
 import { StockSummary } from './products/stock-summary.js';
 import { AdjustmentReasons } from './reasons/adjustment-reasons.js';
 import { StockAdjustmentReasonSeed } from './reasons/stock-adjustment-reason-seed.js';
+import { StockReport } from './reports/stock.report.js';
+import { StockReportRepository } from './repositories/stock-report.repository.js';
 import { ProductCategoriesRepository } from './repositories/product-categories.repository.js';
 import { ProductsRepository } from './repositories/products.repository.js';
 import { StockAdjustmentReasonsRepository } from './repositories/stock-adjustment-reasons.repository.js';
@@ -149,8 +157,17 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     CountEntries,
     CountReviews,
     CountAccess,
+    StockReportRepository,
+    StockReport,
   ],
-  exports: [SalesStockRegistry, StockLedger, LowStock, StockMovements, AdjustmentReasons],
+  exports: [
+    SalesStockRegistry,
+    StockLedger,
+    LowStock,
+    StockMovements,
+    AdjustmentReasons,
+    StockReport,
+  ],
 })
 export class InventoryModule implements OnModuleInit {
   constructor(
@@ -167,6 +184,8 @@ export class InventoryModule implements OnModuleInit {
     private readonly orSelf: OrSelfResolvers,
     private readonly jobs: Jobs,
     private readonly reconcileJob: ReconcileLevelsJob,
+    private readonly reportRegistry: ReportRegistry,
+    private readonly stockReport: StockReport,
   ) {}
 
   onModuleInit(): void {
@@ -189,5 +208,7 @@ export class InventoryModule implements OnModuleInit {
     this.purchaseAccess.register(this.targets);
     this.transfers.register(this.targets, this.orSelf);
     this.counts.register(this.targets);
+    // add-reports-operations design D1: report ⑩ registers itself on the shell of `platform/reports` at start.
+    this.stockReport.register(this.reportRegistry);
   }
 }

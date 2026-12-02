@@ -27,3 +27,6 @@ export {
 } from './ports/sales-stock-port.js';
 // add-purchases (design D1 · D6): the one definition of a standing post request, for the dashboards of #65.
 export { PostRequests } from './repositories/post-requests.js';
+// add-reports-operations (design D6): report ⑩ Stock — `StockReport.lowStockCount` is the function behind the
+// dashboard tile `low_stock_count` of row 65 (P8-RULE-16).
+export { StockReport } from './reports/stock.report.js';
