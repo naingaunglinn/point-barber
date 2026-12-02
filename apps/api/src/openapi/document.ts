@@ -3,6 +3,10 @@ import {
   alreadyExistsContextSchema,
   attachmentSchema,
   attachmentUploadSchema,
+  attendanceQrRevokeSchema,
+  attendanceQrSchema,
+  attendanceRecordSchema,
+  attendanceStatusSchema,
   branchAssignSchema,
   branchAssignmentSchema,
   branchCreateSchema,
@@ -18,6 +22,8 @@ import {
   cancelReasonUpdateSchema,
   categoryCreateSchema,
   categoryUpdateSchema,
+  clockInSchema,
+  clockOutSchema,
   commissionEstimateSchema,
   commissionPlanCreateSchema,
   commissionPlanNewVersionSchema,
@@ -55,6 +61,11 @@ import {
   outstandingItemSchema,
   paymentMethodCreateSchema,
   paymentMethodSchema,
+  priceCellSchema,
+  priceGridSchema,
+  priceGridWriteSchema,
+  priceRowPageSchema,
+  priceRowSchema,
   collectorSchema,
   paymentCollectorChangeSchema,
   paymentMethodUpdateSchema,
@@ -121,6 +132,7 @@ import {
   variantCellSchema,
   variantSchema,
   userAccessSchema,
+  visitListItemSchema,
   visitSchema,
   warningSchema,
 } from '@point/shared';
@@ -738,6 +750,47 @@ const CANCEL_REASON_PATHS = {
   },
 };
 
+// add-attendance-clock A2 — P5.QR.01 – 03 as OpenAPI Part 5 writes them: the branch's attendance QR, read
+// with `attendance_qr.view⁺`, issued with `attendance_qr.create`, revoked with `attendance_qr.delete`. The
+// four own-clock paths (P5.ATT.01 – 04) come with A3 and A4.
+const QR_PATH_RESPONSES = { '404': PROBLEM_RESPONSE, default: PROBLEM_RESPONSE };
+const ATTENDANCE_QR_PATHS = {
+  '/branches/{id}/attendance-qr': {
+    parameters: [ID_PARAMETER],
+    get: {
+      tags: ['attendance-qr'],
+      operationId: 'attendanceQrGet',
+      summary: 'Branch attendance QR — active token + history (P5.QR.01) — AD-QR-02',
+      'x-permission': 'attendance_qr.view+ (branch data)',
+      responses: { '200': { description: 'OK', ...json('AttendanceQr') }, ...QR_PATH_RESPONSES },
+    },
+    post: {
+      tags: ['attendance-qr'],
+      operationId: 'attendanceQrIssue',
+      summary: 'Issue / regenerate the token (P5.QR.02)',
+      'x-permission': 'attendance_qr.create (branch data)',
+      description: 'The active token is revoked in the same transaction (history kept).',
+      parameters: [X_REQUESTED_WITH],
+      responses: {
+        '201': { description: 'Created', ...json('AttendanceQr') },
+        ...QR_PATH_RESPONSES,
+      },
+    },
+  },
+  '/branches/{id}/attendance-qr/revoke': {
+    parameters: [ID_PARAMETER],
+    post: {
+      tags: ['attendance-qr'],
+      operationId: 'attendanceQrRevoke',
+      summary: 'Revoke without replacement (P5.QR.03)',
+      'x-permission': 'attendance_qr.delete (branch data)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: false, ...json('AttendanceQrRevokeRequest') },
+      responses: { '200': { description: 'OK', ...json('AttendanceQr') }, ...QR_PATH_RESPONSES },
+    },
+  },
+};
+
 // add-leave-types task 2.11 — P2.LVT.01 – 04 as Part 2 v1.6 (OpenAPI 1.6.0) writes them; the writes
 // are company master (company scope — API-PERM-07) and carry the CSRF header.
 const LEAVE_TYPE_WRITE_RESPONSES = { '200': { description: 'OK', ...json('LeaveType') } };
@@ -1231,6 +1284,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         },
       },
       ...BRANCH_PATHS,
+      ...ATTENDANCE_QR_PATHS,
       // add-company-profile task 2.10 — P1.CO.01 / P1.CO.02 as Part 1 v1.7 lists them.
       '/company': {
         get: {
@@ -1337,6 +1391,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ServiceListItem: schema(serviceListItemSchema),
         UpcomingBooking: schema(upcomingBookingSchema),
         Visit: schema(visitSchema),
+        VisitListItem: schema(visitListItemSchema),
         Warning: schema(warningSchema),
         // add-branch-management tasks 1.7 / 3.12 — P1.BR.02 – 05 (Part 1 v1.7 · owner BR1 – BR3).
         Branch: schema(branchSchema),
@@ -1387,6 +1442,12 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         OptionsView: schema(optionsViewSchema),
         OptionsSet: schema(optionsSetSchema, 'input'),
         VariantCell: schema(variantCellSchema),
+        // add-service-prices task 2.1 — the price grid of P2.PRC.01 – 05 (paths come with the controller).
+        PriceCell: schema(priceCellSchema),
+        PriceGrid: schema(priceGridSchema),
+        PriceGridWrite: schema(priceGridWriteSchema, 'input'),
+        PriceRow: schema(priceRowSchema),
+        PriceRowPage: schema(priceRowPageSchema),
         Service: schema(serviceSchema),
         // add-receivables task 1.6 — P5.RCV.01 – 08 (Part 5 §8); the paths come with the controllers (A2 – A4).
         Receivable: schema(receivableSchema),
@@ -1394,6 +1455,14 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ReceivableUpdate: schema(receivableUpdateSchema, 'input'),
         RepaymentCreate: schema(repaymentCreateSchema, 'input'),
         OutstandingItem: schema(outstandingItemSchema),
+        // add-attendance-clock task 1.5 — P5.ATT.01 – 04 and P5.QR.01 – 03 (Part 5 §10 / §13); the QR
+        // paths come with A2, the own-clock paths with A3 and A4.
+        AttendanceQr: schema(attendanceQrSchema),
+        AttendanceQrRevokeRequest: schema(attendanceQrRevokeSchema, 'input'),
+        AttendanceRecord: schema(attendanceRecordSchema),
+        AttendanceStatus: schema(attendanceStatusSchema),
+        ClockInRequest: schema(clockInSchema, 'input'),
+        ClockOutRequest: schema(clockOutSchema, 'input'),
         // add-reports-sales task 1.3 / 1.12 — P8.RPT.01 – .07 (Part 8 §12): the result shapes.
         Metric: schema(metricSchema),
         ReportCatalogItem: schema(reportCatalogItemSchema),
