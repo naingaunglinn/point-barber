@@ -54,7 +54,12 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'income.view',
         'payment.verify',
         'payment.view',
+        'price.view',
         'product.view',
+        'purchase.create',
+        'purchase.delete',
+        'purchase.update',
+        'purchase.view',
         'report_barber_performance.view',
         'report_closing_cash.view',
         'report_discounts_refunds.view',
@@ -147,6 +152,12 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'transfer.delete',
         'transfer.send',
         'transfer.receive',
+        // add-purchases "Purchases have five permission codes" (Part 6 §10 · D-ROLE-09).
+        'purchase.view',
+        'purchase.create',
+        'purchase.update',
+        'purchase.delete',
+        'purchase.post',
         // add-product-catalogue "The Admin holds the twelve codes" (Part 6 §10 · D-ROLE-09).
         ...['product', 'supplier', 'stock_adjustment_reason'].flatMap((module) =>
           ['view', 'create', 'update', 'delete'].map((action) => `${module}.${action}`),
@@ -211,6 +222,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
             'supplier.',
             'stock_adjustment_reason.',
             'eligibility.',
+            'purchase.',
             'transfer.',
           ].some((prefix) => g.code.startsWith(prefix)),
         ),

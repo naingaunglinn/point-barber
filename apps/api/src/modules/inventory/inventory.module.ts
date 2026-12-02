@@ -29,6 +29,12 @@ import { StockAdjustmentReasonsRepository } from './repositories/stock-adjustmen
 import { StockLedgerRepository } from './repositories/stock-ledger.repository.js';
 import { StockCountsRepository } from './repositories/stock-counts.repository.js';
 import { StockMovementsRepository } from './repositories/stock-movements.repository.js';
+import { PurchaseAccess } from './purchases/purchase-access.js';
+import { PurchaseChecks } from './purchases/purchase-checks.js';
+import { PurchaseDtos } from './purchases/purchase-dtos.js';
+import { PurchaseWrites } from './purchases/purchase-writes.js';
+import { PurchasesController } from './purchases/purchases.controller.js';
+import { PurchasesRepository } from './repositories/purchases.repository.js';
 import { StockReadsRepository } from './repositories/stock-reads.repository.js';
 import { TransfersRepository } from './repositories/transfers.repository.js';
 import { Adjustments } from './stock/adjustments.js';
@@ -50,6 +56,8 @@ import { TransferAccess } from './transfers/transfer-access.js';
 import { TransferChecks } from './transfers/transfer-checks.js';
 import { TransferDtos } from './transfers/transfer-dtos.js';
 import { TransferReads } from './transfers/transfer-reads.js';
+import { TransferReceive } from './transfers/transfer-receive.js';
+import { TransferSend } from './transfers/transfer-send.js';
 import { TransferWrites } from './transfers/transfer-writes.js';
 import { MyTransfersController, TransfersController } from './transfers/transfers.controller.js';
 
@@ -60,6 +68,8 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
 // stock routes and the port `SalesStockPort` (its design D1); add-stock-transfers adds the transfer routes (P6.TRF.01 – 09, `transfers/`); add-stock-counts adds the count routes (P6.CNT.01 – 08, `counts/`); the other stock parts come with #57 – #59.
 // `ProductPickerController` stays first in `controllers`: `GET /v1/products/picker` must be registered
 // before any `GET /v1/products/:id`.
+// add-purchases adds the purchase routes (P6.PUR.01 – 08, `purchases/`); part A2 adds the post, imports `finance` for
+// `Expenses.createAuto` and implements its port `PurchaseLabels`.
 // add-product-lines adds the base-seed write-off reason (design D3) and the check that the setting
 // `stock.refund_damaged_reason_id` points only at an ACTIVE reason (design D10).
 @Module({
@@ -73,6 +83,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     StockAdjustmentsController,
     ProductCategoriesController,
     ProductsController,
+    PurchasesController,
     TransfersController,
     MyTransfersController,
     StockCountsController,
@@ -103,10 +114,17 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     StockAdjustmentReasonsRepository,
     StockAdjustmentReasonSeed,
     AdjustmentReasons,
+    PurchasesRepository,
+    PurchaseChecks,
+    PurchaseDtos,
+    PurchaseWrites,
+    PurchaseAccess,
     TransfersRepository,
     TransferDtos,
     TransferChecks,
     TransferWrites,
+    TransferSend,
+    TransferReceive,
     TransferReads,
     TransferAccess,
     StockCountsRepository,
@@ -129,6 +147,7 @@ export class InventoryModule implements OnModuleInit {
     private readonly reasonSeed: StockAdjustmentReasonSeed,
     private readonly settingRefs: SettingRefs,
     private readonly reasons: AdjustmentReasons,
+    private readonly purchaseAccess: PurchaseAccess,
     private readonly orSelf: OrSelfResolvers,
   ) {}
 
@@ -144,6 +163,7 @@ export class InventoryModule implements OnModuleInit {
       (tx, id) => this.reasons.lockActiveShared(tx, id),
       ErrorCode.REASON_INACTIVE,
     );
+    this.purchaseAccess.register(this.targets);
     this.transfers.register(this.targets, this.orSelf);
     this.counts.register(this.targets);
   }

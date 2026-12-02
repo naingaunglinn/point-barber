@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { StockCountStatus } from '@point/shared';
 import { z } from 'zod';
 
 import type { ReadScope } from '../../../common/access/read-scope.js';
@@ -100,7 +101,7 @@ export class StockCountsRepository {
 
   /** The IN_PROGRESS count of the branch (at most one — `stock_counts_one_in_progress`), or null. */
   async inProgressAt(db: Pick<Tx, 'stock_counts'>, branchId: string): Promise<CountRow | null> {
-    return db.stock_counts.findFirst({ where: { branch_id: branchId, status: 1 } });
+    return db.stock_counts.findFirst({ where: { branch_id: branchId, status: StockCountStatus.IN_PROGRESS } });
   }
 
   /** How many of these ids are product categories of the company (archived ones count — CN8). */
@@ -122,7 +123,7 @@ export class StockCountsRepository {
       data: {
         id: header.id,
         branch_id: header.branch_id,
-        status: 1,
+        status: StockCountStatus.IN_PROGRESS,
         started_at: header.at,
         started_by_user_id: header.started_by_user_id,
         notes: header.notes,

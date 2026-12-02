@@ -14,7 +14,8 @@ import { type WalkinHttp, walkinHttp } from './helpers/walkin-http.js';
 // spec "Management filters of the two lists", "An inactive category hides its services from staff
 // pickers", "Catalogue order is category order, then service order", "Read one service" · P2.CAT.01 ·
 // P2.SVC.01 · P2.SVC.03 · P2-RULE-11 · API-PERM-03). Monday 05/Oct/2026 10:00 AM MMT, the fixture
-// catalogue: Services (1) with Haircut, Shave, Hair wash sold at B1 – B3 for 30 / 15 / 10 minutes.
+// catalogue: Services (1) with Haircut, Shave, Hair wash sold at B1 – B3 for 30 / 15 / 10 minutes, and Hair colour
+// (OPTIONS, fixture module 110 of add-option-services) sold at B3 for 90.
 const { branches, services, serviceCategories } = FIXTURE_IDS;
 const ADMIN = 'E001'; // U Kyaw Zin — company scope, the four service.* codes
 const HNIN = 'E002'; // Ma Hnin — Manager B3: service.view, service.update
@@ -76,10 +77,10 @@ describe('The conditional management check (task 3.2 · P2-RULE-11 · API-PERM-0
     await build.archive('services', services.HAIR_WASH);
     const res = await api.get(HNIN, '/services?include_archived=true');
     expect(res.status).toBe(200);
-    expect(names(res.body)).toStrictEqual(['Haircut', 'Shave', 'Hair wash']);
-    expect(res.body.items.at(-1).archived_at).toBe('2026-10-05T10:00:00+06:30');
+    expect(names(res.body)).toStrictEqual(['Haircut', 'Shave', 'Hair wash', 'Hair colour']);
+    expect(res.body.items[2].archived_at).toBe('2026-10-05T10:00:00+06:30');
     const without = await api.get(HNIN, '/services');
-    expect(names(without.body)).toStrictEqual(['Haircut', 'Shave']);
+    expect(names(without.body)).toStrictEqual(['Haircut', 'Shave', 'Hair colour']);
   });
 
   it('Scenario: A barber asks for inactive services — 200 with Shave', async () => {
@@ -103,7 +104,7 @@ describe('The conditional management check (task 3.2 · P2-RULE-11 · API-PERM-0
 });
 
 describe('The picker view and catalogue order (task 3.3 · Recorded readings 1 and 2)', () => {
-  it('Scenario: Services switched off — the picker request is empty, the status=1 request lists three', async () => {
+  it('Scenario: Services switched off — the picker request is empty, the status=1 request lists four', async () => {
     await prisma.service_categories.update({
       where: { id: serviceCategories.SERVICES },
       data: { status: ServiceCategoryStatus.INACTIVE },
@@ -111,9 +112,9 @@ describe('The picker view and catalogue order (task 3.3 · Recorded readings 1 a
     const picker = await api.get(MIN, `/services?branch_id=${branches.B3}&pricing_mode=1`);
     expect(picker.body.items).toStrictEqual([]);
     const admin = await api.get(ADMIN, `/services?branch_id=${branches.B3}&status=1`);
-    expect(names(admin.body)).toStrictEqual(['Haircut', 'Shave', 'Hair wash']);
+    expect(names(admin.body)).toStrictEqual(['Haircut', 'Shave', 'Hair wash', 'Hair colour']);
     expect(admin.body.items.map((item: { status: number }) => item.status)).toStrictEqual([
-      1, 1, 1,
+      1, 1, 1, 1,
     ]);
     // The category list of a picker leaves the inactive category out; an explicit status shows it.
     expect((await api.get(MIN, '/service-categories')).body.items).toStrictEqual([]);
@@ -132,10 +133,10 @@ describe('The picker view and catalogue order (task 3.3 · Recorded readings 1 a
       data: { status: ServiceCategoryStatus.ACTIVE },
     });
     const res = await api.get(MIN, `/services?branch_id=${branches.B3}`);
-    expect(names(res.body)).toStrictEqual(['Haircut', 'Shave', 'Hair wash']);
+    expect(names(res.body)).toStrictEqual(['Haircut', 'Shave', 'Hair wash', 'Hair colour']);
   });
 
-  it('Scenario: Kids before Services — Kids haircut, Haircut, Shave, Hair wash', async () => {
+  it('Scenario: Kids before Services — Kids haircut, Haircut, Shave, Hair wash, Hair colour', async () => {
     await prisma.service_categories.update({
       where: { id: serviceCategories.SERVICES },
       data: { sort_order: 2 },
@@ -149,26 +150,39 @@ describe('The picker view and catalogue order (task 3.3 · Recorded readings 1 a
       sold_at: [{ branch_id: branches.B3, duration_minutes: 20 }],
     });
     const res = await api.get(MIN, `/services?branch_id=${branches.B3}`);
-    expect(names(res.body)).toStrictEqual(['Kids haircut', 'Haircut', 'Shave', 'Hair wash']);
+    expect(names(res.body)).toStrictEqual([
+      'Kids haircut',
+      'Haircut',
+      'Shave',
+      'Hair wash',
+      'Hair colour',
+    ]);
     expect(names(await (await api.get(MIN, '/service-categories')).body)).toStrictEqual([
       'Kids',
       'Services',
     ]);
   });
 
-  it('Scenario: Equal positions — two services at sort_order 4 follow Hair wash by name_mm, then id', async () => {
+  it('Scenario: Equal positions — two services at sort_order 5 follow Hair colour by name_mm, then id', async () => {
     const [first, second] = ['ကျောနှိပ်', 'ခေါင်းနှိပ်'];
     for (const name_mm of [second, first]) {
       await build.service({
         category_id: serviceCategories.SERVICES,
         name_mm: name_mm ?? '',
         name_en: name_mm,
-        sort_order: 4,
+        sort_order: 5,
         sold_at: [{ branch_id: branches.B3, duration_minutes: 20 }],
       });
     }
     const res = await api.get(MIN, `/services?branch_id=${branches.B3}`);
-    expect(names(res.body)).toStrictEqual(['Haircut', 'Shave', 'Hair wash', first, second]);
+    expect(names(res.body)).toStrictEqual([
+      'Haircut',
+      'Shave',
+      'Hair wash',
+      'Hair colour',
+      first,
+      second,
+    ]);
   });
 
   it('categories with equal positions are ordered by name_mm, then id', async () => {
@@ -217,8 +231,8 @@ describe('Paging in catalogue order and the category ceiling (review of #86 · C
   it('limit=1 over two categories walks the catalogue order once, with no row skipped or repeated', async () => {
     await kidsBeforeServices([{ branch_id: branches.B3, duration_minutes: 20 }]);
     const all = names((await api.get(ADMIN, '/services?limit=100')).body);
-    expect(all).toHaveLength(5);
-    expect(all.slice(2)).toStrictEqual(['Haircut', 'Shave', 'Hair wash']);
+    expect(all).toHaveLength(6);
+    expect(all.slice(2)).toStrictEqual(['Haircut', 'Shave', 'Hair wash', 'Hair colour']);
     expect(await walk('/services')).toStrictEqual(all);
   });
 
@@ -226,7 +240,7 @@ describe('Paging in catalogue order and the category ceiling (review of #86 · C
     await kidsBeforeServices([{ branch_id: branches.B1, duration_minutes: 20 }]);
     const path = `/services?branch_id=${branches.B3}&sold=all`;
     const all = names((await api.get(ADMIN, `${path}&limit=100`)).body);
-    expect(all).toHaveLength(5);
+    expect(all).toHaveLength(6);
     expect(await walk(path)).toStrictEqual(all);
   });
 
@@ -253,18 +267,18 @@ describe('Paging in catalogue order and the category ceiling (review of #86 · C
 });
 
 describe('include_counts and sold=all (task 3.4 · P2.CAT.01 · P2.SVC.01 · Recorded reading 6)', () => {
-  it('Scenario: Counts for the category panel — Services has 3, an archived service is not counted', async () => {
+  it('Scenario: Counts for the category panel — Services has 4, an archived service is not counted', async () => {
     const counts = async () =>
       (await api.get(ADMIN, '/service-categories?include_counts=true')).body.items;
-    expect(await counts()).toMatchObject([{ id: serviceCategories.SERVICES, service_count: 3 }]);
+    expect(await counts()).toMatchObject([{ id: serviceCategories.SERVICES, service_count: 4 }]);
     await build.archive('services', services.HAIR_WASH);
-    expect(await counts()).toMatchObject([{ service_count: 2 }]);
+    expect(await counts()).toMatchObject([{ service_count: 3 }]);
     // An inactive service still counts: it is what category_in_use reports.
     await prisma.services.update({
       where: { id: services.SHAVE },
       data: { status: ServiceStatus.INACTIVE },
     });
-    expect(await counts()).toMatchObject([{ service_count: 2 }]);
+    expect(await counts()).toMatchObject([{ service_count: 3 }]);
   });
 
   it('without include_counts no category carries service_count', async () => {
@@ -292,6 +306,7 @@ describe('include_counts and sold=all (task 3.4 · P2.CAT.01 · P2.SVC.01 · Rec
       ['Haircut', true],
       ['Shave', true],
       ['Hair wash', true],
+      ['Hair colour', true],
       ['Kids haircut', false],
     ]);
   });
@@ -313,7 +328,7 @@ describe('include_counts and sold=all (task 3.4 · P2.CAT.01 · P2.SVC.01 · Rec
 
   it('U Kyaw Zin (company scope) sees any branch with sold=all', async () => {
     const res = await api.get(ADMIN, `/services?branch_id=${branches.B1}&sold=all`);
-    expect(names(res.body)).toStrictEqual(['Haircut', 'Shave', 'Hair wash']);
+    expect(names(res.body)).toStrictEqual(['Haircut', 'Shave', 'Hair wash', 'Hair colour']);
   });
 });
 

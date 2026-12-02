@@ -11,7 +11,7 @@ import { type WalkinHttp, walkinHttp } from './walkin-http.js';
 // the staff app calls them, the rows of one pair as the database holds them, and a reset that puts the
 // fixture rows (module 070) back between tests. Monday 05/Oct/2026 at B3 (spec-fixtures §2 – §3).
 export const { B1, B2, B3 } = FIXTURE_IDS.branches;
-export const { HAIRCUT, SHAVE, HAIR_WASH } = FIXTURE_IDS.services;
+export const { HAIRCUT, SHAVE, HAIR_WASH, HAIR_COLOUR } = FIXTURE_IDS.services;
 /** E001 U Kyaw Zin · E002 Ma Hnin · E003 Ko Zaw · E004 Ko Aung · E005 Ko Min · E006 Ko Htet · E009 Ko Naing · E008 Ma Thida. */
 export const EMP = FIXTURE_IDS.employees;
 export const TODAY = '2026-10-05';
@@ -68,7 +68,15 @@ export function eligibilityTools(s: SeededApp) {
       const original = await fixtureRows;
       // hard-delete: CG-TEST-09 — test set-up: the fixture eligibility rows are restored between tests, so the rows a test wrote are removed
       await s.prisma.employee_service_eligibilities.deleteMany();
-      await s.prisma.employee_service_eligibilities.createMany({ data: original });
+      // The eligibility scenarios are about the three simple services; the options service Hair colour of fixture
+      // module 110 (add-option-services) is switched off at B3, so the matrix leaves it, and its rows are left out.
+      await s.prisma.employee_service_eligibilities.createMany({
+        data: original.filter((row) => row.service_id !== HAIR_COLOUR),
+      });
+      await s.prisma.branch_services.updateMany({
+        where: { branch_id: B3, service_id: HAIR_COLOUR },
+        data: { status: ServiceStatus.INACTIVE },
+      });
     },
     /** Switches a service off (or on) at a branch — the matrix leaves it, its rows stay. */
     setSold: (branch: string, service: string, sold: boolean) =>

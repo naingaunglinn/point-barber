@@ -3,6 +3,7 @@ import {
   ReceiverType,
   type StockTransfer,
   StockTransferStatus,
+  type TransferListItem,
   todayMmt,
   toMmtIso,
   toMmtIsoMillis,
@@ -15,13 +16,14 @@ import type { Tx } from '../../../common/database/transaction-runner.js';
 import { Assignments, DisplayNames } from '../../people/index.js';
 import {
   type TransferItemRow,
+  type TransferListRow,
   type TransferRow,
   TransfersRepository,
 } from '../repositories/transfers.repository.js';
-import { lineDifference, lineFlag, totalsOf } from './transfer-rules.js';
+import { lineDifference, lineFlag, listFlags, totalsOf } from './transfer-rules.js';
 
-// The response shape of a transfer (add-stock-transfers design D8 · OpenAPI `StockTransfer`): the detail with its
-// lines, totals, `can_receive` and `actions`. Names are
+// The two response shapes of a transfer (add-stock-transfers design D8 · OpenAPI `StockTransfer` /
+// `TransferListItem`): the detail with its lines, totals, `can_receive` and `actions`, and a list row. Names are
 // the caller's language by AD-L10N-03; product names are as stored (the client picks the language).
 
 const iso = (value: Date | null): string | null => (value === null ? null : toMmtIso(value));
@@ -101,6 +103,35 @@ export class TransferDtos {
       },
       updated_at: toMmtIsoMillis(row.updated_at),
     };
+  }
+
+  /** P6.TRF.01 / 02 rows. */
+  async listItems(rows: readonly TransferListRow[]): Promise<TransferListItem[]> {
+    const employees = await this.names.ofEmployees(
+      rows.flatMap((row) => (row.receiver_employee_id === null ? [] : [row.receiver_employee_id])),
+      await this.names.callerLocale(),
+    );
+    return rows.map((row) => ({
+      id: row.id,
+      status: row.status as TransferListItem['status'],
+      from_branch_id: row.from_branch_id,
+      to_branch_id: row.to_branch_id,
+      receiver_type: row.receiver_type as TransferListItem['receiver_type'],
+      receiver_employee:
+        row.receiver_employee_id === null
+          ? null
+          : {
+              id: row.receiver_employee_id,
+              display_name: employees.get(row.receiver_employee_id) ?? '',
+            },
+      line_count: row.line_count,
+      quantity_sent: row.qty_sent,
+      quantity_received: row.qty_received,
+      flags: listFlags(row),
+      created_at: toMmtIso(row.created_at),
+      sent_at: iso(row.sent_at),
+      received_at: iso(row.received_at),
+    }));
   }
 }
 
