@@ -92,13 +92,22 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/customers/{id}/restore',
       '/customers/{id}/status',
       '/customers/{id}/timeline',
+      // add-discount-codes A2b — discount code edit, archive, restore, checkout list, sale link.
+      '/discount-codes',
+      '/discount-codes/available',
+      '/discount-codes/{id}',
+      '/discount-codes/{id}/archive',
+      '/discount-codes/{id}/restore',
       '/health',
       // add-leave-types task 2.11 — P2.LVT.01 – 04.
       '/leave-types',
       '/leave-types/{id}',
       '/leave-types/{id}/archive',
-      // add-attendance-clock A3 — P5.ATT.02.
+      // add-attendance-clock A3 / A4 — P5.ATT.01 – 04.
+      '/me/attendance',
       '/me/attendance/clock-in',
+      '/me/attendance/clock-out',
+      '/me/attendance/status',
       // add-stock-transfers task 4.6 — P6.TRF.02.
       '/me/stock-transfers',
       // add-settings-store task 3.12 — P1.SET.01 – 05.
@@ -109,6 +118,7 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/reports/discounts-refunds',
       '/reports/payments',
       '/reports/sales',
+      '/sales/{id}/discount-code',
       '/settings',
       '/settings/effective',
       '/settings/{key}',

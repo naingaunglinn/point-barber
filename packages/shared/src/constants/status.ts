@@ -366,7 +366,7 @@ export type DiscountInvalidReason =
 // add-finance-master-lists — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03). Each set equals the CHECK
 // list of its column in db/source (status.test.ts). ExpenseStatus and ManualIncomeStatus are above.
 
-/** part7 — cash_out_reasons.accounting_type (D-FIN-08): what a cash out with this reason becomes. */
+/** part7 — cash_out_reasons.accounting_type and cash_outs.accounting_type (D-FIN-08): what a cash out with this reason becomes. */
 export const CashOutAccountingType = {
   EXPENSE: 1,
   EMPLOYEE_BALANCE: 2,
@@ -454,3 +454,19 @@ export type MovementType = (typeof MovementType)[keyof typeof MovementType];
  */
 export const StockState = { NEGATIVE: 'negative', LOW: 'low', OK: 'ok' } as const;
 export type StockState = (typeof StockState)[keyof typeof StockState];
+
+// add-cash-outs-returns — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03). `ExpenseSource` is above
+// (add-expenses-incomes, #125).
+
+/**
+ * The computed `state` of a cash out (P7.CSO.01 · design D3): an API value, no column. `done` is types
+ * 1 – 3; the others are type 4 (D-FIN-09) or any cancelled row.
+ */
+export const CashOutState = {
+  DONE: 'done',
+  OUTSTANDING: 'outstanding',
+  CHARGED_TO_EXPENSE: 'charged_to_expense',
+  RETURNED: 'returned',
+  CANCELLED: 'cancelled',
+} as const;
+export type CashOutState = (typeof CashOutState)[keyof typeof CashOutState];
