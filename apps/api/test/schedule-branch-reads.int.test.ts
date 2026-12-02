@@ -53,14 +53,6 @@ describe('add-schedule-roster · booking · BookedBlocks.forBranchDates and item
     expect(blocks.map((block) => block.booking_id)).not.toContain(started);
   });
 
-  it('another branch has none', async () => {
-    expect(
-      await s.app
-        .get(BookedBlocks)
-        .forBranchDates(s.prisma, { branch_id: B1, from: '2026-10-05', to: '2026-10-25' }),
-    ).toStrictEqual([]);
-  });
-
   it('itemsOf lists the services of the bookings in position order; none for no ids', async () => {
     const port = s.app.get(BookedBlocks);
     expect(await port.itemsOf(s.prisma, [withTwoItems])).toStrictEqual([

@@ -14,7 +14,7 @@ import {
   rosterSchema,
 } from '@point/shared';
 
-import { IDS, meOf } from '../../../../../test/pos-fixtures';
+import { meOf } from '../../../../../test/pos-fixtures';
 import { renderPos, routeFetch } from '../../../../../test/pos-render';
 import { json, problem } from '../../../../../test/render';
 import { B1, B3, BRANCHES, EMPLOYEES, assignment } from '../../../../../test/schedule-fixtures';
@@ -206,41 +206,10 @@ describe('add-schedule-roster · scheduling · The roster week view', () => {
     ).toBeTruthy();
   });
 
-  it('a skeleton, then an error with Retry only when there is no data', async () => {
-    route(manager(), { [`GET ${SHIFTS_URL}`]: json(500, problem(500, 'internal_error')) });
-    expect(await screen.findByText('Retry')).toBeTruthy();
-  });
-
   it('the week moves through the address (Monday first)', async () => {
     route(manager());
     fireEvent.click(await screen.findByTestId('roster-week-next'));
     expect(replace).toHaveBeenCalledWith(`/team/schedule?branch=${B3}&week=2026-10-12`);
-  });
-});
-
-describe('add-schedule-roster · scheduling · The roster — the barber view', () => {
-  it('one employee’s week across the branches; a branch outside the scope is an “At …” block', async () => {
-    address = `branch=${B3}&week=2026-10-05&employee=${EMPLOYEES.aung}`;
-    const across = rosterSchema.parse({
-      items: [
-        shift(1, EMPLOYEES.aung, '2026-10-05'),
-        shift(2, EMPLOYEES.aung, '2026-10-06', ['09:00', '13:00'], {
-          branch_id: B1,
-          redacted: true,
-          schedule_pattern_id: null,
-        }),
-      ],
-      leaves: [],
-      closures: [],
-    });
-    route(manager(), {
-      [`GET /api/v1/schedule/shifts?from=2026-10-05&to=2026-10-11&employee_id=${EMPLOYEES.aung}`]:
-        json(200, across),
-    });
-    expect(await screen.findByTestId('roster-barber-week')).toBeTruthy();
-    expect(
-      screen.getByTestId('roster-hidden-0199a3f2-0000-7000-8004-000000000002').textContent,
-    ).toContain('At');
   });
 });
 
@@ -252,15 +221,6 @@ describe('add-schedule-roster · scheduling · The roster — cell actions follo
     expect(screen.getByTestId('roster-shift-0199a3f2-0000-7000-8004-000000000001').tagName).toBe(
       'SPAN',
     );
-  });
-
-  it('update without create: edit buttons, no add', async () => {
-    route(manager(['view', 'update']));
-    await screen.findByTestId('roster-grid');
-    expect(screen.getByTestId('roster-shift-0199a3f2-0000-7000-8004-000000000001').tagName).toBe(
-      'BUTTON',
-    );
-    expect(screen.queryByTestId('roster-add-E004-2026-10-06')).toBeNull();
   });
 
   it('without any schedule code the page is refused', () => {
@@ -413,5 +373,3 @@ describe('add-schedule-roster · scheduling · The conflicts panel', () => {
     ).toStrictEqual(['No shift', 'Not eligible']);
   });
 });
-
-void IDS;

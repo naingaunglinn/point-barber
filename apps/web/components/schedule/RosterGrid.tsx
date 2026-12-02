@@ -13,24 +13,19 @@ import {
   formatDate,
   formatTime,
   formatWeekday,
-  localized,
 } from '@point/shared';
 import { Button, DataText } from '@point/ui';
 
 import type { CellRights } from '../../lib/schedule/cell-rights';
 
-// The week grid of Team › Schedule (AD-SCH-02 · AD-CAL-03 · AD-CAL-06 · AD-LAY-06 · design D6): one row per
-// employee (the caller sorts them by employee code), one column per day, each cell with that day's shifts at
-// the branch as "9:00 AM – 9:00 PM" chips, a mark on manual days, the day's closure notice and the leave
-// blocks the read returns. The first column stays while the grid scrolls inside its card (below 1,024 px). A
-// shift chip is a button only where the caller may edit it; an empty cell offers "Add shift" only where the
-// caller may add one. The same cell is used by the barber view, which lists one employee's days across the
-// branches, with the rows of a branch the caller cannot see as hatched "At <branch>" blocks.
+// The week grid of Team › Schedule (AD-SCH-02 · AD-LAY-06 · design D6): a row per employee, a column per day,
+// each cell with the day's shifts at the branch as 12-hour chips, a mark on manual days, the closure notice and
+// the leave blocks of the read. A chip is a button only where the caller may edit it, an empty cell offers
+// "Add shift" only where the caller may add one. The first column stays while the grid scrolls in its card.
+// The barber view (one employee across the branches, "At <branch>" blocks) is task 5.3, a later part.
 
 /** Between the start and the end of a shift. */
 const TO = ' – ';
-const HATCH =
-  '[background-image:repeating-linear-gradient(45deg,transparent_0,transparent_4px,var(--color-border)_4px,var(--color-border)_5px)]';
 
 export interface GridEmployee {
   readonly id: string;
@@ -47,37 +42,18 @@ export interface CellActions {
 function Chips({
   shifts,
   actions,
-  branchName,
 }: Readonly<{
   shifts: readonly Shift[];
   actions: CellActions;
-  branchName?: (branchId: string) => string;
 }>) {
   const t = useTranslations('schedule');
   const locale = useLocale() as Locale;
   return shifts.map((shift) => {
     const hours = `${formatTime(shift.starts_at, { locale })}${TO}${formatTime(shift.ends_at, { locale })}`;
-    if (shift.redacted === true) {
-      return (
-        <span
-          key={shift.id}
-          className={`rounded-md border border-border px-2 py-1 text-sm text-muted-foreground ${HATCH}`}
-          data-testid={`roster-hidden-${shift.id}`}
-        >
-          {t('roster.atBranch', { branch: branchName?.(shift.branch_id) ?? '' })} · {hours}
-        </span>
-      );
-    }
     const manual = shift.source === 2;
     const body = (
       <>
         <span>{hours}</span>
-        {branchName === undefined ? null : (
-          <>
-            {' · '}
-            <DataText>{branchName(shift.branch_id)}</DataText>
-          </>
-        )}
         {manual ? (
           <span
             className="ms-1 rounded-full border border-border bg-muted px-1.5 text-xs font-semibold"
@@ -257,62 +233,5 @@ export function RosterGrid({
         </tbody>
       </table>
     </div>
-  );
-}
-
-/** One employee's week across the branches: a row per day. */
-export function BarberWeek({
-  employee,
-  dates,
-  roster,
-  actions,
-  branchName,
-  addBranchId,
-}: Readonly<{
-  employee: GridEmployee;
-  dates: readonly BusinessDate[];
-  roster: Roster;
-  actions: CellActions;
-  branchName: (branchId: string) => string;
-  /** The branch a new shift opens on: the one the header shows. */
-  addBranchId: string;
-}>) {
-  const t = useTranslations('schedule');
-  const locale = useLocale() as Locale;
-  return (
-    <ol className="grid gap-2" data-testid="roster-barber-week">
-      {dates.map((date) => {
-        const shifts = roster.items.filter(
-          (shift) => shift.employee_id === employee.id && shift.shift_date === date,
-        );
-        const rights = actions.rightsOf(employee.id, date, addBranchId);
-        return (
-          <li
-            key={date}
-            className="grid gap-1 rounded-md border border-border p-3"
-            data-testid={`roster-cell-${employee.code}-${date}`}
-          >
-            <h2 className="font-semibold">{formatDate(date, { locale, weekday: true })}</h2>
-            <div className="flex flex-wrap gap-2">
-              <Chips shifts={shifts} actions={actions} branchName={branchName} />
-            </div>
-            <Notices roster={roster} employeeId={employee.id} date={date} branchId={null} />
-            {shifts.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t('pattern.dayOff')}</p>
-            ) : null}
-            {rights.add || (shifts.length === 0 && rights.reset) ? (
-              <Button
-                variant="ghost"
-                icon={<Plus aria-hidden />}
-                data-testid={`roster-add-${employee.code}-${date}`}
-                onClick={() => actions.onAdd(employee.id, date)}
-              >
-                {t('roster.addShift')}
-              </Button>
-            ) : null}
-          </li>
-        );
-      })}
-    </ol>
   );
 }

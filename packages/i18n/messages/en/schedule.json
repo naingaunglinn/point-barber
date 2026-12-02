@@ -34,9 +34,7 @@
     "editShift": "Edit shift",
     "remove": "Remove",
     "usePattern": "Use the pattern",
-    "atBranch": "At {branch}",
     "payrollLocked": "Payroll for {start} – {end} is finalized — shifts of this period are read-only.",
-    "wholeBranch": "Whole branch",
     "note": "Note"
   },
   "conflicts": {

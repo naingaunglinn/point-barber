@@ -30,7 +30,6 @@ import {
 import { ConflictsPanel } from '../../../../../components/schedule/ConflictsPanel';
 import { PatternWarnings } from '../../../../../components/schedule/PatternWarnings';
 import {
-  BarberWeek,
   type CellActions,
   type GridEmployee,
   RosterGrid,
@@ -45,17 +44,14 @@ import { useBranch } from '../../../../../lib/session/branch';
 import { MainQueryState, RefusedPage } from '../../../../../lib/session/main-query-state';
 import { useMe } from '../../../../../lib/session/use-me';
 
-// /team/schedule?branch=&week=&employee= — Team › Schedule, the roster (add-schedule-roster spec "The roster
-// week view" · "The conflicts panel" · AD-SCH-02 · AD-LAY-05 · AD-CAL-06 · AD-STATE-01 … 03 · AD-DET-03 ·
-// design D6): the header holds the branch selector (the branches of the caller's `schedule.*` grants), the
-// week (Monday first, previous / next / this week) and the barber switch; below it the week grid, or one
-// employee's week across the branches; below that the "Conflicts to fix" panel for `schedule.view⁺` holders.
-// A write refetches the week and the panel (`useShiftWrite`), a `bookings_outside_shift` warning stays
-// listed until the next write, and a 423 puts the period behind a lock banner and makes its cells read-only
-// for the session. The address follows the three choices.
+// /team/schedule?branch=&week= — Team › Schedule, the roster (add-schedule-roster spec "The roster week view" ·
+// "The conflicts panel" · AD-SCH-02 · AD-LAY-05 · AD-STATE-01 … 03 · AD-DET-03 · design D6): the branch
+// selector (the branches of the caller's `schedule.*` grants), the week (Monday first), the week grid and the
+// "Conflicts to fix" panel. A write refetches both (`useShiftWrite`), a `bookings_outside_shift` warning stays
+// listed until the next write, and a 423 puts the period behind a lock banner and makes its cells read-only.
+// The barber switch (task 5.3) comes with the next part.
 
 const DEFAULT_WINDOW_DAYS = 14;
-const WHOLE_BRANCH = '';
 /** Between the first and the last date of the week. */
 const TO = ' – ';
 
@@ -82,7 +78,6 @@ export function RosterScreen() {
   const wanted = search.get('branch') ?? context.branchId;
   const branchId = branches.find((branch) => branch.id === wanted)?.id ?? branches[0]?.id ?? null;
   const monday = weekOfAddress(search.get('week')) ?? mondayOf(today);
-  const employeeId = search.get('employee');
   const dates = weekDates(monday);
   const from = dates[0] ?? monday;
   const to = dates[6] ?? monday;
@@ -92,16 +87,7 @@ export function RosterScreen() {
   const [locked, setLocked] = useState<{ start: BusinessDate; end: BusinessDate } | null>(null);
 
   const employees = useBranchEmployees(access.any ? branchId : null);
-  const barberView = employeeId !== null;
-  const roster = useRoster(
-    access.any
-      ? barberView
-        ? { branchId: null, employeeId }
-        : { branchId, employeeId: null }
-      : { branchId: null, employeeId: null },
-    from,
-    to,
-  );
+  const roster = useRoster({ branchId: access.any ? branchId : null, employeeId: null }, from, to);
   const conflicts = useConflicts(branchId, from, to, branchId !== null && access.viewsAt(branchId));
 
   if (!access.any) return <RefusedPage code="forbidden" />;
@@ -160,7 +146,6 @@ export function RosterScreen() {
     );
   };
 
-  const selected = sorted.find((item) => item.id === employeeId);
   let body;
   if (branchId === null) {
     body = <EmptyState title={t('pattern.noEmployees')} />;
@@ -170,20 +155,6 @@ export function RosterScreen() {
     body = failed(employees.error, () => employees.refetch());
   } else if (roster.data === undefined || employees.data === undefined) {
     body = <Skeleton shape="text" count={6} />;
-  } else if (barberView) {
-    body =
-      selected === undefined ? (
-        <EmptyState title={t('pattern.chooseEmployee')} />
-      ) : (
-        <BarberWeek
-          employee={selected}
-          dates={dates}
-          roster={roster.data}
-          actions={actions}
-          branchName={branchName}
-          addBranchId={branchId}
-        />
-      );
   } else if (sorted.length === 0) {
     body = <EmptyState title={t('pattern.noEmployees')} />;
   } else {
@@ -213,7 +184,7 @@ export function RosterScreen() {
     <div className="grid w-full gap-6" data-testid="roster-screen">
       <title>{tTeam('schedule')}</title>
       <PageHeader title={tTeam('schedule')} />
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-3">
         <ChoiceGroup
           label={t('pattern.branch')}
           options={branches.map((branch) => ({
@@ -222,22 +193,8 @@ export function RosterScreen() {
             testId: `roster-branch-${branch.code}`,
           }))}
           value={branchId}
-          onChange={(branch) => move({ branch, employee: null })}
+          onChange={(branch) => move({ branch })}
           data-testid="roster-branch"
-        />
-        <ChoiceGroup
-          label={t('pattern.employee')}
-          options={[
-            { value: WHOLE_BRANCH, label: t('roster.wholeBranch'), testId: 'roster-barber-all' },
-            ...sorted.map((item) => ({
-              value: item.id,
-              label: item.name,
-              testId: `roster-barber-${item.code}`,
-            })),
-          ]}
-          value={employeeId ?? WHOLE_BRANCH}
-          onChange={(next) => move({ employee: next === WHOLE_BRANCH ? null : next })}
-          data-testid="roster-barber"
         />
       </div>
       <div className="flex flex-wrap items-center gap-2" data-testid="roster-week">

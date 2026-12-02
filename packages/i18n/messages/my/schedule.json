@@ -34,9 +34,7 @@
     "editShift": "Shift ပြင်",
     "remove": "ဖယ်",
     "usePattern": "Pattern အတိုင်း ပြန်သုံး",
-    "atBranch": "{branch} မှာ",
     "payrollLocked": "{start} – {end} payroll ပိတ်ပြီး — ဒီကာလ shift တွေ ပြင်လို့ မရပါ။",
-    "wholeBranch": "ဆိုင်ခွဲ တစ်ခုလုံး",
     "note": "မှတ်ချက်"
   },
   "conflicts": {
