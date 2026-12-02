@@ -66,7 +66,12 @@ export class ProductsController {
   @Get(':id')
   @CanView('product')
   get(@Param('id') id: string): Promise<Product> {
-    return this.reads.get(this.prisma, id, AccessContext.scope());
+    return this.reads.get(
+      this.prisma,
+      id,
+      AccessContext.scope(),
+      AccessContext.viewScope('purchase'),
+    );
   }
 
   /** P6.PRD.05 — `product.update` at company scope; partial, `expected_updated_at` required. */
