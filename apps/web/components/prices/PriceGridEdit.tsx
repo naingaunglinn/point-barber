@@ -52,7 +52,6 @@ import {
   useSetPrices,
 } from '../../lib/prices/queries';
 import { usePriceAccess } from '../../lib/prices/access';
-import { PricesTip } from './PricesTip';
 
 // "Change prices" (add-service-prices tasks 9.1 – 9.3, 9.7, 9.8 · spec "Changing prices edits a whole grid from
 // a chosen date", "A simple service shows a barber price row", "Copy and withdraw are offered" · AD-CMP-13 ·
@@ -82,7 +81,6 @@ export interface PriceGridEditProps {
   readonly serviceName: string;
   /** The label of a cell in a confirmation: the barber, the variant or the service. */
   readonly labelOf: (cell: PriceCellDto) => string;
-  readonly userId: string;
   readonly onClose: (result?: PriceEditResult) => void;
 }
 
@@ -332,7 +330,6 @@ export function PriceGridEdit(props: PriceGridEditProps) {
 
   return (
     <div className="flex flex-col gap-4" data-testid="price-edit">
-      <PricesTip userId={props.userId} />
       {refusal === null && pickerProblem === null ? null : (
         <FormAlert
           problem={refusal ?? pickerProblem ?? { code: 'unknown', request_id: '' }}

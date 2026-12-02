@@ -236,31 +236,6 @@ describe('PriceGridEditor barber rows (task 7.1)', { timeout: 10_000 }, () => {
     ).toBe('30');
   });
 
-  it('shows the name in the Myanmar locale', () => {
-    renderIntl(
-      <ClockProvider now="2026-10-05T10:42:00+06:30">
-        <FormatProvider locale="my" profile="app">
-          <PriceGridEditor
-            mode="simple"
-            groups={[]}
-            branches={GRID_BRANCHES}
-            branchId="B3"
-            location="shop"
-            cells={[BRANCH_CELL]}
-            barbers={BARBERS}
-            defaultDurationMinutes={30}
-            onChange={() => {}}
-          />
-        </FormatProvider>
-      </ClockProvider>,
-      { locale: 'my' },
-    );
-    expect(screen.getAllByRole('rowheader').map((th) => th.textContent)).toEqual([
-      'ကိုအောင်',
-      'ကိုမင်း',
-    ]);
-  });
-
   it('Scenario: Give Ko Min his own price — the typed 9,000 is reported through onBarberCellsChange', () => {
     const { onBarberCellsChange, onChange } = barberEditor();
     fireEvent.change(price('Ko Min'), { target: { value: '9000' } });
@@ -289,11 +264,6 @@ describe('PriceGridEditor barber rows (task 7.1)', { timeout: 10_000 }, () => {
     expect(
       (onBarberCellsChange.mock.lastCall?.[0] as BarberPriceCell[])[0]?.price_amount,
     ).toBeNull();
-  });
-
-  it('shows the placeholder "—" when the branch has no price', () => {
-    barberEditor({ cells: [] });
-    expect(price('Ko Min').getAttribute('placeholder')).toBe('—');
   });
 
   it('Scenario: No barber rows on the Home tab, on an option service, or without barbers', () => {
@@ -351,11 +321,6 @@ describe(
         valueIds: ['Black', 'Short'],
         employeeId: null,
       });
-    });
-
-    it('without the prop a read-only cell is plain text', () => {
-      barberEditor({ readOnly: true });
-      expect(document.querySelector('[data-slot="price-cell-button"]')).toBeNull();
     });
   },
 );

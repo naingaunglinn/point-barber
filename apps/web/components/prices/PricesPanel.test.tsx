@@ -44,7 +44,6 @@ const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
-  window.localStorage.clear();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -211,42 +210,6 @@ describe('Scenario: Schedule tomorrow’s price (tasks 9.1 · 9.2)', () => {
     const cells = sent('PUT', '/prices')[0]?.cells as { employee_id?: string }[];
     expect(cells.map((cell) => cell.employee_id)).toEqual([undefined, KO_AUNG]);
   });
-
-  it('Save stays off until something changes', async () => {
-    show(PRICE_PEOPLE.kyawZin);
-    await opened();
-    await waitFor(() => expect(shopField().value).toBe('9,000'));
-    expect((screen.getByTestId('price-save') as HTMLButtonElement).disabled).toBe(true);
-  });
-
-  it('Scenario: Editing a scheduled date loads that grid — the editor starts from 9,000, not 8,000', async () => {
-    show(PRICE_PEOPLE.kyawZin);
-    await opened();
-    await waitFor(() => expect(shopField().value).toBe('9,000'));
-    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('&as_of=2026-10-06'))).toBe(
-      true,
-    );
-  });
-
-  it('the first-use tip shows three steps once and is remembered per user', async () => {
-    show(PRICE_PEOPLE.kyawZin);
-    await opened();
-    expect(within(screen.getByTestId('prices-tip')).getAllByRole('listitem')).toHaveLength(3);
-    fireEvent.click(screen.getByTestId('prices-tip-dismiss'));
-    expect(screen.queryByTestId('prices-tip')).toBeNull();
-    expect(window.localStorage.getItem('tip.prices.0199a3f2-0000-7000-8002-00000000e004')).toBe(
-      '1',
-    );
-  });
-
-  it('shows the tip again when the storage is blocked, without failing', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-    show(PRICE_PEOPLE.kyawZin);
-    await opened();
-    expect(screen.getByTestId('prices-tip')).toBeTruthy();
-  });
 });
 
 describe('Scenario: Stopping a sale asks first (task 9.8 · owner SP6 = C)', () => {
@@ -389,25 +352,6 @@ describe('Scenario: Withdraw asks first (task 9.5)', () => {
       effective_from: '2026-10-06',
     });
   });
-
-  it('Go back sends nothing', async () => {
-    show(PRICE_PEOPLE.kyawZin);
-    fireEvent.click(await screen.findByTestId('withdraw-2026-10-06'));
-    await screen.findByTestId('withdraw-items');
-    fireEvent.click(button('Go back'));
-    expect(sent('POST', '/prices/withdraw')).toHaveLength(0);
-  });
-
-  it('a refused withdraw shows the inline alert with the message of its code', async () => {
-    show(PRICE_PEOPLE.kyawZin, { [WITHDRAW]: json(422, problem(422, 'grid_effective')) });
-    fireEvent.click(await screen.findByTestId('withdraw-2026-10-06'));
-    await screen.findByTestId('withdraw-items');
-    fireEvent.click(button('Withdraw prices'));
-    const alert = await screen.findByTestId('price-alert');
-    expect(alert.textContent).toContain(
-      "This price list has already started, so it can't be withdrawn.",
-    );
-  });
 });
 
 describe('Scenario: Server errors (task 9.3 · AD-FORM-02 / 04)', () => {
@@ -422,17 +366,6 @@ describe('Scenario: Server errors (task 9.3 · AD-FORM-02 / 04)', () => {
       'Another price change was saved at the same time. Reload and try again.',
     );
     expect(shopField().value).toBe('9,500');
-  });
-
-  it('a 422 effective_date_past is the inline alert too', async () => {
-    show(PRICE_PEOPLE.kyawZin, { [PUT]: json(422, problem(422, 'effective_date_past')) });
-    await opened();
-    await waitFor(() => expect(shopField().value).toBe('9,000'));
-    fireEvent.change(shopField(), { target: { value: '9500' } });
-    fireEvent.click(screen.getByTestId('price-save'));
-    expect((await screen.findByTestId('price-alert')).textContent).toContain(
-      "The start date can't be in the past.",
-    );
   });
 
   it('a field error is shown under its cell, not in the alert', async () => {

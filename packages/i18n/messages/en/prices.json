@@ -40,13 +40,6 @@
     "consequence": "These stop being sold from {date}:",
     "item": "{name} not sold at {branch} from {date}"
   },
-  "tip": {
-    "title": "How to change prices",
-    "step1": "Pick the date the new prices start. Tomorrow is chosen for you.",
-    "step2": "Type the new prices. Leave a cell empty to stop selling it, or to use the shop price at home.",
-    "step3": "Press Save. The old prices stay in the history.",
-    "dismiss": "Got it"
-  },
   "toast": {
     "saved": "Prices saved",
     "copied": "Prices copied",

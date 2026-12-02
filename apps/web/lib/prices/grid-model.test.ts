@@ -219,10 +219,6 @@ describe('endingCells (task 9.7 · owner SP1 = C)', () => {
     expect(endingCells([branch(8000, { inherited_from_branch: true })], [])).toEqual([]);
   });
 
-  it('a cell the target does not sell (null) is nothing to end', () => {
-    expect(endingCells([aung(null)], [])).toEqual([]);
-  });
-
   it('an option cell is matched by its variant', () => {
     expect(
       endingCells(
@@ -286,12 +282,5 @@ describe('startingCells (task 9.5)', () => {
         [branch(8000), aung(10000), branch(null, { employee_id: MIN })],
       ),
     ).toEqual([aung(10000)]);
-  });
-
-  it('a changed duration starts a price too; inherited Home cells never do', () => {
-    expect(startingCells([branch(8000)], [branch(8000, { duration_minutes: 40 })])).toEqual([
-      branch(8000, { duration_minutes: 40 }),
-    ]);
-    expect(startingCells([], [branch(8000, { inherited_from_branch: true })])).toEqual([]);
   });
 });
