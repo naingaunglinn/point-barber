@@ -101,7 +101,9 @@ export class StockCountsRepository {
 
   /** The IN_PROGRESS count of the branch (at most one — `stock_counts_one_in_progress`), or null. */
   async inProgressAt(db: Pick<Tx, 'stock_counts'>, branchId: string): Promise<CountRow | null> {
-    return db.stock_counts.findFirst({ where: { branch_id: branchId, status: StockCountStatus.IN_PROGRESS } });
+    return db.stock_counts.findFirst({
+      where: { branch_id: branchId, status: StockCountStatus.IN_PROGRESS },
+    });
   }
 
   /** How many of these ids are product categories of the company (archived ones count — CN8). */
