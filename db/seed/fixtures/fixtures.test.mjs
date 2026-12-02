@@ -37,6 +37,11 @@ import {
   seed as seedStockGrants,
 } from './200-stock-grants.mjs';
 import {
+  FIRST_ROW as TRANSFER_GRANT_ROW,
+  GRANTS as TRANSFER_GRANTS,
+  seed as seedTransferGrants,
+} from './220-transfer-grants.mjs';
+import {
   EFFECTIVE_FROM as PATTERN_FROM,
   PATTERN_ROWS,
   PATTERNS,
@@ -178,9 +183,12 @@ describe('fixture 300-schedule-patterns (task 1.6)', () => {
 });
 
 describe('fixture 310-schedule-grants (task 1.6)', () => {
-  it('gives the fixture Manager role schedule.view and schedule.update; the Barber role none', () => {
+  it('gives the fixture Manager role the four schedule codes; the Barber role none', () => {
     expect(SCHEDULE_GRANTS).toStrictEqual([
-      { role: 'Manager', codes: ['schedule.view', 'schedule.update'] },
+      {
+        role: 'Manager',
+        codes: ['schedule.view', 'schedule.create', 'schedule.update', 'schedule.delete'],
+      },
     ]);
   });
 
@@ -408,5 +416,43 @@ describe('fixture 200-stock-grants (add-stock-levels-usage task 1.6)', () => {
     await seedStockGrants(db, { companyId: 'company' });
     expect(ids).toHaveLength(5);
     expect(new Set(ids).size).toBe(5);
+  });
+});
+
+// add-stock-transfers task 1.5 — module 220: the six transfer codes on the Manager role (Part 6 §10 · design D9);
+// dev-seed.int.test.ts runs it on a database.
+describe('fixture 220-transfer-grants (add-stock-transfers task 1.5)', () => {
+  it('gives the Manager the six transfer codes and the Barber none', () => {
+    expect(TRANSFER_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      [
+        'Manager',
+        [
+          'transfer.view',
+          'transfer.create',
+          'transfer.update',
+          'transfer.delete',
+          'transfer.send',
+          'transfer.receive',
+        ],
+      ],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (22001 …), clear of module 200', () => {
+    expect(TRANSFER_GRANT_ROW).toBe(22001);
+    expect(TRANSFER_GRANT_ROW).toBeGreaterThan(STOCK_GRANT_ROW + STOCK_GRANTS[0].codes.length);
+  });
+
+  it('writes one link per code, each once, with a row id of its own', async () => {
+    const ids = [];
+    const db = {
+      query: async (sql, values) => {
+        expect(sql).toContain('INSERT INTO role_permissions');
+        ids.push(values[0]);
+      },
+    };
+    await seedTransferGrants(db, { companyId: 'company' });
+    expect(ids).toHaveLength(6);
+    expect(new Set(ids).size).toBe(6);
   });
 });

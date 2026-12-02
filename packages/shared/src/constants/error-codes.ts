@@ -22,6 +22,8 @@ export const ErrorCode = {
   ATTACHMENT_INVALID: 'attachment_invalid',
   // add-attachments-upload — API-ERR-02 · Part 8 · P8-RULE-03 · P8.ATT.05 (task 1.2)
   ATTACHMENT_IN_USE: 'attachment_in_use',
+  // add-discount-codes — API-ERR-02
+  BRANCHES_REQUIRED: 'branches_required',
   // add-branch-management — API-ERR-02 · Part 1 §11b · P1.BR.02 · P1-RULE-09 (task 1.1)
   BRANCH_IN_USE: 'branch_in_use',
   // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-06 (task 1.4; usage branch not found)
@@ -46,6 +48,8 @@ export const ErrorCode = {
   CLOSURE_PAST: 'closure_past',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
   CLOSURE_STARTED: 'closure_started',
+  // add-discount-codes — API-ERR-02
+  CODE_IN_USE: 'code_in_use',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
   COMPANY_SCOPE_REQUIRED: 'company_scope_required',
   // add-company-profile — API-ERR-02 · Part 1 v1.7 §11b · API-IDEM-04 · API-SHAPE-05 (design D10)
@@ -56,14 +60,22 @@ export const ErrorCode = {
   CSRF: 'csrf',
   // add-customer-management — Part 3 §9 · API-ERR-02 · P3.CUS.07 · P3-RULE-02 (task 1.4)
   CUSTOMER_HAS_ACTIVE_BOOKINGS: 'customer_has_active_bookings',
+  // add-discount-codes — API-ERR-02
+  CUSTOMER_REQUIRED: 'customer_required',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   DATE_IN_FUTURE: 'date_in_future',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
   DATE_IN_PAST: 'date_in_past',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   DAY_CLOSED: 'day_closed',
+  // add-discount-codes — API-ERR-02
+  DISCOUNT_CODE_INVALID: 'discount_code_invalid',
   // add-discount-requests — Part 4 §11 · API-ERR-02 · P4.DRQ.02 · API-IDEM-05 (task 1.1; 409)
   DISCOUNT_REQUEST_PENDING: 'discount_request_pending',
+  // add-discount-codes — API-ERR-02
+  DISCOUNT_SOURCE_EXISTS: 'discount_source_exists',
+  // add-stock-transfers — API-ERR-02 · Part 6 §12 · P6-RULE-09 (task 1.3)
+  DUPLICATE_LINE: 'duplicate_line',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   DUPLICATE_REFERENCE: 'duplicate_reference',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · P2-RULE-04 (A3; text a ★ proposal, owner standing rule 01/Nov/2026)
@@ -114,6 +126,8 @@ export const ErrorCode = {
   NOT_SOLD_HERE: 'not_sold_here',
   // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★)
   NO_LINES: 'no_lines',
+  // add-discount-codes — API-ERR-02
+  ONCE_PER_CUSTOMER: 'once_per_customer',
   // add-daily-closing — Part 7 §12 · API-ERR-02 (task 1.4; placeholder texts)
   OPEN_SALES_EXIST: 'open_sales_exist',
   // add-service-catalogue — Part 2 §13b · API-ERR-02 · P2.CAT.04 · P2-RULE-02 (task 2.2)
@@ -162,12 +176,20 @@ export const ErrorCode = {
   REASON_REQUIRED: 'reason_required',
   // add-receivables — Part 5 §16 · API-ERR-02 · P5-RULE-11 (task 1.3)
   RECEIVABLE_IN_USE: 'receivable_in_use',
+  // add-stock-transfers — API-ERR-02 · Part 6 §12 · P6-RULE-09 (task 1.3)
+  RECEIVER_NOT_AT_BRANCH: 'receiver_not_at_branch',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   REFERENCE_FORMAT: 'reference_format',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   REFERENCE_REQUIRED: 'reference_required',
+  // add-refunds — Part 4 §11 · P4.RFD.02 (D6)
+  REFUND_EXCEEDS_REMAINING: 'refund_exceeds_remaining',
   // add-receivables — Part 5 §16 · API-ERR-02 · P5-RULE-11 (task 1.3)
   REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
+  // add-reports-sales — Part 8 §16 · API-ERR-02 (task 1.6): a report statement over 15 s → 422.
+  REPORT_TIMEOUT: 'report_timeout',
+  // add-stock-transfers — API-ERR-02 · Part 6 §12 · P6-RULE-09 (task 1.3)
+  SAME_BRANCH: 'same_branch',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · D-SCH-02 (task 2.2)
   SEGMENT_OVERLAP: 'segment_overlap',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · D-SCH-02 (task 2.2)

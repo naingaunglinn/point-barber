@@ -275,3 +275,50 @@ describe('receiptHtml', () => {
     expect(html).toContain('body{width:576px;');
   });
 });
+
+// add-tax-service-charge task 4.1 (document part) — AD-RCPT-01 #6 · D7 · TS-4 = A: the two charge rows sit
+// between the subtotal and the total in the order Subtotal, Service charge, Tax, Total, in English money; a
+// row prints whenever its amount is given (the view gives null for a stored rate of 0).
+describe('receipt charge lines (add-tax-service-charge task 4.1)', () => {
+  const positions = (html: string, texts: string[]) => texts.map((text) => html.indexOf(text));
+  const inOrder = (values: number[]) =>
+    values.every((value, i) => value >= 0 && (i === 0 || value > (values[i - 1] ?? -1)));
+
+  it('Scenario: both charges — Subtotal, Service charge, Tax, Total in that order', () => {
+    const html = markup(
+      sale({ service_charge_amount: 1100, tax_amount: 605, total_amount: 12705 }),
+    );
+    expect(html).toContain('1,100 Ks');
+    expect(html).toContain('605 Ks');
+    expect(html).toContain('12,705 Ks');
+    expect(inOrder(positions(html, ['Subtotal', 'Service charge', 'Tax', 'Total']))).toBe(true);
+  });
+
+  it('only the tax prints one line', () => {
+    const html = markup(sale({ tax_amount: 550, total_amount: 11550 }));
+    expect(html).toContain('Tax');
+    expect(html).toContain('550 Ks');
+    expect(html).not.toContain('Service charge');
+  });
+
+  it('Scenario: both OFF — no charge line', () => {
+    const html = markup(sale());
+    expect(html).not.toContain('Service charge');
+    expect(html).not.toContain('Tax');
+  });
+
+  it('a net of 0 with a rate above 0 prints "Service charge 0 Ks"', () => {
+    const html = markup(
+      sale({
+        service_charge_amount: 0,
+        tax_amount: 0,
+        subtotal_amount: 0,
+        total_amount: 0,
+        lines: [],
+      }),
+    );
+    expect(html).toContain('Service charge');
+    expect(html).toContain('0 Ks');
+    expect(html).not.toMatch(/[က-႟]/);
+  });
+});

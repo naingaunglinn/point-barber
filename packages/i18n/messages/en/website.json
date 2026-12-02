@@ -1,0 +1,82 @@
+{
+  "nav": {
+    "title": "Website",
+    "overview": "Overview",
+    "branches": "Branches"
+  },
+  "toast": {
+    "live": "Saved — live on the website within a few seconds",
+    "refresh_queued": "Refresh queued"
+  },
+  "action": {
+    "view_on_website": "View on website"
+  },
+  "status": {
+    "public": "Public",
+    "hidden": "Hidden"
+  },
+  "conflict": {
+    "message": "This was changed by someone else. Reload to see the changes.",
+    "reload": "Reload"
+  },
+  "overview": {
+    "address": "Website address",
+    "refresh": "Refresh the website now",
+    "counts": {
+      "public_branches": "Public branches",
+      "services_on_website": "Services on the website",
+      "public_team": "Team on the website"
+    },
+    "hours_set": "Hours set",
+    "hours_not_set": "Hours not set",
+    "next_closure": "Next closure {from} – {to}",
+    "no_branches": "There are no branches to show."
+  },
+  "branches": {
+    "empty": "There are no branches to show."
+  },
+  "card": {
+    "title": "On the website",
+    "public": "Show on the website",
+    "map": "Map link",
+    "map_help": "Google Maps link for \"Directions\". Leave empty to build it from latitude and longitude."
+  },
+  "hours": {
+    "title": "Opening hours",
+    "closed": "Closed",
+    "opens": "Opens at",
+    "closes": "Closes at",
+    "not_configured": "No hours are set yet. Turn off Closed on the days the branch is open."
+  },
+  "closures": {
+    "title": "Temporary closures",
+    "add": "Add closure",
+    "edit": "Edit",
+    "edit_title": "Edit closure",
+    "end_today": "End today",
+    "show_all": "Show past and deleted",
+    "empty": "There are no closures.",
+    "state": {
+      "upcoming": "Upcoming",
+      "current": "Current",
+      "ended": "Ended",
+      "archived": "Deleted"
+    },
+    "field": {
+      "start": "Start date",
+      "end": "End date",
+      "notice": "Notice"
+    },
+    "confirm_end": {
+      "title": "End this closure today?",
+      "consequence": "Today is its last closed day. The branch is open again from tomorrow."
+    },
+    "confirm_delete": {
+      "title": "Delete this closure?",
+      "consequence": "The website stops showing it."
+    },
+    "affected": "Saved. {count} bookings fall on these dates — call the customers to move or cancel them.",
+    "truncated": "Showing the first {shown} of {total} bookings.",
+    "booking": "{time} · {barber}"
+  }
+}

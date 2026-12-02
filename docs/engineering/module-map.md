@@ -39,6 +39,7 @@ and fails a repository that writes a table its module does not own.
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | `delivery`     | `visits`                                                                                                                                                                                                               | `add-walkin-visit-checkout`  |
 | `sales`        | `sales`, `sale_items`, `receipt_counters`, `payment_methods`, `payments`, `refunds`                                                                                                                                    | `add-walkin-visit-checkout`  |
+| `sales`        | `discount_codes`, `discount_code_branches`, `discount_code_customer_uses`                                                                                                                                              | `add-discount-codes`         |
 | `sales`        | `discount_requests`                                                                                                                                                                                                    | `add-discount-requests`      |
 | `booking`      | `customers`                                                                                                                                                                                                            | `add-walkin-visit-checkout`  |
 | `booking`      | nothing new — reads `bookings`, `booking_items`, `booking_cancel_reasons` (customer statistics, timeline, archive guard)                                                                                               | `add-customer-management`    |
@@ -51,6 +52,7 @@ and fails a repository that writes a table its module does not own.
 | `people`       | `companies` (the profile — P1.CO.02)                                                                                                                                                                                   | `add-company-profile`        |
 | `scheduling`   | `schedule_patterns`, `schedule_shifts` — the pattern save and the job `shifts.generate` (queue in `db/scripts/migrate.mjs`)                                                                                            | `add-schedule-patterns`      |
 | `scheduling`   | `leave_types` — P2.LVT.02 – 04 (reads `leaves` for the archive's PENDING check)                                                                                                                                        | `add-leave-types`            |
+| `scheduling`   | `schedule_shifts` — the single-day writes P2.SHF.03 / 04 / 05 / 08 (reads `leaves`, `bookings` through its port)                                                                                                       | `add-schedule-roster`        |
 | `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                              | `add-booking-cancel-reasons` |
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                     | `add-website-management`     |
 | `payroll`      | `employee_receivables`, `employee_receivable_repayments` — the cash rows here (`source` "cash"), the payroll rows from row 54                                                                                          | `add-receivables`            |
@@ -59,11 +61,23 @@ and fails a repository that writes a table its module does not own.
 | `sales`        | nothing new — reads `sales`, `sale_items`, `refund_items`, `sale_adjustments` (the `CommissionableSales` implementation, one grouped read)                                                                             | `add-commission-plans`       |
 | `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items` | `add-product-catalogue`      |
 | `inventory`    | `branch_stock_levels`, `stock_movements` — the level cache and the append-only ledger, written only by `StockLedger.post` (D-STK-06)                                                                                   | `add-stock-levels-usage`     |
+| `inventory`    | `stock_transfers`, `stock_transfer_items` — the transfer document and its lines (drafts, send, receive; P6.TRF.01 – 09)                                                                                                | `add-stock-transfers`        |
 | `auth`         | `login_otps`, `user_sessions`, `users` (the INVITED row is created by `createInvited`, which `people` calls through its registry)                                                                                      | `add-foundation-auth-access` |
 | `people`       | `branches`                                                                                                                                                                                                             | `add-branch-management`      |
 | `people`       | `employees`, `employee_roles`, `permissions`, `role_permissions`, `roles`                                                                                                                                              | `add-foundation-auth-access` |
 | `finance`      | `expenses`, `manual_incomes` (add-expenses-incomes) · reads the expense and income categories, `payment_methods` (through the port `PaymentMethodLookup`) and `attachments` (through `Attachments`)                    | `add-expenses-incomes`       |
 | `catalog`      | `employee_service_eligibilities` — the P2.ELG.02 bulk set (insert, close, archive; first writer outside the seeds; `catalog` owns the table — add-service-eligibility design D1 · ADR-001 rule 1)                      | `add-service-eligibility`    |
+| `platform`     | nothing — the report shell (`platform/reports`) reads `branches` for the company scope of a report and writes no table; reports are read-only (ADR-015)                                                                | `add-reports-sales`          |
+| `sales`        | nothing new — the report definitions of ① – ④ (`sales/reports`) read `sales`, `sale_items`, `payments`, `refunds`, `refund_items`, `sale_adjustments`, `discount_codes`, `discount_requests`                           | `add-reports-sales`          |
+
+The report layer of `add-reports-sales` (design D1 · ADR-015 action item 1 · ADR-001 rule 1): the shell — registry,
+period, scope, runner, comparison, tables, catalogue and the one controller of P8.RPT.01 – .07 — is `platform/reports`
+and imports no business module. Each report is a definition registered at module start by the module that owns its
+data: `sales/reports` (① – ④), `cash-closing/reports` (⑤) and `finance/reports` (⑥). The report queries are read-only
+and run in one `REPEATABLE READ READ ONLY` snapshot (`TransactionRunner.snapshot`); ② and ④ join `visits` (`delivery`)
+and `customers` (`booking`) inside `sales` repositories, and the shell reads `branches` (`people`) for the company
+scope. These are the standing read-only cross-module exception of CG-ARCH-02 ("the report queries of ADR-015"); no
+report writes a table, so the ownership list gains no write.
 
 Two ports carry the Part 4 history to `booking` without an import of `sales` (walk-in design D1):
 `CustomerActivity`, declared by `booking` and implemented by `sales`, answers the visit and sale
@@ -106,6 +120,13 @@ for the settings store (each port and read comes with the part that first uses i
 `add-schedule-patterns`; the first change to merge creates it).
 Part A5 adds the ports `WebsiteDirectory` (`people`: the company, `PeopleDirectory.branchesForWebsite`,
 `PublicPeople.activeProfiles`), `WebsiteCatalog` (`catalog`) and `WebsiteShifts` (`scheduling`).
+
+The public site API of `add-public-website-pages` (P8.PUB.01 – 04) lives in `platform/website/public`
+(`PublicSiteController` with its readers) and reads the same ports: `WebsiteDirectory` gains
+`companyContact` and `publicBranches` (`people`), `WebsiteCatalog` gains `servicesForSite`,
+`branchServices` and `homeAvailableAt` (`catalog` — `PublicCatalog` and `HomeService`, which the booking
+modal reuses). The per-address limit of the public routes, `@PublicLimit`, is in `platform/rate-limit`; it
+asks `StaffSessions`, which `auth` fills at start-up, whether a request carries a valid staff session.
 
 The expense and manual income ledgers of `add-expenses-incomes` (design D1) live in `finance`. `cash-closing`
 imports `finance` (categories, the cash-drawer read), so `finance` reaches everything else through ports it
@@ -150,6 +171,12 @@ into pending or paid lines after the payroll lock, in id order.
 
 Locks are taken in one order per transaction; the order of each write is in its change's design (for
 walk-in checkout: design D4 and D5).
+
+The single-day shift writes of `add-schedule-roster` (P2.SHF.03 / 04 / 05 / 08 — design D3 · D4) take
+`payroll:<company_id>` (shared, first), then `schedule:<employee_id>` (exclusive), then the
+`schedule_shifts` rows of the date `FOR UPDATE` (API-IDEM-06 · CG-DB-08). Every check that reads other
+rows runs after the schedule lock; the checks that need only the request, the loaded shift and the
+clock run before the locks.
 
 ## Inside a module
 
