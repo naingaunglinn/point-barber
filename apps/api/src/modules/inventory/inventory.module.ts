@@ -22,6 +22,7 @@ import { ProductsRepository } from './repositories/products.repository.js';
 import { StockAdjustmentReasonsRepository } from './repositories/stock-adjustment-reasons.repository.js';
 import { StockLedgerRepository } from './repositories/stock-ledger.repository.js';
 import { StockMovementsRepository } from './repositories/stock-movements.repository.js';
+import { ProductPickerRepository } from './repositories/product-picker.repository.js';
 import { StockLevelReadsRepository } from './repositories/stock-level-reads.repository.js';
 import { StockReadsRepository } from './repositories/stock-reads.repository.js';
 import { TransfersRepository } from './repositories/transfers.repository.js';
@@ -74,6 +75,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     SalesStockRegistry,
     StockLedgerRepository,
     StockMovementsRepository,
+    ProductPickerRepository,
     StockLevelReadsRepository,
     StockReadsRepository,
     LowStock,
