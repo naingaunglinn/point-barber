@@ -44,6 +44,9 @@ import {
   customerStatsSchema,
   customerStatusSchema,
   customerUpdateSchema,
+  saleAdjustmentCreateSchema,
+  customerCorrectionSchema,
+  differenceSaleSchema,
   discountRequestSchema,
   dailyClosingSchema,
   durationRangeSchema,
@@ -113,6 +116,7 @@ import {
   saleSchema,
   serviceBranchSchema,
   serviceCategorySchema,
+  referenceCorrectionSchema,
   serviceCreateSchema,
   SETTING_KEY_PATTERN,
   serviceListItemSchema,
@@ -1463,6 +1467,12 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ReceivableUpdate: schema(receivableUpdateSchema, 'input'),
         RepaymentCreate: schema(repaymentCreateSchema, 'input'),
         OutstandingItem: schema(outstandingItemSchema),
+        // add-sale-adjustments task 1.5 — the request bodies of P4.ADJ.01, P4.SAL.12, P4.SAL.13 and
+        // P4.PAY.07; their paths are added with the endpoints (PRs A2 – A8).
+        AdjustmentCreate: schema(saleAdjustmentCreateSchema, 'input'),
+        CustomerCorrectionRequest: schema(customerCorrectionSchema, 'input'),
+        DifferenceSaleRequest: schema(differenceSaleSchema, 'input'),
+        PaymentReferenceCorrectRequest: schema(referenceCorrectionSchema, 'input'),
         // add-attendance-clock task 1.5 — P5.ATT.01 – 04 and P5.QR.01 – 03 (Part 5 §10 / §13); the QR
         // paths come with A2, the own-clock paths with A3 and A4.
         AttendanceQr: schema(attendanceQrSchema),
