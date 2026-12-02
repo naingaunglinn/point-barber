@@ -71,6 +71,11 @@ export class RealtimeBridge implements OnModuleInit, OnModuleDestroy {
     this.coalescer.close();
   }
 
+  /** Forgets what each branch emitted last and drops held messages and their timers (shutdown, and the tests). */
+  resetCoalescing(): void {
+    this.coalescer.close();
+  }
+
   private async handle(entry: RealtimeEventEntry, event: DomainEvent): Promise<void> {
     const { rooms } = event;
     if (rooms === undefined || rooms.length === 0) {
