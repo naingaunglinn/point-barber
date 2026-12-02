@@ -46,6 +46,11 @@ describe('controls per type (task 5.5)', () => {
     expect(controlOf('system.maintenance')).toBe('none');
   });
 
+  it('a time value has no control yet — the half-day cut-off shows as its HH:mm text (add-availability-lookup task 1.4)', () => {
+    expect(controlOf('leave.half_day_cutoff_time')).toBe('none');
+    expect(formatSettingValue('leave.half_day_cutoff_time', '13:00', en)).toBe('13:00');
+  });
+
   it('Scenario: Money in both languages — 2,000 Ks and 2,000 ကျပ်', () => {
     expect(formatSettingValue('home_service.transport_fee_amount', 2000, en)).toBe('2,000 Ks');
     expect(formatSettingValue('home_service.transport_fee_amount', 2000, my)).toBe('2,000 ကျပ်');
