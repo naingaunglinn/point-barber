@@ -20,8 +20,12 @@ import {
   cancelReasonOrderSchema,
   cancelReasonSchema,
   cancelReasonUpdateSchema,
+  cashRefundLineSchema,
   categoryCreateSchema,
   categoryUpdateSchema,
+  closingCloseSchema,
+  closingDraftSchema,
+  closingListItemSchema,
   clockInSchema,
   clockOutSchema,
   commissionEstimateSchema,
@@ -44,7 +48,11 @@ import {
   customerStatsSchema,
   customerStatusSchema,
   customerUpdateSchema,
+  saleAdjustmentCreateSchema,
+  customerCorrectionSchema,
+  differenceSaleSchema,
   discountRequestSchema,
+  dailyClosingSchema,
   durationRangeSchema,
   employeeCreateSchema,
   employeeListItemSchema,
@@ -58,13 +66,20 @@ import {
   leaveTypeUpdateSchema,
   maintenanceBodySchema,
   meResponseSchema,
+  openSaleSchema,
   optionGroupSchema,
-  optionValueSchema,
   optionsSetSchema,
   optionsViewSchema,
+  optionValueSchema,
   outstandingItemSchema,
+  paymentListItemSchema,
   paymentMethodCreateSchema,
   paymentMethodSchema,
+  priceCellSchema,
+  priceGridSchema,
+  priceGridWriteSchema,
+  priceRowPageSchema,
+  priceRowSchema,
   collectorSchema,
   paymentCollectorChangeSchema,
   paymentMethodUpdateSchema,
@@ -105,6 +120,7 @@ import {
   saleSchema,
   serviceBranchSchema,
   serviceCategorySchema,
+  referenceCorrectionSchema,
   serviceCreateSchema,
   SETTING_KEY_PATTERN,
   serviceListItemSchema,
@@ -134,6 +150,7 @@ import {
   variantCellSchema,
   variantSchema,
   userAccessSchema,
+  verificationItemSchema,
   visitListItemSchema,
   visitSchema,
   warningSchema,
@@ -936,6 +953,35 @@ const ATTENDANCE_QR_PATHS = {
   },
 };
 
+// add-attendance-clock A3 — P5.ATT.02 as OpenAPI Part 5 writes it: the own clock-in, `@Self()`. A repeat
+// within 120 seconds answers 200 with `Idempotent-Replayed: true` (a natural replay — no Idempotency-Key).
+// P5.ATT.01, .03 and .04 come with A4.
+const ATTENDANCE_OWN_PATHS = {
+  '/me/attendance/clock-in': {
+    post: {
+      tags: ['attendance'],
+      operationId: 'clockIn',
+      summary: 'Clock in with the branch QR token and the position (P5.ATT.02) — AD-ATT-01',
+      'x-permission': 'self',
+      description:
+        'Checks in order: manual_only_mode, qr_invalid / qr_revoked, not_assigned_to_branch, already_clocked_in, branch_location_missing, gps_inaccurate, too_far (the last two only while attendance.gps_required is on). Warnings: late, no_shift_today, previous_record_closed.',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ClockInRequest') },
+      responses: {
+        '200': {
+          description: 'Replay within 120 s (Idempotent-Replayed: true)',
+          ...json('AttendanceRecord'),
+        },
+        '201': { description: 'Created', ...json('AttendanceRecord') },
+        '400': PROBLEM_RESPONSE,
+        '409': PROBLEM_RESPONSE,
+        '422': PROBLEM_RESPONSE,
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 // add-leave-types task 2.11 — P2.LVT.01 – 04 as Part 2 v1.6 (OpenAPI 1.6.0) writes them; the writes
 // are company master (company scope — API-PERM-07) and carry the CSRF header.
 const LEAVE_TYPE_WRITE_RESPONSES = { '200': { description: 'OK', ...json('LeaveType') } };
@@ -1429,6 +1475,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         },
       },
       ...BRANCH_PATHS,
+      ...ATTENDANCE_OWN_PATHS,
       ...ATTENDANCE_QR_PATHS,
       // add-company-profile task 2.10 — P1.CO.01 / P1.CO.02 as Part 1 v1.7 lists them.
       '/company': {
@@ -1588,6 +1635,12 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         OptionsView: schema(optionsViewSchema),
         OptionsSet: schema(optionsSetSchema, 'input'),
         VariantCell: schema(variantCellSchema),
+        // add-service-prices task 2.1 — the price grid of P2.PRC.01 – 05 (paths come with the controller).
+        PriceCell: schema(priceCellSchema),
+        PriceGrid: schema(priceGridSchema),
+        PriceGridWrite: schema(priceGridWriteSchema, 'input'),
+        PriceRow: schema(priceRowSchema),
+        PriceRowPage: schema(priceRowPageSchema),
         Service: schema(serviceSchema),
         // add-receivables task 1.6 — P5.RCV.01 – 08 (Part 5 §8); the paths come with the controllers (A2 – A4).
         Receivable: schema(receivableSchema),
@@ -1595,6 +1648,12 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ReceivableUpdate: schema(receivableUpdateSchema, 'input'),
         RepaymentCreate: schema(repaymentCreateSchema, 'input'),
         OutstandingItem: schema(outstandingItemSchema),
+        // add-sale-adjustments task 1.5 — the request bodies of P4.ADJ.01, P4.SAL.12, P4.SAL.13 and
+        // P4.PAY.07; their paths are added with the endpoints (PRs A2 – A8).
+        AdjustmentCreate: schema(saleAdjustmentCreateSchema, 'input'),
+        CustomerCorrectionRequest: schema(customerCorrectionSchema, 'input'),
+        DifferenceSaleRequest: schema(differenceSaleSchema, 'input'),
+        PaymentReferenceCorrectRequest: schema(referenceCorrectionSchema, 'input'),
         // add-attendance-clock task 1.5 — P5.ATT.01 – 04 and P5.QR.01 – 03 (Part 5 §10 / §13); the QR
         // paths come with A2, the own-clock paths with A3 and A4.
         AttendanceQr: schema(attendanceQrSchema),
@@ -1609,6 +1668,16 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ReportResult: schema(reportResultSchema),
         ReportTable: schema(reportTableSchema),
 
+        // add-daily-closing tasks 1.5 / 1.6 — P7.CLS.01 – 05 (Part 7 §14) and P4.PAY.01; the paths come
+        // with the controllers (A3 – A5).
+        ClosingDraft: schema(closingDraftSchema, 'input'),
+        ClosingClose: schema(closingCloseSchema, 'input'),
+        DailyClosing: schema(dailyClosingSchema),
+        ClosingListItem: schema(closingListItemSchema),
+        VerificationItem: schema(verificationItemSchema),
+        OpenSale: schema(openSaleSchema),
+        CashRefundLine: schema(cashRefundLineSchema),
+        PaymentListItem: schema(paymentListItemSchema),
         // add-commission-plans task 1.6 — P5.COM / P5.CPA / P5.CMS (Part 5 §2 – §4); the paths come with the controllers (A2 – A6).
         CommissionPlan: schema(commissionPlanSchema),
         CommissionPlanCreate: schema(commissionPlanCreateSchema, 'input'),
