@@ -1,4 +1,10 @@
-import { firstMoneyMember, visitCompleted, visitFinished, visitIncomplete, visitStarted } from '@point/shared';
+import {
+  firstMoneyMember,
+  visitCompleted,
+  visitFinished,
+  visitIncomplete,
+  visitStarted,
+} from '@point/shared';
 import { describe, expect, it } from 'vitest';
 
 import type { WalkinParties } from '../../sales/index.js';

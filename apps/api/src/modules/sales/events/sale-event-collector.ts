@@ -9,7 +9,11 @@ import { type SaleChange, type WalkinParties, saleEvents } from './sale-events.j
 // Collects the Part 4 sale events inside the caller's transaction, after its last write (design D9). The
 // collected event leaves only after the commit; a refusal or a replay never reaches these calls.
 
-type SaleFacts = { readonly id: string; readonly branch_id: string; readonly visit_id: string | null };
+type SaleFacts = {
+  readonly id: string;
+  readonly branch_id: string;
+  readonly visit_id: string | null;
+};
 
 @Injectable()
 export class SaleEventCollector {

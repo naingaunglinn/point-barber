@@ -64,8 +64,9 @@ beforeAll(async () => {
   s = await seededApp(now, { realtime: 'socket' });
   api = walkinHttp(s);
   url = await listening(s);
-  cash = (await s.app.get(PrismaService).payment_methods.findFirstOrThrow({ where: { code: 'CASH' } }))
-    .id;
+  cash = (
+    await s.app.get(PrismaService).payment_methods.findFirstOrThrow({ where: { code: 'CASH' } })
+  ).id;
   phone = await join(AUNG);
   laptop = await join(AUNG);
   hnin = await join('E002');
@@ -81,12 +82,15 @@ describe('Part 4 emits its visit and sale events after commit (P4-RULE-21)', () 
   let sale: SaleDto;
   let paymentId = '';
 
-  it('Scenario: START on the barber\'s phone — his laptop and Ma Hnin hear it within a second, Ko Htet does not', async () => {
+  it("Scenario: START on the barber's phone — his laptop and Ma Hnin hear it within a second, Ko Htet does not", async () => {
     const [p, l, h] = [phone, laptop, hnin].map((client) => client.seen.length);
     visit = await api.start(AUNG, [services.HAIRCUT]);
     sale = visit.sale;
     // Within a second of the commit: the response is the commit.
-    await until(() => laptop.seen.length === (l ?? 0) + 1 && hnin.seen.length === (h ?? 0) + 1, 1000);
+    await until(
+      () => laptop.seen.length === (l ?? 0) + 1 && hnin.seen.length === (h ?? 0) + 1,
+      1000,
+    );
     for (const client of [laptop, hnin]) {
       const [seen] = heard(client, client === laptop ? (l ?? 0) : (h ?? 0));
       expect(envelopeOf(seen)).toMatchObject({
@@ -112,7 +116,10 @@ describe('Part 4 emits its visit and sale events after commit (P4-RULE-21)', () 
     tick(2);
     const before = counts();
     await api.complete(AUNG, visit.id);
-    await until(() => laptop.seen.length === (before[1] ?? 0) + 1 && hnin.seen.length === (before[2] ?? 0) + 1);
+    await until(
+      () =>
+        laptop.seen.length === (before[1] ?? 0) + 1 && hnin.seen.length === (before[2] ?? 0) + 1,
+    );
     expect(heard(laptop, before[1] ?? 0).map((seen) => envelopeOf(seen)['event'])).toStrictEqual([
       'visit.completed',
     ]);
@@ -160,7 +167,10 @@ describe('Part 4 emits its visit and sale events after commit (P4-RULE-21)', () 
     expect(data(events[0])).toMatchObject({ change: 'payments' });
     expect(data(events[1])).toMatchObject({ change: 'payments' });
     expect(data(events[2])).toStrictEqual({ payment_id: paymentId, sale_id: sale.id });
-    expect(envelopeOf(events[2])).toMatchObject({ branch_id: branches.B3, actor_user_id: users.E004 });
+    expect(envelopeOf(events[2])).toMatchObject({
+      branch_id: branches.B3,
+      actor_user_id: users.E004,
+    });
     expect(JSON.stringify(events)).not.toMatch(/10000/);
     await until(() => hnin.seen.length >= (before[2] ?? 0) + 3);
     expect(htet.seen).toStrictEqual([]);
@@ -198,7 +208,9 @@ describe('Part 4 emits its visit and sale events after commit (P4-RULE-21)', () 
     tick(3);
     await settle();
     const before = counts();
-    const again = await api.post(AUNG, `/sales/${sale.id}/finish`, { expected_total_amount: 13_000 });
+    const again = await api.post(AUNG, `/sales/${sale.id}/finish`, {
+      expected_total_amount: 13_000,
+    });
     expect(again.status).toBe(200);
     expect(again.body).toMatchObject({ id: sale.id, status: 2 });
     await s.app.get(BackgroundTasks).drain();
@@ -237,7 +249,10 @@ describe('Part 4 emits its visit and sale events after commit (P4-RULE-21)', () 
       { branch_id: branches.B1, items: [{ service_id: services.HAIRCUT }] },
       randomUUID(),
     );
-    expect([refused.status, refused.body.code]).toStrictEqual([422, ErrorCode.NOT_ASSIGNED_TO_BRANCH]);
+    expect([refused.status, refused.body.code]).toStrictEqual([
+      422,
+      ErrorCode.NOT_ASSIGNED_TO_BRANCH,
+    ]);
     const open = await api.start(AUNG, [services.HAIRCUT]);
     await until(() => namesOf(laptop).at(-1) === 'visit.started');
     const mid = counts();

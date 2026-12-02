@@ -76,7 +76,12 @@ describe('The Today map', () => {
     '%s refetches the visit',
     (name) => {
       const { fake, invalidated } = setup();
-      act(() => fake.emit(name, envelope(name, { visit_id: VISIT, sale_id: SALE, status: VisitStatus.COMPLETED })));
+      act(() =>
+        fake.emit(
+          name,
+          envelope(name, { visit_id: VISIT, sale_id: SALE, status: VisitStatus.COMPLETED }),
+        ),
+      );
       expect(invalidated).toStrictEqual([[...posKeys.openVisits], [...posKeys.visit(VISIT)]]);
     },
   );

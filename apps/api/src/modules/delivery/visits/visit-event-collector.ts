@@ -40,19 +40,34 @@ export class VisitEventCollector {
     );
   }
 
-  async completed(tx: Tx, visit: PartiesOf & { readonly id: string }, saleId: string, actorUserId: string) {
+  async completed(
+    tx: Tx,
+    visit: PartiesOf & { readonly id: string },
+    saleId: string,
+    actorUserId: string,
+  ) {
     this.events.collect(
       visitEvents.completed(visit, saleId, await this.partiesOf(tx, visit), actorUserId),
     );
   }
 
-  async incomplete(tx: Tx, visit: PartiesOf & { readonly id: string }, saleId: string, actorUserId: string) {
+  async incomplete(
+    tx: Tx,
+    visit: PartiesOf & { readonly id: string },
+    saleId: string,
+    actorUserId: string,
+  ) {
     this.events.collect(
       visitEvents.incomplete(visit, saleId, await this.partiesOf(tx, visit), actorUserId),
     );
   }
 
-  async finished(tx: Tx, visit: PartiesOf & { readonly id: string }, saleId: string, actorUserId: string) {
+  async finished(
+    tx: Tx,
+    visit: PartiesOf & { readonly id: string },
+    saleId: string,
+    actorUserId: string,
+  ) {
     this.events.collect(
       visitEvents.finished(visit, saleId, await this.partiesOf(tx, visit), actorUserId),
     );
