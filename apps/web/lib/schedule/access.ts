@@ -13,14 +13,27 @@ export interface ScheduleAccess {
   readonly viewsAt: (branchId: string) => boolean;
   /** `schedule.update` over the branch: a segment may be saved there (P2.PAT.02 needs every branch). */
   readonly updatesAt: (branchId: string) => boolean;
+  /** `schedule.create` over the branch: a single-day shift may be added there (P2.SHF.03). */
+  readonly createsAt: (branchId: string) => boolean;
+  /** `schedule.delete` over the branch: a single-day shift may be removed there (P2.SHF.05). */
+  readonly deletesAt: (branchId: string) => boolean;
 }
 
 export function useScheduleAccess(): ScheduleAccess {
   const can = useCan();
   return {
-    any: can('schedule.view') || can('schedule.update'),
+    any:
+      can('schedule.view') ||
+      can('schedule.update') ||
+      can('schedule.create') ||
+      can('schedule.delete'),
     viewsAt: (branchId) =>
-      can('schedule.view', { branchId }) || can('schedule.update', { branchId }),
+      can('schedule.view', { branchId }) ||
+      can('schedule.update', { branchId }) ||
+      can('schedule.create', { branchId }) ||
+      can('schedule.delete', { branchId }),
     updatesAt: (branchId) => can('schedule.update', { branchId }),
+    createsAt: (branchId) => can('schedule.create', { branchId }),
+    deletesAt: (branchId) => can('schedule.delete', { branchId }),
   };
 }

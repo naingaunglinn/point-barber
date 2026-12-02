@@ -16,6 +16,7 @@ import { Attachments } from './attachments/attachments.service.js';
 import { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
 import { UploaderNames } from './attachments/uploader-names.js';
 import { registerUploadPolicies } from './attachments/upload-policies.js';
+import { AuditReads } from './audit/audit-reads.js';
 import { Audit } from './audit/audit.service.js';
 import { AuditedInterceptor } from './audit/audited.js';
 import { CodeTables } from './code-tables/code-tables.js';
@@ -49,7 +50,7 @@ import { SettingsModule } from './settings/settings.module.js';
 import { SettingsCommands } from './settings/settings-commands.js';
 import { SettingsWriteController } from './settings/settings-write.controller.js';
 import { SettingsWrites } from './settings/settings-writes.js';
-import { NoTodayBranch, TodayBranch } from './settings/today-branch.js';
+import { TodayBranch, TodayBranchRegistry } from './settings/today-branch.js';
 import { S3StorageService } from './storage/s3-storage.service.js';
 import { StorageService } from './storage/storage.service.js';
 import { BackupStatus } from './system/backup-status.js';
@@ -153,6 +154,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     UploaderNames,
     ReceiptFilesLock,
     Audit,
+    AuditReads,
     AuditedInterceptor,
     CodeTables,
     IdempotencyRepository,
@@ -209,7 +211,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     // The seams of design D13: the maintenance gate on the store (add-settings-store design D9);
     // scheduling and attendance replace TodayBranch.
     { provide: MaintenanceGate, useClass: StoreMaintenanceGate },
-    { provide: TodayBranch, useClass: NoTodayBranch },
+    TodayBranchRegistry,
+    { provide: TodayBranch, useExisting: TodayBranchRegistry },
     // A4 — the booking-options cache port of a closure write (design D9); add-public-booking-modal fills it.
     { provide: BookingOptionsCache, useClass: NoBookingOptionsCache },
     // ADR-014: the bucket of generated documents (add-walkin-visit-checkout design D10). In development
@@ -235,6 +238,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     UploaderNames,
     ReceiptFilesLock,
     Audit,
+    AuditReads,
     AuditedInterceptor,
     CodeTables,
     DocumentRenderer,
@@ -255,6 +259,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SettingsModule,
     MaintenanceGate,
     TodayBranch,
+    TodayBranchRegistry,
     StorageService,
     JobsModule,
     MailModule,

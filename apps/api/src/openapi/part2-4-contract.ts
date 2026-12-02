@@ -1651,3 +1651,154 @@ export const LEAVE_TYPE_OPERATIONS: Record<
     answer: 'LeaveType',
   },
 };
+
+// add-discount-codes task 2.13 — the discount-code schemas and the nine P4 operations, copied on 30/Nov/2026
+// from point-sdd docs/api/openapi/part4-visits-sales-payments.yaml (DiscountCode, DiscountCodeCreate,
+// DiscountCodeUpdate, AvailableCode and the sale body of saleDiscountCodeApply). Members, types, formats,
+// enums and required lists; for the paths the operation id, the parameters, the body and the answer.
+const nullable = (type: string, format?: string) => ({
+  type: [type, 'null'],
+  ...(format === undefined ? {} : { format }),
+});
+const typeCode = { type: 'integer', enum: [1, 2] };
+const statusCode = { type: 'integer', enum: [0, 1] };
+const codeMembers = {
+  code: { type: 'string' },
+  name_mm: { type: 'string' },
+  name_en: nullable('string'),
+  discount_type: typeCode,
+  discount_percent: nullable('integer'),
+  discount_amount: nullable('integer'),
+  is_public: { type: 'boolean' },
+  once_per_customer: { type: 'boolean' },
+  max_uses: nullable('integer'),
+  scope_type: typeCode,
+  branch_ids: { type: 'array', items: uuid },
+  valid_from: nullable('string', 'date'),
+  valid_to: nullable('string', 'date'),
+  status: statusCode,
+};
+
+export const DISCOUNT_CODE_SCHEMAS: Record<string, Record<string, unknown>> = {
+  DiscountCode: {
+    type: 'object',
+    required: [
+      'id',
+      'code',
+      'name_mm',
+      'discount_type',
+      'is_public',
+      'once_per_customer',
+      'used_count',
+      'scope_type',
+      'branch_ids',
+      'status',
+      'created_at',
+      'updated_at',
+    ],
+    properties: {
+      id: uuid,
+      ...codeMembers,
+      used_count: { type: 'integer' },
+      archived_at: nullable('string', 'date-time'),
+      created_by: {
+        type: 'object',
+        required: ['user_id', 'display_name'],
+        properties: { user_id: uuid, display_name: { type: 'string' } },
+      },
+      created_at: dateTime,
+      updated_at: dateTime,
+    },
+  },
+  DiscountCodeCreate: {
+    type: 'object',
+    required: ['code', 'name_mm', 'discount_type', 'scope_type'],
+    properties: codeMembers,
+  },
+  DiscountCodeUpdate: {
+    type: 'object',
+    required: ['expected_updated_at'],
+    properties: { ...codeMembers, expected_updated_at: dateTime },
+  },
+  AvailableCode: {
+    type: 'object',
+    required: ['id', 'code', 'name_mm', 'discount_type', 'once_per_customer'],
+    properties: {
+      id: uuid,
+      code: { type: 'string' },
+      name_mm: { type: 'string' },
+      name_en: nullable('string'),
+      discount_type: typeCode,
+      discount_percent: nullable('integer'),
+      discount_amount: nullable('integer'),
+      once_per_customer: { type: 'boolean' },
+      valid_to: nullable('string', 'date'),
+    },
+  },
+  ApplyDiscountCode: {
+    type: 'object',
+    required: ['code'],
+    properties: { code: { type: 'string' } },
+  },
+};
+
+export const DISCOUNT_CODE_OPERATIONS: Record<
+  string,
+  { operationId: string; parameters: string[]; body?: string; status: string; answer?: string }
+> = {
+  'get /discount-codes': {
+    operationId: 'discountCodeList',
+    parameters: ['status', 'include_archived', 'is_public', 'branch_id', 'q', 'cursor', 'limit'],
+    status: '200',
+  },
+  'post /discount-codes': {
+    operationId: 'discountCodeCreate',
+    parameters: ['X-Requested-With'],
+    body: 'DiscountCodeCreate',
+    status: '201',
+    answer: 'DiscountCode',
+  },
+  'get /discount-codes/available': {
+    operationId: 'discountCodeAvailable',
+    parameters: ['branch_id', 'date'],
+    status: '200',
+  },
+  'get /discount-codes/{id}': {
+    operationId: 'discountCodeGet',
+    parameters: ['id'],
+    status: '200',
+    answer: 'DiscountCode',
+  },
+  'patch /discount-codes/{id}': {
+    operationId: 'discountCodeUpdate',
+    parameters: ['id', 'X-Requested-With'],
+    body: 'DiscountCodeUpdate',
+    status: '200',
+    answer: 'DiscountCode',
+  },
+  'post /discount-codes/{id}/archive': {
+    operationId: 'discountCodeArchive',
+    parameters: ['id', 'X-Requested-With'],
+    status: '200',
+    answer: 'DiscountCode',
+  },
+  'post /discount-codes/{id}/restore': {
+    operationId: 'discountCodeRestore',
+    parameters: ['id', 'X-Requested-With'],
+    status: '200',
+    answer: 'DiscountCode',
+  },
+  'post /sales/{id}/discount-code': {
+    operationId: 'saleDiscountCodeApply',
+    parameters: ['id', 'X-Requested-With'],
+    body: 'ApplyDiscountCode',
+    status: '200',
+    answer: 'Sale',
+  },
+  'delete /sales/{id}/discount-code': {
+    operationId: 'saleDiscountCodeRemove',
+    parameters: ['id', 'X-Requested-With'],
+    status: '200',
+    answer: 'Sale',
+  },
+};
