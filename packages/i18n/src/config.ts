@@ -11,6 +11,7 @@ export const DEFAULT_LOCALE: Locale = 'my';
  */
 export const NAMESPACES = [
   'attachment',
+  'attendance',
   'auth',
   'branch',
   'cancelReason',

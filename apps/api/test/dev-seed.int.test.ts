@@ -510,7 +510,7 @@ describe('fixture 200-stock-grants (add-stock-levels-usage task 1.6)', () => {
     prisma.$queryRaw<{ role: string; code: string }[]>`
       SELECT r.name_en AS role, p.code FROM role_permissions rp
       JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
-      WHERE p.module = 'stock' AND r.name_en IN ('Manager', 'Barber')
+      WHERE p.module = 'stock' AND p.code <> 'stock.count' AND r.name_en IN ('Manager', 'Barber')
       ORDER BY r.name_en, p.code`;
 
   it('leaves a fresh database as the base seed made it, and a second run adds nothing', async () => {
@@ -606,6 +606,36 @@ describe('fixture 210-purchase-grants (add-purchases task 1.5)', () => {
     await runSeed(t.app, FIXTURES);
     await runSeed(t.app, FIXTURES);
     expect(await links()).toHaveLength(4);
+  });
+});
+
+// add-stock-counts task 1.5 — fixture module 230 (design D3): `stock.count` on a Manager role created before this
+// change; the Barber gets none. A fresh database already has it from the base seed.
+describe('fixture 230-count-grants (add-stock-counts task 1.5)', () => {
+  const links = () =>
+    prisma.$queryRaw<{ role: string; code: string }[]>`
+      SELECT r.name_en AS role, p.code FROM role_permissions rp
+      JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
+      WHERE p.code = 'stock.count' AND r.name_en IN ('Manager', 'Barber')
+      ORDER BY r.name_en`;
+
+  it('leaves a fresh database as the base seed made it, and a second run adds nothing', async () => {
+    await runSeed(t.app, FIXTURES);
+    const first = await links();
+    await runSeed(t.app, FIXTURES);
+    expect(await links()).toStrictEqual(first);
+    expect(first).toStrictEqual([{ role: 'Manager', code: 'stock.count' }]);
+  });
+
+  it('gives the code to a role created before this change, once', async () => {
+    // hard-delete: CG-TEST-09 — the link of a role created before this change, so the module adds it again
+    await prisma.role_permissions.deleteMany({
+      where: { permissions: { code: 'stock.count' }, roles: { name_en: 'Manager' } },
+    });
+    expect(await links()).toStrictEqual([]);
+    await runSeed(t.app, FIXTURES);
+    await runSeed(t.app, FIXTURES);
+    expect(await links()).toStrictEqual([{ role: 'Manager', code: 'stock.count' }]);
   });
 });
 
@@ -729,6 +759,55 @@ describe('add-leave-types · fixture module 150', () => {
         status: 1,
         archived: false,
       },
+    ]);
+  });
+});
+
+// add-attendance-clock task 1.2 — fixture module 330 (API Part 5 §14 · ADR-012 · D-ROLE-09): the branch
+// QR codes of the fixture Manager and the positions of B1 and B3 (spec "At the door": B3 16.8, 96.15).
+describe('fixture 330-attendance-clock (add-attendance-clock task 1.2)', () => {
+  const qrGrants = () =>
+    prisma.$queryRaw<
+      { code: string; permission: string; scope: number; branches: string | null }[]
+    >`
+      SELECT e.employee_code AS code, p.code AS permission, er.scope_type AS scope,
+             string_agg(b.code, ',' ORDER BY b.code) AS branches
+      FROM employee_roles er
+      JOIN employees e ON e.id = er.employee_id
+      JOIN role_permissions rp ON rp.role_id = er.role_id
+      JOIN permissions p ON p.id = rp.permission_id
+      LEFT JOIN employee_role_branches erb ON erb.employee_role_id = er.id
+      LEFT JOIN branches b ON b.id = erb.branch_id
+      WHERE e.employee_code IN ('E002', 'E003', 'E004') AND er.revoked_at IS NULL
+        AND p.module = 'attendance_qr'
+      GROUP BY e.employee_code, p.code, er.scope_type ORDER BY e.employee_code, p.code`;
+
+  it('Ma Hnin holds view and create for B3, Ko Zaw for B1; Ko Aung and nobody holds delete', async () => {
+    await runSeed(t.app, FIXTURES);
+    expect(await qrGrants()).toStrictEqual([
+      { code: 'E002', permission: 'attendance_qr.create', scope: 2, branches: 'B3' },
+      { code: 'E002', permission: 'attendance_qr.view', scope: 2, branches: 'B3' },
+      { code: 'E003', permission: 'attendance_qr.create', scope: 2, branches: 'B1' },
+      { code: 'E003', permission: 'attendance_qr.view', scope: 2, branches: 'B1' },
+    ]);
+  });
+
+  it('B1 and B3 get their position and radius 100, B2 none; a second run changes nothing', async () => {
+    const read = () =>
+      prisma.$queryRaw<
+        { code: string; latitude: string | null; longitude: string | null; radius: number | null }[]
+      >`
+        SELECT code, latitude::text AS latitude, longitude::text AS longitude,
+               location_radius_meters AS radius
+        FROM branches WHERE code IN ('B1', 'B2', 'B3') ORDER BY code`;
+    await runSeed(t.app, FIXTURES);
+    const first = await read();
+    await runSeed(t.app, FIXTURES);
+    expect(await read()).toStrictEqual(first);
+    expect(first).toStrictEqual([
+      { code: 'B1', latitude: '16.7800000', longitude: '96.1600000', radius: 100 },
+      { code: 'B2', latitude: null, longitude: null, radius: null },
+      { code: 'B3', latitude: '16.8000000', longitude: '96.1500000', radius: 100 },
     ]);
   });
 });

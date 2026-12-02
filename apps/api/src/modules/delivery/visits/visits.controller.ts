@@ -7,20 +7,25 @@ import {
   type RequestLookupDto,
   type StartVisitRequest,
   type VisitDto,
+  type VisitListPage,
+  type VisitListQuery,
   completeRequestSchema,
   myVisitsQuerySchema,
   reasonBodySchema,
   startVisitRequestSchema,
+  visitListQuerySchema,
 } from '@point/shared';
 
 import { AccessContext } from '../../../common/access/access-context.js';
 import { Can, CanView, Self, Staff } from '../../../common/access/declarations.js';
 import { toReadScope } from '../../../common/access/read-scope.js';
+import { PrismaService } from '../../../common/database/prisma.service.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { isUuid } from '../../../common/http/uuid-v7.js';
 import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited, IdempotencyKey, Idempotent } from '../../platform/index.js';
 import { SaleViewers } from '../../sales/index.js';
+import { VisitList } from './visit-list.js';
 import { VISIT_COMPLETE, VISIT_INCOMPLETE, VISIT_START, Visits } from './visits.js';
 
 // The visit endpoints of the walk-in (P4.VIS.02 – .06 · P4.REQ.01 · add-walkin-visit-checkout design
@@ -30,7 +35,19 @@ export class VisitsController {
   constructor(
     private readonly visits: Visits,
     private readonly viewers: SaleViewers,
+    private readonly list: VisitList,
+    private readonly prisma: PrismaService,
   ) {}
+
+  /**
+   * P4.VIS.01 — the visits list, a management read: any `visit.*` code, the branches those codes cover
+   * (API-PERM-06 · P4-RULE-20). The spec's code is the module, so `@CanView('visit')`, not one code.
+   */
+  @Get('visits')
+  @CanView('visit')
+  page(@ZQuery(visitListQuerySchema) query: VisitListQuery): Promise<VisitListPage> {
+    return this.list.page(this.prisma, toReadScope(AccessContext.scope()), query);
+  }
 
   /** P4.VIS.02 — the caller's own visits (performer or recorder), never another person's. */
   @Get('me/visits')
