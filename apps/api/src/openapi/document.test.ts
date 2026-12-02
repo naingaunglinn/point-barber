@@ -97,6 +97,8 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/leave-types',
       '/leave-types/{id}',
       '/leave-types/{id}/archive',
+      // add-attendance-clock A3 — P5.ATT.02.
+      '/me/attendance/clock-in',
       // add-stock-transfers task 4.6 — P6.TRF.02.
       '/me/stock-transfers',
       // add-settings-store task 3.12 — P1.SET.01 – 05.
