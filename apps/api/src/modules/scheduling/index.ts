@@ -16,3 +16,9 @@ export type { OpenAttendanceRecord } from './repositories/attendance.repository.
 export { AttendanceDetector, type RedetectInput } from './attendance/attendance-detector.js';
 // add-website-management (design D1): where employees work on a day — first merge creates it.
 export { TodayShifts } from './shifts/today-shifts.js';
+// add-stock-levels-usage (design D9 · SL1 ★): the open clock-in record of an employee (`Attendance.openRecordOf`),
+// named exactly as add-attendance-clock (#47) names it.
+export type { EmployeeOpenRecord } from './repositories/attendance.repository.js';
+// add-stock-levels-usage (design D9 · SL1 ★): the active shifts of employees — first merge creates it, exactly as
+// add-schedule-patterns (design D2 · D7) names it; the roster reads of add-schedule-patterns A6 sit beside it.
+export { type ActiveShift, ShiftsRepository } from './repositories/shifts.repository.js';

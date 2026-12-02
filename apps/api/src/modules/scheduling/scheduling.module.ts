@@ -6,10 +6,10 @@ import { PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
 import { Jobs, PlatformModule, WebsiteShifts } from '../platform/index.js';
 import { AttendanceDetector } from './attendance/attendance-detector.js';
+import { Attendance } from './attendance/attendance.js';
 import { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
 import { LeaveTypesController } from './leave-types/leave-types.controller.js';
 import { LeaveTypes } from './leave-types/leave-types.js';
-import { Attendance } from './attendance/attendance.js';
 import { PatternSets } from './patterns/pattern-sets.js';
 import { PatternValidator } from './patterns/pattern-validator.js';
 import { PatternWriter } from './patterns/pattern-writer.js';
@@ -34,7 +34,8 @@ import {
   SHIFTS_GENERATE_CRON,
   ShiftsGenerateJob,
 } from './shifts/shifts-generate.job.js';
-import { ShiftsController } from './shifts/shifts.controller.js';
+import { RosterReader } from './shifts/roster-reader.js';
+import { MyShiftsController, ShiftsController } from './shifts/shifts.controller.js';
 import { TodayShifts } from './shifts/today-shifts.js';
 
 // Bounded context `scheduling` (ADR-001 · docs/engineering/module-map.md): Part 2 patterns, shifts,
@@ -44,9 +45,17 @@ import { TodayShifts } from './shifts/today-shifts.js';
 // `platform` through their index only and never imports `booking` (design D1).
 // add-leave-types (design D1): the leave-type master list — LeaveTypes and its repository.
 // add-payment-collector-picker (D4): `Attendance.openRecordsAt` — the open records of a branch (CL1).
+// add-stock-levels-usage (design D9): the usage branch reads `Attendance.openRecordOf` and
+// `ShiftsRepository.activeShifts`, both exported for it.
 @Module({
   imports: [PlatformModule, PeopleModule, PayrollModule],
-  controllers: [LeaveTypesController, PatternsController, ShiftsController, ShiftWritesController],
+  controllers: [
+    LeaveTypesController,
+    PatternsController,
+    ShiftsController,
+    MyShiftsController,
+    ShiftWritesController,
+  ],
   providers: [
     PatternsRepository,
     ShiftsRepository,
@@ -60,6 +69,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     ScheduleEvents,
     ShiftsGenerateJob,
     GenerateNow,
+    RosterReader,
     LeaveTypes,
     LeaveTypesRepository,
     AttendanceRepository,
@@ -72,7 +82,14 @@ import { TodayShifts } from './shifts/today-shifts.js';
     Attendance,
     TodayShifts,
   ],
-  exports: [LeaveTypes, BookingsOutsideShift, Attendance, AttendanceDetector, TodayShifts],
+  exports: [
+    LeaveTypes,
+    BookingsOutsideShift,
+    Attendance,
+    AttendanceDetector,
+    TodayShifts,
+    ShiftsRepository,
+  ],
 })
 export class SchedulingModule implements OnModuleInit {
   constructor(

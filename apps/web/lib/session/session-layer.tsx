@@ -1,6 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -194,6 +195,7 @@ function StaffShell({
   children,
 }: Readonly<{ me: MeResponse; locale: Locale; children: ReactNode }>) {
   const t = useTranslations('auth.landing');
+  const tMe = useTranslations('me.nav');
   const company = me.grants.some((grant) => grant.scope_type === ScopeType.COMPANY);
   const [branch, setBranch] = useState<string>(() => initialBranchId(me));
   const setLanguage = useSetLanguage();
@@ -226,6 +228,14 @@ function StaffShell({
             <span className="text-sm font-semibold" data-testid="user-menu-name">
               {localized(me.employee, 'name', locale)}
             </span>
+            {/* Me › My schedule (add-schedule-patterns design D9 · AD-NAV-02): every signed-in employee. */}
+            <Link
+              href="/me/schedule"
+              className="text-sm font-semibold text-primary underline"
+              data-testid="user-menu-my-schedule"
+            >
+              {tMe('schedule')}
+            </Link>
             <Button variant="ghost" data-testid="user-menu-sign-out" onClick={signOutNow}>
               {t('signOut')}
             </Button>

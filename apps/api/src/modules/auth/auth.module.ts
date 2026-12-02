@@ -1,7 +1,7 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 
 import { InvitedUsers, PeopleModule } from '../people/index.js';
-import { Jobs, PlatformModule } from '../platform/index.js';
+import { Jobs, PlatformModule, StaffSessions } from '../platform/index.js';
 import { AuthController } from './auth.controller.js';
 import { GoogleStateStore } from './google/google-state.js';
 import { GoogleController } from './google/google.controller.js';
@@ -14,7 +14,8 @@ import { LoginRepository } from './repositories/login.repository.js';
 import { SessionRepository } from './repositories/session.repository.js';
 import { UserRepository } from './repositories/user.repository.js';
 import { SessionGuard } from './session/session.guard.js';
-import { SessionService } from './session/session.service.js';
+import { SESSION_COOKIE, readCookie } from './session/session-cookie.js';
+import { SessionService, sessionState } from './session/session.service.js';
 import { SignInService } from './sign-in/sign-in.service.js';
 
 // Bounded context `auth` (ADR-001 · docs/engineering/module-map.md): sign-in, sessions, devices and
@@ -42,6 +43,8 @@ export class AuthModule implements OnModuleInit {
   constructor(
     private readonly jobs: Jobs,
     private readonly cleanup: AuthCleanup,
+    private readonly staffSessions: StaffSessions,
+    private readonly sessions: SessionService,
     private readonly users: UserRepository,
     private readonly invited: InvitedUsers,
   ) {}
@@ -56,5 +59,12 @@ export class AuthModule implements OnModuleInit {
       await this.cleanup.run();
     });
     this.jobs.schedule(AUTH_CLEANUP, AUTH_CLEANUP_CRON);
+    // API-LIM-01: a request with a valid staff session is not IP-limited on the public paths.
+    this.staffSessions.use(async (cookieHeader) => {
+      const token = readCookie(cookieHeader, SESSION_COOKIE);
+      return (
+        token !== undefined && sessionState(await this.sessions.resolve(token)).kind === 'valid'
+      );
+    });
   }
 }

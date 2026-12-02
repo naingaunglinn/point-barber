@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { BottomNav, type ShellModule, useGuardedRouter } from '@point/ui';
 
 import { useCustomerAccess } from '../../lib/customers/access';
+import { useScheduleAccess } from '../../lib/schedule/access';
 import { useOpenVisits } from '../../lib/pos/queries';
 import { settingsScreenOf, useSettingsScreens } from '../settings/settings-nav';
 import { useWebsiteScreens, websiteScreenOf } from '../website/website-nav';
@@ -22,6 +23,9 @@ import { useWebsiteScreens, websiteScreenOf } from '../website/website-nav';
 // D8): it opens its first screen the user may see, and its screens are the sub-navigation; it is not
 // there when the user may see none. Website (add-website-management — owner WM1 ★) is the module before
 // it: it opens its overview, and its sections are the sub-navigation.
+// Team (add-schedule-patterns design D9 · AD-NAV-02 · "Shared pieces" — the first of this change and
+// add-employee-management to merge creates it) sits before Website, shown to every holder of a `schedule.*`
+// code, with Schedule as its item; *My schedule* is in the user menu and More.
 
 /** The rail of the signed-in area, its active module and the active screen of that module. */
 export function useStaffRail(): {
@@ -33,10 +37,12 @@ export function useStaffRail(): {
   const tReceipts = useTranslations('receipts');
   const tSettings = useTranslations('settings.nav');
   const tCustomer = useTranslations('customer.nav');
+  const tTeam = useTranslations('team.nav');
   const tWebsite = useTranslations('website.nav');
   const pathname = usePathname();
   const count = useOpenVisits().data?.length ?? 0;
   const customers = useCustomerAccess().any;
+  const team = useScheduleAccess().any;
   const settings = useSettingsScreens();
   const [firstSetting] = settings;
   const setting = settingsScreenOf(settings, pathname);
@@ -58,6 +64,19 @@ export function useStaffRail(): {
       },
       ...(customers
         ? [{ key: 'customers', label: tCustomer('title'), icon: <Users />, href: '/customers' }]
+        : []),
+      ...(team
+        ? [
+            {
+              key: 'team',
+              label: tTeam('title'),
+              icon: <Users />,
+              href: '/team/schedule/pattern',
+              items: [
+                { key: 'schedule', label: tTeam('schedule'), href: '/team/schedule/pattern' },
+              ],
+            },
+          ]
         : []),
       ...(firstWebsite === undefined
         ? []
@@ -87,16 +106,20 @@ export function useStaffRail(): {
         ? 'today'
         : pathname.startsWith('/customers')
           ? 'customers'
-          : website !== undefined
-            ? 'website'
-            : setting !== undefined
-              ? 'settings'
-              : undefined,
+          : pathname.startsWith('/team')
+            ? 'team'
+            : website !== undefined
+              ? 'website'
+              : setting !== undefined
+                ? 'settings'
+                : undefined,
     activeItemKey: pathname.startsWith('/receipts')
       ? 'receipts'
       : pathname.startsWith('/today')
         ? 'today'
-        : (website?.key ?? setting?.key),
+        : pathname.startsWith('/team')
+          ? 'schedule'
+          : (website?.key ?? setting?.key),
   };
 }
 
