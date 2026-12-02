@@ -74,6 +74,11 @@ export {
   SettingsReader,
   type SettingValues,
 } from './settings/settings-reader.js';
+export {
+  type SettingWriteRequest,
+  type SettingWriteResult,
+  SettingsWrites,
+} from './settings/settings-writes.js';
 export { type RefCheck, SettingRefs } from './settings/setting-refs.js';
 export { TodayBranch, TodayBranchRegistry } from './settings/today-branch.js';
 export { InMemoryStorageService } from './storage/in-memory-storage.service.js';

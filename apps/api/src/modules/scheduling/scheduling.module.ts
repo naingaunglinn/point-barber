@@ -18,6 +18,7 @@ import { ClockService } from './attendance/clock-service.js';
 import { MyAttendance } from './attendance/my-attendance.js';
 import { MyAttendanceController } from './attendance/my-attendance.controller.js';
 import { QrTokens } from './attendance/qr-tokens.js';
+import { VisitBusyRegistry } from './availability/visit-busy-port.js';
 import { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
 import { LeaveAccess } from './leave/leave-access.js';
 import { LeaveAffected } from './leave/leave-affected.js';
@@ -120,6 +121,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     ShiftAccess,
     Attendance,
     TodayShifts,
+    VisitBusyRegistry,
   ],
   exports: [
     LeaveTypes,
@@ -128,6 +130,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     AttendanceDetector,
     TodayShifts,
     ShiftsRepository,
+    VisitBusyRegistry,
   ],
 })
 export class SchedulingModule implements OnModuleInit {

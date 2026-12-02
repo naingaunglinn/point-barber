@@ -138,6 +138,7 @@
   "service_requires_visit": "Visit မပါတဲ့ အရောင်းမှာ ဝန်ဆောင်မှု မထည့်နိုင်ပါ။",
   "session_revoked": "သင် ထွက်သွားပါပြီ။",
   "setting_scope": "ဒီ setting ကို ဒီနေရာမှာ ပြင်လို့ မရပါ။",
+  "shares_invalid": "The shares must add up to 100 and use only the branches this employee works at.",
   "shift_overlap": "ဒီ shift က အဲ့ဝန်ထမ်းရဲ့ တခြား shift နဲ့ ထပ်နေပါတယ်။",
   "supplier_inactive": "ဒီ supplier မသုံးတော့ဘူး။ တခြား ရွေး ဒါမှမဟုတ် အလွတ် ထား။",
   "system_category_not_allowed": "ဒီအမျိုးအစားကို system က သုံးနေလို့ အကြောင်းပြချက်အတွက် မရွေးနိုင်ပါ။",

@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import type { Mmk, Problem, SettingKey, SettingView } from '@point/shared';
@@ -26,6 +27,8 @@ import {
 import { ApiProblem } from '../../../lib/api/client';
 import { screenProblem } from '../../../lib/pos/problem';
 import { useSaveSetting } from '../../../lib/settings/queries';
+import { stockKeys } from '../../../lib/stock/stock.keys';
+import { RefChoiceControl } from './RefChoiceControl';
 import {
   type DraftValue,
   type Translate,
@@ -77,6 +80,7 @@ export function SettingForm({
   // An edited row makes a link, Back or the tab ask first (add-unsaved-changes-guard · AD-FORM-08).
   useUnsavedChanges(form.formState.isDirty);
   const save = useSaveSetting();
+  const client = useQueryClient();
   const [pending, setPending] = useState<{ readonly value: unknown } | undefined>();
   const [alert, setAlert] = useState<Pick<Problem, 'code' | 'request_id'> | null>(null);
 
@@ -105,6 +109,8 @@ export function SettingForm({
       });
       toast.success(tSettings('toast.saved'));
     } catch (failure) {
+      // A chosen reason that was turned off meanwhile (`reason_inactive`): the choices load again.
+      if (kind === 'ref') void client.invalidateQueries({ queryKey: stockKeys.reasonsAll });
       setAlert(
         failure instanceof ApiProblem
           ? applyProblem(form, failure.problem)
@@ -192,6 +198,17 @@ export function SettingForm({
               <p className="text-sm text-muted-foreground">{helper}</p>
             )}
           </div>
+        );
+      case 'ref':
+        return (
+          <RefChoiceControl
+            label={label}
+            helper={helper}
+            value={draft as string | null}
+            onChange={set}
+            error={error}
+            testId={testId}
+          />
         );
       case 'text':
         return (

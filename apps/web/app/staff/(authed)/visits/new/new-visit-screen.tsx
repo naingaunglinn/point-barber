@@ -4,8 +4,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 
 import type { Locale } from '@point/i18n';
-import { type RequestLookupDto, type VisitDto, localized } from '@point/shared';
-import { useGuardedRouter } from '@point/ui';
+import { type RequestLookupDto, type SaleDto, type VisitDto, localized } from '@point/shared';
+import { Button, FormAlert, useGuardedRouter } from '@point/ui';
 
 import { ArrivalStep } from '../../../../../components/pos/ArrivalStep';
 import { StaffOfflineBanner } from '../../../../../components/pos/OfflineHelp';
@@ -27,8 +27,13 @@ import { useMe } from '../../../../../lib/session/use-me';
 // "Open the previous customer" reads the waiting visit like the screen's other requests: one at a time,
 // busy while it runs, a failure shown in the sheet.
 // The page title is the START sheet's (WCAG 2.4.2 · AD-A11Y-01 — task 13.8).
+// "Sell products only" (add-product-lines task 7.3 · PL2 ★ · AD-NET-01 / 02): under the arrival button, for a
+// holder of `sale.create` at the branch; one tap creates the product-only sale with its own Idempotency-Key
+// (kept across the retries of that tap), 15 s without an answer → "Was it saved?" with `resource_type` `sale`,
+// and the sale opens on its screen with the product picker (`?add=product`).
 export function NewVisitScreen() {
   const t = useTranslations('pos.start');
+  const tProductSale = useTranslations('pos.productSale');
   const router = useGuardedRouter();
   const locale = useLocale() as Locale;
   const me = useMe().data;
@@ -93,6 +98,30 @@ export function NewVisitScreen() {
     onRefused: (error) => setProblem(screenProblem(error)),
   });
 
+  // The product-only sale: the same one-key submit, no sheet — there is nothing to choose before the picker.
+  const [sellProblem, setSellProblem] = useState<ScreenProblem | null>(null);
+  const sell = useSavedSubmit<{ data: SaleDto }, RequestLookupDto>({
+    send: (key) =>
+      apiWithMeta<SaleDto>('/sales', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': key },
+        body: { branch_id: startBranch?.id },
+      }),
+    lookup: lookupRequest,
+    onSent: ({ data: sale }) => {
+      store.sale(sale);
+      setOpening(true);
+      router.bypass(() => router.push(`/sales/${sale.id}?add=product`));
+    },
+    onFound: (found) => {
+      if (found.sale_id === null) return;
+      setOpening(true);
+      router.push(`/sales/${found.sale_id}?add=product`);
+    },
+    onRefused: (error) => setSellProblem(screenProblem(error)),
+  });
+  const selling = opening || sell.state === 'sending' || sell.state === 'checking';
+
   if (me === undefined) return null;
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-4" data-testid="new-visit">
@@ -105,6 +134,24 @@ export function NewVisitScreen() {
           setSheet(true);
         }}
       />
+      {startBranch !== null && can('sale.create', { branchId: startBranch.id }) && (
+        <section className="grid gap-2">
+          {sellProblem !== null && <FormAlert problem={sellProblem} />}
+          <Button
+            variant="ghost"
+            fullWidth
+            loading={selling}
+            onClick={() => {
+              setSellProblem(null);
+              return sell.submit();
+            }}
+            data-testid="sell-products"
+          >
+            {tProductSale('start')}
+          </Button>
+          <SavedCheck state={sell.state} onRetry={sell.retry} />
+        </section>
+      )}
       {startBranch !== null && (
         <StartSheet
           open={sheet}

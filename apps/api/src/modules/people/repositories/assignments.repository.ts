@@ -237,4 +237,34 @@ export class AssignmentsRepository {
     });
     return new Map(rows.map((row) => [row.id, row.status]));
   }
+
+  /**
+   * The assignments of `branch_id` overlapping `from` … `to` (both inclusive) of ACTIVE employees,
+   * optionally of `employee_ids` only — one query behind "ACTIVE and assigned on date d" for the whole
+   * range (add-availability-lookup design D4 query 5). Bounded by the ceiling.
+   */
+  async activePeriodsAt(
+    db: Tx,
+    key: { branch_id: string; from: string; to: string; employee_ids?: readonly string[] },
+  ): Promise<(AssignmentPeriod & { employee_id: string })[]> {
+    if (key.employee_ids?.length === 0) return [];
+    const rows = await db.employee_branches.findMany({
+      where: {
+        branch_id: key.branch_id,
+        ...(key.employee_ids === undefined ? {} : { employee_id: { in: [...key.employee_ids] } }),
+        effective_from: { lte: dayOf(key.to) },
+        OR: [{ effective_to: null }, { effective_to: { gte: dayOf(key.from) } }],
+        employees: { status: EmployeeStatus.ACTIVE },
+      },
+      orderBy: [{ employee_id: 'asc' }, { effective_from: 'asc' }, { id: 'asc' }],
+      select: { employee_id: true, branch_id: true, effective_from: true, effective_to: true },
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'AssignmentsRepository.activePeriodsAt').map((row) => ({
+      employee_id: row.employee_id,
+      branch_id: row.branch_id,
+      effective_from: isoDate(row.effective_from),
+      effective_to: row.effective_to === null ? null : isoDate(row.effective_to),
+    }));
+  }
 }

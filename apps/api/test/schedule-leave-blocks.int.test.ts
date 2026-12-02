@@ -5,6 +5,7 @@ import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { type FixturePerson, type SeededApp, seededApp } from './helpers/seeded.js';
+import { storeSetting } from './helpers/settings.js';
 
 // add-schedule-roster task 1.5 (tests first) — the leave blocks of P2.SHF.01 / 02 (MODIFIED requirements ·
 // design D9 · D-LV-04 · D-LV-05): Ko Min's APPROVED FULL 07/Oct, Ko Aung's PENDING MORNING 09/Oct (to 13:00),
@@ -25,6 +26,7 @@ beforeAll(async () => {
 });
 afterAll(() => s.close());
 beforeEach(async () => {
+  await storeSetting(s, 'leave.half_day_cutoff_time', '13:00');
   // hard-delete: CG-TEST-09 — each scenario writes its own leaves; the table is emptied between them
   await s.prisma.leaves.deleteMany();
 });
@@ -108,6 +110,26 @@ describe('add-schedule-roster · scheduling · Leave blocks of the roster reads'
     await leave('E004', 2, '2026-10-08');
     expect(shape(await leavesOf('E005', `/api/v1/me/shifts?${WEEK}`))).toStrictEqual([
       [E.E005, '2026-10-07T00:00:00+06:30', '2026-10-08T00:00:00+06:30', 2],
+    ]);
+  });
+
+  it('Scenario: The cut-off is the setting — at 12:30 a morning leave ends and an afternoon leave starts at 12:30 (D-LV-05)', async () => {
+    await storeSetting(s, 'leave.half_day_cutoff_time', '12:30');
+    await leave('E004', 2, '2026-10-09', '2026-10-09', 2);
+    await leave('E005', 2, '2026-10-14', '2026-10-14', 3);
+    expect(
+      shape(
+        await leavesOf(
+          'E002',
+          `/api/v1/schedule/shifts?branch_id=${B3}&from=2026-10-05&to=2026-10-18`,
+        ),
+      ),
+    ).toStrictEqual([
+      [E.E004, '2026-10-09T00:00:00+06:30', '2026-10-09T12:30:00+06:30', 2],
+      [E.E005, '2026-10-14T12:30:00+06:30', '2026-10-15T00:00:00+06:30', 2],
+    ]);
+    expect(shape(await leavesOf('E004', `/api/v1/me/shifts?${WEEK}`))).toStrictEqual([
+      [E.E004, '2026-10-09T00:00:00+06:30', '2026-10-09T12:30:00+06:30', 2],
     ]);
   });
 });
