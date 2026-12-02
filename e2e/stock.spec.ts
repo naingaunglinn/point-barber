@@ -226,7 +226,8 @@ test.describe('7.5 Ma Hnin — the Pomade movements, the drawer, Recompute; axe,
     );
     const back = (await levels()).find((item) => item.product.id === productId('Pomade'));
     expect(back?.quantity_on_hand).toBe(quantity);
-    // A second recompute has nothing to fix.
+    // A second recompute has nothing to fix. The first dialog closes after the answer: wait for it to be gone.
+    await expect(page.getByRole('alertdialog')).toBeHidden();
     await page.getByTestId('movements-recompute').click();
     await page.getByRole('alertdialog').getByRole('button').last().click();
     await expect(page.getByTestId('recompute-result')).toContainText('fixed 0');
