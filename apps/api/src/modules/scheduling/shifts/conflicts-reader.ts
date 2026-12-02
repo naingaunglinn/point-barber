@@ -18,13 +18,9 @@ import { LeavesRepository } from '../repositories/leaves.repository.js';
 import { ShiftsRepository } from '../repositories/shifts.repository.js';
 import { conflictReasons } from './conflict-reasons.js';
 
-// P2.SHF.07 (add-schedule-roster design D5 · owners RS3 – RS5): the BOOKED bookings of a branch in a range
-// of at most 42 dates that no longer fit the roster — one item per reason that applies, ordered by start and
-// then by the reason order. A fixed number of queries whatever the range (CG-DB-09): the bookings and their
-// items through the booking port, the booked employees' shifts and APPROVED leaves, the closures, the
-// eligibility of every (employee, service, date) pair, the branch's assignments, the employees' status and
-// the sellable services. Bookings are only read; the half-day cut-off is the default of the setting
-// (`LEAVE_HALF_DAY_CUTOFF`, a departure listed in the PR).
+// P2.SHF.07 (add-schedule-roster design D5 · owners RS3 – RS5): the BOOKED bookings of a branch in a range of
+// at most 42 dates that no longer fit the roster, one item per reason, ordered by start then reason order, in a
+// fixed number of queries (CG-DB-09). Bookings are only read; the cut-off is `LEAVE_HALF_DAY_CUTOFF`.
 
 @Injectable()
 export class ConflictsReader {
