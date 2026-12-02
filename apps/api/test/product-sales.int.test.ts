@@ -286,14 +286,18 @@ describe('an OPEN product-only sale is cancelled with a reason (owner PL1 = A ·
   const cancelAudits = (saleId: string) =>
     s.prisma.audit_events.count({ where: { action: 'sale.cancel', entity_id: saleId } });
 
-  it('Scenario: The customer changed his mind — 200, status 0, cancelled_at, stock stays 5', async () => {
+  it('Scenario: The customer changed his mind — 200, status 0, cancelled_at, stock unchanged', async () => {
     const saleId = await pomadeSale();
+    // The finished sales above took Pomade off the shelf; a cancel moves nothing.
+    const onHand = await pomadeOnHand();
+    const movements = await s.prisma.stock_movements.count();
     const res = await cancel(AUNG, saleId, 'Customer changed his mind');
     expect(res.status).toBe(200);
     expect(res.body.status).toBe(SaleStatus.CANCELLED);
     expect(res.body.cancelled_at).not.toBeNull();
     expect(res.body.items).toHaveLength(1);
-    expect(await pomadeOnHand()).toBe(5);
+    expect(await pomadeOnHand()).toBe(onHand);
+    expect(await s.prisma.stock_movements.count()).toBe(movements);
     const [audit] = await s.prisma.audit_events.findMany({
       where: { action: 'sale.cancel', entity_id: saleId },
     });

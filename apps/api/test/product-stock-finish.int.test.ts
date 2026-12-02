@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { ErrorCode, MovementType } from '@point/shared';
+import { ErrorCode, MovementType, businessDateOf } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -89,7 +89,7 @@ describe('FINISH takes each sold product out of stock (step 16 · P6-RULE-02 · 
       recorded_by_user_id: FIXTURE_IDS.users.E004,
     });
     expect(movements[0]?.occurred_at).toStrictEqual(sale.finished_at);
-    expect(movements[0]?.business_date.toISOString().slice(0, 10)).toBe('2026-10-05');
+    expect(businessDateOf(movements[0]?.business_date ?? new Date(0))).toBe('2026-10-05');
     expect(await onHand()).toBe(3);
     // The movements list (P6.STK.03) is add-stock-levels-usage A4 and is not on `main` yet; its reference label
     // comes from this change's side of the port, which is checked here (Departures).

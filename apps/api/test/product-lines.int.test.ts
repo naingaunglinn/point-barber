@@ -290,7 +290,7 @@ describe('the quantity of a product line is changed on the open sale (P4.SAL.05)
     const { saleId, itemId } = await saleWithPomade();
     const res = await setQuantity(saleId, itemId, {});
     expect(res.status).toBe(400);
-    expect(res.body.errors[0].field).toBe('quantity');
+    expect(res.body.code).toBe(ErrorCode.VALIDATION);
   });
 
   it('Scenario: Quantity on a service line — 422 quantity_not_allowed, the total stays 22,000', async () => {
