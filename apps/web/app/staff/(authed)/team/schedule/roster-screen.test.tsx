@@ -183,7 +183,7 @@ describe('add-schedule-roster · scheduling · The roster week view', () => {
 
   it('shows the closure notice and the leave block of the read', async () => {
     route(manager());
-    expect(await screen.findByTestId('roster-closure-2026-10-11')).toBeTruthy();
+    expect((await screen.findAllByTestId('roster-closure-2026-10-11')).length).toBe(3);
     expect(screen.getByTestId('roster-cell-E008-2026-10-07').textContent).toContain('On leave');
   });
 
@@ -385,10 +385,12 @@ describe('add-schedule-roster · scheduling · The roster — the shift dialog',
     pick('shift-start', '10:00');
     pick('shift-end', '16:00');
     fireEvent.click(screen.getByTestId('shift-save'));
+    expect((await screen.findByTestId('shift-alert')).textContent).toContain('finalized');
+    fireEvent.click(screen.getByTestId('shift-cancel'));
     expect((await screen.findByRole('status')).textContent).toContain(
       'Payroll for 01/Oct/2026 – 31/Oct/2026 is finalized',
     );
-    fireEvent.click(screen.getByTestId('shift-cancel'));
+
     expect(screen.queryByTestId(SUNDAY)).toBeNull();
   });
 });

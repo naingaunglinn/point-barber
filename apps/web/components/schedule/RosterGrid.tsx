@@ -294,11 +294,7 @@ export function BarberWeek({
           >
             <h2 className="font-semibold">{formatDate(date, { locale, weekday: true })}</h2>
             <div className="flex flex-wrap gap-2">
-              <Chips
-                shifts={shifts}
-                actions={actions}
-                branchName={branchName}
-              />
+              <Chips shifts={shifts} actions={actions} branchName={branchName} />
             </div>
             <Notices roster={roster} employeeId={employee.id} date={date} branchId={null} />
             {shifts.length === 0 ? (
