@@ -431,7 +431,13 @@ describe('add-stock-counts · inventory · Stock counts have one permission code
   it('holds stock.count as a special branch code with its label key', () => {
     const entries = PERMISSIONS.filter((entry) => entry.code === 'stock.count');
     expect(
-      entries.map((entry) => [entry.module, entry.action, entry.kind, entry.level, entry.label_key]),
+      entries.map((entry) => [
+        entry.module,
+        entry.action,
+        entry.kind,
+        entry.level,
+        entry.label_key,
+      ]),
     ).toStrictEqual([['stock', 'count', 'special', 'branch', 'permission.stock.count']]);
   });
 
