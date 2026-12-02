@@ -26,6 +26,7 @@ import { type SaleRow, SalesRepository } from '../repositories/sales.repository.
 export const SALE_ROUTES = [
   routeKey('GET', '/v1/sales/:id'),
   routeKey('POST', '/v1/sales/:id/items'),
+  routeKey('PATCH', '/v1/sales/:id/items/:item_id'),
   routeKey('POST', '/v1/sales/:id/items/:item_id/remove'),
   routeKey('POST', '/v1/sales/:id/finish'),
   routeKey('POST', '/v1/sales/:id/payments'),

@@ -9,13 +9,15 @@ import {
   type ReceiptQuery,
   type ReceiptViewDto,
   type SaleDto,
-  type SaleItemCreate,
+  type SaleItemUpdate,
+  type SaleLineCreate,
   finishRequestSchema,
   paymentCollectorChangeSchema,
   paymentCreateSchema,
   reasonBodySchema,
   receiptQuerySchema,
-  saleItemCreateSchema,
+  saleItemUpdateSchema,
+  saleLineCreateSchema,
 } from '@point/shared';
 import type { Response } from 'express';
 
@@ -30,7 +32,7 @@ import { CUSTOMER_CREATE, CUSTOMER_REACTIVATE, CUSTOMER_RESTORE } from '../booki
 import { Audited, IdempotencyKey, Idempotent } from '../platform/index.js';
 import { SALE_FINISH, SalesFinish } from './finish/sales-finish.js';
 import { SaleLines } from './lines/sale-lines.js';
-import { SALE_ITEM_ADD, SALE_ITEM_REMOVE } from './lines/sales.js';
+import { SALE_ITEM_ADD, SALE_ITEM_REMOVE, SALE_ITEM_UPDATE } from './lines/sales.js';
 import { CollectorList } from './collectors/collector-list.js';
 import {
   PAYMENT_ADD,
@@ -71,17 +73,37 @@ export class SalesController {
     return this.sale(await this.viewers.current(), id);
   }
 
-  /** P4.SAL.04 — one SERVICE line, priced by the server; 200 Sale with the line's warnings. */
+  /** P4.SAL.04 — one SERVICE or PRODUCT line, priced by the server; 200 Sale with the line's warnings. */
   @Post('sales/:id/items')
   @HttpCode(200)
   @Can('visit.update', { branch: SALE_BRANCH, orSelf: 'visit.lineActors' })
   @Audited({ actions: [SALE_ITEM_ADD] })
   async addItem(
     @Param('id') id: string,
-    @ZBody(saleItemCreateSchema) body: SaleItemCreate,
+    @ZBody(saleLineCreateSchema) body: SaleLineCreate,
   ): Promise<SaleDto> {
     const viewer = await this.viewers.current();
     const { sale_id, warnings } = await this.lines.add(viewer.actor, id, body);
+    return this.sale(viewer, sale_id, warnings);
+  }
+
+  /** P4.SAL.05 — the quantity of a product line on the open sale; 200 Sale, the warning after a raise. */
+  @Patch('sales/:id/items/:item_id')
+  @HttpCode(200)
+  @Can('visit.update', { branch: SALE_BRANCH, orSelf: 'visit.lineActors' })
+  @Audited({ actions: [SALE_ITEM_UPDATE] })
+  async updateItem(
+    @Param('id') id: string,
+    @Param('item_id') itemId: string,
+    @ZBody(saleItemUpdateSchema) body: SaleItemUpdate,
+  ): Promise<SaleDto> {
+    const viewer = await this.viewers.current();
+    const { sale_id, warnings } = await this.lines.setQuantity(
+      viewer.actor,
+      id,
+      itemId,
+      body.quantity,
+    );
     return this.sale(viewer, sale_id, warnings);
   }
 

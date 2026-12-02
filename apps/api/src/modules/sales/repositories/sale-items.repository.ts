@@ -45,6 +45,18 @@ export interface NewServiceLine {
   readonly at: Date;
 }
 
+/** A PRODUCT line (add-product-lines design D5): no performer, list price = unit price = the product's. */
+export interface NewProductLine {
+  readonly id: string;
+  readonly sale_id: string;
+  readonly product_id: string;
+  readonly quantity: number;
+  readonly description_mm: string;
+  readonly description_en: string | null;
+  readonly price_amount: bigint;
+  readonly at: Date;
+}
+
 const ITEM = {
   id: true,
   sale_id: true,
@@ -81,17 +93,22 @@ export class SaleItemsRepository {
     });
   }
 
-  /** A SERVICE line, quantity 1, list price = unit price (no override in this change). */
-  async insertServiceLine(tx: Tx, line: NewServiceLine): Promise<ItemRow> {
+  /** The next `sort_order` of the sale: its highest + 1 (removed lines keep theirs). */
+  private async nextSortOrder(tx: Tx, saleId: string): Promise<number> {
     const last = await tx.sale_items.aggregate({
-      where: { sale_id: line.sale_id },
+      where: { sale_id: saleId },
       _max: { sort_order: true },
     });
+    return (last._max.sort_order ?? 0) + 1;
+  }
+
+  /** A SERVICE line, quantity 1, list price = unit price (no override in this change). */
+  async insertServiceLine(tx: Tx, line: NewServiceLine): Promise<ItemRow> {
     return tx.sale_items.create({
       data: {
         id: line.id,
         sale_id: line.sale_id,
-        sort_order: (last._max.sort_order ?? 0) + 1,
+        sort_order: await this.nextSortOrder(tx, line.sale_id),
         line_type: SaleItemLineType.SERVICE,
         service_id: line.service_id,
         performed_by_employee_id: line.performed_by_employee_id,
@@ -106,6 +123,34 @@ export class SaleItemsRepository {
       },
       select: ITEM,
     });
+  }
+
+  /** A PRODUCT line: the product's price and names as they are now, never a client value (D-STK-01). */
+  async insertProductLine(tx: Tx, line: NewProductLine): Promise<ItemRow> {
+    return tx.sale_items.create({
+      data: {
+        id: line.id,
+        sale_id: line.sale_id,
+        sort_order: await this.nextSortOrder(tx, line.sale_id),
+        line_type: SaleItemLineType.PRODUCT,
+        product_id: line.product_id,
+        performed_by_employee_id: null,
+        description_mm: line.description_mm,
+        description_en: line.description_en,
+        quantity: line.quantity,
+        list_price_amount: line.price_amount,
+        unit_price_amount: line.price_amount,
+        line_discount_amount: 0n,
+        created_at: line.at,
+        updated_at: line.at,
+      },
+      select: ITEM,
+    });
+  }
+
+  /** The quantity of a PRODUCT line; the stored prices stay (P4.SAL.05). */
+  async setQuantity(tx: Tx, id: string, quantity: number, at: Date): Promise<void> {
+    await tx.sale_items.update({ where: { id }, data: { quantity, updated_at: at } });
   }
 
   async markRemoved(
