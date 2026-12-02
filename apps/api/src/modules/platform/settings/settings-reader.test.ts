@@ -131,11 +131,12 @@ describe('StoreSettingsReader (task 2.5)', () => {
     });
   });
 
-  it('the client-readable list of P1.SET.02 is the ten keys of settings.json, in file order', () => {
+  it('the client-readable list of P1.SET.02 is the ten keys of P1.SET.02 and the half-day cut-off (v1.8 · owner LR5), in file order', () => {
     expect(CLIENT_READABLE_KEYS).toStrictEqual([
       'booking.advance_window_days',
       'booking.slot_interval_minutes',
       'home_service.transport_fee_amount',
+      'leave.half_day_cutoff_time',
       'receipt.auto_print',
       'receipt.printer_width_mm',
       'sales.service_charge_enabled',

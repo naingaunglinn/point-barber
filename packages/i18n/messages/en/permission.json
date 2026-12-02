@@ -43,7 +43,8 @@
     "view": "View stock levels and movements",
     "update": "Set branch low-stock thresholds and recompute stock",
     "usage": "Record used-up products",
-    "adjust": "Adjust stock with a reason"
+    "adjust": "Adjust stock with a reason",
+    "count": "Count stock"
   },
   "stock_adjustment_reason": {
     "view": "View stock adjustment reasons",
@@ -82,6 +83,11 @@
   },
   "receivable": {
     "issue": "Issue and manage advances and loans"
+  },
+  "closing": {
+    "view": "[needs text] closing.view",
+    "close": "[needs text] closing.close",
+    "reopen": "[needs text] closing.reopen"
   },
   "commission": {
     "view": "View commission plans",

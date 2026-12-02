@@ -39,6 +39,8 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'attendance_qr.create',
         'attendance_qr.view',
         'branch.view',
+        'closing.close',
+        'closing.view',
         'customer.create',
         'customer.update',
         'customer.view',
@@ -83,6 +85,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'settings.update',
         'settings.view',
         'stock.adjust',
+        'stock.count',
         'stock.update',
         'stock.usage',
         'stock.view',
@@ -138,6 +141,8 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'stock.update',
         'stock.usage',
         'stock.adjust',
+        // add-stock-counts "Stock counts have one permission code" (Part 6 §10 · D-ROLE-09 · owner D9).
+        'stock.count',
         // add-reports-sales "Seeds after the catalogue sync" (Part 8 §14 · D-ROLE-09): the five report codes.
         'report_sales.view',
         'report_barber_performance.view',
@@ -254,6 +259,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
       'system.upload_max_mb': 10,
       'receipt.printer_width_mm': 58,
       'receipt.auto_print': false,
+      'leave.half_day_cutoff_time': '13:00',
     });
     expect(res.body.system).toStrictEqual({
       maintenance: false,

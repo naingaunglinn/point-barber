@@ -64,6 +64,12 @@ export const BARBER_PART3_CUSTOMER_CODES = ['customer.view', 'customer.create'] 
 export const MANAGER_WEBSITE_CODES = ['website.view', 'website.update'] as const;
 
 /**
+ * Manager — Part 7 §10 seed (add-daily-closing task 1.2 · D-FIN-06 (2)): the Manager saves the count and
+ * closes the day; `closing.reopen` stays with the Admin and the Barber holds none.
+ */
+export const MANAGER_CLOSING_CODES = ['closing.view', 'closing.close'] as const;
+
+/**
  * Manager — the two eligibility codes of add-service-eligibility (Part 2 §12: Admin; Manager — branch
  * scope, the path branch only — owner EL2); the Barber seed role gets none. Fixture module 130 adds them
  * to roles created before.
@@ -116,6 +122,12 @@ export const MANAGER_PART6_STOCK_CODES = [
   'stock.usage',
   'stock.adjust',
 ] as const;
+
+/**
+ * Manager — Part 6 §10 seed (add-stock-counts design D3 · owner D9): `stock.count` for the Manager's branches;
+ * the Barber holds none. Fixture module 230 adds it to a Manager role created before this change.
+ */
+export const MANAGER_PART6_COUNT_CODES = ['stock.count'] as const;
 
 /** Barber — Part 6 §10 seed (D-STK-04): "used up a bottle / box" only; the other three stay with the Manager. */
 export const BARBER_PART6_STOCK_CODES = ['stock.usage'] as const;
