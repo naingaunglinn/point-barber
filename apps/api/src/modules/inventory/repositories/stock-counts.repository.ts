@@ -4,7 +4,11 @@ import { z } from 'zod';
 
 import type { ReadScope } from '../../../common/access/read-scope.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
-import { Prisma, type stock_counts } from '../../../generated/prisma/client.js';
+import {
+  Prisma,
+  type stock_count_items,
+  type stock_counts,
+} from '../../../generated/prisma/client.js';
 
 // The only code that writes `stock_counts` and `stock_count_items` (add-stock-counts design D1 · D3 · D5 · D10;
 // module-map "Table ownership"). Writes run inside the caller's `TransactionRunner.run`; the reads take the
@@ -12,6 +16,24 @@ import { Prisma, type stock_counts } from '../../../generated/prisma/client.js';
 // Prisma's orderBy cannot name, so the order of the lines and the list are raw SQL.
 
 export type CountRow = stock_counts;
+
+/** A line as stored, without its product. */
+export type CountItemRow = stock_count_items;
+
+/** What one entry changes on a line: an omitted member keeps the stored value, null clears it (CN4). */
+export interface ItemChange {
+  readonly counted_quantity: number | null;
+  readonly adjustment_reason_id?: string | null;
+  readonly note?: string | null;
+}
+
+/** A line added from the shelf. */
+export interface NewShelfLine {
+  readonly id: string;
+  readonly product_id: string;
+  readonly expected_quantity: number;
+  readonly counted_quantity: number | null;
+}
 
 /** A line with its product, the product's category order and the reason it carries. */
 export type CountLineRow = Prisma.stock_count_itemsGetPayload<{
@@ -166,6 +188,99 @@ export class StockCountsRepository {
       WHERE p.company_id = ${scope.companyId}::uuid AND p.archived_at IS NULL ${categories}
       ORDER BY c.sort_order, p.name_mm COLLATE "my-x-icu", p.id`;
     return rows.map((row) => scopeRowSchema.parse(row));
+  }
+
+  /** The count row `FOR UPDATE`, or null for an unknown id — always the first lock of a write (D4 · P6-RULE-02). */
+  async lock(tx: Tx, id: string): Promise<CountRow | null> {
+    const rows = await tx.$queryRaw<unknown[]>`
+      SELECT id FROM stock_counts WHERE id = ${id}::uuid FOR UPDATE`;
+    return rows.length === 0 ? null : this.find(tx, id);
+  }
+
+  /** The lines of a count as stored, in no particular order (the checks of a write; the order is `linesOf`). */
+  itemsOf(db: Pick<Tx, 'stock_count_items'>, countId: string): Promise<CountItemRow[]> {
+    return db.stock_count_items.findMany({ where: { stock_count_id: countId } });
+  }
+
+  /** One line's entry: the quantity always, the reason and note only when `change` names them (CN4). */
+  async updateItem(tx: Tx, id: string, change: ItemChange, at: Date): Promise<void> {
+    await tx.stock_count_items.update({
+      where: { id },
+      data: {
+        counted_quantity: change.counted_quantity,
+        ...(change.adjustment_reason_id === undefined
+          ? {}
+          : { adjustment_reason_id: change.adjustment_reason_id }),
+        ...(change.note === undefined ? {} : { note: change.note }),
+        updated_at: at,
+      },
+    });
+  }
+
+  /** A product found on the shelf: one more line; a repeat violates the unique (count, product) index. */
+  async insertItem(tx: Tx, countId: string, line: NewShelfLine, at: Date): Promise<void> {
+    await tx.stock_count_items.create({
+      data: {
+        id: line.id,
+        stock_count_id: countId,
+        product_id: line.product_id,
+        expected_quantity: line.expected_quantity,
+        counted_quantity: line.counted_quantity,
+        created_at: at,
+        updated_at: at,
+      },
+    });
+  }
+
+  /** The header's edit stamp (R2-11): every entry and add moves it. */
+  async touch(tx: Tx, id: string, at: Date): Promise<void> {
+    await tx.stock_counts.update({ where: { id }, data: { updated_at: at } });
+  }
+
+  /** IN_PROGRESS → POSTED (`stock_counts_status_fields_chk`: posted_at, posted_by). */
+  async setPosted(tx: Tx, id: string, by: string, at: Date): Promise<void> {
+    await tx.stock_counts.update({
+      where: { id },
+      data: {
+        status: StockCountStatus.POSTED,
+        posted_at: at,
+        posted_by_user_id: by,
+        updated_at: at,
+      },
+    });
+  }
+
+  /** IN_PROGRESS → CANCELLED; the lines stay (D-DAT-05). */
+  async setCancelled(tx: Tx, id: string, at: Date): Promise<void> {
+    await tx.stock_counts.update({
+      where: { id },
+      data: { status: StockCountStatus.CANCELLED, cancelled_at: at, updated_at: at },
+    });
+  }
+
+  /** The company's product with this id, or null (the add refuses an unknown or archived product). */
+  product(
+    db: Pick<Tx, 'products'>,
+    companyId: string,
+    id: string,
+  ): Promise<{ id: string; archived_at: Date | null } | null> {
+    return db.products.findFirst({
+      where: { id, company_id: companyId },
+      select: { id: true, archived_at: true },
+    });
+  }
+
+  /** The quantity at the branch now, 0 without a level row — read without a lock: the expected quantity is a snapshot (F-P6-07). */
+  async levelQuantity(
+    db: Pick<Tx, 'branch_stock_levels'>,
+    branchId: string,
+    productId: string,
+  ): Promise<number> {
+    const level = await db.branch_stock_levels.findFirst({
+      where: { branch_id: branchId, product_id: productId },
+      select: { quantity_on_hand: true },
+    });
+    return level?.quantity_on_hand ?? 0;
   }
 
   /** The lines in the order of the entry screen and the review: category `sort_order`, `name_mm`, id (CN3 ★). */
