@@ -75,6 +75,12 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/branches',
       '/branches/{id}',
       '/branches/{id}/status',
+      // add-commission-plans A2 — P5.COM.01 and P5.COM.02.
+      '/commission-plans',
+      '/commission-plans/{id}',
+      '/commission-plans/{id}/archive',
+      '/commission-plans/{id}/new-version',
+      '/commission-plans/{id}/restore',
       '/company',
       // add-customer-management task 3.13 — P3.CUS.01 and P3.CUS.03 – 09.
       '/customers',
@@ -88,12 +94,28 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/leave-types',
       '/leave-types/{id}',
       '/leave-types/{id}/archive',
+      // add-stock-transfers task 4.6 — P6.TRF.02.
+      '/me/stock-transfers',
       // add-settings-store task 3.12 — P1.SET.01 – 05.
+      // add-reports-sales task 1.12 — P8.RPT.01 – .06.
+      '/reports',
+      '/reports/barber-performance',
+      '/reports/closing-cash',
+      '/reports/discounts-refunds',
+      '/reports/payments',
+      '/reports/sales',
       '/settings',
       '/settings/effective',
       '/settings/{key}',
       '/settings/{key}/history',
       '/settings/{key}/reset',
+      // add-stock-transfers task 4.6 — P6.TRF.01 and P6.TRF.03 – 09.
+      '/stock-transfers',
+      '/stock-transfers/{id}',
+      '/stock-transfers/{id}/cancel',
+      '/stock-transfers/{id}/items',
+      '/stock-transfers/{id}/receive',
+      '/stock-transfers/{id}/send',
       // add-settings-store task 4.1 — P1.SYS.03.
       '/system/maintenance',
       '/system/status',

@@ -2,3 +2,4 @@
 export { PayrollLock } from './payroll-lock/payroll-lock.js';
 export { PayrollModule } from './payroll.module.js';
 export { amountDue, receivableBalance } from './receivables/receivable-balance.js';
+export { ReceivableReads } from './receivables/receivable-reads.js';

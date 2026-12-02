@@ -33,11 +33,13 @@ export const SALE_ROUTES = [
   routeKey('POST', '/v1/sales/:id/adjustments'),
   routeKey('POST', '/v1/sales/:id/customer'),
   routeKey('POST', '/v1/sales/:id/difference-sale'),
+  routeKey('GET', '/v1/sales/:id/collectors'),
 ];
 
 export const PAYMENT_ROUTES = [
   routeKey('POST', '/v1/payments/:id/void'),
   routeKey('POST', '/v1/payments/:id/reference'),
+  routeKey('PATCH', '/v1/payments/:id'),
 ];
 
 @Injectable()
@@ -53,7 +55,8 @@ export class SaleAccess {
   register(targets: TargetResolvers, orSelf: OrSelfResolvers): void {
     targets.register(SALE_ROUTES, async (id) => branchOf(await this.sale(id)));
     targets.register(PAYMENT_ROUTES, async (id) => branchOf(await this.saleOfPayment(id)));
-    // FINISH and payment add (a sale id), payment void (a payment id).
+    // FINISH, payment add and the collector list (a sale id), payment void and collector change (a
+    // payment id).
     orSelf.register('sale.checkoutActors', async (parts, caller) => {
       const id = paramAt(parts, 'id');
       const sale = (await this.sale(id)) ?? (await this.saleOfPayment(id));

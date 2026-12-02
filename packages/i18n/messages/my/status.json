@@ -164,5 +164,10 @@
   "booking_cancel_reasons": {
     "ACTIVE": "ဖွင့်ထား",
     "INACTIVE": "ပိတ်ထား"
+  },
+  "customers": {
+    "ACTIVE": "အသုံးပြုဆဲ",
+    "INACTIVE": "ပိတ်ထား",
+    "ARCHIVED": "Archive လုပ်ထား"
   }
 }

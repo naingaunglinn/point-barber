@@ -9,6 +9,7 @@ import {
   ServiceStatus,
 } from '../constants/status.js';
 import { listQuerySchema } from './list-query.js';
+import { optionsViewSchema } from './options.js';
 import { codeOf, repeated, wireAmount, wireDate, wireDateTime } from './wire.js';
 
 // The service list and price quote DTOs of add-walkin-visit-checkout (tasks 2.4, 2.6), one per schema
@@ -83,12 +84,6 @@ export const serviceCategorySchema = z.strictObject({
   service_count: z.int().optional(),
   archived_at: wireDateTime.nullable(),
   updated_at: wireDateTime,
-});
-
-/** `OptionsView` — P2.SVC.03; empty for a SIMPLE service until `add-option-services` fills it. */
-export const optionsViewSchema = z.strictObject({
-  groups: z.array(z.never()),
-  variants: z.array(z.never()),
 });
 
 /** `ServiceBranch` as a response — one `branch_services` row, sold or not (P2.SVC.03 · Recorded reading 8). */

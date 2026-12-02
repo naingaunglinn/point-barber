@@ -28,7 +28,8 @@ export interface FormatContext {
 
 /**
  * The control of a key: by its type and unit (settings.json). `json` and `uuid` (the website's image
- * keys, written only in Website › Site content) have no control here.
+ * keys, written only in Website › Site content) have no control here; nor has `ref:stock_adjustment_reasons`
+ * until add-product-lines B1 adds its `RefChoiceControl` (task 7.5).
  */
 export type ControlKind = 'money' | 'number' | 'switch' | 'choice' | 'text' | 'none';
 
@@ -45,6 +46,7 @@ export function controlOf(key: SettingKey): ControlKind {
       return 'text';
     case 'json':
     case 'uuid':
+    case 'ref:stock_adjustment_reasons':
       return 'none';
   }
 }
@@ -81,13 +83,22 @@ export function formatSettingValue(key: SettingKey, value: unknown, ctx: FormatC
       const text = value as { readonly mm: string; readonly en: string | null };
       return locale === 'en' ? (text.en ?? text.mm) : text.mm;
     }
-    case 'json':
+    case 'json': {
+      // The website's announcement (`site.announcement`): its text in the UI language.
+      const announcement = value as { readonly text_mm?: string; readonly text_en?: string | null };
+      if (typeof announcement.text_mm === 'string') {
+        return locale === 'en'
+          ? (announcement.text_en ?? announcement.text_mm)
+          : announcement.text_mm;
+      }
       return t(
         (value as { readonly enabled?: boolean }).enabled === true
           ? 'settings.value.on'
           : 'settings.value.off',
       );
+    }
     case 'uuid':
+    case 'ref:stock_adjustment_reasons':
       return String(value);
   }
 }

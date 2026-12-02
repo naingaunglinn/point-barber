@@ -23,6 +23,8 @@ export function loadAppConfig(): AppConfig {
     LOG_LEVEL: process.env.LOG_LEVEL,
     INTERNAL_SSR_KEY: process.env.INTERNAL_SSR_KEY,
     INTERNAL_OPS_KEY: process.env.INTERNAL_OPS_KEY,
+    INTERNAL_REVALIDATE_KEY: process.env.INTERNAL_REVALIDATE_KEY,
+    WEB_INTERNAL_BASE: process.env.WEB_INTERNAL_BASE,
     APP_VERSION: process.env.APP_VERSION,
     APP_ENV: process.env.APP_ENV,
     SESSION_COOKIE_SECURE: process.env.SESSION_COOKIE_SECURE,

@@ -42,11 +42,29 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'customer.view',
         'discount.approve',
         'discount.view',
+        'eligibility.update',
+        'eligibility.view',
         'employee.rating_update',
         'employee.view',
+        'expense.create',
+        'expense.update',
+        'expense.view',
+        'income.create',
+        'income.update',
+        'income.view',
         'payment.verify',
         'payment.view',
+        'price.view',
         'product.view',
+        'purchase.create',
+        'purchase.delete',
+        'purchase.update',
+        'purchase.view',
+        'report_barber_performance.view',
+        'report_closing_cash.view',
+        'report_discounts_refunds.view',
+        'report_payments.view',
+        'report_sales.view',
         'role.assign',
         'sale.create',
         'sale.delete',
@@ -54,13 +72,25 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'sale.late_entry',
         'sale.override_price',
         'sale.view',
+        'schedule.create',
+        'schedule.delete',
         'schedule.update',
         'schedule.view',
         'service.update',
         'service.view',
         'settings.update',
         'settings.view',
+        'stock.adjust',
+        'stock.update',
+        'stock.usage',
+        'stock.view',
         'supplier.view',
+        'transfer.create',
+        'transfer.delete',
+        'transfer.receive',
+        'transfer.send',
+        'transfer.update',
+        'transfer.view',
         'visit.delete',
         'visit.update',
         'visit.view',
@@ -101,6 +131,30 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'booking_cancel_reason.create',
         'booking_cancel_reason.update',
         'booking_cancel_reason.delete',
+        // add-stock-levels-usage "Stock has four permission codes of this change" (Part 6 §10 · D-ROLE-09).
+        'stock.view',
+        'stock.update',
+        'stock.usage',
+        'stock.adjust',
+        // add-reports-sales "Seeds after the catalogue sync" (Part 8 §14 · D-ROLE-09): the five report codes.
+        'report_sales.view',
+        'report_barber_performance.view',
+        'report_payments.view',
+        'report_discounts_refunds.view',
+        'report_closing_cash.view',
+        // add-stock-transfers "Transfers have six permission codes" (Part 6 §10 · D-ROLE-09).
+        'transfer.view',
+        'transfer.create',
+        'transfer.update',
+        'transfer.delete',
+        'transfer.send',
+        'transfer.receive',
+        // add-purchases "Purchases have five permission codes" (Part 6 §10 · D-ROLE-09).
+        'purchase.view',
+        'purchase.create',
+        'purchase.update',
+        'purchase.delete',
+        'purchase.post',
         // add-product-catalogue "The Admin holds the twelve codes" (Part 6 §10 · D-ROLE-09).
         ...['product', 'supplier', 'stock_adjustment_reason'].flatMap((module) =>
           ['view', 'create', 'update', 'delete'].map((action) => `${module}.${action}`),
@@ -110,6 +164,10 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
     expect(
       catalogue.map((grant) => grant.code).filter((code) => code.startsWith('website.')),
     ).toStrictEqual(['website.update', 'website.view']);
+    // services-pricing "Two eligibility codes exist" — the company admin holds both (add-service-eligibility).
+    expect(
+      catalogue.map((grant) => grant.code).filter((code) => code.startsWith('eligibility.')),
+    ).toStrictEqual(['eligibility.update', 'eligibility.view']);
     for (const grant of catalogue) expect(grant).toMatchObject({ scope_type: 1, branch_ids: [] });
     expect((res.body.branches_in_scope as { id: string }[]).map((b) => b.id)).toStrictEqual([
       B1,
@@ -133,20 +191,37 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
           { code: 'customer.view', scope_type: 2, branch_ids: [B3] },
           { code: 'sale.create', scope_type: 2, branch_ids: [B3] },
           { code: 'sale.late_entry', scope_type: 2, branch_ids: [B3] },
+          { code: 'stock.usage', scope_type: 2, branch_ids: [B3] },
         ],
         user: { email: 'aung@point.test' },
         employee: { name_en: 'Ko Aung' },
         session: { device_label: 'Android · Chrome' },
       });
       expect(body.branches_in_scope).toMatchObject([{ code: 'B3' }]);
+      // add-reports-sales "Seeds after the catalogue sync": Ko Aung holds none of the five report codes.
+      expect(
+        (body.grants as { code: string }[]).filter((g) => g.code.startsWith('report_')),
+      ).toStrictEqual([]);
+      // add-stock-levels-usage "The barber records usage only": `stock.usage` and none of the other three.
+      expect(
+        (body.grants as { code: string }[]).filter((g) => g.code.startsWith('stock.')),
+      ).toMatchObject([{ code: 'stock.usage' }]);
       // services-pricing "The Barber holds none" (add-service-catalogue design D3) and the Barber seed holds
       // no website code either (add-website-management task 1.2 — Part 8 §14), nor a product, supplier or
-      // adjustment-reason code (add-product-catalogue "The Barber holds none" — Part 6 §10).
+      // adjustment-reason code (add-product-catalogue "The Barber holds none" — Part 6 §10), nor an
+      // eligibility code (add-service-eligibility task 1.2 — Part 2 §12).
       expect(
         (body.grants as { code: string }[]).filter((g) =>
-          ['service.', 'website.', 'product.', 'supplier.', 'stock_adjustment_reason.'].some(
-            (prefix) => g.code.startsWith(prefix),
-          ),
+          [
+            'service.',
+            'website.',
+            'product.',
+            'supplier.',
+            'stock_adjustment_reason.',
+            'eligibility.',
+            'purchase.',
+            'transfer.',
+          ].some((prefix) => g.code.startsWith(prefix)),
         ),
       ).toStrictEqual([]);
     }

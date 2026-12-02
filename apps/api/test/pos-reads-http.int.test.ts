@@ -32,10 +32,10 @@ afterAll(() => s.close());
 const names = (body: { items: { name_en: string }[] }) => body.items.map((item) => item.name_en);
 
 describe('GET /v1/services and GET /v1/service-categories (P2.SVC.01 · P2.CAT.01)', () => {
-  it('Scenario: Services sold at B3 — Haircut, Shave, Hair wash', async () => {
+  it('Scenario: Services sold at B3 — Haircut, Shave, Hair wash, Hair colour', async () => {
     const res = await api.get(MIN, `/services?branch_id=${branches.B3}`);
     expect(res.status).toBe(200);
-    expect(names(res.body)).toStrictEqual(['Haircut', 'Shave', 'Hair wash']);
+    expect(names(res.body)).toStrictEqual(['Haircut', 'Shave', 'Hair wash', 'Hair colour']);
   });
 
   it('Scenario: A service switched off at the branch — hidden at B3, still at B1', async () => {
@@ -46,6 +46,7 @@ describe('GET /v1/services and GET /v1/service-categories (P2.SVC.01 · P2.CAT.0
     expect(names((await api.get(MIN, `/services?branch_id=${branches.B3}`)).body)).toStrictEqual([
       'Haircut',
       'Shave',
+      'Hair colour',
     ]);
     expect(names((await api.get(HTET, `/services?branch_id=${branches.B1}`)).body)).toContain(
       'Hair wash',

@@ -1,0 +1,48 @@
+import { Module, type OnModuleInit } from '@nestjs/common';
+
+import { TransactionRunner } from '../../common/database/transaction-runner.js';
+import { PeopleModule } from '../people/index.js';
+import { CodeTables, PlatformModule } from '../platform/index.js';
+import { CommissionPlanLifecycle } from './plans/commission-plan-lifecycle.js';
+import { CommissionPlanReads } from './plans/commission-plan-reads.js';
+import { CommissionPlanSeed } from './plans/commission-plan-seed.js';
+import { CommissionPlanUpdates } from './plans/commission-plan-updates.js';
+import { CommissionPlanWrites } from './plans/commission-plan-writes.js';
+import { CommissionPlansController } from './plans/commission-plans.controller.js';
+import { CommissionRegistry } from './ports/commission-registry.js';
+import { AssignmentLock } from './repositories/assignment-lock.js';
+import { CommissionPlansRepository } from './repositories/commission-plans.repository.js';
+
+// Bounded context `commission` (ADR-001 · docs/engineering/module-map.md): Part 5 commission plans, their
+// dated assignment to employees and the month preview. It writes `commission_plans`,
+// `commission_plan_tiers` and `employee_commission_plans` only, and imports neither `sales` nor `payroll`:
+// they register the ports of `ports/` at start-up (design D1). A2 adds the plan list and create and the
+// base-seed step `commission plans` (order 50, after the cancel reasons 40).
+@Module({
+  imports: [PlatformModule, PeopleModule],
+  controllers: [CommissionPlansController],
+  providers: [
+    CommissionRegistry,
+    AssignmentLock,
+    CommissionPlansRepository,
+    CommissionPlanSeed,
+    CommissionPlanReads,
+    CommissionPlanWrites,
+    CommissionPlanUpdates,
+    CommissionPlanLifecycle,
+  ],
+  exports: [CommissionRegistry, AssignmentLock],
+})
+export class CommissionModule implements OnModuleInit {
+  constructor(
+    private readonly codeTables: CodeTables,
+    private readonly runner: TransactionRunner,
+    private readonly seed: CommissionPlanSeed,
+  ) {}
+
+  onModuleInit(): void {
+    this.codeTables.contribute('commission plans', 50, () =>
+      this.runner.run((tx) => this.seed.ensure(tx)),
+    );
+  }
+}

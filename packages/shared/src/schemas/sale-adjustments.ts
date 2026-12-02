@@ -34,7 +34,7 @@ const REQUIRED: Record<number, readonly Member[]> = {
  * amount is not a member"). A member of another type, or a missing one, names itself in `errors[]`;
  * a `null` counts as absent, as the OpenAPI schema allows it.
  */
-export const adjustmentCreateSchema = z
+export const saleAdjustmentCreateSchema = z
   .strictObject({
     adjustment_type: codeOf(SaleAdjustmentType),
     payment_id: z.uuid().nullish(),
@@ -93,7 +93,7 @@ export const referenceCorrectionSchema = z.object({
   reason: reasonText,
 });
 
-export type AdjustmentCreate = z.infer<typeof adjustmentCreateSchema>;
+export type SaleAdjustmentCreate = z.infer<typeof saleAdjustmentCreateSchema>;
 export type CustomerCorrection = z.infer<typeof customerCorrectionSchema>;
 export type DifferenceSaleRequest = z.infer<typeof differenceSaleSchema>;
 export type ReferenceCorrection = z.infer<typeof referenceCorrectionSchema>;
