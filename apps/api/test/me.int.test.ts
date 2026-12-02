@@ -61,6 +61,11 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'income.create',
         'income.update',
         'income.view',
+        'leave.approve',
+        'leave.create',
+        'leave.delete',
+        'leave.update',
+        'leave.view',
         'payment.verify',
         'payment.view',
         'price.view',
@@ -167,6 +172,12 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'transfer.delete',
         'transfer.send',
         'transfer.receive',
+        // add-leave-requests "The leave module has five permission codes" (Part 2 §12 · D-ROLE-09).
+        'leave.view',
+        'leave.create',
+        'leave.update',
+        'leave.delete',
+        'leave.approve',
         // add-purchases "Purchases have five permission codes" (Part 6 §10 · D-ROLE-09).
         'purchase.view',
         'purchase.create',
@@ -239,6 +250,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
             'eligibility.',
             'purchase.',
             'transfer.',
+            'leave.',
           ].some((prefix) => g.code.startsWith(prefix)),
         ),
       ).toStrictEqual([]);
