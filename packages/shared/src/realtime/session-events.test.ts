@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { sessionUpdated as sessionUpdatedEntry } from './events.js';
+import { sessionUpdatedEvent } from './events.js';
 import { isRoom } from './rooms.js';
 import { sessionUpdated } from './session-events.js';
 
@@ -25,7 +25,7 @@ describe('sessionUpdated (task 1.6)', () => {
     ] as const) {
       const event = sessionUpdated(KO_AUNG_USER, reason);
       expect(event.rooms.every(isRoom)).toBe(true);
-      expect(sessionUpdatedEntry.payload.safeParse(event.payload).success).toBe(true);
+      expect(sessionUpdatedEvent.payload.safeParse(event.payload).success).toBe(true);
       expect(event.rooms).toHaveLength(1);
     }
   });

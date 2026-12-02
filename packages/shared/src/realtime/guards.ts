@@ -56,28 +56,28 @@ export function firstMoneyMember(value: unknown): string | undefined {
 /** A schema's member as one walk step: its dotted path and the schema, wrappers removed. */
 interface Leaf {
   readonly path: string;
-  readonly schema: z.ZodType;
+  readonly schema: z.core.$ZodType;
 }
 
 /** Every leaf (non-container) schema of a Zod schema, with the path of its member (`dates.0` for an array element). */
-function leavesOf(schema: z.ZodType, path: string): Leaf[] {
-  if (schema instanceof z.ZodObject) {
-    return Object.entries(schema.shape).flatMap(([name, member]) =>
+function leavesOf(schema: z.core.$ZodType, path: string): Leaf[] {
+  if (schema instanceof z.core.$ZodObject) {
+    return Object.entries(schema._zod.def.shape).flatMap(([name, member]) =>
       leavesOf(member, path === '' ? name : `${path}.${name}`),
     );
   }
-  if (schema instanceof z.ZodArray) return leavesOf(schema.element, path);
+  if (schema instanceof z.core.$ZodArray) return leavesOf(schema._zod.def.element, path);
   if (
-    schema instanceof z.ZodOptional ||
-    schema instanceof z.ZodNullable ||
-    schema instanceof z.ZodDefault ||
-    schema instanceof z.ZodNonOptional ||
-    schema instanceof z.ZodReadonly
+    schema instanceof z.core.$ZodOptional ||
+    schema instanceof z.core.$ZodNullable ||
+    schema instanceof z.core.$ZodDefault ||
+    schema instanceof z.core.$ZodNonOptional ||
+    schema instanceof z.core.$ZodReadonly
   ) {
-    return leavesOf(schema.unwrap(), path);
+    return leavesOf(schema._zod.def.innerType, path);
   }
-  if (schema instanceof z.ZodUnion) {
-    return schema.options.flatMap((option) => leavesOf(option, path));
+  if (schema instanceof z.core.$ZodUnion) {
+    return schema._zod.def.options.flatMap((option) => leavesOf(option, path));
   }
   return [{ path, schema }];
 }
@@ -91,18 +91,19 @@ function memberName(path: string): string {
  * The members a catalogue schema declares as a **number** (a number or a numeric literal) under a money
  * name — the schema test of API-RT-02 fails when this is not empty.
  */
-export function moneyMembersOf(schema: z.ZodType): string[] {
+export function moneyMembersOf(schema: z.core.$ZodType): string[] {
   return leavesOf(schema, '')
     .filter(({ path, schema: leaf }) => {
       const numeric =
-        leaf instanceof z.ZodNumber ||
-        (leaf instanceof z.ZodLiteral && [...leaf.values].some((v) => typeof v === 'number'));
+        leaf instanceof z.core.$ZodNumber ||
+        (leaf instanceof z.core.$ZodLiteral &&
+          leaf._zod.def.values.some((value) => typeof value === 'number'));
       return numeric && MONEY_NAME.test(memberName(path));
     })
     .map(({ path }) => path);
 }
 
-function declaresPattern(schema: z.ZodString, pattern: RegExp): boolean {
+function declaresPattern(schema: z.core.$ZodString, pattern: RegExp): boolean {
   return (
     schema._zod.def.checks?.some(
       (check) =>
@@ -112,8 +113,8 @@ function declaresPattern(schema: z.ZodString, pattern: RegExp): boolean {
 }
 
 /** A string schema is closed when it is an id, a date or an instant, or the receipt-number pattern. */
-function closedString(path: string, schema: z.ZodString): boolean {
-  const format = schema.format;
+function closedString(path: string, schema: z.core.$ZodString): boolean {
+  const format = schema instanceof z.core.$ZodStringFormat ? schema._zod.def.format : undefined;
   if (format === 'uuid' || format === 'date' || format === 'datetime') return true;
   if (declaresPattern(schema, RECEIPT_NUMBER_PATTERN)) return true;
   return (
@@ -127,22 +128,23 @@ function closedString(path: string, schema: z.ZodString): boolean {
  * (UUID), a date, an instant, the receipt-number pattern, `z.enum` and `z.literal` are closed; so is
  * `file_name` declared with the generated-file-name pattern — the one exception (Part 8 §15).
  */
-export function openStringMembers(schema: z.ZodType): string[] {
-  return leavesOf(schema, '')
+export function openStringMembers(schema: z.core.$ZodType): string[] {
+  const open = leavesOf(schema, '')
     .filter(({ path, schema: leaf }) => {
-      if (leaf instanceof z.ZodString) return !closedString(path, leaf);
+      if (leaf instanceof z.core.$ZodString) return !closedString(path, leaf);
       const known =
-        leaf instanceof z.ZodEnum ||
-        leaf instanceof z.ZodLiteral ||
-        leaf instanceof z.ZodBoolean ||
-        leaf instanceof z.ZodNumber ||
-        leaf instanceof z.ZodNull;
+        leaf instanceof z.core.$ZodEnum ||
+        leaf instanceof z.core.$ZodLiteral ||
+        leaf instanceof z.core.$ZodBoolean ||
+        leaf instanceof z.core.$ZodNumber ||
+        leaf instanceof z.core.$ZodNull;
       return !known;
     })
     .map(({ path }) => path);
+  return [...new Set(open)];
 }
 
 /** True when every string member of the schema is closed (see `openStringMembers`). */
-export function stringMembersAreClosed(schema: z.ZodType): boolean {
+export function stringMembersAreClosed(schema: z.core.$ZodType): boolean {
   return openStringMembers(schema).length === 0;
 }

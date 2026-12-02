@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { buildEnvelope, realtimeEnvelopeSchema } from './envelope.js';
-import { defineRealtimeEvent, saleFinished, sessionUpdated, visitStarted } from './events.js';
+import { defineRealtimeEvent, saleFinished, sessionUpdatedEvent, visitStarted } from './events.js';
 
 // add-realtime-gateway task 1.5 — API-RT-02 "The envelope" and "The entity of the envelope comes from the
 // catalogue": the lifted members leave `data`, the entity comes from the entry, `rooms` never appears.
@@ -84,7 +84,7 @@ describe('buildEnvelope (task 1.5)', () => {
   });
 
   it('an entry with no entity: session.updated gives null entity_type and entity_id', () => {
-    expect(buildEnvelope(sessionUpdated, { reason: 'flag_changed' }, AT)).toStrictEqual({
+    expect(buildEnvelope(sessionUpdatedEvent, { reason: 'flag_changed' }, AT)).toStrictEqual({
       event: 'session.updated',
       at: AT,
       branch_id: null,
@@ -139,7 +139,7 @@ describe('buildEnvelope (task 1.5)', () => {
   });
 
   it('never carries rooms and passes its own schema; at comes from the caller', () => {
-    const envelope = buildEnvelope(sessionUpdated, { reason: 'role_changed' }, AT);
+    const envelope = buildEnvelope(sessionUpdatedEvent, { reason: 'role_changed' }, AT);
     expect(realtimeEnvelopeSchema.safeParse(envelope).success).toBe(true);
     expect(JSON.stringify(envelope)).not.toContain('rooms');
     expect(realtimeEnvelopeSchema.safeParse({ ...envelope, rooms: ['company'] }).success).toBe(

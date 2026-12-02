@@ -154,7 +154,7 @@ export const sessionRevoked = defineRealtimeEvent({
 });
 
 /** Part 1 §11 · D-ROLE-06: the user's roles, scope or flags changed — the app loads `/me` again. */
-export const sessionUpdated = defineRealtimeEvent({
+export const sessionUpdatedEvent = defineRealtimeEvent({
   name: 'session.updated',
   payload: z.strictObject({ reason: z.enum(SESSION_UPDATE_REASONS) }),
   entity: null,
@@ -207,7 +207,7 @@ export const REALTIME_EVENTS = [
   saleFinished,
   saleUpdated,
   sessionRevoked,
-  sessionUpdated,
+  sessionUpdatedEvent,
   visitCompleted,
   visitFinished,
   visitIncomplete,

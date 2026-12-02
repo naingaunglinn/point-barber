@@ -19,7 +19,7 @@ import {
   saleFinished,
   saleUpdated,
   sessionRevoked,
-  sessionUpdated,
+  sessionUpdatedEvent,
   visitCompleted,
   visitFinished,
   visitIncomplete,
@@ -265,9 +265,11 @@ describe('add-realtime-gateway · the ten entries (task 1.4)', () => {
   );
 
   it('refuses a reason outside the list: password_changed', () => {
-    expect(sessionUpdated.payload.safeParse({ reason: 'password_changed' }).success).toBe(false);
+    expect(sessionUpdatedEvent.payload.safeParse({ reason: 'password_changed' }).success).toBe(
+      false,
+    );
     for (const reason of SESSION_UPDATE_REASONS) {
-      expect(sessionUpdated.payload.safeParse({ reason }).success).toBe(true);
+      expect(sessionUpdatedEvent.payload.safeParse({ reason }).success).toBe(true);
     }
   });
 
