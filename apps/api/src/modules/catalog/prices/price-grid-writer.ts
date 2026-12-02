@@ -21,7 +21,7 @@ import { BranchCodes, Assignments } from '../../people/index.js';
 import { Audit, SiteContent } from '../../platform/index.js';
 import { PriceWriteRepository } from '../repositories/price-write.repository.js';
 import { PriceGridReader } from './price-grid-reader.js';
-import { type WriteCell, cellKey, planGridWrite } from './plan-grid-write.js';
+import { type GridWritePlan, type WriteCell, cellKey, planGridWrite } from './plan-grid-write.js';
 
 // P2.PRC.02 — the grid write of add-service-prices (design D3 · P2-RULE-04 · API-IDEM-05 / 06 · CG-DB-03 /
 // 06 / 07): one TransactionRunner.run, READ COMMITTED. The service row is locked first, then the checks run
@@ -104,6 +104,28 @@ export class PriceGridWriter {
     await this.repository.lockGrid(tx, key);
     const rows = await this.repository.gridRows(tx, key);
     const plan = planGridWrite(rows, cells, body.effective_from, toMmtIso(now));
+    return this.commit(tx, serviceId, body, plan, options);
+  }
+
+  /**
+   * Applies a plan of one grid (archive → shorten → update → insert) inside the caller's transaction, after the
+   * caller locked the service and the grid and planned from a fresh read; then the audit row, the catalogue
+   * event and the website refresh when at least one row changed. A plan with no operation writes none of
+   * them. Shared by the write, the copy and the withdraw. Answers with the grid as of today.
+   */
+  async commit(
+    tx: Tx,
+    serviceId: string,
+    target: Pick<PriceGridWrite, 'branch_id' | 'location_type' | 'effective_from'>,
+    plan: GridWritePlan,
+    options: PriceWriteOptions,
+  ): Promise<PriceWriteResult> {
+    const now = this.clock.now();
+    const key = {
+      service_id: serviceId,
+      branch_id: target.branch_id,
+      location_type: target.location_type,
+    };
     for (const operation of plan.operations) {
       switch (operation.op) {
         case 'archive':
@@ -128,27 +150,27 @@ export class PriceGridWriter {
         action: options.action,
         entity_type: 'services',
         entity_id: serviceId,
-        branch_id: body.branch_id,
+        branch_id: target.branch_id,
         before: null,
         after: {
-          location_type: body.location_type,
-          effective_from: body.effective_from,
+          location_type: target.location_type,
+          effective_from: target.effective_from,
           ...options.diff,
           cells: plan.changes,
         },
       });
       this.events.collect({
         name: 'catalogue.changed',
-        payload: { entity: 'prices', id: serviceId, branch_id: body.branch_id },
+        payload: { entity: 'prices', id: serviceId, branch_id: target.branch_id },
       });
       await this.site.touch(tx, [
         'services',
-        `branch:${await this.branchCodes.codeOf(tx, body.branch_id)}`,
+        `branch:${await this.branchCodes.codeOf(tx, target.branch_id)}`,
       ]);
     }
     const grid = await this.reader.read(tx, serviceId, {
-      branch_id: body.branch_id,
-      location_type: body.location_type,
+      branch_id: target.branch_id,
+      location_type: target.location_type,
     });
     return { grid, changed: plan.operations.length > 0 };
   }

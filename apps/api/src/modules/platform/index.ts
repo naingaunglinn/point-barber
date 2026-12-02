@@ -32,6 +32,12 @@ export { type JobAttempt, type JobHandler, Jobs } from './jobs/jobs.service.js';
 export { Mail } from './mail/mail.service.js';
 export { publicImagePath } from './website/public/public-image-path.js';
 export { PlatformModule } from './platform.module.js';
+export {
+  IN_MEMORY_PUBLISHER_KEEPS,
+  InMemoryRealtimePublisher,
+  type SessionMessage,
+} from './realtime/in-memory-publisher.js';
+export { type RealtimeMessage, RealtimePublisher } from './realtime/publisher.js';
 export { PublicLimit, PublicLimitGuard } from './rate-limit/public-limit.js';
 export { StaffSessions } from './rate-limit/staff-sessions.js';
 export { RateLimiter, type RateLimitResult } from './rate-limit/rate-limiter.js';

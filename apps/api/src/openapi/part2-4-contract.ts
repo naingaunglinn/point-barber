@@ -254,6 +254,87 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       sold: { type: 'boolean' },
     },
   },
+  // add-service-prices task 2.1 / 5.3 — the price grid schemas of P2.PRC.01 – 05, copied on 02/Dec/2026 from
+  // part2-catalogue-scheduling.yaml v1.6.0 (PriceCell, PriceGrid, PriceGridWrite, PriceRow, PriceRowPage).
+  PriceCell: {
+    type: 'object',
+    required: ['price_amount'],
+    properties: {
+      service_variant_id: { type: ['string', 'null'], format: 'uuid' },
+      employee_id: { type: ['string', 'null'], format: 'uuid' },
+      price_amount: { type: ['integer', 'null'] },
+      duration_minutes: { type: ['integer', 'null'] },
+      inherited_from_branch: { type: 'boolean' },
+    },
+  },
+  PriceGrid: {
+    type: 'object',
+    required: ['branch_id', 'location_type', 'as_of', 'cells', 'scheduled'],
+    properties: {
+      branch_id: { type: 'string', format: 'uuid' },
+      location_type: { type: 'integer', enum: [1, 2] },
+      as_of: { type: 'string', format: 'date' },
+      effective_from: { type: ['string', 'null'], format: 'date' },
+      effective_to: { type: ['string', 'null'], format: 'date' },
+      cells: { type: 'array', items: { $ref: '#/components/schemas/PriceCell' } },
+      scheduled: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['effective_from', 'cells'],
+          properties: {
+            effective_from: { type: 'string', format: 'date' },
+            cells: { type: 'array', items: { $ref: '#/components/schemas/PriceCell' } },
+          },
+        },
+      },
+    },
+  },
+  PriceGridWrite: {
+    type: 'object',
+    required: ['branch_id', 'location_type', 'effective_from', 'cells'],
+    properties: {
+      branch_id: { type: 'string', format: 'uuid' },
+      location_type: { type: 'integer', enum: [1, 2] },
+      effective_from: { type: 'string', format: 'date' },
+      cells: { type: 'array', items: { $ref: '#/components/schemas/PriceCell' } },
+    },
+  },
+  PriceRow: {
+    type: 'object',
+    required: [
+      'id',
+      'service_variant_id',
+      'location_type',
+      'employee_id',
+      'price_amount',
+      'effective_from',
+      'effective_to',
+      'created_at',
+    ],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      branch_id: { type: 'string', format: 'uuid' },
+      service_variant_id: { type: ['string', 'null'], format: 'uuid' },
+      location_type: { type: 'integer', enum: [1, 2] },
+      employee_id: { type: ['string', 'null'], format: 'uuid' },
+      price_amount: { type: 'integer' },
+      duration_minutes: { type: ['integer', 'null'] },
+      effective_from: { type: 'string', format: 'date' },
+      effective_to: { type: ['string', 'null'], format: 'date' },
+      created_at: { type: 'string', format: 'date-time' },
+      archived_at: { type: ['string', 'null'], format: 'date-time' },
+    },
+  },
+  PriceRowPage: {
+    type: 'object',
+    required: ['items', 'next_cursor'],
+    properties: {
+      items: { type: 'array', items: { $ref: '#/components/schemas/PriceRow' } },
+      next_cursor: { type: ['string', 'null'] },
+      total: { type: ['integer', 'null'] },
+    },
+  },
   Service: {
     type: 'object',
     required: [
@@ -646,6 +727,22 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       'recorded_by',
       'requires_verification',
       'created_at',
+    ],
+  },
+  // add-daily-closing task 1.6 — P4.PAY.01 (OpenAPI Part 4 v1.7 `PaymentListItem`).
+  PaymentListItem: {
+    allOf: [
+      { $ref: '#/components/schemas/Payment' },
+      {
+        type: 'object',
+        properties: {
+          branch_id: { type: 'string', format: 'uuid' },
+          receipt_number: { type: ['string', 'null'] },
+          sale_status: { type: 'integer', enum: [0, 1, 2] },
+          sale_business_date: { type: ['string', 'null'], format: 'date' },
+        },
+        required: ['branch_id', 'sale_status'],
+      },
     ],
   },
   PaymentMethod: {
@@ -1432,6 +1529,46 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       visit_id: { type: ['string', 'null'], format: 'uuid' },
     },
     required: ['client_request_id', 'resource_type', 'id'],
+  },
+  // add-sale-adjustments task 1.5 — the request bodies of P4.ADJ.01, P4.SAL.12, P4.SAL.13 and P4.PAY.07,
+  // copied from part4-visits-sales-payments.yaml: `AdjustmentCreate`, `CustomerCorrectionRequest`,
+  // `DifferenceSaleRequest` and the inline body of `paymentReferenceCorrect` (named here
+  // `PaymentReferenceCorrectRequest`).
+  AdjustmentCreate: {
+    type: 'object',
+    required: ['adjustment_type', 'reason'],
+    properties: {
+      adjustment_type: { type: 'integer', enum: [1, 2, 3, 9] },
+      payment_id: { type: ['string', 'null'], format: 'uuid' },
+      sale_item_id: { type: ['string', 'null'], format: 'uuid' },
+      new_payment_method_id: { type: ['string', 'null'], format: 'uuid' },
+      new_employee_id: { type: ['string', 'null'], format: 'uuid' },
+      external_reference: { type: ['string', 'null'] },
+      reason: { type: 'string' },
+    },
+  },
+  CustomerCorrectionRequest: {
+    type: 'object',
+    required: ['phone', 'reason'],
+    properties: {
+      phone: { type: ['string', 'null'] },
+      name: { type: ['string', 'null'] },
+      reason: { type: 'string' },
+    },
+  },
+  DifferenceSaleRequest: {
+    type: 'object',
+    required: ['sale_item_id', 'amount', 'reason'],
+    properties: {
+      sale_item_id: { type: 'string', format: 'uuid' },
+      amount: { type: 'integer' },
+      reason: { type: 'string' },
+    },
+  },
+  PaymentReferenceCorrectRequest: {
+    type: 'object',
+    required: ['external_reference', 'reason'],
+    properties: { external_reference: { type: 'string' }, reason: { type: 'string' } },
   },
 };
 

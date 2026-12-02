@@ -20,6 +20,7 @@ import { SaleLines } from './lines/sale-lines.js';
 import { Sales } from './lines/sales.js';
 import { PaymentMethods } from './payments/payment-methods.js';
 import { Payments } from './payments/payments.js';
+import { EffectiveSale } from './effective/effective-sale.js';
 import { PaymentMethodReads } from './payment-methods/payment-method-reads.js';
 import { PaymentMethodWrites } from './payment-methods/payment-method-writes.js';
 import { PaymentMethodsController } from './payment-methods/payment-methods.controller.js';
@@ -38,6 +39,7 @@ import { CustomerActivityRepository } from './repositories/customer-activity.rep
 import { DiscountRequestsRepository } from './repositories/discount-requests.repository.js';
 import { PaymentMethodsRepository } from './repositories/payment-methods.repository.js';
 import { PaymentsRepository } from './repositories/payments.repository.js';
+import { SaleAdjustmentsRepository } from './repositories/sale-adjustments.repository.js';
 import { ReceiptListRepository } from './repositories/receipt-list.repository.js';
 import { RefundsRepository } from './repositories/refunds.repository.js';
 import { SaleItemsRepository } from './repositories/sale-items.repository.js';
@@ -88,6 +90,8 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     DiscountRequestsRepository,
     PaymentsRepository,
     RefundsRepository,
+    SaleAdjustmentsRepository,
+    EffectiveSale,
     ReceiptListRepository,
     CustomerActivityRepository,
     SalesStockRepository,
@@ -124,6 +128,8 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     ProductSales,
     SaleView,
     SaleViewers,
+    EffectiveSale,
+    SaleAdjustmentsRepository,
     Payments,
     SalesFinish,
     PilotPaymentMethods,
