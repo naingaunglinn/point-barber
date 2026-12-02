@@ -113,7 +113,6 @@ export class LeavesRepository {
     }));
   }
 
-
   /** One leave with its type's names; null when there is none. */
   async findById(db: Tx, id: string): Promise<LeaveDetailRow | null> {
     const rows = await db.$queryRaw<unknown[]>`
