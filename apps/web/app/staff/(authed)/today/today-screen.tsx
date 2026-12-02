@@ -7,7 +7,6 @@ import { DateText, PageHeader, useGuardedRouter, useNow } from '@point/ui';
 
 import { StaffOfflineBanner } from '../../../../components/pos/OfflineHelp';
 import { TodayList } from '../../../../components/pos/TodayList';
-import { TodayTransfers } from '../../../../components/transfers/TodayTransfers';
 import { screenProblem } from '../../../../lib/pos/problem';
 import { useOpenVisits } from '../../../../lib/pos/queries';
 
@@ -15,8 +14,7 @@ import { useOpenVisits } from '../../../../lib/pos/queries';
 // `Mon, 05/Oct/2026`, the branch chip in the app bar, ＋ Start as the page's primary action (AD-LAY-05 —
 // the way in where the bottom navigation is not shown), and "In progress" — my open visits, oldest
 // first. A card's next action opens its sale; ＋ Start opens the arrival step. The page title is the
-// screen's name (WCAG 2.4.2 · AD-A11Y-01 — task 13.8). After "In progress" come the transfers to receive
-// (add-stock-transfers task 6.6 · AD-TODAY-02): one card for each SENT transfer the caller may receive.
+// screen's name (WCAG 2.4.2 · AD-A11Y-01 — task 13.8).
 export function TodayScreen() {
   const t = useTranslations('today');
   const router = useGuardedRouter();
@@ -40,7 +38,6 @@ export function TodayScreen() {
         onOpen={(visit) => router.push(`/sales/${visit.sale.id}`)}
         onStart={() => router.push('/visits/new')}
       />
-      <TodayTransfers />
     </div>
   );
 }

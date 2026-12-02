@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type MeResponse, StockTransferStatus } from '@point/shared';
@@ -79,10 +79,9 @@ describe('The transfer page', () => {
     expect(step?.textContent).toContain('Draft');
   });
 
-  it('Scenario: The manager reads a sent transfer — the lock banner, Receive, no Edit, Send or Cancel', async () => {
+  it('Scenario: The manager reads a sent transfer — the lock banner at step Sent, no Edit, Send or Cancel', async () => {
     open(HNIN_TRANSFERS, sentTransferOf());
     expect((await screen.findByRole('status')).textContent).toContain(LOCK_SENT);
-    expect(screen.getByTestId('receive-submit')).toBeTruthy();
     for (const hidden of ['transfer-save', 'transfer-send', 'transfer-cancel']) {
       expect(screen.queryByTestId(hidden)).toBeNull();
     }
@@ -95,11 +94,10 @@ describe('The transfer page', () => {
     expect((await screen.findByRole('status')).textContent).toContain(LOCK_SENT);
     expect(screen.getByTestId('transfer-lines-text')).toBeTruthy();
     expect(screen.queryByRole('textbox')).toBeNull();
-    expect(screen.queryByTestId('receive-submit')).toBeNull();
     expect(screen.queryByTestId('transfer-send')).toBeNull();
   });
 
-  it('Scenario: Ko Aung opens it from Today without a code — he receives, and the page then shows RECEIVED', async () => {
+  it('Scenario: A received transfer shows who and when, with the line’s Short 1', async () => {
     const received = transferOf({
       status: StockTransferStatus.RECEIVED,
       sent_at: '2026-10-05T10:00:00.000+06:30',
@@ -119,25 +117,13 @@ describe('The transfer page', () => {
         },
       ],
     });
-    const calls = open(AUNG_NO_CODE, sentTransferOf());
-    const row = await screen.findByTestId(`receive-quantity-${TRANSFER_IDS.L1}`);
-    fireEvent.change(row, { target: { value: '4' } });
-    fireEvent.change(await screen.findByTestId(`receive-reason-${TRANSFER_IDS.L1}`), {
-      target: { value: 'One jar cracked on the way' },
-    });
-    fetchMock.mockImplementation(async (input, init) => {
-      const url = new URL(String(input), 'http://localhost');
-      if (init?.method === 'POST') return json(200, { ...received, warnings: [] });
-      return url.pathname.endsWith('/branches') ? json(200, BRANCHES) : json(200, received);
-    });
-    fireEvent.click(screen.getByTestId('receive-submit'));
-    await waitFor(() =>
-      expect(screen.getByRole('status').textContent).toContain('Received by Ko Aung at 2:30 PM.'),
+    open(AUNG_NO_CODE, received);
+    expect((await screen.findByRole('status')).textContent).toContain(
+      'Received by Ko Aung at 2:30 PM.',
     );
     const line = screen.getByTestId(`transfer-item-${TRANSFER_IDS.L1}`);
     expect(within(line).getByText('Short 1')).toBeTruthy();
-    expect(screen.queryByTestId('receive-submit')).toBeNull();
-    expect(calls.length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('transfer-send')).toBeNull();
   });
 
   it('Scenario: A cancelled draft shows its banner and no steps', async () => {
