@@ -81,7 +81,36 @@ export class SalesFinish {
     private readonly clock: Clock,
   ) {}
 
+  /**
+   * FINISH. A `total_changed` rolls its transaction back, which would keep the old stored rates and amounts
+   * and answer 409 again for ever (a switch or a rate changed after the screen showed the total): so the
+   * stored total is repaired in a second short transaction (the sale row lock only) before the 409 carries
+   * the new total (add-tax-service-charge D3 · D5 — the same repair as add-discount-codes D7).
+   */
   async finish(viewer: SaleViewer, saleId: string, body: FinishRequest): Promise<SaleDto> {
+    try {
+      return await this.finishOnce(viewer, saleId, body);
+    } catch (error) {
+      if (error instanceof ProblemException && error.code === ErrorCode.TOTAL_CHANGED) {
+        const total = await this.runner.run(async (tx) => {
+          const sale = await this.salesRows.lockForUpdate(tx, saleId);
+          if (sale === null || sale.status !== SaleStatus.OPEN) return null;
+          return (await this.sales.recomputeTotals(tx, saleId)).total;
+        });
+        if (total !== null)
+          throw new ProblemException(ErrorCode.TOTAL_CHANGED, 409, {
+            context: { total_amount: wire(total) },
+          });
+      }
+      throw error;
+    }
+  }
+
+  private async finishOnce(
+    viewer: SaleViewer,
+    saleId: string,
+    body: FinishRequest,
+  ): Promise<SaleDto> {
     const { actor } = viewer;
     let warnings: WarningDto[] = [];
     await this.runner.run(async (tx) => {

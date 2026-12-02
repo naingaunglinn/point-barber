@@ -33,6 +33,11 @@ export class PeopleDirectory {
     return this.assignments.statusOf(db, employeeId);
   }
 
+  /** `employees.user_id` — the id a `user:<user_id>` room holds (API-RT-01 · #41 design D9); null if none. */
+  userIdOfEmployee(db: Tx, employeeId: string): Promise<string | null> {
+    return this.assignments.userIdOf(db, employeeId);
+  }
+
   /**
    * The primary branch of an employee today (Myanmar Time): the active assignment with the earliest
    * effective_from, ties by created_at then id; null with no active assignment (API-AUD-01 ·

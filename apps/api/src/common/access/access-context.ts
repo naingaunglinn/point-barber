@@ -48,7 +48,8 @@ export const AccessContext = {
    */
   requireCodeScope(code: AccessCode): Scope {
     const grants = RequestContext.current()?.grants;
-    if (grants === undefined) throw new Error('AccessContext.requireCodeScope: the guard set no grants');
+    if (grants === undefined)
+      throw new Error('AccessContext.requireCodeScope: the guard set no grants');
     if (!grants.has(code)) {
       throw new ProblemException(ErrorCode.FORBIDDEN, 403, { context: { required: code } });
     }

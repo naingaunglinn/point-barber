@@ -44,6 +44,9 @@ import { ReceiptListRepository } from './repositories/receipt-list.repository.js
 import { RefundsRepository } from './repositories/refunds.repository.js';
 import { SaleItemsRepository } from './repositories/sale-items.repository.js';
 import { SalesRepository } from './repositories/sales.repository.js';
+import { DiscountCodes } from './discounts/discount-codes.js';
+import { DiscountCodesController } from './discounts/discount-codes.controller.js';
+import { DiscountCodesRepository } from './repositories/discount-codes.repository.js';
 import { SalesStockRepository } from './repositories/sales-stock.repository.js';
 import { SalesController } from './sales.controller.js';
 import { PaymentMethodSeed } from './seed/payment-method-seed.js';
@@ -69,12 +72,20 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     SchedulingModule,
     InventoryModule,
   ],
-  controllers: [SalesController, PaymentMethodsController, ReceiptsController, RefundsController],
+  controllers: [
+    SalesController,
+    PaymentMethodsController,
+    ReceiptsController,
+    DiscountCodesController,
+    RefundsController,
+  ],
   providers: [
     PaymentMethodsRepository,
     PaymentMethodReads,
     PaymentMethodWrites,
     PaymentMethods,
+    DiscountCodesRepository,
+    DiscountCodes,
     SalesRepository,
     SaleItemsRepository,
     DiscountRequestsRepository,

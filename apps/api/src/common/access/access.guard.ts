@@ -129,7 +129,7 @@ export class AccessGuard implements CanActivate {
     let loaded: LoadedTarget | null | undefined;
     let target: Target;
     if (declaration.target !== undefined) {
-      const id = paramAt(parts, declaration.target.slice('employee:'.length));
+      const id = this.employeeIdOf(declaration.target.slice('employee:'.length), parts);
       loaded = id === undefined ? null : await this.targets.get(EMPLOYEE_TARGET)(id);
       target =
         loaded === null
@@ -157,6 +157,13 @@ export class AccessGuard implements CanActivate {
     }
     if (declaration.orSelf === undefined || target.kind === 'missing') return target;
     return { ...target, self: await this.isSelf(declaration.orSelf, parts, loaded, caller) };
+  }
+
+  /** The employee id a `target: 'employee:<name>'` names: a route parameter, or `body.<field>` / `query.<field>`. */
+  private employeeIdOf(name: string, parts: RequestParts): string | undefined {
+    const inRequest = requestValueAt(name, parts);
+    if (!inRequest.found) return paramAt(parts, name);
+    return typeof inRequest.value === 'string' ? inRequest.value : undefined;
   }
 
   private async isSelf(

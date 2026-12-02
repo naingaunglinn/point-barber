@@ -30,7 +30,11 @@ export class RefundsController {
   list(
     @ZQuery(refundListQuerySchema) query: RefundListQuery,
   ): Promise<CursorPage<RefundListItemDto>> {
-    return this.refunds.list(this.prisma, toReadScope(AccessContext.requireCodeScope('sale.view')), query);
+    return this.refunds.list(
+      this.prisma,
+      toReadScope(AccessContext.requireCodeScope('sale.view')),
+      query,
+    );
   }
 
   /** P4.RFD.03 — one refund with its items. */

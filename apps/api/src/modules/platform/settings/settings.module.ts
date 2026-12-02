@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { SettingsRepository } from '../repositories/settings.repository.js';
 import { CompanyOfSettings, RegisteredGrantSource, SettingBranches, UserNames } from './ports.js';
+import { SettingRefs } from './setting-refs.js';
 import { SettingsController } from './settings.controller.js';
 import { SettingsReader } from './settings-reader.js';
 import { SettingsStore } from './settings-store.js';
@@ -24,6 +25,7 @@ import { UnknownSettingKeys } from './unknown-keys.js';
     { provide: SettingsReader, useExisting: StoreSettingsReader },
     SettingsStore,
     UnknownSettingKeys,
+    SettingRefs,
   ],
   exports: [
     SettingsReader,
@@ -33,6 +35,7 @@ import { UnknownSettingKeys } from './unknown-keys.js';
     SettingBranches,
     RegisteredGrantSource,
     SettingsStore,
+    SettingRefs,
   ],
 })
 export class SettingsModule {}
