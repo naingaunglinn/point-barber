@@ -1,11 +1,12 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
+import { buildCommissionPlan } from './builders/commission.js';
 import { grantCommissionRole } from './helpers/commission-roles.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 
 // add-commission-plans task 2.1 — spec "Commission data is private — company scope only" (D-ROLE-07 · ADR-012 ·
 // P5-RULE-01 · API-PERM-03 · API-PERM-07): the table-driven access matrix. One row per endpoint, added by the
-// task that builds it (A2: list and create; task 6.2 checks that all twelve rows exist). The actors: U Kyaw Zin
+// task that builds it (A2: list and create; A3: edit, new version, archive and restore; task 6.2 checks that all twelve rows exist). The actors: U Kyaw Zin
 // (Admin, company), Ma Hnin (Manager B3), Ko Aung (Barber B3), Ko Zaw with "Commission editor" at B1, a
 // "Commission viewer" at company scope (Ko Min) and a role holding only `commission.assign` (Ko Naing).
 // Monday 05/Oct/2026, 10:00 AM MMT.
@@ -60,6 +61,24 @@ interface Row {
 }
 
 const TIERS = [{ from_amount: 0, to_amount: null, rate_percent: 10 }];
+const WROTE_WIRE = '2026-10-05T10:00:00.123+06:30';
+/** A plan of its own for one call, so no call depends on the one before it. */
+const target = async (run: number, archived = false): Promise<string> =>
+  (
+    await buildCommissionPlan(t.prisma, {
+      name: `Target ${run}`,
+      at: new Date(WROTE_WIRE),
+      ...(archived ? { archivedAt: new Date('2026-10-01T09:00:00+06:30') } : {}),
+    })
+  ).planId;
+const WRITE_DENIED = (required: string): Record<Actor, Expect> => ({
+  kyawZin: OK(200),
+  hnin: FORBIDDEN(required),
+  aung: FORBIDDEN(required),
+  zawB1: COMPANY_ONLY,
+  viewer: FORBIDDEN(required),
+  assignOnly: FORBIDDEN(required),
+});
 const MATRIX: readonly Row[] = [
   {
     name: 'GET /v1/commission-plans (commission.view+)',
@@ -89,6 +108,42 @@ const MATRIX: readonly Row[] = [
       assignOnly: FORBIDDEN('commission.create'),
     },
   },
+  {
+    name: 'PATCH /v1/commission-plans/{id} (commission.update)',
+    call: async (caller, run) =>
+      t.http
+        .patch(`/api/v1/commission-plans/${await target(run)}`)
+        .set('Cookie', caller.cookie)
+        .send({ name_en: 'Matrix', expected_updated_at: WROTE_WIRE }),
+    expected: WRITE_DENIED('commission.update'),
+  },
+  {
+    name: 'POST /v1/commission-plans/{id}/new-version (commission.create)',
+    call: async (caller, run) =>
+      t.http
+        .post(`/api/v1/commission-plans/${await target(run)}/new-version`)
+        .set('Cookie', caller.cookie)
+        .send({}),
+    expected: { ...WRITE_DENIED('commission.create'), kyawZin: OK(201) },
+  },
+  {
+    name: 'POST /v1/commission-plans/{id}/archive (commission.delete)',
+    call: async (caller, run) =>
+      t.http
+        .post(`/api/v1/commission-plans/${await target(run)}/archive`)
+        .set('Cookie', caller.cookie)
+        .send({}),
+    expected: WRITE_DENIED('commission.delete'),
+  },
+  {
+    name: 'POST /v1/commission-plans/{id}/restore (commission.delete)',
+    call: async (caller, run) =>
+      t.http
+        .post(`/api/v1/commission-plans/${await target(run, true)}/restore`)
+        .set('Cookie', caller.cookie)
+        .send({}),
+    expected: WRITE_DENIED('commission.delete'),
+  },
 ];
 
 describe('add-commission-plans · commission · Commission data is private — company scope only', () => {
@@ -108,10 +163,14 @@ describe('add-commission-plans · commission · Commission data is private — c
     });
   }
 
-  it('the matrix holds the rows of the endpoints built so far (two of the twelve)', () => {
+  it('the matrix holds the rows of the endpoints built so far (six of the twelve)', () => {
     expect(MATRIX.map((row) => row.name.split(' (')[0])).toStrictEqual([
       'GET /v1/commission-plans',
       'POST /v1/commission-plans',
+      'PATCH /v1/commission-plans/{id}',
+      'POST /v1/commission-plans/{id}/new-version',
+      'POST /v1/commission-plans/{id}/archive',
+      'POST /v1/commission-plans/{id}/restore',
     ]);
   });
 });
