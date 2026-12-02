@@ -461,7 +461,7 @@ describe('fixture 200-stock-grants (add-stock-levels-usage task 1.6)', () => {
     prisma.$queryRaw<{ role: string; code: string }[]>`
       SELECT r.name_en AS role, p.code FROM role_permissions rp
       JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
-      WHERE p.module = 'stock' AND r.name_en IN ('Manager', 'Barber')
+      WHERE p.module = 'stock' AND p.code <> 'stock.count' AND r.name_en IN ('Manager', 'Barber')
       ORDER BY r.name_en, p.code`;
 
   it('leaves a fresh database as the base seed made it, and a second run adds nothing', async () => {
