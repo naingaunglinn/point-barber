@@ -12,8 +12,8 @@ import { type WalkinHttp, walkinHttp } from './helpers/walkin-http.js';
 // PL7 / PL11 = A / PL12 = A). Monday 05/Oct/2026 at B3: Ko Aung's Haircut 10,000; Pomade 12,000 with 5 on the
 // shelf, Shampoo shop use. Money is integer MMK, so every sum is checked exactly.
 const { branches, products, services } = FIXTURE_IDS;
-const AUNG = 'E004';
-const MIN = 'E005';
+const AUNG = 'E004' as const;
+const MIN = 'E005' as const;
 const NOW = new Date('2026-10-05T10:10:00+06:30');
 
 let s: SeededApp;
@@ -136,10 +136,12 @@ describe('a product line is priced from the product and snapshotted (P4.SAL.04)'
     try {
       const res = await addProduct(visit.sale.id, pomade());
       expect(res.status).toBe(200);
-      const products2 = res.body.items.filter((item: { line_type: number }) => item.line_type === 2);
-      expect(products2.map((item: { unit_price_amount: number }) => item.unit_price_amount)).toStrictEqual([
-        12_000, 13_000,
-      ]);
+      const products2 = res.body.items.filter(
+        (item: { line_type: number }) => item.line_type === 2,
+      );
+      expect(
+        products2.map((item: { unit_price_amount: number }) => item.unit_price_amount),
+      ).toStrictEqual([12_000, 13_000]);
       expect(res.body).toMatchObject({ subtotal_amount: 35_000, total_amount: 35_000 });
     } finally {
       await s.prisma.products.update({
@@ -163,6 +165,7 @@ describe('a product line is priced from the product and snapshotted (P4.SAL.04)'
 
   it('Scenario: A line add on a finished sale — 409 invalid_transition, status 2, no correction_path', async () => {
     const visit = await api.start(AUNG, [services.HAIRCUT]);
+    await api.complete(AUNG, visit.id);
     await api.pay(AUNG, visit.sale.id, { payment_method_id: cash, amount: 10_000 });
     await api.finish(AUNG, visit.sale.id, { expected_total_amount: 10_000 });
     const res = await addProduct(visit.sale.id, pomade());
@@ -243,9 +246,9 @@ describe('the quantity of a product line is changed on the open sale (P4.SAL.05)
     const added = await addProduct(visit.sale.id, pomade(quantity));
     expect(added.status).toBe(200);
     const line = added.body.items.find((item: { line_type: number }) => item.line_type === 2);
-    return { saleId: visit.sale.id as string, itemId: line.id as string };
+    return { saleId: visit.sale.id as string, itemId: line.id as string, visitId: visit.id };
   }
-  const setQuantity = (saleId: string, itemId: string, body: object, who = AUNG) =>
+  const setQuantity = (saleId: string, itemId: string, body: object, who: 'E004' | 'E005' = AUNG) =>
     api.patch(who, `/sales/${saleId}/items/${itemId}`, body);
 
   it('Scenario: One Pomade becomes three — 46,000 (10,000 + 3 × 12,000), the unit price kept', async () => {
@@ -301,7 +304,9 @@ describe('the quantity of a product line is changed on the open sale (P4.SAL.05)
 
   it('a removed product line — 422 quantity_not_allowed', async () => {
     const { saleId, itemId } = await saleWithPomade();
-    expect((await api.post(AUNG, `/sales/${saleId}/items/${itemId}/remove`, { reason: 'No' })).status).toBe(200);
+    expect(
+      (await api.post(AUNG, `/sales/${saleId}/items/${itemId}/remove`, { reason: 'No' })).status,
+    ).toBe(200);
     const res = await setQuantity(saleId, itemId, { quantity: 2 });
     expect(res.status).toBe(422);
     expect(res.body.code).toBe(ErrorCode.QUANTITY_NOT_ALLOWED);
@@ -337,7 +342,8 @@ describe('the quantity of a product line is changed on the open sale (P4.SAL.05)
 
   describe('on a finished sale (P4-RULE-12 · owner PL12 = A)', () => {
     async function finished() {
-      const { saleId, itemId } = await saleWithPomade(2);
+      const { saleId, itemId, visitId } = await saleWithPomade(2);
+      await api.complete(AUNG, visitId);
       const total = 34_000;
       await api.pay(AUNG, saleId, { payment_method_id: cash, amount: total });
       await api.finish(AUNG, saleId, { expected_total_amount: total });
@@ -367,7 +373,10 @@ describe('the quantity of a product line is changed on the open sale (P4.SAL.05)
     const { saleId, itemId } = await saleWithPomade();
     const res = await setQuantity(saleId, itemId, { quantity: 2 }, MIN);
     expect(res.status).toBe(403);
-    expect(res.body).toMatchObject({ code: ErrorCode.FORBIDDEN, context: { required: 'visit.update' } });
+    expect(res.body).toMatchObject({
+      code: ErrorCode.FORBIDDEN,
+      context: { required: 'visit.update' },
+    });
     expect((await lines(saleId)).at(-1)?.quantity).toBe(1);
   });
 });

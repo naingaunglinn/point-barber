@@ -75,7 +75,8 @@ export class SaleLines {
       const sale = await this.sales.lockForUpdate(tx, saleId);
       const product = await this.products.lockShared(tx, body.product_id);
       assertSaleOpen(sale, null);
-      if (product?.sellable !== true) throw new ProblemException(ErrorCode.PRODUCT_NOT_SELLABLE, 422);
+      if (product?.sellable !== true)
+        throw new ProblemException(ErrorCode.PRODUCT_NOT_SELLABLE, 422);
       const warnings = await this.sales.addProductLine(tx, sale, product, body.quantity);
       await this.audit.emit({
         action: SALE_ITEM_ADD,
