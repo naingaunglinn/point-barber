@@ -61,6 +61,7 @@ export * from './schemas/list-query.js';
 export * from './schemas/me.js';
 export * from './schemas/notification-catalogue.js';
 export * from './schemas/options.js';
+export * from './schemas/payroll-run.js';
 export * from './schemas/prices.js';
 export * from './schemas/problem.js';
 export * from './schemas/product-categories.js';

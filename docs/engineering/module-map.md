@@ -58,6 +58,7 @@ and fails a repository that writes a table its module does not own.
 | `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                              | `add-booking-cancel-reasons` |
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                     | `add-website-management`     |
 | `payroll`      | `employee_receivables`, `employee_receivable_repayments` — the cash rows here (`source` "cash"), the payroll rows from row 54                                                                                          | `add-receivables`            |
+| `payroll`      | `payroll_runs`, `payroll_entries`, `payroll_lines`, `payroll_attendance_items`, `commission_results`, `commission_result_lines` — runs, Calculate, review, cancel                                                      | `add-payroll-runs`           |
 | `commission`   | `commission_plans`, `commission_plan_tiers`, `employee_commission_plans` — P5.COM / P5.CPA (the three writes), the base-seed plan "Point ပုံမှန်"                                                                      | `add-commission-plans`       |
 | `payroll`      | nothing new — reads `commission_results`, `payroll_runs` (the `AssignmentUsage` and `PayrollLockPort` implementations)                                                                                                 | `add-commission-plans`       |
 | `sales`        | nothing new — reads `sales`, `sale_items`, `refund_items`, `sale_adjustments` (the `CommissionableSales` implementation, one grouped read)                                                                             | `add-commission-plans`       |
@@ -95,6 +96,11 @@ it in its own transaction, and `cash-closing` never imports `payroll`. `people` 
 one-row reads through `PeopleDirectory`: `employeeStatus` and `userIdOfEmployee`. `payroll/index.ts`
 exports `ReceivableReads`, `receivableBalance`, `amountDue` and `ReversalCarry` for the payroll run and
 Mark paid, so none of them re-derives a balance.
+
+The payroll run of `add-payroll-runs` (design D1) reads sales, attendance, shifts, leaves and daily closings
+through ports `payroll` declares (`SalesInputs`, `AttendanceInputs`, `ScheduleInputs`, `LeaveInputs`,
+`ClosingGate`) and the owning modules register in `PayrollInputRegistry` at start-up; `payroll` imports none
+of `sales`, `scheduling` or `cash-closing`. `ClosingGate` is optional until `add-daily-closing`.
 
 The commission plans of `add-commission-plans` (design D1) cross two module lines without an import of
 `sales` or `payroll` by `commission`. It declares three ports, kept in `CommissionRegistry`:
@@ -171,6 +177,10 @@ Receivable writes (`add-receivables` design D1) take **only the receivable row l
 (`employee_receivables`, `FOR UPDATE`, first): no day lock and no payroll lock. For a cash-out caller
 the order is day lock, cash-out row, receivable row; rows 53 / 54 lock the receivable rows they turn
 into pending or paid lines after the payroll lock, in id order.
+
+Payroll run writes (`add-payroll-runs` design D3): Calculate, review writes and cancel take `payroll:<company_id>`
+shared first, then the `payroll_runs` row `FOR UPDATE`, then the receivable rows in id order; finalize and reopen
+(row 54) take the payroll lock exclusive.
 
 Locks are taken in one order per transaction; the order of each write is in its change's design (for
 walk-in checkout: design D4 and D5).
