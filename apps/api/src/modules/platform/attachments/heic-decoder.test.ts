@@ -40,16 +40,18 @@ describe('decodeHeic', () => {
 
   it('repeated decodes of a large file do not grow the process (the worker gives its memory back)', async () => {
     // A `free` box makes the file 20 MB without changing the picture: what leaks is the copy of the FILE
-    // a decoder keeps. Measured over 12 decodes: 247 MB on the API's own thread, 51 MB with the worker.
+    // a decoder keeps. Measured over 12 decodes (before the second-half change): 247 MB on the API's own thread, 51 MB with the worker.
     const padding = Buffer.alloc(20 * 1024 * 1024);
     padding.writeUInt32BE(padding.length, 0);
     padding.write('free', 4, 'latin1');
     const large = Buffer.concat([HEIC, padding]);
-    // Four warm-up decodes let the allocator reach its working size first: with one, a busy CI runner
-    // still counted that growth (167 MB on 01/Dec/2026). A leak keeps growing 20 MB a decode after it.
-    for (let round = 0; round < 4; round += 1) await decodeHeic(large, PIXELS);
-    const before = process.memoryUsage().rss;
+    // Only the SECOND half is measured. Four warm-up decodes and six more let the allocator reach its working
+    // size, and a busy CI runner can still show a one-time jump in that time (194 MB on #142, 01/Dec/2026).
+    // A real leak keeps a copy of the file per decode, so the 12 decodes after the mark add at least
+    // 12 x 20 MB = 240 MB; a plateau adds far less. The limit sits at half of the leak.
+    for (let round = 0; round < 10; round += 1) await decodeHeic(large, PIXELS);
+    const mark = process.memoryUsage().rss;
     for (let round = 0; round < 12; round += 1) await decodeHeic(large, PIXELS);
-    expect(process.memoryUsage().rss - before).toBeLessThan(150 * 1024 * 1024);
+    expect(process.memoryUsage().rss - mark).toBeLessThan(120 * 1024 * 1024);
   }, 120_000);
 });

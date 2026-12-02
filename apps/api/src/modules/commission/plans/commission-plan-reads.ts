@@ -34,6 +34,11 @@ export class CommissionPlanReads {
     return new Date(`${businessDateOf(this.clock.now())}T00:00:00Z`);
   }
 
+  /** The assignment flags of one plan (a write reads them after it holds the plan row lock). */
+  async useOfOne(tx: Tx, planId: string): Promise<PlanUse> {
+    return (await this.repository.useOf(tx, [planId], this.today())).get(planId) ?? NEVER_ASSIGNED;
+  }
+
   async list(tx: Tx, query: CommissionPlansQuery): Promise<CommissionPlan[]> {
     const plans = await this.repository.list(tx, await this.company.id(tx), {
       statuses: query.status,

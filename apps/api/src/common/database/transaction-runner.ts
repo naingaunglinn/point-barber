@@ -1,13 +1,24 @@
 import { Injectable } from '@nestjs/common';
+import { ErrorCode, REPORT_STATEMENT_TIMEOUT_MS } from '@point/shared';
 
 import { Prisma } from '../../generated/prisma/client.js';
 import { DomainEvents } from '../events/domain-events.js';
+import { ProblemException } from '../http/problem.exception.js';
 import { RequestContext } from '../http/request-context.js';
 import { TX_MAX_WAIT_MS, TX_TIMEOUT_MS } from '../limits.js';
+import { sqlStateOf } from './errors.js';
 import { PrismaService } from './prisma.service.js';
 import { TransactionScope } from './transaction-scope.js';
 
 export type Tx = Prisma.TransactionClient;
+
+/** SQLSTATE `query_canceled` — what `statement_timeout` raises (add-reports-sales design D3). */
+const QUERY_CANCELED = '57014';
+
+export interface SnapshotOptions {
+  /** The `statement_timeout` of the snapshot in milliseconds; the report limit of ADR-015 decision 1 by default. */
+  readonly timeoutMs?: number;
+}
 
 /** A raw-SQL query piece one module's repository hands another's (add-customer-management design D3). */
 export type SqlPiece = Prisma.Sql;
@@ -63,5 +74,41 @@ export class TransactionRunner {
     );
     this.events.deliver(scope.events);
     return result;
+  }
+
+  /**
+   * A read-only snapshot for a report (add-reports-sales design D3 · ADR-015 decision 1 · API-IDEM-06): one
+   * `REPEATABLE READ READ ONLY` transaction in which every statement sees the same data, with
+   * `statement_timeout` set for it alone. A statement the timeout cancels (SQLSTATE 57014) answers 422
+   * `report_timeout`. It writes nothing — no audit row, no event — and, like `run`, refuses a call made inside
+   * another transaction.
+   */
+  async snapshot<T>(work: (tx: Tx) => Promise<T>, options: SnapshotOptions = {}): Promise<T> {
+    if (TransactionScope.current() !== undefined) {
+      throw new Error(
+        'TransactionRunner.snapshot called while already inside TransactionRunner.run',
+      );
+    }
+    const timeoutMs = options.timeoutMs ?? REPORT_STATEMENT_TIMEOUT_MS;
+    try {
+      return await this.prisma.$transaction(
+        async (tx) => {
+          // READ ONLY must come before the first query of the transaction; the timeout is local to it.
+          await tx.$executeRawUnsafe('SET TRANSACTION READ ONLY');
+          await tx.$queryRaw`SELECT set_config('statement_timeout', ${String(timeoutMs)}, true)`;
+          return work(tx);
+        },
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+          maxWait: TX_MAX_WAIT_MS,
+          timeout: timeoutMs + TX_MAX_WAIT_MS,
+        },
+      );
+    } catch (error) {
+      if (sqlStateOf(error) === QUERY_CANCELED) {
+        throw new ProblemException(ErrorCode.REPORT_TIMEOUT, 422);
+      }
+      throw error;
+    }
   }
 }
