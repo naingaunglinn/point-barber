@@ -56,7 +56,8 @@ const catalog = (rows: readonly ProductRow[]) => {
     catalog: new ProductCatalog(repository, new FakeCompany()),
   };
 };
-const db = { $queryRaw: () => Promise.resolve([]) };
+type Db = Parameters<ProductsRepository['find']>[0];
+const db = { $queryRaw: () => Promise.resolve([]) } as unknown as Db;
 
 describe('add-product-catalogue 6.3 — ProductCatalog.find', () => {
   it('a product of the company is found with the members the later changes read', async () => {

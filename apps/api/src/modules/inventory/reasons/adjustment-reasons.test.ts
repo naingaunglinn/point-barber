@@ -50,7 +50,8 @@ const reasons = (rows: readonly AdjustmentReasonRow[]) => {
     reasons: new AdjustmentReasons(repository, new FakeCompany()),
   };
 };
-const db = { $queryRaw: () => Promise.resolve([]) };
+type Db = Parameters<StockAdjustmentReasonsRepository['find']>[0];
+const db = { $queryRaw: () => Promise.resolve([]) } as unknown as Db;
 
 describe('add-product-catalogue 6.3 — AdjustmentReasons.find', () => {
   it('a reason of the company is found with its names and status', async () => {
