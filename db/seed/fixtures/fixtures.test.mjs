@@ -32,6 +32,11 @@ import {
   GRANTS as CUSTOMER_GRANTS,
 } from './170-customer-grants.mjs';
 import {
+  FIRST_ROW as PURCHASE_GRANT_ROW,
+  GRANTS as PURCHASE_GRANTS,
+  seed as seedPurchaseGrants,
+} from './210-purchase-grants.mjs';
+import {
   FIRST_ROW as STOCK_GRANT_ROW,
   GRANTS as STOCK_GRANTS,
   seed as seedStockGrants,
@@ -454,5 +459,33 @@ describe('fixture 220-transfer-grants (add-stock-transfers task 1.5)', () => {
     await seedTransferGrants(db, { companyId: 'company' });
     expect(ids).toHaveLength(6);
     expect(new Set(ids).size).toBe(6);
+  });
+});
+
+// add-purchases task 1.5 — module 210: the four CRUD purchase codes on the Manager role (Part 6 §10 · design D13 ·
+// owner D2: not `purchase.post`); dev-seed.int.test.ts runs it on a database.
+describe('fixture 210-purchase-grants (add-purchases task 1.5)', () => {
+  it('gives the Manager the four CRUD purchase codes, not purchase.post, and the Barber none', () => {
+    expect(PURCHASE_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['purchase.view', 'purchase.create', 'purchase.update', 'purchase.delete']],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (21001 …), clear of module 200', () => {
+    expect(PURCHASE_GRANT_ROW).toBe(21001);
+    expect(PURCHASE_GRANT_ROW).toBeGreaterThan(STOCK_GRANT_ROW + STOCK_GRANTS[0].codes.length);
+  });
+
+  it('writes one link per code, each once, with a row id of its own', async () => {
+    const ids = [];
+    const db = {
+      query: async (sql, values) => {
+        expect(sql).toContain('INSERT INTO role_permissions');
+        ids.push(values[0]);
+      },
+    };
+    await seedPurchaseGrants(db, { companyId: 'company' });
+    expect(ids).toHaveLength(4);
+    expect(new Set(ids).size).toBe(4);
   });
 });

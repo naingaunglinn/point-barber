@@ -11,6 +11,7 @@ import {
   MANAGER_PART4_SEED_CODES,
   MANAGER_PART6_SEED_CODES,
   MANAGER_PART7_SEED_CODES,
+  MANAGER_PART6_PURCHASE_SEED_CODES,
   MANAGER_PART6_STOCK_SEED_CODES,
   MANAGER_REPORT_SEED_CODES,
   MANAGER_PART6_TRANSFER_SEED_CODES,
@@ -75,6 +76,7 @@ describe('seed roles — Part 4 codes', () => {
       ...MANAGER_PART6_STOCK_SEED_CODES,
       ...MANAGER_REPORT_SEED_CODES,
       ...MANAGER_PART6_TRANSFER_SEED_CODES,
+      ...MANAGER_PART6_PURCHASE_SEED_CODES,
       ...MANAGER_SCHEDULE_SEED_CODES,
       ...MANAGER_WEBSITE_SEED_CODES,
       ...BARBER_SEED_CODES,
@@ -333,5 +335,29 @@ describe('seed roles — Part 6 transfer codes', () => {
       );
     expect(codes('Manager').filter((code) => code.startsWith('transfer.'))).toHaveLength(6);
     expect(codes('Barber').filter((code) => code.startsWith('transfer.'))).toStrictEqual([]);
+  });
+});
+
+// add-purchases task 1.2 — inventory "Purchases have five permission codes" (Part 6 §10 · D-ROLE-09 · owner D2): the
+// Manager holds the four CRUD codes and not `purchase.post`, the Barber none. The roles on an empty database:
+// base-seed.int.test.ts.
+describe('seed roles — Part 6 purchase codes', () => {
+  it('Manager: the four CRUD codes, not purchase.post', () => {
+    expect([...MANAGER_PART6_PURCHASE_SEED_CODES]).toStrictEqual([
+      'purchase.view',
+      'purchase.create',
+      'purchase.update',
+      'purchase.delete',
+    ]);
+  });
+
+  it('the seed roles list them for the Manager and for no Barber', () => {
+    const codes = (name: string) =>
+      SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
+        role.codes === 'all' ? [] : [...role.codes],
+      );
+    expect(codes('Manager').filter((code) => code.startsWith('purchase.'))).toHaveLength(4);
+    expect(codes('Manager')).not.toContain('purchase.post');
+    expect(codes('Barber').filter((code) => code.startsWith('purchase.'))).toStrictEqual([]);
   });
 });
