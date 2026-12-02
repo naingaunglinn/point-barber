@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import type { AssignmentRow, BranchAssignmentRow } from '../../../common/access/grant-set.js';
 import { PrismaService } from '../../../common/database/prisma.service.js';
+import type { Tx } from '../../../common/database/transaction-runner.js';
 import { TransactionScope } from '../../../common/database/transaction-scope.js';
 
 // The rows the access guard builds a caller's grants from (P1-RULE-05 · design D11): one query over
@@ -75,6 +76,15 @@ export class AccessRepository {
       where: { user_id: userId },
       select: { id: true, status: true, company_id: true },
     });
+  }
+
+  /** The user of an employee, read in the caller's transaction; null when there is no such employee. */
+  async userIdOfEmployee(db: Tx, employeeId: string): Promise<string | null> {
+    const row = await db.employees.findUnique({
+      where: { id: employeeId },
+      select: { user_id: true },
+    });
+    return row === null ? null : row.user_id;
   }
 
   /** The branch of a branch assignment, when it exists. */

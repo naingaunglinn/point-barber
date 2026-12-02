@@ -2,3 +2,4 @@
 export { FinanceModule } from './finance.module.js';
 export { type CreateAutoInput, Expenses, purchaseDescription } from './expenses/expenses.js';
 export { type PurchaseLabels, PurchaseLabelsRegistry } from './ports/purchase-labels-port.js';
+export { type StarterCategoryIds, StarterCategories } from './seed/starter-categories.js';

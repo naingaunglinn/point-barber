@@ -92,6 +92,9 @@ const JSON_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   'site.announcement': siteContentWriteSchema.shape.announcement,
 };
 
+/** A `time` value: `HH:mm`, 24-hour, Myanmar Time (API-DATA-03 · add-settings-store design D2 note 05/Nov/2026). */
+export const TIME_PATTERN = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+
 /** The Zod schema of a value of `entry` (design D2), with the cross-key bounds of `bounds`. */
 export function valueSchema(entry: ValueSchemaEntry, bounds: ValueBounds = {}): z.ZodType {
   const { validation } = entry;
@@ -114,6 +117,8 @@ export function valueSchema(entry: ValueSchemaEntry, bounds: ValueBounds = {}): 
     }
     case 'boolean':
       return z.boolean();
+    case 'time':
+      return z.string().regex(TIME_PATTERN);
     case 'text_mm_en': {
       if (validation.max_length === undefined) {
         throw new Error(`the text setting ${entry.key} has no max_length`);

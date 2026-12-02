@@ -1,4 +1,4 @@
-import { type Mmk, sumMoney } from '@point/shared';
+import { type Mmk, businessDateOf, sumMoney } from '@point/shared';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { TransactionRunner } from '../src/common/database/transaction-runner.js';
@@ -568,6 +568,6 @@ describe('add-purchases · inventory · The soak and the day after a closed day 
     );
     expect([post.status, (post.body as { status: number }).status]).toStrictEqual([200, 2]);
     const expense = await s.prisma.expenses.findFirstOrThrow({ where: { purchase_id: draft.id } });
-    expect(expense.expense_date.toISOString().slice(0, 10)).toBe('2026-10-05');
+    expect(businessDateOf(expense.expense_date)).toBe('2026-10-05');
   });
 });

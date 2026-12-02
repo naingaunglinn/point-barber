@@ -6,7 +6,15 @@ import { PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
 import { Jobs, PlatformModule, WebsiteShifts } from '../platform/index.js';
 import { AttendanceDetector } from './attendance/attendance-detector.js';
+import { AttendanceExceptions } from './attendance/attendance-exceptions.js';
+import { AttendanceLock } from './attendance/attendance-lock.js';
+import { AttendanceRecordView } from './attendance/attendance-record-view.js';
 import { Attendance } from './attendance/attendance.js';
+import { BranchAttendanceQr } from './attendance/branch-attendance-qr.js';
+import { BranchAttendanceQrController } from './attendance/branch-attendance-qr.controller.js';
+import { ClockService } from './attendance/clock-service.js';
+import { MyAttendanceController } from './attendance/my-attendance.controller.js';
+import { QrTokens } from './attendance/qr-tokens.js';
 import { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
 import { LeaveTypesController } from './leave-types/leave-types.controller.js';
 import { LeaveTypes } from './leave-types/leave-types.js';
@@ -15,8 +23,10 @@ import { PatternValidator } from './patterns/pattern-validator.js';
 import { PatternWriter } from './patterns/pattern-writer.js';
 import { PatternsController } from './patterns/patterns.controller.js';
 import { ScheduleLock } from './patterns/schedule-lock.js';
+import { AttendanceExceptionsRepository } from './repositories/attendance-exceptions.repository.js';
 import { AttendanceRepository } from './repositories/attendance.repository.js';
 import { LeaveTypesRepository } from './repositories/leave-types.repository.js';
+import { QrTokensRepository } from './repositories/qr-tokens.repository.js';
 import { PatternsRepository } from './repositories/patterns.repository.js';
 import { ShiftWritesRepository } from './repositories/shift-writes.repository.js';
 import { ShiftsRepository } from './repositories/shifts.repository.js';
@@ -50,13 +60,18 @@ import { TodayShifts } from './shifts/today-shifts.js';
 @Module({
   imports: [PlatformModule, PeopleModule, PayrollModule],
   controllers: [
+    BranchAttendanceQrController,
     LeaveTypesController,
+    MyAttendanceController,
     PatternsController,
     ShiftsController,
     MyShiftsController,
     ShiftWritesController,
   ],
   providers: [
+    BranchAttendanceQr,
+    QrTokens,
+    QrTokensRepository,
     PatternsRepository,
     ShiftsRepository,
     PatternValidator,
@@ -72,7 +87,12 @@ import { TodayShifts } from './shifts/today-shifts.js';
     RosterReader,
     LeaveTypes,
     LeaveTypesRepository,
+    AttendanceExceptions,
+    AttendanceExceptionsRepository,
+    AttendanceLock,
+    AttendanceRecordView,
     AttendanceRepository,
+    ClockService,
     ShiftWritesRepository,
     ManualDay,
     AttendanceDetector,

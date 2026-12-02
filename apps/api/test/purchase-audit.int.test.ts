@@ -128,6 +128,8 @@ describe('add-purchases · inventory · Every purchase step leaves one audit row
 
     at('2026-10-05T11:10:00+06:30');
     const copy = (await c.post('/purchases', p1Body(), who.hnin)).body as Created;
+    // The cancel happens later than the create, so `occurred_at` orders the two rows (not the random id).
+    at('2026-10-05T11:20:00+06:30');
     const cancel = () =>
       c.post(`/purchases/${copy.id}/cancel`, { reason: 'Entered twice' }, who.hnin);
     expect((await cancel()).status).toBe(200);

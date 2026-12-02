@@ -5,6 +5,7 @@ import type { MovementRow } from '../repositories/stock-reads.repository.js';
 export const STOCK_USAGE = 'stock.usage';
 export const STOCK_ADJUST = 'stock.adjust';
 export const STOCK_THRESHOLD_UPDATE = 'stock_level.threshold_update';
+export const STOCK_LEVELS_RECOMPUTED = 'stock.levels_recomputed';
 
 /** The movement as the audit row records it: ids, amounts and the note (P6-RULE-15). */
 export function auditAfter(movement: MovementRow): Record<string, unknown> {

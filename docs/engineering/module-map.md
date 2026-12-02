@@ -38,7 +38,7 @@ and fails a repository that writes a table its module does not own.
 | Module         | Writes                                                                                                                                                                                                                 | Added by                     |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | `delivery`     | `visits`                                                                                                                                                                                                               | `add-walkin-visit-checkout`  |
-| `sales`        | `sales`, `sale_items`, `receipt_counters`, `payment_methods`, `payments`, `refunds`                                                                                                                                    | `add-walkin-visit-checkout`  |
+| `sales`        | `sales`, `sale_items`, `receipt_counters`, `payment_methods`, `payments`, `refunds`, `sale_adjustments`                                                                                                                | `add-walkin-visit-checkout`  |
 | `sales`        | `discount_codes`, `discount_code_branches`, `discount_code_customer_uses`                                                                                                                                              | `add-discount-codes`         |
 | `sales`        | `discount_requests`                                                                                                                                                                                                    | `add-discount-requests`      |
 | `booking`      | `customers`                                                                                                                                                                                                            | `add-walkin-visit-checkout`  |
@@ -55,6 +55,7 @@ and fails a repository that writes a table its module does not own.
 | `scheduling`   | `schedule_patterns`, `schedule_shifts` — the pattern save and the job `shifts.generate` (queue in `db/scripts/migrate.mjs`)                                                                                            | `add-schedule-patterns`      |
 | `scheduling`   | `leave_types` — P2.LVT.02 – 04 (reads `leaves` for the archive's PENDING check)                                                                                                                                        | `add-leave-types`            |
 | `scheduling`   | `schedule_shifts` — the single-day writes P2.SHF.03 / 04 / 05 / 08 (reads `leaves`, `bookings` through its port)                                                                                                       | `add-schedule-roster`        |
+| `scheduling`   | `branch_attendance_qr_tokens`, `attendance_records`, `attendance_exceptions` — the branch QR (P5.QR.01 – 03), the own clock-in / clock-out and the clock-time exceptions; the folder `scheduling/attendance/`          | `add-attendance-clock`       |
 | `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                              | `add-booking-cancel-reasons` |
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                     | `add-website-management`     |
 | `payroll`      | `employee_receivables`, `employee_receivable_repayments` — the cash rows here (`source` "cash"), the payroll rows from row 54                                                                                          | `add-receivables`            |
@@ -65,13 +66,17 @@ and fails a repository that writes a table its module does not own.
 | `inventory`    | `branch_stock_levels`, `stock_movements` — the level cache and the append-only ledger, written only by `StockLedger.post` (D-STK-06)                                                                                   | `add-stock-levels-usage`     |
 | `inventory`    | `purchases`, `purchase_items` — the purchase document and its lines (drafts, send to admin, post; P6.PUR.01 – 08); imports `finance` (`Expenses.createAuto`, the port `PurchaseLabels`)                                | `add-purchases`              |
 | `inventory`    | `stock_transfers`, `stock_transfer_items` — the transfer document and its lines (drafts, send, receive; P6.TRF.01 – 09)                                                                                                | `add-stock-transfers`        |
+| `inventory`    | `stock_counts`, `stock_count_items` — the count document and its lines (start, blind entry, review, post, cancel; P6.CNT.01 – 08)                                                                                      | `add-stock-counts`           |
 | `auth`         | `login_otps`, `user_sessions`, `users` (the INVITED row is created by `createInvited`, which `people` calls through its registry)                                                                                      | `add-foundation-auth-access` |
 | `people`       | `branches`                                                                                                                                                                                                             | `add-branch-management`      |
 | `people`       | `employees`, `employee_roles`, `permissions`, `role_permissions`, `roles`                                                                                                                                              | `add-foundation-auth-access` |
+| `finance`      | `expense_categories`, `income_categories` — the P7.CAT writes and the base-seed step `system expense categories` (order 50); exports the port `ExpenseCategoryUsage` and `StarterCategories`                           | `add-finance-master-lists`   |
+| `cash-closing` | `cash_out_reasons` — the P7.COR writes and the base-seed step `cash-out reasons` (order 60); reads `cash_outs` (used count); implements `ExpenseCategoryUsage`                                                         | `add-finance-master-lists`   |
 | `finance`      | `expenses`, `manual_incomes` (add-expenses-incomes) · reads the expense and income categories, `payment_methods` (through the port `PaymentMethodLookup`) and `attachments` (through `Attachments`)                    | `add-expenses-incomes`       |
 | `catalog`      | `employee_service_eligibilities` — the P2.ELG.02 bulk set (insert, close, archive; first writer outside the seeds; `catalog` owns the table — add-service-eligibility design D1 · ADR-001 rule 1)                      | `add-service-eligibility`    |
 | `platform`     | nothing — the report shell (`platform/reports`) reads `branches` for the company scope of a report and writes no table; reports are read-only (ADR-015)                                                                | `add-reports-sales`          |
 | `sales`        | nothing new — the report definitions of ① – ④ (`sales/reports`) read `sales`, `sale_items`, `payments`, `refunds`, `refund_items`, `sale_adjustments`, `discount_codes`, `discount_requests`                           | `add-reports-sales`          |
+| `scheduling`   | nothing — `Availability` (P2.AVL.01 – 03) reads `schedule_shifts`, `leaves`, and the other tables through ports and reads; no write, no advisory lock                                                                  | `add-availability-lookup`    |
 
 The report layer of `add-reports-sales` (design D1 · ADR-015 action item 1 · ADR-001 rule 1): the shell — registry,
 period, scope, runner, comparison, tables, catalogue and the one controller of P8.RPT.01 – .07 — is `platform/reports`
@@ -81,6 +86,16 @@ and run in one `REPEATABLE READ READ ONLY` snapshot (`TransactionRunner.snapshot
 and `customers` (`booking`) inside `sales` repositories, and the shell reads `branches` (`people`) for the company
 scope. These are the standing read-only cross-module exception of CG-ARCH-02 ("the report queries of ADR-015"); no
 report writes a table, so the ownership list gains no write.
+
+The availability function of `add-availability-lookup` (design D1 · ADR-001 rule 1) is `scheduling/availability`. It
+reads `catalog`, `people` and `platform` through their public surfaces and reaches `booking` and `delivery`
+through two ports it declares: `BookedBlocksPort` (implemented by `booking`'s `BookedBlocks`; `busyBlocks` is added
+next to `add-schedule-patterns`' `forEmployeeDates`) and `VisitBusyPort` (implemented by `delivery`'s `VisitBusy`),
+both registered at start-up, so `scheduling` never imports `booking` or `delivery`. The read-only additions are
+`PriceQuote.checkItems` / `quoteEach` and `Eligibility.eligibleByDate` (`catalog`), `Assignments.activeAssignedByDate`
+and `PeopleDirectory.pickerOrder` (`people`), `BookingItems.plannedMinutes` (`booking`) and `Sales.activeServiceLines`
+(`sales`). No table is written and no advisory lock is taken, so the ownership list gains no write and the lock
+table no row.
 
 Two ports carry the Part 4 history to `booking` without an import of `sales` (walk-in design D1):
 `CustomerActivity`, declared by `booking` and implemented by `sales`, answers the visit and sale
@@ -108,6 +123,13 @@ that hold a product) and `referenceLabels` (the receipt and RF numbers of a move
 declared by `inventory` and implemented by `sales` (`SalesStockAdapter`, registered in
 `SalesModule.onModuleInit` through `SalesStockRegistry`), because later `sales` code calls
 `StockLedger.post` and so imports `inventory`: `inventory` never imports `sales` (`import-x/no-cycle`).
+
+`add-service-prices` (design D1, D8) adds the port `EligibilityFilter` — `keep(db, { branch_id, service_ids, home,
+date, employee_ids })`, the employees among `employee_ids` that are eligible for every listed service. It is declared
+by `people` (the employee picker P1.EMP.09, `GET /v1/employees/pickable`) and implemented by `catalog`
+(`EligibleEmployees`, registered in `CatalogModule.onModuleInit` through `EligibilityFilter.use`), because the
+eligibility rows are `catalog`'s and `people` never imports `catalog`. The grid writes of `service_prices` (the
+write, the copy and the withdraw) are `catalog`'s (the table row above).
 
 The website refresh (API-PUB-03 · ADR-006) has one owner: `platform/website` — `SiteContent.touch(tx,
 tags)`, which every writer of website data calls inside its write transaction; it raises
@@ -153,19 +175,20 @@ takes it through `CashIncomeDayGate`.
 Only transaction-level advisory locks, each taken through the one named helper of the module that owns
 it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the change that adds it.
 
-| Key                               | Helper                              | Module         | Mode                                                                                                 | Added by                     |
-| --------------------------------- | ----------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `idem:<key>`                      | `Idempotency.run`                   | `platform`     | try, exclusive                                                                                       | `add-foundation-auth-access` |
-| `point:code_tables`               | catalogue sync (`sync.code_tables`) | `people`       | exclusive                                                                                            | `add-foundation-auth-access` |
-| `day:<branch_id>:<business_date>` | `DayLock.assertOpen`                | `cash-closing` | shared (P7-RULE-02); the exclusive close comes with `add-daily-closing`                              | `add-walkin-visit-checkout`  |
-| `payroll:<company_id>`            | `PayrollLock.assertNotFinalized`    | `payroll`      | shared (P5-RULE-10); finalize / reopen come with payroll                                             | `add-walkin-visit-checkout`  |
-| `payref:<method_id>:<reference>`  | `PaymentReferenceLock`              | `sales`        | exclusive                                                                                            | `add-walkin-visit-checkout`  |
-| `receipt:<entity_id>`             | `ReceiptFilesLock.acquire`          | `platform`     | exclusive                                                                                            | `add-walkin-visit-checkout`  |
-| `schedule:<employee_id>`          | `ScheduleLock.acquire`              | `scheduling`   | exclusive — every writer of one employee's patterns and shifts                                       | `add-schedule-patterns`      |
-| `empcode:<company_id>`            | `EmployeeCodes.lock`                | `people`       | exclusive — every create that reads the highest employee number                                      | `add-employee-management`    |
-| `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin                                | `add-employee-management`    |
-| `eligibility:<branch_id>`         | `EligibilityLock.acquire`           | `catalog`      | exclusive — every P2.ELG.02 of one branch                                                            | `add-service-eligibility`    |
-| `commission:<employee_id>`        | `AssignmentLock.acquire`            | `commission`   | exclusive — every write of one employee's assignments (after the payroll lock, before the row locks) | `add-commission-plans`       |
+| Key                               | Helper                              | Module         | Mode                                                                                                      | Added by                     |
+| --------------------------------- | ----------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `idem:<key>`                      | `Idempotency.run`                   | `platform`     | try, exclusive                                                                                            | `add-foundation-auth-access` |
+| `point:code_tables`               | catalogue sync (`sync.code_tables`) | `people`       | exclusive                                                                                                 | `add-foundation-auth-access` |
+| `day:<branch_id>:<business_date>` | `DayLock.assertOpen`                | `cash-closing` | shared (P7-RULE-02); the exclusive close comes with `add-daily-closing`                                   | `add-walkin-visit-checkout`  |
+| `payroll:<company_id>`            | `PayrollLock.assertNotFinalized`    | `payroll`      | shared (P5-RULE-10); finalize / reopen come with payroll                                                  | `add-walkin-visit-checkout`  |
+| `payref:<method_id>:<reference>`  | `PaymentReferenceLock`              | `sales`        | exclusive                                                                                                 | `add-walkin-visit-checkout`  |
+| `receipt:<entity_id>`             | `ReceiptFilesLock.acquire`          | `platform`     | exclusive                                                                                                 | `add-walkin-visit-checkout`  |
+| `schedule:<employee_id>`          | `ScheduleLock.acquire`              | `scheduling`   | exclusive — every writer of one employee's patterns and shifts                                            | `add-schedule-patterns`      |
+| `attendance:<employee_id>`        | `AttendanceLock.acquire`            | `scheduling`   | exclusive — every writer of one employee's attendance records: own clock-in / clock-out, the job's closes | `add-attendance-clock`       |
+| `empcode:<company_id>`            | `EmployeeCodes.lock`                | `people`       | exclusive — every create that reads the highest employee number                                           | `add-employee-management`    |
+| `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin                                     | `add-employee-management`    |
+| `eligibility:<branch_id>`         | `EligibilityLock.acquire`           | `catalog`      | exclusive — every P2.ELG.02 of one branch                                                                 | `add-service-eligibility`    |
+| `commission:<employee_id>`        | `AssignmentLock.acquire`            | `commission`   | exclusive — every write of one employee's assignments (after the payroll lock, before the row locks)      | `add-commission-plans`       |
 
 Receivable writes (`add-receivables` design D1) take **only the receivable row lock**
 (`employee_receivables`, `FOR UPDATE`, first): no day lock and no payroll lock. For a cash-out caller
