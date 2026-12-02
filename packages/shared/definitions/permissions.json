@@ -225,6 +225,33 @@
     "description": "service · delete (archive service / category) — P2.CAT.04, P2.SVC.05"
   },
   {
+    "code": "price.view",
+    "module": "price",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.price.view",
+    "description": "price · view (the price grid with its scheduled grids and the history) — P2.PRC.01 / 03, Settings › Prices menu"
+  },
+  {
+    "code": "price.update",
+    "module": "price",
+    "action": "update",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.price.update",
+    "description": "price · update (write a dated grid, copy from branch) — P2.PRC.02 / 04"
+  },
+  {
+    "code": "price.delete",
+    "module": "price",
+    "action": "delete",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.price.delete",
+    "description": "price · delete (withdraw a scheduled grid) — P2.PRC.05"
+  },
+  {
     "code": "schedule.view",
     "module": "schedule",
     "action": "view",
@@ -907,5 +934,149 @@
     "level": "branch",
     "label_key": "permission.eligibility.update",
     "description": "eligibility · update (bulk set of who may do which service, from a date) — P2.ELG.02"
+  },
+  {
+    "code": "purchase.view",
+    "module": "purchase",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.purchase.view",
+    "description": "purchase · view (list, detail — any line branch) — P6.PUR.01/03"
+  },
+  {
+    "code": "purchase.create",
+    "module": "purchase",
+    "action": "create",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.purchase.create",
+    "description": "purchase · create a DRAFT with lines at the caller's branches — P6.PUR.02"
+  },
+  {
+    "code": "purchase.update",
+    "module": "purchase",
+    "action": "update",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.purchase.update",
+    "description": "purchase · edit a DRAFT and send it to the admin — P6.PUR.04/05/06"
+  },
+  {
+    "code": "purchase.delete",
+    "module": "purchase",
+    "action": "delete",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.purchase.delete",
+    "description": "purchase · cancel a DRAFT — P6.PUR.08"
+  },
+  {
+    "code": "purchase.post",
+    "module": "purchase",
+    "action": "post",
+    "kind": "special",
+    "level": "branch",
+    "label_key": "permission.purchase.post",
+    "description": "purchase · post a DRAFT (stock in, one expense per branch) — P6.PUR.07"
+  },
+  {
+    "code": "report_sales.view",
+    "module": "report_sales",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.report_sales.view",
+    "description": "report_sales · view — ① Sales summary — P8.RPT.02"
+  },
+  {
+    "code": "report_barber_performance.view",
+    "module": "report_barber_performance",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.report_barber_performance.view",
+    "description": "report_barber_performance · view — ② Barber performance — P8.RPT.03"
+  },
+  {
+    "code": "report_payments.view",
+    "module": "report_payments",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.report_payments.view",
+    "description": "report_payments · view — ③ Payments and KBZPay — P8.RPT.04"
+  },
+  {
+    "code": "report_discounts_refunds.view",
+    "module": "report_discounts_refunds",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.report_discounts_refunds.view",
+    "description": "report_discounts_refunds · view — ④ Discounts and refunds — P8.RPT.05"
+  },
+  {
+    "code": "report_closing_cash.view",
+    "module": "report_closing_cash",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.report_closing_cash.view",
+    "description": "report_closing_cash · view — ⑤ Daily closing and cash — P8.RPT.06"
+  },
+  {
+    "code": "transfer.view",
+    "module": "transfer",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.transfer.view",
+    "description": "transfer · view (list, detail — either branch) — P6.TRF.01/02/04"
+  },
+  {
+    "code": "transfer.create",
+    "module": "transfer",
+    "action": "create",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.transfer.create",
+    "description": "transfer · create a DRAFT at the sending branch — P6.TRF.03"
+  },
+  {
+    "code": "transfer.update",
+    "module": "transfer",
+    "action": "update",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.transfer.update",
+    "description": "transfer · edit a DRAFT header and lines — P6.TRF.05/06"
+  },
+  {
+    "code": "transfer.delete",
+    "module": "transfer",
+    "action": "delete",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.transfer.delete",
+    "description": "transfer · cancel a DRAFT — P6.TRF.09"
+  },
+  {
+    "code": "transfer.send",
+    "module": "transfer",
+    "action": "send",
+    "kind": "special",
+    "level": "branch",
+    "label_key": "permission.transfer.send",
+    "description": "transfer · send (stock leaves the sending branch) — P6.TRF.07"
+  },
+  {
+    "code": "transfer.receive",
+    "module": "transfer",
+    "action": "receive",
+    "kind": "special",
+    "level": "branch",
+    "label_key": "permission.transfer.receive",
+    "description": "transfer · receive (the receiving branch; the receiver needs no code — owner D4) — P6.TRF.08"
   }
 ]

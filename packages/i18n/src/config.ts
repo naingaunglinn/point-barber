@@ -24,6 +24,7 @@ export const NAMESPACES = [
   'error',
   'leaveType',
   'maintenance',
+  'me',
   'permission',
   'pos',
   'profile',
@@ -31,11 +32,13 @@ export const NAMESPACES = [
   'reason',
   'receipt',
   'receipts',
+  'schedule',
   'services',
   'settings',
   'status',
   'team',
   'today',
+  'warning',
   'website',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];

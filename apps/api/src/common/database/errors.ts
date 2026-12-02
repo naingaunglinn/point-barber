@@ -105,6 +105,16 @@ export function isInventoryNameTaken(error: unknown): boolean {
 }
 
 /**
+ * A second non-archived option group of the service, or value of the group, with a Myanmar name already
+ * held hit `option_groups_name_active` / `option_values_name_active` (P2.OPT.02 · add-option-services
+ * design D4 step 2): the final word behind the pre-check, answered 409 already_exists.
+ */
+export function isOptionNameTaken(error: unknown): boolean {
+  const index = uniqueViolationIndex(error);
+  return index === 'option_groups_name_active' || index === 'option_values_name_active';
+}
+
+/**
  * A customer whose phone another request took first hit the unique index on
  * `customers (company_id, phone_normalized)` (P3.CUS.05 · add-customer-management design D5): the
  * transaction is aborted, so the service reads the holder in a new one and answers 409 already_exists.
@@ -167,6 +177,27 @@ export function isClosureOverlap(error: unknown): boolean {
   const message =
     typeof error === 'object' && error !== null ? (error as PrismaLikeError).message : null;
   return typeof message === 'string' && message.includes('branch_closures_no_overlap');
+}
+
+/**
+ * Two non-archived rows of one price key with overlapping dates hit the exclusion constraint
+ * `service_prices_no_overlap` (SQLSTATE 23P01 — P2-RULE-04 · API-IDEM-05 · add-service-prices design D3): a
+ * writer outside the service-row lock raced this one; the write is rolled back and answered 409
+ * `price_overlap`.
+ */
+export function isPriceOverlap(error: unknown): boolean {
+  if (sqlStateOf(error) === '23P01') return true;
+  const message =
+    typeof error === 'object' && error !== null ? (error as PrismaLikeError).message : null;
+  return typeof message === 'string' && message.includes('service_prices_no_overlap');
+}
+
+/**
+ * A second code with the text a code of the company already has (archived ones too) hit
+ * discount_codes_company_id_code_idx (P4.DSC.03 / 05 · add-discount-codes design D3): 409 already_exists.
+ */
+export function isDiscountCodeTaken(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'discount_codes_company_id_code_idx';
 }
 
 /**

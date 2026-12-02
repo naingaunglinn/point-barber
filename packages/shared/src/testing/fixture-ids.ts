@@ -20,6 +20,8 @@ const ROW_GROUPS = {
   role_permissions: '00e',
   // add-schedule-patterns (fixture module 300)
   schedule_patterns: '00f',
+  // add-option-services (fixture module 110): the join rows of the Hair colour variants
+  service_variant_values: '018',
 } as const;
 
 export const FIXTURE_IDS = {
@@ -47,7 +49,32 @@ export const FIXTURE_IDS = {
     E009: id('003', 'e009'),
   },
   serviceCategories: { SERVICES: id('004', '1') },
-  services: { HAIRCUT: id('005', '1'), SHAVE: id('005', '2'), HAIR_WASH: id('005', '3') },
+  services: {
+    HAIRCUT: id('005', '1'),
+    SHAVE: id('005', '2'),
+    HAIR_WASH: id('005', '3'),
+    // add-option-services — spec-fixtures §9 · design D3 (fixture module 110): the OPTIONS service.
+    HAIR_COLOUR: id('005', '4'),
+  },
+  // add-option-services — the Hair colour options and their 2 × 3 variants (design D3).
+  hairColour: {
+    groups: { COLOUR: id('015', '1'), LENGTH: id('015', '2') },
+    values: {
+      BLACK: id('016', '1'),
+      BROWN: id('016', '2'),
+      SHORT: id('016', '3'),
+      MEDIUM: id('016', '4'),
+      LONG: id('016', '5'),
+    },
+    variants: {
+      BLACK_SHORT: id('017', '1'),
+      BLACK_MEDIUM: id('017', '2'),
+      BLACK_LONG: id('017', '3'),
+      BROWN_SHORT: id('017', '4'),
+      BROWN_MEDIUM: id('017', '5'),
+      BROWN_LONG: id('017', '6'),
+    },
+  },
   // add-walkin-visit-checkout — spec-fixtures §2 customers (fixture module 060).
   customers: { MA_SU: id('00b', '1') },
   // add-leave-types — spec-fixtures §10.3 leave types (fixture module 150).
