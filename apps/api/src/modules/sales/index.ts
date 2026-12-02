@@ -30,6 +30,22 @@ export { PaymentMethods } from './payments/payment-methods.js';
 export { RefundCaps } from './refunds/refund-caps.js';
 export { REFUND_CREATE } from './refunds/refunds.js';
 export type { PaymentMethodListRow } from './repositories/payment-methods.repository.js';
+export {
+  ADJUSTMENT_CREATE,
+  PAYMENT_REFERENCE_CORRECT,
+  SALE_CUSTOMER_SET,
+  SALE_DIFFERENCE_CREATE,
+} from './adjustments/adjustment-actions.js';
+export {
+  type EffectiveItem,
+  type EffectivePayment,
+  EffectiveSale,
+  type EffectiveSaleFigures,
+} from './effective/effective-sale.js';
+export {
+  type AdjustmentRow,
+  SaleAdjustmentsRepository,
+} from './repositories/sale-adjustments.repository.js';
 export { CHANGE_RETURN_REASON, SALE_FINISH, SalesFinish } from './finish/sales-finish.js';
 export { RECEIPT_RENDER, type ReceiptRenderData } from './receipts/receipt-render.job.js';
 export {

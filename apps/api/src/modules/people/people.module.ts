@@ -27,8 +27,10 @@ import { CurrentCompany } from './company/current-company.js';
 import { Assignments } from './directory/assignments.js';
 import { BranchCodes } from './directory/branch-codes.js';
 import { BranchHeaders } from './directory/branch-headers.js';
+import { BranchLocations } from './directory/branch-locations.js';
 import { DisplayNames } from './directory/display-names.js';
 import { PeopleDirectory } from './directory/people-directory.js';
+import { RecipientDirectory } from './directory/recipient-directory.js';
 import { PublicPeople } from './directory/public-people.js';
 import { EmployeeAssignments } from './employees/employee-assignments.js';
 import { EmployeeCodes } from './employees/employee-codes.js';
@@ -46,12 +48,14 @@ import { AssignmentsRepository } from './repositories/assignments.repository.js'
 import { BranchesRepository } from './repositories/branches.repository.js';
 import { BranchCodesRepository } from './repositories/branch-codes.repository.js';
 import { BranchHeaderRepository } from './repositories/branch-header.repository.js';
+import { BranchLocationsRepository } from './repositories/branch-locations.repository.js';
 import { CatalogueRepository } from './repositories/catalogue.repository.js';
 import { CompanyRepository } from './repositories/company.repository.js';
 import { DisplayNameRepository } from './repositories/display-name.repository.js';
 import { EmployeeListRepository } from './repositories/employee-list.repository.js';
 import { EmployeeRepository } from './repositories/employee.repository.js';
 import { PeopleRepository } from './repositories/people.repository.js';
+import { RecipientsRepository } from './repositories/recipients.repository.js';
 import { RoleRepository } from './repositories/role.repository.js';
 import { WebsiteRepository } from './repositories/website.repository.js';
 import { CompanyAdmin } from './roles/company-admin.js';
@@ -83,6 +87,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     AssignmentsRepository,
     BranchCodesRepository,
     BranchHeaderRepository,
+    BranchLocationsRepository,
     PeopleGrantSource,
     { provide: GrantSource, useExisting: PeopleGrantSource },
     CatalogueRepository,
@@ -97,6 +102,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     Assignments,
     BranchCodes,
     BranchHeaders,
+    BranchLocations,
     CurrentCompany,
     CompanyProfile,
     CompanyAdmin,
@@ -112,6 +118,9 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     Branches,
     // add-employee-management (design D1 / D5).
     EmployeeCodes,
+    // add-receivables (design D1 / D9): who holds a code.
+    RecipientsRepository,
+    RecipientDirectory,
     // The INVITED users row is written by auth (add-ci-guards design D5, reading 1).
     InvitedUsers,
     EmployeeListRepository,
@@ -131,6 +140,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     Assignments,
     BranchCodes,
     BranchHeaders,
+    BranchLocations,
     CurrentCompany,
     CompanyProfile,
     CompanyAdmin,
@@ -140,6 +150,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     PeopleSeedLock,
     PilotPeople,
     BranchUsage,
+    RecipientDirectory,
     InvitedUsers,
     EligibilityFilter,
   ],

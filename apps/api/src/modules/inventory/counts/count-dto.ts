@@ -25,25 +25,37 @@ import {
 
 const iso = (value: Date | null): string | null => (value === null ? null : toMmtIsoMillis(value));
 
+type ProductRef = CountItem['product'];
+type ReasonRef = NonNullable<CountItem['adjustment_reason']>;
+
+/** The product of a line as the API shows it (`ProductRef`). */
+export function toProductRef(product: CountLineRow['products']): ProductRef {
+  return {
+    id: product.id,
+    name_mm: product.name_mm,
+    name_en: product.name_en,
+    sku: product.sku,
+    is_sellable: product.is_sellable,
+    category_id: product.category_id,
+  };
+}
+
+/** The reason a line carries, or null. */
+export function toReasonRef(reason: CountLineRow['stock_adjustment_reasons']): ReasonRef | null {
+  return reason === null
+    ? null
+    : { id: reason.id, name_mm: reason.name_mm, name_en: reason.name_en };
+}
+
 /** The one blind mapper: `blind` = the count is IN_PROGRESS. */
 export function toCountItem(line: CountLineRow, blind: boolean): CountItem {
-  const product = line.products;
-  const reason = line.stock_adjustment_reasons;
   return {
     id: line.id,
-    product: {
-      id: product.id,
-      name_mm: product.name_mm,
-      name_en: product.name_en,
-      sku: product.sku,
-      is_sellable: product.is_sellable,
-      category_id: product.category_id,
-    },
+    product: toProductRef(line.products),
     counted_quantity: line.counted_quantity,
     expected_quantity: blind ? null : line.expected_quantity,
     difference_quantity: blind ? null : line.difference_quantity,
-    adjustment_reason:
-      reason === null ? null : { id: reason.id, name_mm: reason.name_mm, name_en: reason.name_en },
+    adjustment_reason: toReasonRef(line.stock_adjustment_reasons),
     note: line.note,
     updated_at: toMmtIsoMillis(line.updated_at),
   };

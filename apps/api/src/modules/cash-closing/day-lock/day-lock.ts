@@ -8,8 +8,8 @@ import { DisplayNames } from '../../people/index.js';
 import { DailyClosingsRepository } from '../repositories/daily-closings.repository.js';
 
 // DayLock — the one gate of a branch-day (P7-RULE-02 · API-IDEM-06 · CG-DB-08 · add-walkin-visit-
-// checkout design D1). It is the first lock of every writer that moves drawer money; `lockExclusive`,
-// close and reopen come with add-daily-closing, and until then daily_closings is empty.
+// checkout design D1). It is the first lock of every writer that moves drawer money; `lockExclusive` is
+// the first statement of close and reopen (add-daily-closing task 1.10; they come with A4).
 
 export interface ClosedDay {
   readonly closed_at: Date;
@@ -46,6 +46,17 @@ export class DayLock {
         correction_path: 'reopen',
       },
     });
+  }
+
+  /**
+   * The exclusive day lock — the first statement of close and reopen (P7-RULE-02 · API-IDEM-06 · CG-DB-08).
+   * The same key as the shared lock `assertOpen` takes: it waits for every writer in flight on the
+   * branch-day, and every writer that comes after waits for the close to commit. It checks nothing and
+   * reads no row; the caller reads the closing row under it. No future-date test here: close and reopen
+   * refuse a date after today (422 `date_in_future`) before any lock.
+   */
+  async lockExclusive(tx: Tx, branchId: string, businessDate: BusinessDate): Promise<void> {
+    await this.repository.lockDayExclusive(tx, branchId, businessDate);
   }
 
   /** Read only, no lock — the quote's `day_closed` for a past date (design D12). */
