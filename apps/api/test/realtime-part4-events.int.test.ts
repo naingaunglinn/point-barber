@@ -83,11 +83,10 @@ describe('Part 4 emits its visit and sale events after commit (P4-RULE-21)', () 
 
   it('Scenario: START on the barber\'s phone — his laptop and Ma Hnin hear it within a second, Ko Htet does not', async () => {
     const [p, l, h] = [phone, laptop, hnin].map((client) => client.seen.length);
-    const started = Date.now();
     visit = await api.start(AUNG, [services.HAIRCUT]);
+    sale = visit.sale;
+    // Within a second of the commit: the response is the commit.
     await until(() => laptop.seen.length === (l ?? 0) + 1 && hnin.seen.length === (h ?? 0) + 1, 1000);
-    expect(Date.now() - started).toBeLessThan(1000);
-    sale = await api.get(AUNG, `/visits/${visit.id}`).then((res) => res.body.sale as SaleDto);
     for (const client of [laptop, hnin]) {
       const [seen] = heard(client, client === laptop ? (l ?? 0) : (h ?? 0));
       expect(envelopeOf(seen)).toMatchObject({

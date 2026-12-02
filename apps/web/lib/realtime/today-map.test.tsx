@@ -3,6 +3,8 @@ import { QueryClient } from '@tanstack/react-query';
 import { act, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { VisitStatus } from '@point/shared';
+
 import { renderStaff } from '../../test/render';
 import { posKeys } from '../pos/pos.keys';
 import { FakeRealtimeClient } from './client';
@@ -56,21 +58,28 @@ function setup() {
 describe('The Today map', () => {
   it('Scenario: visit.started invalidates the open visits and the visit', () => {
     const { fake, invalidated } = setup();
-    act(() => fake.emit('visit.started', envelope('visit.started', { visit_id: VISIT, sale_id: SALE })));
+    act(() =>
+      fake.emit('visit.started', envelope('visit.started', { visit_id: VISIT, sale_id: SALE })),
+    );
     expect(invalidated).toStrictEqual([[...posKeys.openVisits], [...posKeys.visit(VISIT)]]);
   });
 
   it('Scenario: A key built from the envelope — sale.updated invalidates the sale and the open visits', () => {
     const { fake, invalidated } = setup();
-    act(() => fake.emit('sale.updated', envelope('sale.updated', { sale_id: SALE, change: 'lines' })));
+    act(() =>
+      fake.emit('sale.updated', envelope('sale.updated', { sale_id: SALE, change: 'lines' })),
+    );
     expect(invalidated).toStrictEqual([[...posKeys.openVisits], [...posKeys.sale(SALE)]]);
   });
 
-  it.each(['visit.completed', 'visit.incomplete', 'visit.finished'])('%s refetches the visit', (name) => {
-    const { fake, invalidated } = setup();
-    act(() => fake.emit(name, envelope(name, { visit_id: VISIT, sale_id: SALE, status: 2 })));
-    expect(invalidated).toStrictEqual([[...posKeys.openVisits], [...posKeys.visit(VISIT)]]);
-  });
+  it.each(['visit.completed', 'visit.incomplete', 'visit.finished'])(
+    '%s refetches the visit',
+    (name) => {
+      const { fake, invalidated } = setup();
+      act(() => fake.emit(name, envelope(name, { visit_id: VISIT, sale_id: SALE, status: VisitStatus.COMPLETED })));
+      expect(invalidated).toStrictEqual([[...posKeys.openVisits], [...posKeys.visit(VISIT)]]);
+    },
+  );
 
   it.each(['sale.finished', 'sale.cancelled'])('%s refetches the sale', (name) => {
     const { fake, invalidated } = setup();

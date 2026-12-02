@@ -124,15 +124,15 @@ async function openApp(answers: MeResponse[]) {
 
 describe('add-realtime-gateway · notifications · Session events on the client', () => {
   it('Scenario: A role change reaches the open app — session.updated loads /me once and can() turns false', async () => {
-    await openApp([
-      meOf([{ code: 'visit.update', scope_type: 2, branch_ids: [B3] }]),
-      meOf([]),
-    ]);
+    await openApp([meOf([{ code: 'visit.update', scope_type: 2, branch_ids: [B3] }]), meOf([])]);
     expect(screen.getByTestId('can').textContent).toBe('yes');
     expect(fake.current?.connects).toBe(1);
     const before = meCalls();
     act(() => {
-      fake.current?.emit('session.updated', envelope('session.updated', { reason: 'role_changed' }));
+      fake.current?.emit(
+        'session.updated',
+        envelope('session.updated', { reason: 'role_changed' }),
+      );
     });
     await waitFor(() => expect(screen.getByTestId('can').textContent).toBe('no'));
     expect(meCalls() - before).toBe(1);
@@ -159,9 +159,9 @@ describe('add-realtime-gateway · notifications · Session events on the client'
         envelope('session.revoked', { session_id: S2, revoke_reason: 3 }),
       );
     });
-    expect([assign.mock.calls.length, meCalls() - before, fake.current?.disconnects]).toStrictEqual([
-      0, 0, 0,
-    ]);
+    expect([assign.mock.calls.length, meCalls() - before, fake.current?.disconnects]).toStrictEqual(
+      [0, 0, 0],
+    );
   });
 
   it('the page opens no socket before /me has loaded (the provider sits below GrantsProvider)', async () => {

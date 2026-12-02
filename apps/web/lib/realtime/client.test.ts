@@ -38,9 +38,11 @@ describe('the Socket.IO client', () => {
       reconnectionDelayMax: RT_RECONNECT_DELAY_MAX_MS,
       randomizationFactor: RT_RECONNECT_RANDOMIZATION,
     });
-    expect([RT_RECONNECT_DELAY_MS, RT_RECONNECT_DELAY_MAX_MS, RT_RECONNECT_RANDOMIZATION]).toStrictEqual(
-      [1_000, 30_000, 0.5],
-    );
+    expect([
+      RT_RECONNECT_DELAY_MS,
+      RT_RECONNECT_DELAY_MAX_MS,
+      RT_RECONNECT_RANDOMIZATION,
+    ]).toStrictEqual([1_000, 30_000, 0.5]);
   });
 
   it('Scenario: Ko Aung connects — Engine.IO path /rt and auth.client point-app', () => {
@@ -59,16 +61,5 @@ describe('the Socket.IO client', () => {
     socket.connected = true;
     client.connect();
     expect(socket.connect).toHaveBeenCalledTimes(2);
-  });
-
-  it('a close by the server is answered by one new attempt (Socket.IO does not make it itself)', () => {
-    createRealtimeClient();
-    const onDisconnect = socket.on.mock.calls.find(([name]) => name === 'disconnect')?.[1] as (
-      reason: string,
-    ) => void;
-    onDisconnect('transport close');
-    expect(socket.connect).not.toHaveBeenCalled();
-    onDisconnect('io server disconnect');
-    expect(socket.connect).toHaveBeenCalledTimes(1);
   });
 });

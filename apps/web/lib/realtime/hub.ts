@@ -1,6 +1,11 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
-import { type MeResponse, type RealtimeEnvelope, realtimeEnvelopeSchema, sessionRevoked } from '@point/shared';
+import {
+  type MeResponse,
+  type RealtimeEnvelope,
+  realtimeEnvelopeSchema,
+  sessionRevoked,
+} from '@point/shared';
 
 import { ApiProblem, api } from '../api/client';
 import { ME_QUERY_KEY } from '../session/use-me';
@@ -256,7 +261,7 @@ export class RealtimeHub {
         retry: false,
       });
     } catch (error) {
-      if (error instanceof ApiProblem && error.status === 401) this.end();
+      if (error instanceof ApiProblem && error.status === HttpStatus.UNAUTHORIZED) this.end();
     }
   }
 

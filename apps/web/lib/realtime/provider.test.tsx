@@ -4,7 +4,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { type ReactNode, useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type MeResponse, RT_SAFETY_NET_MS } from '@point/shared';
+import { type MeResponse, RT_SAFETY_NET_MS, VisitStatus } from '@point/shared';
 
 import { json, problem, renderStaff } from '../../test/render';
 import { api, setApiHandlers } from '../api/client';
@@ -167,7 +167,7 @@ describe('`useRealtime()` maps event names to the query keys to refetch', () => 
     mount(<Screen map={{ events: { 'booking.updated': { on } } }} />);
     const sent = envelope(
       'booking.updated',
-      { booking_id: SALE, status: 2 },
+      { booking_id: SALE, status: VisitStatus.COMPLETED },
       { entity_type: 'bookings', entity_id: SALE },
     );
     send('booking.updated', sent);
@@ -376,7 +376,11 @@ describe('Session events on the client', () => {
 
   it('no data after session.revoked — later events, ticks, focus and reconnects do nothing', () => {
     const on = vi.fn();
-    mount(<Screen map={{ events: { 'visit.started': { on, keys: () => [OPEN] } }, safetyNet: [OPEN] }} />);
+    mount(
+      <Screen
+        map={{ events: { 'visit.started': { on, keys: () => [OPEN] } }, safetyNet: [OPEN] }}
+      />,
+    );
     send(
       'session.revoked',
       envelope('session.revoked', { session_id: S1, revoke_reason: 4 }, { actor_user_id: null }),

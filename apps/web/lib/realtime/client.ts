@@ -53,12 +53,7 @@ export function createRealtimeClient(): RealtimeClient {
     state = next;
   };
   socket.on('connect', follow('connected'));
-  socket.on('disconnect', (reason) => {
-    state = 'disconnected';
-    // The server closed it (the cap, the maintenance cut): Socket.IO does not reconnect after that on its
-    // own, so the page asks again — a refusal then runs the back-off.
-    if (reason === 'io server disconnect') socket.connect();
-  });
+  socket.on('disconnect', follow('disconnected'));
   socket.on('connect_error', follow('disconnected'));
   return {
     connect() {

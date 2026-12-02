@@ -5,12 +5,7 @@ import { useContext, useEffect, useRef } from 'react';
 import { RealtimeContext } from './provider';
 import type { RealtimeMap } from './hub';
 
-export type {
-  ConnectInfo,
-  RealtimeConnectEntry,
-  RealtimeEventEntry,
-  RealtimeMap,
-} from './hub';
+export type { ConnectInfo, RealtimeConnectEntry, RealtimeEventEntry, RealtimeMap } from './hub';
 
 /**
  * Registers a map while the component is mounted and removes it on unmount (API-RT-02 · AD-RT-01). The
