@@ -59,6 +59,13 @@
     "update": "Edit stock adjustment reasons",
     "delete": "Disable stock adjustment reasons"
   },
+  "cashout": {
+    "view": "View cash outs and returns",
+    "create": "Record cash outs",
+    "update": "Edit cash outs",
+    "delete": "Cancel cash outs and returns",
+    "return": "Record cash returns"
+  },
   "purchase": {
     "view": "View purchases",
     "create": "Create purchase drafts",
@@ -107,13 +114,25 @@
     "view": "View who may do which service",
     "update": "Change who may do which service"
   },
-  "report_sales": { "view": "View the Sales summary report" },
-  "report_barber_performance": { "view": "View the Barber performance report" },
-  "report_payments": { "view": "View the Payments and KBZPay report" },
-  "report_discounts_refunds": { "view": "View the Discounts and refunds report" },
-  "report_closing_cash": { "view": "View the Daily closing and cash report" },
+  "report_sales": {
+    "view": "View the Sales summary report"
+  },
+  "report_barber_performance": {
+    "view": "View the Barber performance report"
+  },
+  "report_payments": {
+    "view": "View the Payments and KBZPay report"
+  },
+  "report_discounts_refunds": {
+    "view": "View the Discounts and refunds report"
+  },
+  "report_closing_cash": {
+    "view": "View the Daily closing and cash report"
+  },
   "schedule": {
     "view": "Schedule — view",
-    "update": "Schedule — update"
+    "update": "Schedule — update",
+    "create": "Schedule — create",
+    "delete": "Schedule — delete"
   }
 }

@@ -105,3 +105,30 @@ describe('ConfirmDialog', () => {
     expect([noBody, noVerb]).toHaveLength(2);
   });
 });
+
+// add-service-prices tasks 9.7 / 9.8 — the dialog lists what the action touches under its consequence.
+const COPY = 'Copy prices';
+const ENDING = 'These prices stop:';
+const ITEM = 'Ko Aung 10,000 Ks';
+
+describe('ConfirmDialog children (add-service-prices)', () => {
+  it('shows the list under the consequence and still asks before acting', () => {
+    const onConfirm = vi.fn();
+    renderIntl(
+      <ConfirmDialog
+        open
+        title={COPY}
+        consequence={ENDING}
+        confirmLabel={COPY}
+        onConfirm={onConfirm}
+        onCancel={() => {}}
+      >
+        <ul>
+          <li>{ITEM}</li>
+        </ul>
+      </ConfirmDialog>,
+    );
+    expect(screen.getByText(ITEM)).toBeDefined();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+});

@@ -104,6 +104,7 @@ export * from './time/date-input.js';
 export * from './time/instant.js';
 export * from './time/mmt-instant.js';
 export * from './time/mmt-iso.js';
+export * from './time/month-bounds.js';
 export * from './visits/late-entry-order.js';
 export * from './website/site-metadata.js';
 export * from './pilot/pilot-data.js';
