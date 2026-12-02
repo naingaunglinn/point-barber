@@ -186,7 +186,8 @@ export class AccessGuard implements CanActivate {
     const named = parseOrSelf(orSelf);
     const inRequest = requestValueAt(named.path, parts);
     // `body.<field>?`: a member left out names nobody else, so the request is the caller's own (D4).
-    if (inRequest.found) return (named.optional && isBlank(inRequest.value)) || matches(inRequest.value);
+    if (inRequest.found)
+      return (named.optional && isBlank(inRequest.value)) || matches(inRequest.value);
     const field = targetFieldAt(orSelf);
     if (field !== undefined) return matches(loaded?.[field]);
     return this.orSelf.get(orSelf)(parts, caller);

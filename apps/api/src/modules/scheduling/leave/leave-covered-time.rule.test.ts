@@ -29,22 +29,27 @@ describe('add-leave-requests · leave · coveredTime', () => {
   });
 
   it('Scenario: The admin moves the cut-off to noon', () => {
-    expect(coveredTime(leave('2026-10-09', '2026-10-09', DAY_PORTION.MORNING), '12:00')).toStrictEqual(
-      [{ start: mmt('2026-10-09T00:00:00'), end: mmt('2026-10-09T12:00:00') }],
-    );
+    expect(
+      coveredTime(leave('2026-10-09', '2026-10-09', DAY_PORTION.MORNING), '12:00'),
+    ).toStrictEqual([{ start: mmt('2026-10-09T00:00:00'), end: mmt('2026-10-09T12:00:00') }]);
   });
 
   it('04/Oct – 06/Oct FULL covers three intervals, one per date', () => {
-    expect(coveredTime(leave('2026-10-04', '2026-10-06', DAY_PORTION.FULL), '13:00')).toStrictEqual([
-      { start: mmt('2026-10-04T00:00:00'), end: mmt('2026-10-05T00:00:00') },
-      { start: mmt('2026-10-05T00:00:00'), end: mmt('2026-10-06T00:00:00') },
-      { start: mmt('2026-10-06T00:00:00'), end: mmt('2026-10-07T00:00:00') },
-    ]);
+    expect(coveredTime(leave('2026-10-04', '2026-10-06', DAY_PORTION.FULL), '13:00')).toStrictEqual(
+      [
+        { start: mmt('2026-10-04T00:00:00'), end: mmt('2026-10-05T00:00:00') },
+        { start: mmt('2026-10-05T00:00:00'), end: mmt('2026-10-06T00:00:00') },
+        { start: mmt('2026-10-06T00:00:00'), end: mmt('2026-10-07T00:00:00') },
+      ],
+    );
   });
 
   it('an APPROVED leave covers the same time as a PENDING one', () => {
     expect(
-      coveredTime(leave('2026-10-08', '2026-10-08', DAY_PORTION.FULL, LeaveStatus.APPROVED), '13:00'),
+      coveredTime(
+        leave('2026-10-08', '2026-10-08', DAY_PORTION.FULL, LeaveStatus.APPROVED),
+        '13:00',
+      ),
     ).toHaveLength(1);
   });
 

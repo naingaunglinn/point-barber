@@ -1,4 +1,4 @@
-import { type LeaveAffectedBooking, LeaveStatus, moneyFromWire } from '@point/shared';
+import { type LeaveAffectedBooking, LeaveStatus, moneyFromWire, plusDays } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -34,7 +34,11 @@ beforeEach(async () => {
 });
 
 async function seedEightOct() {
-  const suId = await bookingAt(t.prisma, { branch: B3, status: 1, startsAt: at('2026-10-08T10:00:00') });
+  const suId = await bookingAt(t.prisma, {
+    branch: B3,
+    status: 1,
+    startsAt: at('2026-10-08T10:00:00'),
+  });
   const phyoId = await bookingAt(t.prisma, {
     branch: B3,
     status: 1,
@@ -56,8 +60,7 @@ async function affected(
   portion: number,
   status: number = LeaveStatus.PENDING,
 ): Promise<LeaveAffectedBooking[]> {
-  const day = (offset: number, date: string) =>
-    new Date(Date.parse(`${date}T00:00:00Z`) + offset * 86_400_000).toISOString().slice(0, 10);
+  const day = (offset: number, date: string) => plusDays(date, offset);
   const dates: string[] = [];
   for (let d = day(-1, start); d <= day(1, end); d = day(1, d)) dates.push(d);
   const rows = await t.app
@@ -93,20 +96,34 @@ describe('add-leave-requests · leave · A leave lists the bookings that fall in
   });
 
   it('Scenario: The cut-off boundary — Ma Su’s block ends at 13:00, Ko Phyo’s starts there', async () => {
-    const su = await bookingAt(t.prisma, { branch: B3, status: 1, startsAt: at('2026-10-09T12:30:00') });
+    const su = await bookingAt(t.prisma, {
+      branch: B3,
+      status: 1,
+      startsAt: at('2026-10-09T12:30:00'),
+    });
     const phyo = await bookingAt(t.prisma, {
       branch: B3,
       status: 1,
       startsAt: at('2026-10-09T13:00:00'),
       customer: KO_PHYO,
     });
-    expect((await affected('2026-10-09', '2026-10-09', 2)).map((item) => item.booking_id)).toStrictEqual([su]);
-    expect((await affected('2026-10-09', '2026-10-09', 3)).map((item) => item.booking_id)).toStrictEqual([phyo]);
+    expect(
+      (await affected('2026-10-09', '2026-10-09', 2)).map((item) => item.booking_id),
+    ).toStrictEqual([su]);
+    expect(
+      (await affected('2026-10-09', '2026-10-09', 3)).map((item) => item.booking_id),
+    ).toStrictEqual([phyo]);
   });
 
   it('a booking just before midnight whose block runs past it is found through the day either side', async () => {
-    const late = await bookingAt(t.prisma, { branch: B3, status: 1, startsAt: at('2026-10-07T23:50:00') });
-    expect((await affected('2026-10-08', '2026-10-08', 1)).map((item) => item.booking_id)).toStrictEqual([late]);
+    const late = await bookingAt(t.prisma, {
+      branch: B3,
+      status: 1,
+      startsAt: at('2026-10-07T23:50:00'),
+    });
+    expect(
+      (await affected('2026-10-08', '2026-10-08', 1)).map((item) => item.booking_id),
+    ).toStrictEqual([late]);
   });
 
   it('Scenario: A rejected leave covers nothing and lists nothing', async () => {
@@ -117,11 +134,13 @@ describe('add-leave-requests · leave · A leave lists the bookings that fall in
 
   it('Scenario: A booking that slips in later shows up in the next read (R2)', async () => {
     const { suId, phyoId } = await seedEightOct();
-    const slipped = await bookingAt(t.prisma, { branch: B3, status: 1, startsAt: at('2026-10-08T16:00:00') });
-    expect((await affected('2026-10-08', '2026-10-08', 1)).map((item) => item.booking_id)).toStrictEqual([
-      suId,
-      phyoId,
-      slipped,
-    ]);
+    const slipped = await bookingAt(t.prisma, {
+      branch: B3,
+      status: 1,
+      startsAt: at('2026-10-08T16:00:00'),
+    });
+    expect(
+      (await affected('2026-10-08', '2026-10-08', 1)).map((item) => item.booking_id),
+    ).toStrictEqual([suId, phyoId, slipped]);
   });
 });

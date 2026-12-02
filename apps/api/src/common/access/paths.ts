@@ -164,5 +164,7 @@ export function parseEmployeeTarget(target: string): { name: string; optional: b
 
 /** An orSelf path with an optional trailing `?`: `body.employee_id?` matches the caller when the member is absent. */
 export function parseOrSelf(path: string): { path: string; optional: boolean } {
-  return path.endsWith('?') ? { path: path.slice(0, -1), optional: true } : { path, optional: false };
+  return path.endsWith('?')
+    ? { path: path.slice(0, -1), optional: true }
+    : { path, optional: false };
 }

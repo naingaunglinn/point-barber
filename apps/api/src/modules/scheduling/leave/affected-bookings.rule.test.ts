@@ -117,8 +117,8 @@ describe('add-leave-requests · leave · affectedBookings', () => {
   });
 
   it('a leave that covers no time has none', () => {
-    expect(affectedBookings([block('b-1', '2026-10-08T10:00:00', '2026-10-08T10:30:00')], [])).toStrictEqual(
-      [],
-    );
+    expect(
+      affectedBookings([block('b-1', '2026-10-08T10:00:00', '2026-10-08T10:30:00')], []),
+    ).toStrictEqual([]);
   });
 });

@@ -63,8 +63,9 @@ function guardFor(declaration: AccessDeclaration, rows: GrantSourceRows) {
       getClass: () => undefined,
       switchToHttp: () => ({ getRequest: () => req }),
     } as unknown as ExecutionContext;
-    return RequestContext.run({ request_id: 'r', user_id: `user-${caller}`, employee_id: caller }, () =>
-      guard.canActivate(context),
+    return RequestContext.run(
+      { request_id: 'r', user_id: `user-${caller}`, employee_id: caller },
+      () => guard.canActivate(context),
     );
   };
 }
@@ -89,18 +90,20 @@ describe('add-leave-requests · leave · the employee target of a create (task 2
   });
 
   it('another employee without the code → 403 forbidden, context.required leave.create', async () => {
-    await expect(guardFor(CREATE, NO_CODE)(body({ employee_id: MIN }), AUNG)).rejects.toMatchObject({
-      status: 403,
-      code: 'forbidden',
-      options: { context: { required: 'leave.create' } },
-    });
+    await expect(guardFor(CREATE, NO_CODE)(body({ employee_id: MIN }), AUNG)).rejects.toMatchObject(
+      {
+        status: 403,
+        code: 'forbidden',
+        options: { context: { required: 'leave.create' } },
+      },
+    );
   });
 
   it('a holder whose scope covers one of the employee’s branches → allowed', async () => {
     const call = guardFor(CREATE, manager(ScopeType.BRANCHES, [B3]));
-    await expect(call(body({ employee_id: MIN }), '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5e12')).resolves.toBe(
-      true,
-    );
+    await expect(
+      call(body({ employee_id: MIN }), '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5e12'),
+    ).resolves.toBe(true);
   });
 
   it('a holder whose scope does not cover the employee → 403 forbidden', async () => {
@@ -132,7 +135,9 @@ describe('add-leave-requests · leave · the employee target of a create (task 2
       code: 'leave.create',
       target: 'employee:body.employee_id',
     };
-    await expect(guardFor(strict, manager(ScopeType.COMPANY, []))(body(), AUNG)).rejects.toMatchObject({
+    await expect(
+      guardFor(strict, manager(ScopeType.COMPANY, []))(body(), AUNG),
+    ).rejects.toMatchObject({
       status: 404,
     });
   });

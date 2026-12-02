@@ -135,7 +135,10 @@ describe('add-leave-requests · leave · the cancel policy leave.cancel (task 2.
     branch_ids: branches,
   });
   const grantsOf = (...codes: string[]) =>
-    GrantSet.build({ assignments: codes.map((code) => grant(code, [B3])), branches: [] }, '2026-10-05');
+    GrantSet.build(
+      { assignments: codes.map((code) => grant(code, [B3])), branches: [] },
+      '2026-10-05',
+    );
   const NONE = grantsOf();
   const DELETE = grantsOf('leave.delete');
   const APPROVE = grantsOf('leave.approve');
@@ -146,7 +149,9 @@ describe('add-leave-requests · leave · the cancel policy leave.cancel (task 2.
   });
   const outcome = (status: number, party: boolean, grants: GrantSet, branches = [B3]) => {
     const decision = cancelDecision(subject(status, party, branches), grants);
-    return decision.allow ? 'allow' : `${decision.status} ${decision.code} ${decision.required ?? ''}`.trim();
+    return decision.allow
+      ? 'allow'
+      : `${decision.status} ${decision.code} ${decision.required ?? ''}`.trim();
   };
 
   it('names leave.approve for APPROVED and leave.delete with the parties for every other status', () => {
@@ -189,8 +194,9 @@ describe('add-leave-requests · leave · the cancel policy leave.cancel (task 2.
   it('the policy raises the refusal as the guard does, and allows a party', async () => {
     const { access } = accessFor(row());
     const run = (userId: string, employeeId: string, grants: GrantSet) =>
-      RequestContext.run({ request_id: 'r', user_id: userId, employee_id: employeeId, grants }, () =>
-        access.cancelPolicy(LEAVE),
+      RequestContext.run(
+        { request_id: 'r', user_id: userId, employee_id: employeeId, grants },
+        () => access.cancelPolicy(LEAVE),
       );
     await expect(run(KO_AUNG_USER, KO_AUNG, NONE)).resolves.toBeUndefined();
     await expect(run(KO_MIN_USER, MA_HNIN, NONE)).rejects.toMatchObject({
