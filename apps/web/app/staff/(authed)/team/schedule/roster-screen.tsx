@@ -92,17 +92,11 @@ export function RosterScreen() {
 
   if (!access.any) return <RefusedPage code="forbidden" />;
 
-  const move = (next: {
-    branch?: string | null;
-    week?: BusinessDate;
-    employee?: string | null;
-  }) => {
+  const move = (next: { branch?: string | null; week?: BusinessDate }) => {
     const query = new URLSearchParams();
     const nextBranch = next.branch === undefined ? branchId : next.branch;
-    const nextEmployee = next.employee === undefined ? employeeId : next.employee;
     if (nextBranch !== null) query.set('branch', nextBranch);
     query.set('week', next.week ?? monday);
-    if (nextEmployee !== null) query.set('employee', nextEmployee);
     router.replace(`${pathname}?${query.toString()}`);
   };
 

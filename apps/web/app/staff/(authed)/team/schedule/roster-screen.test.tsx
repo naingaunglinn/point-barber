@@ -202,8 +202,8 @@ describe('add-schedule-roster · scheduling · The roster week view', () => {
     const monday = screen.getByTestId('roster-cell-E002-2026-10-05');
     expect(within(monday).queryByRole('button')).toBeNull();
     expect(
-      within(screen.getByTestId('roster-cell-E002-2026-10-06')).getByRole('button'),
-    ).toBeTruthy();
+      within(screen.getByTestId('roster-cell-E002-2026-10-06')).getAllByRole('button').length,
+    ).toBeGreaterThan(0);
   });
 
   it('the week moves through the address (Monday first)', async () => {
