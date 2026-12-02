@@ -275,8 +275,8 @@ function MovementsList({ openId }: { readonly openId: string | undefined }) {
                 </span>
                 {quantityCell(movement)}
               </span>,
-              <span key="balance" className="text-sm text-muted-foreground">
-                {t('column.balance')}:{' '}
+              <span key="balance" className="flex gap-2 text-sm text-muted-foreground">
+                <span>{t('column.balance')}</span>
                 <span className="tabular-nums">{movement.balance_after}</span>
               </span>,
               <span key="by" className="text-sm">

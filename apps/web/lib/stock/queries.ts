@@ -39,7 +39,7 @@ let listVersions = 0;
  */
 function useListVersion(queryKey: readonly string[]): number {
   return useQuery({
-    queryKey: [...queryKey, 'version'],
+    queryKey: stockKeys.version(queryKey),
     queryFn: () => ++listVersions,
     initialData: () => ++listVersions,
     staleTime: Infinity,

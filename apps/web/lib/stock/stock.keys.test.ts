@@ -20,9 +20,8 @@ describe('stockKeys', () => {
   });
 
   it('invalidating a list key reaches its version query and every list below it', () => {
-    expect(['stock-movements', 'version'].slice(0, stockKeys.movements.length)).toStrictEqual([
-      ...stockKeys.movements,
-    ]);
+    expect(stockKeys.version(stockKeys.movements)).toStrictEqual(['stock-movements', 'version']);
+    expect(stockKeys.version(stockKeys.levels).slice(0, 1)).toStrictEqual([...stockKeys.levels]);
     expect(stockKeys.picker('b3', 'usage', '', '').slice(0, 1)).toStrictEqual([
       ...stockKeys.pickerAll,
     ]);

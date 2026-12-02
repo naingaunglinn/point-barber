@@ -85,7 +85,8 @@ function routes(extra: Parameters<typeof stockFetch>[1] = {}) {
   });
 }
 
-const pickShampoo = async () => fireEvent.click(await screen.findByTestId(`picker-row-${STOCK_IDS.SHAMPOO}`));
+const pickShampoo = async () =>
+  fireEvent.click(await screen.findByTestId(`picker-row-${STOCK_IDS.SHAMPOO}`));
 
 describe('Usage', () => {
   it('Scenario: Three taps — Shampoo then Save records one usage and the low-stock toast shows', async () => {
@@ -120,7 +121,11 @@ describe('Usage', () => {
           warnings: [
             {
               code: 'negative_stock',
-              params: { branch_id: STOCK_IDS.B3, product_id: STOCK_IDS.SHAMPOO, quantity_on_hand: -1 },
+              params: {
+                branch_id: STOCK_IDS.B3,
+                product_id: STOCK_IDS.SHAMPOO,
+                quantity_on_hand: -1,
+              },
             },
             { code: 'low_stock', params: { branch_id: STOCK_IDS.B3, quantity_on_hand: -1 } },
           ],
