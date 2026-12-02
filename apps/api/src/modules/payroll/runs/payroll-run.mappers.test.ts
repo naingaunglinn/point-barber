@@ -145,7 +145,7 @@ describe('entryListItemDto', () => {
     const dto = entryListItemDto(entry, []);
     expect(payrollEntryListItemSchema.safeParse(dto).success).toBe(true);
     expect(dto.other_earnings_amount).toBe(1_000);
-    expect(dto.gross_amount - dto.deduction_amount).toBe(dto.net_amount);
+    expect(dto.net_amount).toBe(304_050);
     expect(dto.employee).toStrictEqual({
       id: OTHER,
       display_name: 'Ko Min',

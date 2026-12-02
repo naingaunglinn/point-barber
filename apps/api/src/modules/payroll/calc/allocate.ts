@@ -91,9 +91,9 @@ export function allocate(input: AllocationInput, basis: AllocationBasis): Alloca
   const usable =
     basis !== AllocationBasis.PRIMARY_BRANCH && restWeights.some((weight) => weight > 0n);
   const usedBasis = usable ? basis : AllocationBasis.PRIMARY_BRANCH;
-  const amounts = new Map<string, bigint>();
-  const add = (branchId: string, amount: bigint): void => {
-    amounts.set(branchId, (amounts.get(branchId) ?? 0n) + amount);
+  const shares = new Map<string, bigint>();
+  const add = (branchId: string, share: bigint): void => {
+    shares.set(branchId, (shares.get(branchId) ?? 0n) + share);
   };
   ids.forEach((id, index) => {
     add(id, commissionShares[index] ?? 0n);
@@ -111,8 +111,8 @@ export function allocate(input: AllocationInput, basis: AllocationBasis): Alloca
     input.primary_branch.branch_id,
     codeOf.get(input.primary_branch.branch_id) ?? input.primary_branch.code,
   );
-  const kept = [...amounts.entries()]
-    .filter(([, amount]) => amount > 0n)
+  const kept = [...shares.entries()]
+    .filter(([, share]) => share > 0n)
     .sort(([a], [b]) => {
       const ca = codeOf.get(a) ?? '';
       const cb = codeOf.get(b) ?? '';
@@ -120,14 +120,14 @@ export function allocate(input: AllocationInput, basis: AllocationBasis): Alloca
     });
 
   let used = 0n;
-  const rows = kept.map(([branchId, amount], index): AllocationRow => {
+  const rows = kept.map(([branchId, share], index): AllocationRow => {
     const last = index === kept.length - 1;
     // half-up to 4 decimals; the last row takes what is left of 1.0000
     const units = last
       ? RATIO_SCALE - used
-      : (amount * RATIO_SCALE * 2n + input.gross) / (input.gross * 2n);
+      : (share * RATIO_SCALE * 2n + input.gross) / (input.gross * 2n);
     used += units;
-    return { branch_id: branchId, ratio: ratioText(units), allocated_gross_amount: amount as Mmk };
+    return { branch_id: branchId, ratio: ratioText(units), allocated_gross_amount: share as Mmk };
   });
   return { snapshot: false, basis: usedBasis, rows };
 }

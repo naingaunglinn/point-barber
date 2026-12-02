@@ -1,4 +1,4 @@
-import { type Mmk, AllocationBasis } from '@point/shared';
+import { type Mmk, AllocationBasis, sumMoney } from '@point/shared';
 import { describe, expect, it } from 'vitest';
 
 import { type AllocationBranchInput, allocate } from './allocate.js';
@@ -193,7 +193,10 @@ describe('allocate (task 1.9)', () => {
         },
         AllocationBasis.ATTENDANCE_HOURS,
       );
-      const total = result.rows.reduce((sum, row) => sum + row.allocated_gross_amount, 0n);
+      const total = result.rows.reduce(
+        (sum, row) => sumMoney([sum, row.allocated_gross_amount]),
+        0n as Mmk,
+      );
       const ratios = result.rows.reduce((sum, row) => sum + Number(row.ratio.replace('.', '')), 0);
       expect([total, ratios]).toStrictEqual([BigInt(gross), 10_000]);
     }

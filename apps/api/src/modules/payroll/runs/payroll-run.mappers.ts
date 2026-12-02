@@ -9,6 +9,7 @@ import {
   type PayrollRunTotals,
   type PayrollWarning,
   moneyToWire,
+  subtractMoney,
   toMmtIsoMillis,
 } from '@point/shared';
 
@@ -167,7 +168,12 @@ export function entryListItemDto(
     basic_salary_amount: wire(row.basic_salary_amount),
     commission_amount: wire(row.commission_amount),
     // the rest of the EARNING lines: gross − basic − commission (net = gross − deduction holds already)
-    other_earnings_amount: wire(row.gross_amount - row.basic_salary_amount - row.commission_amount),
+    other_earnings_amount: wire(
+      subtractMoney(
+        subtractMoney(row.gross_amount as Mmk, row.basic_salary_amount as Mmk),
+        row.commission_amount as Mmk,
+      ),
+    ),
     gross_amount: wire(row.gross_amount),
     deduction_amount: wire(row.deduction_amount),
     net_amount: wire(row.net_amount),
