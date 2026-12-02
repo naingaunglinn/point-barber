@@ -104,6 +104,13 @@ import {
   purchaseUpdateSchema,
   quoteItemSchema,
   quoteSchema,
+  cashOutCreateSchema,
+  cashOutListItemSchema,
+  cashOutReducedSchema,
+  cashOutSchema,
+  cashOutUpdateSchema,
+  cashReturnCreateSchema,
+  cashReturnSchema,
   receiptLineSchema,
   receiptListItemSchema,
   receiptLookupSchema,
@@ -2091,6 +2098,14 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ReceivableUpdate: schema(receivableUpdateSchema, 'input'),
         RepaymentCreate: schema(repaymentCreateSchema, 'input'),
         OutstandingItem: schema(outstandingItemSchema),
+        // add-cash-outs-returns task 2.2 — P7.CSO.01 – 06 · P7.CRT.01 – 03 (Part 7 §3); the paths come with the controllers.
+        CashOutCreate: schema(cashOutCreateSchema, 'input'),
+        CashOutUpdate: schema(cashOutUpdateSchema, 'input'),
+        CashReturn: schema(cashReturnSchema),
+        CashReturnCreate: schema(cashReturnCreateSchema, 'input'),
+        CashOutListItem: schema(cashOutListItemSchema),
+        CashOut: schema(cashOutSchema),
+        CashOutReduced: schema(cashOutReducedSchema),
         // add-sale-adjustments task 1.5 — the request bodies of P4.ADJ.01, P4.SAL.12, P4.SAL.13 and
         // P4.PAY.07; their paths are added with the endpoints (PRs A2 – A8).
         AdjustmentCreate: schema(saleAdjustmentCreateSchema, 'input'),

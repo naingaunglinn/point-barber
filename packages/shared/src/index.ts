@@ -61,6 +61,7 @@ export * from './schemas/eligibility.js';
 export * from './schemas/health.js';
 export * from './schemas/inventory-fields.js';
 export * from './schemas/leave-types.js';
+export * from './schemas/cash-outs.js';
 export * from './schemas/leaves.js';
 export * from './realtime/events.js';
 export * from './schemas/finance-master-lists.js';
