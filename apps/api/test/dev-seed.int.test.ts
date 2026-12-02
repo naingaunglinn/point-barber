@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { PERMISSIONS } from '@point/shared';
+import { PERMISSIONS, REFUND_DAMAGED_REASON_ID } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -149,7 +149,8 @@ describe('pnpm db:seed (tasks 3.6–3.8)', () => {
       product_categories: 3,
       products: 3,
       suppliers: 1,
-      stock_adjustment_reasons: 3,
+      // The three scenario reasons + the write-off reason of the base seed (add-product-lines design D3).
+      stock_adjustment_reasons: 4,
     });
     await runSeed(t.app, FIXTURES);
     expect(await counts()).toStrictEqual(first);
@@ -382,7 +383,8 @@ describe('fixture 190-product-catalogue (add-product-catalogue task 1.6)', () =>
       suppliers: await prisma.$queryRaw`
         SELECT id::text, name, phone, address, status FROM suppliers`,
       reasons: await prisma.$queryRaw`
-        SELECT id::text, name_mm, name_en, sort_order, status FROM stock_adjustment_reasons ORDER BY sort_order`,
+        SELECT id::text, name_mm, name_en, sort_order, status FROM stock_adjustment_reasons
+        WHERE id <> ${REFUND_DAMAGED_REASON_ID}::uuid ORDER BY sort_order`,
     });
     const first = await read();
     await runSeed(t.app, FIXTURES);
@@ -540,6 +542,40 @@ describe('fixture 200-stock-grants (add-stock-levels-usage task 1.6)', () => {
   });
 });
 
+// add-stock-transfers task 1.5 — fixture module 220 (design D9): the six transfer codes on a Manager role created
+// before this change; the Barber gets none (owner D4). A fresh database already has them from the base seed.
+describe('fixture 220-transfer-grants (add-stock-transfers task 1.5)', () => {
+  const links = () =>
+    prisma.$queryRaw<{ role: string; code: string }[]>`
+      SELECT r.name_en AS role, p.code FROM role_permissions rp
+      JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
+      WHERE p.module = 'transfer' AND r.name_en IN ('Manager', 'Barber')
+      ORDER BY r.name_en, p.code`;
+
+  it('leaves a fresh database as the base seed made it, and a second run adds nothing', async () => {
+    await runSeed(t.app, FIXTURES);
+    const first = await links();
+    await runSeed(t.app, FIXTURES);
+    expect(await links()).toStrictEqual(first);
+    expect(first.map((row) => `${row.role}:${row.code}`)).toStrictEqual(
+      ['delete', 'create', 'receive', 'send', 'update', 'view']
+        .sort()
+        .map((action) => `Manager:transfer.${action}`),
+    );
+  });
+
+  it('gives the codes to a role created before this change, once', async () => {
+    // hard-delete: CG-TEST-09 — the links of a role created before this change, so the module adds them again
+    await prisma.role_permissions.deleteMany({
+      where: { permissions: { module: 'transfer' }, roles: { name_en: 'Manager' } },
+    });
+    expect(await links()).toStrictEqual([]);
+    await runSeed(t.app, FIXTURES);
+    await runSeed(t.app, FIXTURES);
+    expect(await links()).toHaveLength(6);
+  });
+});
+
 // add-schedule-patterns task 1.6 — spec "Two schedule codes exist" (Part 2 §12 · ADR-012 · D-ROLE-09) and
 // the weekly patterns of spec-fixtures §10.1 (fixture modules 300 and 310).
 describe('add-schedule-patterns · scheduling · Two schedule codes exist', () => {
@@ -561,16 +597,15 @@ describe('add-schedule-patterns · scheduling · Two schedule codes exist', () =
 
   it('Scenario: The fixture Manager', async () => {
     await runSeed(t.app, FIXTURES);
-    // Ma Hnin both codes for B3 only, Ko Zaw for B1 only; Ko Aung (Barber) neither.
+    // Ma Hnin the four codes for B3 only, Ko Zaw for B1 only; Ko Aung (Barber) none.
+    const four = ['schedule.create', 'schedule.delete', 'schedule.update', 'schedule.view'];
     expect(await scheduleGrants()).toStrictEqual([
-      { code: 'E002', permission: 'schedule.update', scope: 2, branches: 'B3' },
-      { code: 'E002', permission: 'schedule.view', scope: 2, branches: 'B3' },
-      { code: 'E003', permission: 'schedule.update', scope: 2, branches: 'B1' },
-      { code: 'E003', permission: 'schedule.view', scope: 2, branches: 'B1' },
+      ...four.map((permission) => ({ code: 'E002', permission, scope: 2, branches: 'B3' })),
+      ...four.map((permission) => ({ code: 'E003', permission, scope: 2, branches: 'B1' })),
     ]);
   });
 
-  it('module 310 gives the two codes to a Manager role created before them, once', async () => {
+  it('module 310 gives the four codes to a Manager role created before them, once', async () => {
     // A Manager role as a build before this change left it: no schedule link.
     // hard-delete: CG-TEST-09 — sets up the database as an older build left it
     await prisma.$executeRaw`DELETE FROM role_permissions rp USING roles r, permissions p
@@ -584,6 +619,8 @@ describe('add-schedule-patterns · scheduling · Two schedule codes exist', () =
       WHERE p.module = 'schedule' AND r.name_en IN ('Manager', 'Barber')
       ORDER BY r.name_en, p.code`;
     expect(rows).toStrictEqual([
+      { role: 'Manager', code: 'schedule.create' },
+      { role: 'Manager', code: 'schedule.delete' },
       { role: 'Manager', code: 'schedule.update' },
       { role: 'Manager', code: 'schedule.view' },
     ]);
@@ -660,5 +697,49 @@ describe('add-leave-types · fixture module 150', () => {
         archived: false,
       },
     ]);
+  });
+});
+
+// add-service-prices task 1.3 — services-pricing "Price management needs the three price codes" (Part 2 §12 ·
+// ADR-012 · fixture module 140): Ma Hnin holds price.view for B3 and Ko Zaw for B1, Ko Aung nothing; a Manager
+// role created before the code gets the link once.
+describe('add-service-prices · services-pricing · fixture module 140', () => {
+  const priceGrants = () =>
+    prisma.$queryRaw<
+      { code: string; permission: string; scope: number; branches: string | null }[]
+    >`
+      SELECT e.employee_code AS code, p.code AS permission, er.scope_type AS scope,
+             string_agg(b.code, ',' ORDER BY b.code) AS branches
+      FROM employee_roles er
+      JOIN employees e ON e.id = er.employee_id
+      JOIN role_permissions rp ON rp.role_id = er.role_id
+      JOIN permissions p ON p.id = rp.permission_id
+      LEFT JOIN employee_role_branches erb ON erb.employee_role_id = er.id
+      LEFT JOIN branches b ON b.id = erb.branch_id
+      WHERE e.employee_code IN ('E002', 'E003', 'E004') AND er.revoked_at IS NULL
+        AND p.module = 'price'
+      GROUP BY e.employee_code, p.code, er.scope_type ORDER BY e.employee_code, p.code`;
+
+  it('Scenario: The fixture Manager — price.view for B3 and for B1 only', async () => {
+    await runSeed(t.app, FIXTURES);
+    expect(await priceGrants()).toStrictEqual([
+      { code: 'E002', permission: 'price.view', scope: 2, branches: 'B3' },
+      { code: 'E003', permission: 'price.view', scope: 2, branches: 'B1' },
+    ]);
+  });
+
+  it('module 140 gives price.view to a Manager role created before it, once', async () => {
+    // hard-delete: CG-TEST-09 — a Manager role as a build before the price codes left it
+    await prisma.$executeRaw`DELETE FROM role_permissions rp USING roles r, permissions p
+      WHERE rp.role_id = r.id AND rp.permission_id = p.id AND r.name_en = 'Manager'
+        AND p.module = 'price'`;
+    await runSeed(t.app, FIXTURES);
+    await runSeed(t.app, FIXTURES);
+    const rows = await prisma.$queryRaw<{ role: string; code: string }[]>`
+      SELECT r.name_en AS role, p.code FROM role_permissions rp
+      JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
+      WHERE p.module = 'price' AND r.name_en IN ('Manager', 'Barber')
+      ORDER BY r.name_en, p.code`;
+    expect(rows).toStrictEqual([{ role: 'Manager', code: 'price.view' }]);
   });
 });

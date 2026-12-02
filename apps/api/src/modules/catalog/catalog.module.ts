@@ -19,7 +19,12 @@ import { Eligibility } from './eligibility/eligibility.js';
 import { ServiceOptions } from './options/service-options.js';
 import { ServiceOptionsWrites } from './options/service-options-writes.js';
 import { VariantCells } from './options/variant-cells.js';
+import { PriceGridReader } from './prices/price-grid-reader.js';
+import { PriceGridWriter } from './prices/price-grid-writer.js';
+import { PricesController } from './prices/prices.controller.js';
 import { PriceQuote } from './price-quote/price-quote.js';
+import { PriceGridRepository } from './repositories/price-grid.repository.js';
+import { PriceWriteRepository } from './repositories/price-write.repository.js';
 import { CatalogRepository } from './repositories/catalog.repository.js';
 import { OptionsRepository } from './repositories/options.repository.js';
 import { EligibilityRepository } from './repositories/eligibility.repository.js';
@@ -27,6 +32,8 @@ import { ServiceListRepository } from './repositories/service-list.repository.js
 import { ServiceWritesRepository } from './repositories/service-writes.repository.js';
 import { ServiceWrites } from './service-writes/service-writes.js';
 import { ServiceCatalog } from './service-list/service-catalog.js';
+import { HomeService, PublicCatalog } from './public-catalog/public-catalog.js';
+import { PublicCatalogRepository } from './repositories/public-catalog.repository.js';
 import { ServiceDetail } from './service-detail/service-detail.js';
 import { PilotCatalogue } from './pilot/pilot-catalogue.js';
 
@@ -41,6 +48,7 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     CatalogAdminController,
     CatalogOptionsController,
     EligibilityController,
+    PricesController,
   ],
   providers: [
     CatalogRepository,
@@ -52,6 +60,10 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     ServiceOptions,
     ServiceOptionsWrites,
     VariantCells,
+    PriceGridReader,
+    PriceGridRepository,
+    PriceGridWriter,
+    PriceWriteRepository,
     ServiceWritesRepository,
     ServiceWrites,
     PriceQuote,
@@ -64,13 +76,27 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     ServiceCatalog,
     ServiceDetail,
     PilotCatalogue,
+    PublicCatalogRepository,
+    PublicCatalog,
+    HomeService,
   ],
-  exports: [PriceQuote, Eligibility, ServiceCatalog, ServiceDetail, ServiceOptions, PilotCatalogue],
+  exports: [
+    PriceQuote,
+    Eligibility,
+    ServiceCatalog,
+    ServiceDetail,
+    ServiceOptions,
+    PilotCatalogue,
+    PublicCatalog,
+    HomeService,
+  ],
 })
 export class CatalogModule implements OnModuleInit {
   constructor(
     private readonly websiteCatalog: WebsiteCatalog,
     private readonly serviceCatalog: ServiceCatalog,
+    private readonly publicCatalog: PublicCatalog,
+    private readonly homeService: HomeService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -78,6 +104,9 @@ export class CatalogModule implements OnModuleInit {
     // The website management counts the services shown on the site (add-website-management design D1).
     this.websiteCatalog.use({
       countOnWebsite: () => this.serviceCatalog.countOnWebsite(this.prisma),
+      servicesForSite: () => this.publicCatalog.servicesForSite(this.prisma),
+      branchServices: (query) => this.publicCatalog.branchServices(this.prisma, query),
+      homeAvailableAt: (query) => this.homeService.availableAt(this.prisma, query),
     });
   }
 }

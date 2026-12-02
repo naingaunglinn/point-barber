@@ -180,7 +180,13 @@ describe('The reach of P2.SVC.02 / 04 / 07 (task 5.1 · P2-RULE-01 · API-PERM-0
         })
       ).status,
     ).toBe(200);
-    const order = [services.SHAVE, services.HAIRCUT, services.HAIR_WASH, row.id];
+    const order = [
+      services.SHAVE,
+      services.HAIRCUT,
+      services.HAIR_WASH,
+      services.HAIR_COLOUR,
+      row.id,
+    ];
     expect(
       (await put(ADMIN, '/services/order', { category_id: serviceCategories.SERVICES, ids: order }))
         .status,

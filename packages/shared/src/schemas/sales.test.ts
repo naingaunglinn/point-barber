@@ -67,14 +67,17 @@ describe('request schemas strip what this change does not build', () => {
     ).toBe(false);
   });
 
-  it('add-option-services task 1.3 — the option change holds service_variant_id only', () => {
-    expect(
-      saleItemUpdateSchema.parse({ service_variant_id: CASH, quantity: 2, reason: 'x' }),
-    ).toStrictEqual({ service_variant_id: CASH });
+  it('add-option-services task 1.3 — the option change holds service_variant_id, one member per request', () => {
+    expect(saleItemUpdateSchema.parse({ service_variant_id: CASH, reason: 'x' })).toStrictEqual({
+      service_variant_id: CASH,
+    });
     expect(saleItemUpdateSchema.parse({ service_variant_id: null })).toStrictEqual({
       service_variant_id: null,
     });
-    expect(saleItemUpdateSchema.parse({})).toStrictEqual({});
+    expect(saleItemUpdateSchema.safeParse({}).success).toBe(false);
+    expect(saleItemUpdateSchema.safeParse({ service_variant_id: CASH, quantity: 2 }).success).toBe(
+      false,
+    );
     expect(saleItemUpdateSchema.safeParse({ service_variant_id: 'x' }).success).toBe(false);
   });
 
