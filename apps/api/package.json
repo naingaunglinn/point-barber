@@ -13,6 +13,7 @@
     "perf:dataset": "tsc -p tsconfig.perf.json && node dist-perf/scripts/perf-dataset/run.js",
     "typecheck": "tsc --noEmit",
     "test:int": "vitest run --config vitest.int.config.ts",
+    "test:zones": "node ../../tools/test-zones.mjs apps/api/src/modules/scheduling/availability",
     "openapi": "turbo run build --filter=api --output-logs=errors-only && node scripts/openapi.mjs"
   },
   "dependencies": {

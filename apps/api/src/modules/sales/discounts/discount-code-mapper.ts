@@ -1,4 +1,5 @@
 import {
+  type AvailableCode,
   type DiscountCode,
   DiscountCodeStatus,
   DiscountScope,
@@ -50,6 +51,20 @@ export function toDiscountCode(
     created_at: toMmtIso(row.created_at),
     // With its milliseconds: the value a client echoes as expected_updated_at (design D8).
     updated_at: toMmtIsoMillis(row.updated_at),
+  };
+}
+
+export function toAvailableCode(row: DiscountCodeRow): AvailableCode {
+  return {
+    id: row.id,
+    code: row.code,
+    name_mm: row.name_mm,
+    name_en: row.name_en,
+    discount_type: typeOf(row),
+    discount_percent: row.discount_percent,
+    discount_amount: amountOf(row),
+    once_per_customer: row.once_per_customer,
+    valid_to: row.valid_to,
   };
 }
 

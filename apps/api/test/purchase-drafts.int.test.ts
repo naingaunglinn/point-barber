@@ -95,8 +95,9 @@ describe('add-purchases · inventory · Create a draft purchase', () => {
     at('2026-10-05T10:30:00+06:30');
     const p2 = await create(p2Body(), who.kyawZin);
     expect(p2.total_amount).toBe(85_000);
+    // The lines come back by branch code (B1, B2, B3, B3 — design D8), so the free sample at B2 is second.
     expect(p2.items.map((item) => item.line_total_amount)).toStrictEqual([
-      30_000, 30_000, 25_000, 0,
+      30_000, 0, 30_000, 25_000,
     ]);
     expect((await auditRows(p2.id, 'purchase.create')).map((row) => row.branch_id)).toStrictEqual([
       null,

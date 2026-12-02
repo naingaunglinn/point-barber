@@ -314,15 +314,22 @@ describe('A refund is dated today and refused on a closed day (task 3.3) — las
     expect(today.status).toBe(201);
     expect(today.body).toMatchObject({ business_date: '2026-10-05' });
 
-    clock.set(mmt('2026-10-05', '23:59:59'));
-    const late = await shave(old.saleId, line, { items: [{ sale_item_id: line, amount: 500 }] });
-    clock.set(mmt('2026-10-06', '00:00:00'));
-    const next = await shave(old.saleId, line, { items: [{ sale_item_id: line, amount: 500 }] });
-    expect([late.body.business_date, next.body.business_date]).toStrictEqual([
-      '2026-10-05',
-      '2026-10-06',
-    ]);
-    clock.set(mmt('2026-10-05', '21:30'));
+    // A session does not live across the clock jumps, so each jump is followed by a new sign-in.
+    try {
+      clock.set(mmt('2026-10-05', '23:59:59'));
+      api = walkinHttp(s);
+      const late = await shave(old.saleId, line, { items: [{ sale_item_id: line, amount: 500 }] });
+      clock.set(mmt('2026-10-06', '00:00:00'));
+      api = walkinHttp(s);
+      const next = await shave(old.saleId, line, { items: [{ sale_item_id: line, amount: 500 }] });
+      expect([late.body.business_date, next.body.business_date]).toStrictEqual([
+        '2026-10-05',
+        '2026-10-06',
+      ]);
+    } finally {
+      clock.set(mmt('2026-10-05', '21:30'));
+      api = walkinHttp(s);
+    }
   });
 
   it('Scenario: Today is closed — 422 day_closed with the closer, no row and no RF number; reopened — 201', async () => {

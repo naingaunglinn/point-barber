@@ -15,6 +15,7 @@ import { SaleAccess } from './access/sale-access.js';
 import { SalesCustomerActivity } from './customer-activity/sales-customer-activity.js';
 import { ReceiptNumbers } from './finish/receipt-numbers.js';
 import { SalesFinish } from './finish/sales-finish.js';
+import { ProductSales } from './lines/product-sales.js';
 import { SaleLines } from './lines/sale-lines.js';
 import { Sales } from './lines/sales.js';
 import { PaymentMethods } from './payments/payment-methods.js';
@@ -104,6 +105,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     VisitsRegistry,
     Sales,
     SaleLines,
+    ProductSales,
     SaleView,
     Payments,
     CollectorList,
@@ -129,6 +131,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     VisitsRegistry,
     Sales,
     SaleLines,
+    ProductSales,
     SaleView,
     SaleViewers,
     EffectiveSale,
