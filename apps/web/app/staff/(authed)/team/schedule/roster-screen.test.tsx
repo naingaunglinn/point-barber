@@ -412,12 +412,9 @@ describe('add-schedule-roster · scheduling · The roster — the barber view (t
   it('one row per day of the week; the day of two branches shows both, the other branch as a hatched “At …” block', async () => {
     barber();
     await screen.findByTestId('roster-barber');
-    expect(
-      screen
-        .getAllByRole('row')
-        .slice(1)
-        .map((row) => row.getAttribute('data-testid')),
-    ).toStrictEqual(WEEK.concat('2026-10-11').map((date) => `roster-barber-day-${date}`));
+    expect(screen.getAllByRole('row').map((row) => row.getAttribute('data-testid'))).toStrictEqual(
+      WEEK.concat('2026-10-11').map((date) => `roster-barber-day-${date}`),
+    );
     const monday = screen.getByTestId('roster-barber-day-2026-10-05');
     const hidden = await within(monday).findByTestId(
       'roster-at-0199a3f2-0000-7000-8004-000000000040',
@@ -425,8 +422,9 @@ describe('add-schedule-roster · scheduling · The roster — the barber view (t
     expect(hidden.textContent).toContain('At Point 1.0');
     expect(hidden.textContent).toContain('9:00 AM – 1:00 PM');
     expect(hidden.tagName).toBe('SPAN');
-    expect(within(monday).getByText(/2:00 PM – 6:00 PM/)).toBeTruthy();
-    expect(within(monday).getByText(/Point 3\.0/)).toBeTruthy();
+    const own = within(monday).getByTestId('roster-shift-0199a3f2-0000-7000-8004-000000000041');
+    expect(own.textContent).toContain('Point 3.0');
+    expect(own.textContent).toContain('2:00 PM – 6:00 PM');
   });
 
   it('the shift at a branch the caller may edit is a button; the redacted one is never a control', async () => {
@@ -449,18 +447,20 @@ describe('add-schedule-roster · scheduling · The roster — the barber view (t
     expect(replace).toHaveBeenCalledWith(
       `/team/schedule?branch=${B3}&week=2026-10-05&employee=${EMPLOYEES.aung}`,
     );
-    expect(screen.getByTestId('roster-employee-all').textContent).toContain('Whole branch');
+    expect(screen.getByText('Whole branch')).toBeTruthy();
   });
 
   it('“Whole branch” leaves the barber view', async () => {
     barber();
-    fireEvent.click(await screen.findByTestId('roster-employee-all'));
+    await screen.findByTestId('roster-barber');
+    fireEvent.click(screen.getByTestId('roster-employee-all'));
     expect(replace).toHaveBeenCalledWith(`/team/schedule?branch=${B3}&week=2026-10-05`);
   });
 
   it('the week arrows keep the barber in the address', async () => {
     barber();
-    fireEvent.click(await screen.findByTestId('roster-week-next'));
+    await screen.findByTestId('roster-barber');
+    fireEvent.click(screen.getByTestId('roster-week-next'));
     expect(replace).toHaveBeenCalledWith(
       `/team/schedule?branch=${B3}&week=2026-10-12&employee=${EMPLOYEES.zin}`,
     );
