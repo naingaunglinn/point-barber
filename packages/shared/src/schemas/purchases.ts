@@ -145,6 +145,10 @@ export const purchaseListQuerySchema = listQuerySchema
   });
 export type PurchaseListQuery = z.infer<typeof purchaseListQuerySchema>;
 
+/** P6.SUP.02 query: the name search (case-insensitive, anywhere in the name). */
+export const supplierPickerQuerySchema = z.object({ q: z.string().trim().optional() });
+export type SupplierPickerQuery = z.infer<typeof supplierPickerQuerySchema>;
+
 // ———— responses ————
 
 /** OpenAPI `SupplierPick` — the supplier picker's row and the supplier of a purchase. */

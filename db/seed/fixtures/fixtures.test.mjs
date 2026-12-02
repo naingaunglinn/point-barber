@@ -15,6 +15,11 @@ import {
 } from './110-hair-colour.mjs';
 import { FIRST_ROW as PRICE_GRANT_ROW, GRANTS as PRICE_GRANTS } from './140-price-grants.mjs';
 import {
+  FIRST_ROW as LEAVE_GRANT_ROW,
+  GRANTS as LEAVE_GRANTS,
+  seed as seedLeaveGrants,
+} from './160-leave-grants.mjs';
+import {
   FIRST_ROW as COMMISSION_FIRST_ROW,
   GRANTS as COMMISSION_GRANTS,
   seed as seedCommissionRoles,
@@ -57,6 +62,16 @@ import {
   seed as seedTransferGrants,
 } from './220-transfer-grants.mjs';
 import {
+  FIRST_ROW as CASHOUT_GRANT_ROW,
+  GRANTS as CASHOUT_GRANTS,
+  seed as seedCashoutGrants,
+} from './240-cashout-grants.mjs';
+import {
+  FIRST_ROW as COUNT_GRANT_ROW,
+  GRANTS as COUNT_GRANTS,
+  seed as seedCountGrants,
+} from './230-count-grants.mjs';
+import {
   EFFECTIVE_FROM as PATTERN_FROM,
   PATTERN_ROWS,
   PATTERNS,
@@ -65,6 +80,13 @@ import {
   FIRST_ROW as SCHEDULE_GRANT_ROW,
   GRANTS as SCHEDULE_GRANTS,
 } from './310-schedule-grants.mjs';
+import {
+  BRANCH_POSITIONS,
+  FIRST_ROW as ATTENDANCE_GRANT_ROW,
+  GRANTS as ATTENDANCE_GRANTS,
+  RADIUS_METERS,
+  seed as seedAttendanceClock,
+} from './330-attendance-clock.mjs';
 import {
   BARBER_PART4_CODES,
   MANAGER_PART4_CODES,
@@ -543,6 +565,43 @@ describe('fixture 220-transfer-grants (add-stock-transfers task 1.5)', () => {
   });
 });
 
+// add-attendance-clock task 1.2 — fixture module 330: the two branch QR codes on the fixture Manager
+// role and the positions of B1 and B3 (B2 stays without). Who holds the codes on a seeded database:
+// apps/api/test/dev-seed.int.test.ts.
+describe('fixture 330-attendance-clock (add-attendance-clock task 1.2)', () => {
+  it('gives the Manager attendance_qr.view and attendance_qr.create — not delete; the Barber none', () => {
+    expect(ATTENDANCE_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['attendance_qr.view', 'attendance_qr.create']],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (33001 …)', () => {
+    expect(ATTENDANCE_GRANT_ROW).toBe(33001);
+    expect(ATTENDANCE_GRANT_ROW).toBeGreaterThan(
+      SCHEDULE_GRANT_ROW + SCHEDULE_GRANTS[0].codes.length,
+    );
+  });
+
+  it('puts B1 at 16.7800000, 96.1600000 and B3 at 16.8000000, 96.1500000 with radius 100; B2 has none', () => {
+    expect(
+      BRANCH_POSITIONS.map(({ code, latitude, longitude }) => [code, latitude, longitude]),
+    ).toStrictEqual([
+      ['B1', '16.7800000', '96.1600000'],
+      ['B3', '16.8000000', '96.1500000'],
+    ]);
+    expect(RADIUS_METERS).toBe(100);
+  });
+
+  it('writes a position only where the branch has none, so a second run changes nothing', async () => {
+    const sql = [];
+    const db = { query: async (text) => void sql.push(text) };
+    await seedAttendanceClock(db, { companyId: 'company' });
+    const updates = sql.filter((text) => text.includes('UPDATE branches'));
+    expect(updates).toHaveLength(2);
+    for (const text of updates) expect(text).toContain('latitude IS NULL AND longitude IS NULL');
+  });
+});
+
 // add-purchases task 1.5 — module 210: the four CRUD purchase codes on the Manager role (Part 6 §10 · design D13 ·
 // owner D2: not `purchase.post`); dev-seed.int.test.ts runs it on a database.
 describe('fixture 210-purchase-grants (add-purchases task 1.5)', () => {
@@ -568,5 +627,93 @@ describe('fixture 210-purchase-grants (add-purchases task 1.5)', () => {
     await seedPurchaseGrants(db, { companyId: 'company' });
     expect(ids).toHaveLength(4);
     expect(new Set(ids).size).toBe(4);
+  });
+});
+
+// add-stock-counts task 1.5 — module 230: `stock.count` on the Manager role (Part 6 §10 · design D3);
+// dev-seed.int.test.ts runs it on a database.
+describe('fixture 230-count-grants (add-stock-counts task 1.5)', () => {
+  it('gives the Manager stock.count and the Barber nothing', () => {
+    expect(COUNT_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['stock.count']],
+    ]);
+  });
+
+  it('numbers its role_permissions row in a block of its own (23001), clear of module 220', () => {
+    expect(COUNT_GRANT_ROW).toBe(23001);
+    expect(COUNT_GRANT_ROW).toBeGreaterThan(TRANSFER_GRANT_ROW + TRANSFER_GRANTS[0].codes.length);
+  });
+
+  it('writes one link, once, with a row id of its own', async () => {
+    const ids = [];
+    const db = {
+      query: async (sql, values) => {
+        expect(sql).toContain('INSERT INTO role_permissions');
+        ids.push(values[0]);
+      },
+    };
+    await seedCountGrants(db, { companyId: 'company' });
+    expect(ids).toHaveLength(1);
+    expect(ids[0]).not.toBe(undefined);
+  });
+});
+
+// add-cash-outs-returns task 1.8 — module 240: the five cash-out codes on the Manager role (Part 7 §10 ·
+// design D3); dev-seed.int.test.ts runs it on a database.
+describe('fixture 240-cashout-grants (add-cash-outs-returns task 1.8)', () => {
+  it('gives the Manager the five cashout codes and the Barber none', () => {
+    expect(CASHOUT_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      [
+        'Manager',
+        ['cashout.view', 'cashout.create', 'cashout.update', 'cashout.delete', 'cashout.return'],
+      ],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (24001 ...), clear of module 230', () => {
+    expect(CASHOUT_GRANT_ROW).toBe(24001);
+    expect(CASHOUT_GRANT_ROW).toBeGreaterThan(STOCK_GRANT_ROW + STOCK_GRANTS[0].codes.length);
+  });
+
+  it('writes one link per code, each once, with a row id of its own', async () => {
+    const ids = [];
+    const db = {
+      query: async (sql, values) => {
+        expect(sql).toContain('INSERT INTO role_permissions');
+        ids.push(values[0]);
+      },
+    };
+    await seedCashoutGrants(db, { companyId: 'company' });
+    expect(ids).toHaveLength(5);
+    expect(new Set(ids).size).toBe(5);
+  });
+});
+
+// add-leave-requests task 1.2 — module 160: the five leave codes on the Manager role (Part 2 §12 · design D1 ·
+// D-ROLE-09); dev-seed.int.test.ts runs it on a database.
+describe('fixture 160-leave-grants (add-leave-requests task 1.2)', () => {
+  it('gives the Manager the five leave codes, leave.approve among them, and the Barber none', () => {
+    expect(LEAVE_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['leave.view', 'leave.create', 'leave.update', 'leave.delete', 'leave.approve']],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (16001 …), clear of modules 140 and 170', () => {
+    expect(LEAVE_GRANT_ROW).toBe(16001);
+    expect(LEAVE_GRANT_ROW).toBeGreaterThan(PRICE_GRANT_ROW + PRICE_GRANTS[0].codes.length);
+    expect(LEAVE_GRANT_ROW + LEAVE_GRANTS[0].codes.length).toBeLessThan(CUSTOMER_FIRST_ROW);
+  });
+
+  it('writes one link per code, each once, with a row id of its own', async () => {
+    const ids = [];
+    const db = {
+      query: async (sql, values) => {
+        expect(sql).toContain('INSERT INTO role_permissions');
+        ids.push(values[0]);
+      },
+    };
+    await seedLeaveGrants(db, { companyId: 'company' });
+    expect(ids).toHaveLength(5);
+    expect(new Set(ids).size).toBe(5);
   });
 });

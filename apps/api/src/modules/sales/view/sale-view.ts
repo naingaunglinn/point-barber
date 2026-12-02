@@ -17,9 +17,11 @@ import type { Actor } from '../../../common/access/actor.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { Customers } from '../../booking/index.js';
 import { DisplayNames } from '../../people/index.js';
-import { type ActionRights, saleActions } from '../actions/sale-actions.js';
+import { AuditReads } from '../../platform/index.js';
+import { type ActionRights, saleActions, visitlessSaleActions } from '../actions/sale-actions.js';
 import { type VisitForSale, isPhoneUnavailableRecorder } from '../ports/visits-port.js';
 import { VisitsRegistry } from '../ports/visits-registry.js';
+import { isAutomaticChange } from '../refunds/refund-flags.js';
 import { type PaymentRow, PaymentsRepository } from '../repositories/payments.repository.js';
 import { RefundsRepository } from '../repositories/refunds.repository.js';
 import { type ItemRow, SaleItemsRepository } from '../repositories/sale-items.repository.js';
@@ -54,6 +56,7 @@ export class SaleView {
     private readonly customers: Customers,
     private readonly names: DisplayNames,
     private readonly registry: VisitsRegistry,
+    private readonly auditReads: AuditReads,
   ) {}
 
   async build(
@@ -69,6 +72,43 @@ export class SaleView {
     return this.of(db, sale, visit, viewer, warnings);
   }
 
+  /**
+   * `Sale.actions`: a visit's actors and codes, or — for a sale without a visit — its creator's (the user of
+   * its trigger INSERT audit row, P4-RULE-03). A product-only sale finishes when it holds an active line and
+   * is paid in full.
+   */
+  private async actions(
+    db: Tx,
+    sale: SaleRow,
+    visit: VisitForSale | null,
+    viewer: SaleViewer,
+    finishAllowed: boolean,
+    items: readonly ItemRow[],
+  ): Promise<SaleDto['actions']> {
+    const rights = viewer.rightsAt(sale.branch_id);
+    if (sale.visit_id === null)
+      return visitlessSaleActions(
+        {
+          sale_status: sale.status,
+          is_creator:
+            (await this.auditReads.insertActor(db, 'sales', sale.id)) === viewer.actor.user_id,
+          can_finish: finishAllowed && items.some((item) => item.removed_at === null),
+        },
+        rights,
+      );
+    return saleActions(
+      {
+        sale_status: sale.status,
+        visit_status: visit?.status ?? null,
+        is_performer: visit?.performed_by_employee_id === viewer.actor.employee_id,
+        is_recorder: visit?.started_by_user_id === viewer.actor.user_id,
+        is_phone_unavailable_recorder:
+          visit !== null && isPhoneUnavailableRecorder(visit, viewer.actor.user_id),
+      },
+      rights,
+    );
+  }
+
   async of(
     db: Tx,
     sale: SaleRow,
@@ -76,11 +116,13 @@ export class SaleView {
     viewer: SaleViewer,
     warnings: readonly WarningDto[] = [],
   ): Promise<SaleDto> {
-    const [items, payments, refunds] = await Promise.all([
+    const [items, payments, refunds, sums] = await Promise.all([
       this.items.ofSale(db, sale.id),
       this.payments.ofSale(db, sale.id),
       this.refunds.ofSale(db, sale.id),
+      this.refunds.itemSums(db, sale.id),
     ]);
+    const refundedOf = new Map(sums.map((sum) => [sum.sale_item_id, sum.amount]));
     const locale = await this.names.callerLocale();
     const userIds = [
       sale.finished_by_user_id,
@@ -144,7 +186,7 @@ export class SaleView {
       price_override_by: user(item.price_override_by_user_id),
       line_discount_amount: wire(item.line_discount_amount),
       line_total_amount: wire(item.line_total_amount ?? 0n),
-      refunded_amount: 0,
+      refunded_amount: wire(refundedOf.get(item.id) ?? 0n),
       added_reason: item.added_reason,
       removed_at: instant(item.removed_at),
       removed_by: user(item.removed_by_user_id),
@@ -192,7 +234,7 @@ export class SaleView {
       id: sale.id,
       branch_id: sale.branch_id,
       visit_id: sale.visit_id,
-      kind: 'service',
+      kind: sale.visit_id === null ? 'product_only' : 'service',
       status: sale.status as SaleDto['status'],
       customer: sale.customer_id === null ? null : (customers.get(sale.customer_id) ?? null),
       items: items.map(itemDto),
@@ -220,11 +262,8 @@ export class SaleView {
         amount: wire(refund.amount),
         refund_receipt_number: refund.refund_receipt_number,
         refunded_at: toMmtIso(refund.refunded_at),
-        // The change of an over-transfer is written by FINISH at its finish time (owner B5).
-        automatic_change:
-          refund.kind === RefundKind.OVERPAYMENT_RETURN &&
-          sale.finished_at !== null &&
-          refund.refunded_at.getTime() === sale.finished_at.getTime(),
+        // The change of an over-transfer is written by FINISH (owner B5): recorded reading 6.
+        automatic_change: isAutomaticChange(refund, sale.finished_at),
       })),
       refunded_amount: wire(
         sumMoney(
@@ -236,17 +275,7 @@ export class SaleView {
       adjustments: [],
       commission_estimate: null,
       difference_of: null,
-      actions: saleActions(
-        {
-          sale_status: sale.status,
-          visit_status: visit?.status ?? null,
-          is_performer: visit?.performed_by_employee_id === viewer.actor.employee_id,
-          is_recorder: visit?.started_by_user_id === viewer.actor.user_id,
-          is_phone_unavailable_recorder:
-            visit !== null && isPhoneUnavailableRecorder(visit, viewer.actor.user_id),
-        },
-        viewer.rightsAt(sale.branch_id),
-      ),
+      actions: await this.actions(db, sale, visit, viewer, totals.finish_allowed, items),
       warnings: [...warnings],
       created_at: toMmtIso(sale.created_at),
       updated_at: toMmtIso(sale.updated_at),

@@ -64,6 +64,12 @@ export const BARBER_PART3_CUSTOMER_CODES = ['customer.view', 'customer.create'] 
 export const MANAGER_WEBSITE_CODES = ['website.view', 'website.update'] as const;
 
 /**
+ * Manager — Part 7 §10 seed (add-daily-closing task 1.2 · D-FIN-06 (2)): the Manager saves the count and
+ * closes the day; `closing.reopen` stays with the Admin and the Barber holds none.
+ */
+export const MANAGER_CLOSING_CODES = ['closing.view', 'closing.close'] as const;
+
+/**
  * Manager — the two eligibility codes of add-service-eligibility (Part 2 §12: Admin; Manager — branch
  * scope, the path branch only — owner EL2); the Barber seed role gets none. Fixture module 130 adds them
  * to roles created before.
@@ -76,6 +82,13 @@ export const MANAGER_ELIGIBILITY_CODES = ['eligibility.view', 'eligibility.updat
  * module 190 adds them to roles created before Part 6.
  */
 export const MANAGER_PART6_CATALOGUE_CODES = ['product.view', 'supplier.view'] as const;
+
+/**
+ * Manager — Part 5 §14 seed (add-attendance-clock task 1.2 · D-ROLE-09): the branch QR is read and
+ * issued for the branches of the assignment; revoking without replacement (`attendance_qr.delete`) stays
+ * with the Admin, and the Barber holds none. Fixture module 330 adds them to roles created before.
+ */
+export const MANAGER_ATTENDANCE_QR_CODES = ['attendance_qr.view', 'attendance_qr.create'] as const;
 
 /**
  * Manager — Part 2 §12 seed of the three price codes (add-service-prices recorded reading 2): `price.view`
@@ -109,6 +122,12 @@ export const MANAGER_PART6_STOCK_CODES = [
   'stock.usage',
   'stock.adjust',
 ] as const;
+
+/**
+ * Manager — Part 6 §10 seed (add-stock-counts design D3 · owner D9): `stock.count` for the Manager's branches;
+ * the Barber holds none. Fixture module 230 adds it to a Manager role created before this change.
+ */
+export const MANAGER_PART6_COUNT_CODES = ['stock.count'] as const;
 
 /** Barber — Part 6 §10 seed (D-STK-04): "used up a bottle / box" only; the other three stay with the Manager. */
 export const BARBER_PART6_STOCK_CODES = ['stock.usage'] as const;
@@ -149,4 +168,30 @@ export const MANAGER_PART6_TRANSFER_CODES = [
   'transfer.delete',
   'transfer.send',
   'transfer.receive',
+] as const;
+
+/**
+ * Manager — Part 7 §10 seed (add-cash-outs-returns design D3): the five cash-out codes at branch scope
+ * (view, create, update, delete, return); the Barber seed holds none. Fixture module 210 adds them to
+ * a Manager role created before this change.
+ */
+export const MANAGER_PART7_CASHOUT_CODES = [
+  'cashout.view',
+  'cashout.create',
+  'cashout.update',
+  'cashout.delete',
+  'cashout.return',
+] as const;
+
+/**
+ * Manager — Part 2 §12 seed (add-leave-requests design D1 · D-ROLE-09): all five `leave.*` codes for the
+ * Manager's branches, `leave.approve` among them; the Barber holds none (a barber requests and cancels their own
+ * leave without a code). Fixture module 160 adds them to a Manager role created before this change.
+ */
+export const MANAGER_LEAVE_CODES = [
+  'leave.view',
+  'leave.create',
+  'leave.update',
+  'leave.delete',
+  'leave.approve',
 ] as const;

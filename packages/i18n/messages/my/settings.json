@@ -7,6 +7,7 @@
     "branches": "ဆိုင်ခွဲများ",
     "services": "ဝန်ဆောင်မှုနှင့် အမျိုးအစားများ",
     "eligibility": "ဝန်ဆောင်မှု လုပ်ခွင့်",
+    "prices": "ဈေးနှုန်း",
     "leaveTypes": "ခွင့်အမျိုးအစားများ",
     "cancelReasons": "Cancel အကြောင်းပြချက်များ",
     "discountCodes": "လျှော့ငွေ ကုဒ်များ"
@@ -45,6 +46,7 @@
   "group": {
     "booking": "ကြိုတင်ချိန်းဆိုမှု",
     "schedule": "အချိန်ဇယားနဲ့ ခွင့်",
+    "leave": "အချိန်ဇယားနဲ့ ခွင့်",
     "sales": "ရောင်းချမှုနဲ့ ငွေပေးချေမှု",
     "closing": "နေ့စဉ်စာရင်းပိတ်",
     "attendance": "လစာနဲ့ တက်ရောက်မှု",
@@ -71,6 +73,12 @@
     "cross_branch_gap_minutes": {
       "label": "ဆိုင်ခွဲနှစ်ခုကြား အလုပ်ချိန် ခြားရမယ့် အချိန်",
       "help": "တစ်နေ့တည်းမှာ ဆိုင်ခွဲတစ်ခုက အလုပ်ချိန်နဲ့ တခြားဆိုင်ခွဲက အလုပ်ချိန်ကြား ခြားရမယ့် မိနစ်"
+    }
+  },
+  "leave": {
+    "half_day_cutoff_time": {
+      "label": "နေ့ဝက်ခွင့် ခွဲမယ့် အချိန်",
+      "help": "မနက်ပိုင်း ခွင့်က ဒီအချိန်မတိုင်ခင်၊ ညနေပိုင်း ခွင့်က ဒီအချိန်ကစပြီး ခွင့်ယူတဲ့ နေ့မှာ ဖုံးမယ်။"
     }
   },
   "home_service": {
@@ -133,51 +141,36 @@
       "label": "ငွေသား ကွာဟခွင့်",
       "help": "စာရင်းပိတ်ချိန် ငွေသား ကွာဟချက် ဒီထက်ကျော်ရင် သတိပေးပြီး admin ကို အသိပေးပါမယ်။ 0 = ကွာတိုင်း။",
       "impact": "အခုကစ စာရင်းပိတ်မှုတွေမှာ သက်ရောက်ပါမယ်။ ပိတ်ပြီးသား နေ့တွေ မပြောင်းပါ။"
+    },
+    "opening_float_amount": {
+      "label": "[needs text] closing.opening_float_amount label",
+      "help": "[needs text] closing.opening_float_amount help",
+      "impact": "[needs text] closing.opening_float_amount impact"
     }
   },
   "attendance": {
     "default_radius_meters": {
       "label": "မူလ Clock-in အကွာအဝေး",
       "help": "ကိုယ်ပိုင် အကွာအဝေး မထားတဲ့ ဆိုင်ခွဲက clock-in မှာ ဒါကို သုံးပါမယ်။ ဆိုင်ခွဲအသစ်တွေလည်း ဒီအကွာအဝေးနဲ့ စပါမယ် (10–2,000 m)။"
-    }
-  },
-  "stock": {
-    "refund_damaged_reason_id": {
-      "label": "ပျက်စီးလို့ ပြန်အမ်းတဲ့ ပစ္စည်းရဲ့ အကြောင်းပြချက်",
-      "help": "ပြန်အမ်းတဲ့ ပစ္စည်းကို \"ပျက်စီး\" လို့ မှတ်ရင် ဒီအကြောင်းပြချက်နဲ့ stock ထဲက နုတ်မယ်။ ဖွင့်ထားတဲ့ အကြောင်းပြချက်ကိုပဲ ရွေးလို့ရတယ်။"
-    }
-  },
-  "dashboard": {
-    "show_own_earnings_all": {
-      "label": "ဆံပင်ညှပ်သူကို ကိုယ့်ဝင်ငွေ ပြမယ်",
-      "help": "ဆံပင်ညှပ်သူ တစ်ယောက်စီ ကိုယ့်အရောင်း နဲ့ ကော်မရှင် ခန့်မှန်းကိုပဲ မြင်ရပါမယ်။ တစ်ယောက်ချင်း သတ်မှတ်ထားရင် အဲ့ဒါကို ယူပါမယ်။"
-    }
-  },
-  "system": {
-    "default_language": {
-      "label": "မူလ ဘာသာစကား",
-      "help": "ဘာသာ မရွေးရသေးတဲ့ ဝန်ထမ်းတွေ နဲ့ သူတို့ရဲ့ ဝင်ရောက်ရန် code အီးမေးလ်မှာ သုံးပါမယ်။"
     },
-    "upload_max_mb": {
-      "label": "ဖိုင်တင် အရွယ် ကန့်သတ်ချက်",
-      "help": "တင်လို့ရတဲ့ ဖိုင် အကြီးဆုံး အရွယ် (1–10 MB)။"
+    "gps_required": {
+      "label": "Clock in မှာ တည်နေရာ စစ်မယ်",
+      "help": "ပိတ်ရင် အကွာအဝေး နဲ့ တိကျမှုကို မှတ်ပေမဲ့ clock in ကို မတားပါ။"
     },
-    "maintenance": {
-      "label": "Maintenance mode",
-      "help": "ဒီမှာ ကြည့်ရုံပါ။ ဖွင့် / ပိတ်ကို Maintenance mode စာမျက်နှာမှာ လုပ်ပါ။"
-    }
-  },
-  "customer": {
-    "preferred_barber_window": {
-      "label": "အမြဲလုပ်ပေးသူ — ကြည့်မယ့် visit အရေအတွက်",
-      "help": "ဧည့်သည်ရဲ့ နောက်ဆုံး ပြီးခဲ့တဲ့ visit ဘယ်နှစ်ခုကို ကြည့်မလဲ။"
+    "max_gps_accuracy_meters": {
+      "label": "တည်နေရာ တိကျမှု ကန့်သတ်",
+      "help": "တည်နေရာ စစ်ထားချိန် ဒီထက် မတိကျတဲ့ ဖုန်း clock in မရပါ (10–2,000 m)။"
     },
-    "preferred_barber_min_visits": {
-      "label": "အမြဲလုပ်ပေးသူ — လိုအပ်တဲ့ visit အရေအတွက်",
-      "help": "အဲ့ visit တွေထဲက ဒီအရေအတွက် အနည်းဆုံး လုပ်ပေးခဲ့တဲ့ barber ကို အမြဲလုပ်ပေးသူ အဖြစ် ပြမယ်။"
+    "qr_required": {
+      "label": "QR နဲ့ clock in",
+      "help": "ပိတ်ရင် ဝန်ထမ်း ကိုယ်တိုင် clock in မရ၊ manager က မှတ်ပေးရပါမယ်။"
     }
   },
   "payroll": {
+    "late_grace_minutes": {
+      "label": "နောက်ကျ ခွင့်ပြုမိနစ်",
+      "help": "ဒီမိနစ်အထိ နောက်ကျ / စောထွက်ကို exception မလုပ်ပါ။ 0 = တစ်မိနစ်မှ ရေတွက်။"
+    },
     "absent_daily_rate_basis": {
       "label": "Daily rate for absence",
       "help": "How a day of absence is priced: the monthly salary divided by 30, by 26, or by the days the person was scheduled that month."
@@ -217,6 +210,42 @@
     "unpaid_leave_deduction_enabled": {
       "label": "Deduct unpaid leave",
       "help": "On: approved unpaid leave days are deducted from pay. Off: they are listed but cost nothing."
+    }
+  },
+  "stock": {
+    "refund_damaged_reason_id": {
+      "label": "ပျက်စီးလို့ ပြန်အမ်းတဲ့ ပစ္စည်းရဲ့ အကြောင်းပြချက်",
+      "help": "ပြန်အမ်းတဲ့ ပစ္စည်းကို \"ပျက်စီး\" လို့ မှတ်ရင် ဒီအကြောင်းပြချက်နဲ့ stock ထဲက နုတ်မယ်။ ဖွင့်ထားတဲ့ အကြောင်းပြချက်ကိုပဲ ရွေးလို့ရတယ်။"
+    }
+  },
+  "dashboard": {
+    "show_own_earnings_all": {
+      "label": "ဆံပင်ညှပ်သူကို ကိုယ့်ဝင်ငွေ ပြမယ်",
+      "help": "ဆံပင်ညှပ်သူ တစ်ယောက်စီ ကိုယ့်အရောင်း နဲ့ ကော်မရှင် ခန့်မှန်းကိုပဲ မြင်ရပါမယ်။ တစ်ယောက်ချင်း သတ်မှတ်ထားရင် အဲ့ဒါကို ယူပါမယ်။"
+    }
+  },
+  "system": {
+    "default_language": {
+      "label": "မူလ ဘာသာစကား",
+      "help": "ဘာသာ မရွေးရသေးတဲ့ ဝန်ထမ်းတွေ နဲ့ သူတို့ရဲ့ ဝင်ရောက်ရန် code အီးမေးလ်မှာ သုံးပါမယ်။"
+    },
+    "upload_max_mb": {
+      "label": "ဖိုင်တင် အရွယ် ကန့်သတ်ချက်",
+      "help": "တင်လို့ရတဲ့ ဖိုင် အကြီးဆုံး အရွယ် (1–10 MB)။"
+    },
+    "maintenance": {
+      "label": "Maintenance mode",
+      "help": "ဒီမှာ ကြည့်ရုံပါ။ ဖွင့် / ပိတ်ကို Maintenance mode စာမျက်နှာမှာ လုပ်ပါ။"
+    }
+  },
+  "customer": {
+    "preferred_barber_window": {
+      "label": "အမြဲလုပ်ပေးသူ — ကြည့်မယ့် visit အရေအတွက်",
+      "help": "ဧည့်သည်ရဲ့ နောက်ဆုံး ပြီးခဲ့တဲ့ visit ဘယ်နှစ်ခုကို ကြည့်မလဲ။"
+    },
+    "preferred_barber_min_visits": {
+      "label": "အမြဲလုပ်ပေးသူ — လိုအပ်တဲ့ visit အရေအတွက်",
+      "help": "အဲ့ visit တွေထဲက ဒီအရေအတွက် အနည်းဆုံး လုပ်ပေးခဲ့တဲ့ barber ကို အမြဲလုပ်ပေးသူ အဖြစ် ပြမယ်။"
     }
   },
   "choice": {
@@ -283,6 +312,7 @@
     "days": "ရက်",
     "MB": "MB",
     "mm": "mm",
+    "meters": "m",
     "%": "%"
   },
   "source": {

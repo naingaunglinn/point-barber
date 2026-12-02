@@ -245,6 +245,31 @@ export class DiscountCodesRepository {
     return rowOf(created);
   }
 
+  /** Writes exactly the given members and `updated_at`. */
+  async update(tx: Tx, id: string, write: DiscountCodeWrite, at: Date): Promise<DiscountCodeRow> {
+    const row = await tx.discount_codes.update({
+      where: { id },
+      data: { ...dataOf(write), updated_at: at },
+      select: SELECT,
+    });
+    return rowOf(row);
+  }
+
+  /** P4.DSC.06 / 07 — sets or clears `archived_at`; nothing is deleted (D-DAT-05). */
+  async setArchived(
+    tx: Tx,
+    id: string,
+    archivedAt: Date | null,
+    at: Date,
+  ): Promise<DiscountCodeRow> {
+    const row = await tx.discount_codes.update({
+      where: { id },
+      data: { archived_at: archivedAt, updated_at: at },
+      select: SELECT,
+    });
+    return rowOf(row);
+  }
+
   /** The branch set of a code becomes `ids`: the rows left out are deleted, the new ones added. */
   async replaceBranches(
     tx: Tx,
@@ -266,5 +291,22 @@ export class DiscountCodesRepository {
       })),
       skipDuplicates: true,
     });
+  }
+
+  /** P4.DSC.02 — the internal codes valid on `date` at the branch; the service drops the exhausted. */
+  async available(companyId: string, branchId: string, date: string): Promise<DiscountCodeRow[]> {
+    const rows = await this.prisma.$queryRaw<unknown[]>`
+      SELECT ${COLUMNS} FROM discount_codes
+      WHERE company_id = ${companyId}::uuid AND status = ${DiscountCodeStatus.ACTIVE} AND archived_at IS NULL
+        AND is_public = false
+        AND (valid_from IS NULL OR valid_from <= ${date}::date)
+        AND (valid_to IS NULL OR valid_to >= ${date}::date)
+        AND (scope_type = ${DiscountScope.ALL_BRANCHES} OR id IN (
+          SELECT discount_code_id FROM discount_code_branches WHERE branch_id = ${branchId}::uuid))
+      ORDER BY code COLLATE "C", id
+      LIMIT ${READ_ROW_CEILING + 1}`;
+    return assertWithinCeiling(rows, 'DiscountCodesRepository.available').map((row) =>
+      rowOf(rowSchema.parse(row)),
+    );
   }
 }

@@ -14,6 +14,9 @@ import {
   saleItemCreateSchema,
   saleItemUpdateSchema,
   startVisitRequestSchema,
+  visitListItemSchema,
+  visitListPageSchema,
+  visitListQuerySchema,
   warningSchema,
 } from './sales.js';
 
@@ -435,5 +438,110 @@ describe('proxy members of START (add-proxy-recording)', () => {
     expect(result.error?.issues.map((issue) => issue.path)).toStrictEqual([
       ['performed_by_employee_id'],
     ]);
+  });
+});
+
+// add-visit-manager-override task 1.2 — P4.VIS.01 query and answer (API-ERR-03 · CG-API-03).
+describe('visitListQuerySchema', () => {
+  const failsOn = (query: Record<string, unknown>): unknown[] =>
+    (visitListQuerySchema.safeParse(query).error?.issues ?? []).map((issue) => issue.path[0]);
+  const ID = '0199a3f2-7c1e-7b3a-9d4e-0000000000b1';
+
+  it('nothing sent: limit 25 and the newest-first sort, no filter', () => {
+    expect(visitListQuerySchema.parse({})).toStrictEqual({ limit: 25, sort: '-started_at' });
+  });
+
+  it('limit 1 and 100 pass; 0, 101 and "x" fail on limit', () => {
+    expect(visitListQuerySchema.parse({ limit: '1' }).limit).toBe(1);
+    expect(visitListQuerySchema.parse({ limit: '100' }).limit).toBe(100);
+    for (const limit of ['0', '101', 'x']) expect(failsOn({ limit })).toStrictEqual(['limit']);
+  });
+
+  it('a status or location outside its list, or an id that is not a UUID, names the parameter', () => {
+    expect(failsOn({ status: '4' })).toStrictEqual(['status']);
+    expect(failsOn({ status: ['1', 'x'] })).toStrictEqual(['status']);
+    expect(failsOn({ location_type: '3' })).toStrictEqual(['location_type']);
+    expect(failsOn({ performed_by_employee_id: 'abc' })).toStrictEqual([
+      'performed_by_employee_id',
+    ]);
+    expect(failsOn({ branch_id: 'abc' })).toStrictEqual(['branch_id']);
+    expect(failsOn({ booking_id: 'abc' })).toStrictEqual(['booking_id']);
+  });
+
+  it('status is repeatable and read as codes, status 0 included', () => {
+    expect(visitListQuerySchema.parse({ status: ['0', '1'] }).status).toStrictEqual([0, 1]);
+    expect(visitListQuerySchema.parse({ status: '3', location_type: '2' })).toMatchObject({
+      status: [3],
+      location_type: 2,
+    });
+    expect(visitListQuerySchema.parse({ booking_id: ID }).booking_id).toBe(ID);
+  });
+
+  it('a date that is not a calendar date fails on that parameter', () => {
+    expect(failsOn({ from: '2026-02-30' })).toStrictEqual(['from']);
+    expect(failsOn({ to: '05/10/2026' })).toStrictEqual(['to']);
+  });
+
+  it('from after to fails on to; the same day and a lone from pass', () => {
+    expect(failsOn({ from: '2026-10-06', to: '2026-10-05' })).toStrictEqual(['to']);
+    expect(visitListQuerySchema.safeParse({ from: '2026-10-05', to: '2026-10-05' }).success).toBe(
+      true,
+    );
+    expect(visitListQuerySchema.safeParse({ from: '2026-10-06' }).success).toBe(true);
+  });
+
+  it('q of 255 passes and 256 fails; q is trimmed', () => {
+    expect(visitListQuerySchema.safeParse({ q: 'a'.repeat(255) }).success).toBe(true);
+    expect(failsOn({ q: 'a'.repeat(256) })).toStrictEqual(['q']);
+    expect(visitListQuerySchema.parse({ q: '  ma su ' }).q).toBe('ma su');
+  });
+
+  it('sort is one of the two; the flags are true or false only', () => {
+    expect(visitListQuerySchema.parse({ sort: 'started_at' }).sort).toBe('started_at');
+    expect(failsOn({ sort: 'id' })).toStrictEqual(['sort']);
+    expect(visitListQuerySchema.parse({ proxy: 'false', awaiting_payment: 'true' })).toMatchObject({
+      proxy: false,
+      awaiting_payment: true,
+    });
+    for (const flag of ['proxy', 'is_late_entry', 'awaiting_payment'])
+      for (const value of ['1', 'yes', ''])
+        expect(failsOn({ [flag]: value }), `${flag}=${value}`).toStrictEqual([flag]);
+  });
+});
+
+describe('visitListPageSchema', () => {
+  const item = {
+    id: '0199a3f2-7c1e-7b3a-9d4e-0000000000a1',
+    branch_id: '3f9a2c1e-5b7d-4e8f-9a0b-1c2d3e4f5a6b',
+    business_date: '2026-10-05',
+    status: 2,
+    performed_by: { id: '0199a3f2-7c1e-7b3a-9d4e-0000000000a2', display_name: 'Ko Min' },
+    started_by: { user_id: '0199a3f2-7c1e-7b3a-9d4e-0000000000a3', display_name: 'Ko Min' },
+    booking_id: null,
+    customer_name: null,
+    services_label_mm: null,
+    services_label_en: 'Haircut, Shave',
+    started_at: '2026-10-05T09:50:00+06:30',
+    completed_at: '2026-10-05T10:20:00+06:30',
+    finished_at: null,
+    sale_id: '0199a3f2-7c1e-7b3a-9d4e-0000000000a4',
+    sale_status: 1,
+    total_amount: 11_000,
+    receipt_number: null,
+    is_late_entry: false,
+    proxy_reason: null,
+    location_type: 1,
+  };
+
+  it('a page of one item with a null cursor', () => {
+    expect(
+      visitListPageSchema.safeParse({ items: [item], next_cursor: null, total: 1 }).success,
+    ).toBe(true);
+  });
+
+  it('refuses a payment member and a non-integer total (strict, whole MMK)', () => {
+    expect(visitListItemSchema.safeParse({ ...item, payments: [] }).success).toBe(false);
+    expect(visitListItemSchema.safeParse({ ...item, total_amount: 10.5 }).success).toBe(false);
+    expect(visitListItemSchema.safeParse({ ...item, status: 4 }).success).toBe(false);
   });
 });
