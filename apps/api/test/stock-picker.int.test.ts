@@ -173,6 +173,7 @@ describe('add-stock-levels-usage · inventory · The usage list puts the barber�
         name_en: 'Gel',
         sku: 'PMD-0011',
         is_sellable: true,
+        sell_price_amount: 9_000n,
       },
     });
     for (const purpose of ['usage', 'sale', 'transfer']) {

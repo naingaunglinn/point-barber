@@ -78,7 +78,7 @@ export class ProductPickerRepository {
         AND ${this.purposeSet(filter.purpose)}
         ${filter.categoryId === undefined ? Prisma.empty : Prisma.sql`AND p.category_id = ${filter.categoryId}::uuid`}
         ${text === '' ? Prisma.empty : Prisma.sql`AND (p.name_mm ILIKE ${pattern} OR p.name_en ILIKE ${pattern} OR p.sku ILIKE ${pattern})`}
-      ORDER BY ${text === '' ? Prisma.sql`FALSE` : Prisma.sql`NOT (lower(p.sku) = lower(${text}))`} NULLS LAST,
+      ORDER BY (${text}::text <> '' AND lower(p.sku) = lower(${text}::text)) DESC NULLS LAST,
         ${usage ? Prisma.sql`r.rank NULLS LAST, p.is_sellable,` : Prisma.empty}
         c.sort_order, p.name_mm COLLATE "my-x-icu", p.id
       LIMIT ${filter.limit}`;

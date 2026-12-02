@@ -12,7 +12,6 @@ import {
   scenarioOpeningStock,
   transferPair,
 } from './builders/stock.js';
-import { manualAdjustMovement } from './builders/inventory.js';
 import { UNKNOWN_ID } from './helpers/branches.js';
 import { type SeededApp, seededApp } from './helpers/seeded.js';
 
@@ -106,7 +105,19 @@ describe('add-stock-levels-usage · inventory · The movement ledger lists movem
       quantity: 1,
       at: new Date('2026-10-05T09:30:00+06:30'),
     });
-    await prisma.sales.update({ where: { id: sale.saleId }, data: { receipt_number: 'B3-2026-OCT-00001' } });
+    await prisma.sales.update({
+      where: { id: sale.saleId },
+      data: {
+        status: 2,
+        receipt_number: 'B3-2026-OCT-00001',
+        receipt_year: 2026,
+        receipt_month: 10,
+        receipt_seq: 1,
+        finished_at: new Date('2026-10-05T09:30:00+06:30'),
+        finished_by_user_id: users.E001,
+        business_date: new Date('2026-10-05T00:00:00Z'),
+      },
+    });
     const res = await get(hnin, pomadeAtB3);
     expect(shape(res.body)).toStrictEqual([
       [6, -1, 2],
@@ -179,22 +190,27 @@ describe('add-stock-levels-usage · inventory · The movement ledger lists movem
   });
 
   it('Scenario: A manual adjustment names its reason, note and recorder', async () => {
-    const id = await manualAdjustMovement(prisma, {
-      branch: branches.B3,
-      product: products.SHAMPOO,
-      delta: 5,
-      reason: stockAdjustmentReasons.ENTRY_ERROR,
-      at: new Date('2026-10-05T09:50:00+06:30'),
-    });
-    await prisma.$executeRaw`UPDATE stock_movements SET note = 'Box found in the store room' WHERE id = ${id}::uuid`;
-    const res = await get(hnin, `/stock-movements/${id}`);
+    const made = await s.http
+      .post('/api/v1/stock-adjustments')
+      .set('Cookie', hnin.cookie)
+      .set('Idempotency-Key', randomUUID())
+      .send({
+        branch_id: branches.B3,
+        product_id: products.SHAMPOO,
+        quantity_delta: 5,
+        reason_id: stockAdjustmentReasons.ENTRY_ERROR,
+        note: 'Box found in the store room',
+      });
+    expect(made.status).toBe(201);
+    const res = await get(hnin, `/stock-movements/${made.body.movement.id}`);
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       movement_type: 8,
       reference: null,
       adjustment_reason: { name_en: 'Entry error' },
       note: 'Box found in the store room',
-      recorded_by: { user_id: users.E001 },
+      recorded_by: { user_id: users.E002 },
+      balance_after: 8,
     });
   });
 

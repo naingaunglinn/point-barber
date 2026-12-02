@@ -82,17 +82,17 @@ export interface LevelsPage {
   readonly total: number;
 }
 
-/** The sort key of `alias`: the sort's columns, then the Myanmar name, branch code and product id (design D7). */
+/** The sort key columns of `alias`: the sort's own, then the Myanmar name, branch code and product id (design D7). */
 function keyOf(alias: 'f' | 'pg' | 'a', sort: StockLevelSort): Prisma.Sql {
   const a = Prisma.raw(alias);
   const name = Prisma.sql`${a}.name_mm COLLATE "my-x-icu", ${a}.branch_code, ${a}.product_id`;
   switch (sort) {
     case 'name':
-      return Prisma.sql`(${name})`;
+      return name;
     case 'quantity':
-      return Prisma.sql`(${a}.quantity, ${name})`;
+      return Prisma.sql`${a}.quantity, ${name}`;
     case 'state':
-      return Prisma.sql`(${a}.state_rank, ${name})`;
+      return Prisma.sql`${a}.state_rank, ${name}`;
   }
 }
 
@@ -102,7 +102,7 @@ export class StockLevelReadsRepository {
     const anchor =
       filter.after === undefined
         ? Prisma.empty
-        : Prisma.sql`WHERE ${keyOf('f', filter.sort)} > (SELECT ${keyOf('a', filter.sort)}
+        : Prisma.sql`WHERE (${keyOf('f', filter.sort)}) > (SELECT ${keyOf('a', filter.sort)}
             FROM base a WHERE a.product_id = ${filter.after.product_id}::uuid
               AND a.branch_id = ${filter.after.branch_id}::uuid)`;
     const rows = await db.$queryRaw<unknown[]>`
