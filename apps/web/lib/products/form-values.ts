@@ -166,7 +166,8 @@ function withRequired<B>(
     const parsed = schema.safeParse(make(values));
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
-        if (!asked.has(String(issue.path[0]))) ctx.addIssue(issue);
+        if (!asked.has(String(issue.path[0])))
+          ctx.addIssue({ code: 'custom', message: issue.message, path: issue.path });
       }
     }
     return parsed.success && asked.size === 0 ? parsed.data : z.NEVER;
