@@ -12,6 +12,7 @@ export function BookCta({
   variant = 'primary',
   fullWidth = false,
   className,
+  ariaLabel,
   children,
   ...target
 }: BookingTarget &
@@ -19,12 +20,15 @@ export function BookCta({
     variant?: ButtonVariant;
     fullWidth?: boolean;
     className?: string;
+    /** A longer accessible name that starts with the visible word, where a list repeats the button. */
+    ariaLabel?: string;
     children: ReactNode;
   }>) {
   return (
     <a
       href={bookingHref(target)}
       data-slot="book-cta"
+      aria-label={ariaLabel}
       className={buttonClassName({ variant, fullWidth }, className)}
     >
       {children}

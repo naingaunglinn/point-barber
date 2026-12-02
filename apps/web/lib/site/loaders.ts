@@ -80,6 +80,9 @@ export async function getBranch(code: string) {
   return branch;
 }
 
+/** The same read for the `/book` route, which never answers 404 for a branch it cannot show: `null` instead. */
+export const findBranch = cachedBranch;
+
 /** P8.PUB.04 — the public barbers (empty while the owner keeps the switch off). */
 export async function getBarbers({
   branch,
