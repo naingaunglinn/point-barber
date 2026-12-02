@@ -59,7 +59,10 @@ export async function exceptionRow(prisma: PrismaService, spec: ExceptionSpec): 
       resolution_reason: reason,
       resolved_by_user_id: open ? null : users.E002,
       resolved_at: open ? null : new Date(spec.resolvedAt ?? `${spec.date}T11:00:00+06:30`),
-      ...(spec.updatedAt === undefined ? {} : { updated_at: new Date(spec.updatedAt) }),
+      // A resolution is the last change of the row unless the test says otherwise.
+      updated_at: new Date(
+        spec.updatedAt ?? spec.resolvedAt ?? `${spec.date}T${open ? '10:30' : '11:00'}:00+06:30`,
+      ),
     },
   });
   return id;

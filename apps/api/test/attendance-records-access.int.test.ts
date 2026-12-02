@@ -13,7 +13,7 @@ import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 // (P5-RULE-18 · API-PERM-02 · API-PERM-03 · CG-SEC-02): Ma Hnin (Manager · B3) and U Kyaw Zin (Admin) pass, Ko Zaw
 // (Manager · B1) sees nothing of B3 (an empty list, a 404 for a read, a 403 for a change), Ko Aung (Barber) is
 // refused with `context.required`, and the test role "Attendance viewer" (`attendance.view` only) reads but
-// changes nothing. A route whose part has not landed answers 501 once the guard has let the caller in. Monday
+// changes nothing. A route whose part has not landed answers 404 with `context.not_built` once the guard has let the caller in. Monday
 // 05/Oct/2026, 10:30 AM.
 let t: SeededApp;
 let hnin: Caller;
@@ -61,10 +61,13 @@ afterAll(async () => {
   await t.close();
 });
 
+/** Stands in `expected` for "the guard lets the caller in and the route is not built yet": 404 + `context.not_built`. */
+const NOT_BUILT = 501;
+
 type Route = {
   readonly name: string;
   readonly send: (caller: Caller) => Promise<{ status: number; body: Record<string, unknown> }>;
-  /** `[caller, status, context.required]` — the required code only for a 403. */
+  /** `[caller, status, context.required | 'not_built']` — the required code only for a 403. */
   readonly expected: readonly (readonly [string, number, string?])[];
 };
 
@@ -96,8 +99,8 @@ const ROUTES = (): Route[] => [
       manual_reason: 1,
     }),
     expected: [
-      ['hnin', 501],
-      ['kyawZin', 501],
+      ['hnin', NOT_BUILT],
+      ['kyawZin', NOT_BUILT],
       ['zaw', 403, 'attendance.create'],
       ['viewer', 403, 'attendance.create'],
       ['aung', 403, 'attendance.create'],
@@ -123,8 +126,8 @@ const ROUTES = (): Route[] => [
         expected_updated_at: T('10:00'),
       })(caller),
     expected: [
-      ['hnin', 501],
-      ['kyawZin', 501],
+      ['hnin', NOT_BUILT],
+      ['kyawZin', NOT_BUILT],
       ['zaw', 403, 'attendance.update'],
       ['viewer', 403, 'attendance.update'],
       ['aung', 403, 'attendance.update'],
@@ -138,8 +141,8 @@ const ROUTES = (): Route[] => [
         reason: 'Left at 10',
       })(caller),
     expected: [
-      ['hnin', 501],
-      ['kyawZin', 501],
+      ['hnin', NOT_BUILT],
+      ['kyawZin', NOT_BUILT],
       ['zaw', 403, 'attendance.create'],
       ['viewer', 403, 'attendance.create'],
       ['aung', 403, 'attendance.create'],
@@ -150,8 +153,8 @@ const ROUTES = (): Route[] => [
     send: (caller) =>
       send('post', `/attendance/records/${record}/void`, { void_reason: 'Wrong person' })(caller),
     expected: [
-      ['hnin', 501],
-      ['kyawZin', 501],
+      ['hnin', NOT_BUILT],
+      ['kyawZin', NOT_BUILT],
       ['zaw', 403, 'attendance.update'],
       ['viewer', 403, 'attendance.update'],
       ['aung', 403, 'attendance.update'],
@@ -172,10 +175,10 @@ const ROUTES = (): Route[] => [
     name: 'GET /attendance/summary (P5.ATR.08)',
     send: get(`/attendance/summary?branch_id=${B.B3}`),
     expected: [
-      ['hnin', 501],
-      ['kyawZin', 501],
-      ['viewer', 501],
-      ['zaw', 501],
+      ['hnin', NOT_BUILT],
+      ['kyawZin', NOT_BUILT],
+      ['viewer', NOT_BUILT],
+      ['zaw', NOT_BUILT],
       ['aung', 403, 'attendance.view'],
     ],
   },
@@ -183,9 +186,9 @@ const ROUTES = (): Route[] => [
     name: 'GET /attendance/today (P5.ATR.09)',
     send: get(`/attendance/today?branch_id=${B.B3}`),
     expected: [
-      ['hnin', 501],
-      ['kyawZin', 501],
-      ['viewer', 501],
+      ['hnin', NOT_BUILT],
+      ['kyawZin', NOT_BUILT],
+      ['viewer', NOT_BUILT],
       ['zaw', 404],
       ['aung', 403, 'attendance.view'],
     ],
@@ -209,8 +212,8 @@ const ROUTES = (): Route[] => [
         reason: 'Bus broke down',
       })(caller),
     expected: [
-      ['hnin', 501],
-      ['kyawZin', 501],
+      ['hnin', NOT_BUILT],
+      ['kyawZin', NOT_BUILT],
       ['zaw', 403, 'attendance.resolve'],
       ['viewer', 403, 'attendance.resolve'],
       ['aung', 403, 'attendance.resolve'],
@@ -227,10 +230,15 @@ describe('add-attendance-records · attendance · who may call the eleven routes
         const caller = who[name];
         if (caller === undefined) throw new Error(`no caller ${name}`);
         const res = await route.send(caller);
-        const context = (res.body.context ?? {}) as { required?: string };
-        if (res.status !== status || (required !== undefined && context.required !== required)) {
+        const context = (res.body.context ?? {}) as { required?: string; not_built?: string };
+        const unbuilt = status === NOT_BUILT;
+        const refused =
+          res.status !== (unbuilt ? 404 : status) ||
+          (required !== undefined && context.required !== required) ||
+          (unbuilt && context.not_built === undefined);
+        if (refused) {
           wrong.push(
-            `${route.name} as ${name}: ${res.status} ${context.required ?? ''} (expected ${status} ${required ?? ''})`,
+            `${route.name} as ${name}: ${res.status} ${context.required ?? ''} (expected ${unbuilt ? '404 not_built' : status} ${required ?? ''})`,
           );
         }
       }

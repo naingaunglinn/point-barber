@@ -17,7 +17,7 @@ import { AttendanceReads } from './attendance-reads.js';
 import { notBuilt } from './not-built.js';
 
 // The exceptions board (P5.EXC.01 – 02 · add-attendance-records design D1). The read is built here; the resolution
-// answers 501 until part A5.
+// answers as an unknown route until part A5.
 
 /** The audit action of a resolution (P5-RULE-19 · API-AUD-01); its handler writes it from part A5. */
 export const ATTENDANCE_EXCEPTION_RESOLVE = 'attendance.exception_resolve';
@@ -44,6 +44,6 @@ export class AttendanceExceptionsController {
     @Param('id') _id: string,
     @ZBody(resolveSchema) _body: ResolveBody,
   ): Promise<AttendanceException> {
-    return notBuilt('POST /v1/attendance/exceptions/:id/resolve');
+    return notBuilt('A5');
   }
 }

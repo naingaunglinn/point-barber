@@ -33,7 +33,7 @@ import { notBuilt } from './not-built.js';
 
 // The managers' side of attendance (P5.ATR.01 – 09 · add-attendance-records design D1): one access declaration
 // each (CG-API-02), every handler one service call (CG-API-01). The reads of P5.ATR.01 / 02 / 07 are built here;
-// the four writes (part A3) and the two reads of part A5 (P5.ATR.08 / 09) answer 501 until their part lands.
+// the four writes (part A3) and the two reads of part A5 (P5.ATR.08 / 09) answer as an unknown route (`not-built.ts`) until their part lands.
 // A list is `CanView('attendance')` — any `attendance.*` code, filtered to the scope (API-PERM-03).
 
 /** The audit actions of the four writes (P5-RULE-19 · API-AUD-01); their handlers write them from part A3. */
@@ -60,7 +60,7 @@ export class AttendanceRecordsController {
   @Can('attendance.create', { branch: 'body.branch_id' })
   @Audited({ actions: [ATTENDANCE_MANUAL_CREATE] })
   create(@ZBody(manualAttendanceSchema) _body: ManualAttendanceBody): Promise<AttendanceRecord> {
-    return notBuilt('POST /v1/attendance/records');
+    return notBuilt('A3');
   }
 
   /** P5.ATR.07 — that day's visits, shifts and records of one employee. */
@@ -78,7 +78,7 @@ export class AttendanceRecordsController {
   summary(
     @ZQuery(attendanceSummaryQuerySchema) _query: AttendanceSummaryQuery,
   ): Promise<AttendanceSummary> {
-    return notBuilt('GET /v1/attendance/summary');
+    return notBuilt('A5');
   }
 
   /** P5.ATR.09 — "who is in" today at one branch (part A5). */
@@ -87,7 +87,7 @@ export class AttendanceRecordsController {
   today(
     @ZQuery(attendanceTodayQuerySchema) _query: AttendanceTodayQuery,
   ): Promise<AttendanceToday> {
-    return notBuilt('GET /v1/attendance/today');
+    return notBuilt('A5');
   }
 
   /** P5.ATR.02 — the full record; coordinates for the employee and `attendance.update` holders only. */
@@ -105,7 +105,7 @@ export class AttendanceRecordsController {
     @Param('id') _id: string,
     @ZBody(correctionSchema) _body: CorrectionBody,
   ): Promise<AttendanceRecord> {
-    return notBuilt('PATCH /v1/attendance/records/:id');
+    return notBuilt('A3');
   }
 
   /** P5.ATR.04 — a forgotten clock-out closed by hand (part A3). */
@@ -117,7 +117,7 @@ export class AttendanceRecordsController {
     @Param('id') _id: string,
     @ZBody(manualClockOutSchema) _body: ManualClockOutBody,
   ): Promise<AttendanceRecord> {
-    return notBuilt('POST /v1/attendance/records/:id/clock-out');
+    return notBuilt('A3');
   }
 
   /** P5.ATR.06 — a wrong record is voided, never deleted (part A3). */
@@ -129,6 +129,6 @@ export class AttendanceRecordsController {
     @Param('id') _id: string,
     @ZBody(voidSchema) _body: VoidBody,
   ): Promise<AttendanceRecord> {
-    return notBuilt('POST /v1/attendance/records/:id/void');
+    return notBuilt('A3');
   }
 }

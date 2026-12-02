@@ -45,76 +45,71 @@ const none = {
   cancelled_at: null,
 };
 
-/** A run of the period with the fields `payroll_runs_status_fields_chk` asks for its status. */
-async function run(start: string, end: string, status: number): Promise<void> {
+/** The fields `payroll_runs_status_fields_chk` asks for each status. */
+function fieldsOf(status: number): object {
   const by = admin.userId;
   const calculated = { calculated_at: at, calculated_by_user_id: by, rules_snapshot: {} };
   const finalized = { finalized_at: at, finalized_by_user_id: by };
+  const published = { published_at: at, published_by_user_id: by };
+  const paid = { paid_at: at, paid_by_user_id: by };
   const fields: Record<number, object> = {
     [PayrollRunStatus.CANCELLED]: { ...none, cancelled_at: at },
     [PayrollRunStatus.DRAFT]: none,
     [PayrollRunStatus.FINALIZED]: { ...none, ...calculated, ...finalized },
+    [PayrollRunStatus.PAID]: { ...none, ...calculated, ...finalized, ...published, ...paid },
   };
+  return fields[status] ?? none;
+}
+
+/** A DRAFT run of the period, then the status asked (periods of non-cancelled runs never overlap). */
+async function run(start: string, end: string, status: number): Promise<string> {
+  const id = randomUUID();
   await prisma.payroll_runs.create({
     data: {
-      id: randomUUID(),
+      id,
       company_id: companyId,
       period_start: new Date(`${start}T00:00:00Z`),
       period_end: new Date(`${end}T00:00:00Z`),
-      status,
-      created_by_user_id: by,
-      ...fields[status],
+      status: PayrollRunStatus.DRAFT,
+      created_by_user_id: admin.userId,
     },
   });
+  await setStatus(id, status);
+  return id;
 }
+const setStatus = (id: string, status: number) =>
+  prisma.payroll_runs.update({ where: { id }, data: { status, ...fieldsOf(status) } });
 
 const lastEnd = () => runner.run((tx) => payrollLock.lastFinalizedEnd(tx));
 
 describe('add-attendance-records · attendance · PayrollLock.lastFinalizedEnd (task 1.6)', () => {
+  let september = '';
+  let october = '';
+
   it('no run was ever finalized → null', async () => {
     expect(await lastEnd()).toBeNull();
   });
 
   it('a DRAFT and a CANCELLED run are ignored → still null', async () => {
-    await run('2026-09-01', '2026-09-30', PayrollRunStatus.DRAFT);
     await run('2026-08-01', '2026-08-31', PayrollRunStatus.CANCELLED);
+    september = await run('2026-09-01', '2026-09-30', PayrollRunStatus.DRAFT);
     expect(await lastEnd()).toBeNull();
   });
 
   it('Scenario: the FINALIZED September run → 30/Sep/2026', async () => {
-    await run('2026-09-01', '2026-09-30', PayrollRunStatus.FINALIZED);
+    await setStatus(september, PayrollRunStatus.FINALIZED);
     expect(await lastEnd()).toBe('2026-09-30');
   });
 
   it('the latest period end wins over an earlier finalized run, and a later DRAFT is ignored', async () => {
-    await run('2026-08-01', '2026-08-31', PayrollRunStatus.FINALIZED);
-    await run('2026-10-01', '2026-10-31', PayrollRunStatus.DRAFT);
+    await run('2026-07-01', '2026-07-31', PayrollRunStatus.FINALIZED);
+    october = await run('2026-10-01', '2026-10-31', PayrollRunStatus.DRAFT);
     expect(await lastEnd()).toBe('2026-09-30');
   });
 
   it('a PAID run counts', async () => {
-    const by = admin.userId;
-    await prisma.payroll_runs.create({
-      data: {
-        id: randomUUID(),
-        company_id: companyId,
-        period_start: new Date('2026-10-01T00:00:00Z'),
-        period_end: new Date('2026-10-15T00:00:00Z'),
-        status: PayrollRunStatus.PAID,
-        created_by_user_id: by,
-        ...none,
-        calculated_at: at,
-        calculated_by_user_id: by,
-        rules_snapshot: {},
-        finalized_at: at,
-        finalized_by_user_id: by,
-        published_at: at,
-        published_by_user_id: by,
-        paid_at: at,
-        paid_by_user_id: by,
-      },
-    });
-    expect(await lastEnd()).toBe('2026-10-15');
+    await setStatus(october, PayrollRunStatus.PAID);
+    expect(await lastEnd()).toBe('2026-10-31');
   });
 
   it('takes no advisory lock (a read-only lookup)', async () => {
