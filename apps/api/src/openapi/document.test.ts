@@ -97,6 +97,14 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/leave-types',
       '/leave-types/{id}',
       '/leave-types/{id}/archive',
+      // add-leave-requests task 5.1 — P2.LV.01 – 09.
+      '/leaves',
+      '/leaves/{id}',
+      '/leaves/{id}/affected-bookings',
+      '/leaves/{id}/approve',
+      '/leaves/{id}/cancel',
+      '/leaves/{id}/reject',
+      '/me/leaves',
       // add-stock-transfers task 4.6 — P6.TRF.02.
       '/me/stock-transfers',
       // add-settings-store task 3.12 — P1.SET.01 – 05.

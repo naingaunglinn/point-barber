@@ -40,9 +40,9 @@ const body = (members: Record<string, unknown> = {}) => ({
 describe('add-leave-requests · leave · create schema (task 1.4)', () => {
   it('passes the body of Ko Aung’s request and keeps the optional employee and reason', () => {
     expect(leaveCreateSchema.parse(body())).toStrictEqual(body());
-    expect(
-      leaveCreateSchema.parse(body({ employee_id: EMPLOYEE, reason: 'Fever' })),
-    ).toStrictEqual(body({ employee_id: EMPLOYEE, reason: 'Fever' }));
+    expect(leaveCreateSchema.parse(body({ employee_id: EMPLOYEE, reason: 'Fever' }))).toStrictEqual(
+      body({ employee_id: EMPLOYEE, reason: 'Fever' }),
+    );
     expect(leaveCreateSchema.parse(body({ employee_id: null })).employee_id).toBeNull();
   });
 
@@ -81,9 +81,8 @@ describe('add-leave-requests · leave · create schema (task 1.4)', () => {
 
   it('a half day over two dates is not a schema error (422 half_day_single_date belongs to the write)', () => {
     expect(
-      leaveCreateSchema.safeParse(
-        body({ day_portion: DayPortion.MORNING, end_date: '2026-10-09' }),
-      ).success,
+      leaveCreateSchema.safeParse(body({ day_portion: DayPortion.MORNING, end_date: '2026-10-09' }))
+        .success,
     ).toBe(true);
   });
 
@@ -184,7 +183,9 @@ describe('add-leave-requests · leave · the three notes (task 1.4)', () => {
 
   it('approve: decision_note is optional, at most 500 characters', () => {
     expect(leaveApproveSchema.parse({})).toStrictEqual({});
-    expect(leaveApproveSchema.parse({ decision_note: 'OK' })).toStrictEqual({ decision_note: 'OK' });
+    expect(leaveApproveSchema.parse({ decision_note: 'OK' })).toStrictEqual({
+      decision_note: 'OK',
+    });
     expect(issuesOf(leaveApproveSchema, { decision_note: 'x'.repeat(501) })).toMatchObject([
       { code: 'too_big', maximum: 500, path: ['decision_note'] },
     ]);

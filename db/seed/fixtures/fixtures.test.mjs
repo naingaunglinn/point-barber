@@ -625,10 +625,7 @@ describe('fixture 210-purchase-grants (add-purchases task 1.5)', () => {
 describe('fixture 160-leave-grants (add-leave-requests task 1.2)', () => {
   it('gives the Manager the five leave codes, leave.approve among them, and the Barber none', () => {
     expect(LEAVE_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
-      [
-        'Manager',
-        ['leave.view', 'leave.create', 'leave.update', 'leave.delete', 'leave.approve'],
-      ],
+      ['Manager', ['leave.view', 'leave.create', 'leave.update', 'leave.delete', 'leave.approve']],
     ]);
   });
 
