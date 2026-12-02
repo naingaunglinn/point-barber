@@ -68,8 +68,16 @@ describe('add-leave-requests · leave · Staff see their own leaves under My lea
 
   it('Scenario: Only pending — status is repeatable', async () => {
     await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-08' });
-    await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-12', status: LeaveStatus.REJECTED });
-    await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-14', status: LeaveStatus.CANCELLED });
+    await leaveRow(t.prisma, {
+      employee: 'E004',
+      start: '2026-10-12',
+      status: LeaveStatus.REJECTED,
+    });
+    await leaveRow(t.prisma, {
+      employee: 'E004',
+      start: '2026-10-14',
+      status: LeaveStatus.CANCELLED,
+    });
     expect(starts(await page('/me/leaves?status=1', aung))).toStrictEqual(['2026-10-08']);
     expect(starts(await page('/me/leaves?status=1&status=3', aung))).toStrictEqual([
       '2026-10-12',
@@ -151,7 +159,11 @@ describe('add-leave-requests · leave · Managers list the leaves of the employe
 
   it('Scenario: Ma Hnin’s approval list is in order 12/Oct, 08/Oct, 04/Oct', async () => {
     const { hninLeave, aungLeave, minLeave } = await pendingOfThree();
-    await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-09', status: LeaveStatus.APPROVED });
+    await leaveRow(t.prisma, {
+      employee: 'E004',
+      start: '2026-10-09',
+      status: LeaveStatus.APPROVED,
+    });
     const leaves = await page('/leaves?status=1', hnin);
     expect(leaves.items.map((item) => item.id)).toStrictEqual([hninLeave, aungLeave, minLeave]);
   });
@@ -170,7 +182,9 @@ describe('add-leave-requests · leave · Managers list the leaves of the employe
     await pendingOfThree();
     expect((await page('/leaves?status=1', zaw)).items).toStrictEqual([]);
     expect((await page(`/leaves?branch_id=${B1}`, hnin)).items).toStrictEqual([]);
-    expect((await page(`/leaves?branch_id=${FIXTURE_IDS.branches.B3}`, hnin)).items).toHaveLength(3);
+    expect((await page(`/leaves?branch_id=${FIXTURE_IDS.branches.B3}`, hnin)).items).toHaveLength(
+      3,
+    );
   });
 
   it('Scenario: A barber without a leave code is refused with leave.view', async () => {
@@ -188,9 +202,9 @@ describe('add-leave-requests · leave · Managers list the leaves of the employe
       (await page(`/leaves?employee_id=${FIXTURE_IDS.employees.E003}`, hnin)).items,
     ).toStrictEqual([]);
     expect((await page('/leaves', kyawZin)).items).toHaveLength(4);
-    expect((await page(`/leaves?branch_id=${B1}`, kyawZin)).items.map((item) => item.id)).toStrictEqual([
-      zawLeave,
-    ]);
+    expect(
+      (await page(`/leaves?branch_id=${B1}`, kyawZin)).items.map((item) => item.id),
+    ).toStrictEqual([zawLeave]);
   });
 
   it('to before from is a 400 end_before_start on to', async () => {
