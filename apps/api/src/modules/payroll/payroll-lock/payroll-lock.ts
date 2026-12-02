@@ -83,4 +83,13 @@ export class PayrollLock {
       status: run.status,
     };
   }
+
+  /** The frozen periods overlapping `from` … `to` — one read for a list that marks each row `locked`. */
+  async frozenPeriodsIn(
+    db: Tx,
+    range: { readonly from: BusinessDate; readonly to: BusinessDate },
+  ): Promise<{ start: BusinessDate; end: BusinessDate }[]> {
+    const runs = await this.repository.frozenRunsOverlapping(db, await this.company.id(db), range);
+    return runs.map((run) => ({ start: isoDate(run.period_start), end: isoDate(run.period_end) }));
+  }
 }

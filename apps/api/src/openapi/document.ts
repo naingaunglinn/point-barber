@@ -3,6 +3,7 @@ import {
   alreadyExistsContextSchema,
   attachmentSchema,
   attachmentUploadSchema,
+  attendanceExceptionSchema,
   attendanceQrRevokeSchema,
   attendanceQrSchema,
   attendanceRecordSchema,
@@ -785,13 +786,24 @@ const ATTENDANCE_QR_PATHS = {
   },
 };
 
-// add-attendance-clock A3 — P5.ATT.02 as OpenAPI Part 5 writes it: the own clock-in, `@Self()`. A repeat
+// add-attendance-clock A3 / A4 — P5.ATT.01 – 04 as OpenAPI Part 5 writes them: the own clock, `@Self()`. A repeat
 // within 120 seconds answers 200 with `Idempotent-Replayed: true` (a natural replay — no Idempotency-Key).
-// P5.ATT.01, .03 and .04 come with A4.
 const ATTENDANCE_OWN_PATHS = {
+  '/me/attendance/status': {
+    get: {
+      tags: ['attendance-self'],
+      operationId: 'myAttendanceStatus',
+      summary: 'Clock screen status: mode, open record, today blocks, branches (P5.ATT.01)',
+      'x-permission': 'self',
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceStatus') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
   '/me/attendance/clock-in': {
     post: {
-      tags: ['attendance'],
+      tags: ['attendance-self'],
       operationId: 'clockIn',
       summary: 'Clock in with the branch QR token and the position (P5.ATT.02) — AD-ATT-01',
       'x-permission': 'self',
@@ -808,6 +820,62 @@ const ATTENDANCE_OWN_PATHS = {
         '400': PROBLEM_RESPONSE,
         '409': PROBLEM_RESPONSE,
         '422': PROBLEM_RESPONSE,
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/me/attendance/clock-out': {
+    post: {
+      tags: ['attendance-self'],
+      operationId: 'clockOut',
+      summary: 'Clock out with the position, no QR (P5.ATT.03) — owner C10',
+      'x-permission': 'self',
+      description:
+        'Closes the open record of today. A repeat within 120 s of the close answers 200 with the same record. Warning: early_leave.',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ClockOutRequest') },
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceRecord') },
+        '400': PROBLEM_RESPONSE,
+        '409': PROBLEM_RESPONSE,
+        '422': PROBLEM_RESPONSE,
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/me/attendance': {
+    get: {
+      tags: ['attendance-self'],
+      operationId: 'myAttendance',
+      summary: 'My attendance and exceptions (P5.ATT.04)',
+      'x-permission': 'self',
+      parameters: [
+        { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
+      ],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['items', 'exceptions'],
+                properties: {
+                  items: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/AttendanceRecord' },
+                  },
+                  exceptions: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/AttendanceException' },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': PROBLEM_RESPONSE,
         default: PROBLEM_RESPONSE,
       },
     },
@@ -1474,6 +1542,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         OutstandingItem: schema(outstandingItemSchema),
         // add-attendance-clock task 1.5 — P5.ATT.01 – 04 and P5.QR.01 – 03 (Part 5 §10 / §13); the QR
         // paths come with A2, the own-clock paths with A3 and A4.
+        AttendanceException: schema(attendanceExceptionSchema),
         AttendanceQr: schema(attendanceQrSchema),
         AttendanceQrRevokeRequest: schema(attendanceQrRevokeSchema, 'input'),
         AttendanceRecord: schema(attendanceRecordSchema),
