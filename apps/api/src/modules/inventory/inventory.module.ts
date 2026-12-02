@@ -22,6 +22,7 @@ import { ProductArchiveGuard } from './products/product-archive-guard.js';
 import { ProductReads } from './products/product-reads.js';
 import { ProductWrites } from './products/product-writes.js';
 import { ProductsController } from './products/products.controller.js';
+import { ProductCatalog } from './products/product-catalog.js';
 import { StockSummary } from './products/stock-summary.js';
 import { AdjustmentReasons } from './reasons/adjustment-reasons.js';
 import { StockAdjustmentReasonSeed } from './reasons/stock-adjustment-reason-seed.js';
@@ -122,6 +123,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     ProductCategoryWrites,
     ProductsRepository,
     StockSummary,
+    ProductCatalog,
     ProductArchiveGuard,
     ProductReads,
     ProductWrites,
@@ -150,7 +152,15 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     CountReviews,
     CountAccess,
   ],
-  exports: [SalesStockRegistry, StockLedger, LowStock, StockMovements, AdjustmentReasons],
+  exports: [
+    SalesStockRegistry,
+    StockLedger,
+    LowStock,
+    StockMovements,
+    AdjustmentReasons,
+    ProductCatalog,
+    StockSummary,
+  ],
 })
 export class InventoryModule implements OnModuleInit {
   constructor(
