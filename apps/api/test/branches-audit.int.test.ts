@@ -120,7 +120,7 @@ describe('add-branch-management · organization · Each committed branch write l
     });
     expect(await rowsOf(res)).toMatchObject([
       {
-        // B3's position comes from module 320 of add-attendance-clock.
+        // B3's position comes from module 330 of add-attendance-clock.
         before_data: { latitude: 16.8, longitude: 96.15 },
         after_data: { latitude: 16.8409, longitude: 96.1735 },
       },

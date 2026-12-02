@@ -47,6 +47,8 @@ and fails a repository that writes a table its module does not own.
 | `platform`     | `attachments` — the staging rows of an upload (`POST /v1/attachments`); the generated rows are above                                                                                                                   | `add-attachments-upload`     |
 | `platform`     | `settings` (insert / update, never delete) · `settings_history` (written only by the trigger `settings_history_trg`)                                                                                                   | `add-settings-store`         |
 | `catalog`      | `service_categories`, `services`, `branch_services`, `service_prices` (close only)                                                                                                                                     | `add-service-catalogue`      |
+| `catalog`      | `service_option_groups`, `service_option_values`, `service_variants`, `service_variant_values` · closes `service_prices`                                                                                               | `add-option-services`        |
+| `catalog`      | `service_prices` (the grid writes: insert, shorten `effective_to`, archive — never delete) · reads `branch_services`, `service_variants`, `employee_service_eligibilities`                                             | `add-service-prices`         |
 | `cash-closing` | nothing yet — reads `daily_closings`                                                                                                                                                                                   | `add-walkin-visit-checkout`  |
 | `payroll`      | nothing yet — reads `payroll_runs`                                                                                                                                                                                     | `add-walkin-visit-checkout`  |
 | `people`       | `companies` (the profile — P1.CO.02)                                                                                                                                                                                   | `add-company-profile`        |
@@ -62,6 +64,7 @@ and fails a repository that writes a table its module does not own.
 | `sales`        | nothing new — reads `sales`, `sale_items`, `refund_items`, `sale_adjustments` (the `CommissionableSales` implementation, one grouped read)                                                                             | `add-commission-plans`       |
 | `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items` | `add-product-catalogue`      |
 | `inventory`    | `branch_stock_levels`, `stock_movements` — the level cache and the append-only ledger, written only by `StockLedger.post` (D-STK-06)                                                                                   | `add-stock-levels-usage`     |
+| `inventory`    | `purchases`, `purchase_items` — the purchase document and its lines (drafts, send to admin, post; P6.PUR.01 – 08); imports `finance` (`Expenses.createAuto`, the port `PurchaseLabels`)                                | `add-purchases`              |
 | `inventory`    | `stock_transfers`, `stock_transfer_items` — the transfer document and its lines (drafts, send, receive; P6.TRF.01 – 09)                                                                                                | `add-stock-transfers`        |
 | `auth`         | `login_otps`, `user_sessions`, `users` (the INVITED row is created by `createInvited`, which `people` calls through its registry)                                                                                      | `add-foundation-auth-access` |
 | `people`       | `branches`                                                                                                                                                                                                             | `add-branch-management`      |
@@ -173,6 +176,12 @@ into pending or paid lines after the payroll lock, in id order.
 
 Locks are taken in one order per transaction; the order of each write is in its change's design (for
 walk-in checkout: design D4 and D5).
+
+**Row locks of the `catalog` module** (`add-option-services` design D4 · task 2.9 — API-IDEM-06 · CG-DB-08): a write
+that touches options or prices takes the `services` row `FOR UPDATE` first, then the option groups and values it
+changes, then the variants, then the `service_prices` rows (`FOR UPDATE`, in id order). An options write
+(`ServiceOptions.set`) and the price-grid write of `add-service-prices` both start at the service row, so the two
+serialise; the DB `EXCLUDE` on `service_prices` stays the last wall.
 
 The single-day shift writes of `add-schedule-roster` (P2.SHF.03 / 04 / 05 / 08 — design D3 · D4) take
 `payroll:<company_id>` (shared, first), then `schedule:<employee_id>` (exclusive), then the

@@ -106,6 +106,10 @@ describe('plusDays', () => {
     ['2026-10-31', 1, '2026-11-01'],
     ['2026-12-31', 1, '2027-01-01'],
     ['2028-02-28', 1, '2028-02-29'],
+    // add-service-prices task 2.3 — the day before a price row starts (`effective_to` = start − 1).
+    ['2026-10-06', -1, '2026-10-05'],
+    ['2026-11-01', -1, '2026-10-31'],
+    ['2027-01-01', -1, '2026-12-31'],
   ])('%s + %i → %s', (day, days, expected) => {
     expect(plusDays(day, days)).toBe(expected);
   });

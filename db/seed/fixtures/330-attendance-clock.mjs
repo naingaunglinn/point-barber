@@ -1,4 +1,4 @@
-// Fixture module 320 — the clock fixtures of add-attendance-clock (task 1.2 · API Part 5 §14 · ADR-012 ·
+// Fixture module 330 — the clock fixtures of add-attendance-clock (task 1.2 · API Part 5 §14 · ADR-012 ·
 // docs/plan/spec-fixtures.md §9): `attendance_qr.view` and `attendance_qr.create` on the fixture Manager
 // role (Ma Hnin holds them for B3, Ko Zaw for B1; the Barber role gets none — `attendance_qr.delete`
 // stays with the Admin), and the coordinates of B1 and B3 with radius 100 m so a clock-in has a
@@ -20,9 +20,9 @@ export const BRANCH_POSITIONS = [
 export const RADIUS_METERS = 100;
 
 /**
- * The `role_permissions` row numbers of this module: 320 × 100 + n, a block of its own (see module 310).
+ * The `role_permissions` row numbers of this module: 330 × 100 + n, a block of its own (see module 310; 320 is add-commission-plans).
  */
-export const FIRST_ROW = 320 * 100 + 1;
+export const FIRST_ROW = 330 * 100 + 1;
 
 /**
  * @param {{

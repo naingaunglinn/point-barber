@@ -80,9 +80,17 @@ export const MANAGER_PART6_CATALOGUE_CODES = ['product.view', 'supplier.view'] a
 /**
  * Manager — Part 5 §14 seed (add-attendance-clock task 1.2 · D-ROLE-09): the branch QR is read and
  * issued for the branches of the assignment; revoking without replacement (`attendance_qr.delete`) stays
- * with the Admin, and the Barber holds none. Fixture module 320 adds them to roles created before.
+ * with the Admin, and the Barber holds none. Fixture module 330 adds them to roles created before.
  */
 export const MANAGER_ATTENDANCE_QR_CODES = ['attendance_qr.view', 'attendance_qr.create'] as const;
+
+/**
+ * Manager — Part 2 §12 seed of the three price codes (add-service-prices recorded reading 2): `price.view`
+ * only; `price.update` ("Manager if the owner wants") is ticked by the admin in the role matrix, `price.delete`
+ * stays with the Admin, and the Barber holds none (D-ROLE-09). Fixture module 140 adds the code to roles
+ * created before Part 2 prices.
+ */
+export const MANAGER_PRICE_CODES = ['price.view'] as const;
 
 /**
  * Manager — Part 7 §10 seed (add-expenses-incomes design D3): the expense and manual income ledgers, view,
@@ -111,6 +119,18 @@ export const MANAGER_PART6_STOCK_CODES = [
 
 /** Barber — Part 6 §10 seed (D-STK-04): "used up a bottle / box" only; the other three stay with the Manager. */
 export const BARBER_PART6_STOCK_CODES = ['stock.usage'] as const;
+
+/**
+ * Manager — Part 6 §10 seed (add-purchases design D13 · owner D2): the four CRUD purchase codes for the
+ * Manager's branches, not `purchase.post` (the Admin posts); the Barber holds none. Fixture module 210 adds
+ * them to a Manager role created before this change.
+ */
+export const MANAGER_PART6_PURCHASE_CODES = [
+  'purchase.view',
+  'purchase.create',
+  'purchase.update',
+  'purchase.delete',
+] as const;
 
 /**
  * Manager — Part 8 §14 seed (add-reports-sales task 1.2 · D-ROLE-09): the five `report_*.view` codes for the

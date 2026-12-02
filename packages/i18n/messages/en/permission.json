@@ -11,6 +11,11 @@
     "update": "Edit services and categories",
     "delete": "Archive services and categories"
   },
+  "price": {
+    "view": "View prices",
+    "update": "Change and copy prices",
+    "delete": "Withdraw scheduled prices"
+  },
   "leave_type": {
     "view": "View leave types",
     "create": "Create leave types",
@@ -45,6 +50,13 @@
     "create": "Add stock adjustment reasons",
     "update": "Edit stock adjustment reasons",
     "delete": "Disable stock adjustment reasons"
+  },
+  "purchase": {
+    "view": "View purchases",
+    "create": "Create purchase drafts",
+    "update": "Edit drafts and send to admin",
+    "delete": "Cancel drafts",
+    "post": "Post purchases"
   },
   "transfer": {
     "view": "View stock transfers",
