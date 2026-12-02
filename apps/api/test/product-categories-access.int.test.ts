@@ -7,7 +7,7 @@ import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 // add-product-catalogue task 3.1 — inventory "Catalogue writes need the code through a company-scope
 // assignment" and "The management reads need any code of the module" for the five category routes
 // (P6-RULE-01 · API-PERM-02 · API-PERM-07 · D-ROLE-07 · CG-TEST-05 · design D2). The six product routes of
-// the same task are registered by group 4 (their handlers do not exist yet). Monday 05/Oct/2026, 10:00 AM.
+// the same task are in products-access.int.test.ts. Monday 05/Oct/2026, 10:00 AM.
 type Caller = { readonly cookie: string };
 let t: SeededApp;
 let kyawZin: Caller;

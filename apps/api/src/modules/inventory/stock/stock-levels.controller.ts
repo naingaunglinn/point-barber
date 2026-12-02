@@ -15,6 +15,8 @@ import { AccessContext } from '../../../common/access/access-context.js';
 import { Can, CanView } from '../../../common/access/declarations.js';
 import { toReadScope } from '../../../common/access/read-scope.js';
 import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
+import { Audited } from '../../platform/index.js';
+import { STOCK_THRESHOLD_UPDATE } from './audit-actions.js';
 import { EMPTY_PAGE, outsideScope } from './empty-page.js';
 import { StockLevels } from './stock-levels.js';
 import { assertRecomputeBranch, callerActor, callerGrants } from './stock-reach.js';
@@ -50,11 +52,12 @@ export class StockLevelsController {
   /** P6.STK.02 — `stock.update` for the branch of the path. */
   @Patch(':branch_id/:product_id')
   @Can('stock.update', { branch: 'params.branch_id' })
+  @Audited({ actions: [STOCK_THRESHOLD_UPDATE] })
   update(
     @Param('branch_id') branchId: string,
     @Param('product_id') productId: string,
     @ZBody(stockLevelUpdateSchema) body: StockLevelUpdate,
   ): Promise<StockLevel> {
-    return this.levels.setThreshold(branchId, productId, body, callerActor());
+    return this.levels.setThreshold(branchId, productId, body);
   }
 }

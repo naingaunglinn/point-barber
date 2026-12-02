@@ -50,9 +50,12 @@ import {
   leaveTypeSchema,
   leaveTypeUpdateSchema,
   maintenanceBodySchema,
+  meResponseSchema,
+  optionGroupSchema,
+  optionValueSchema,
+  optionsSetSchema,
   optionsViewSchema,
   outstandingItemSchema,
-  meResponseSchema,
   paymentMethodCreateSchema,
   paymentMethodSchema,
   collectorSchema,
@@ -70,9 +73,18 @@ import {
   receiptListItemSchema,
   receiptLookupSchema,
   receiptViewSchema,
+  reportCatalogItemSchema,
+  reportResultSchema,
+  metricSchema,
+  reportTableSchema,
   receivableCreateSchema,
   receivableSchema,
   receivableUpdateSchema,
+  refundCreateSchema,
+  refundItemCreateSchema,
+  refundItemSchema,
+  refundListItemSchema,
+  refundSchema,
   refundSummarySchema,
   removeRequestSchema,
   repaymentCreateSchema,
@@ -100,9 +112,18 @@ import {
   settingViewSchema,
   signedUrlSchema,
   socialLinksSchema,
+  stockTransferSchema,
+  stockTransferWithWarningsSchema,
   systemStatusSchema,
   timelineEntrySchema,
+  transferCreateSchema,
+  transferItemsReplaceSchema,
+  transferListItemSchema,
+  transferReceiveSchema,
+  transferUpdateSchema,
   upcomingBookingSchema,
+  variantCellSchema,
+  variantSchema,
   userAccessSchema,
   visitSchema,
   warningSchema,
@@ -142,6 +163,112 @@ const ID_PARAMETER = {
   in: 'path',
   required: true,
   schema: { type: 'string', format: 'uuid' },
+};
+
+// add-reports-sales task 1.12 — P8.RPT.01 – .06 as OpenAPI Part 8 lists them (P8.RPT.07, report ⑥, comes with its
+// part). The query parameters are the ones of §12; the request schemas of each report are in packages/shared.
+const REPORT_PARAMETERS = (extra: readonly string[]) => [
+  ...['from', 'to'].map((name) => ({
+    name,
+    in: 'query',
+    schema: { type: 'string', format: 'date' },
+  })),
+  {
+    name: 'branch_id',
+    in: 'query',
+    style: 'form',
+    explode: true,
+    schema: { type: 'array', items: { type: 'string', format: 'uuid' } },
+  },
+  ...extra.map((name) => ({ name, in: 'query', schema: { type: 'string' } })),
+  { name: 'cursor', in: 'query', schema: { type: 'string' } },
+  {
+    name: 'limit',
+    in: 'query',
+    schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+  },
+];
+const reportPath = (
+  operationId: string,
+  summary: string,
+  code: string,
+  extra: readonly string[],
+) => ({
+  get: {
+    tags: ['reports'],
+    operationId,
+    summary,
+    'x-permission': `${code} (branch data)`,
+    parameters: REPORT_PARAMETERS(extra),
+    responses: {
+      '200': { description: 'OK', ...json('ReportResult') },
+      '400': PROBLEM_RESPONSE,
+      '401': PROBLEM_RESPONSE,
+      '403': PROBLEM_RESPONSE,
+      '404': PROBLEM_RESPONSE,
+      '422': PROBLEM_RESPONSE,
+    },
+  },
+});
+const REPORT_PATHS = {
+  '/reports': {
+    get: {
+      tags: ['reports'],
+      operationId: 'reportCatalog',
+      summary: 'Report catalogue (P8.RPT.01) — AD-RPT-04',
+      'x-permission': 'any staff (read scope) — lists only the reports the caller holds a code for',
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  items: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/ReportCatalogItem' },
+                  },
+                },
+                required: ['items'],
+              },
+            },
+          },
+        },
+        '401': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/reports/sales': reportPath('reportSales', '① Sales summary (P8.RPT.02)', 'report_sales.view', [
+    'compare',
+    'group_by',
+    'detail',
+    'sort',
+  ]),
+  '/reports/barber-performance': reportPath(
+    'reportBarberPerformance',
+    '② Barber performance (P8.RPT.03)',
+    'report_barber_performance.view',
+    ['compare', 'detail', 'sort'],
+  ),
+  '/reports/payments': reportPath(
+    'reportPayments',
+    '③ Payments and KBZPay (P8.RPT.04)',
+    'report_payments.view',
+    ['compare', 'verified', 'detail', 'sort'],
+  ),
+  '/reports/discounts-refunds': reportPath(
+    'reportDiscountsRefunds',
+    '④ Discounts and refunds (P8.RPT.05)',
+    'report_discounts_refunds.view',
+    ['compare', 'detail', 'sort'],
+  ),
+  '/reports/closing-cash': reportPath(
+    'reportClosingCash',
+    '⑤ Daily closing and cash (P8.RPT.06)',
+    'report_closing_cash.view',
+    ['difference_state', 'detail', 'sort'],
+  ),
 };
 
 // add-branch-management task 3.12 — P1.BR.02 – 05 as Part 1 v1.7 writes them (owner BR1 – BR3).
@@ -216,6 +343,193 @@ const X_REQUESTED_WITH = {
   description: 'CSRF guard for cookie-authenticated mutations (API-AUTH-02)',
 };
 
+// add-stock-transfers task 4.6 — P6.TRF.01 – 09 as API Part 6 v1.2 and OpenAPI Part 6 1.2.0 write them. Send and
+// cancel carry their small bodies inline, as the contract does; every other body and answer is a component.
+const TRANSFER_STATUS_QUERY = {
+  name: 'status',
+  in: 'query',
+  schema: { type: 'array', items: { type: 'integer', enum: [0, 1, 2, 3] } },
+  style: 'form',
+  explode: true,
+};
+const transferListOk = (item: string, withPaging: boolean) => ({
+  description: 'OK',
+  content: {
+    'application/json': {
+      schema: {
+        type: 'object',
+        required: withPaging ? ['items', 'next_cursor'] : ['items'],
+        properties: {
+          items: { type: 'array', items: { $ref: `#/components/schemas/${item}` } },
+          ...(withPaging
+            ? { next_cursor: { type: ['string', 'null'] }, total: { type: ['integer', 'null'] } }
+            : {}),
+        },
+      },
+    },
+  },
+});
+const TRANSFER_PATHS = {
+  '/stock-transfers': {
+    get: {
+      tags: ['transfers'],
+      operationId: 'transferList',
+      summary: 'Transfers — either branch in scope (P6.TRF.01)',
+      'x-permission': 'transfer.view+ (branch data — either branch)',
+      parameters: [
+        TRANSFER_STATUS_QUERY,
+        { name: 'branch_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        {
+          name: 'direction',
+          in: 'query',
+          schema: { type: 'string', enum: ['in', 'out', 'any'], default: 'any' },
+        },
+        { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
+        {
+          name: 'flag',
+          in: 'query',
+          schema: { type: 'string', enum: ['short', 'over', 'in_transit'] },
+        },
+        { name: 'cursor', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+        },
+      ],
+      responses: { '200': transferListOk('TransferListItem', true), default: PROBLEM_RESPONSE },
+    },
+    post: {
+      tags: ['transfers'],
+      operationId: 'transferCreate',
+      summary: 'Create a DRAFT transfer (P6.TRF.03) — D-STK-03',
+      'x-permission': 'transfer.create (branch data — the sending branch)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('TransferCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('StockTransfer') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/me/stock-transfers': {
+    get: {
+      tags: ['transfers'],
+      operationId: 'myTransferList',
+      summary: 'Transfers I may receive (P6.TRF.02) — owner D4',
+      'x-permission':
+        'self (named receiver, or staff of the receiving branch for BRANCH_STAFF transfers)',
+      parameters: [TRANSFER_STATUS_QUERY],
+      responses: { '200': transferListOk('TransferListItem', false), default: PROBLEM_RESPONSE },
+    },
+  },
+  '/stock-transfers/{id}': {
+    get: {
+      tags: ['transfers'],
+      operationId: 'transferGet',
+      summary: 'Transfer detail (P6.TRF.04)',
+      'x-permission': 'transfer.view+ (branch data — either branch) | self (receiver — owner D4)',
+      parameters: [ID_PARAMETER],
+      responses: {
+        '200': { description: 'OK', ...json('StockTransfer') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+    patch: {
+      tags: ['transfers'],
+      operationId: 'transferUpdate',
+      summary: 'Edit a DRAFT (P6.TRF.05)',
+      'x-permission': 'transfer.update (branch data — the sending branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('TransferUpdate') },
+      responses: {
+        '200': { description: 'OK', ...json('StockTransfer') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-transfers/{id}/items': {
+    put: {
+      tags: ['transfers'],
+      operationId: 'transferItemsReplace',
+      summary: 'Replace DRAFT lines (P6.TRF.06)',
+      'x-permission': 'transfer.update (branch data — the sending branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('TransferItemsReplace') },
+      responses: {
+        '200': { description: 'OK', ...json('StockTransfer') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-transfers/{id}/send': {
+    post: {
+      tags: ['transfers'],
+      operationId: 'transferSend',
+      summary: 'Send — stock leaves the branch (P6.TRF.07) — D-STK-03 / REC-14',
+      'x-permission': 'transfer.send (branch data — the sending branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['expected_updated_at'],
+              properties: { expected_updated_at: { type: 'string', format: 'date-time' } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'OK', ...json('StockTransferWithWarnings') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-transfers/{id}/receive': {
+    post: {
+      tags: ['transfers'],
+      operationId: 'transferReceive',
+      summary: 'Receive with actual quantities (P6.TRF.08) — D-STK-03, owner D4, research E7',
+      'x-permission':
+        'transfer.receive (branch data — the receiving branch) | self (named receiver, or staff of the receiving branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('TransferReceive') },
+      responses: {
+        '200': { description: 'OK', ...json('StockTransferWithWarnings') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-transfers/{id}/cancel': {
+    post: {
+      tags: ['transfers'],
+      operationId: 'transferCancel',
+      summary: 'Cancel a DRAFT (P6.TRF.09)',
+      'x-permission': 'transfer.delete (branch data — the sending branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['reason'],
+              properties: { reason: { type: 'string', minLength: 1, maxLength: 1000 } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'OK', ...json('StockTransfer') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 // add-booking-cancel-reasons A2 / A3 — P3.CRS.01 – 05 as API Part 3 v1.2 and OpenAPI Part 3 1.2.0 write
 // them (owner CR1).
 const CANCEL_REASON_LIST = {
@@ -232,9 +546,76 @@ const CANCEL_REASON_LIST = {
     },
   },
 };
-// add-commission-plans A2 — P5.COM.01 and P5.COM.02 as OpenAPI Part 5 writes them; the other ten operations
-// come with their controllers (A3 – A6).
+// add-commission-plans A2 / A3 — P5.COM.01, 02 and 04 – 07 as OpenAPI Part 5 writes them; the detail and the
+// six assignment and preview operations come with their controllers (A4 – A6).
 const COMMISSION_PATHS = {
+  '/commission-plans/{id}': {
+    patch: {
+      tags: ['commission'],
+      operationId: 'commissionPlanUpdate',
+      summary:
+        'Edit a plan: names, description, status, tiers of a never-assigned plan (P5.COM.04)',
+      'x-permission': 'commission.update (private: company scope only)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      requestBody: { required: true, ...json('CommissionPlanUpdate') },
+      responses: {
+        '200': { description: 'OK', ...json('CommissionPlan') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/commission-plans/{id}/new-version': {
+    post: {
+      tags: ['commission'],
+      operationId: 'commissionPlanNewVersion',
+      summary: 'Copy a plan as a new plan (P5.COM.05)',
+      'x-permission': 'commission.create (private: company scope only)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      requestBody: { required: false, ...json('CommissionPlanNewVersion') },
+      responses: {
+        '201': { description: 'Created', ...json('CommissionPlan') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/commission-plans/{id}/archive': {
+    post: {
+      tags: ['commission'],
+      operationId: 'commissionPlanArchive',
+      summary: 'Archive a plan (P5.COM.06)',
+      'x-permission': 'commission.delete (private: company scope only)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('CommissionPlan') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/commission-plans/{id}/restore': {
+    post: {
+      tags: ['commission'],
+      operationId: 'commissionPlanRestore',
+      summary: 'Restore an archived plan (P5.COM.07)',
+      'x-permission': 'commission.delete (private: company scope only)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('CommissionPlan') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
   '/commission-plans': {
     get: {
       tags: ['commission'],
@@ -888,6 +1269,8 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...COMMISSION_PATHS,
       ...CUSTOMER_PATHS,
       ...LEAVE_TYPE_PATHS,
+      ...TRANSFER_PATHS,
+      ...REPORT_PATHS,
     },
     components: {
       schemas: {
@@ -943,6 +1326,11 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ReceiptListItem: schema(receiptListItemSchema),
         ReceiptLookup: schema(receiptLookupSchema),
         ReceiptView: schema(receiptViewSchema),
+        Refund: schema(refundSchema),
+        RefundCreate: schema(refundCreateSchema, 'input'),
+        RefundItem: schema(refundItemSchema),
+        RefundItemCreate: schema(refundItemCreateSchema, 'input'),
+        RefundListItem: schema(refundListItemSchema),
         RefundSummary: schema(refundSummarySchema),
         RequestLookup: schema(requestLookupSchema),
         Sale: schema(saleSchema),
@@ -982,6 +1370,10 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ServiceBranch: schema(serviceBranchSchema),
         ServiceCreate: schema(serviceCreateSchema, 'input'),
         ServiceUpdate: schema(serviceUpdateSchema, 'input'),
+        // add-service-catalogue task 3.5 — P2.SVC.03; add-option-services task 1.3 — the option schemas.
+        OptionValue: schema(optionValueSchema),
+        OptionGroup: schema(optionGroupSchema),
+        Variant: schema(variantSchema),
         // add-employee-management task 1.7 — the Part 1 v1.8 employee DTOs and bodies (EM2); their
         // paths are added with the endpoints. `Warning` is the one shared schema.
         Employee: schema(employeeSchema),
@@ -996,8 +1388,9 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         BranchEndRequest: schema(branchEndSchema, 'input'),
         PublicRatingRequest: schema(publicRatingSchema, 'input'),
         RevokeAllRequest: schema(revokeAllSchema, 'input'),
-        // add-service-catalogue task 3.5 — P2.SVC.03; the options item schemas come with #13.
         OptionsView: schema(optionsViewSchema),
+        OptionsSet: schema(optionsSetSchema, 'input'),
+        VariantCell: schema(variantCellSchema),
         Service: schema(serviceSchema),
         // add-receivables task 1.6 — P5.RCV.01 – 08 (Part 5 §8); the paths come with the controllers (A2 – A4).
         Receivable: schema(receivableSchema),
@@ -1011,6 +1404,12 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         CustomerCorrectionRequest: schema(customerCorrectionSchema, 'input'),
         DifferenceSaleRequest: schema(differenceSaleSchema, 'input'),
         PaymentReferenceCorrectRequest: schema(referenceCorrectionSchema, 'input'),
+        // add-reports-sales task 1.3 / 1.12 — P8.RPT.01 – .07 (Part 8 §12): the result shapes.
+        Metric: schema(metricSchema),
+        ReportCatalogItem: schema(reportCatalogItemSchema),
+        ReportResult: schema(reportResultSchema),
+        ReportTable: schema(reportTableSchema),
+
         // add-commission-plans task 1.6 — P5.COM / P5.CPA / P5.CMS (Part 5 §2 – §4); the paths come with the controllers (A2 – A6).
         CommissionPlan: schema(commissionPlanSchema),
         CommissionPlanCreate: schema(commissionPlanCreateSchema, 'input'),
@@ -1020,6 +1419,14 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         PlanAssignmentCreate: schema(planAssignmentCreateSchema, 'input'),
         PlanAssignmentUpdate: schema(planAssignmentUpdateSchema, 'input'),
         CommissionPreviewItem: schema(commissionPreviewItemSchema),
+        // add-stock-transfers task 4.6 — P6.TRF.01 – 09 (Part 6 §14 · OpenAPI Part 6 1.2.0).
+        StockTransfer: schema(stockTransferSchema),
+        StockTransferWithWarnings: schema(stockTransferWithWarningsSchema),
+        TransferListItem: schema(transferListItemSchema),
+        TransferCreate: schema(transferCreateSchema, 'input'),
+        TransferUpdate: schema(transferUpdateSchema, 'input'),
+        TransferItemsReplace: schema(transferItemsReplaceSchema, 'input'),
+        TransferReceive: schema(transferReceiveSchema, 'input'),
       },
     },
   };
