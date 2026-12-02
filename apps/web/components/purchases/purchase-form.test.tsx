@@ -75,7 +75,9 @@ describe('The purchase form — a new draft', () => {
     expect((within(line(0)).getByLabelText(/Quantity/) as HTMLInputElement).value).toBe('');
     expect((within(line(0)).getByLabelText(/Unit cost/) as HTMLInputElement).value).toBe('');
     fireEvent.click(screen.getByTestId('purchase-save'));
-    await waitFor(() => expect(within(line(0)).getAllByText('This field is required.')).toHaveLength(2));
+    await waitFor(() =>
+      expect(within(line(0)).getAllByText('This field is required.')).toHaveLength(2),
+    );
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
   });
 
@@ -109,7 +111,7 @@ describe('The purchase form — a new draft', () => {
     expect(screen.getByTestId(`purchase-total-${PURCHASE_IDS.B3}`).textContent).toBe(
       'Point 3.0: 2 line(s) · 10 pcs · 55,000 Ks',
     );
-    expect(screen.getByTestId('purchase-total').textContent).toBe('Total: 85,000 Ks');
+    expect(screen.getByTestId('purchase-total').textContent).toBe('Total 85,000 Ks');
     expect(screen.getByTestId('purchase-line-0-total').textContent).toBe('30,000 Ks');
   });
 
@@ -143,7 +145,9 @@ describe('The purchase form — a new draft', () => {
       'POST /purchases': () =>
         json(
           201,
-          purchaseOf({ warnings: [{ code: 'previous_month_pnl', params: { date: '2026-09-30' } }] }),
+          purchaseOf({
+            warnings: [{ code: 'previous_month_pnl', params: { date: '2026-09-30' } }],
+          }),
         ),
     });
     renderPos(<PurchaseForm onSaved={vi.fn()} />, { me: ZAW });
@@ -204,7 +208,7 @@ describe('The purchase form — an existing draft', () => {
   it('sends the lines only — by id — when only a line changed, with the version read', async () => {
     const stored = purchaseOf();
     const after = purchaseOf({ updated_at: '2026-10-05T09:20:00.000+06:30' });
-    const calls = routes({ 'PUT /purchases/' + stored.id + '/items': () => json(200, after) });
+    const calls = routes({ ['PUT /purchases/' + stored.id + '/items']: () => json(200, after) });
     renderPos(<PurchaseForm purchase={stored} onSaved={vi.fn()} />, { me: HNIN });
     type(within(line(0)).getByLabelText(/Quantity/), '6');
     fireEvent.click(screen.getByTestId('purchase-save'));
@@ -232,8 +236,14 @@ describe('The purchase form — an existing draft', () => {
 
   it('patches the header first and replaces the lines with the version it answered', async () => {
     const stored = purchaseOf();
-    const mid = purchaseOf({ invoice_reference: 'INV-0043', updated_at: '2026-10-05T09:10:00.000+06:30' });
-    const end = purchaseOf({ invoice_reference: 'INV-0043', updated_at: '2026-10-05T09:11:00.000+06:30' });
+    const mid = purchaseOf({
+      invoice_reference: 'INV-0043',
+      updated_at: '2026-10-05T09:10:00.000+06:30',
+    });
+    const end = purchaseOf({
+      invoice_reference: 'INV-0043',
+      updated_at: '2026-10-05T09:11:00.000+06:30',
+    });
     const calls = routes({
       ['PATCH /purchases/' + stored.id]: () => json(200, mid),
       ['PUT /purchases/' + stored.id + '/items']: () => json(200, end),
@@ -244,7 +254,10 @@ describe('The purchase form — an existing draft', () => {
     fireEvent.click(screen.getByTestId('purchase-save'));
     await waitFor(() => expect(calls.some((call) => call.method === 'PUT')).toBe(true));
     const patch = bodyOf(calls.find((call) => call.method === 'PATCH')?.init);
-    expect(patch).toEqual({ invoice_reference: 'INV-0043', expected_updated_at: stored.updated_at });
+    expect(patch).toEqual({
+      invoice_reference: 'INV-0043',
+      expected_updated_at: stored.updated_at,
+    });
     const put = bodyOf(calls.find((call) => call.method === 'PUT')?.init);
     expect(put['expected_updated_at']).toBe(mid.updated_at);
   });
@@ -256,7 +269,9 @@ describe('The purchase form — an existing draft', () => {
         json(409, { code: 'conflict', request_id: 'req-3' }),
     });
     const onReload = vi.fn();
-    renderPos(<PurchaseForm purchase={stored} onSaved={vi.fn()} onReload={onReload} />, { me: HNIN });
+    renderPos(<PurchaseForm purchase={stored} onSaved={vi.fn()} onReload={onReload} />, {
+      me: HNIN,
+    });
     type(within(line(0)).getByLabelText(/Quantity/), '6');
     fireEvent.click(screen.getByTestId('purchase-save'));
     const alert = await screen.findByTestId('purchase-conflict');
@@ -269,8 +284,8 @@ describe('The purchase form — an existing draft', () => {
     renderPos(<PurchaseForm purchase={purchaseOf()} onSaved={vi.fn()} />, { me: HNIN });
     expect((within(line(0)).getByLabelText(/Quantity/) as HTMLInputElement).value).toBe('5');
     expect(within(line(0)).getByTestId('purchase-line-0-total').textContent).toBe('45,000 Ks');
-    expect(screen.getByTestId('purchase-total').textContent).toBe('Total: 85,000 Ks');
+    expect(screen.getByTestId('purchase-total').textContent).toBe('Total 85,000 Ks');
     fireEvent.click(screen.getByTestId('purchase-line-0-remove'));
-    expect(screen.getByTestId('purchase-total').textContent).toBe('Total: 40,000 Ks');
+    expect(screen.getByTestId('purchase-total').textContent).toBe('Total 40,000 Ks');
   });
 });

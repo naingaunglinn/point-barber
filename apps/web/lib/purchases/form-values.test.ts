@@ -97,9 +97,10 @@ describe('validation', () => {
     expect(validate(values([line({ quantity: '0' })]), TODAY).byLine['k1']?.quantity?.code).toBe(
       'too_small',
     );
-    expect(
-      validate(values([line({ quantity: '100001' })]), TODAY).byLine['k1']?.quantity,
-    ).toEqual({ code: 'too_big', params: { maximum: 100000 } });
+    expect(validate(values([line({ quantity: '100001' })]), TODAY).byLine['k1']?.quantity).toEqual({
+      code: 'too_big',
+      params: { maximum: 100000 },
+    });
     expect(validate(values([line({ quantity: '1.5' })]), TODAY).byLine['k1']?.quantity?.code).toBe(
       'invalid_type',
     );
@@ -141,7 +142,9 @@ describe('the date and the bodies', () => {
       invoice_reference: null,
       purchased_at: '2026-10-05T10:42:00+06:30',
       notes: 'Monthly order',
-      items: [{ branch_id: PURCHASE_IDS.B3, product_id: 'p1', quantity: 5, unit_cost_amount: 6000 }],
+      items: [
+        { branch_id: PURCHASE_IDS.B3, product_id: 'p1', quantity: 5, unit_cost_amount: 6000 },
+      ],
     });
   });
 
@@ -164,7 +167,10 @@ describe('the date and the bodies', () => {
       purchased_at: 'at',
     });
     expect(headerChanges(before, { ...before, notes: ' ' }, () => 'x')).toEqual({ notes: null });
-    const edited = { ...before, lines: before.lines.map((l, i) => (i === 0 ? { ...l, quantity: '6' } : l)) };
+    const edited = {
+      ...before,
+      lines: before.lines.map((l, i) => (i === 0 ? { ...l, quantity: '6' } : l)),
+    };
     expect(linesChanged(before, edited)).toBe(true);
   });
 });

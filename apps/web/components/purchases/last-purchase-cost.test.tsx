@@ -13,23 +13,43 @@ afterEach(cleanup);
 
 describe('Last purchase cost', () => {
   it('Scenario: Ma Hnin sees the last cost — Last purchase cost 9,000 Ks', () => {
-    renderPos(<dl><LastPurchaseCost amount={9_000} /></dl>, { me: HNIN });
+    renderPos(
+      <dl>
+        <LastPurchaseCost amount={9_000} />
+      </dl>,
+      { me: HNIN },
+    );
     expect(screen.getByTestId('last-purchase-cost').textContent).toBe('Last purchase cost9,000 Ks');
   });
 
   it('a free purchase line is a cost of 0 Ks, not an absent one', () => {
-    renderPos(<dl><LastPurchaseCost amount={0} /></dl>, { me: HNIN });
+    renderPos(
+      <dl>
+        <LastPurchaseCost amount={0} />
+      </dl>,
+      { me: HNIN },
+    );
     expect(screen.getByTestId('last-purchase-cost').textContent).toBe('Last purchase cost0 Ks');
   });
 
   it('Scenario: Ko Zaw sees none — null shows nothing', () => {
-    renderPos(<dl><LastPurchaseCost amount={null} /></dl>, { me: HNIN });
+    renderPos(
+      <dl>
+        <LastPurchaseCost amount={null} />
+      </dl>,
+      { me: HNIN },
+    );
     expect(screen.queryByTestId('last-purchase-cost')).toBeNull();
     expect(screen.queryByText('Last purchase cost')).toBeNull();
   });
 
   it('shows the Myanmar words in the Myanmar UI', () => {
-    renderPos(<dl><LastPurchaseCost amount={9_000} /></dl>, { me: HNIN, locale: 'my' });
+    renderPos(
+      <dl>
+        <LastPurchaseCost amount={9_000} />
+      </dl>,
+      { me: HNIN, locale: 'my' },
+    );
     expect(screen.getByTestId('last-purchase-cost').textContent).toContain('နောက်ဆုံး ဝယ်ဈေး');
   });
 });

@@ -24,7 +24,10 @@ import { MainQueryState, RefusedPage } from '../../../../../../lib/session/main-
 // branches only counted) — a POSTED or CANCELLED one under the lock banner. The actions come from the purchase's
 // own `actions`, so a caller who may not take one never sees it. Without a purchase code the forbidden page.
 
-function steps(purchase: Purchase, labels: Readonly<Record<'draft' | 'requested' | 'posted', string>>): Step[] {
+function steps(
+  purchase: Purchase,
+  labels: Readonly<Record<'draft' | 'requested' | 'posted', string>>,
+): Step[] {
   const requested = purchase.post_requested != null;
   const posted = purchase.status === PurchaseStatus.POSTED;
   return [
@@ -128,7 +131,10 @@ function PurchaseDetail({ id }: Readonly<{ id: string }>) {
       ) : (
         <>
           <PurchaseLines purchase={purchase} words={words} />
-          {purchase.status === PurchaseStatus.DRAFT ? (
+          {purchase.status === PurchaseStatus.DRAFT &&
+          (purchase.actions.can_request_post ||
+            purchase.actions.can_post ||
+            purchase.actions.can_cancel) ? (
             <div className="flex flex-wrap items-center gap-2" data-testid="purchase-actions">
               {actions(false)}
             </div>

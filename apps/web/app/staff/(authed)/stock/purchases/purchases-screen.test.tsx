@@ -99,7 +99,7 @@ describe('Purchases list', () => {
     renderPos(<PurchasesScreen />, { me: ZAW });
     await screen.findAllByTestId(`purchase-row-${P2.id}`);
     const line = within(rowOf(P2.id));
-    expect(line.getByText('—')).toBeTruthy();
+    expect(line.getByLabelText('— (other branches hidden)')).toBeTruthy();
     expect(line.getByText(/Point 1\.0/).textContent).toContain('+2');
     expect(line.queryByText('Waiting to post')).toBeNull();
   });

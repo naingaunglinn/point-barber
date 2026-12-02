@@ -3,13 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 
-import {
-  type Problem,
-  type Purchase,
-  ErrorCode,
-  PurchaseLimits,
-  todayMmt,
-} from '@point/shared';
+import { type Problem, type Purchase, ErrorCode, PurchaseLimits, todayMmt } from '@point/shared';
 import {
   Button,
   ChoiceGroup,
@@ -28,7 +22,12 @@ import { ApiProblem } from '../../lib/api/client';
 import { usePurchaseFormatters } from '../../lib/purchases/format';
 import { useBranch } from '../../lib/session/branch';
 import { useGrantsMe } from '../../lib/session/grants';
-import { useCreatePurchase, useReplaceItems, useSupplierPicker, useUpdatePurchase } from '../../lib/purchases/queries';
+import {
+  useCreatePurchase,
+  useReplaceItems,
+  useSupplierPicker,
+  useUpdatePurchase,
+} from '../../lib/purchases/queries';
 import { usePurchaseAccess } from '../../lib/purchases/access';
 import {
   type FormErrors,
@@ -182,7 +181,8 @@ export function PurchaseForm({
 
   const errors: FormErrors = attempted ? validate(values, today) : { byLine: {} };
   const totals = branchTotalsOf(values.lines);
-  const patch = (change: Partial<PurchaseFormValues>) => setValues((current) => ({ ...current, ...change }));
+  const patch = (change: Partial<PurchaseFormValues>) =>
+    setValues((current) => ({ ...current, ...change }));
   const patchLine = (key: string, change: Partial<LineValues>) =>
     setValues((current) => ({
       ...current,
@@ -246,11 +246,15 @@ export function PurchaseForm({
       setValues(after);
       setAttempted(false);
       const early = saved.warnings.some((warning) => warning.code === 'previous_month_pnl');
-      toast.success(early ? `${t('toast.saved')} ${tWarning('previous_month_pnl')}` : t('toast.saved'));
+      toast.success(
+        early ? `${t('toast.saved')} ${tWarning('previous_month_pnl')}` : t('toast.saved'),
+      );
       onSaved(saved);
     } catch (error) {
       setServer(
-        error instanceof ApiProblem ? serverErrorsOf(error.problem, values) : { ...NO_ERRORS, alert: NO_ANSWER },
+        error instanceof ApiProblem
+          ? serverErrorsOf(error.problem, values)
+          : { ...NO_ERRORS, alert: NO_ANSWER },
       );
     } finally {
       setSaving(false);
@@ -260,7 +264,8 @@ export function PurchaseForm({
   const supplierOptions = [
     { value: '', label: t('form.supplierNone') },
     ...(suppliers.data ?? []).map((supplier) => ({ value: supplier.id, label: supplier.name })),
-    ...(purchase?.supplier != null && !(suppliers.data ?? []).some((s) => s.id === purchase.supplier?.id)
+    ...(purchase?.supplier != null &&
+    !(suppliers.data ?? []).some((s) => s.id === purchase.supplier?.id)
       ? [{ value: purchase.supplier.id, label: purchase.supplier.name }]
       : []),
   ];
@@ -276,7 +281,9 @@ export function PurchaseForm({
         void save();
       }}
     >
-      {server.alert === undefined ? null : <FormAlert problem={server.alert} data-testid="purchase-alert" />}
+      {server.alert === undefined ? null : (
+        <FormAlert problem={server.alert} data-testid="purchase-alert" />
+      )}
       {server.conflict === true ? (
         <div
           role="alert"
@@ -309,7 +316,12 @@ export function PurchaseForm({
       </FormField>
       <FormField label={t('form.date')} required {...fieldError(errors.date ?? server.date)}>
         {(control) => (
-          <DateInput {...control} value={values.date} onChange={(next) => patch({ date: next })} max={today} />
+          <DateInput
+            {...control}
+            value={values.date}
+            onChange={(next) => patch({ date: next })}
+            max={today}
+          />
         )}
       </FormField>
       <FormField label={t('form.notes')} {...fieldError(server.notes)}>
@@ -343,7 +355,9 @@ export function PurchaseForm({
               errors={mergeLine(errors.byLine[line.key], server.byLine[line.key])}
               onChange={(change) => patchLine(line.key, change)}
               onChoose={() => setChoosing(line.key)}
-              onRemove={() => patch({ lines: values.lines.filter((other) => other.key !== line.key) })}
+              onRemove={() =>
+                patch({ lines: values.lines.filter((other) => other.key !== line.key) })
+              }
             />
           ))}
         </ul>
@@ -365,7 +379,7 @@ export function PurchaseForm({
               </p>
             ))}
             <p className="font-semibold" data-testid="purchase-total">
-              {t('form.total')}: {words.money(grandTotalOf(totals))}
+              {t('post.total', { amount: words.money(grandTotalOf(totals)) })}
             </p>
           </div>
         )}

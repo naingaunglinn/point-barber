@@ -54,7 +54,11 @@ export function PurchaseLock({
           {adjust === null ? (
             t('fixQuantity')
           ) : (
-            <Link href={adjust} className="font-semibold text-primary underline" data-testid="lock-adjust">
+            <Link
+              href={adjust}
+              className="font-semibold text-primary underline"
+              data-testid="lock-adjust"
+            >
               {t('fixQuantity')}
             </Link>
           )}

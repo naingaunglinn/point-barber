@@ -11,9 +11,7 @@ import { MoneyText } from '@point/ui';
 // because a caller with no purchase code, or with none of the branches, gets null. Display only: no stored
 // amount changes. The product page (add-product-catalogue 7.6) mounts it in its detail rows.
 
-export function LastPurchaseCost({
-  amount,
-}: Readonly<{ amount: number | null | undefined }>) {
+export function LastPurchaseCost({ amount }: Readonly<{ amount: number | null | undefined }>) {
   const t = useTranslations('purchases');
   if (amount === null || amount === undefined) return null;
   return (

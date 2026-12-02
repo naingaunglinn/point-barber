@@ -54,7 +54,10 @@ function routes(purchase = purchaseOf(), extra: Parameters<typeof stockFetch>[1]
   });
 }
 
-const SENT = { at: '2026-10-05T09:15:00+06:30', by: { user_id: PURCHASE_IDS.HNIN_USER, display_name: 'Ma Hnin' } };
+const SENT = {
+  at: '2026-10-05T09:15:00+06:30',
+  by: { user_id: PURCHASE_IDS.HNIN_USER, display_name: 'Ma Hnin' },
+};
 const step = () => screen.getAllByRole('progressbar')[0];
 
 describe('The purchase page — Ma Hnin', () => {
@@ -116,7 +119,9 @@ describe('The purchase page — Ma Hnin', () => {
     );
     renderPos(<PurchaseScreen id={PURCHASE_IDS.P1} />, { me: HNIN });
     const lock = await screen.findByTestId('purchase-lock');
-    expect(within(lock).getByText('Posted by U Kyaw Zin at 10:00 AM. It can\'t be changed.')).toBeTruthy();
+    expect(
+      within(lock).getByText("Posted by U Kyaw Zin at 10:00 AM. It can't be changed."),
+    ).toBeTruthy();
     expect(within(lock).getByText(/Purchase entry error/)).toBeTruthy();
     expect(within(lock).getByText(/An admin deletes the expense in Finance/)).toBeTruthy();
     for (const id of ['purchase-form', 'purchase-send', 'purchase-post', 'purchase-cancel']) {
@@ -174,8 +179,12 @@ describe('The purchase page — the Admin', () => {
     expect(within(dialog).getByText(/Stock purchase payment — recorded in Stock/)).toBeTruthy();
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
 
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Post purchase' }));
-    await waitFor(() => expect(calls.some((call) => call.url.pathname.endsWith('/post'))).toBe(true));
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Post purchase' }),
+    );
+    await waitFor(() =>
+      expect(calls.some((call) => call.url.pathname.endsWith('/post'))).toBe(true),
+    );
     const body = bodyOf(calls.find((call) => call.url.pathname.endsWith('/post'))?.init);
     expect(body).toEqual({ expected_total_amount: 85_000, expected_updated_at: stored.updated_at });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
@@ -188,23 +197,43 @@ describe('The purchase page — the Admin', () => {
       updated_at: '2026-10-05T10:40:00.000+06:30',
       total_amount: 95_000,
       totals_by_branch: [
-        { branch_id: PURCHASE_IDS.B1, line_count: 1, quantity: 5, amount: 30_000, expense_id: null },
+        {
+          branch_id: PURCHASE_IDS.B1,
+          line_count: 1,
+          quantity: 5,
+          amount: 30_000,
+          expense_id: null,
+        },
         { branch_id: PURCHASE_IDS.B2, line_count: 1, quantity: 1, amount: 0, expense_id: null },
-        { branch_id: PURCHASE_IDS.B3, line_count: 2, quantity: 10, amount: 65_000, expense_id: null },
+        {
+          branch_id: PURCHASE_IDS.B3,
+          line_count: 2,
+          quantity: 10,
+          amount: 65_000,
+          expense_id: null,
+        },
       ],
     });
     let reads = 0;
     const calls = routes(stored, {
       [`GET /purchases/${stored.id}`]: () => json(200, (reads += 1) === 1 ? stored : changed),
       [`POST /purchases/${stored.id}/post`]: () =>
-        json(409, { code: 'total_changed', request_id: 'req-4', context: { total_amount: 95_000 } }),
+        json(409, {
+          code: 'total_changed',
+          request_id: 'req-4',
+          context: { total_amount: 95_000 },
+        }),
     });
     renderPos(<PurchaseScreen id={stored.id} />, { me: KYAW_ZIN });
     fireEvent.click(await screen.findByTestId('purchase-post'));
     await screen.findByTestId('purchase-post-dialog');
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Post purchase' }));
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Post purchase' }),
+    );
     expect(await screen.findByTestId('purchase-post-changed')).toBeTruthy();
-    expect(screen.getByText('The lines changed since you opened this. Check the new totals.')).toBeTruthy();
+    expect(
+      screen.getByText('The lines changed since you opened this. Check the new totals.'),
+    ).toBeTruthy();
     await waitFor(() =>
       expect(screen.getByTestId('post-total').textContent).toBe('Total 95,000 Ks'),
     );
@@ -230,7 +259,9 @@ describe('The purchase page — the Admin', () => {
     expect(calls.some((call) => call.method === 'POST')).toBe(false);
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Entered twice' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel purchase' }));
-    await waitFor(() => expect(calls.some((call) => call.url.pathname.endsWith('/cancel'))).toBe(true));
+    await waitFor(() =>
+      expect(calls.some((call) => call.url.pathname.endsWith('/cancel'))).toBe(true),
+    );
     expect(bodyOf(calls.find((call) => call.url.pathname.endsWith('/cancel'))?.init)).toEqual({
       reason: 'Entered twice',
     });
@@ -245,12 +276,27 @@ describe('The purchase page — the Admin', () => {
         posted_at: '2026-10-05T11:00:00.000+06:30',
         posted_by: { user_id: PURCHASE_IDS.KYAW_ZIN_USER, display_name: 'U Kyaw Zin' },
         totals_by_branch: [
-          { branch_id: PURCHASE_IDS.B1, line_count: 1, quantity: 5, amount: 30_000, expense_id: expense },
+          {
+            branch_id: PURCHASE_IDS.B1,
+            line_count: 1,
+            quantity: 5,
+            amount: 30_000,
+            expense_id: expense,
+          },
         ],
         actions: { can_edit: false, can_request_post: false, can_post: false, can_cancel: false },
       }),
     );
-    renderPos(<PurchaseScreen id={PURCHASE_IDS.P2} />, { me: { ...KYAW_ZIN, grants: [...KYAW_ZIN.grants, { code: 'expense.view', scope_type: 1, branch_ids: [] }, { code: 'stock.adjust', scope_type: 1, branch_ids: [] }] } });
+    renderPos(<PurchaseScreen id={PURCHASE_IDS.P2} />, {
+      me: {
+        ...KYAW_ZIN,
+        grants: [
+          ...KYAW_ZIN.grants,
+          { code: 'expense.view', scope_type: 1, branch_ids: [] },
+          { code: 'stock.adjust', scope_type: 1, branch_ids: [] },
+        ],
+      },
+    });
     const adjust = await screen.findByTestId('lock-adjust');
     expect(adjust.getAttribute('href')).toBe(
       `/stock/levels?branch=${PURCHASE_IDS.B1}&product=0199a3f2-0000-7000-8012-000000000001`,
@@ -268,7 +314,13 @@ describe('The purchase page — other readers', () => {
         id: PURCHASE_IDS.P2,
         items: [purchaseP2().items[0] ?? purchaseP2().items[0]!],
         totals_by_branch: [
-          { branch_id: PURCHASE_IDS.B1, line_count: 1, quantity: 5, amount: 30_000, expense_id: null },
+          {
+            branch_id: PURCHASE_IDS.B1,
+            line_count: 1,
+            quantity: 5,
+            amount: 30_000,
+            expense_id: null,
+          },
         ],
         other_branches: [
           { branch_id: PURCHASE_IDS.B2, line_count: 1 },

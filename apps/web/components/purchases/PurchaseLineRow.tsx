@@ -73,15 +73,14 @@ export function PurchaseLineRow({
           {branch === undefined ? null : <DataText>{localized(branch, 'name', locale)}</DataText>}
         </p>
       )}
-      <FormField
-        label={tStock('adjust.product')}
-        required
-        {...fieldError(errors?.product)}
-      >
+      <FormField label={tStock('adjust.product')} required {...fieldError(errors?.product)}>
         {() => (
           <div className="flex flex-wrap items-center justify-between gap-2">
             {line.product === null ? null : (
-              <span className="font-semibold break-words" data-testid={`purchase-line-${index}-product`}>
+              <span
+                className="font-semibold break-words"
+                data-testid={`purchase-line-${index}-product`}
+              >
                 <DataText>{localized(line.product, 'name', locale)}</DataText>
               </span>
             )}

@@ -71,9 +71,9 @@ async function violations(page: Page): Promise<string[]> {
 }
 
 async function noSidewaysScroll(page: Page): Promise<void> {
-  expect(
-    await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),
-  ).toBe(true);
+  expect(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(
+    true,
+  );
 }
 
 test.beforeAll(async ({ playwright }) => {
@@ -121,7 +121,10 @@ test.describe('9.1 Ma Hnin drafts P1 at 1280 × 800, U Kyaw Zin posts it', () =>
     await page.getByTestId('purchase-new').click();
     await expect(page.getByTestId('purchase-form')).toBeVisible();
 
-    await page.getByTestId('purchase-supplier').getByRole('radio', { name: 'Shwe Hla Trading' }).click();
+    await page
+      .getByTestId('purchase-supplier')
+      .getByRole('radio', { name: 'Shwe Hla Trading' })
+      .click();
     await page.getByTestId('purchase-invoice').fill(INVOICE);
     await page.getByTestId('purchase-add-line').click();
     // The fields start empty (PU3 ★): Save is refused until both are typed.
@@ -163,9 +166,7 @@ test.describe('9.1 Ma Hnin drafts P1 at 1280 × 800, U Kyaw Zin posts it', () =>
     await expect(poster.page.getByTestId('purchase-lock')).toBeVisible();
 
     expect(
-      sql(
-        `SELECT amount FROM expenses WHERE purchase_id = '${p1}' AND deleted_at IS NULL;`,
-      ).trim(),
+      sql(`SELECT amount FROM expenses WHERE purchase_id = '${p1}' AND deleted_at IS NULL;`).trim(),
     ).toBe('85000');
     expect(await quantityAtB3(ids.hairColourBlack)).toBe(before.hairColourBlack + 5);
     expect(await quantityAtB3(ids.shampoo)).toBe(before.shampoo + 8);
@@ -208,7 +209,9 @@ test.describe('9.2 U Kyaw Zin posts P2; Ko Zaw reads it; Ma Hnin sees the lock o
     await poster.page.getByRole('alertdialog').getByRole('button').last().click();
     await expect(poster.page.getByTestId('purchase-lock')).toBeVisible();
     expect(
-      sql(`SELECT count(*) FROM expenses WHERE purchase_id = '${p2}' AND deleted_at IS NULL;`).trim(),
+      sql(
+        `SELECT count(*) FROM expenses WHERE purchase_id = '${p2}' AND deleted_at IS NULL;`,
+      ).trim(),
     ).toBe('2');
     await poster.context.close();
 

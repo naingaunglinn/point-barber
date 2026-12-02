@@ -20,6 +20,8 @@ export function PurchaseLines({
   const t = useTranslations('purchases');
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
+  const times = (quantity: number, unitCost: number) =>
+    `${quantity} × ${words.money(moneyFromWire(unitCost))}`;
   return (
     <section className="grid gap-4" data-testid="purchase-lines">
       <h2 className="text-lg font-semibold">{t('form.lines')}</h2>
@@ -41,14 +43,15 @@ export function PurchaseLines({
             {purchase.items
               .filter((item) => item.branch_id === total.branch_id)
               .map((item) => (
-                <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <li
+                  key={item.id}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2"
+                >
                   <span className="min-w-0 break-words">
                     <DataText>{localized(item.product, 'name', locale)}</DataText>
                   </span>
                   <span className="flex items-center gap-3 tabular-nums">
-                    <span>
-                      {item.quantity} × <MoneyText amount={moneyFromWire(item.unit_cost_amount)} />
-                    </span>
+                    <span>{times(item.quantity, item.unit_cost_amount)}</span>
                     <span className="font-semibold">
                       <MoneyText amount={moneyFromWire(item.line_total_amount)} />
                     </span>
@@ -72,7 +75,7 @@ export function PurchaseLines({
       ))}
       {purchase.total_amount === null || purchase.total_amount === undefined ? null : (
         <p className="text-end font-semibold" data-testid="purchase-grand-total">
-          {t('form.total')}: <MoneyText amount={moneyFromWire(purchase.total_amount)} />
+          {t('post.total', { amount: words.money(moneyFromWire(purchase.total_amount)) })}
         </p>
       )}
     </section>

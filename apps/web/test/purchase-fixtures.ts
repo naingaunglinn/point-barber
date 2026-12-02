@@ -214,5 +214,7 @@ export function listItemOf(overrides: Partial<PurchaseListItem> = {}): PurchaseL
   });
 }
 
-export const SUPPLIERS = { items: [SHWE_HLA, { id: PURCHASE_IDS.GOLDEN_COMB, name: 'Golden Comb Supplies' }] };
+export const SUPPLIERS = {
+  items: [SHWE_HLA, { id: PURCHASE_IDS.GOLDEN_COMB, name: 'Golden Comb Supplies' }],
+};
 export const POSTER_REF = KYAW_ZIN_REF;

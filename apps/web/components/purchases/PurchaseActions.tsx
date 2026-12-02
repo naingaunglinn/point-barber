@@ -27,7 +27,13 @@ export interface PurchaseActionsProps {
   readonly onFinished: (purchase: Purchase) => void;
 }
 
-export function PurchaseActions({ purchase, words, held, onReload, onFinished }: PurchaseActionsProps) {
+export function PurchaseActions({
+  purchase,
+  words,
+  held,
+  onReload,
+  onFinished,
+}: PurchaseActionsProps) {
   const t = useTranslations('purchases');
   const request = useRequestPost();
   const cancel = useCancelPurchase();

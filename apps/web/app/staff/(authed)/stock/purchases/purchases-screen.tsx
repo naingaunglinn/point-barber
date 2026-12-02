@@ -4,11 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 
-import {
-  type PurchaseListItem,
-  PurchaseStatus,
-  moneyFromWire,
-} from '@point/shared';
+import { type PurchaseListItem, PurchaseStatus, moneyFromWire } from '@point/shared';
 import {
   ALL_BRANCHES,
   type CardFields,
@@ -137,10 +133,11 @@ function PurchaseList() {
   const branchesCell = (purchase: PurchaseListItem) => {
     const names = purchase.branch_ids.flatMap((id) => words.branchName(id) ?? []);
     const hidden = purchase.branch_ids.length - names.length;
+    const more = ` +${hidden}`;
     return (
       <span>
         <DataText>{names.join(', ')}</DataText>
-        {hidden > 0 ? <span className="tabular-nums">{` +${hidden}`}</span> : null}
+        {hidden > 0 ? <span className="tabular-nums">{more}</span> : null}
       </span>
     );
   };
@@ -266,7 +263,11 @@ function PurchaseList() {
                 ]}
                 data-testid="purchases-supplier"
               />
-              <ChipToggle pressed={waiting} onPress={() => setWaiting(!waiting)} testId="purchases-waiting">
+              <ChipToggle
+                pressed={waiting}
+                onPress={() => setWaiting(!waiting)}
+                testId="purchases-waiting"
+              >
                 {t('list.waiting')}
               </ChipToggle>
             </div>

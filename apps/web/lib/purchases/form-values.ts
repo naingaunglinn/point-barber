@@ -120,7 +120,14 @@ export function branchTotalsOf(lines: readonly LineValues[]): readonly BranchTot
     const entry = by.get(branchId);
     return entry === undefined
       ? []
-      : [{ branchId, lines: entry.lines, quantity: entry.quantity, amount: sumMoney(entry.amounts) }];
+      : [
+          {
+            branchId,
+            lines: entry.lines,
+            quantity: entry.quantity,
+            amount: sumMoney(entry.amounts),
+          },
+        ];
   });
 }
 
@@ -221,10 +228,7 @@ export function itemsOf(lines: readonly LineValues[]): PurchaseItemInput[] {
 }
 
 /** P6.PUR.02 body. A blank invoice or note is sent as null (D-DB-04). */
-export function createBodyOf(
-  values: PurchaseFormValues,
-  purchasedAt: string,
-): PurchaseCreate {
+export function createBodyOf(values: PurchaseFormValues, purchasedAt: string): PurchaseCreate {
   return {
     supplier_id: values.supplierId,
     invoice_reference: values.invoice.trim() === '' ? null : values.invoice.trim(),
@@ -285,7 +289,10 @@ export function headerOf(
 }
 
 /** The refusals of the form's own check and of the API for one line; the form's own come first. */
-export function mergeLine(own: LineErrors | undefined, server: LineErrors | undefined): LineErrors | undefined {
+export function mergeLine(
+  own: LineErrors | undefined,
+  server: LineErrors | undefined,
+): LineErrors | undefined {
   if (own === undefined) return server;
   if (server === undefined) return own;
   return { ...server, ...own };
