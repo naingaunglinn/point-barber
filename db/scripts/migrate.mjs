@@ -27,6 +27,7 @@ const QUEUE_OPTIONS = { retryLimit: 3, retryBackoff: true, deleteAfterSeconds: 3
 // add-public-website-pages, until then the jobs wait.
 // add-schedule-patterns design D5: the shift generation (ADR-002 — retry 3, nightly 00:30); its handler
 // and its cron come with the job part of that change.
+// add-data-export design D4 / D6: the export run (ADR-002 — retry 3; completed jobs kept 48 hours, EXPORT_JOB_KEEP_HOURS).
 const QUEUES = {
   'email.send': QUEUE_OPTIONS,
   'auth.cleanup': QUEUE_OPTIONS,
@@ -34,6 +35,7 @@ const QUEUES = {
   'receipt.render': { ...QUEUE_OPTIONS, retryLimit: 2 },
   'site.revalidate': QUEUE_OPTIONS,
   'shifts.generate': QUEUE_OPTIONS,
+  'export.run': { ...QUEUE_OPTIONS, deleteAfterSeconds: 48 * 3600 },
 };
 
 async function installPgBoss() {

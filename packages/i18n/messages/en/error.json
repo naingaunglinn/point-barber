@@ -39,6 +39,7 @@
   "email_invalid": "Enter a valid email address.",
   "employee_inactive": "This employee is not active.",
   "end_before_start": "The end must be after the start.",
+  "export_too_large": "This export has {row_count} rows — at most {max_rows} can be exported. Add filters to export fewer rows.",
   "file_too_large": "The file is larger than {max_mb} MB.",
   "file_type_not_allowed": "This file type is not allowed. Allowed: {allowed}.",
   "forbidden": "You don't have access to this page. Ask an admin if you need it.",

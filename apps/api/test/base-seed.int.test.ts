@@ -533,3 +533,18 @@ describe('add-stock-levels-usage · inventory · Stock has four permission codes
     expect(stockCodes(roles.Barber?.codes)).toStrictEqual([]);
   });
 });
+
+// add-data-export task 1.2 — spec "The code `data.export` is a special, mixed code held by Admin only"
+// (Part 8 §16 · P8-RULE-01 · D-ROLE-09): the catalogue sync gives it to the company-admin role; the seed
+// Manager and Barber get nothing that starts with `data.`.
+describe('add-data-export · data-management · The code data.export is held by Admin only', () => {
+  it('Scenario: The seed matrix', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const data = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('data.'));
+    expect(data('Admin')).toStrictEqual(['data.export']);
+    expect(data('Manager')).toStrictEqual([]);
+    expect(data('Barber')).toStrictEqual([]);
+  });
+});

@@ -28,7 +28,7 @@ const PART2_MODULES = new Set(['schedule', 'service', 'eligibility']);
 const PART2_LEAVE_TYPE_MODULES = new Set(['leave_type']);
 const PART4_MODULES = new Set(['visit', 'sale', 'payment', 'discount', 'payment_method']);
 /** The Part 8 §14 modules on main so far: `website` (add-website-management, below). */
-const PART8_MODULES = new Set(['website']);
+const PART8_MODULES = new Set(['website', 'data']);
 /**
  * The Part 3 §7 modules on main so far: `customer` (add-customer-management) and `booking_cancel_reason`
  * (add-booking-cancel-reasons), below; `booking.*` come with their changes.
@@ -313,6 +313,22 @@ describe('add-website-management · website · Website has two permission codes 
 
   it('types a website code', () => {
     const code: PermissionCode = 'website.update';
+    expect(permissionLevel(code)).toBe('mixed');
+  });
+});
+
+// add-data-export task 1.2 — spec "The code `data.export` is a special, mixed code held by Admin only"
+// (Part 8 §16 · P8-RULE-01 · D-ROLE-09). The seed matrix: base-seed.int.test.ts.
+describe('add-data-export · data-management · The code data.export is special and mixed', () => {
+  it('holds one code of the module data, special, mixed, with its label key', () => {
+    const data = PERMISSIONS.filter((entry) => entry.module === 'data');
+    expect(
+      data.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([['data.export', 'special · mixed', 'permission.data.export']]);
+  });
+
+  it('types the code and answers its level', () => {
+    const code: PermissionCode = 'data.export';
     expect(permissionLevel(code)).toBe('mixed');
   });
 });

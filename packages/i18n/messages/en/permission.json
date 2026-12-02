@@ -68,5 +68,8 @@
   "eligibility": {
     "view": "View who may do which service",
     "update": "Change who may do which service"
+  },
+  "data": {
+    "export": "Export lists and reports"
   }
 }

@@ -41,6 +41,8 @@ import {
   employeeSchema,
   employeeStatusSchema,
   employeeUpdateSchema,
+  exportCreateSchema,
+  exportSchema,
   grantSchema,
   healthSchema,
   leaveTypeCreateSchema,
@@ -961,6 +963,9 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         AttachmentUpload: schema(attachmentUploadSchema, 'input'),
         RemoveRequest: schema(removeRequestSchema, 'input'),
         SignedUrl: schema(signedUrlSchema),
+        // add-data-export task 1.3 - P8.EXP.01 - 04 (Part 8); the paths come with the controller (part B).
+        Export: schema(exportSchema),
+        ExportCreate: schema(exportCreateSchema, 'input'),
         // add-booking-cancel-reasons A2 — P3.CRS.01 / 02 (Part 3 §11 `CancelReason`).
         CancelReason: schema(cancelReasonSchema),
         CancelReasonCreate: schema(cancelReasonCreateSchema, 'input'),

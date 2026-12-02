@@ -39,6 +39,7 @@
   "email_invalid": "အီးမေးလ်လိပ်စာ မှန်အောင် ထည့်ပါ။",
   "employee_inactive": "This employee is not active.",
   "end_before_start": "ပြီးချိန်က စချိန်ထက် နောက်ကျရပါမယ်။",
+  "export_too_large": "ဒီ export မှာ အတန်း {row_count} ရှိပါတယ် — အများဆုံး {max_rows} ပဲ ထုတ်လို့ ရပါတယ်။ Filter ထပ်ထည့်ပြီး အတန်း နည်းအောင် လုပ်ပါ။",
   "file_too_large": "ဖိုင်က {max_mb} MB ထက် ကြီးနေပါတယ်။",
   "file_type_not_allowed": "ဒီဖိုင်အမျိုးအစား မရပါ။ ရတာ: {allowed}။",
   "forbidden": "ဒီစာမျက်နှာကို ကြည့်ခွင့် မရှိပါ။ လိုအပ်ရင် admin ကို ပြောပါ။",
