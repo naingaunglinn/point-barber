@@ -26,11 +26,23 @@ import { IdempotentInterceptor } from './idempotency/idempotent.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { MailModule } from './mail/mail.module.js';
 import { Observability } from './observability/observability.js';
+import { PublicLimitGuard } from './rate-limit/public-limit.js';
 import { RateLimiter } from './rate-limit/rate-limiter.js';
+import { InMemoryRealtimePublisher } from './realtime/in-memory-publisher.js';
+import { RealtimeBridge } from './realtime/bridge.js';
+import { RealtimePublisher } from './realtime/publisher.js';
+import { ReportCatalog } from './reports/report-catalog.js';
+import { ReportRegistry } from './reports/report-registry.js';
+import { ReportRunner } from './reports/report-runner.js';
+import { ReportScope } from './reports/report-scope.js';
+import { ReportsController } from './reports/reports.controller.js';
+import { ReportsService } from './reports/reports.service.js';
+import { StaffSessions } from './rate-limit/staff-sessions.js';
 import { AttachmentsRepository } from './repositories/attachments.repository.js';
 import { BranchClosuresRepository } from './repositories/branch-closures.repository.js';
 import { IdempotencyRepository } from './repositories/idempotency.repository.js';
 import { OpeningHoursRepository } from './repositories/opening-hours.repository.js';
+import { ReportBranchesRepository } from './repositories/report-branches.repository.js';
 import { MaintenanceGate, StoreMaintenanceGate } from './settings/maintenance-gate.js';
 import { CompanyOfSettings } from './settings/ports.js';
 import { SettingsModule } from './settings/settings.module.js';
@@ -50,14 +62,21 @@ import { SystemJobs } from './system/system-jobs.js';
 import { SystemService } from './system/system.service.js';
 import { AffectedBookings } from './website/affected-bookings.js';
 import { BranchClosures } from './website/branch-closures.js';
+import { BookingOptionsCache, NoBookingOptionsCache } from './website/booking-options-cache.js';
 import { ClosureAccess } from './website/closure-access.js';
 import { ClosureBookings } from './website/closure-bookings.js';
+import { ClosureEffects } from './website/closure-effects.js';
 import { ClosureReads } from './website/closure-reads.js';
 import { ClosureViews } from './website/closure-view.js';
 import { ClosureWrites } from './website/closure-writes.js';
 import { BookingQrReader } from './website/booking-qr.js';
 import { ClosuresController } from './website/closures.controller.js';
 import { OpeningHours } from './website/opening-hours.js';
+import { PublicBarbersReader } from './website/public/public-barbers-reader.js';
+import { PublicBranchReader } from './website/public/public-branch-reader.js';
+import { PublicSiteController } from './website/public/public-site.controller.js';
+import { PublicSiteReader } from './website/public/public-site-reader.js';
+import { PublicSummaries } from './website/public/public-summaries.js';
 import { OpeningHoursWrites } from './website/opening-hours-writes.js';
 import { SharePreviewReader } from './website/share-preview.js';
 import { SiteContent } from './website/site-content.js';
@@ -103,12 +122,16 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SettingsWriteController,
     AttachmentsController,
     // add-website-management — mounted part by part (website/not-built.ts): A2 the hours, A3 the
-    // closures' list and create (the edit and the archive answer 501 until A4).
+    // closures' list and create, A4 the edit and the archive.
     WebsiteHoursController,
     ClosuresController,
     // A5 — the overview, the team, the share preview, the booking QR and the refresh (the content save
     // answers 501 until A6).
     WebsiteController,
+    // add-reports-sales — the report catalogue and the report routes P8.RPT.01 – .06 (part A: the shell).
+    ReportsController,
+    // add-public-website-pages A1 / A2 — the public site API, P8.PUB.01 – 04 (P8.PUB.05 is #17's).
+    PublicSiteController,
   ],
   providers: [
     SystemService,
@@ -150,6 +173,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     AffectedBookings,
     ClosureViews,
     ClosureReads,
+    ClosureEffects,
     ClosureWrites,
     // A5 — the readers of the overview, team, share preview and QR, and the ports the other modules fill.
     WebsiteDirectory,
@@ -161,14 +185,33 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SharePreviewReader,
     BookingQrReader,
     WebsiteRevalidate,
+    // add-reports-sales — the report shell (design D1): reports register themselves at module start.
+    ReportBranchesRepository,
+    ReportRegistry,
+    ReportScope,
+    ReportRunner,
+    ReportCatalog,
+    ReportsService,
+    PublicSummaries,
+    PublicBranchReader,
+    PublicBarbersReader,
+    PublicSiteReader,
+    PublicLimitGuard,
+    StaffSessions,
     RateLimiter,
     Observability,
+    // add-realtime-gateway A2 — the bridge from a committed event to the publisher; the publisher is the
+    // in-memory fake until the socket (SocketIoPublisher, part A4) replaces it (design D1 · D4).
+    RealtimeBridge,
+    { provide: RealtimePublisher, useClass: InMemoryRealtimePublisher },
     // ADR-013: one headless Chromium per API process, launched on first use (design D10).
     { provide: DocumentRenderer, useClass: ChromiumDocumentRenderer },
     // The seams of design D13: the maintenance gate on the store (add-settings-store design D9);
     // scheduling and attendance replace TodayBranch.
     { provide: MaintenanceGate, useClass: StoreMaintenanceGate },
     { provide: TodayBranch, useClass: NoTodayBranch },
+    // A4 — the booking-options cache port of a closure write (design D9); add-public-booking-modal fills it.
+    { provide: BookingOptionsCache, useClass: NoBookingOptionsCache },
     // ADR-014: the bucket of generated documents (add-walkin-visit-checkout design D10). In development
     // and test the local MinIO's bucket is created when missing; a failure is a warning, never a stop.
     {
@@ -184,6 +227,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     },
   ],
   exports: [
+    ReportRegistry,
     Attachments,
     AttachmentPolicies,
     SingleImageFields,
@@ -201,11 +245,13 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     WebsitePeople,
     BranchClosures,
     ClosureBookings,
+    BookingOptionsCache,
     WebsiteDirectory,
     WebsiteCatalog,
     WebsiteShifts,
     SiteContentReader,
     RateLimiter,
+    StaffSessions,
     SettingsModule,
     MaintenanceGate,
     TodayBranch,

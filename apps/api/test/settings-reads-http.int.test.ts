@@ -76,12 +76,18 @@ describe('add-settings-store · settings · The settings of this change and thei
       'receipt.auto_print': false,
       'receipt.printer_width_mm': 58,
       'receipt.thank_you_text': null,
+      'sales.discount_round_to_amount': 100,
       'sales.service_charge_enabled': false,
       'sales.service_charge_rate': 0,
       'sales.tax_enabled': false,
       'sales.tax_rate': 0,
       'closing.cash_difference_tolerance_amount': 0,
       'attendance.default_radius_meters': 100,
+      // add-attendance-clock task 1.4 — Part 5 §17 (spec "Defaults").
+      'attendance.gps_required': true,
+      'attendance.max_gps_accuracy_meters': 100,
+      'attendance.qr_required': true,
+      'payroll.late_grace_minutes': 0,
       // add-product-lines task 1.3 — the base-seeded write-off reason.
       'stock.refund_damaged_reason_id': REFUND_DAMAGED_REASON_ID,
       // add-website-management task 1.3 — Part 8 §17 defaults (spec "Defaults without rows").

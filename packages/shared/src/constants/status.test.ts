@@ -10,14 +10,25 @@ import { describe, expect, it } from 'vitest';
 import {
   AdjustmentReasonStatus,
   AttachmentKind,
+  AttendanceExceptionStatus,
+  AttendanceExceptionType,
+  AttendanceMethod,
   AuditSource,
   BranchStatus,
   CancelReasonStatus,
   CancelReasonSystemCode,
+  CashOutAccountingType,
+  CashOutReasonStatus,
+  ClockOutSource,
   CompanyStatus,
   CustomerStatus,
+  DiscountCodeStatus,
+  DiscountInvalidReason,
+  DiscountScope,
   DiscountType,
   EmployeeStatus,
+  ExpenseCategorySystemCode,
+  FinanceCategoryStatus,
   ExpenseCorrectionPath,
   ExpensePaidVia,
   ExpenseSource,
@@ -25,6 +36,7 @@ import {
   LeaveTypeStatus,
   LocationType,
   LoginMethod,
+  ManualReason,
   MovementType,
   PaymentMethodKind,
   PaymentMethodStatus,
@@ -49,6 +61,7 @@ import {
   ServiceStatus,
   StockCountStatus,
   StockState,
+  ReceiverType,
   StockTransferStatus,
   SupplierStatus,
   UiLanguage,
@@ -133,6 +146,7 @@ const files = [
   'part3-customers-booking-v3-constraints.sql',
   'part5-commission-payroll-attendance-v1-constraints.sql',
   'part6-inventory-v1-constraints.sql',
+  'part7-finance-closing-v1-constraints.sql',
 ].map((name) => readFileSync(join(source, name), 'utf8'));
 
 /** The values of `CHECK (<column> IN (…))` (or `<column> IS NULL OR <column> IN (…)`). */
@@ -171,6 +185,12 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['ReceiptCounterKind', ReceiptCounterKind, 'receipt_counters', 'kind'],
     // add-receivables task 1.4
     ['ReceivableKind', ReceivableKind, 'employee_receivables', 'kind'],
+    // add-attendance-clock task 1.3 — the attendance enums of DB Part 5 (the status of an exception is above)
+    ['AttendanceMethod', AttendanceMethod, 'attendance_records', 'method'],
+    ['ClockOutSource', ClockOutSource, 'attendance_records', 'clock_out_source'],
+    ['ManualReason', ManualReason, 'attendance_records', 'manual_reason'],
+    ['AttendanceExceptionType', AttendanceExceptionType, 'attendance_exceptions', 'exception_type'],
+    ['AttendanceExceptionStatus', AttendanceExceptionStatus, 'attendance_exceptions', 'status'],
     // add-commission-plans task 1.3
     ['CommissionPlanStatus', CommissionPlanStatus, 'commission_plans', 'status'],
     // add-walkin-visit-checkout tasks 2.2 – 2.4 (the enums of the response DTOs)
@@ -201,8 +221,55 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['PurchaseStatus', PurchaseStatus, 'purchases', 'status'],
     ['StockTransferStatus', StockTransferStatus, 'stock_transfers', 'status'],
     ['StockCountStatus', StockCountStatus, 'stock_counts', 'status'],
+    // add-finance-master-lists task 1.3 — the three master lists of Part 7
+    ['CashOutAccountingType', CashOutAccountingType, 'cash_out_reasons', 'accounting_type'],
+    ['CashOutReasonStatus', CashOutReasonStatus, 'cash_out_reasons', 'status'],
+    ['FinanceCategoryStatus (expense)', FinanceCategoryStatus, 'expense_categories', 'status'],
+    ['FinanceCategoryStatus (income)', FinanceCategoryStatus, 'income_categories', 'status'],
+    // add-discount-codes task 1.3 — the discount-code master
+    ['DiscountScope', DiscountScope, 'discount_codes', 'scope_type'],
+    ['DiscountCodeStatus', DiscountCodeStatus, 'discount_codes', 'status'],
   ] as const)('%s = %s.%s', (_, set, table, column) => {
     expect(sorted(set)).toStrictEqual(checkList(table, column));
+  });
+});
+
+// The two sets whose CHECK is not a plain `IN` list (task 1.3): the system codes sit inside the
+// `system_code IS NULL OR (system_code IN (1, 2, 3) AND archived_at IS NULL)` of expense_categories, the
+// receivable kinds inside `cash_out_reasons_type_fields_chk`.
+describe('add-finance-master-lists · the Part 7 sets of a compound CHECK', () => {
+  const part7 = files[files.length - 1] ?? '';
+  const numbers = (list: string | undefined) =>
+    (list ?? '').split(',').map((value) => Number(value.trim()));
+
+  it('ExpenseCategorySystemCode = system_code 1 – 3 of expense_categories_system_chk', () => {
+    const match =
+      /expense_categories_system_chk\s+CHECK \(system_code IS NULL OR \(system_code IN \(([0-9, ]+)\)/.exec(
+        part7,
+      );
+    expect(sorted(ExpenseCategorySystemCode)).toStrictEqual(numbers(match?.[1]));
+    expect(ExpenseCategorySystemCode).toStrictEqual({
+      SALARY: 1,
+      PRODUCT_PURCHASE: 2,
+      HOME_SERVICE_TRANSPORT: 3,
+    });
+  });
+
+  it('ReceivableKind = receivable_kind IN (1, 2) of cash_out_reasons_type_fields_chk', () => {
+    const match = /receivable_kind IS NOT NULL AND receivable_kind IN \(([0-9, ]+)\)/.exec(part7);
+    expect(sorted(ReceivableKind)).toStrictEqual(numbers(match?.[1]));
+  });
+});
+
+// add-stock-transfers task 1.3 — `ReceiverType` equals the two cases of `stock_transfers_receiver_chk` (D-DB-03).
+describe('ReceiverType = stock_transfers.receiver_type', () => {
+  it('names exactly the receiver_type values of the receiver CHECK', () => {
+    const check = /stock_transfers_receiver_chk CHECK \(\s*([^;]*?)\s*\);/;
+    const text = files.map((sql) => check.exec(sql)?.[1]).find((found) => found !== undefined);
+    if (text === undefined) throw new Error('no stock_transfers_receiver_chk');
+    const used = [...text.matchAll(/receiver_type = (\d+)/g)].map((match) => Number(match[1]));
+    expect(sorted(ReceiverType)).toStrictEqual(used.sort());
+    expect(ReceiverType).toStrictEqual({ EMPLOYEE: 1, BRANCH_STAFF: 2 });
   });
 });
 
@@ -248,6 +315,19 @@ describe('PriceSource (P2-RULE-03 / 05 — an API value, no column)', () => {
       HOME: 3,
       HOME_FALLBACK_BRANCH: 4,
     });
+  });
+});
+
+describe('DiscountInvalidReason (P4-RULE-07 — an API value, no column)', () => {
+  it('names the six reasons of apply, in its fixed order', () => {
+    expect(Object.values(DiscountInvalidReason)).toStrictEqual([
+      'not_found',
+      'inactive',
+      'not_started',
+      'expired',
+      'not_valid_here',
+      'exhausted',
+    ]);
   });
 });
 

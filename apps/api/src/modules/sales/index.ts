@@ -4,6 +4,7 @@ export { SalesModule } from './sales.module.js';
 export { PaymentMethodSeed } from './seed/payment-method-seed.js';
 export { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
 export { type ActionRights, saleActions } from './actions/sale-actions.js';
+export { DiscountCodes } from './discounts/discount-codes.js';
 export { SaleLines } from './lines/sale-lines.js';
 export { SALE_ITEM_ADD, SALE_ITEM_REMOVE, Sales, assertSaleOpen } from './lines/sales.js';
 export { assertLateEntryOrder, enteredTime } from './late-entry/late-entry-times.js';
@@ -26,6 +27,8 @@ export {
 } from './payments/payments.js';
 export { CollectorList } from './collectors/collector-list.js';
 export { PaymentMethods } from './payments/payment-methods.js';
+export { RefundCaps } from './refunds/refund-caps.js';
+export { REFUND_CREATE } from './refunds/refunds.js';
 export type { PaymentMethodListRow } from './repositories/payment-methods.repository.js';
 export { CHANGE_RETURN_REASON, SALE_FINISH, SalesFinish } from './finish/sales-finish.js';
 export { RECEIPT_RENDER, type ReceiptRenderData } from './receipts/receipt-render.job.js';
