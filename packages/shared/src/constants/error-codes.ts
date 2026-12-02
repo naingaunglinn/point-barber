@@ -4,6 +4,8 @@
 // Keep sorted; new entries go in their sorted place (a test fails otherwise). One comment line per
 // code: the change and the spec or decision it comes from.
 export const ErrorCode = {
+  // add-sale-adjustments — API-ERR-02
+  ADJUSTMENT_TARGET_INVALID: 'adjustment_target_invalid',
   // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
   ALREADY_CLOCKED_IN: 'already_clocked_in',
   // add-branch-management — API-ERR-02 · Part 1 §11b · P1.BR.02 · P1-RULE-09 (task 1.1)
@@ -72,12 +74,16 @@ export const ErrorCode = {
   CUSTOMER_HAS_ACTIVE_BOOKINGS: 'customer_has_active_bookings',
   // add-discount-codes — API-ERR-02
   CUSTOMER_REQUIRED: 'customer_required',
+  // add-sale-adjustments — API-ERR-02
+  CUSTOMER_REQUIRED_FOR_DISCOUNT: 'customer_required_for_discount',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   DATE_IN_FUTURE: 'date_in_future',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
   DATE_IN_PAST: 'date_in_past',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   DAY_CLOSED: 'day_closed',
+  // add-sale-adjustments — API-ERR-02
+  DIFFERENCE_LINE_TYPE: 'difference_line_type',
   // add-discount-codes — API-ERR-02
   DISCOUNT_CODE_INVALID: 'discount_code_invalid',
   // add-discount-requests — Part 4 §11 · API-ERR-02 · P4.DRQ.02 · API-IDEM-05 (task 1.1; 409)

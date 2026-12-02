@@ -7,8 +7,10 @@ import { PayrollLock } from './payroll-lock/payroll-lock.js';
 import { ReceivablePresenter } from './receivables/receivable.presenter.js';
 import { ReceivableQueries } from './receivables/receivable-queries.js';
 import { ReceivableReads } from './receivables/receivable-reads.js';
+import { ReceivableRecipients } from './receivables/receivable-recipients.js';
 import { ReceivablesController } from './receivables/receivables.controller.js';
 import { ReceivablesRepository } from './receivables/receivables.repository.js';
+import { Receivables } from './receivables/receivables.service.js';
 import { PayrollRunsRepository } from './repositories/payroll-runs.repository.js';
 
 // Bounded context `payroll` (ADR-001 · docs/engineering/module-map.md): Part 5 salaries, payroll runs,
@@ -16,7 +18,7 @@ import { PayrollRunsRepository } from './repositories/payroll-runs.repository.js
 // `commission` imports nothing of `payroll`: `payroll` registers the class as the `PayrollLockPort` at
 // start-up (add-commission-plans design D1).
 @Module({
-  imports: [PlatformModule, PeopleModule, CommissionModule],
+  imports: [PeopleModule, PlatformModule, CommissionModule],
   controllers: [ReceivablesController],
   providers: [
     PayrollRunsRepository,
@@ -25,6 +27,8 @@ import { PayrollRunsRepository } from './repositories/payroll-runs.repository.js
     ReceivablePresenter,
     ReceivableQueries,
     ReceivableReads,
+    ReceivableRecipients,
+    Receivables,
   ],
   exports: [PayrollLock, ReceivableReads],
 })

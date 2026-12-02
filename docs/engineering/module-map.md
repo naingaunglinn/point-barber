@@ -38,7 +38,7 @@ and fails a repository that writes a table its module does not own.
 | Module         | Writes                                                                                                                                                                                                                         | Added by                     |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
 | `delivery`     | `visits`                                                                                                                                                                                                                       | `add-walkin-visit-checkout`  |
-| `sales`        | `sales`, `sale_items`, `receipt_counters`, `payment_methods`, `payments`, `refunds`                                                                                                                                            | `add-walkin-visit-checkout`  |
+| `sales`        | `sales`, `sale_items`, `receipt_counters`, `payment_methods`, `payments`, `refunds`, `sale_adjustments`                                                                                                                        | `add-walkin-visit-checkout`  |
 | `sales`        | `discount_codes`, `discount_code_branches`, `discount_code_customer_uses`                                                                                                                                                      | `add-discount-codes`         |
 | `sales`        | `discount_requests`                                                                                                                                                                                                            | `add-discount-requests`      |
 | `booking`      | `customers`                                                                                                                                                                                                                    | `add-walkin-visit-checkout`  |
@@ -61,8 +61,8 @@ and fails a repository that writes a table its module does not own.
 | `payroll`      | `employee_receivables`, `employee_receivable_repayments` — the cash rows here (`source` "cash"), the payroll rows from row 54                                                                                                  | `add-receivables`            |
 | `commission`   | `commission_plans`, `commission_plan_tiers`, `employee_commission_plans` — P5.COM / P5.CPA (the three writes), the base-seed plan "Point ပုံမှန်"                                                                              | `add-commission-plans`       |
 | `payroll`      | nothing new — reads `commission_results`, `payroll_runs` (the `AssignmentUsage` and `PayrollLockPort` implementations)                                                                                                         | `add-commission-plans`       |
-| `payroll`      | `employee_salaries` (insert, update, archive — never delete), `payroll_line_categories` (insert, update, archive) (the setting `payroll.manual_allocation` stays in `platform`'s `settings`, written through `SettingsWrites`) | `add-salaries-pay-tab`       |
 | `sales`        | nothing new — reads `sales`, `sale_items`, `refund_items`, `sale_adjustments` (the `CommissionableSales` implementation, one grouped read)                                                                                     | `add-commission-plans`       |
+| `payroll`      | `employee_salaries` (insert, update, archive — never delete), `payroll_line_categories` (insert, update, archive) (the setting `payroll.manual_allocation` stays in `platform`'s `settings`, written through `SettingsWrites`) | `add-salaries-pay-tab`       |
 | `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items`         | `add-product-catalogue`      |
 | `inventory`    | `branch_stock_levels`, `stock_movements` — the level cache and the append-only ledger, written only by `StockLedger.post` (D-STK-06)                                                                                           | `add-stock-levels-usage`     |
 | `inventory`    | `purchases`, `purchase_items` — the purchase document and its lines (drafts, send to admin, post; P6.PUR.01 – 08); imports `finance` (`Expenses.createAuto`, the port `PurchaseLabels`)                                        | `add-purchases`              |
@@ -113,12 +113,6 @@ that hold a product) and `referenceLabels` (the receipt and RF numbers of a move
 declared by `inventory` and implemented by `sales` (`SalesStockAdapter`, registered in
 `SalesModule.onModuleInit` through `SalesStockRegistry`), because later `sales` code calls
 `StockLedger.post` and so imports `inventory`: `inventory` never imports `sales` (`import-x/no-cycle`).
-`add-salaries-pay-tab` (design D1): `payroll` writes `employee_salaries` and `payroll_line_categories`
-and imports `people` and `platform` only through their `index.ts`. `people` gives `payroll` two more
-reads through `PeopleDirectory`: `employeesForPay` (the employees of the salary overview, bounded by the
-read ceiling, with the primary branch as of a date) and `exists`. `payroll` writes the setting
-`payroll.manual_allocation` only through `SettingsWrites.write` (exported by `platform/index.ts`), under
-the advisory key `allocshares:<company_id>`.
 
 `add-service-prices` (design D1, D8) adds the port `EligibilityFilter` — `keep(db, { branch_id, service_ids, home,
 date, employee_ids })`, the employees among `employee_ids` that are eligible for every listed service. It is declared
@@ -185,7 +179,6 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 | `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin                                     | `add-employee-management`    |
 | `eligibility:<branch_id>`         | `EligibilityLock.acquire`           | `catalog`      | exclusive — every P2.ELG.02 of one branch                                                                 | `add-service-eligibility`    |
 | `commission:<employee_id>`        | `AssignmentLock.acquire`            | `commission`   | exclusive — every write of one employee's assignments (after the payroll lock, before the row locks)      | `add-commission-plans`       |
-| `allocshares:<company_id>`        | `AllocationLock.take`               | `payroll`      | exclusive — every write of the manual allocation shares                                                   | `add-salaries-pay-tab`       |
 
 Receivable writes (`add-receivables` design D1) take **only the receivable row lock**
 (`employee_receivables`, `FOR UPDATE`, first): no day lock and no payroll lock. For a cash-out caller
