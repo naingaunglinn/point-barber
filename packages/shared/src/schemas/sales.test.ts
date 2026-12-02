@@ -452,8 +452,8 @@ describe('priceWarningParamsSchema', () => {
   });
 
   it('takes a whole performer amount and a null one', () => {
-    for (const performer_amount of [8000, null]) {
-      const params = { sale_item_id: line, booked_amount: 10_000, performer_amount };
+    for (const amount of [8000, null]) {
+      const params = { sale_item_id: line, booked_amount: 10_000, performer_amount: amount };
       expect(priceWarningParamsSchema.parse(params)).toStrictEqual(params);
     }
   });

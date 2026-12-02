@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { BookingStatus, businessDateOf } from '@point/shared';
+import { BookingStatus, businessDateOf, type Mmk, moneyToWire } from '@point/shared';
 
 import { PrismaService } from '../../../common/database/prisma.service.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
@@ -169,7 +169,7 @@ export class BookingsRepository {
       location_type: row.location_type,
       home_address: row.home_address,
       transport_fee_amount:
-        row.transport_fee_amount === null ? null : Number(row.transport_fee_amount),
+        row.transport_fee_amount === null ? null : moneyToWire(row.transport_fee_amount as Mmk),
       business_date: businessDateOf(row.business_date),
       status: row.status,
       updated_at: row.updated_at,
@@ -190,7 +190,10 @@ export class BookingsRepository {
         select: ITEM,
       })
       .then((rows) =>
-        rows.map((row) => ({ ...row, unit_price_amount: Number(row.unit_price_amount) })),
+        rows.map((row) => ({
+          ...row,
+          unit_price_amount: moneyToWire(row.unit_price_amount as Mmk),
+        })),
       );
   }
 }
