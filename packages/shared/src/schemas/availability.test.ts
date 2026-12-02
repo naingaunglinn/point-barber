@@ -113,8 +113,8 @@ describe('add-availability-lookup · scheduling · The query members of P2.AVL.0
     ).toStrictEqual([
       { field: 'branch_id', code: 'invalid_format' },
       { field: 'employee_id', code: 'invalid_format' },
-      { field: 'exclude_booking_id', code: 'invalid_format' },
       { field: 'date', code: 'invalid_format' },
+      { field: 'exclude_booking_id', code: 'invalid_format' },
     ]);
   });
 
@@ -151,20 +151,20 @@ describe('add-availability-lookup · scheduling · from after to is refused on t
   });
 
   it('from on to passes; either one alone, or none, passes (the window fills the rest)', () => {
-    expect(fieldErrorsOf(availabilityDatesQuerySchema, dates('2026-10-06', '2026-10-06'))).toStrictEqual(
-      [],
-    );
+    expect(
+      fieldErrorsOf(availabilityDatesQuerySchema, dates('2026-10-06', '2026-10-06')),
+    ).toStrictEqual([]);
     expect(fieldErrorsOf(availabilityDatesQuerySchema, dates('2026-10-06'))).toStrictEqual([]);
-    expect(fieldErrorsOf(availabilityDatesQuerySchema, dates(undefined, '2026-10-19'))).toStrictEqual(
-      [],
-    );
+    expect(
+      fieldErrorsOf(availabilityDatesQuerySchema, dates(undefined, '2026-10-19')),
+    ).toStrictEqual([]);
     expect(fieldErrorsOf(availabilityDatesQuerySchema, dates())).toStrictEqual([]);
   });
 
   it('the window bounds are not a schema rule — 20/Oct passes here and is the function’s 422 outside_window', () => {
-    expect(fieldErrorsOf(availabilityDatesQuerySchema, dates('2026-10-04', '2026-10-20'))).toStrictEqual(
-      [],
-    );
+    expect(
+      fieldErrorsOf(availabilityDatesQuerySchema, dates('2026-10-04', '2026-10-20')),
+    ).toStrictEqual([]);
   });
 });
 
@@ -188,8 +188,9 @@ describe('add-availability-lookup · scheduling · The response DTOs (OpenAPI Pa
 
   it('AvailabilityDates takes the strip with a closed date, a full date and a null next start', () => {
     expect(availabilityDatesSchema.parse(strip)).toStrictEqual(strip);
-    expect(availabilityDatesSchema.parse({ ...strip, next_available_at: null }).next_available_at)
-      .toBeNull();
+    expect(
+      availabilityDatesSchema.parse({ ...strip, next_available_at: null }).next_available_at,
+    ).toBeNull();
     expect(availabilityDatesSchema.parse({ ...strip, next_available_at: undefined })).toBeDefined();
   });
 

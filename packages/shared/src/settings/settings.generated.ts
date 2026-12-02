@@ -62,6 +62,18 @@ export const SETTING_ENTRIES = [
     impact_key: null,
   },
   {
+    key: 'leave.half_day_cutoff_time',
+    module: 'leave',
+    type: 'time',
+    default: '13:00',
+    scope: 'company',
+    client_readable: true,
+    validation: {},
+    label_key: 'settings.leave.half_day_cutoff_time.label',
+    help_key: 'settings.leave.half_day_cutoff_time.help',
+    impact_key: null,
+  },
+  {
     key: 'receipt.auto_print',
     module: 'sales',
     type: 'boolean',
