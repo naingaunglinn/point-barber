@@ -12,6 +12,7 @@ import { CashClosingModule } from './modules/cash-closing/index.js';
 import { CatalogModule } from './modules/catalog/index.js';
 import { CommissionModule } from './modules/commission/index.js';
 import { DeliveryModule } from './modules/delivery/index.js';
+import { FinanceModule } from './modules/finance/index.js';
 import { InventoryModule } from './modules/inventory/index.js';
 import { PayrollModule } from './modules/payroll/index.js';
 import { PeopleModule } from './modules/people/index.js';
@@ -30,6 +31,7 @@ import { SchedulingModule } from './modules/scheduling/index.js';
     BookingModule,
     CashClosingModule,
     CatalogModule,
+    FinanceModule,
     CommissionModule,
     PayrollModule,
     SalesModule,

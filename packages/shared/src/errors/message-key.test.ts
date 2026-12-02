@@ -47,6 +47,18 @@ describe('errorMessageKey — add-service-catalogue', () => {
   );
 });
 
+// add-finance-master-lists task 1.4 — Part 7 §12: the three new codes of the master lists; the counts
+// are the context members `cash_out_count` (reason_in_use) and `system_code`.
+describe('errorMessageKey — add-finance-master-lists', () => {
+  it.each(['reason_in_use', 'reason_inactive', 'system_category_not_allowed'])(
+    '%s → error.%s',
+    (code) => {
+      expect(errorMessageKey(code)).toBe(`error.${code}`);
+      expect(Object.values(ErrorCode)).toContain(code);
+    },
+  );
+});
+
 // add-discount-codes task 1.4 — the six Part 4 §11 codes of the discount codes; each is declared once and
 // shown through its `error.<code>` slot (the language files hold the texts — `pnpm i18n:check`).
 describe('errorMessageKey — add-discount-codes', () => {

@@ -59,6 +59,7 @@ export * from './schemas/health.js';
 export * from './schemas/inventory-fields.js';
 export * from './schemas/leave-types.js';
 export * from './realtime/events.js';
+export * from './schemas/finance-master-lists.js';
 export * from './schemas/finance.js';
 export * from './schemas/discount-requests.js';
 export * from './schemas/list-query.js';
