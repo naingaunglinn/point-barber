@@ -38,7 +38,10 @@ export function MovementDrawer({ id, known, branchName, onClose }: MovementDrawe
   if (movement !== undefined) {
     const facts: readonly (readonly [string, ReactNode])[] = [
       [t('column.date'), <DateText key="date" value={movement.occurred_at} mode="datetime" />],
-      [t('drawer.product'), <DataText key="product">{localized(movement.product, 'name', locale)}</DataText>],
+      [
+        t('drawer.product'),
+        <DataText key="product">{localized(movement.product, 'name', locale)}</DataText>,
+      ],
       [t('drawer.branch'), <DataText key="branch">{branchName(movement.branch_id)}</DataText>],
       [t('column.type'), tType(`${movement.movement_type}`)],
       [
@@ -49,7 +52,7 @@ export function MovementDrawer({ id, known, branchName, onClose }: MovementDrawe
       ],
       [
         t('column.balance'),
-        <span key="balance" className="tabular-nums">
+        <span key="balance" className="tabular-nums" data-testid="movement-balance">
           {movement.balance_after}
         </span>,
       ],

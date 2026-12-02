@@ -36,7 +36,6 @@ import { ChipToggle } from '../../../../../components/stock/ChipToggle';
 import { MovementDrawer } from '../../../../../components/stock/MovementDrawer';
 import { MovementReference } from '../../../../../components/stock/MovementReference';
 import { ProductPicker } from '../../../../../components/stock/ProductPicker';
-import { ApiProblem } from '../../../../../lib/api/client';
 import { screenProblem } from '../../../../../lib/pos/problem';
 import { useBranch } from '../../../../../lib/session/branch';
 import { MainQueryState, RefusedPage } from '../../../../../lib/session/main-query-state';
@@ -155,17 +154,19 @@ function MovementsList({ openId }: { readonly openId: string | undefined }) {
       current.includes(type) ? current.filter((value) => value !== type) : [...current, type],
     );
 
-  const canRecompute = singleBranch === undefined ? access.anyUpdate : access.canUpdate(singleBranch);
+  const canRecompute =
+    singleBranch === undefined ? access.anyUpdate : access.canUpdate(singleBranch);
   const canAdjust = singleBranch !== undefined && access.canAdjust(singleBranch);
 
   const runRecompute = async () => {
     setRecomputeProblem(null);
     try {
-      setResult(await recompute.mutateAsync(singleBranch === undefined ? {} : { branch_id: singleBranch }));
+      setResult(
+        await recompute.mutateAsync(singleBranch === undefined ? {} : { branch_id: singleBranch }),
+      );
     } catch (error) {
       setResult(null);
       setRecomputeProblem(screenProblem(error));
-      if (!(error instanceof ApiProblem)) return;
     }
     setConfirming(false);
   };
@@ -275,7 +276,8 @@ function MovementsList({ openId }: { readonly openId: string | undefined }) {
                 {quantityCell(movement)}
               </span>,
               <span key="balance" className="text-sm text-muted-foreground">
-                {t('column.balance')}: <span className="tabular-nums">{movement.balance_after}</span>
+                {t('column.balance')}:{' '}
+                <span className="tabular-nums">{movement.balance_after}</span>
               </span>,
               <span key="by" className="text-sm">
                 <DataText>{movement.recorded_by.display_name}</DataText>
