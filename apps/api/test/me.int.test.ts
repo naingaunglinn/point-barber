@@ -36,6 +36,8 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
     // MANAGER list of base-seed.int.test.ts), sorted: a change that adds one adds its line, no count.
     expect(res.body.grants).toStrictEqual(
       [
+        'attendance_qr.create',
+        'attendance_qr.view',
         'branch.view',
         'cashout.create',
         'cashout.delete',
@@ -59,7 +61,12 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'income.view',
         'payment.verify',
         'payment.view',
+        'price.view',
         'product.view',
+        'purchase.create',
+        'purchase.delete',
+        'purchase.update',
+        'purchase.view',
         'report_barber_performance.view',
         'report_closing_cash.view',
         'report_discounts_refunds.view',
@@ -81,6 +88,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'settings.update',
         'settings.view',
         'stock.adjust',
+        'stock.count',
         'stock.update',
         'stock.usage',
         'stock.view',
@@ -142,6 +150,8 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'cashout.update',
         'cashout.delete',
         'cashout.return',
+        // add-stock-counts "Stock counts have one permission code" (Part 6 §10 · D-ROLE-09 · owner D9).
+        'stock.count',
         // add-reports-sales "Seeds after the catalogue sync" (Part 8 §14 · D-ROLE-09): the five report codes.
         'report_sales.view',
         'report_barber_performance.view',
@@ -155,6 +165,12 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'transfer.delete',
         'transfer.send',
         'transfer.receive',
+        // add-purchases "Purchases have five permission codes" (Part 6 §10 · D-ROLE-09).
+        'purchase.view',
+        'purchase.create',
+        'purchase.update',
+        'purchase.delete',
+        'purchase.post',
         // add-product-catalogue "The Admin holds the twelve codes" (Part 6 §10 · D-ROLE-09).
         ...['product', 'supplier', 'stock_adjustment_reason'].flatMap((module) =>
           ['view', 'create', 'update', 'delete'].map((action) => `${module}.${action}`),
@@ -219,6 +235,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
             'supplier.',
             'stock_adjustment_reason.',
             'eligibility.',
+            'purchase.',
             'transfer.',
           ].some((prefix) => g.code.startsWith(prefix)),
         ),

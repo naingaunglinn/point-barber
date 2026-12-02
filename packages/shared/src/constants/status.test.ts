@@ -10,12 +10,16 @@ import { describe, expect, it } from 'vitest';
 import {
   AdjustmentReasonStatus,
   AttachmentKind,
+  AttendanceExceptionStatus,
+  AttendanceExceptionType,
+  AttendanceMethod,
   AuditSource,
   BranchStatus,
   CancelReasonStatus,
   CancelReasonSystemCode,
   CashOutAccountingType,
   CashOutState,
+  ClockOutSource,
   CompanyStatus,
   CustomerStatus,
   DiscountCodeStatus,
@@ -30,6 +34,7 @@ import {
   LeaveTypeStatus,
   LocationType,
   LoginMethod,
+  ManualReason,
   MovementType,
   PaymentMethodKind,
   PaymentMethodStatus,
@@ -178,6 +183,12 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['ReceiptCounterKind', ReceiptCounterKind, 'receipt_counters', 'kind'],
     // add-receivables task 1.4
     ['ReceivableKind', ReceivableKind, 'employee_receivables', 'kind'],
+    // add-attendance-clock task 1.3 — the attendance enums of DB Part 5 (the status of an exception is above)
+    ['AttendanceMethod', AttendanceMethod, 'attendance_records', 'method'],
+    ['ClockOutSource', ClockOutSource, 'attendance_records', 'clock_out_source'],
+    ['ManualReason', ManualReason, 'attendance_records', 'manual_reason'],
+    ['AttendanceExceptionType', AttendanceExceptionType, 'attendance_exceptions', 'exception_type'],
+    ['AttendanceExceptionStatus', AttendanceExceptionStatus, 'attendance_exceptions', 'status'],
     // add-commission-plans task 1.3
     ['CommissionPlanStatus', CommissionPlanStatus, 'commission_plans', 'status'],
     // add-walkin-visit-checkout tasks 2.2 – 2.4 (the enums of the response DTOs)

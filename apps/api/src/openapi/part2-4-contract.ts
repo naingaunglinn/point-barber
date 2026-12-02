@@ -169,13 +169,90 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       expected_updated_at: { type: 'string', format: 'date-time' },
     },
   },
-  // add-service-catalogue task 3.5 — copied on 20/Nov/2026 from part2-catalogue-scheduling.yaml v1.6.0:
-  // `Service` (P2.SVC.03) and `OptionsView`; the option group and variant items are written by
-  // add-option-services (#13), so the two arrays are empty here and their item schemas are not copied.
+  // add-service-catalogue task 3.5 — `Service` (P2.SVC.03) copied on 20/Nov/2026 from
+  // part2-catalogue-scheduling.yaml v1.6.0; add-option-services task 1.3 (30/Nov/2026, same file) adds the
+  // option schemas it references: OptionValue, OptionGroup, Variant, OptionsView, OptionsSet, VariantCell.
+  OptionValue: {
+    type: 'object',
+    required: ['id', 'name_mm', 'name_en', 'sort_order'],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      name_mm: { type: 'string' },
+      name_en: { type: ['string', 'null'] },
+      sort_order: { type: 'integer' },
+    },
+  },
+  OptionGroup: {
+    type: 'object',
+    required: ['id', 'name_mm', 'name_en', 'sort_order', 'values'],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      name_mm: { type: 'string' },
+      name_en: { type: ['string', 'null'] },
+      sort_order: { type: 'integer' },
+      values: { type: 'array', items: { $ref: '#/components/schemas/OptionValue' } },
+    },
+  },
+  Variant: {
+    type: 'object',
+    required: ['id', 'value_ids', 'variant_key', 'sold_at_branch_ids'],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      value_ids: { type: 'array', items: { type: 'string', format: 'uuid' } },
+      variant_key: { type: 'string' },
+      sold_at_branch_ids: { type: 'array', items: { type: 'string', format: 'uuid' } },
+    },
+  },
   OptionsView: {
     type: 'object',
     required: ['groups', 'variants'],
-    properties: { groups: { type: 'array' }, variants: { type: 'array' } },
+    properties: {
+      groups: { type: 'array', items: { $ref: '#/components/schemas/OptionGroup' } },
+      variants: { type: 'array', items: { $ref: '#/components/schemas/Variant' } },
+    },
+  },
+  OptionsSet: {
+    type: 'object',
+    required: ['groups'],
+    properties: {
+      groups: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['name_mm', 'values'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            name_mm: { type: 'string' },
+            name_en: { type: ['string', 'null'] },
+            values: {
+              type: 'array',
+              items: {
+                type: 'object',
+                required: ['name_mm'],
+                properties: {
+                  id: { type: 'string', format: 'uuid' },
+                  name_mm: { type: 'string' },
+                  name_en: { type: ['string', 'null'] },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  VariantCell: {
+    type: 'object',
+    required: ['id', 'value_ids', 'label_mm', 'label_en', 'sold'],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      value_ids: { type: 'array', items: { type: 'string', format: 'uuid' } },
+      label_mm: { type: 'string' },
+      label_en: { type: ['string', 'null'] },
+      price_amount: { type: ['integer', 'null'] },
+      duration_minutes: { type: ['integer', 'null'] },
+      sold: { type: 'boolean' },
+    },
   },
   Service: {
     type: 'object',
@@ -1265,6 +1342,57 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       'discount_amount',
       'total_amount',
       'payments',
+    ],
+  },
+  // add-visit-manager-override task 1.2 — P4.VIS.01 (OpenAPI Part 4 `VisitListItem`).
+  VisitListItem: {
+    type: 'object',
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      branch_id: { type: 'string', format: 'uuid' },
+      business_date: { type: 'string', format: 'date' },
+      status: { type: 'integer', enum: [0, 1, 2, 3] },
+      performed_by: {
+        type: 'object',
+        properties: { id: { type: 'string', format: 'uuid' }, display_name: { type: 'string' } },
+        required: ['id', 'display_name'],
+      },
+      started_by: {
+        type: 'object',
+        properties: {
+          user_id: { type: 'string', format: 'uuid' },
+          display_name: { type: 'string' },
+        },
+        required: ['user_id', 'display_name'],
+      },
+      booking_id: { type: ['string', 'null'], format: 'uuid' },
+      customer_name: { type: ['string', 'null'] },
+      services_label_mm: { type: ['string', 'null'] },
+      services_label_en: { type: ['string', 'null'] },
+      started_at: { type: 'string', format: 'date-time' },
+      completed_at: { type: ['string', 'null'], format: 'date-time' },
+      finished_at: { type: ['string', 'null'], format: 'date-time' },
+      sale_id: { type: 'string', format: 'uuid' },
+      sale_status: { type: 'integer', enum: [0, 1, 2] },
+      total_amount: { type: 'integer', minimum: 0 },
+      receipt_number: { type: ['string', 'null'] },
+      is_late_entry: { type: 'boolean' },
+      proxy_reason: { type: ['integer', 'null'], enum: [1, 2, null] },
+      location_type: { type: 'integer', enum: [1, 2] },
+    },
+    required: [
+      'id',
+      'branch_id',
+      'business_date',
+      'status',
+      'performed_by',
+      'started_by',
+      'started_at',
+      'sale_id',
+      'sale_status',
+      'total_amount',
+      'is_late_entry',
+      'location_type',
     ],
   },
   // add-receipts-list-lookup task 1.2 — P4.RCP.04 / P4.RCP.03 (OpenAPI Part 4 `ReceiptListItem` / `ReceiptLookup`).

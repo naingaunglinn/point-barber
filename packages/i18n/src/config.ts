@@ -11,6 +11,7 @@ export const DEFAULT_LOCALE: Locale = 'my';
  */
 export const NAMESPACES = [
   'attachment',
+  'attendance',
   'auth',
   'branch',
   'cancelReason',
@@ -38,6 +39,7 @@ export const NAMESPACES = [
   'status',
   'team',
   'today',
+  'warning',
   'website',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
