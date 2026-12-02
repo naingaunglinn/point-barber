@@ -64,9 +64,14 @@ import {
   employeeUpdateSchema,
   grantSchema,
   healthSchema,
+  leaveAffectedBookingSchema,
+  leaveCreateSchema,
+  leavePageSchema,
+  leaveSchema,
   leaveTypeCreateSchema,
   leaveTypeSchema,
   leaveTypeUpdateSchema,
+  leaveUpdateSchema,
   maintenanceBodySchema,
   meResponseSchema,
   openSaleSchema,
@@ -1699,6 +1704,170 @@ const CUSTOMER_PATHS = {
   },
 };
 
+// add-leave-requests task 5.1 — P2.LV.01 – 09 as API Part 2 v1.6 and OpenAPI Part 2 1.6.0 write them (owner
+// LR1 – LR6). Cancel, approve and reject carry their small bodies inline, and the affected-bookings answer is
+// `{ items }`, as the contract does; every other body and answer is a component. The routes come with A2 – A4.
+const LEAVE_STATUS_QUERY = {
+  name: 'status',
+  in: 'query',
+  schema: { type: 'array', items: { type: 'integer', enum: [0, 1, 2, 3] } },
+  description: 'repeatable',
+  style: 'form',
+  explode: true,
+};
+const LEAVE_DATE_QUERY = (name: string) => ({
+  name,
+  in: 'query',
+  schema: { type: 'string', format: 'date' },
+});
+const LEAVE_OK = { '200': { description: 'OK', ...json('Leave') } };
+const leaveNote = (member: string, extra: JsonSchema = {}) => ({
+  type: 'object',
+  properties: { [member]: { type: 'string', maxLength: 500, ...extra } },
+});
+const LEAVE_PATHS = {
+  '/leaves': {
+    get: {
+      tags: ['leave'],
+      operationId: 'leaveList',
+      summary: 'Leaves in scope — approval inbox with status=1 (P2.LV.01) — leave.view+',
+      'x-permission': 'leave.view+',
+      parameters: [
+        { name: 'branch_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        { name: 'employee_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        LEAVE_STATUS_QUERY,
+        LEAVE_DATE_QUERY('from'),
+        LEAVE_DATE_QUERY('to'),
+        CURSOR_PARAMETER,
+        LIMIT_PARAMETER,
+      ],
+      responses: { '200': { description: 'OK', ...json('LeavePage') }, default: PROBLEM_RESPONSE },
+    },
+    post: {
+      tags: ['leave'],
+      operationId: 'leaveCreate',
+      summary: 'Request leave for self or on behalf (P2.LV.03) — D-LV-02..05',
+      'x-permission': 'self | leave.create (on behalf)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('LeaveCreate') },
+      responses: {
+        '201': {
+          description: 'Created',
+          headers: { Location: { schema: { type: 'string' } } },
+          ...json('Leave'),
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/me/leaves': {
+    get: {
+      tags: ['leave'],
+      operationId: 'myLeaves',
+      summary: 'Own leave requests (P2.LV.02)',
+      'x-permission': 'self',
+      parameters: [LEAVE_STATUS_QUERY, CURSOR_PARAMETER, LIMIT_PARAMETER],
+      responses: { '200': { description: 'OK', ...json('LeavePage') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/leaves/{id}': {
+    get: {
+      tags: ['leave'],
+      operationId: 'leaveGet',
+      summary: 'Leave detail (P2.LV.04)',
+      'x-permission': 'requester | employee | leave.view+',
+      parameters: [ID_PARAMETER],
+      responses: { ...LEAVE_OK, default: PROBLEM_RESPONSE },
+    },
+    patch: {
+      tags: ['leave'],
+      operationId: 'leaveUpdate',
+      summary: 'Edit while PENDING (P2.LV.05) — requester / employee or leave.update',
+      'x-permission': 'requester | employee (PENDING) | leave.update',
+      parameters: [X_REQUESTED_WITH, ID_PARAMETER],
+      requestBody: { required: true, ...json('LeaveUpdate') },
+      responses: { ...LEAVE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/leaves/{id}/cancel': {
+    post: {
+      tags: ['leave'],
+      operationId: 'leaveCancel',
+      summary:
+        'Cancel (P2.LV.06) — leave.cancel policy: PENDING by its parties or leave.delete, APPROVED by leave.approve',
+      'x-permission':
+        'requester | employee (PENDING) | leave.delete (PENDING) | leave.approve (APPROVED)',
+      parameters: [X_REQUESTED_WITH, ID_PARAMETER],
+      requestBody: {
+        required: false,
+        content: { 'application/json': { schema: leaveNote('note') } },
+      },
+      responses: { ...LEAVE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/leaves/{id}/approve': {
+    post: {
+      tags: ['leave'],
+      operationId: 'leaveApprove',
+      summary: 'Approve (P2.LV.07) — leave.approve, not own request',
+      'x-permission': 'leave.approve (not own)',
+      parameters: [X_REQUESTED_WITH, ID_PARAMETER],
+      requestBody: {
+        required: false,
+        content: { 'application/json': { schema: leaveNote('decision_note') } },
+      },
+      responses: { ...LEAVE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/leaves/{id}/reject': {
+    post: {
+      tags: ['leave'],
+      operationId: 'leaveReject',
+      summary: 'Reject with a note (P2.LV.08) — leave.approve, not own request',
+      'x-permission': 'leave.approve (not own)',
+      parameters: [X_REQUESTED_WITH, ID_PARAMETER],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              ...leaveNote('decision_note', { minLength: 1 }),
+              required: ['decision_note'],
+            },
+          },
+        },
+      },
+      responses: { ...LEAVE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/leaves/{id}/affected-bookings': {
+    get: {
+      tags: ['leave'],
+      operationId: 'leaveAffectedBookings',
+      summary: 'Bookings inside the leave period (P2.LV.09) — D-LV-04 / D-BKG-19',
+      'x-permission': 'requester | employee | leave.view+',
+      parameters: [ID_PARAMETER],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['items'],
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/AffectedBooking' } },
+                },
+              },
+            },
+          },
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 export function buildOpenApiDocument(version: string): JsonSchema {
   return {
     openapi: '3.1.0',
@@ -1776,6 +1945,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...COMMISSION_PATHS,
       ...CUSTOMER_PATHS,
       ...LEAVE_TYPE_PATHS,
+      ...LEAVE_PATHS,
       ...TRANSFER_PATHS,
       ...PURCHASE_PATHS,
       ...REPORT_PATHS,
@@ -1879,6 +2049,12 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         LeaveType: schema(leaveTypeSchema),
         LeaveTypeCreate: schema(leaveTypeCreateSchema),
         LeaveTypeUpdate: schema(leaveTypeUpdateSchema),
+        // add-leave-requests task 5.1 — P2.LV.01 – 09 (Part 2 v1.6 · OpenAPI 1.6.0 · owner LR1 – LR6).
+        AffectedBooking: schema(leaveAffectedBookingSchema),
+        Leave: schema(leaveSchema),
+        LeaveCreate: schema(leaveCreateSchema),
+        LeavePage: schema(leavePageSchema),
+        LeaveUpdate: schema(leaveUpdateSchema),
         // add-service-catalogue task 2.1 — the request bodies of P2.CAT.02 / 03 and P2.SVC.02 / 04
         // (Part 2 v1.6); their paths are added with the endpoints.
         CategoryCreate: schema(categoryCreateSchema, 'input'),
