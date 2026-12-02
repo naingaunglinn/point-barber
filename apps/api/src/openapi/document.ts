@@ -1,6 +1,7 @@
 import {
   activeBookingsContextSchema,
   alreadyExistsContextSchema,
+  allocationSharesSchema,
   attachmentSchema,
   attachmentUploadSchema,
   attendanceExceptionSchema,
@@ -91,6 +92,8 @@ import {
   paymentCollectorChangeSchema,
   paymentMethodUpdateSchema,
   paymentSchema,
+  payrollCategoryCreateSchema,
+  payrollCategoryUpdateSchema,
   planAssignmentCreateSchema,
   planAssignmentSchema,
   planAssignmentUpdateSchema,
@@ -104,6 +107,14 @@ import {
   purchaseUpdateSchema,
   quoteItemSchema,
   quoteSchema,
+  salaryReasonBodySchema,
+  cashOutCreateSchema,
+  cashOutListItemSchema,
+  cashOutReducedSchema,
+  cashOutSchema,
+  cashOutUpdateSchema,
+  cashReturnCreateSchema,
+  cashReturnSchema,
   receiptLineSchema,
   receiptListItemSchema,
   receiptLookupSchema,
@@ -131,6 +142,7 @@ import {
   saleDiscountSchema,
   saleItemSchema,
   saleSchema,
+  salarySetSchema,
   serviceBranchSchema,
   serviceCategorySchema,
   referenceCorrectionSchema,
@@ -150,6 +162,7 @@ import {
   stockTransferSchema,
   stockTransferWithWarningsSchema,
   supplierPickSchema,
+  systemJobsSchema,
   systemStatusSchema,
   timelineEntrySchema,
   transferCreateSchema,
@@ -1885,6 +1898,21 @@ export function buildOpenApiDocument(version: string): JsonSchema {
           },
         },
       },
+      // add-jobs-panel task 2.6 — P1.SYS.05 (Part 1 v1.9).
+      '/system/jobs': {
+        get: {
+          tags: ['system'],
+          operationId: 'systemJobs',
+          summary:
+            'Background job and backup status for the admin Jobs panel (P1.SYS.05) — settings.view+',
+          'x-permission': 'settings.view+ with company scope',
+          responses: {
+            '200': { description: 'OK', ...json('SystemJobs') },
+            '401': PROBLEM_RESPONSE,
+            '403': PROBLEM_RESPONSE,
+          },
+        },
+      },
       '/system/status': {
         get: {
           tags: ['system'],
@@ -1955,6 +1983,8 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         MeResponse: schema(meResponseSchema),
         Problem: schema(problemSchema),
         SystemStatus: schema(systemStatusSchema),
+        // add-jobs-panel task 2.6 — P1.SYS.05.
+        SystemJobs: schema(systemJobsSchema),
         // add-company-profile tasks 1.5 / 2.10 — P1.CO.01 / P1.CO.02.
         Company: schema(companySchema),
         CompanyUpdate: schema(companyUpdateSchema),
@@ -2085,12 +2115,27 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         PriceRow: schema(priceRowSchema),
         PriceRowPage: schema(priceRowPageSchema),
         Service: schema(serviceSchema),
+        // add-salaries-pay-tab task 1.5 — P5.EPY.03 – 05 and P5.CAT.02 / 03 (Part 5 §5 · §6); the paths come
+        // with the controllers (A2 – A5). `SalaryEnd` joins after the locked OpenAPI edit (proposal edit 2).
+        SalaryCreate: schema(salarySetSchema, 'input'),
+        ReasonBody: schema(salaryReasonBodySchema, 'input'),
+        AllocationSharesRequest: schema(allocationSharesSchema, 'input'),
+        PayrollCategoryCreate: schema(payrollCategoryCreateSchema, 'input'),
+        PayrollCategoryUpdate: schema(payrollCategoryUpdateSchema, 'input'),
         // add-receivables task 1.6 — P5.RCV.01 – 08 (Part 5 §8); the paths come with the controllers (A2 – A4).
         Receivable: schema(receivableSchema),
         ReceivableCreate: schema(receivableCreateSchema, 'input'),
         ReceivableUpdate: schema(receivableUpdateSchema, 'input'),
         RepaymentCreate: schema(repaymentCreateSchema, 'input'),
         OutstandingItem: schema(outstandingItemSchema),
+        // add-cash-outs-returns task 2.2 — P7.CSO.01 – 06 · P7.CRT.01 – 03 (Part 7 §3); the paths come with the controllers.
+        CashOutCreate: schema(cashOutCreateSchema, 'input'),
+        CashOutUpdate: schema(cashOutUpdateSchema, 'input'),
+        CashReturn: schema(cashReturnSchema),
+        CashReturnCreate: schema(cashReturnCreateSchema, 'input'),
+        CashOutListItem: schema(cashOutListItemSchema),
+        CashOut: schema(cashOutSchema),
+        CashOutReduced: schema(cashOutReducedSchema),
         // add-sale-adjustments task 1.5 — the request bodies of P4.ADJ.01, P4.SAL.12, P4.SAL.13 and
         // P4.PAY.07; their paths are added with the endpoints (PRs A2 – A8).
         AdjustmentCreate: schema(saleAdjustmentCreateSchema, 'input'),

@@ -169,6 +169,21 @@ describe('scrubEvent · manage and captcha tokens (add-staff-booking task 1.6)',
   });
 });
 
+// add-salaries-pay-tab task 1.9 — P5-RULE-19 · CG-OBS-03: the Sentry `beforeSend` drops a salary, the
+// shares and the withdraw reason from `extra` and `contexts`.
+describe('scrubEvent · salary and shares (add-salaries-pay-tab task 1.9)', () => {
+  const KEYS = ['basic_salary_amount', 'percent', 'shares', 'archive_reason', 'salary'];
+
+  it.each(KEYS)('drops %s from extra and contexts', (key) => {
+    const scrubbed = scrubEvent({
+      extra: { [key]: 300000, kept: 1 },
+      contexts: { [key]: 300000, runtime: { name: 'node' } },
+    });
+    expect(scrubbed.extra).toStrictEqual({ kept: 1 });
+    expect(scrubbed.contexts).toStrictEqual({ runtime: { name: 'node' } });
+  });
+});
+
 // add-attachments-upload task 3.10 — "Links, keys and file contents never reach a log or an audit row"
 // (CG-SEC-10 · design D9): a presigned link in a message or a log field loses its signature.
 describe('redactSignedUrls (add-attachments-upload task 3.10)', () => {

@@ -101,6 +101,12 @@
     "view": "View payroll",
     "update": "Edit payroll"
   },
+  "payroll_category": {
+    "view": "View payroll categories",
+    "create": "Add payroll categories",
+    "update": "Edit payroll categories",
+    "delete": "Archive and restore payroll categories"
+  },
   "receivable": {
     "issue": "Issue and manage advances and loans"
   },

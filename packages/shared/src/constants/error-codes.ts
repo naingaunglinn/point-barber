@@ -278,6 +278,8 @@ export const ErrorCode = {
   SESSION_REVOKED: 'session_revoked',
   // add-settings-store — API-ERR-02 · Part 1 §11b · P1-RULE-08 · API-AUTH-06 (task 1.8)
   SETTING_SCOPE: 'setting_scope',
+  // add-salaries-pay-tab — API-ERR-02
+  SHARES_INVALID: 'shares_invalid',
   // add-schedule-patterns — D-SCH-02 · Part 2 §13b · design D4 (409 from schedule_shifts_no_overlap; text S18)
   SHIFT_OVERLAP: 'shift_overlap',
   // add-staff-booking — API-ERR-02 · Part 3 §9 · P3-RULE-04 #6 · AD-CAL-05 (task 2.2; AD wording "This time was just taken", the rest proposed in the pull request, S18)

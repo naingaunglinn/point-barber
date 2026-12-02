@@ -8,6 +8,7 @@ import { BookingsOutsideShift, SchedulingModule } from '../scheduling/index.js';
 import { CancelReasonReads } from './cancel-reasons/cancel-reason-reads.js';
 import { CancelReasonSeed } from './cancel-reasons/cancel-reason-seed.js';
 import { CancelReasonWrites } from './cancel-reasons/cancel-reason-writes.js';
+import { BookingItems } from './bookings/booking-items.js';
 import { BookedBlocks } from './bookings/booked-blocks.js';
 import { BookingAccess } from './bookings/booking-access.js';
 import { BookingsController } from './bookings/bookings.controller.js';
@@ -20,6 +21,7 @@ import { CustomersController } from './customers/customers.controller.js';
 import { Customers } from './customers/customers.js';
 import { BookingReads } from './reads/booking-reads.js';
 import { BookingsRepository } from './repositories/bookings.repository.js';
+import { BusyBlocksRepository } from './repositories/busy-blocks.repository.js';
 import { CancelReasonsRepository } from './repositories/cancel-reasons.repository.js';
 import { CustomerBookingsRepository } from './repositories/customer-bookings.repository.js';
 import { CustomersRepository } from './repositories/customers.repository.js';
@@ -51,8 +53,10 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookedBlocks,
     BookingAccess,
     ManageToken,
+    BusyBlocksRepository,
+    BookingItems,
   ],
-  exports: [Customers, BookingReads, CancelReasons],
+  exports: [Customers, BookingReads, CancelReasons, BookingItems],
 })
 export class BookingModule implements OnModuleInit {
   constructor(

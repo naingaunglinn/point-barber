@@ -12,7 +12,7 @@ export interface BookedBlock {
   readonly booking_id: string;
   readonly booked_employee_id: string;
   readonly branch_id: string;
-  /** `bookings.status` — 1 BOOKED for every row this change reads. */
+  /** `bookings.status` — 1 BOOKED; `busyBlocks` also returns 2 STARTED. */
   readonly status: number;
   /** The Myanmar calendar date of the booking, `YYYY-MM-DD`. */
   readonly business_date: string;
@@ -52,4 +52,18 @@ export interface BookedBlocksPort {
   ): Promise<BranchBookedBlock[]>;
   /** The items of the bookings, by booking and position. */
   itemsOf(db: Tx, bookingIds: readonly string[]): Promise<BookedItem[]>;
+  /**
+   * The BOOKED (1) and STARTED (2) bookings of the employees, at any branch, whose block overlaps the
+   * half-open range `[from_at, to_at)`, except `exclude_booking_id` (an unknown id removes nothing), by
+   * block start (add-availability-lookup — D-BKG-08 · P3-RULE-05). CANCELLED and COMPLETED take no time.
+   */
+  busyBlocks(
+    db: Tx,
+    query: {
+      readonly employee_ids: readonly string[];
+      readonly from_at: Date;
+      readonly to_at: Date;
+      readonly exclude_booking_id?: string | null;
+    },
+  ): Promise<BookedBlock[]>;
 }

@@ -8,6 +8,7 @@ import { SaleStatus, VisitStatus, localized } from '@point/shared';
 import { ErrorState, Skeleton } from '@point/ui';
 
 import { StaffOfflineBanner } from '../../../../../components/pos/OfflineHelp';
+import { ProductSaleHeader } from '../../../../../components/pos/ProductSaleHeader';
 import { VisitHeader } from '../../../../../components/pos/VisitHeader';
 import { screenProblem } from '../../../../../lib/pos/problem';
 import { useSale, useVisit } from '../../../../../lib/pos/queries';
@@ -25,7 +26,17 @@ import { InProgress } from './in-progress';
 // status Cancelled; one <title>, so a step change rewrites it in place. Each step also has one <h1> with
 // that title (AD-A11Y-01): the success panel shows its own (AD-POS-12); the layouts of the others have no
 // visible title (AD-POS-04 · AD-POS-07), so theirs is for screen readers only.
-export function SaleScreen({ id }: { readonly id: string }) {
+// A product-only sale has no visit (add-product-lines task 7.4 · PL9 ★): OPEN → the checkout at once under the
+// header "Product sale" (a sale just created opens with `?add=product`, which opens the product picker);
+// FINISHED and CANCELLED as above.
+export function SaleScreen({
+  id,
+  openProducts = false,
+}: {
+  readonly id: string;
+  /** A product-only sale just created: its product picker opens with it (`?add=product`). */
+  readonly openProducts?: boolean;
+}) {
   const t = useTranslations();
   const locale = useLocale() as Locale;
   const me = useMe().data;
@@ -55,6 +66,7 @@ export function SaleScreen({ id }: { readonly id: string }) {
   const branch = me?.branches_in_scope.find((item) => item.id === current.branch_id);
   const branchName = branch === undefined ? '' : localized(branch, 'name', locale);
   const panelHasHeading = current.status === SaleStatus.FINISHED && justFinished;
+  const productOnly = current.kind === 'product_only';
   const step =
     current.status === SaleStatus.CANCELLED
       ? {
@@ -66,23 +78,34 @@ export function SaleScreen({ id }: { readonly id: string }) {
             title: t('pos.success.title'),
             content: <Finished sale={current} justFinished={justFinished} />,
           }
-        : visit.data?.status === VisitStatus.COMPLETED
+        : productOnly
           ? {
-              title: t('pos.checkout.title'),
+              title: t('pos.productSale.header'),
               content: (
                 <Checkout
                   sale={current}
-                  visit={visit.data}
                   onFinished={() => setJustFinished(true)}
+                  openProducts={openProducts}
                 />
               ),
             }
-          : visit.data !== undefined
+          : visit.data?.status === VisitStatus.COMPLETED
             ? {
-                title: t('today.inProgress'),
-                content: <InProgress sale={current} visit={visit.data} />,
+                title: t('pos.checkout.title'),
+                content: (
+                  <Checkout
+                    sale={current}
+                    visit={visit.data}
+                    onFinished={() => setJustFinished(true)}
+                  />
+                ),
               }
-            : null;
+            : visit.data !== undefined
+              ? {
+                  title: t('today.inProgress'),
+                  content: <InProgress sale={current} visit={visit.data} />,
+                }
+              : null;
 
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-4" data-testid="sale-screen">
@@ -90,6 +113,7 @@ export function SaleScreen({ id }: { readonly id: string }) {
       {step !== null && !panelHasHeading && <h1 className="sr-only">{step.title}</h1>}
       <StaffOfflineBanner />
       {visit.data !== undefined && <VisitHeader visit={visit.data} branchName={branchName} />}
+      {productOnly && <ProductSaleHeader sale={current} branchName={branchName} />}
       {step?.content}
     </div>
   );

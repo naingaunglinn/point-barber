@@ -47,6 +47,17 @@ export class Sales {
     private readonly clock: Clock,
   ) {}
 
+  /**
+   * The active SERVICE lines (line type 1, `removed_at` null) of the sales — what a walk-in visit is
+   * planned to take (add-availability-lookup design D1 · P2-RULE-10 step 3).
+   */
+  activeServiceLines(
+    db: Tx,
+    saleIds: readonly string[],
+  ): Promise<{ sale_id: string; service_id: string; service_variant_id: string | null }[]> {
+    return this.items.activeServiceLines(db, saleIds);
+  }
+
   /** The OPEN sale of a new visit, carrying the visit's client_request_id (API-IDEM-02). */
   createOpenForVisit(
     tx: Tx,
