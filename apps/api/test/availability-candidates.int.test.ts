@@ -150,7 +150,10 @@ describe('Assignments.activeAssignedByDate', () => {
   });
 
   it('Scenario: an INACTIVE employee is never listed; Ko Htet (B1) is not assigned to B3', async () => {
-    await prisma.employees.update({ where: { id: KO_MIN }, data: { status: EmployeeStatus.INACTIVE } });
+    await prisma.employees.update({
+      where: { id: KO_MIN },
+      data: { status: EmployeeStatus.INACTIVE },
+    });
     try {
       const days = await assignments.activeAssignedByDate(prisma, range);
       for (const ids of days.values()) {
@@ -160,7 +163,10 @@ describe('Assignments.activeAssignedByDate', () => {
       }
       expect(days.get('2026-10-06')).toContain(KO_AUNG);
     } finally {
-      await prisma.employees.update({ where: { id: KO_MIN }, data: { status: EmployeeStatus.ACTIVE } });
+      await prisma.employees.update({
+        where: { id: KO_MIN },
+        data: { status: EmployeeStatus.ACTIVE },
+      });
     }
   });
 

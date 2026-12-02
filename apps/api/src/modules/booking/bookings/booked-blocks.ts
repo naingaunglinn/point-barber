@@ -65,7 +65,10 @@ export class BookedBlocks implements BookedBlocksPort {
       readonly exclude_booking_id?: string | null;
     },
   ): Promise<BookedBlock[]> {
-    const rows = await this.busy.busy(db, { ...query, exclude_booking_id: query.exclude_booking_id ?? null });
+    const rows = await this.busy.busy(db, {
+      ...query,
+      exclude_booking_id: query.exclude_booking_id ?? null,
+    });
     return rows.map(blockOf);
   }
 }

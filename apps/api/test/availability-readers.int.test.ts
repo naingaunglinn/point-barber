@@ -138,7 +138,11 @@ describe('task 3.4 · the leave reader (query 9)', () => {
       start: '2026-10-09',
       status: LeaveStatus.CANCELLED,
     });
-    await leaveRow(prisma, { employee: KO_AUNG, start: '2026-10-07', status: LeaveStatus.APPROVED });
+    await leaveRow(prisma, {
+      employee: KO_AUNG,
+      start: '2026-10-07',
+      status: LeaveStatus.APPROVED,
+    });
     const leaves = await run((tx) =>
       s.app.get(LeavesRepository).blocksFor(tx, {
         employee_ids: [KO_MIN],
@@ -171,7 +175,12 @@ describe('task 3.4 · the leave reader (query 9)', () => {
 describe('task 3.5 · BranchClosures.onDates as availability reads it', () => {
   it('Scenario: the 12/Oct – 13/Oct B3 closure gives two dates; archived and B1 closures are ignored', async () => {
     await closureRow(prisma, { branch: B3, start: '2026-10-12', end: '2026-10-13' });
-    await closureRow(prisma, { branch: B3, start: '2026-10-05', end: '2026-10-06', archived: true });
+    await closureRow(prisma, {
+      branch: B3,
+      start: '2026-10-05',
+      end: '2026-10-06',
+      archived: true,
+    });
     await closureRow(prisma, { branch: B1, start: '2026-10-15', end: '2026-10-15' });
     const dates = await s.app
       .get(BranchClosures)

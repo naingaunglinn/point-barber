@@ -162,11 +162,7 @@ export class PriceQuote {
    * The date-independent part of the quote for a whole request (add-availability-lookup design D3 step 2):
    * the items that fail, in request order, each with the first failing code. Two loads, whatever the items.
    */
-  async checkItems(
-    db: Tx,
-    branchId: string,
-    items: QuoteInput['items'],
-  ): Promise<ItemRefusal[]> {
+  async checkItems(db: Tx, branchId: string, items: QuoteInput['items']): Promise<ItemRefusal[]> {
     const serviceIds = [...new Set(items.map((item) => item.service_id))];
     const [services, branchServices] = await Promise.all([
       this.repository.servicesWithCategory(db, serviceIds),

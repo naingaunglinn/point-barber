@@ -113,7 +113,10 @@ describe('PriceQuote.checkItems (design D3 step 2)', () => {
   });
 
   it('Scenario: two failing items — Shave INACTIVE and Hair colour without a variant', async () => {
-    await prisma.services.update({ where: { id: SHAVE }, data: { status: ServiceStatus.INACTIVE } });
+    await prisma.services.update({
+      where: { id: SHAVE },
+      data: { status: ServiceStatus.INACTIVE },
+    });
     try {
       expect(
         await quotes.checkItems(prisma, B3, [{ service_id: SHAVE }, { service_id: HAIR_COLOUR }]),
@@ -122,7 +125,10 @@ describe('PriceQuote.checkItems (design D3 step 2)', () => {
         { index: 1, code: ErrorCode.VARIANT_REQUIRED },
       ]);
     } finally {
-      await prisma.services.update({ where: { id: SHAVE }, data: { status: ServiceStatus.ACTIVE } });
+      await prisma.services.update({
+        where: { id: SHAVE },
+        data: { status: ServiceStatus.ACTIVE },
+      });
     }
   });
 

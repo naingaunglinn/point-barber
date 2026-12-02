@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { type EligibilityRow, eligibilityByDate } from './eligible-by-date.js';
 
-const row = (over: Partial<EligibilityRow> & Pick<EligibilityRow, 'employee_id' | 'service_id'>) => ({
+const row = (
+  over: Partial<EligibilityRow> & Pick<EligibilityRow, 'employee_id' | 'service_id'>,
+) => ({
   effective_from: '2026-09-01',
   effective_to: null,
   home_allowed: false,
