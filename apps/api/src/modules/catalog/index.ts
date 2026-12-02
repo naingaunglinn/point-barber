@@ -1,6 +1,6 @@
 // Public surface of the `catalog` module (CG-ARCH-01 · ADR-001 rule 1).
 export { CatalogModule } from './catalog.module.js';
-export { Eligibility } from './eligibility/eligibility.js';
+export { Eligibility, type EligibilityPair } from './eligibility/eligibility.js';
 export {
   PriceQuote,
   type Quote,

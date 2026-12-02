@@ -12,6 +12,7 @@ import { decodeCursor, encodeCursor } from '../../../common/http/cursor.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { isUuid } from '../../../common/http/uuid-v7.js';
 import { CurrentCompany, PeopleDirectory } from '../../people/index.js';
+import { PurchaseCosts } from '../purchases/purchase-costs.js';
 import { type ProductListFilter, ProductsRepository } from '../repositories/products.repository.js';
 import { StockReadsRepository } from '../repositories/stock-reads.repository.js';
 import { toProduct, toProductListItem, summaryOf } from './product-mapper.js';
@@ -32,6 +33,7 @@ export class ProductReads {
     private readonly summary: StockSummary,
     private readonly company: CurrentCompany,
     private readonly people: PeopleDirectory,
+    private readonly costs: PurchaseCosts,
   ) {}
 
   async list(db: Db, query: ProductListQuery, scope: Scope): Promise<ProductList> {
@@ -79,8 +81,12 @@ export class ProductReads {
     return new Map(rows.map((row) => [row.product_id, summaryOf(row)]));
   }
 
-  /** P6.PRD.04 — an archived product is returned with its `archived_at`; an unknown id is 404. */
-  async get(db: Db, id: string, scope: Scope): Promise<Product> {
+  /**
+   * P6.PRD.04 — an archived product is returned with its `archived_at`; an unknown id is 404. `purchaseScope` is the
+   * caller's `purchase` view scope (null without any `purchase.*` code): `last_unit_cost_amount` is the latest
+   * posted purchase cost at those branches (add-purchases D9 · PU8 ★), null for a caller without one.
+   */
+  async get(db: Db, id: string, scope: Scope, purchaseScope: Scope | null): Promise<Product> {
     const row = isUuid(id) ? await this.products.find(db, await this.company.id(), id) : null;
     if (row === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
     const branches = await this.people.branchSummaries(
@@ -95,6 +101,7 @@ export class ProductReads {
     const reach = scope.all ? null : [...scope.branchIds];
     const inTransit =
       reach !== null && reach.length === 0 ? 0 : await this.stockReads.inTransit(db, id, reach);
-    return toProduct(row, summaries.map(summaryOf), inTransit);
+    const cost = (await this.costs.forScope(db, [id], purchaseScope))?.get(id) ?? null;
+    return toProduct(row, summaries.map(summaryOf), inTransit, cost);
   }
 }

@@ -47,7 +47,7 @@ const teamOf = (me: MeResponse) => {
 describe('add-schedule-patterns · scheduling · Team › Schedule is shown only to holders of a schedule code', () => {
   it('Scenario: Ma Hnin and U Kyaw Zin — the rail module Team with Schedule, and More', () => {
     for (const me of [SCHEDULE_PEOPLE.hnin, SCHEDULE_PEOPLE.kyawZin, SCHEDULE_PEOPLE.viewer]) {
-      expect(teamOf(me)).toStrictEqual(['Team', [['Schedule', '/team/schedule/pattern']]]);
+      expect(teamOf(me)).toStrictEqual(['Team', [['Schedule', '/team/schedule']]]);
       const { unmount } = renderPos(<MoreScreen />, { me });
       expect(screen.getByTestId('more-team-schedule').textContent).toBe('Team › Schedule');
       unmount();

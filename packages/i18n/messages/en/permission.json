@@ -124,6 +124,8 @@
   },
   "schedule": {
     "view": "Schedule — view",
-    "update": "Schedule — update"
+    "update": "Schedule — update",
+    "create": "Schedule — create",
+    "delete": "Schedule — delete"
   }
 }

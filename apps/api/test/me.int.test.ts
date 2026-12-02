@@ -270,6 +270,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
       'system.upload_max_mb': 10,
       'receipt.printer_width_mm': 58,
       'receipt.auto_print': false,
+      'leave.half_day_cutoff_time': '13:00',
     });
     expect(res.body.system).toStrictEqual({
       maintenance: false,

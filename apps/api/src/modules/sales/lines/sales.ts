@@ -15,7 +15,8 @@ import type { Tx } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { uuidV7 } from '../../../common/http/uuid-v7.js';
 import { Eligibility, PriceQuote } from '../../catalog/index.js';
-import { SettingsReader } from '../../platform/index.js';
+import { type SellableProduct, StockSummary } from '../../inventory/index.js';
+import { AuditReads, SettingsReader } from '../../platform/index.js';
 import type { VisitForSale } from '../ports/visits-port.js';
 import { PaymentsRepository } from '../repositories/payments.repository.js';
 import { SaleItemsRepository } from '../repositories/sale-items.repository.js';
@@ -30,6 +31,7 @@ import { type ChargeRates, type SaleTotals, computeSaleTotals } from '../totals/
 /** The audit actions of the line endpoints (their @Audited lists name the same constants). */
 export const SALE_ITEM_ADD = 'sale.item_add';
 export const SALE_ITEM_REMOVE = 'sale.item_remove';
+export const SALE_ITEM_UPDATE = 'sale.item_update';
 
 @Injectable()
 export class Sales {
@@ -40,6 +42,8 @@ export class Sales {
     private readonly quotes: PriceQuote,
     private readonly eligibility: Eligibility,
     private readonly settings: SettingsReader,
+    private readonly stock: StockSummary,
+    private readonly auditReads: AuditReads,
     private readonly clock: Clock,
   ) {}
 
@@ -57,6 +61,30 @@ export class Sales {
       visit_id: visit.id,
       at: now,
     });
+  }
+
+  /** An OPEN sale without a visit (P4.SAL.03), carrying the request key (API-IDEM-02). */
+  createOpenProductOnly(tx: Tx, branchId: string, key: string): Promise<SaleRow> {
+    const now = this.clock.now();
+    return this.sales.insertOpen(tx, {
+      id: uuidV7(now.getTime()),
+      client_request_id: key,
+      branch_id: branchId,
+      visit_id: null,
+      at: now,
+    });
+  }
+
+  findProductOnlyByKey(db: Tx, key: string): Promise<SaleRow | null> {
+    return this.sales.findVisitlessByClientRequestId(db, key);
+  }
+
+  /**
+   * The creator of a sale without a visit: the user of the database trigger's INSERT audit row (P4-RULE-03 —
+   * no column). Read it only for a sale whose `visit_id` is null; a sale with a visit has the visit's actors.
+   */
+  creatorOf(db: Tx, saleId: string): Promise<string | null> {
+    return this.auditReads.insertActor(db, 'sales', saleId);
   }
 
   /** The sale, locked FOR UPDATE; 404 not_found when there is none. */
@@ -129,6 +157,71 @@ export class Sales {
     }
     await this.recomputeTotals(tx, sale.id);
     return warnings;
+  }
+
+  /** Writes one PRODUCT line, snapshotting the product's price and names (D-STK-01 · P4-RULE-04 / 05). */
+  async writeProductLine(
+    tx: Tx,
+    sale: SaleRow,
+    product: SellableProduct,
+    quantity: number,
+  ): Promise<void> {
+    const now = this.clock.now();
+    await this.items.insertProductLine(tx, {
+      id: uuidV7(now.getTime()),
+      sale_id: sale.id,
+      product_id: product.id,
+      quantity,
+      description_mm: product.name_mm,
+      description_en: product.name_en,
+      price_amount: product.sell_price_amount ?? 0n,
+      at: now,
+    });
+  }
+
+  /**
+   * One PRODUCT line priced from the product as it stands under the caller's `FOR SHARE` lock, then the
+   * totals and the stock warning (PL5 ★).
+   */
+  async addProductLine(
+    tx: Tx,
+    sale: SaleRow,
+    product: SellableProduct,
+    quantity: number,
+  ): Promise<WarningDto[]> {
+    await this.writeProductLine(tx, sale, product, quantity);
+    await this.recomputeTotals(tx, sale.id);
+    return this.stockWarnings(tx, sale, product.id);
+  }
+
+  /** The quantity of a PRODUCT line, the totals after (P4.SAL.05); the prices of the line stay. */
+  async setLineQuantity(tx: Tx, saleId: string, itemId: string, quantity: number): Promise<void> {
+    await this.items.setQuantity(tx, itemId, quantity, this.clock.now());
+    await this.recomputeTotals(tx, saleId);
+  }
+
+  /**
+   * `negative_stock` when the product's level at the sale's branch (0 without a level row) minus the
+   * quantity of all this sale's active lines of it is below zero; the member carries that projected level
+   * (PL5 ★ · P6-RULE-03 — 6 from 5 → −1). A read, no lock: the line is written either way.
+   */
+  async stockWarnings(tx: Tx, sale: SaleRow, productId: string): Promise<WarningDto[]> {
+    const [levels, lines] = await Promise.all([
+      this.stock.of(tx, { product_ids: [productId], branch_ids: [sale.branch_id] }),
+      this.items.ofSale(tx, sale.id),
+    ]);
+    const onHand = levels[0]?.quantity_on_hand ?? 0;
+    const wanted = lines
+      .filter((line) => line.product_id === productId && line.removed_at === null)
+      .reduce((sum, line) => sum + line.quantity, 0);
+    const projected = onHand - wanted;
+    if (projected >= 0) return [];
+    return [
+      {
+        code: 'negative_stock',
+        params: { branch_id: sale.branch_id, product_id: productId, quantity_on_hand: projected },
+      },
+    ];
   }
 
   /** Marks a line removed (the row stays — D-DAT-05) and recomputes the totals. */

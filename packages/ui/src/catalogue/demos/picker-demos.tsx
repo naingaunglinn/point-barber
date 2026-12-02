@@ -3,7 +3,13 @@
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { moneyToWire, type BusinessDate, type Instant, type Slot } from '@point/shared';
+import {
+  moneyFromWire,
+  moneyToWire,
+  type BusinessDate,
+  type Instant,
+  type Slot,
+} from '@point/shared';
 
 import { Button } from '../../components/Button/Button';
 import {
@@ -13,6 +19,8 @@ import {
 } from '../../components/OptionPicker/OptionPicker';
 import {
   PriceGridEditor,
+  type BarberPriceCell,
+  type GridBarber,
   type GridLocation,
   type PriceCell,
 } from '../../components/PriceGridEditor/PriceGridEditor';
@@ -199,6 +207,36 @@ export function PriceGridHomeDemo() {
       shopCells={shop}
       defaultDurationMinutes={SERVICES.haircut.minutes}
       onChange={setCells}
+    />
+  );
+}
+
+const BARBERS: readonly GridBarber[] = [
+  { id: 'E004', name: { mm: 'ကိုအောင်', en: 'Ko Aung' } },
+  { id: 'E005', name: { mm: 'ကိုမင်း', en: 'Ko Min' } },
+];
+
+/** Haircut at B3 (8,000): Ko Aung's own price 10,000, Ko Min empty — his row shows the branch price. */
+export function PriceGridBarbersDemo() {
+  const [cells, setCells] = useState<readonly PriceCell[]>([
+    { valueIds: [], price_amount: SERVICES.haircut.prices.B3, duration_minutes: null },
+  ]);
+  const [barberCells, setBarberCells] = useState<readonly BarberPriceCell[]>([
+    { employeeId: 'E004', price_amount: moneyFromWire(10000), duration_minutes: null },
+  ]);
+  return (
+    <PriceGridEditor
+      mode="simple"
+      groups={[]}
+      branches={GRID_BRANCHES}
+      branchId="B3"
+      location="shop"
+      cells={cells}
+      barbers={BARBERS}
+      barberCells={barberCells}
+      defaultDurationMinutes={SERVICES.haircut.minutes}
+      onChange={setCells}
+      onBarberCellsChange={setBarberCells}
     />
   );
 }
