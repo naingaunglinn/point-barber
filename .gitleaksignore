@@ -1,0 +1,5 @@
+# add-attendance-clock (#144): a made-up 43-character branch QR token that only the first version of two
+# unit tests held; the next commit replaced it with a repeated pattern. The commits stay in the PR's
+# history (no force push), so gitleaks reads them — fingerprint = <commit>:<file>:<rule>:<line>.
+08d488d0dc2128a34a5d15722792b4a7b6644c05:apps/api/src/modules/platform/audit/secrets.test.ts:generic-api-key:8
+08d488d0dc2128a34a5d15722792b4a7b6644c05:packages/shared/src/observability/scrub.test.ts:generic-api-key:110
