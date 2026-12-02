@@ -38,6 +38,7 @@
   "customer_has_active_bookings": "This customer has {count} booked or started bookings. Cancel or finish them first.",
   "customer_required": "This code needs the customer's phone number",
   "customer_required_for_discount": "This sale used a once-per-customer code, so it must keep its customer.",
+  "date_closed": "This branch is closed on this date.",
   "date_in_future": "This date has not come yet.",
   "date_in_past": "This date has already passed.",
   "date_invalid": "Enter a valid date, for example 05/Oct/2026.",

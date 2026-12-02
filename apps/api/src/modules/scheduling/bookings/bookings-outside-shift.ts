@@ -29,25 +29,36 @@ function merged(intervals: readonly Interval[]): Interval[] {
   return out;
 }
 
+/**
+ * Pure: the block lies inside one of the day's shifts, touching shifts merged (the definition availability
+ * uses — P2-RULE-10 step 3); the shifts are those of one employee at one branch on one date.
+ */
+export function insideShifts(
+  block: { readonly start: number; readonly end: number },
+  shifts: readonly { readonly starts_at: Date; readonly ends_at: Date }[],
+): boolean {
+  const day = merged(
+    shifts.map((shift) => ({ start: shift.starts_at.getTime(), end: shift.ends_at.getTime() })),
+  );
+  return day.some((shift) => block.start >= shift.start && block.end <= shift.end);
+}
+
 /** Pure: the `bookings_outside_shift` warning for `blocks` against `shifts`, or null. */
 export function outsideShifts(
   blocks: readonly BookedBlock[],
   shifts: readonly ActiveShift[],
 ): ScheduleWarning | null {
   const items = blocks
-    .filter((block) => {
-      const day = merged(
-        shifts
-          .filter(
+    .filter(
+      (block) =>
+        !insideShifts(
+          { start: block.block_starts_at.getTime(), end: block.block_ends_at.getTime() },
+          shifts.filter(
             (shift) =>
               shift.branch_id === block.branch_id && shift.shift_date === block.business_date,
-          )
-          .map((shift) => ({ start: shift.starts_at.getTime(), end: shift.ends_at.getTime() })),
-      );
-      const start = block.block_starts_at.getTime();
-      const end = block.block_ends_at.getTime();
-      return !day.some((shift) => start >= shift.start && end <= shift.end);
-    })
+          ),
+        ),
+    )
     .sort(
       (a, b) =>
         a.starts_at.getTime() - b.starts_at.getTime() || a.booking_id.localeCompare(b.booking_id),
@@ -67,6 +78,16 @@ export class BookingsOutsideShift {
 
   constructor(private readonly shifts: ShiftsRepository) {}
 
+  /** The registered port, for the other reads of `scheduling` that need bookings (P2.SHF.07). */
+  get bookings(): BookedBlocksPort {
+    if (this.port === undefined) {
+      throw new Error(
+        'BookingsOutsideShift: no BookedBlocksPort registered (BookingModule not loaded)',
+      );
+    }
+    return this.port;
+  }
+
   /** Called once by `booking` at start-up (ADR-001 rule 1 — `scheduling` never imports `booking`). */
   use(port: BookedBlocksPort): void {
     this.port = port;
@@ -79,12 +100,7 @@ export class BookingsOutsideShift {
     dates: readonly string[],
   ): Promise<ScheduleWarning | null> {
     if (dates.length === 0) return null;
-    if (this.port === undefined) {
-      throw new Error(
-        'BookingsOutsideShift: no BookedBlocksPort registered (BookingModule not loaded)',
-      );
-    }
-    const blocks = await this.port.forEmployeeDates(tx, { employee_id: employeeId, dates });
+    const blocks = await this.bookings.forEmployeeDates(tx, { employee_id: employeeId, dates });
     if (blocks.length === 0) return null;
     return outsideShifts(blocks, await this.shifts.activeOn(tx, employeeId, dates));
   }
