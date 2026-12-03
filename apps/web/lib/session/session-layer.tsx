@@ -102,16 +102,23 @@ export function useSignOut(): () => void {
 
 export function SessionLayer({
   locale,
+  statusUrl,
   children,
-}: Readonly<{ locale: Locale; children: ReactNode }>) {
+}: Readonly<{ locale: Locale; statusUrl?: string; children: ReactNode }>) {
   return (
     <UnsavedChangesProvider>
-      <SessionBoundary locale={locale}>{children}</SessionBoundary>
+      <SessionBoundary locale={locale} statusUrl={statusUrl}>
+        {children}
+      </SessionBoundary>
     </UnsavedChangesProvider>
   );
 }
 
-function SessionBoundary({ locale, children }: Readonly<{ locale: Locale; children: ReactNode }>) {
+function SessionBoundary({
+  locale,
+  statusUrl,
+  children,
+}: Readonly<{ locale: Locale; statusUrl?: string; children: ReactNode }>) {
   const me = useMe();
   const client = useQueryClient();
   const router = useRouter();
@@ -161,6 +168,7 @@ function SessionBoundary({ locale, children }: Readonly<{ locale: Locale; childr
     return (
       <MaintenanceNotice
         state={maintenance}
+        statusUrl={statusUrl}
         onRetry={async () => {
           const result = await me.refetch();
           if (result.isSuccess) setMaintenance(null);
