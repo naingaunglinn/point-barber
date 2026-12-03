@@ -168,6 +168,20 @@ export function isShiftOverlap(error: unknown): boolean {
 }
 
 /**
+ * Two PENDING or APPROVED leaves of one employee with a half-day unit in common: the DB EXCLUDE
+ * `leaves_no_overlap` refused the second — SQLSTATE `23P01` (P2-RULE-09 · D-LV-02 · API-IDEM-05 ·
+ * add-leave-requests design D5): answered 409 `leave_overlap`, the transaction rolled back. Only this
+ * constraint counts: another exclusion is a bug and stays a 500.
+ */
+export function isLeaveOverlap(error: unknown): boolean {
+  if (sqlStateOf(error) !== '23P01') return false;
+  const meta = (error as PrismaLikeError).meta as
+    { driverAdapterError?: { cause?: { originalMessage?: unknown } } } | undefined;
+  const message = meta?.driverAdapterError?.cause?.originalMessage;
+  return typeof message === 'string' && message.includes('leaves_no_overlap');
+}
+
+/**
  * A closure that shares a day with another non-archived closure of the branch hit the exclusion
  * constraint branch_closures_no_overlap (SQLSTATE 23P01 — P8-RULE-12 · add-website-management design
  * D6): the pre-check missed a race, and the answer is the same 409 `closure_overlap`.
