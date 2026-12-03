@@ -12,6 +12,8 @@ import { CodeTables, Jobs, PlatformModule } from '../platform/index.js';
 import { SchedulingModule } from '../scheduling/index.js';
 import { CollectorList } from './collectors/collector-list.js';
 import { SaleAccess } from './access/sale-access.js';
+import { AdjustmentsController } from './adjustments/adjustments.controller.js';
+import { Adjustments } from './adjustments/adjustments.js';
 import { SalesCustomerActivity } from './customer-activity/sales-customer-activity.js';
 import { ReceiptNumbers } from './finish/receipt-numbers.js';
 import { SalesFinish } from './finish/sales-finish.js';
@@ -78,6 +80,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
   controllers: [
     SalesController,
     PaymentMethodsController,
+    AdjustmentsController,
     ReceiptsController,
     DiscountCodesController,
     RefundsController,
@@ -96,6 +99,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     RefundsRepository,
     SaleAdjustmentsRepository,
     EffectiveSale,
+    Adjustments,
     ReceiptListRepository,
     CustomerActivityRepository,
     SalesStockRepository,

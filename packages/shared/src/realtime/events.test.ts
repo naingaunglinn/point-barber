@@ -20,6 +20,7 @@ import {
   cashReturnCancelled,
   cashReturnCreated,
   expenseUpdated,
+  importUpdated,
   incomeUpdated,
   paymentVoided,
   receivableChanged,
@@ -49,6 +50,7 @@ describe('realtime catalogue — finance entries', () => {
       'cash_return.cancelled',
       'cash_return.created',
       'expense.updated',
+      'import.updated',
       'income.updated',
       'payment.voided',
       'receivable.changed',
@@ -93,6 +95,17 @@ describe('realtime catalogue — finance entries', () => {
     );
     expect(expenseUpdated.payload.safeParse({ ...expense, source: 7 }).success).toBe(false);
     expect(expenseUpdated.payload.safeParse({ ...expense, status: 0 }).success).toBe(false);
+  });
+
+  // add-data-import task 1.6 - P8-RULE-07: `import.updated` names the job and its status, nothing else.
+  it('import.updated carries { import_id, status } for the import_jobs entity and nothing more', () => {
+    expect(importUpdated.entity).toStrictEqual({ type: 'import_jobs', id_member: 'import_id' });
+    expect(Object.keys(importUpdated.payload.shape)).toStrictEqual(['import_id', 'status']);
+    expect(importUpdated.payload.safeParse({ import_id: ID, status: 2 }).success).toBe(true);
+    expect(importUpdated.payload.safeParse({ import_id: ID, status: 5 }).success).toBe(false);
+    expect(
+      importUpdated.payload.safeParse({ import_id: ID, status: 2, file_name: 'a.csv' }).success,
+    ).toBe(false);
   });
 
   // The two member rules of API-RT-02 over the whole catalogue (task 1.3 replaced the name-regex check that
