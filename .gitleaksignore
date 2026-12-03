@@ -3,3 +3,14 @@
 # history (no force push), so gitleaks reads them — fingerprint = <commit>:<file>:<rule>:<line>.
 08d488d0dc2128a34a5d15722792b4a7b6644c05:apps/api/src/modules/platform/audit/secrets.test.ts:generic-api-key:8
 08d488d0dc2128a34a5d15722792b4a7b6644c05:packages/shared/src/observability/scrub.test.ts:generic-api-key:110
+
+# add-attendance-clock (B1): a made-up 43-character branch QR token that the first versions of the clock tests held;
+# the next commit replaced it with a repeated pattern. The commits stay in the PR's history (no force push).
+a95e860bdb50b3d45c0584fd391146f3659dad95:apps/web/components/attendance/ClockInFlow.test.tsx:generic-api-key:13
+a95e860bdb50b3d45c0584fd391146f3659dad95:apps/web/components/attendance/ClockInFlow.test.tsx:generic-api-key:21
+a95e860bdb50b3d45c0584fd391146f3659dad95:apps/web/resolve-route.test.ts:generic-api-key:182
+a95e860bdb50b3d45c0584fd391146f3659dad95:apps/web/test/attendance-fixtures.ts:generic-api-key:23
+a95e860bdb50b3d45c0584fd391146f3659dad95:apps/web/test/attendance-fixtures.ts:generic-api-key:24
+c4226eeb5778fb2c4a81c96ab7dee87aa48793ab:apps/web/components/attendance/ClockInFlow.test.tsx:generic-api-key:14
+c4226eeb5778fb2c4a81c96ab7dee87aa48793ab:apps/web/components/attendance/ClockInFlow.test.tsx:generic-api-key:26
+5588d3543cea5f8cfe5f770d851b39820fecbcda:apps/web/components/attendance/ClockInFlow.test.tsx:generic-api-key:14
