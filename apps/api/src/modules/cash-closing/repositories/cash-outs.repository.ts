@@ -4,6 +4,9 @@ import { CashOutAccountingType, CashOutState } from '@point/shared';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import type { Prisma, cash_outs } from '../../../generated/prisma/client.js';
 
+/** The `where` filter of a cashout read, built by the read services. */
+export type CashOutFilter = Prisma.cash_outsWhereInput;
+
 // Table `cash_outs` (D-FIN-07), written only by `cash-closing` (ADR-001 rule 1 · design D1 · D3 · D12). Every
 // write runs inside the caller's `TransactionRunner.run`; the row locks follow the order of design D4.
 
@@ -56,6 +59,38 @@ export class CashOutsRepository {
     return tx.cash_outs.create({ data: row });
   }
 
+  /** The edit of a cash out (`cash_outs` has no `updated_at`): the members given, nothing else. */
+  update(
+    tx: Tx,
+    id: string,
+    data: Pick<
+      Prisma.cash_outsUncheckedUpdateInput,
+      | 'amount'
+      | 'note'
+      | 'occurred_at'
+      | 'business_date'
+      | 'reason_id'
+      | 'taken_by_user_id'
+      | 'taken_by_name'
+      | 'expected_return_date'
+      | 'settled_at'
+    >,
+  ): Promise<CashOutRow> {
+    return tx.cash_outs.update({ where: { id }, data });
+  }
+
+  /** The cancel columns together (`cash_outs_cancel_chk`: all or none). */
+  cancel(
+    tx: Tx,
+    id: string,
+    by: { readonly user_id: string; readonly reason: string; readonly at: Date },
+  ): Promise<CashOutRow> {
+    return tx.cash_outs.update({
+      where: { id },
+      data: { cancelled_at: by.at, cancelled_by_user_id: by.user_id, cancel_reason: by.reason },
+    });
+  }
+
   byId(db: Tx, id: string): Promise<CashOutRow | null> {
     return db.cash_outs.findUnique({ where: { id } });
   }
@@ -83,6 +118,15 @@ export class CashOutsRepository {
     return db.cash_outs.findMany({
       where: { id: { in: [...ids] } },
       select: { id: true, business_date: true, amount: true },
+    });
+  }
+
+  /** The rows of a filter, oldest first, at most `take` (the "to be returned" read, with its ceiling). */
+  oldestFirst(db: Tx, filter: Prisma.cash_outsWhereInput, take: number): Promise<CashOutRow[]> {
+    return db.cash_outs.findMany({
+      where: filter,
+      orderBy: [{ occurred_at: 'asc' }, { id: 'asc' }],
+      take,
     });
   }
 

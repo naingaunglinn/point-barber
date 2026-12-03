@@ -156,6 +156,46 @@
     "late_grace_minutes": {
       "label": "Late grace",
       "help": "Lateness and early leave up to this many minutes are not exceptions. 0 = every minute counts."
+    },
+    "absent_daily_rate_basis": {
+      "label": "Daily rate for absence",
+      "help": "How a day of absence is priced: the monthly salary divided by 30, by 26, or by the days the person was scheduled that month."
+    },
+    "absent_deduction_enabled": {
+      "label": "Deduct absent days",
+      "help": "On: an absent day is deducted from pay. Off: absent days are listed but cost nothing."
+    },
+    "branch_allocation_basis": {
+      "label": "Branch split of pay",
+      "help": "How an entry's pay is shared between branches for reports: attendance hours, scheduled hours, or fixed percentages."
+    },
+    "early_leave_deduction_amount": {
+      "label": "Early leave deduction",
+      "help": "The amount used by the early-leave deduction mode: per occurrence, or per minute."
+    },
+    "early_leave_deduction_mode": {
+      "label": "Early leave deduction mode",
+      "help": "Off, a fixed amount each time, or an amount per minute left early."
+    },
+    "late_count_to_absent": {
+      "label": "Lates that make one absent day",
+      "help": "Every this-many counted lates become one absent day. 0 = off."
+    },
+    "late_deduction_amount": {
+      "label": "Late deduction",
+      "help": "The amount used by the late deduction mode: per occurrence, or per minute."
+    },
+    "late_deduction_mode": {
+      "label": "Late deduction mode",
+      "help": "Off, a fixed amount each time, or an amount per minute late."
+    },
+    "period_type": {
+      "label": "Payroll period type",
+      "help": "The period a new payroll run is set up for by default."
+    },
+    "unpaid_leave_deduction_enabled": {
+      "label": "Deduct unpaid leave",
+      "help": "On: approved unpaid leave days are deducted from pay. Off: they are listed but cost nothing."
     }
   },
   "attendance": {
@@ -231,6 +271,34 @@
       "default_language": {
         "1": "Myanmar",
         "2": "English"
+      }
+    },
+    "payroll": {
+      "absent_daily_rate_basis": {
+        "1": "Salary ÷ 30",
+        "2": "Salary ÷ 26",
+        "3": "Salary ÷ scheduled days"
+      },
+      "branch_allocation_basis": {
+        "1": "Attendance hours",
+        "2": "Scheduled hours",
+        "3": "Manual percent"
+      },
+      "early_leave_deduction_mode": {
+        "0": "Off",
+        "1": "Fixed per occurrence",
+        "2": "Per minute"
+      },
+      "late_deduction_mode": {
+        "0": "Off",
+        "1": "Fixed per occurrence",
+        "2": "Per minute"
+      },
+      "period_type": {
+        "1": "Monthly",
+        "2": "Weekly",
+        "3": "Biweekly",
+        "4": "Custom"
       }
     },
     "sales": {

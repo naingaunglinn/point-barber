@@ -1,0 +1,79 @@
+{
+  "cancel": {
+    "body": "Draft ကို \"Cancelled\" အဖြစ် သိမ်းထားမယ်။ stock / ငွေ ဘာမှ မပြောင်း။",
+    "title": "ဝယ်စာရင်း ဖျက်မယ်"
+  },
+  "col": {
+    "branches": "ဆိုင်ခွဲ",
+    "date": "ဝယ်ရက်",
+    "invoice": "Invoice",
+    "lines": "Line",
+    "status": "အခြေအနေ",
+    "supplier": "Supplier",
+    "total": "စုစုပေါင်း"
+  },
+  "form": {
+    "addLine": "ပစ္စည်း ထည့်",
+    "branch": "ဆိုင်ခွဲ",
+    "branchTotal": "{branch}: {lines} line · {quantity} ခု · {amount}",
+    "date": "ဝယ်ရက်",
+    "invoice": "Invoice နံပါတ်",
+    "lineTotal": "Line စုစုပေါင်း",
+    "lines": "Line များ",
+    "notes": "မှတ်ချက်",
+    "quantity": "အရေအတွက် (ခု)",
+    "reload": "ပြန်ဖွင့်",
+    "removeLine": "Line ဖယ်",
+    "save": "Draft သိမ်း",
+    "supplier": "Supplier (မထည့်လည်း ရ)",
+    "supplierHint": "စာရင်းထဲ မရှိရင် ဆိုင်နာမည်ကို Invoice ဒါမှမဟုတ် မှတ်ချက် ထဲ ရေးပါ — supplier အသစ်ကို Admin က ထည့်ပေးမယ်။",
+    "supplierNone": "Supplier မရှိ",
+    "total": "စုစုပေါင်း",
+    "unitCost": "တစ်ခုဈေး"
+  },
+  "lastCost": "နောက်ဆုံး ဝယ်ဈေး",
+  "list": {
+    "allSuppliers": "Supplier အားလုံး",
+    "empty": "ဝယ်စာရင်း မရှိသေးပါ။ ဝယ်ထားတာကို \"ဝယ်စာရင်း အသစ်\" နဲ့ မှတ်ပါ။",
+    "emptySearch": "ဒီ filter နဲ့ ကိုက်တဲ့ ဝယ်စာရင်း မရှိပါ။",
+    "new": "ဝယ်စာရင်း အသစ်",
+    "partial": "— (တခြား ဆိုင်ခွဲ မမြင်ရ)",
+    "search": "Invoice / supplier",
+    "title": "ပစ္စည်းဝယ်",
+    "waiting": "Post ရန် စောင့်နေ"
+  },
+  "lock": {
+    "cancelled": "{date} မှာ ဖျက်ထားတယ်။",
+    "fixAmount": "ငွေ မှားရင် Admin က Finance မှာ expense ဖျက်ပြီး အသစ် ထည့်ပါ။",
+    "fixQuantity": "အရေအတွက် မှားရင် အကြောင်းပြချက် \"Purchase entry error\" နဲ့ stock ပြင်ပါ။",
+    "posted": "{name} က {time} မှာ post လုပ်ပြီး။ ပြင်လို့ မရ။"
+  },
+  "page": {
+    "hidden": "{branch} မှာ {count} line — မမြင်ရ",
+    "otherBranch": "တခြား ဆိုင်ခွဲ",
+    "title": "ဝယ်စာရင်း"
+  },
+  "post": {
+    "body": "ဆိုင်ခွဲ တစ်ခုချင်း stock အခုပဲ ဝင်ပြီး expense မှတ်မယ်။ ပြန်ပြင်လို့ မရတော့ဘူး။",
+    "branchRow": "{branch} · {lines} line · {quantity} ခု · {amount} — expense အဖြစ် ဝင်မယ်",
+    "branchRowFree": "{branch} · {lines} line · {quantity} ခု · 0 — expense မဝင်",
+    "confirm": "Post မယ်",
+    "drawerHint": "ဆိုင်ခွဲ ဗီရိုထဲက ငွေနဲ့ ပေးခဲ့ရင် Cash Out \"Stock purchase payment — recorded in Stock\" နဲ့ မှတ်ပါ — \"Supplier\" မဟုတ်ပါ။",
+    "title": "ဝယ်စာရင်း post မယ်",
+    "total": "စုစုပေါင်း {amount}",
+    "totalChanged": "ဖွင့်ပြီးမှ line ပြောင်းသွားတယ်။ စုစုပေါင်း အသစ်ကို စစ်ပါ။"
+  },
+  "requestPost": "Admin ဆီ post ဖို့ ပို့မယ်",
+  "requested": "{name} က {time} မှာ Admin ဆီ ပို့ထားတယ်။ draft ကို ပြင်ရင် ပြန်ရုတ်သွားမယ် — ပြင်ပြီး ပြန်ပို့ပါ။",
+  "step": {
+    "draft": "Draft",
+    "posted": "Post ပြီး",
+    "requested": "Admin ဆီ ပို့ပြီး"
+  },
+  "toast": {
+    "cancelled": "ဝယ်စာရင်း ဖျက်ပြီး",
+    "posted": "ဝယ်စာရင်း post ပြီး",
+    "requested": "Admin ဆီ ပို့ပြီး",
+    "saved": "Draft သိမ်းပြီး"
+  }
+}

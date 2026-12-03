@@ -103,7 +103,9 @@
   },
   "payroll": {
     "view": "View payroll",
-    "update": "Edit payroll"
+    "update": "Edit payroll",
+    "create": "Create payroll runs",
+    "delete": "Cancel payroll runs"
   },
   "payroll_category": {
     "view": "View payroll categories",
