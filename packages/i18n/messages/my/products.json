@@ -1,0 +1,71 @@
+{
+  "title": "ပစ္စည်းများ",
+  "new": "ပစ္စည်း ထည့်မယ်",
+  "search": "အမည် (သို့) SKU",
+  "list": {
+    "empty": "ပစ္စည်း မရှိသေးပါ။",
+    "emptyFiltered": "ဒီစစ်ထုတ်ချက်နဲ့ ကိုက်တဲ့ ပစ္စည်း မရှိပါ။",
+    "showArchived": "Archive လုပ်ထားတာတွေ ပြမယ်",
+    "shopUse": "ဆိုင်သုံး",
+    "column": {
+      "name": "အမည်",
+      "category": "Category",
+      "sku": "SKU",
+      "price": "ဈေး",
+      "threshold": "Stock နည်းချက်",
+      "quantity": "အရေအတွက်",
+      "status": "အခြေအနေ"
+    }
+  },
+  "filter": {
+    "sale": "ရောင်းတာ (သို့) ဆိုင်သုံး",
+    "category": "Category",
+    "allCategories": "Category အားလုံး"
+  },
+  "field": {
+    "category": "Category",
+    "name": "အမည်",
+    "sku": "SKU",
+    "sale": "ရောင်းတာ (သို့) ဆိုင်သုံး",
+    "sellPrice": "ရောင်းဈေး",
+    "threshold": "Stock နည်းချက်",
+    "thresholdHelp": "ဒီအရေအတွက် (သို့) ဒီထက်နည်းရင် နည်းနေတယ်လို့ ပြပါမယ်။ မသတ်မှတ်ချင်ရင် ထားခဲ့ပါ။",
+    "status": "အခြေအနေ",
+    "nameTaken": "ဒီအမည်နဲ့ ပစ္စည်း ရှိပြီးသားပါ။",
+    "skuTaken": "ဒီ SKU နဲ့ ပစ္စည်း ရှိပြီးသားပါ။",
+    "categoryInactive": "ဒီ category ကို ပိတ်ထား (သို့) archive လုပ်ထားပါတယ်။ တခြားတစ်ခု ရွေးပါ။",
+    "sellable": {
+      "sold": "ဧည့်သည်ကို ရောင်းတယ်",
+      "shopUse": "ဆိုင်သုံး"
+    }
+  },
+  "toast": {
+    "created": "ပစ္စည်း ထည့်ပြီးပါပြီ",
+    "saved": "ပစ္စည်း သိမ်းပြီးပါပြီ",
+    "archived": "ပစ္စည်းကို archive လုပ်ပြီးပါပြီ",
+    "restored": "ပစ္စည်းကို ပြန်ဖွင့်ပြီးပါပြီ"
+  },
+  "archive": {
+    "title": "ပစ္စည်း Archive လုပ်မယ်",
+    "confirm": "“{name}” ကို archive လုပ်မလား။ ရောင်းဖို့ (သို့) stock ပြောင်းဖို့ နောက်ထပ် မပြတော့ပါ။ နောက်မှ ပြန်ဖွင့်လို့ရပါတယ်။",
+    "action": "Archive လုပ်မယ်",
+    "hasStock": "ကျန်နေတဲ့ {quantity} ခုကို အရင် ရွှေ့ပါ ဒါမှမဟုတ် ပြင်ပါ။",
+    "branchRow": "{branch} · {quantity} ခု",
+    "inTransit": "ပို့နေဆဲ {quantity} ခု",
+    "openDocuments": "ဝယ်စာရင်း draft {purchases} ခု၊ ပို့စာရင်း draft {transfers} ခု၊ ရေတွက်နေဆဲ {counts} ခု၊ မပြီးသေးတဲ့ sale {sales} ခုမှာ ရှိနေသေးတယ်။"
+  },
+  "restore": {
+    "action": "ပြန်ဖွင့်မယ်"
+  },
+  "stock": {
+    "title": "ဆိုင်ခွဲအလိုက် Stock",
+    "empty": "ပြစရာ ဆိုင်ခွဲ မရှိပါ။",
+    "column": {
+      "branch": "ဆိုင်ခွဲ",
+      "quantity": "အရေအတွက်",
+      "threshold": "နည်းချက်",
+      "incoming": "လာနေသည်",
+      "outgoing": "ထွက်နေသည်"
+    }
+  }
+}

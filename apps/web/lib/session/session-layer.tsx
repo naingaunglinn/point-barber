@@ -240,6 +240,14 @@ function StaffShell({
             >
               {tMe('schedule')}
             </Link>
+            {/* Me › My leave (add-leave-requests design D10 · AD-NAV-02): every signed-in employee. */}
+            <Link
+              href="/me/leave"
+              className="text-sm font-semibold text-primary underline"
+              data-testid="user-menu-my-leave"
+            >
+              {tMe('leave')}
+            </Link>
             <Button variant="ghost" data-testid="user-menu-sign-out" onClick={signOutNow}>
               {t('signOut')}
             </Button>

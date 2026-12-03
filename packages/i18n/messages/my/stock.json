@@ -40,7 +40,10 @@
   },
   "nav": {
     "levels": "Stock အခြေအနေ",
-    "title": "Stock"
+    "products": "ပစ္စည်းများ",
+    "suppliers": "Supplier များ",
+    "title": "Stock",
+    "transfers": "ပစ္စည်း လွှဲပြောင်းမှု"
   },
   "picker": {
     "empty": "ကိုက်ညီတဲ့ ပစ္စည်း မရှိပါ။",

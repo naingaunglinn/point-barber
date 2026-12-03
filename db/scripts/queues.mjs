@@ -11,6 +11,7 @@ export const QUEUE_OPTIONS = { retryLimit: 3, retryBackoff: true, deleteAfterSec
 // and its cron come with the job part of that change.
 // add-cash-outs-returns design D3 · D9: the month-end charge of unreturned cash (ADR-002 — retry 3, nightly 01:00);
 // its handler and its cron come with the job part of that change (A5).
+// add-data-export design D4 / D6: the export run (ADR-002 — retry 3; completed jobs kept 48 hours, EXPORT_JOB_KEEP_HOURS).
 // add-data-import design D6: the import validate / confirm run (ADR-002 — retry 3); a confirm of 10,000 rows takes longer
 // than the pg-boss default expiry of 15 minutes, so the job may run 1 hour (IMPORT_JOB_EXPIRE_SECONDS; implementer bound).
 // add-stock-levels-usage design D11: the nightly comparison of the stock levels with the ledger (retry 3, 01:30).
@@ -21,7 +22,13 @@ export const QUEUES = {
   'receipt.render': { ...QUEUE_OPTIONS, retryLimit: 2 },
   'site.revalidate': QUEUE_OPTIONS,
   'shifts.generate': QUEUE_OPTIONS,
+  // add-jobs-panel design D5: the hourly purge of export files; 3 retries, 30 days kept.
+  'exports.purge': QUEUE_OPTIONS,
+  // design D7: several thousand HEAD calls outlast pg-boss's 15-minute default expiry; one hour is the
+  // implementer's bound, not a business rule.
+  'integrity.check_weekly': { ...QUEUE_OPTIONS, expireInSeconds: 3600 },
   'closing.month_end_must_return': QUEUE_OPTIONS,
+  'export.run': { ...QUEUE_OPTIONS, deleteAfterSeconds: 48 * 3600 },
   'import.run': { ...QUEUE_OPTIONS, expireInSeconds: 3_600 },
   'stock.reconcile_levels': QUEUE_OPTIONS,
 };
