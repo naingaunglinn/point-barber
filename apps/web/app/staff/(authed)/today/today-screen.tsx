@@ -10,6 +10,8 @@ import { StaffOfflineBanner } from '../../../../components/pos/OfflineHelp';
 import { TodayList } from '../../../../components/pos/TodayList';
 import { screenProblem } from '../../../../lib/pos/problem';
 import { useOpenVisits } from '../../../../lib/pos/queries';
+import { TODAY_REALTIME_MAP } from '../../../../lib/realtime/today-map';
+import { useRealtime } from '../../../../lib/realtime/use-realtime';
 
 // Today (AD-TODAY-01 / 02 · AD-STATE-01..05 · add-walkin-visit-checkout tasks 10.3 / 10.4): the date as
 // `Mon, 05/Oct/2026`, the branch chip in the app bar, ＋ Start as the page's primary action (AD-LAY-05 —
@@ -21,6 +23,8 @@ export function TodayScreen() {
   const router = useGuardedRouter();
   const now = useNow();
   const visits = useOpenVisits();
+  // The walk-in's events refetch the open visits and the sale named (AD-TODAY-02 · AD-RT-01).
+  useRealtime(TODAY_REALTIME_MAP);
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-4" data-testid="today">
       <title>{t('title')}</title>
