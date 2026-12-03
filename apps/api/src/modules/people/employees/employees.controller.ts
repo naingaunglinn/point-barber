@@ -33,6 +33,7 @@ import {
   EMPLOYEE_BRANCH_END,
   EmployeeAssignments,
 } from './employee-assignments.js';
+import { EMPLOYEE_CREATE, EmployeeCreator } from './employee-creator.js';
 import { EmployeeDirectory, type EmployeePage } from './employee-directory.js';
 import { EMPLOYEE_UPDATE_FIELDS } from './employee-fields.js';
 import { EMPLOYEE_RATING_SET, EMPLOYEE_UPDATE, Employees } from './employees.js';
@@ -46,6 +47,7 @@ export class EmployeesController {
     private readonly employees: Employees,
     private readonly directory: EmployeeDirectory,
     private readonly assignments: EmployeeAssignments,
+    private readonly creator: EmployeeCreator,
   ) {}
 
   /** P1.EMP.01 — a management read; the guard hands over the scope to filter by. */
@@ -58,11 +60,12 @@ export class EmployeesController {
   /** P1.EMP.02 — 201 + Location (API-DATA-10). */
   @Post()
   @Can('employee.create', { branch: 'body.branch_ids[]' })
+  @Audited({ actions: [EMPLOYEE_CREATE] })
   async create(
     @ZBody(employeeCreateSchema) body: EmployeeCreateBody,
     @Res({ passthrough: true }) res: Response,
   ): Promise<EmployeeDto> {
-    const employee = await this.employees.create(body);
+    const employee = await this.creator.create(body);
     res.location(`/api/v1/employees/${employee.id}`);
     return employee;
   }

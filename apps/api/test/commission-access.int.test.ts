@@ -220,6 +220,19 @@ const MATRIX: readonly Row[] = [
     },
     expected: { ...WRITE_DENIED('commission.assign'), assignOnly: OK(200) },
   },
+  {
+    name: 'GET /v1/commission/preview (commission.view+)',
+    call: (caller) =>
+      t.http.get('/api/v1/commission/preview?month=2026-09').set('Cookie', caller.cookie),
+    expected: {
+      kyawZin: OK(200),
+      hnin: FORBIDDEN('commission.view'),
+      aung: FORBIDDEN('commission.view'),
+      zawB1: COMPANY_ONLY,
+      viewer: OK(200),
+      assignOnly: OK(200),
+    },
+  },
 ];
 
 describe('add-commission-plans · commission · Commission data is private — company scope only', () => {
@@ -239,7 +252,7 @@ describe('add-commission-plans · commission · Commission data is private — c
     });
   }
 
-  it('the matrix holds the rows of the endpoints built so far (eleven of the twelve)', () => {
+  it('the matrix holds the rows of the twelve endpoints of the change', () => {
     expect(MATRIX.map((row) => row.name.split(' (')[0])).toStrictEqual([
       'GET /v1/commission-plans',
       'POST /v1/commission-plans',
@@ -252,6 +265,7 @@ describe('add-commission-plans · commission · Commission data is private — c
       'POST /v1/employee-commission-plans',
       'POST /v1/employee-commission-plans/{id}/withdraw',
       'PATCH /v1/employee-commission-plans/{id}',
+      'GET /v1/commission/preview',
     ]);
   });
 });

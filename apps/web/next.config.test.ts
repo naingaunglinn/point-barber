@@ -14,4 +14,12 @@ describe('apps/web/next.config.ts', () => {
   it('turns on the global not-found page', () => {
     expect(nextConfig.experimental?.globalNotFound).toBe(true);
   });
+
+  // add-public-website-pages task 4.1 (design D6 · ADR-006): the cache of the site's loaders and its profile —
+  // the 5-minute fallback is `revalidate`.
+  it('turns on the cache directive without cacheComponents and defines the site cache profile', () => {
+    expect(nextConfig.experimental?.useCache).toBe(true);
+    expect(nextConfig.cacheComponents).toBeUndefined();
+    expect(nextConfig.cacheLife).toEqual({ site: { stale: 60, revalidate: 300, expire: 3600 } });
+  });
 });

@@ -33,6 +33,7 @@ import { BranchLocations } from './directory/branch-locations.js';
 import { DisplayNames } from './directory/display-names.js';
 import { PeopleDirectory } from './directory/people-directory.js';
 import { PublicPeople } from './directory/public-people.js';
+import { EmployeeCreator } from './employees/employee-creator.js';
 import { EmployeeAssignments } from './employees/employee-assignments.js';
 import { EmployeeEvents } from './employees/employee-events.js';
 import { StatusWarnings } from './employees/status-warnings.js';
@@ -59,6 +60,7 @@ import { EmployeeDetailRepository } from './repositories/employee-detail.reposit
 import { EmployeeAssignmentsRepository } from './repositories/employee-assignments.repository.js';
 import { EmployeeWriteRepository } from './repositories/employee-write.repository.js';
 import { EmployeeListRepository } from './repositories/employee-list.repository.js';
+import { EmployeeCreateRepository } from './repositories/employee-create.repository.js';
 import { EmployeeRepository } from './repositories/employee.repository.js';
 import { PeopleRepository } from './repositories/people.repository.js';
 import { RecipientsRepository } from './repositories/recipients.repository.js';
@@ -136,6 +138,8 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     EmployeeAssignmentsRepository,
     EmployeeEvents,
     StatusWarnings,
+    EmployeeCreateRepository,
+    EmployeeCreator,
     // add-service-prices (design D1 / D8): the picker and the port `catalog` implements.
     EmployeePickerRepository,
     EligibilityFilter,
