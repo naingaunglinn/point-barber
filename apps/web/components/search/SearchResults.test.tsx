@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import type { GlobalSearchResult } from '@point/shared';
+
 import {
   EMPTY_SEARCH,
   KO_AUNG_HIT,
@@ -19,7 +21,7 @@ import { SearchResults, searchGroups } from './SearchResults';
 // Employees, an empty group not shown, the rows as the spec writes them.
 afterEach(cleanup);
 
-const FULL = {
+const FULL: GlobalSearchResult = {
   customers: [MA_SU_CUSTOMER],
   bookings: [MA_SU_BOOKING],
   sales: [SALE_00006],

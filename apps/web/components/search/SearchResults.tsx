@@ -147,10 +147,16 @@ export function SearchResults({
                   role="option"
                   id={optionId(at)}
                   aria-selected={at === activeIndex}
+                  tabIndex={-1}
                   data-testid={`search-option-${option.kind}-${option.id}`}
                   className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-3 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground"
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => onChoose(option)}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                    event.preventDefault();
+                    onChoose(option);
+                  }}
                 >
                   {option.node}
                 </div>

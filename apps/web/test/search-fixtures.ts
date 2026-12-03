@@ -1,4 +1,12 @@
-import type { GlobalSearchResult } from '@point/shared';
+import {
+  BookingStatus,
+  type BookingSearchHit,
+  type CustomerSearchHit,
+  CustomerStatus,
+  type GlobalSearchResult,
+  type SaleSearchHit,
+  type SearchHit,
+} from '@point/shared';
 
 // add-global-search — the answers of `GET /v1/search` the component tests use (spec-fixtures §2 · §3): Ma Su
 // with her 12/Oct B3 booking and the sale B3-2026-SEP-00006, and the employees named Ko.
@@ -18,47 +26,47 @@ export const EMPTY_SEARCH: GlobalSearchResult = {
   employees: [],
 };
 
-export const MA_SU_CUSTOMER = {
+export const MA_SU_CUSTOMER: CustomerSearchHit = {
   id: SEARCH_IDS.customer,
   name: 'Ma Su',
   phone: '09 7712 3456',
-  status: 1,
-} as const;
+  status: CustomerStatus.ACTIVE,
+};
 
-export const MA_SU_BOOKING = {
+export const MA_SU_BOOKING: BookingSearchHit = {
   id: SEARCH_IDS.booking,
   starts_at: '2026-10-12T14:00:00+06:30',
   branch_id: SEARCH_IDS.branch,
   customer_name: 'Ma Su',
   booked_employee_id: SEARCH_IDS.aung,
-  status: 1,
-} as const;
+  status: BookingStatus.BOOKED,
+};
 
-export const SALE_00006 = {
+export const SALE_00006: SaleSearchHit = {
   id: SEARCH_IDS.sale,
   receipt_number: 'B3-2026-SEP-00006',
   finished_at: '2026-09-28T10:42:00+06:30',
   branch_id: SEARCH_IDS.branch,
   total_amount: 15000,
-} as const;
+};
 
-export const KO_AUNG_HIT = {
+export const KO_AUNG_HIT: SearchHit = {
   id: SEARCH_IDS.aung,
   type: 'employee',
   title: 'Ko Aung',
   subtitle: 'E004',
   branch_id: null,
   link_path: `/employees/${SEARCH_IDS.aung}`,
-} as const;
+};
 
-export const KO_MIN_HIT = {
+export const KO_MIN_HIT: SearchHit = {
   id: SEARCH_IDS.min,
   type: 'employee',
   title: 'Ko Min',
   subtitle: 'E005',
   branch_id: null,
   link_path: `/employees/${SEARCH_IDS.min}`,
-} as const;
+};
 
 /** Ma Su's answer for `su`: Customers and Bookings, no Sales, no Employees (a Manager without employee codes). */
 export const SU_RESULT: GlobalSearchResult = {

@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -13,13 +14,14 @@ import {
   useState,
 } from 'react';
 
+import type { MeResponse } from '@point/shared';
 import { Button, ErrorState, SearchInput, Sheet, Skeleton } from '@point/ui';
 
 import { screenProblem } from '../../lib/pos/problem';
 import { resultAddress } from '../../lib/search/open-result';
 import { recentSearches, rememberSearch } from '../../lib/search/recent';
 import { useGlobalSearch } from '../../lib/search/use-global-search';
-import { useMe } from '../../lib/session/use-me';
+import { ME_QUERY_KEY } from '../../lib/session/use-me';
 import { type SearchOption, SearchResults, searchGroups } from './SearchResults';
 
 // The search box of the staff app (add-global-search design D4 · AD-NAV-05 · AD-LAY-01 · AD-A11Y-04 · owner GS5 /
@@ -46,7 +48,9 @@ function SearchBox({ variant, onDone, inputRef }: SearchBoxProps) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const userId = useMe().data?.user.id;
+  // The signed-in user, read from the cache the session layer filled — no second subscription to `/me`
+  // (it would load `/me` again on every mount and focus).
+  const userId = useQueryClient().getQueryData<MeResponse>(ME_QUERY_KEY)?.user.id;
   const listboxId = useId();
   const container = useRef<HTMLDivElement>(null);
   const [typed, setTyped] = useState('');
