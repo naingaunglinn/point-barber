@@ -180,10 +180,29 @@ export class LeavesRepository {
   }
 
   /**
+   * `pg_advisory_xact_lock(hashtextextended('leave:' || employee_id, 0))`, held to commit: every write that
+   * runs the EXCLUDE `leaves_no_overlap` (an insert, a date edit, an approval) takes it first. The
+   * constraint inserts its tuple and then checks for a conflict, so two overlapping writes in flight each
+   * wait for the other and PostgreSQL ends one with 40P01 (deadlock detected) — a 500. Serialised, the
+   * second reaches the constraint after the first committed and gets the 23P01 that answers 409.
+   */
+  private async lockEmployee(tx: Tx, employeeId: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`leave:${employeeId}`}, 0))`;
+  }
+
+  /** The same lock for a write that knows only the leave's id; no row (a missing leave) takes none. */
+  private async lockEmployeeOf(tx: Tx, id: string): Promise<void> {
+    await tx.$executeRaw`
+      SELECT pg_advisory_xact_lock(hashtextextended('leave:' || employee_id::text, 0))
+      FROM leaves WHERE id = ${id}::uuid`;
+  }
+
+  /**
    * A PENDING leave. The EXCLUDE `leaves_no_overlap` refuses a half-day unit another PENDING or APPROVED leave
    * of the employee holds (SQLSTATE 23P01 → 409 `leave_overlap`, the last word under concurrent requests).
    */
   async insert(tx: Tx, row: LeaveInsert): Promise<void> {
+    await this.lockEmployee(tx, row.employee_id);
     await tx.$executeRaw`
       INSERT INTO leaves (id, employee_id, leave_type_id, start_date, end_date, day_portion, status, reason,
                           requested_by_user_id, created_at, updated_at)
@@ -194,6 +213,7 @@ export class LeavesRepository {
 
   /** The editable members of a leave, `updated_at` = `at` (a 23P01 here is the same 409 as an insert). */
   async updateMembers(tx: Tx, id: string, members: LeaveMembers, at: Date): Promise<void> {
+    await this.lockEmployeeOf(tx, id);
     await tx.$executeRaw`
       UPDATE leaves
       SET leave_type_id = ${members.leave_type_id}::uuid, start_date = ${members.start_date}::date,
@@ -213,6 +233,7 @@ export class LeavesRepository {
       readonly at: Date;
     },
   ): Promise<void> {
+    await this.lockEmployeeOf(tx, id);
     await tx.$executeRaw`
       UPDATE leaves
       SET status = ${row.status}, decided_by_user_id = ${row.decided_by_user_id}::uuid, decided_at = ${row.at},
