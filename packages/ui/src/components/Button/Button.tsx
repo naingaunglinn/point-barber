@@ -1,6 +1,5 @@
 'use client';
 
-import { cva } from 'class-variance-authority';
 import { cn } from 'cn';
 import { LoaderCircle } from 'lucide-react';
 import {
@@ -14,6 +13,7 @@ import {
 } from 'react';
 
 import { useBlockedReason } from '../../permissions/blocked-reason';
+import { buttonVariants } from './button-styles';
 
 // The one button of the system (AD-CMP-01 · AD-LAY-04 · AD-A11Y-05 · AD-NET-01 · design D10): four
 // variants; 48 px high below 768 px and 40 px from 768 px, where an invisible 2 px margin keeps the
@@ -22,31 +22,6 @@ import { useBlockedReason } from '../../permissions/blocked-reason';
 // runs it keeps its label, shows a spinner and stays disabled, so a double tap calls the action once.
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
-
-const buttonVariants = cva(
-  [
-    'relative inline-flex max-w-full shrink-0 items-center justify-center gap-2 rounded-md border text-center text-sm font-semibold select-none',
-    'transition-colors duration-[var(--motion-fast)] disabled:pointer-events-none disabled:opacity-50',
-    "after:absolute after:content-[''] [&_svg]:size-5 [&_svg]:shrink-0",
-  ],
-  {
-    variants: {
-      variant: {
-        primary: 'border-transparent bg-primary text-primary-foreground hover:bg-primary/90',
-        secondary: 'border-border bg-secondary text-secondary-foreground hover:bg-muted',
-        ghost: 'border-transparent bg-transparent text-foreground hover:bg-muted',
-        destructive:
-          'border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/90',
-      },
-      shape: {
-        // A long label wraps (AD-L10N-04): the height is a minimum, and the label keeps its padding.
-        label: 'min-h-12 px-4 py-1 md:min-h-10 md:after:inset-x-0 md:after:-inset-y-0.5',
-        icon: 'size-12 md:size-10 md:after:-inset-0.5',
-      },
-      fullWidth: { true: 'w-full', false: '' },
-    },
-  },
-);
 
 /** Attributes a wrapper may add (a Radix trigger, a menu): passed on to the `<button>`. */
 type PassedAttributes = Omit<
