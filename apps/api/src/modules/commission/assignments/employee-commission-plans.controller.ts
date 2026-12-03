@@ -1,9 +1,11 @@
-import { Controller, Get, HttpCode, Param, Post, Res } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Patch, Post, Res } from '@nestjs/common';
 import {
   type PlanAssignment,
   type PlanAssignmentCreate,
+  type PlanAssignmentUpdate,
   type PlanAssignmentsQuery,
   planAssignmentCreateSchema,
+  planAssignmentUpdateSchema,
   planAssignmentsQuerySchema,
 } from '@point/shared';
 import type { Response } from 'express';
@@ -55,6 +57,17 @@ export class EmployeeCommissionPlansController {
     const { assignment, created } = await this.runner.run((tx) => this.assignments.set(tx, body));
     res.status(created ? 201 : 200);
     return assignment;
+  }
+
+  /** P5.CPA.03 — `commission.assign`; ends, reopens or corrects one row (200). */
+  @Patch(':id')
+  @Can('commission.assign', { level: 'private' })
+  @Audited({ actions: [ASSIGNMENT_UPDATE] })
+  update(
+    @Param('id') id: string,
+    @ZBody(planAssignmentUpdateSchema) body: PlanAssignmentUpdate,
+  ): Promise<PlanAssignment> {
+    return this.runner.run((tx) => this.assignments.update(tx, id, body));
   }
 
   /** P5.CPA.04 — `commission.assign`; 200 `{ withdrawn_id, previous }`. */
