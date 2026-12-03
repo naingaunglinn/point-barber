@@ -21,12 +21,9 @@ export const EMPLOYEE_CODES = [
   'employee.branch_assign',
 ] as const;
 
-<<<<<<< HEAD
 /** The grants' `can` of the signed-in area. */
 export type EmployeeCan = ReturnType<typeof useCan>;
 
-=======
->>>>>>> origin/main
 export interface EmployeeAccess {
   /** Any `employee.*` code at any scope: the menu item, the list and an employee's page. */
   readonly any: boolean;
@@ -47,7 +44,6 @@ export function useEmployeeAccess(): EmployeeAccess {
     create: can('employee.create'),
   };
 }
-<<<<<<< HEAD
 
 /**
  * A branch no employee is assigned to: only a company-scope grant reaches it. An employee with no active
@@ -68,5 +64,3 @@ export function holdsForEmployee(
   if (activeBranchIds.length === 0) return can(code, { branchId: NO_BRANCH_ID });
   return activeBranchIds.some((branchId) => can(code, { branchId }));
 }
-=======
->>>>>>> origin/main
