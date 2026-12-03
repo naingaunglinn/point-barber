@@ -5,4 +5,7 @@ export const employeeKeys = {
   all: ['employees'] as const,
   list: (filter: string) => ['employees', 'list', filter] as const,
   detail: (id: string) => ['employees', id] as const,
+  sessions: (id: string) => ['employees', id, 'sessions'] as const,
+  /** `GET /v1/me/sessions` — the signed-in user's own devices (outside `all`: it is not an employee read). */
+  mySessions: ['me', 'sessions'] as const,
 };

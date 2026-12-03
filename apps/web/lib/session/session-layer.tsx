@@ -7,12 +7,11 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { LOCALE_COOKIE, localeCookieUpdate, resolveLocale, type Locale } from '@point/i18n';
-import { type MeResponse, ScopeType, localized } from '@point/shared';
+import { type MeResponse, ScopeType } from '@point/shared';
 import {
   ALL_BRANCHES,
   AppShell,
   BranchSwitcher,
-  Button,
   ClockProvider,
   LanguageSwitch,
   Skeleton,
@@ -21,6 +20,7 @@ import {
 } from '@point/ui';
 
 import { WithOfflineHelp } from '../../components/pos/OfflineHelp';
+import { UserMenu } from '../../components/employees/UserMenu';
 import { StaffBottomNav, useStaffRail } from '../../components/pos/StaffBottomNav';
 import { api, setApiHandlers } from '../api/client';
 import { useInstallListener } from '../pwa/use-install-capability';
@@ -194,7 +194,6 @@ function StaffShell({
   locale,
   children,
 }: Readonly<{ me: MeResponse; locale: Locale; children: ReactNode }>) {
-  const t = useTranslations('auth.landing');
   const tMe = useTranslations('me.nav');
   const company = me.grants.some((grant) => grant.scope_type === ScopeType.COMPANY);
   const [branch, setBranch] = useState<string>(() => initialBranchId(me));
@@ -223,11 +222,7 @@ function StaffShell({
         }
         language={<LanguageSwitch value={locale} onChange={setLanguage} />}
         userMenu={
-          <div className="flex items-center gap-2">
-            {/* No profile page exists yet (AD-NAV-07 v1.8): the name is text until one does. */}
-            <span className="text-sm font-semibold" data-testid="user-menu-name">
-              {localized(me.employee, 'name', locale)}
-            </span>
+          <UserMenu me={me} onSignOut={signOutNow}>
             {/* Me › My schedule (add-schedule-patterns design D9 · AD-NAV-02): every signed-in employee. */}
             <Link
               href="/me/schedule"
@@ -244,10 +239,7 @@ function StaffShell({
             >
               {tMe('leave')}
             </Link>
-            <Button variant="ghost" data-testid="user-menu-sign-out" onClick={signOutNow}>
-              {t('signOut')}
-            </Button>
-          </div>
+          </UserMenu>
         }
       >
         {me.system.maintenance ? <MaintenanceBanner /> : null}

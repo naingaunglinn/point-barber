@@ -1,11 +1,13 @@
 'use client';
 
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import type { CursorPage, EmployeeListItem } from '@point/shared';
+import type { CursorPage, EmployeeDto, EmployeeListItem } from '@point/shared';
 import { type PagedList, type PageSize, usePagedList } from '@point/ui';
 
 import { api } from '../api/client';
+import { employeeKeys } from './employees.keys';
 
 // The employee screens' server state (add-employee-management design D12 · P1.EMP.01): the list is paged by
 // cursor, 25 rows at a time, and starts again from the first page whenever a filter changes. The typed hooks
@@ -50,4 +52,16 @@ export function useEmployees(filter: EmployeeListFilter): PagedList<EmployeeList
     resetKey: key,
   });
   return { ...list, retry: () => setAttempt((value) => value + 1) };
+}
+
+/** P1.EMP.03 — one employee; a refusal (403 / 404) is the page's state, so it is not retried. */
+export function useEmployee(id: string) {
+  return useQuery({
+    queryKey: employeeKeys.detail(id),
+    queryFn: () => api<EmployeeDto>(`/employees/${id}`),
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    retry: false,
+  });
 }
