@@ -8,6 +8,7 @@ import { DomainEvents, type DomainEvent } from '../src/common/events/domain-even
 import { BackgroundTasks } from '../src/common/http/background-tasks.js';
 import { BookingOptionsCache } from '../src/modules/platform/index.js';
 import { bookingAt } from './builders/bookings.js';
+import { answerAfterLockHeld } from './helpers/advisory-lock.js';
 import { UNKNOWN_ID, revalidateJobs } from './helpers/branches.js';
 import { type FixturePerson, type SeededApp, seededApp } from './helpers/seeded.js';
 
@@ -114,6 +115,16 @@ const effectsSince = async (before: ReturnType<typeof marks>) => ({
 const NO_EFFECTS = { jobs: 0, events: 0, cleared: 0 };
 
 describe('add-website-management · website · A closure is edited according to its state (task 4.1)', () => {
+  // The EXCLUDE inserts its tuple, then checks: two overlapping writes in flight wait for each other and
+  // PostgreSQL ends one with 40P01, a 500 (seen in CI on 03/Dec). The branch's closure lock prevents it.
+  it('Scenario: An edit takes the branch closure lock before it checks the overlap', async () => {
+    const id = await closureRow(B3, '2026-10-12', '2026-10-13');
+    const res = await answerAfterLockHeld(s.prisma, `closure:${B3}`, () =>
+      edit('E002', id, { end_date: '2026-10-14' }),
+    );
+    expect(res.status).toBe(200);
+  });
+
   it('Scenario: End a started closure today — 200, state current, 06/Oct and 07/Oct no longer closed, one audit row', async () => {
     const id = await closureRow(B3, '2026-10-04', '2026-10-07');
     const before = await stamp(id);

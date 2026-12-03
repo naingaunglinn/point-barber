@@ -5,6 +5,8 @@ export { PaymentMethodSeed } from './seed/payment-method-seed.js';
 export { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
 export { type ActionRights, saleActions } from './actions/sale-actions.js';
 export { DiscountCodes } from './discounts/discount-codes.js';
+export { SaleEventCollector } from './events/sale-event-collector.js';
+export { type WalkinParties, saleEvents, walkinRooms } from './events/sale-events.js';
 export { SaleLines } from './lines/sale-lines.js';
 export { SALE_ITEM_ADD, SALE_ITEM_REMOVE, Sales, assertSaleOpen } from './lines/sales.js';
 export { assertLateEntryOrder, enteredTime } from './late-entry/late-entry-times.js';
@@ -56,3 +58,9 @@ export {
 } from './receipts/receipt-files.js';
 export { type ReceiptSource, ReceiptViews } from './receipts/receipt-views.js';
 export { type ReceiptFile, type ReceiptFormat, ReceiptReads } from './receipts/receipt-reads.js';
+export {
+  type BarberFigures,
+  BarberPerformance,
+  type BarberPerformanceInput,
+  type BarberPerformanceResult,
+} from './reports/barber-performance.report.js';

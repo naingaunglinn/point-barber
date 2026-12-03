@@ -328,7 +328,13 @@ describe('add-receivables · payroll · The catalogue gains receivable.issue, he
       (roles[role]?.codes ?? []).filter(
         (code) => code.startsWith('payroll.') || code.startsWith('receivable.'),
       );
-    expect(pay('Admin')).toStrictEqual(['payroll.update', 'payroll.view', 'receivable.issue']);
+    expect(pay('Admin')).toStrictEqual([
+      'payroll.create',
+      'payroll.delete',
+      'payroll.update',
+      'payroll.view',
+      'receivable.issue',
+    ]);
     expect(pay('Manager')).toStrictEqual([]);
     expect(pay('Barber')).toStrictEqual([]);
   });
@@ -343,7 +349,11 @@ describe('add-salaries-pay-tab · payroll · The catalogue gains six private cod
     const roles = await roleCodes();
     const pay = (role: string) =>
       (roles[role]?.codes ?? []).filter((code) => code.startsWith('payroll'));
+    // add-payroll-runs task 1.2: the sync also gives the Admin `payroll.create` and `payroll.delete`
+    // (spec "held by the Admin only"), so the filter on `payroll` lists them with the six of this change.
     expect(pay('Admin')).toStrictEqual([
+      'payroll.create',
+      'payroll.delete',
       'payroll.update',
       'payroll.view',
       'payroll_category.create',

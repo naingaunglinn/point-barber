@@ -6,6 +6,7 @@ import { AccessModule } from './common/access/access.module.js';
 import { CoreModule } from './common/core.module.js';
 import { DatabaseModule } from './common/database/database.module.js';
 import { CsrfGuard } from './common/http/csrf.guard.js';
+import { IdentityModule } from './common/identity/index.js';
 import { AuthModule, SessionGuard } from './modules/auth/index.js';
 import { BookingModule } from './modules/booking/index.js';
 import { CashClosingModule } from './modules/cash-closing/index.js';
@@ -25,6 +26,7 @@ import { SchedulingModule } from './modules/scheduling/index.js';
     CoreModule,
     DatabaseModule,
     AccessModule,
+    IdentityModule,
     PeopleModule,
     PlatformModule,
     AuthModule,
