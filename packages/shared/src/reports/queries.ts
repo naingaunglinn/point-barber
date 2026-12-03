@@ -94,6 +94,71 @@ export const expensesPnlQuerySchema = z.object({
   detail: z.enum(['expenses']).optional(),
 });
 
+// add-reports-operations task 1.3 — P8.RPT.08 – .11 (§12 / OpenAPI parameters only). Unlike ⑤ and ⑥ (which strip a
+// parameter they do not take), ⑦ – ⑩ REFUSE the ones the spec names: `compare` on ⑦ ⑧ ⑩ and `sort` on ⑦ ⑧ answer 400
+// `validation` (spec "Report ⑨ compares …", "Report ⑧ lists the exceptions"). `refused` accepts only an absent member.
+const refused = z.never().optional();
+const oneOrTwo = z.coerce
+  .number()
+  .pipe(z.union([z.literal(1), z.literal(2)]))
+  .optional();
+const movementType = repeated(
+  z.coerce
+    .number()
+    .pipe(
+      z.union([
+        z.literal(1),
+        z.literal(2),
+        z.literal(3),
+        z.literal(4),
+        z.literal(5),
+        z.literal(6),
+        z.literal(7),
+        z.literal(8),
+      ]),
+    ),
+).optional();
+
+/** P8.RPT.08 — ⑦ Commission & payroll (monthly; no `compare`, no `sort`). */
+export const commissionPayrollQuerySchema = z.object({
+  ...common,
+  compare: refused,
+  sort: refused,
+  employee_id: uuidList,
+  detail: z.enum(['by_employee_month', 'receivables']).optional(),
+});
+
+/** P8.RPT.09 — ⑧ Attendance & leave (monthly; no `compare`, no `sort`). */
+export const attendanceLeaveQuerySchema = z.object({
+  ...common,
+  compare: refused,
+  sort: refused,
+  employee_id: uuidList,
+  detail: z.enum(['exceptions']).optional(),
+});
+
+/** P8.RPT.10 — ⑨ Bookings & customers (`channel` 1 ONLINE · 2 STAFF; `location_type` 1 BRANCH · 2 HOME). */
+export const bookingsCustomersQuerySchema = z.object({
+  ...common,
+  compare: flag.optional(),
+  channel: oneOrTwo,
+  booked_employee_id: uuidList,
+  location_type: oneOrTwo,
+  detail: z.enum(['bookings']).optional(),
+  sort: sortKey,
+});
+
+/** P8.RPT.11 — ⑩ Stock (no `compare`; `movement_type` 1 – 8 as the stock ledger numbers them). */
+export const stockReportQuerySchema = z.object({
+  ...common,
+  compare: refused,
+  product_id: uuidList,
+  category_id: uuidList,
+  movement_type: movementType,
+  detail: z.enum(['movements']).optional(),
+  sort: sortKey,
+});
+
 /** The members every report query shares — what the shell reads before the report's own parser runs. */
 export const reportCommonQuerySchema = z.object({
   ...common,
@@ -109,3 +174,7 @@ export type PaymentsReportQuery = z.infer<typeof paymentsReportQuerySchema>;
 export type DiscountsRefundsQuery = z.infer<typeof discountsRefundsQuerySchema>;
 export type ClosingCashQuery = z.infer<typeof closingCashQuerySchema>;
 export type ExpensesPnlQuery = z.infer<typeof expensesPnlQuerySchema>;
+export type CommissionPayrollQuery = z.infer<typeof commissionPayrollQuerySchema>;
+export type AttendanceLeaveQuery = z.infer<typeof attendanceLeaveQuerySchema>;
+export type BookingsCustomersQuery = z.infer<typeof bookingsCustomersQuerySchema>;
+export type StockReportQuery = z.infer<typeof stockReportQuerySchema>;

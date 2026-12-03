@@ -14,8 +14,16 @@ if [ -z "${ROLES_SQL:-}" ]; then
   ROLES_SQL="$script_dir/00-roles.sql"
 fi
 
+# The role point_backup (add-backup-restore) only when its password is given; the migrate step creates it anyway.
+backup_args=
+if [ -n "${POINT_BACKUP_DB_PASSWORD:-}" ]; then
+  backup_args="-v backup_password=$POINT_BACKUP_DB_PASSWORD"
+fi
+
+# shellcheck disable=SC2086 # backup_args is empty or one -v argument (the password is URL-safe: no spaces)
 psql -X -v ON_ERROR_STOP=1 \
   --username "${POSTGRES_USER:-postgres}" \
   --dbname "${POSTGRES_DB:-postgres}" \
   -v app_password="$POINT_APP_DB_PASSWORD" \
+  $backup_args \
   -f "$ROLES_SQL"
