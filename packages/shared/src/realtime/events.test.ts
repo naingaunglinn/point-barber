@@ -429,29 +429,36 @@ describe('add-schedule-patterns · the schedule.changed catalogue row (task 5.9)
 
   it('accepts the single-day copy of the roster and the closure copy without an employee', () => {
     expect(
-      scheduleChanged.payload.safeParse({ branch_id: B3, employee_id: ID, dates: [dates[0], dates[0]] })
-        .success,
+      scheduleChanged.payload.safeParse({
+        branch_id: B3,
+        employee_id: ID,
+        dates: [dates[0], dates[0]],
+      }).success,
     ).toBe(true);
     expect(scheduleChanged.payload.safeParse({ branch_id: B3, dates }).success).toBe(true);
   });
 
   it('refuses a missing range, a range that is not two dates and a member outside the list', () => {
-    expect(scheduleChanged.payload.safeParse({ branch_id: B3, employee_id: ID }).success).toBe(false);
-    expect(scheduleChanged.payload.safeParse({ employee_id: ID, dates: ['2026-10-12'] }).success).toBe(
+    expect(scheduleChanged.payload.safeParse({ branch_id: B3, employee_id: ID }).success).toBe(
       false,
     );
     expect(
-      scheduleChanged.payload.safeParse({ employee_id: ID, dates: [...dates, '2026-10-26'] }).success,
+      scheduleChanged.payload.safeParse({ employee_id: ID, dates: ['2026-10-12'] }).success,
     ).toBe(false);
-    expect(scheduleChanged.payload.safeParse({ employee_id: ID, dates: ['12/10/2026', '25/10/2026'] }).success).toBe(
-      false,
-    );
-    expect(scheduleChanged.payload.safeParse({ employee_id: ID, dates, name: 'Ko Aung' }).success).toBe(
-      false,
-    );
-    expect(scheduleChanged.payload.safeParse({ employee_id: ID, dates, note: 'late' }).success).toBe(
-      false,
-    );
+    expect(
+      scheduleChanged.payload.safeParse({ employee_id: ID, dates: [...dates, '2026-10-26'] })
+        .success,
+    ).toBe(false);
+    expect(
+      scheduleChanged.payload.safeParse({ employee_id: ID, dates: ['12/10/2026', '25/10/2026'] })
+        .success,
+    ).toBe(false);
+    expect(
+      scheduleChanged.payload.safeParse({ employee_id: ID, dates, name: 'Ko Aung' }).success,
+    ).toBe(false);
+    expect(
+      scheduleChanged.payload.safeParse({ employee_id: ID, dates, note: 'late' }).success,
+    ).toBe(false);
   });
 
   it('has no money member and no free-text member', () => {

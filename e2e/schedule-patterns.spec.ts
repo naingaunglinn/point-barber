@@ -158,7 +158,7 @@ test.describe('add-schedule-patterns · scheduling · weekly pattern end to end'
     await own.context.close();
   });
 
-  test('8.1 — Ma Thida\'s week as Ma Hnin reads it again, with no alert and the six days kept (1280 × 800)', async ({
+  test("8.1 — Ma Thida's week as Ma Hnin reads it again, with no alert and the six days kept (1280 × 800)", async ({
     browser,
   }) => {
     const { context, page } = await pageAs(browser, hnin, DESKTOP);
@@ -254,7 +254,7 @@ test.describe('add-schedule-patterns · scheduling · weekly pattern end to end'
     expect((await refused).status()).toBe(422);
     const alert = page.getByTestId('pattern-alert');
     await expect(alert).toBeVisible();
-    await expect(alert).toContainText('You can\'t change your own shifts for today');
+    await expect(alert).toContainText("You can't change your own shifts for today");
     // Nothing was saved and the form is kept: the new segment is still there.
     await expect(page.getByTestId(segment)).toBeVisible();
     await expect(page.getByText(SAVED_EN)).toHaveCount(0);
