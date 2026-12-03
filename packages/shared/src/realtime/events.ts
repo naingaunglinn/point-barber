@@ -1,12 +1,15 @@
 import { z } from 'zod';
 
 import {
+  BookingChannel,
+  BookingStatus,
   CashOutAccountingType,
   CashOutState,
   EmployeeReceivableStatus,
   ExpenseSource,
   ExpenseStatus,
   ImportJobStatus,
+  LocationType,
   ManualIncomeStatus,
   ProxyReason,
   RevokeReason,
@@ -252,8 +255,49 @@ export const visitStarted = defineRealtimeEvent({
   family: 'visit_sale',
 });
 
+/**
+ * add-staff-booking task 4.6 · design D7 — a staff booking was created (P3.BKG.04): to `branch:` and the booked barber's
+ * `user:` room. `data` is ids, instants and codes only (API-RT-02 · RT-11 = B): no amount, no customer name.
+ */
+export const bookingCreated = defineRealtimeEvent({
+  name: 'booking.created',
+  payload: z.strictObject({
+    booking_id: z.uuid(),
+    booked_employee_id: z.uuid(),
+    starts_at: wireDateTime,
+    ends_at: wireDateTime,
+    status: codeOf(BookingStatus),
+    channel: codeOf(BookingChannel),
+    location_type: codeOf(LocationType),
+    ...lifted,
+  }),
+  entity: { type: 'bookings', id_member: 'booking_id' },
+});
+
+/**
+ * add-staff-booking task 4.6 — a booking's details changed (P3.BKG.06): the same members as `booking.created`.
+ * One entry shared with `add-booking-reschedule-cancel` (`previous_employee_id?` / `previous_starts_at?`) and
+ * `add-booking-visit-start`, which fit their members into it.
+ */
+export const bookingUpdated = defineRealtimeEvent({
+  name: 'booking.updated',
+  payload: z.strictObject({
+    booking_id: z.uuid(),
+    booked_employee_id: z.uuid(),
+    starts_at: wireDateTime,
+    ends_at: wireDateTime,
+    status: codeOf(BookingStatus),
+    channel: codeOf(BookingChannel),
+    location_type: codeOf(LocationType),
+    ...lifted,
+  }),
+  entity: { type: 'bookings', id_member: 'booking_id' },
+});
+
 /** The catalogue, in alphabetical order of the event names. */
 export const REALTIME_EVENTS = [
+  bookingCreated,
+  bookingUpdated,
   cashOutCreated,
   cashOutUpdated,
   cashReturnCancelled,
