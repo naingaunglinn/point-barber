@@ -97,6 +97,10 @@
     "update": "Edit and reorder cancel reasons",
     "delete": "Archive cancel reasons"
   },
+  "backup": {
+    "view": "View backups",
+    "restore": "Authorise a data restore"
+  },
   "payroll": {
     "view": "View payroll",
     "update": "Edit payroll",

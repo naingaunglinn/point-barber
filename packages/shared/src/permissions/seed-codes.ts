@@ -188,6 +188,13 @@ export const MANAGER_PART6_TRANSFER_CODES = [
 ] as const;
 
 /**
+ * Manager — Part 7 §10 seed (add-pnl task 1.2 · D-ROLE-09): `pnl.view` at branch scope, so a manager reads the P&L of
+ * the branches they cover; the company P&L needs company scope (company-admin roles get the code from the catalogue
+ * sync) and the Barber holds none.
+ */
+export const MANAGER_PART7_PNL_CODES = ['pnl.view'] as const;
+
+/**
  * Manager — Part 7 §10 seed (add-cash-outs-returns design D3): the five cash-out codes at branch scope
  * (view, create, update, delete, return); the Barber seed holds none. Fixture module 210 adds them to
  * a Manager role created before this change.

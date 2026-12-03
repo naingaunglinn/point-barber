@@ -90,6 +90,8 @@ const MANAGER = [
   'income.view',
   'income.create',
   'income.update',
+  // Part 7 §10 (add-pnl task 1.2).
+  'pnl.view',
   // Part 6 §10 (add-stock-levels-usage task 1.3).
   'stock.view',
   'stock.update',
@@ -367,6 +369,21 @@ describe('add-salaries-pay-tab · payroll · The catalogue gains six private cod
     ]);
     expect(pay('Manager')).toStrictEqual([]);
     expect(pay('Barber')).toStrictEqual([]);
+  });
+});
+
+// add-backup-restore task 1.2 — spec "The codes backup.view and backup.restore exist…" (Part 8 §14 ·
+// P8-RULE-01 · D-ROLE-03 · D-ROLE-08): the sync gives the company-admin role both codes; the seed Manager
+// and Barber hold neither.
+describe('add-backup-restore · data-management · The codes backup.view and backup.restore are held by the Admin only', () => {
+  it('Scenario: Admin holds both, Manager and Barber neither', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const backup = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('backup.'));
+    expect(backup('Admin')).toStrictEqual(['backup.restore', 'backup.view']);
+    expect(backup('Manager')).toStrictEqual([]);
+    expect(backup('Barber')).toStrictEqual([]);
   });
 });
 
@@ -672,6 +689,18 @@ describe('add-expenses-incomes · finance-closing · Ten expense and income perm
       ].sort(),
     );
     expect(ledger(roles.Barber?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-pnl task 1.2 — finance-closing "The code pnl.view exists at mixed level and the Manager holds it" (Part 7 §10 ·
+// D-ROLE-09 · ADR-011): the Admin holds it (the catalogue sync), the Manager holds it, the Barber does not.
+describe('add-pnl · finance-closing · The code pnl.view and the seed roles', () => {
+  it('Scenario: Admin and Manager hold pnl.view, Barber does not — a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(roles.Admin?.codes).toContain('pnl.view');
+    expect(roles.Manager?.codes).toContain('pnl.view');
+    expect(roles.Barber?.codes).not.toContain('pnl.view');
   });
 });
 

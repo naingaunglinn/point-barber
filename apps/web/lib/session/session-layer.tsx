@@ -24,6 +24,7 @@ import { WithOfflineHelp } from '../../components/pos/OfflineHelp';
 import { StaffBottomNav, useStaffRail } from '../../components/pos/StaffBottomNav';
 import { api, setApiHandlers } from '../api/client';
 import { useInstallListener } from '../pwa/use-install-capability';
+import { RealtimeProvider } from '../realtime/provider';
 import { BranchProvider, initialBranchId, startBranchOf } from './branch';
 import { GrantsProvider } from './grants';
 import {
@@ -101,16 +102,23 @@ export function useSignOut(): () => void {
 
 export function SessionLayer({
   locale,
+  statusUrl,
   children,
-}: Readonly<{ locale: Locale; children: ReactNode }>) {
+}: Readonly<{ locale: Locale; statusUrl?: string; children: ReactNode }>) {
   return (
     <UnsavedChangesProvider>
-      <SessionBoundary locale={locale}>{children}</SessionBoundary>
+      <SessionBoundary locale={locale} statusUrl={statusUrl}>
+        {children}
+      </SessionBoundary>
     </UnsavedChangesProvider>
   );
 }
 
-function SessionBoundary({ locale, children }: Readonly<{ locale: Locale; children: ReactNode }>) {
+function SessionBoundary({
+  locale,
+  statusUrl,
+  children,
+}: Readonly<{ locale: Locale; statusUrl?: string; children: ReactNode }>) {
   const me = useMe();
   const client = useQueryClient();
   const router = useRouter();
@@ -160,6 +168,7 @@ function SessionBoundary({ locale, children }: Readonly<{ locale: Locale; childr
     return (
       <MaintenanceNotice
         state={maintenance}
+        statusUrl={statusUrl}
         onRetry={async () => {
           const result = await me.refetch();
           if (result.isSuccess) setMaintenance(null);
@@ -177,9 +186,12 @@ function SessionBoundary({ locale, children }: Readonly<{ locale: Locale; childr
   return (
     <ClockProvider now={data.system.server_time}>
       <GrantsProvider me={data}>
-        <StaffShell me={data} locale={locale}>
-          {children}
-        </StaffShell>
+        {/* One socket for the signed-in page (ADR-008 · add-realtime-gateway design D10). */}
+        <RealtimeProvider>
+          <StaffShell me={data} locale={locale}>
+            {children}
+          </StaffShell>
+        </RealtimeProvider>
       </GrantsProvider>
     </ClockProvider>
   );
@@ -235,6 +247,21 @@ function StaffShell({
               data-testid="user-menu-my-schedule"
             >
               {tMe('schedule')}
+            </Link>
+            {/* Me › Clock in/out and My attendance (add-attendance-clock design D10 · AD-NAV-02): every signed-in employee. */}
+            <Link
+              href="/me/clock"
+              className="text-sm font-semibold text-primary underline"
+              data-testid="user-menu-clock"
+            >
+              {tMe('clock')}
+            </Link>
+            <Link
+              href="/me/attendance"
+              className="text-sm font-semibold text-primary underline"
+              data-testid="user-menu-my-attendance"
+            >
+              {tMe('attendance')}
             </Link>
             {/* Me › My leave (add-leave-requests design D10 · AD-NAV-02): every signed-in employee. */}
             <Link

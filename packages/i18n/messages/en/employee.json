@@ -65,7 +65,9 @@
   "branches": {
     "add": "Add branch",
     "end": "End",
-    "from": "From"
+    "from": "From",
+    "branch": "Branch",
+    "empty": "No branch assignments yet."
   },
   "access": {
     "invitedAt": "Invited",

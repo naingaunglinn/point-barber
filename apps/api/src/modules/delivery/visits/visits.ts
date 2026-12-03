@@ -29,12 +29,14 @@ import { Audit, Idempotency } from '../../platform/index.js';
 import {
   Payments,
   RefundsRepository,
+  SaleEventCollector,
   Sales,
   type SaleViewer,
   assertLateEntryOrder,
   enteredTime,
 } from '../../sales/index.js';
 import { type VisitRow, VisitsRepository } from '../repositories/visits.repository.js';
+import { VisitEventCollector } from './visit-event-collector.js';
 import { VisitView, visitForSale } from './visit-view.js';
 
 // The visit endpoints of the walk-in (P4.VIS.02 – .06 · P4-RULE-02 / 11 · design D4 / D7). Who may call
@@ -64,6 +66,8 @@ export class Visits {
     private readonly payrollLock: PayrollLock,
     private readonly assignments: Assignments,
     private readonly audit: Audit,
+    private readonly visitEvents: VisitEventCollector,
+    private readonly saleEvents: SaleEventCollector,
     private readonly clock: Clock,
   ) {}
 
@@ -160,6 +164,7 @@ export class Visits {
             },
             actor_user_id: actor.user_id,
           });
+          await this.visitEvents.started(tx, visit, sale.id, actor.user_id);
           return visit;
         },
       }),
@@ -262,6 +267,7 @@ export class Visits {
         after: { status: VisitStatus.COMPLETED },
         actor_user_id: viewer.actor.user_id,
       });
+      await this.visitEvents.completed(tx, locked, saleId, viewer.actor.user_id);
       return locked;
     });
     return this.read(viewer, visit.id);
@@ -303,6 +309,13 @@ export class Visits {
         reason: text,
         actor_user_id: viewer.actor.user_id,
       });
+      // INCOMPLETE is one transaction with two events (P4.VIS.06): the visit's, then the sale's.
+      await this.visitEvents.incomplete(tx, locked, saleId, viewer.actor.user_id);
+      this.saleEvents.cancelled(
+        { id: saleId, branch_id: locked.branch_id, visit_id: locked.id },
+        await this.visitEvents.partiesOf(tx, locked),
+        viewer.actor.user_id,
+      );
     });
     return this.read(viewer, visitId);
   }

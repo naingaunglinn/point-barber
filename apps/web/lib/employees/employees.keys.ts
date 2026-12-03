@@ -5,4 +5,5 @@ export const employeeKeys = {
   all: ['employees'] as const,
   list: (filter: string) => ['employees', 'list', filter] as const,
   detail: (id: string) => ['employees', id] as const,
+  branches: (id: string) => ['employees', id, 'branches'] as const,
 };

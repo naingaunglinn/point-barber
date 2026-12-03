@@ -4,6 +4,8 @@
 // login screen and the catalogue sends a browser without a `point_session` cookie to `/login`. A pure
 // function, so every case is a unit test; proxy.ts applies the decision.
 
+import type { Locale } from '@point/i18n';
+
 export const RouteTree = { SITE: 'site', STAFF: 'staff' } as const;
 export type RouteTree = (typeof RouteTree)[keyof typeof RouteTree];
 
@@ -14,6 +16,13 @@ export type RouteDecision =
   | Readonly<{ kind: 'pass' }>
   | Readonly<{ kind: 'rewrite'; pathname: string }>
   | Readonly<{ kind: 'redirect'; location: string }>
+  /**
+   * A site path without a language (FE-IA-02): 307 to `/<language><path>` with the query kept. `language` is the
+   * visitor's cookie, or null when the proxy must read `system.default_language` for this one request (PS4 ★).
+   */
+  | Readonly<{ kind: 'locale'; path: string; language: Locale | null }>
+  /** 308 to the canonical spelling of a site path (an upper-case branch code), query kept (design D7). */
+  | Readonly<{ kind: 'canonical'; pathname: string }>
   | Readonly<{ kind: 'not-found' }>;
 
 export interface RouteRequest {
@@ -24,6 +33,8 @@ export interface RouteRequest {
    * API decides whether the session is valid (AD-PERM-01).
    */
   readonly hasSession?: boolean;
+  /** The value of the cookie `NEXT_LOCALE` (the language switch of the site — FE-IA-05), when present. */
+  readonly localeCookie?: string;
 }
 
 // Reserved for POST /internal/revalidate (ADR-006), called over the Docker network as `web:3000`;
@@ -38,6 +49,36 @@ const TREES: readonly RouteTree[] = [RouteTree.SITE, RouteTree.STAFF];
  */
 const OPEN_STAFF_PATHS = ['/login', '/dev/ui', '/manifest.webmanifest'];
 
+/**
+ * The site's bare entry paths (FE-IA-01 / FE-IA-02) — the ones a printed QR code, a shared link or a booking link
+ * may carry without a language. Any other path without a language answers 404 (`/fr`, `/foo`).
+ */
+const SITE_BARE_ROOTS = ['book', 'booking', 'branches', 'status'];
+/** The two files a crawler asks for by their fixed address (served by `app/site/sitemap.ts` and `robots.ts`). */
+const SITE_FILES = ['/sitemap.xml', '/robots.txt'];
+/** A branch code is upper case (`^[A-Z0-9]{1,10}$` — API Part 1 §13 #4): `/en/branches/b3` → `/en/branches/B3`. */
+const BRANCH_PAGE = /^(\/(?:my|en)\/branches\/)([^/]+)$/;
+
+// Only the type comes from @point/i18n: the proxy bundle must not carry the language files.
+const isLocale = (value: unknown): value is Locale => value === 'my' || value === 'en';
+
+/** The decision for a path of the public host (design D7). */
+function siteDecision(pathname: string, localeCookie: string | undefined): RouteDecision {
+  if (SITE_FILES.includes(pathname))
+    return { kind: 'rewrite', pathname: `/${RouteTree.SITE}${pathname}` };
+  const [, first = ''] = pathname.split('/');
+  if (isLocale(first)) {
+    const branch = BRANCH_PAGE.exec(pathname);
+    const code = branch?.[2];
+    if (branch !== null && code !== undefined && code !== code.toUpperCase()) {
+      return { kind: 'canonical', pathname: `${branch[1] ?? ''}${code.toUpperCase()}` };
+    }
+    return { kind: 'rewrite', pathname: `/${RouteTree.SITE}${pathname}` };
+  }
+  if (pathname !== '/' && !SITE_BARE_ROOTS.includes(first)) return { kind: 'not-found' };
+  return { kind: 'locale', path: pathname, language: isLocale(localeCookie) ? localeCookie : null };
+}
+
 const isOpenStaffPath = (pathname: string): boolean =>
   OPEN_STAFF_PATHS.some((open) => pathname === open || pathname.startsWith(`${open}/`));
 
@@ -45,7 +86,7 @@ export function resolveRoute(
   host: string,
   pathname: string,
   hosts: RouteHosts,
-  { search = '', hasSession = false }: RouteRequest = {},
+  { search = '', hasSession = false, localeCookie }: RouteRequest = {},
 ): RouteDecision {
   if (pathname.startsWith(INTERNAL_PREFIX)) return { kind: 'pass' };
 
@@ -65,5 +106,6 @@ export function resolveRoute(
       location: `/login?return_to=${encodeURIComponent(`${pathname}${search}`)}`,
     };
   }
+  if (tree === RouteTree.SITE) return siteDecision(pathname, localeCookie);
   return { kind: 'rewrite', pathname: pathname === '/' ? `/${tree}` : `/${tree}${pathname}` };
 }

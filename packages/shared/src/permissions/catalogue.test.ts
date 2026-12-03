@@ -38,6 +38,8 @@ const PART3_MODULES = new Set(['customer', 'booking_cancel_reason', 'booking']);
 const PART3_BOOKING_MODULES = new Set(['booking']);
 /** The Part 5 §14 modules on main so far: `payroll` and `receivable` (add-receivables), below. */
 const PART5_MODULES = new Set(['payroll', 'receivable']);
+/** The Part 8 §14 `backup` module of add-backup-restore, below. */
+const PART8_BACKUP_MODULES = new Set(['backup']);
 /** The Part 5 §14 `payroll_category` module of add-salaries-pay-tab, below. */
 const PART5_CATEGORY_MODULES = new Set(['payroll_category']);
 /** The Part 7 §10 module on main so far: `closing` (add-daily-closing), below; the cash-out and finance codes come later. */
@@ -50,6 +52,8 @@ const PART6_MODULES = new Set(['product', 'supplier', 'stock_adjustment_reason']
 const PART5_ATTENDANCE_QR_MODULES = new Set(['attendance_qr']);
 /** The Part 7 §10 modules of add-expenses-incomes (below); the cash-out codes come later. */
 const PART7_MODULES = new Set(['expense', 'income']);
+/** The Part 7 §10 module of add-pnl (below). */
+const PART7_PNL_MODULES = new Set(['pnl']);
 /** The `stock` module of add-stock-levels-usage and add-stock-counts (below). */
 const PART6_STOCK_MODULES = new Set(['stock']);
 /** The `cashout` module of add-cash-outs-returns (below); the other Part 7 modules come with their changes. */
@@ -159,6 +163,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART5_COMMISSION_MODULES,
       ...PART6_MODULES,
       ...PART7_MODULES,
+      ...PART7_PNL_MODULES,
       ...PART7_CLOSING_MODULES,
       ...PART6_STOCK_MODULES,
       ...PART7_CASHOUT_MODULES,
@@ -167,6 +172,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART6_TRANSFER_MODULES,
       ...PART6_PURCHASE_MODULES,
       ...PART8_MODULES,
+      ...PART8_BACKUP_MODULES,
     ]);
     expect(PERMISSIONS.filter((entry) => !modules.has(entry.module))).toStrictEqual([]);
   });
@@ -458,6 +464,31 @@ describe('add-product-catalogue · inventory · The product catalogue has twelve
   it('types a Part 6 code', () => {
     const code: PermissionCode = 'stock_adjustment_reason.delete';
     expect(permissionLevel(code)).toBe('company');
+  });
+});
+
+// add-pnl task 1.2 — spec "The code pnl.view exists at mixed level and the Manager holds it" (Part 7 §10 · D-FIN-05 ·
+// D-ROLE-09 · ADR-011 · ADR-012): exactly one entry, module `pnl`, action `view`, kind `crud`, level `mixed`. The
+// sync, the Manager and the Barber seeds: base-seed.int.test.ts.
+describe('add-pnl · finance-closing · The code pnl.view exists at mixed level', () => {
+  it('holds exactly one pnl entry: pnl.view, crud, mixed, with its label key', () => {
+    const pnl = PERMISSIONS.filter((entry) => PART7_PNL_MODULES.has(entry.module));
+    expect(
+      pnl.map((entry) => [
+        entry.code,
+        entry.module,
+        entry.action,
+        entry.kind,
+        entry.level,
+        entry.label_key,
+      ]),
+    ).toStrictEqual([['pnl.view', 'pnl', 'view', 'crud', 'mixed', 'permission.pnl.view']]);
+    expect(PERMISSIONS.filter((entry) => entry.code === 'pnl.view')).toHaveLength(1);
+  });
+
+  it('types the code', () => {
+    const code: PermissionCode = 'pnl.view';
+    expect(permissionLevel(code)).toBe('mixed');
   });
 });
 
@@ -898,5 +929,25 @@ describe('add-cash-outs-returns · finance-closing · Five cash-out permission c
   it('types a cashout code', () => {
     const code: PermissionCode = 'cashout.return';
     expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-backup-restore task 1.3 — spec "The codes backup.view and backup.restore exist…" (API Part 8 §14 ·
+// ADR-011 · ADR-012 · D-ROLE-03 · D-ROLE-08): both `special`, company level, one label key each. The sync
+// that gives them to the company-admin role and not to the Manager or the Barber: base-seed.int.test.ts.
+describe('add-backup-restore · data-management · The codes backup.view and backup.restore exist at company level', () => {
+  it('holds the two codes once each, special and company, with their label keys', () => {
+    const codes = PERMISSIONS.filter((entry) => PART8_BACKUP_MODULES.has(entry.module));
+    expect(
+      codes.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['backup.view', 'special · company', 'permission.backup.view'],
+      ['backup.restore', 'special · company', 'permission.backup.restore'],
+    ]);
+  });
+
+  it('types the codes and answers their level', () => {
+    const code: PermissionCode = 'backup.restore';
+    expect(permissionLevel(code)).toBe('company');
   });
 });

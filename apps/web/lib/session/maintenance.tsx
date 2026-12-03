@@ -37,8 +37,14 @@ export function maintenanceOf(problem: Problem): MaintenanceState {
 
 export function MaintenanceNotice({
   state,
+  statusUrl,
   onRetry,
-}: Readonly<{ state: MaintenanceState; onRetry: () => Promise<unknown> }>) {
+}: Readonly<{
+  state: MaintenanceState;
+  /** The public status page (`SITE_ORIGIN/status`, owner PS7 ★); no link while the layout gives none. */
+  statusUrl?: string;
+  onRetry: () => Promise<unknown>;
+}>) {
   const t = useTranslations('maintenance.notice');
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
@@ -64,6 +70,15 @@ export function MaintenanceNotice({
         <p className="break-words" data-testid="maintenance-notice-message">
           {message}
         </p>
+      )}
+      {statusUrl === undefined ? null : (
+        <a
+          href={statusUrl}
+          className="underline underline-offset-4"
+          data-testid="maintenance-notice-status"
+        >
+          {t('status_link')}
+        </a>
       )}
       <Button
         variant="primary"
