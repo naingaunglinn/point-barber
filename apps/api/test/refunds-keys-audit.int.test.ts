@@ -132,7 +132,7 @@ describe('A refund needs an Idempotency-Key (task 3.9)', () => {
     }
   });
 
-  it('Scenario: Same key, another sale, kind or caller — 422 idempotency_mismatch', async () => {
+  it('Scenario: Same key, another sale or amount — 422 idempotency_mismatch', async () => {
     const a = await saleA(s.prisma);
     const other = await saleA(s.prisma);
     const key = randomUUID();
