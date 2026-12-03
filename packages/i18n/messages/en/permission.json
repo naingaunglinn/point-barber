@@ -146,5 +146,8 @@
     "update": "Schedule — update",
     "create": "Schedule — create",
     "delete": "Schedule — delete"
+  },
+  "data": {
+    "export": "Export lists and reports"
   }
 }

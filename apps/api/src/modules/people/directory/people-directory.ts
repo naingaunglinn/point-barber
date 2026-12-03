@@ -67,6 +67,11 @@ export class PeopleDirectory {
     return this.assignments.userIdOf(db, employeeId);
   }
 
+  /** True when the user exists and is ACTIVE — the taker of a must-return cash out (P7-RULE-09 step 4). */
+  userIsActive(db: Tx, userId: string): Promise<boolean> {
+    return this.repository.userIsActive(db, userId);
+  }
+
   /**
    * The primary branch of an employee today (Myanmar Time): the active assignment with the earliest
    * effective_from, ties by created_at then id; null with no active assignment (API-AUD-01 ·

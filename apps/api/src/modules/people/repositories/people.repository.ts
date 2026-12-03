@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { type BranchAssignment, type BranchSummary, businessDateOf } from '@point/shared';
+import {
+  type BranchAssignment,
+  type BranchSummary,
+  UserStatus,
+  businessDateOf,
+} from '@point/shared';
 
 import { PrismaService } from '../../../common/database/prisma.service.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
@@ -155,5 +160,11 @@ export class PeopleRepository {
       select: { branch_id: true },
     });
     return row?.branch_id ?? null;
+  }
+
+  /** True when the user exists and is ACTIVE (`users.status` 1) — read in the caller's transaction. */
+  async userIsActive(db: Tx, userId: string): Promise<boolean> {
+    const row = await db.users.findUnique({ where: { id: userId }, select: { status: true } });
+    return row?.status === UserStatus.ACTIVE;
   }
 }
