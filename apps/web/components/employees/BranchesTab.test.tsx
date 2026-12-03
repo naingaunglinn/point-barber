@@ -8,17 +8,23 @@ import { SUMMARIES } from '../../test/branch-fixtures';
 import { EMPLOYEE_IDS, PEOPLE, assignmentOf, employeeOf } from '../../test/employee-fixtures';
 import { renderPos, routeFetch } from '../../test/pos-render';
 import { json, problem } from '../../test/render';
-import { BranchesTab } from './BranchesTab';
 
 // add-employee-management task 10.3 — "The Branches tab shows the whole assignment history and adds or ends an
 // assignment" (AD-EMP-02 · D-EMP-01 · P1.EMP.06 / 07 / 08 · AD-PERM-04 · spec-fixtures 05/Oct/2026 10:42 AM MMT):
 // Ko Lin's empty tab and *Add branch* with B3, Ko Naing's history row with no *End*, ending Ko Min's B3 with the
 // booking warning under the row, and the read-only view for the seed Manager.
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/employees/x',
+  useSearchParams: () => new URLSearchParams(),
+}));
 const toastSuccess = vi.hoisted(() => vi.fn());
 vi.mock('@point/ui', async (importOriginal) => {
   const ui = await importOriginal<typeof import('@point/ui')>();
   return { ...ui, toast: { ...ui.toast, success: toastSuccess } };
 });
+
+const { BranchesTab } = await import('./BranchesTab');
 
 const KO_LIN = employeeOf({
   id: '0199a3f2-0000-7000-8003-00000000e010',

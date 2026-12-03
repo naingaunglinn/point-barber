@@ -48,6 +48,8 @@ import { FutureBookings } from './FutureBookings';
 // scope is decided by the API on every request; the screen only mirrors it.
 
 const CODE = 'employee.branch_assign';
+/** Between the first and the last day of a row: "01/Sep/2026 – 30/Sep/2026". */
+const RANGE_DASH = ' – ';
 
 function Row({
   assignment,
@@ -89,7 +91,7 @@ function Row({
           <span className="font-semibold">{assignment.branch.code}</span>
           {' · '}
           <DateText value={assignment.effective_from} />
-          {' – '}
+          {RANGE_DASH}
           {assignment.effective_to === null ? null : <DateText value={assignment.effective_to} />}
         </span>
         {canEnd && !ending ? (
