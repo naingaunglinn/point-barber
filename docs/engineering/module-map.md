@@ -185,16 +185,25 @@ declares in `finance/index.ts`, and the other module registers its implementatio
 imports nothing from `cash-closing` or `sales` (a test pins it). A port with no implementation answers an empty
 map; the three that a tested path needs throw at start.
 
-| Port (declared in `finance`)   | Implemented by                                     | Purpose                                                  | Change                 |
-| ------------------------------ | -------------------------------------------------- | -------------------------------------------------------- | ---------------------- |
-| `CashIncomeDayGate.assertOpen` | `cash-closing` (a wrapper of `DayLock.assertOpen`) | the day lock of a cash income (P7-RULE-16)               | `add-expenses-incomes` |
-| `PurchaseLabels.describe`      | `inventory` (`add-purchases`)                      | the description of the purchase expense (P7-RULE-15)     | `add-expenses-incomes` |
-| `PayrollRunLinks.runIds`       | `payroll` (`add-payroll-finalize-pay`)             | `links.payroll_run_id` of a source 3 row                 | `add-expenses-incomes` |
-| `CashOutDates.origins`         | `cash-closing` (`add-cash-outs-returns`)           | `links.original_expense.cash_out_date` of a source 6 row | `add-expenses-incomes` |
-| `PaymentMethodLookup.find`     | `sales` (a wrapper of `PaymentMethods.find`)       | the method check of an income create or edit             | `add-expenses-incomes` |
+| Port (declared in `finance`)   | Implemented by                                                                                   | Purpose                                                  | Change                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | ---------------------- |
+| `CashIncomeDayGate.assertOpen` | `cash-closing` (a wrapper of `DayLock.assertOpen`)                                               | the day lock of a cash income (P7-RULE-16)               | `add-expenses-incomes` |
+| `PurchaseLabels.describe`      | `inventory` (`add-purchases`)                                                                    | the description of the purchase expense (P7-RULE-15)     | `add-expenses-incomes` |
+| `PayrollRunLinks.runIds`       | `payroll` (`add-payroll-finalize-pay`)                                                           | `links.payroll_run_id` of a source 3 row                 | `add-expenses-incomes` |
+| `CashOutDates.origins`         | `cash-closing` (`add-cash-outs-returns`)                                                         | `links.original_expense.cash_out_date` of a source 6 row | `add-expenses-incomes` |
+| `PaymentMethodLookup.find`     | `sales` (a wrapper of `PaymentMethods.find`)                                                     | the method check of an income create or edit             | `add-expenses-incomes` |
+| `SalesRevenueReads`            | `sales` (`SalesRevenue`)                                                                         | the sales figures of the P&L and report ① (P7-RULE-17)   | `add-pnl`              |
+| `CashClosingPnlReads`          | `cash-closing` (a thin class over `DailyClosings.openDays` and the outstanding must-return read) | `days_not_closed` and the outstanding note of the P&L    | `add-pnl`              |
+| `PayrollCoverage.monthCovered` | `payroll` (an adapter over `PayrollLock.finalizedRunFor`)                                        | `payroll_finalized` of the P&L; absent = `false`         | `add-pnl`              |
 
 The change adds no advisory lock key: the day lock is `day:<branch_id>:<business_date>` above, and a cash income
 takes it through `CashIncomeDayGate`.
+
+The P&L of `add-pnl` (design D1) lives in `finance/pnl/`. It writes nothing new: no table, no advisory lock key, no audit
+row, no event. `finance` reads `sales` and `refunds` only through `SalesRevenueReads`, `cash_outs` and `daily_closings`
+only through `CashClosingPnlReads` and `CashOutDates`, and `payroll_runs` only through `PayrollCoverage`; each of the three
+is implemented by the module named in the table above and registered in its `onModuleInit`. `SalesRevenueReads` and
+`CashClosingPnlReads` throw on first use when nothing is registered; `PayrollCoverage` answers `false`.
 
 ## Advisory lock keys
 

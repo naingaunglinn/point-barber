@@ -17,6 +17,7 @@ import {
   MANAGER_PART6_COUNT_SEED_CODES,
   MANAGER_PART6_SEED_CODES,
   MANAGER_PRICE_SEED_CODES,
+  MANAGER_PART7_PNL_SEED_CODES,
   MANAGER_PART7_SEED_CODES,
   MANAGER_PART6_PURCHASE_SEED_CODES,
   MANAGER_PART6_STOCK_SEED_CODES,
@@ -242,6 +243,20 @@ describe('seed roles — Part 7 expense and income codes', () => {
     expect(manager).toStrictEqual([]);
     const barber = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
     expect(barber.filter((code) => /^(expense|income)\./.test(code))).toStrictEqual([]);
+  });
+});
+
+// add-pnl task 1.2 — "The code pnl.view exists at mixed level and the Manager holds it" (Part 7 §10 · D-ROLE-09):
+// the Manager seed holds `pnl.view` (branch scope), the Barber seed none. The roles on an empty database:
+// base-seed.int.test.ts.
+describe('seed roles — Part 7 pnl.view', () => {
+  it('Manager: pnl.view', () => {
+    expect([...MANAGER_PART7_PNL_SEED_CODES]).toStrictEqual(['pnl.view']);
+  });
+
+  it('Barber: no pnl code', () => {
+    const barber = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
+    expect(barber.filter((code) => code.startsWith('pnl.'))).toStrictEqual([]);
   });
 });
 

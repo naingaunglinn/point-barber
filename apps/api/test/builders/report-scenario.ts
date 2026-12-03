@@ -15,6 +15,7 @@ import {
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import type { PrismaService } from '../../src/common/database/prisma.service.js';
+import type { Tx } from '../../src/common/database/transaction-runner.js';
 import type { FixturePerson } from '../helpers/seeded.js';
 import { addCustomer } from './customers.js';
 import { incompleteVisit } from './sales.js';
@@ -33,10 +34,10 @@ const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', '
 export const mmt = (day: string, time: string): Date => new Date(`${day}T${time}:00+06:30`);
 const dateColumn = (at: Date): Date => new Date(`${businessDateOf(at)}T00:00:00Z`);
 
-type Person = Extract<FixturePerson, 'E001' | 'E002' | 'E003' | 'E004' | 'E005' | 'E006'>;
+type Person = Extract<FixturePerson, 'E001' | 'E002' | 'E003' | 'E004' | 'E005' | 'E006' | 'E007'>;
 type Method = 'CASH' | 'KBZPAY';
 
-interface Line {
+export interface Line {
   readonly service?: keyof typeof services;
   readonly product?: keyof typeof products;
   readonly name: string;
@@ -46,6 +47,8 @@ interface Line {
   /** A TRANSPORT_FEE line: no service, product or performer, no discount (D-SVC-06). */
   readonly transport?: boolean;
   readonly discount?: number;
+  /** add-pnl: a line removed while the sale was OPEN (`removed_at` set); it is in no subtotal or total. */
+  readonly removed?: boolean;
 }
 
 interface PaymentSpec {
@@ -56,7 +59,7 @@ interface PaymentSpec {
   readonly verifiedBy?: { readonly person: Person; readonly at: Date };
 }
 
-interface Row {
+export interface Row {
   readonly receipt: string;
   readonly branch: string;
   readonly at: Date;
@@ -73,6 +76,11 @@ interface Row {
     readonly proxyReason?: number;
   };
   readonly open?: boolean;
+  /** add-pnl: `service_charge_amount` and `tax_amount` of the sale; the total adds both (`sales_amounts_chk`). */
+  readonly serviceCharge?: number;
+  readonly tax?: number;
+  /** add-pnl: a CANCELLED sale (status 0) instead of a FINISHED one; it has no receipt number. */
+  readonly cancelled?: boolean;
 }
 
 function receiptParts(receipt: string): { year: number; month: number; seq: number } {
@@ -85,7 +93,7 @@ function receiptParts(receipt: string): { year: number; month: number; seq: numb
   };
 }
 
-async function methodId(prisma: PrismaService, code: Method): Promise<string> {
+async function methodId(prisma: Tx, code: Method): Promise<string> {
   return (await prisma.payment_methods.findFirstOrThrow({ where: { code }, select: { id: true } }))
     .id;
 }
@@ -98,10 +106,11 @@ export interface BuiltSale {
 }
 
 /** One sale: visit, OPEN sale with lines, then FINISHED with its receipt, then its payments. */
-export async function reportSale(prisma: PrismaService, row: Row): Promise<BuiltSale> {
-  const subtotal = row.lines.reduce((sum, line) => sum + line.price, 0);
-  const discount = row.lines.reduce((sum, line) => sum + (line.discount ?? 0), 0);
-  const total = subtotal - discount;
+export async function reportSale(prisma: Tx, row: Row): Promise<BuiltSale> {
+  const active = row.lines.filter((line) => line.removed !== true);
+  const subtotal = active.reduce((sum, line) => sum + line.price, 0);
+  const discount = active.reduce((sum, line) => sum + (line.discount ?? 0), 0);
+  const total = subtotal - discount + (row.serviceCharge ?? 0) + (row.tax ?? 0);
   const recorder = users[row.visit?.recordedBy ?? row.visit?.performer ?? 'E001'];
   let visitId: string | null = null;
   if (row.visit !== undefined) {
@@ -161,10 +170,20 @@ export async function reportSale(prisma: PrismaService, row: Row): Promise<Built
         list_price_amount: BigInt(line.price),
         unit_price_amount: BigInt(line.price),
         line_discount_amount: BigInt(line.discount ?? 0),
+        ...(line.removed === true
+          ? { removed_at: row.at, removed_by_user_id: recorder, removed_reason: 'Added by mistake' }
+          : {}),
       },
     });
   }
   if (row.open === true) return { saleId, visitId, items, payments: [] };
+  if (row.cancelled === true) {
+    await prisma.sales.update({
+      where: { id: saleId },
+      data: { status: SaleStatus.CANCELLED, cancelled_at: row.at },
+    });
+    return { saleId, visitId, items, payments: [] };
+  }
   const parts = receiptParts(row.receipt);
   await prisma.sales.update({
     where: { id: saleId },
@@ -173,6 +192,8 @@ export async function reportSale(prisma: PrismaService, row: Row): Promise<Built
       subtotal_amount: BigInt(subtotal),
       discount_amount: BigInt(discount),
       discount_code_id: row.discountCodeId ?? null,
+      service_charge_amount: BigInt(row.serviceCharge ?? 0),
+      tax_amount: BigInt(row.tax ?? 0),
       total_amount: BigInt(total),
       receipt_number: row.receipt,
       receipt_year: parts.year,
