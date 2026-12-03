@@ -49,7 +49,12 @@ describe('add-attendance-clock · the Today chip', () => {
     routeFetch(fetchMock, {
       [STATUS]: json(
         200,
-        statusOf({ open_record: recordOf({ business_date: '2026-10-03', clock_in_at: '2026-10-03T10:00:00+06:30' }) }),
+        statusOf({
+          open_record: recordOf({
+            business_date: '2026-10-03',
+            clock_in_at: '2026-10-03T10:00:00+06:30',
+          }),
+        }),
       ),
     });
     renderPos(<ClockChip />);

@@ -48,10 +48,15 @@ describe('add-attendance-clock · Branch QR', () => {
     const card = await screen.findByTestId('qr-card');
     expect(card.textContent).toContain('STAFF ATTENDANCE — not for customers');
     expect(screen.getByTestId('qr-card-branch').textContent).toBe('Point 3.0');
-    expect(screen.getByTestId('qr-card-issued').textContent).toBe('Issued 01/Oct/2026 by U Kyaw Zin');
+    expect(screen.getByTestId('qr-card-issued').textContent).toBe(
+      'Issued 01/Oct/2026 by U Kyaw Zin',
+    );
     // The drawing is the encoder's matrix of the poster address — not of the bare token.
     const drawn = await screen.findByTestId('qr-code');
-    const { size, data } = encode('https://app.point.test/clock?t=' + B3_TOKEN, { ecc: 'M', border: 0 });
+    const { size, data } = encode('https://app.point.test/clock?t=' + B3_TOKEN, {
+      ecc: 'M',
+      border: 0,
+    });
     expect(drawn.getAttribute('viewBox')).toBe(`0 0 ${size + 8} ${size + 8}`);
     expect(drawn.querySelector('path')?.getAttribute('d')?.split('M').length).toBe(
       data.flat().filter(Boolean).length + 1,
@@ -59,7 +64,9 @@ describe('add-attendance-clock · Branch QR', () => {
     expect(drawn.getAttribute('role')).toBe('img');
     expect(setItem).not.toHaveBeenCalled();
     expect(window.localStorage.length + window.sessionStorage.length).toBe(0);
-    expect(screen.getByTestId('qr-history').textContent).toContain('Issued 01/Oct/2026 by U Kyaw Zin');
+    expect(screen.getByTestId('qr-history').textContent).toContain(
+      'Issued 01/Oct/2026 by U Kyaw Zin',
+    );
   });
 
   it('Scenario: Ma Hnin regenerates — the confirmation, the new code, the old one revoked by her; no Revoke for her', async () => {
@@ -75,7 +82,9 @@ describe('add-attendance-clock · Branch QR', () => {
     expect(dialog.textContent).toContain('If this code is replaced, the old one stops working.');
     fireEvent.click(await dialogButton('Regenerate'));
     await waitFor(() => expect(screen.getAllByTestId('qr-history-entry')).toHaveLength(2));
-    expect(screen.getByTestId('qr-history').textContent).toContain('Revoked 05/Oct/2026 by Ma Hnin');
+    expect(screen.getByTestId('qr-history').textContent).toContain(
+      'Revoked 05/Oct/2026 by Ma Hnin',
+    );
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
   });
 
@@ -139,7 +148,10 @@ describe('add-attendance-clock · Branch QR', () => {
   it('Scenario: A caller who may not issue sees the empty state without Issue code', async () => {
     routeFetch(fetchMock, { [B3_QR]: json(200, qrOf({ active: false })) });
     renderPos(<BranchQrScreen />, {
-      me: { ...QR_PEOPLE.hnin, grants: QR_PEOPLE.hnin.grants.filter((grant) => grant.code === 'attendance_qr.view') },
+      me: {
+        ...QR_PEOPLE.hnin,
+        grants: QR_PEOPLE.hnin.grants.filter((grant) => grant.code === 'attendance_qr.view'),
+      },
     });
     await screen.findByText('No code for this branch yet.');
     expect(screen.queryByRole('button', { name: 'Issue code' })).toBeNull();

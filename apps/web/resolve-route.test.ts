@@ -182,9 +182,7 @@ describe('add-attendance-clock · attendance · The poster address opens the clo
   const TOKEN = 'Qm9hcmRCM1Rva2VuLTAxMjM0NTY3ODlBQkNERUZHSEl';
 
   it('Scenario: Signed out — sign-in first, with the poster address as the way back', () => {
-    expect(
-      resolveRoute('app.point.test', '/clock', hosts, { search: `?t=${TOKEN}` }),
-    ).toEqual({
+    expect(resolveRoute('app.point.test', '/clock', hosts, { search: `?t=${TOKEN}` })).toEqual({
       kind: 'redirect',
       location: `/login?return_to=${encodeURIComponent(`/clock?t=${TOKEN}`)}`,
     });

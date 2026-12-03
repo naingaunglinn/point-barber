@@ -78,14 +78,21 @@ export function ClockInFlow({
   const run = async (action: 'in' | 'out', qrToken?: string) => {
     setStep({ kind: 'working', phase: 'locating' });
     if ((await permissionState('geolocation')) === 'denied') {
-      setStep({ kind: 'locationDenied', retry: { kind: 'run', action, ...(qrToken === undefined ? {} : { token: qrToken }) } });
+      setStep({
+        kind: 'locationDenied',
+        retry: { kind: 'run', action, ...(qrToken === undefined ? {} : { token: qrToken }) },
+      });
       return;
     }
     let position: ClockPosition;
     try {
       position = await currentPosition();
     } catch (failure) {
-      const retry: Retry = { kind: 'run', action, ...(qrToken === undefined ? {} : { token: qrToken }) };
+      const retry: Retry = {
+        kind: 'run',
+        action,
+        ...(qrToken === undefined ? {} : { token: qrToken }),
+      };
       setStep(
         failure instanceof PositionError && failure.kind === 'denied'
           ? { kind: 'locationDenied', retry }
@@ -112,7 +119,9 @@ export function ClockInFlow({
       setStep({
         kind: 'refused',
         problem,
-        retry: again ? { kind: 'scan' } : { kind: 'run', action, ...(qrToken === undefined ? {} : { token: qrToken }) },
+        retry: again
+          ? { kind: 'scan' }
+          : { kind: 'run', action, ...(qrToken === undefined ? {} : { token: qrToken }) },
       });
     }
   };
@@ -181,7 +190,7 @@ export function ClockInFlow({
         onBack={() => setStep({ kind: 'idle' })}
       />
     );
-  } else if (autoPending) {
+  } else if (autoPending && !status.isError) {
     body = <Skeleton shape="text" count={2} />;
   } else {
     body = (
@@ -317,7 +326,10 @@ function StepView({
         </div>
       );
     case 'done': {
-      const at = step.action === 'in' ? step.record.clock_in_at : (step.record.clock_out_at ?? step.record.updated_at);
+      const at =
+        step.action === 'in'
+          ? step.record.clock_in_at
+          : (step.record.clock_out_at ?? step.record.updated_at);
       const warnings = messages.warningTexts(step.record.warnings);
       return (
         <section className="grid gap-3" data-testid="clock-done">

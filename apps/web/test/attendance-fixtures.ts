@@ -83,8 +83,20 @@ export function statusOf(
       },
     ],
     branches: [
-      { id: IDS.B3, name_mm: 'ပွိုင့် ၃.၀', name_en: 'Point 3.0', radius_meters: 100, has_location: true },
-      { id: B1, name_mm: 'ပွိုင့် ၁.၀', name_en: 'Point 1.0', radius_meters: 100, has_location: true },
+      {
+        id: IDS.B3,
+        name_mm: 'ပွိုင့် ၃.၀',
+        name_en: 'Point 3.0',
+        radius_meters: 100,
+        has_location: true,
+      },
+      {
+        id: B1,
+        name_mm: 'ပွိုင့် ၁.၀',
+        name_en: 'Point 1.0',
+        radius_meters: 100,
+        has_location: true,
+      },
     ],
   });
 }

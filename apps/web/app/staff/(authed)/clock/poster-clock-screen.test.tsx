@@ -52,7 +52,9 @@ describe('add-attendance-clock · the poster address', () => {
       },
     });
     renderPos(<PosterClockScreen />);
-    expect((await screen.findByTestId('clock-done')).textContent).toContain('Clocked in 9:02 AM at Point 3.0');
+    expect((await screen.findByTestId('clock-done')).textContent).toContain(
+      'Clocked in 9:02 AM at Point 3.0',
+    );
     expect(addressesAtRequest).toStrictEqual(['/clock']);
     expect(window.location.search).toBe('');
     expect(screen.queryByTestId('scanner')).toBeNull();
@@ -64,7 +66,9 @@ describe('add-attendance-clock · the poster address', () => {
     window.history.replaceState(null, '', '/clock?t=short');
     routeFetch(fetchMock, { 'GET /api/v1/me/attendance/status': json(200, statusOf()) });
     renderPos(<PosterClockScreen />);
-    expect((await screen.findByTestId('clock-poster-invalid')).textContent).toBe('This code is not valid.');
+    expect((await screen.findByTestId('clock-poster-invalid')).textContent).toBe(
+      'This code is not valid.',
+    );
     await screen.findByTestId('clock-in');
     expect(window.location.search).toBe('');
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0);

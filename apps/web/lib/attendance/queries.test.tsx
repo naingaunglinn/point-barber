@@ -96,7 +96,9 @@ describe('add-attendance-clock · each result has its own message', () => {
       already_clocked_in: "You're already clocked in at this branch.",
       not_clocked_in: "You're not clocked in.",
     };
-    renderPos(<Texts problems={Object.keys(expected).map((code) => refusal(code))} warnings={[]} />);
+    renderPos(
+      <Texts problems={Object.keys(expected).map((code) => refusal(code))} warnings={[]} />,
+    );
     for (const [code, text] of Object.entries(expected)) {
       expect(screen.getByTestId(`problem-${code}`).textContent).toBe(text);
     }
@@ -132,7 +134,9 @@ describe('add-attendance-clock · each result has its own message', () => {
     );
     // The branch of the closed record is named from today's branches (P5.ATT.01) once the status is read.
     await waitFor(() => expect(screen.getByTestId('warnings').textContent).toContain('Point 1.0'));
-    expect([...screen.getByTestId('warnings').querySelectorAll('li')].map((li) => li.textContent)).toStrictEqual([
+    expect(
+      [...screen.getByTestId('warnings').querySelectorAll('li')].map((li) => li.textContent),
+    ).toStrictEqual([
       'Late 12 min',
       'Left 30 min early',
       'No shift matches this time — your time is recorded.',
@@ -140,7 +144,6 @@ describe('add-attendance-clock · each result has its own message', () => {
     ]);
   });
 });
-
 
 function Calls({ token }: Readonly<{ token: string }>) {
   const status = useAttendanceStatus();
@@ -201,7 +204,9 @@ describe('add-attendance-clock · the clock hooks', () => {
     await waitFor(() => expect(screen.getByTestId('open').textContent).toBe('none'));
     screen.getByText('in').click();
     await waitFor(() =>
-      expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/status'))).toHaveLength(2),
+      expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/status'))).toHaveLength(
+        2,
+      ),
     );
   });
 });

@@ -89,7 +89,9 @@ describe('add-attendance-clock · My attendance', () => {
     renderPos(<MyAttendanceScreen />);
     fireEvent.click(await screen.findByTestId(`my-record-${TODAY.id}`));
     const sheet = await screen.findByTestId('my-record-sheet');
-    expect(within(sheet).getByTestId('my-record-in-position').textContent).toBe('Position: 16.8004, 96.15');
+    expect(within(sheet).getByTestId('my-record-in-position').textContent).toBe(
+      'Position: 16.8004, 96.15',
+    );
     expect(within(sheet).queryByTestId('my-record-out-position')).toBeNull();
   });
 

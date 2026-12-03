@@ -99,7 +99,13 @@ export function useStaffRail(): {
                   : []),
                 // Team › Attendance › Branch QR (add-attendance-clock design D10 · AD-NAV-02): `attendance_qr.view⁺`.
                 ...(attendanceQr
-                  ? [{ key: 'attendanceQr', label: tTeam('attendanceQr'), href: '/team/attendance/qr' }]
+                  ? [
+                      {
+                        key: 'attendanceQr',
+                        label: tTeam('attendanceQr'),
+                        href: '/team/attendance/qr',
+                      },
+                    ]
                   : []),
               ],
             },

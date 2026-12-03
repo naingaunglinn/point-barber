@@ -22,7 +22,11 @@ describe('add-attendance-clock · AttendanceQrCard', () => {
     const { active } = qrOf();
     if (active === null) throw new Error('fixture has an active code');
     render(
-      <NextIntlClientProvider locale={locale} messages={loadMessages(locale)} timeZone="Asia/Yangon">
+      <NextIntlClientProvider
+        locale={locale}
+        messages={loadMessages(locale)}
+        timeZone="Asia/Yangon"
+      >
         <FormatProvider locale={locale} profile="app">
           <ClockProvider now={'2026-10-05T10:42:00+06:30' as never}>
             <AttendanceQrCard active={active} branchName="Point 3.0" />

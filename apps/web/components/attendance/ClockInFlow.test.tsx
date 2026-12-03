@@ -10,7 +10,9 @@ import { json, problem } from '../../test/render';
 // D10 · "Location is taken only at clock-in and clock-out…"): the explanation, the scanner, the position, the
 // answer, Clock out and the stale open record. The scanner is replaced by buttons that report what a camera
 // would read; the browser's permissions and position are stubbed.
-const scan = vi.hoisted(() => ({ foreign: 'https://example.com/clock?t=Qm9hcmRCM1Rva2VuLTAxMjM0NTY3ODlBQkNERUZHSEl' }));
+const scan = vi.hoisted(() => ({
+  foreign: 'https://example.com/clock?t=Qm9hcmRCM1Rva2VuLTAxMjM0NTY3ODlBQkNERUZHSEl',
+}));
 vi.mock('./ClockScanner', () => ({
   ClockScanner: (props: {
     onResult: (text: string) => void;
@@ -18,7 +20,13 @@ vi.mock('./ClockScanner', () => ({
     onClose: () => void;
   }) => (
     <div data-testid="scanner">
-      <button onClick={() => props.onResult(`${window.location.origin}/clock?t=Qm9hcmRCM1Rva2VuLTAxMjM0NTY3ODlBQkNERUZHSEl`)}>
+      <button
+        onClick={() =>
+          props.onResult(
+            `${window.location.origin}/clock?t=Qm9hcmRCM1Rva2VuLTAxMjM0NTY3ODlBQkNERUZHSEl`,
+          )
+        }
+      >
         scan-ok
       </button>
       <button onClick={() => props.onResult(scan.foreign)}>scan-foreign</button>
@@ -44,7 +52,9 @@ let permissions: Record<string, PermissionState | 'throws'>;
 
 const AT_THE_DOOR = { coords: { latitude: 16.8004, longitude: 96.15, accuracy: 12 } };
 const posted = (suffix: string) =>
-  fetchMock.mock.calls.filter(([url, init]) => String(url).endsWith(suffix) && init?.method === 'POST');
+  fetchMock.mock.calls.filter(
+    ([url, init]) => String(url).endsWith(suffix) && init?.method === 'POST',
+  );
 
 beforeEach(() => {
   fetchMock.mockReset();
@@ -117,7 +127,9 @@ describe('add-attendance-clock · Clock in', () => {
     renderPos(<ClockInFlow />);
     await clockInClicked();
     fireEvent.click(await screen.findByText('scan-foreign'));
-    expect((await screen.findByTestId('clock-refused')).textContent).toContain('This code is not valid.');
+    expect((await screen.findByTestId('clock-refused')).textContent).toContain(
+      'This code is not valid.',
+    );
     expect(posted('/clock-in')).toHaveLength(0);
     expect(getCurrentPosition).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
@@ -182,7 +194,9 @@ describe('add-attendance-clock · Clock in', () => {
     await clockInClicked();
     await scanned();
     const refused = await screen.findByTestId('clock-refused');
-    expect(refused.textContent).toContain("You're 240 m from Point 3.0; you need to be within 100 m");
+    expect(refused.textContent).toContain(
+      "You're 240 m from Point 3.0; you need to be within 100 m",
+    );
     fireEvent.click(within(refused).getByRole('button'));
     expect(await screen.findByTestId('clock-done')).toBeTruthy();
     // The same code, a second position: no second scan.
@@ -279,9 +293,13 @@ describe('add-attendance-clock · Clock in', () => {
       [CLOCK_IN]: json(201, recordOf()),
     });
     renderPos(<ClockInFlow token={B3_TOKEN} autoStart />);
-    expect((await screen.findByTestId('clock-done')).textContent).toContain('Clocked in 9:02 AM at Point 3.0');
+    expect((await screen.findByTestId('clock-done')).textContent).toContain(
+      'Clocked in 9:02 AM at Point 3.0',
+    );
     expect(screen.queryByTestId('scanner')).toBeNull();
-    expect(JSON.parse(String(posted('/clock-in')[0]?.[1]?.body))).toMatchObject({ qr_token: B3_TOKEN });
+    expect(JSON.parse(String(posted('/clock-in')[0]?.[1]?.body))).toMatchObject({
+      qr_token: B3_TOKEN,
+    });
   });
 
   it('Scenario: A poster scanned while already clocked in — the "already clocked in" state', async () => {
@@ -326,10 +344,14 @@ describe('add-attendance-clock · Clock out and the stale record', () => {
       ),
     });
     renderPos(<ClockInFlow />);
-    expect((await screen.findByTestId('clock-open')).textContent).toBe('Clocked in 9:02 AM · Point 3.0');
+    expect((await screen.findByTestId('clock-open')).textContent).toBe(
+      'Clocked in 9:02 AM · Point 3.0',
+    );
     expect(screen.queryByTestId('clock-in')).toBeNull();
     fireEvent.click(screen.getByTestId('clock-out'));
-    expect((await screen.findByTestId('clock-done')).textContent).toContain('Clocked out 9:00 PM at Point 3.0');
+    expect((await screen.findByTestId('clock-done')).textContent).toContain(
+      'Clocked out 9:00 PM at Point 3.0',
+    );
     expect(screen.getByTestId('clock-warnings').textContent).toBe('Left 30 min early');
     expect(screen.queryByTestId('scanner')).toBeNull();
     expect(getCurrentPosition).toHaveBeenCalledTimes(1);
@@ -342,7 +364,15 @@ describe('add-attendance-clock · Clock out and the stale record', () => {
 
   it('Scenario: An open record of an earlier date — Clock in with the stale-record reminder', async () => {
     routeFetch(fetchMock, {
-      [STATUS]: json(200, statusOf({ open_record: recordOf({ business_date: '2026-10-03', clock_in_at: '2026-10-03T10:00:00+06:30' }) })),
+      [STATUS]: json(
+        200,
+        statusOf({
+          open_record: recordOf({
+            business_date: '2026-10-03',
+            clock_in_at: '2026-10-03T10:00:00+06:30',
+          }),
+        }),
+      ),
     });
     renderPos(<ClockInFlow />);
     expect((await screen.findByTestId('clock-stale-open')).textContent).toBe(
@@ -364,7 +394,9 @@ describe('add-attendance-clock · Clock out and the stale record', () => {
     });
     renderPos(<ClockInFlow />);
     fireEvent.click(await screen.findByTestId('clock-out'));
-    expect((await screen.findByTestId('clock-not-clocked-in')).textContent).toBe("You're not clocked in.");
+    expect((await screen.findByTestId('clock-not-clocked-in')).textContent).toBe(
+      "You're not clocked in.",
+    );
     expect(await screen.findByTestId('clock-in')).toBeTruthy();
     expect(screen.queryByTestId('clock-out')).toBeNull();
   });
@@ -376,13 +408,19 @@ describe('add-attendance-clock · Clock out and the stale record', () => {
       [CLOCK_OUT]: json(
         422,
         problem(422, 'too_far', {
-          context: { distance_meters: 240, radius_meters: 100, branch_id: '0199a3f2-0000-7000-8001-0000000000b3' },
+          context: {
+            distance_meters: 240,
+            radius_meters: 100,
+            branch_id: '0199a3f2-0000-7000-8001-0000000000b3',
+          },
         }),
       ),
     });
     renderPos(<ClockInFlow />);
     fireEvent.click(await screen.findByTestId('clock-out'));
-    expect((await screen.findByTestId('clock-refused')).textContent).toContain('You\'re 240 m from Point 3.0');
+    expect((await screen.findByTestId('clock-refused')).textContent).toContain(
+      "You're 240 m from Point 3.0",
+    );
   });
 
   it('Scenario: A status that cannot be read — the error with Retry, only while there is no data', async () => {

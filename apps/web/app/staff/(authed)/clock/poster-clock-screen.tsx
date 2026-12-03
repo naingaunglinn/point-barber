@@ -12,7 +12,8 @@ import { isClockToken } from '../../../../lib/attendance/clock-address';
 // design D8): the token is read once, dropped from the address with `history.replaceState` BEFORE anything
 // is sent — so a later request, a reload and the history hold no token (CG-OBS-03) — and the flow starts
 // with it, no scanner. A token of the wrong shape is "not valid" at once, without a request.
-type Token = { readonly state: 'reading' } | { readonly state: 'read'; readonly token: string | null };
+type Token =
+  { readonly state: 'reading' } | { readonly state: 'read'; readonly token: string | null };
 
 export function PosterClockScreen() {
   const t = useTranslations('attendance.clock');

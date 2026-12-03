@@ -29,7 +29,10 @@ export function ClockChip() {
         onClick={() => router.push('/me/clock')}
         data-testid="clock-chip"
       >
-        {t('in', { time: messages.time(open.clock_in_at), branch: messages.branchName(open.branch_id) })}
+        {t('in', {
+          time: messages.time(open.clock_in_at),
+          branch: messages.branchName(open.branch_id),
+        })}
       </Button>
     );
   }

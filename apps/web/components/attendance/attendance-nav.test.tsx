@@ -36,7 +36,8 @@ function RailProbe() {
   return (
     <output data-testid="rail">
       {JSON.stringify({
-        team: team === undefined ? null : [team.href, team.items?.map((i) => [i.key, i.label, i.href])],
+        team:
+          team === undefined ? null : [team.href, team.items?.map((i) => [i.key, i.label, i.href])],
         activeItemKey: rail.activeItemKey ?? null,
       })}
     </output>
@@ -61,7 +62,10 @@ describe('add-attendance-clock · navigation', () => {
   });
 
   it('Scenario: A holder of both — Schedule first, then Branch QR', () => {
-    const both = { ...QR_PEOPLE.kyawZin, grants: [...QR_PEOPLE.kyawZin.grants, ...SCHEDULE_PEOPLE.kyawZin.grants] };
+    const both = {
+      ...QR_PEOPLE.kyawZin,
+      grants: [...QR_PEOPLE.kyawZin.grants, ...SCHEDULE_PEOPLE.kyawZin.grants],
+    };
     expect(railOf(both).team).toStrictEqual([
       '/team/schedule',
       [

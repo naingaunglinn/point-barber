@@ -59,7 +59,10 @@ function clockText(instant: string): string {
 }
 
 async function activeToken(api: APIRequestContext): Promise<string | null> {
-  return (await readJson(qr, await api.get(`/api/v1/branches/${b3}/attendance-qr`))).active?.token ?? null;
+  return (
+    (await readJson(qr, await api.get(`/api/v1/branches/${b3}/attendance-qr`))).active?.token ??
+    null
+  );
 }
 
 /** Ko Aung's clock, closed through the API when an earlier run left it open. */
@@ -89,7 +92,9 @@ test.beforeAll(async ({ playwright }) => {
   b3 = scope.branches_in_scope.find((branch) => branch.code === 'B3')?.id ?? '';
   // B3 needs an active code; Ma Hnin (Manager · B3) may issue one.
   if ((await activeToken(hninApi)) === null) {
-    const issued = await hninApi.post(`/api/v1/branches/${b3}/attendance-qr`, { headers: APP_HEADERS });
+    const issued = await hninApi.post(`/api/v1/branches/${b3}/attendance-qr`, {
+      headers: APP_HEADERS,
+    });
     if (issued.status() !== 201) throw new Error(`issue answered ${issued.status()}`);
   }
   token = (await activeToken(hninApi)) ?? '';
@@ -121,7 +126,7 @@ async function violations(page: Page): Promise<string[]> {
 async function phoneAt(
   browser: Parameters<typeof pageAs>[0],
   position: { latitude: number; longitude: number; accuracy: number },
-  permissions: string[] = ['geolocation', 'camera'],
+  permissions: Parameters<BrowserContext['grantPermissions']>[0] = ['geolocation', 'camera'],
 ): Promise<{ context: BrowserContext; page: Page }> {
   const opened = await pageAs(browser, aung, MOBILE);
   await opened.context.grantPermissions(permissions);
@@ -173,7 +178,9 @@ test.describe('7.1 Ko Aung — location denied, and the phone’s clock two hour
     await context.close();
   });
 
-  test('the result and My attendance show the server’s time, not the phone’s', async ({ browser }) => {
+  test('the result and My attendance show the server’s time, not the phone’s', async ({
+    browser,
+  }) => {
     setLanguage(PEOPLE.aung, 'en');
     const { context, page } = await phoneAt(browser, AT_THE_DOOR);
     await page.addInitScript(shiftDeviceClock, Date.now() + TWO_HOURS_MS);
@@ -243,7 +250,10 @@ test.describe('7.2 Branch QR at 1280 × 800 — regenerate, the replaced poster,
     setLanguage(PEOPLE.aung, 'en');
     const phone = await phoneAt(browser, AT_THE_DOOR);
     await phone.page.goto(`/clock?t=${old}`);
-    await expect(phone.page.getByTestId('clock-refused')).toHaveAttribute('data-code', 'qr_revoked');
+    await expect(phone.page.getByTestId('clock-refused')).toHaveAttribute(
+      'data-code',
+      'qr_revoked',
+    );
     await phone.context.close();
 
     const barber = await pageAs(browser, aung, DESKTOP);

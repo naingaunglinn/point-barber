@@ -162,9 +162,15 @@ function recordCard(
   t: Translate,
 ): CardSpec {
   const flags = [
-    ...(record.late_minutes > 0 ? [messages.warningTexts([{ code: 'late', params: { minutes: record.late_minutes } }])] : []),
+    ...(record.late_minutes > 0
+      ? [messages.warningTexts([{ code: 'late', params: { minutes: record.late_minutes } }])]
+      : []),
     ...(record.early_leave_minutes > 0
-      ? [messages.warningTexts([{ code: 'early_leave', params: { minutes: record.early_leave_minutes } }])]
+      ? [
+          messages.warningTexts([
+            { code: 'early_leave', params: { minutes: record.early_leave_minutes } },
+          ]),
+        ]
       : []),
   ].flat();
   return {

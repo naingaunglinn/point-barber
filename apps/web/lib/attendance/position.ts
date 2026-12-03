@@ -52,7 +52,9 @@ export function currentPosition(): Promise<ClockPosition> {
           accuracy_meters: coords.accuracy,
         }),
       (failure) =>
-        reject(new PositionError(failure.code === failure.PERMISSION_DENIED ? 'denied' : 'unavailable')),
+        reject(
+          new PositionError(failure.code === failure.PERMISSION_DENIED ? 'denied' : 'unavailable'),
+        ),
       POSITION_OPTIONS,
     );
   });
