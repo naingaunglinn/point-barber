@@ -20,9 +20,12 @@ import { GrantSet, GrantSource } from './grant-set.js';
 import {
   type RequestParts,
   branchIdsAt,
+  isBlank,
   entityIdAt,
   paramAt,
   parseBranchPath,
+  parseEmployeeTarget,
+  parseOrSelf,
   requestValueAt,
   targetFieldAt,
 } from './paths.js';
@@ -129,12 +132,19 @@ export class AccessGuard implements CanActivate {
     let loaded: LoadedTarget | null | undefined;
     let target: Target;
     if (declaration.target !== undefined) {
-      const id = this.employeeIdOf(declaration.target.slice('employee:'.length), parts);
-      loaded = id === undefined ? null : await this.targets.get(EMPLOYEE_TARGET)(id);
-      target =
-        loaded === null
-          ? { kind: 'missing' }
-          : { kind: 'branches', branchIds: loaded.branch_ids, match: loaded.match ?? 'all' };
+      const named = parseEmployeeTarget(declaration.target);
+      const sent = requestValueAt(named.name, parts);
+      if (named.optional && sent.found && isBlank(sent.value)) {
+        // `employee:body.<field>?` with the member absent: the caller's own employee, no target to load (D4).
+        target = { kind: 'none' };
+      } else {
+        const id = this.employeeIdOf(named.name, parts);
+        loaded = id === undefined ? null : await this.targets.get(EMPLOYEE_TARGET)(id);
+        target =
+          loaded === null
+            ? { kind: 'missing' }
+            : { kind: 'branches', branchIds: loaded.branch_ids, match: loaded.match ?? 'all' };
+      }
     } else if (declaration.branch !== undefined) {
       const path = parseBranchPath(declaration.branch);
       if (path.kind === 'entity') {
@@ -174,8 +184,11 @@ export class AccessGuard implements CanActivate {
   ): Promise<boolean> {
     const matches = (value: unknown): boolean =>
       typeof value === 'string' && (value === caller.employeeId || value === caller.userId);
-    const inRequest = requestValueAt(orSelf, parts);
-    if (inRequest.found) return matches(inRequest.value);
+    const named = parseOrSelf(orSelf);
+    const inRequest = requestValueAt(named.path, parts);
+    // `body.<field>?`: a member left out names nobody else, so the request is the caller's own (D4).
+    if (inRequest.found)
+      return (named.optional && isBlank(inRequest.value)) || matches(inRequest.value);
     const field = targetFieldAt(orSelf);
     if (field !== undefined) return matches(loaded?.[field]);
     return this.orSelf.get(orSelf)(parts, caller);

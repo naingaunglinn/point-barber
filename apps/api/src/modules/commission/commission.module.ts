@@ -3,6 +3,9 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { PeopleModule } from '../people/index.js';
 import { CodeTables, PlatformModule } from '../platform/index.js';
+import { CommissionAssignmentReads } from './assignments/commission-assignment-reads.js';
+import { CommissionAssignments } from './assignments/commission-assignments.js';
+import { EmployeeCommissionPlansController } from './assignments/employee-commission-plans.controller.js';
 import { CommissionPlanLifecycle } from './plans/commission-plan-lifecycle.js';
 import { CommissionPlanReads } from './plans/commission-plan-reads.js';
 import { CommissionPlanSeed } from './plans/commission-plan-seed.js';
@@ -12,6 +15,7 @@ import { CommissionPlansController } from './plans/commission-plans.controller.j
 import { CommissionRegistry } from './ports/commission-registry.js';
 import { AssignmentLock } from './repositories/assignment-lock.js';
 import { CommissionPlansRepository } from './repositories/commission-plans.repository.js';
+import { EmployeeCommissionPlansRepository } from './repositories/employee-commission-plans.repository.js';
 
 // Bounded context `commission` (ADR-001 · docs/engineering/module-map.md): Part 5 commission plans, their
 // dated assignment to employees and the month preview. It writes `commission_plans`,
@@ -20,11 +24,14 @@ import { CommissionPlansRepository } from './repositories/commission-plans.repos
 // base-seed step `commission plans` (order 50, after the cancel reasons 40).
 @Module({
   imports: [PlatformModule, PeopleModule],
-  controllers: [CommissionPlansController],
+  controllers: [CommissionPlansController, EmployeeCommissionPlansController],
   providers: [
     CommissionRegistry,
     AssignmentLock,
     CommissionPlansRepository,
+    EmployeeCommissionPlansRepository,
+    CommissionAssignmentReads,
+    CommissionAssignments,
     CommissionPlanSeed,
     CommissionPlanReads,
     CommissionPlanWrites,

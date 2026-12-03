@@ -4,13 +4,19 @@ import { useTranslations } from 'next-intl';
 
 import type { Messages } from '@point/i18n';
 
+import { useProductAccess } from '../../lib/products/access';
 import { useStockAccess } from '../../lib/stock/access';
+import { useSupplierAccess } from '../../lib/suppliers/access';
+import { useTransferAccess } from '../../lib/transfers/access';
 
 // The Stock menu (AD-NAV-02 · add-stock-levels-usage design D14 · spec "The Stock menu gains Stock levels,
 // Movements and Usage"): one list of screens, read by the rail's Stock module and by the Stock list of the
 // More screen (phone). A screen is listed only when it exists and the user may open it (hidden, never
-// disabled); with none shown, Stock itself is hidden. This part has *Stock levels*; *Movements* and *Usage*
-// come with part B2, *Products*, *Purchases*, *Transfers*, *Stock counts* and *Suppliers* with theirs.
+// disabled); with none shown, Stock itself is hidden. The order is the one of AD-NAV-02: *Products*
+// (add-product-catalogue — any `product.*` code), *Stock levels* (any `stock.*` code), *Transfers*
+// (add-stock-transfers task 6.1 — any `transfer.*` code, after *Purchases*, before *Stock counts*), *Suppliers*
+// (any `supplier.*` code). Each shows on its own, so a user with transfer codes only still has the Stock menu.
+// *Movements* and *Usage* come with part B2, *Purchases* and *Stock counts* with theirs.
 
 /** The item keys of `stock.nav` — every key but the menu's own title. */
 export type StockScreenKey = Exclude<keyof Messages['stock']['nav'], 'title'>;
@@ -25,8 +31,22 @@ export interface StockScreen {
 /** The Stock screens the signed-in user may open, in menu order. */
 export function useStockScreens(): readonly StockScreen[] {
   const t = useTranslations('stock.nav');
-  const access = useStockAccess();
-  return access.any ? [{ key: 'levels', label: t('levels'), href: '/stock/levels' }] : [];
+  const stock = useStockAccess();
+  const products = useProductAccess();
+  const transfers = useTransferAccess();
+  const suppliers = useSupplierAccess();
+  return [
+    ...(products.any
+      ? [{ key: 'products', label: t('products'), href: '/stock/products' } as const]
+      : []),
+    ...(stock.any ? [{ key: 'levels', label: t('levels'), href: '/stock/levels' } as const] : []),
+    ...(transfers.any
+      ? [{ key: 'transfers', label: t('transfers'), href: '/stock/transfers' } as const]
+      : []),
+    ...(suppliers.any
+      ? [{ key: 'suppliers', label: t('suppliers'), href: '/stock/suppliers' } as const]
+      : []),
+  ];
 }
 
 /** The screen the path belongs to: the most specific address wins. */

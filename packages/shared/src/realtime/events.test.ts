@@ -19,8 +19,13 @@ import {
   cashOutUpdated,
   cashReturnCancelled,
   cashReturnCreated,
+  eligibilityChanged,
   expenseUpdated,
+  importUpdated,
   incomeUpdated,
+  notificationCreated,
+  notificationReadAll,
+  notificationUpdated,
   paymentVoided,
   receivableChanged,
   SESSION_UPDATE_REASONS,
@@ -48,8 +53,13 @@ describe('realtime catalogue — finance entries', () => {
       'cash_out.updated',
       'cash_return.cancelled',
       'cash_return.created',
+      'eligibility.changed',
       'expense.updated',
+      'import.updated',
       'income.updated',
+      'notification.created',
+      'notification.read_all',
+      'notification.updated',
       'payment.voided',
       'receivable.changed',
       'sale.cancelled',
@@ -93,6 +103,17 @@ describe('realtime catalogue — finance entries', () => {
     );
     expect(expenseUpdated.payload.safeParse({ ...expense, source: 7 }).success).toBe(false);
     expect(expenseUpdated.payload.safeParse({ ...expense, status: 0 }).success).toBe(false);
+  });
+
+  // add-data-import task 1.6 - P8-RULE-07: `import.updated` names the job and its status, nothing else.
+  it('import.updated carries { import_id, status } for the import_jobs entity and nothing more', () => {
+    expect(importUpdated.entity).toStrictEqual({ type: 'import_jobs', id_member: 'import_id' });
+    expect(Object.keys(importUpdated.payload.shape)).toStrictEqual(['import_id', 'status']);
+    expect(importUpdated.payload.safeParse({ import_id: ID, status: 2 }).success).toBe(true);
+    expect(importUpdated.payload.safeParse({ import_id: ID, status: 5 }).success).toBe(false);
+    expect(
+      importUpdated.payload.safeParse({ import_id: ID, status: 2, file_name: 'a.csv' }).success,
+    ).toBe(false);
   });
 
   // The two member rules of API-RT-02 over the whole catalogue (task 1.3 replaced the name-regex check that
@@ -201,6 +222,50 @@ describe('add-receivables · the receivable.changed catalogue row (task 1.5)', (
     expect(names).toStrictEqual(['receivable_id', 'employee_id', 'status']);
     for (const name of names) expect(moneyMember(name, 1)).toBe(false);
     expect(names.some((name) => name.endsWith('_amount'))).toBe(false);
+  });
+});
+
+// add-notifications-inbox task 1.4 — the three bell events (design D11): counts and ids only, no text,
+// no amount member, and no recipient room inside the payload.
+describe('add-notifications-inbox · the notification events (task 1.4)', () => {
+  const entries = [notificationCreated, notificationUpdated, notificationReadAll];
+
+  it('are registered once each', () => {
+    for (const entry of entries) {
+      expect(REALTIME_EVENTS.filter((item) => item.name === entry.name)).toHaveLength(1);
+    }
+  });
+
+  it('accept the locked payloads and nothing else', () => {
+    const created = {
+      notification_id: ID,
+      type_code: 'booking.new',
+      category: 1,
+      unread_count: 3,
+      toast: true,
+    };
+    expect(notificationCreated.payload.safeParse(created).success).toBe(true);
+    expect(notificationCreated.payload.safeParse({ ...created, text: 'New booking' }).success).toBe(
+      false,
+    );
+    const updated = { notification_id: ID, action: 'read', unread_count: 2 };
+    expect(notificationUpdated.payload.safeParse(updated).success).toBe(true);
+    expect(notificationUpdated.payload.safeParse({ ...updated, action: 'moved' }).success).toBe(
+      false,
+    );
+    expect(notificationReadAll.payload.safeParse({ unread_count: 0 }).success).toBe(true);
+    expect(notificationReadAll.payload.safeParse({ unread_count: 0, rooms: [] }).success).toBe(
+      false,
+    );
+  });
+
+  it('name no member like an amount and carry no text', () => {
+    for (const entry of entries) {
+      for (const name of Object.keys(entry.payload.shape)) {
+        expect(moneyMember(name, 1)).toBe(false);
+        expect(['text', 'title', 'body', 'message']).not.toContain(name);
+      }
+    }
   });
 });
 
@@ -403,5 +468,40 @@ describe('add-realtime-gateway · the ten entries (task 1.4)', () => {
 
   it('refuses an event name outside the catalogue', () => {
     expect(entryOf('visit.rolled_back')).toBeUndefined();
+  });
+});
+
+// add-service-eligibility task 3.15 — spec "Eligibility changes are announced to the branch" (Part 2 §13 ·
+// API-RT-02 / 03): one entry, ids only, the branch lifted by the envelope, no entity.
+describe('add-service-eligibility · the eligibility.changed catalogue row (task 3.15)', () => {
+  const BRANCH = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a10';
+  const EMPLOYEE = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a15';
+
+  it('is registered once, with no entity and no family', () => {
+    expect(REALTIME_EVENTS.filter((entry) => entry.name === 'eligibility.changed')).toHaveLength(1);
+    expect(eligibilityChanged.entity).toBeNull();
+    expect(eligibilityChanged.family).toBeUndefined();
+  });
+
+  it('carries the branch and a list of employee ids, strictly', () => {
+    expect(
+      eligibilityChanged.payload.safeParse({ branch_id: BRANCH, employee_ids: [EMPLOYEE] }).success,
+    ).toBe(true);
+    expect(Object.keys(eligibilityChanged.payload.shape)).toStrictEqual([
+      'branch_id',
+      'employee_ids',
+    ]);
+    for (const extra of [{ service_id: EMPLOYEE }, { name: 'Ma Thida' }]) {
+      expect(
+        eligibilityChanged.payload.safeParse({
+          branch_id: BRANCH,
+          employee_ids: [EMPLOYEE],
+          ...extra,
+        }).success,
+      ).toBe(false);
+    }
+    expect(
+      eligibilityChanged.payload.safeParse({ branch_id: BRANCH, employee_ids: ['x'] }).success,
+    ).toBe(false);
   });
 });
