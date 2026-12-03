@@ -156,7 +156,8 @@ function LeaveForm({
     }
   }, [singleDate, portionValue, setValue]);
 
-  const earliestStart = stored !== undefined && stored.start_date < earliest ? stored.start_date : earliest;
+  const earliestStart =
+    stored !== undefined && stored.start_date < earliest ? stored.start_date : earliest;
 
   const submit = form.handleSubmit(async (body) => {
     setAlert(null);
@@ -201,7 +202,10 @@ function LeaveForm({
     testId: `leave-employee-${item.id}`,
   }));
   // The type of an edited leave may be INACTIVE now: it stays choosable (spec: an edit keeps an INACTIVE type).
-  if (stored !== undefined && !typeOptions.some((option) => option.value === stored.leave_type_id)) {
+  if (
+    stored !== undefined &&
+    !typeOptions.some((option) => option.value === stored.leave_type_id)
+  ) {
     typeOptions.unshift({
       value: stored.leave_type_id,
       label: text.typeName(stored),
@@ -216,20 +220,15 @@ function LeaveForm({
       title={title}
       dirty={form.formState.isDirty}
       footer={
-        <>
-          <Button onClick={onClose} data-testid="leave-cancel">
-            {tCommon('cancel')}
-          </Button>
-          <Button
-            type="submit"
-            form={formId}
-            variant="primary"
-            loading={form.formState.isSubmitting}
-            data-testid="leave-submit"
-          >
-            {stored === undefined ? t('form.submit') : tCommon('save')}
-          </Button>
-        </>
+        <Button
+          type="submit"
+          form={formId}
+          variant="primary"
+          loading={form.formState.isSubmitting}
+          data-testid="leave-submit"
+        >
+          {stored === undefined ? t('form.submit') : tCommon('save')}
+        </Button>
       }
     >
       <form

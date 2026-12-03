@@ -16,7 +16,8 @@ export const leaveKeys = {
   affected: (id: string) => ['leave', id, 'affected'] as const,
   /** The form's pick lists: no leave read ever depends on them. */
   types: ['leave-form', 'types'] as const,
-  employees: (branchId: string, date: string) => ['leave-form', 'employees', branchId, date] as const,
+  employees: (branchId: string, date: string) =>
+    ['leave-form', 'employees', branchId, date] as const,
 };
 
 /** The prefixes a leave write invalidates: both lists, and the drawer's reads. */

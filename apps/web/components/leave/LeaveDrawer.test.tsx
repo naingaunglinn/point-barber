@@ -35,7 +35,12 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const open = (leave: Leave, me = LEAVE_PEOPLE.hnin, bookings: readonly unknown[] = AFFECTED, routes = {}) => {
+const open = (
+  leave: Leave,
+  me = LEAVE_PEOPLE.hnin,
+  bookings: readonly unknown[] = AFFECTED,
+  routes = {},
+) => {
   routeFetch(fetchMock, {
     [`GET /api/v1/leaves/${leave.id}`]: json(200, { ...leave, affected_bookings: bookings }),
     [`GET /api/v1/leaves/${leave.id}/affected-bookings`]: json(200, { items: bookings }),
@@ -69,10 +74,17 @@ describe('add-leave-requests · leave · The leave drawer', () => {
     const two = screen.getByTestId(`leave-affected-${second.booking_id}`);
     expect(two.textContent).toBe('2:00 PM · Ko Phyo · Point 3.0');
     expect(two.getAttribute('href')).toBe(`/bookings/${second.booking_id}`);
-    expect(screen.getByText('These bookings are not cancelled. Open one to reschedule it.')).toBeTruthy();
+    expect(
+      screen.getByText('These bookings are not cancelled. Open one to reschedule it.'),
+    ).toBeTruthy();
     expect(screen.getByTestId('leave-summary').textContent).toContain('Paid leave');
     expect(screen.getByTestId('leave-summary').textContent).toContain('08/Oct/2026 · Full day');
-    expect(actions()).toStrictEqual(['leave-approve', 'leave-reject', 'leave-edit', 'leave-cancel']);
+    expect(actions()).toStrictEqual([
+      'leave-approve',
+      'leave-reject',
+      'leave-edit',
+      'leave-cancel',
+    ]);
   });
 
   it('a leave with no bookings says so', async () => {
@@ -125,7 +137,9 @@ describe('add-leave-requests · leave · The leave drawer', () => {
     fireEvent.click(screen.getByTestId('leave-approve'));
     const alert = await screen.findByTestId('leave-drawer-alert');
     expect(alert.textContent).toContain('This leave is no longer waiting for approval.');
-    expect(sent('POST', `/api/v1/leaves/${L.aung}/approve`)).toStrictEqual({ decision_note: 'Enjoy' });
+    expect(sent('POST', `/api/v1/leaves/${L.aung}/approve`)).toStrictEqual({
+      decision_note: 'Enjoy',
+    });
   });
 
   it('Scenario: Reject needs a note — the dialog keeps itself open without one, then sends it', async () => {
@@ -153,13 +167,17 @@ describe('add-leave-requests · leave · The leave drawer', () => {
     open(LEAVES.aung, LEAVE_PEOPLE.hnin, []);
     await ready();
     fireEvent.click(screen.getByTestId('leave-edit'));
-    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: L.aung }));
+    await waitFor(() =>
+      expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: L.aung })),
+    );
     fireEvent.click(screen.getByTestId('leave-cancel'));
     expect(onCancel).toHaveBeenCalledWith(expect.objectContaining({ id: L.aung }));
   });
 
   it('an unknown or out-of-scope leave is the 404 page', async () => {
-    routeFetch(fetchMock, { [`GET /api/v1/leaves/${L.aung}`]: json(404, problem(404, 'not_found')) });
+    routeFetch(fetchMock, {
+      [`GET /api/v1/leaves/${L.aung}`]: json(404, problem(404, 'not_found')),
+    });
     renderPos(<LeaveDrawer id={L.aung} onClose={onClose} onEdit={onEdit} onCancel={onCancel} />, {
       me: LEAVE_PEOPLE.hnin,
     });
@@ -183,7 +201,9 @@ describe('add-leave-requests · leave · Cancel leave', () => {
     fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Plans changed' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel leave' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(sent('POST', `/api/v1/leaves/${L.aung}/cancel`)).toStrictEqual({ note: 'Plans changed' });
+    expect(sent('POST', `/api/v1/leaves/${L.aung}/cancel`)).toStrictEqual({
+      note: 'Plans changed',
+    });
   });
 
   it('a refusal stays in the dialog with the note kept; Keep leave sends nothing', async () => {

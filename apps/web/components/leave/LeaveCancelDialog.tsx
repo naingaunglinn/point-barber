@@ -40,7 +40,9 @@ export function LeaveCancelDialog({
       noteMaxLength={LeaveLimits.NOTE_MAX}
       confirmLabel={t('action.cancel')}
       keepLabel={t('cancel.keep')}
-      alert={alert === null ? undefined : <FormAlert problem={alert} data-testid="leave-cancel-alert" />}
+      alert={
+        alert === null ? undefined : <FormAlert problem={alert} data-testid="leave-cancel-alert" />
+      }
       onCancel={onClose}
       onConfirm={async ({ note }) => {
         setAlert(null);

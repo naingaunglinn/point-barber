@@ -38,7 +38,9 @@ function RailProbe() {
   return (
     <output data-testid="rail">
       {JSON.stringify(
-        team === undefined ? null : [team.label, team.href, team.items?.map((i) => [i.label, i.href])],
+        team === undefined
+          ? null
+          : [team.label, team.href, team.items?.map((i) => [i.label, i.href])],
       )}
     </output>
   );
@@ -91,7 +93,9 @@ describe('add-leave-requests · leave · Team › Leave is shown only to holders
     'Scenario: the user menu of %s carries My leave',
     async (who) => {
       fetchMock.mockImplementation((url) =>
-        Promise.resolve(url === '/api/v1/me' ? json(200, LEAVE_PEOPLE[who]) : json(200, { items: [] })),
+        Promise.resolve(
+          url === '/api/v1/me' ? json(200, LEAVE_PEOPLE[who]) : json(200, { items: [] }),
+        ),
       );
       renderStaff(
         <SessionLayer locale="en">
@@ -99,7 +103,10 @@ describe('add-leave-requests · leave · Team › Leave is shown only to holders
         </SessionLayer>,
       );
       const link = await screen.findByTestId('user-menu-my-leave');
-      expect([link.textContent, link.getAttribute('href')]).toStrictEqual(['My leave', '/me/leave']);
+      expect([link.textContent, link.getAttribute('href')]).toStrictEqual([
+        'My leave',
+        '/me/leave',
+      ]);
       cleanup();
     },
   );

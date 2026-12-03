@@ -57,17 +57,22 @@ describe('add-leave-requests · leave · Team › Leave', () => {
     renderPos(<TeamLeaveScreen />, { me: LEAVE_PEOPLE.hnin });
     await screen.findByTestId(`leave-row-${L.aung}`);
     expect(rows()).toStrictEqual(['Ko Aung', 'Ko Min', 'Ma Hnin']);
-    expect(screen.getAllByRole('columnheader').slice(0, 5).map((cell) => cell.textContent)).toStrictEqual([
-      'Employee',
-      'Type',
-      'Dates',
-      'Day portion',
-      'Status',
-    ]);
+    expect(
+      screen
+        .getAllByRole('columnheader')
+        .slice(0, 5)
+        .map((cell) => cell.textContent),
+    ).toStrictEqual(['Employee', 'Type', 'Dates', 'Day portion', 'Status']);
     const first = within(screen.getAllByRole('row')[1] as HTMLElement)
       .getAllByRole('cell')
       .map((cell) => cell.textContent);
-    expect(first.slice(0, 5)).toStrictEqual(['Ko Aung', 'Paid leave', '08/Oct/2026', 'Full day', 'Pending']);
+    expect(first.slice(0, 5)).toStrictEqual([
+      'Ko Aung',
+      'Paid leave',
+      '08/Oct/2026',
+      'Full day',
+      'Pending',
+    ]);
     // The branch of the context chip and 25 a page (AD-LIST-05).
     expect(requested()).toContain(`/api/v1/leaves?branch_id=${B3}&status=1&limit=25`);
     expect(screen.getByTestId('leave-request').textContent).toBe('Request leave for someone');
@@ -82,7 +87,9 @@ describe('add-leave-requests · leave · Team › Leave', () => {
     });
     renderPos(<TeamLeaveScreen />, { me: LEAVE_PEOPLE.hnin });
     await screen.findByTestId(`leave-row-${L.aung}`);
-    expect(screen.getByRole('button', { name: 'Pending' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Pending' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Approved' }));
     await waitFor(() => expect(rows()).toHaveLength(4));
     expect(window.location.search).toContain('status=1');
@@ -167,7 +174,9 @@ describe('add-leave-requests · leave · Team › Leave', () => {
     mockViewport(360);
     routes();
     renderPos(<TeamLeaveScreen />, { me: LEAVE_PEOPLE.hnin });
-    const card = (await screen.findByTestId(`leave-row-${L.min}`)).closest('[data-slot="card"]') as HTMLElement;
+    const card = (await screen.findByTestId(`leave-row-${L.min}`)).closest(
+      '[data-slot="card"]',
+    ) as HTMLElement;
     expect(card.textContent).toContain('Ko Min');
     expect(card.textContent).toContain('Sick leave · 12/Oct/2026 · Full day');
   });

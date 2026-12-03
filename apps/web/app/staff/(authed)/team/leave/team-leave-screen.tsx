@@ -105,7 +105,11 @@ function Leaves() {
               statuses={{ table: 'leaves', codes: STATUS_CODES }}
             />
             <div className="flex flex-col gap-1.5">
-              <label id={employeeLabel} htmlFor={`${employeeLabel}-select`} className="text-sm font-semibold">
+              <label
+                id={employeeLabel}
+                htmlFor={`${employeeLabel}-select`}
+                className="text-sm font-semibold"
+              >
                 {t('field.employee')}
               </label>
               <select

@@ -44,7 +44,9 @@ describe('add-leave-requests · leave · My leave', () => {
     expect(card.textContent).toContain('Paid leave');
     expect(card.textContent).toContain('08/Oct/2026 · Full day');
     expect(card.textContent).toContain('Pending');
-    const other = screen.getByTestId(`leave-row-${L.approved}`).closest('[data-slot="card"]') as HTMLElement;
+    const other = screen
+      .getByTestId(`leave-row-${L.approved}`)
+      .closest('[data-slot="card"]') as HTMLElement;
     expect(other.textContent).toContain('Training');
     expect(other.textContent).toContain('15/Oct/2026 · Full day');
     expect(other.textContent).toContain('Approved');
@@ -97,7 +99,7 @@ describe('add-leave-requests · leave · My leave', () => {
     fireEvent.click(screen.getByTestId('leave-request'));
     expect(await screen.findByTestId('leave-form')).toBeTruthy();
     expect(screen.queryByTestId('leave-field-employee_id')).toBeNull();
-    fireEvent.click(screen.getByTestId('leave-cancel'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByTestId('leave-form')).toBeNull());
 
     fireEvent.click(screen.getByTestId(`leave-edit-${L.aung}`));
@@ -106,7 +108,7 @@ describe('add-leave-requests · leave · My leave', () => {
     expect(
       (within(form).getByRole('textbox', { name: /^Start date/ }) as HTMLInputElement).value,
     ).toBe('08/Oct/2026');
-    fireEvent.click(screen.getByTestId('leave-cancel'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByTestId('leave-form')).toBeNull());
 
     fireEvent.click(screen.getByTestId(`leave-row-${L.aung}`));
@@ -123,6 +125,10 @@ describe('add-leave-requests · leave · My leave', () => {
     });
     renderPos(<MyLeaveScreen />, { me: LEAVE_PEOPLE.aung });
     expect(await screen.findByTestId('leave-summary')).toBeTruthy();
+    // No history entry was added for it, so closing takes `?drawer=` out of the address itself.
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByTestId('leave-drawer')).toBeNull());
+    expect(window.location.search).toBe('');
   });
 
   it('Cancel on a PENDING row asks first, then cancels', async () => {
@@ -136,7 +142,8 @@ describe('add-leave-requests · leave · My leave', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(
       fetchMock.mock.calls.some(
-        ([url, init]) => String(url) === `/api/v1/leaves/${L.aung}/cancel` && init?.method === 'POST',
+        ([url, init]) =>
+          String(url) === `/api/v1/leaves/${L.aung}/cancel` && init?.method === 'POST',
       ),
     ).toBe(true);
     // The list loads again after the write.

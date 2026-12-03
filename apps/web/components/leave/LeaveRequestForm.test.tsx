@@ -60,7 +60,11 @@ describe('add-leave-requests · leave · The request form', () => {
     renderPos(<LeaveRequestForm onClose={onClose} />, { me: LEAVE_PEOPLE.aung });
     await screen.findByTestId(`leave-type-${TYPES.paid.id}`);
     const group = screen.getByTestId('leave-field-leave_type_id');
-    expect(within(group).getAllByRole('radio').map((radio) => radio.getAttribute('data-testid'))).toStrictEqual([
+    expect(
+      within(group)
+        .getAllByRole('radio')
+        .map((radio) => radio.getAttribute('data-testid')),
+    ).toStrictEqual([
       `leave-type-${TYPES.paid.id}`,
       `leave-type-${TYPES.sick.id}`,
       `leave-type-${TYPES.unpaid.id}`,
@@ -145,9 +149,13 @@ describe('add-leave-requests · leave · The request form', () => {
     await screen.findByTestId(`leave-type-${TYPES.paid.id}`);
     fireEvent.click(screen.getByTestId('leave-submit'));
     await waitFor(() =>
-      expect(within(screen.getByTestId('leave-field-start_date')).getByText('This field is required.')).toBeTruthy(),
+      expect(
+        within(screen.getByTestId('leave-field-start_date')).getByText('This field is required.'),
+      ).toBeTruthy(),
     );
-    expect(within(screen.getByTestId('leave-field-leave_type_id')).getByText('This field is required.')).toBeTruthy();
+    expect(
+      within(screen.getByTestId('leave-field-leave_type_id')).getByText('This field is required.'),
+    ).toBeTruthy();
     expect(sent('POST', '/api/v1/leaves')).toBeUndefined();
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -182,7 +190,9 @@ describe('add-leave-requests · leave · The request form', () => {
     type(/^Start date/, '08/10/2026');
     fireEvent.click(screen.getByTestId('leave-submit'));
     await waitFor(() =>
-      expect(within(screen.getByTestId('leave-field-reason')).getByText(/maximum 1,?000/)).toBeTruthy(),
+      expect(
+        within(screen.getByTestId('leave-field-reason')).getByText(/maximum 1,?000/),
+      ).toBeTruthy(),
     );
     expect(screen.queryByTestId('leave-alert')).toBeNull();
   });
@@ -194,7 +204,9 @@ describe('add-leave-requests · leave · The request form', () => {
     type(/^Start date/, '12/10/2026');
     fireEvent.click(screen.getByTestId('leave-submit'));
     await waitFor(() =>
-      expect(within(screen.getByTestId('leave-field-employee_id')).getByText('This field is required.')).toBeTruthy(),
+      expect(
+        within(screen.getByTestId('leave-field-employee_id')).getByText('This field is required.'),
+      ).toBeTruthy(),
     );
     expect(sent('POST', '/api/v1/leaves')).toBeUndefined();
     fireEvent.click(await screen.findByTestId(`leave-employee-${EMPLOYEES.min}`));

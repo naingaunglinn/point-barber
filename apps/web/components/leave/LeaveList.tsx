@@ -142,7 +142,11 @@ export function LeaveList({
     );
   }
   if (!list.loading && list.items.length === 0) {
-    return filtered ? <EmptyState title={t('list.emptyFiltered')} /> : (empty ?? <EmptyState title={t('list.empty')} />);
+    return filtered ? (
+      <EmptyState title={t('list.emptyFiltered')} />
+    ) : (
+      (empty ?? <EmptyState title={t('list.empty')} />)
+    );
   }
   return (
     <>
@@ -152,7 +156,11 @@ export function LeaveList({
         rowKey={(leave) => leave.id}
         card={(leave) => {
           const actions = rowActions(leave);
-          const when = [...(team ? [text.typeName(leave)] : []), text.dates(leave), text.portion(leave.day_portion)].join(' · ');
+          const when = [
+            ...(team ? [text.typeName(leave)] : []),
+            text.dates(leave),
+            text.portion(leave.day_portion),
+          ].join(' · ');
           return {
             fields:
               actions === null

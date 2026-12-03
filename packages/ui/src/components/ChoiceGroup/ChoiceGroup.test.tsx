@@ -371,9 +371,9 @@ describe('ChoiceGroup', () => {
       />,
     );
     const morning = screen.getByTestId('portion-morning');
-    expect(morning.hasAttribute('disabled') || morning.getAttribute('aria-disabled') === 'true').toBe(
-      true,
-    );
+    expect(
+      morning.hasAttribute('disabled') || morning.getAttribute('aria-disabled') === 'true',
+    ).toBe(true);
     fireEvent.click(morning);
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('radio', { name: 'Full day' }));

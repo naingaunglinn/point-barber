@@ -17,7 +17,7 @@ import { LeaveRequestForm } from './LeaveRequestForm';
 // dialog over the drawer it was pressed in. Used by *My leave* and *Team › Leave*.
 
 type Overlay =
-  | { readonly kind: 'drawer'; readonly id: string }
+  | { readonly kind: 'drawer'; readonly id: string; readonly fromAddress: boolean }
   | { readonly kind: 'form'; readonly leave?: Leave; readonly onBehalf?: boolean };
 
 export interface LeaveOverlay {
@@ -32,7 +32,7 @@ export interface LeaveOverlay {
 export function useLeaveOverlay(initialId: string | null): LeaveOverlay {
   const client = useQueryClient();
   const [overlay, setOverlay] = useState<Overlay | null>(
-    initialId === null ? null : { kind: 'drawer', id: initialId },
+    initialId === null ? null : { kind: 'drawer', id: initialId, fromAddress: true },
   );
   const [cancelling, setCancelling] = useState<Leave | null>(null);
   const close = () => setOverlay(null);
@@ -41,6 +41,7 @@ export function useLeaveOverlay(initialId: string | null): LeaveOverlay {
       {overlay?.kind === 'drawer' ? (
         <LeaveDrawer
           id={overlay.id}
+          fromAddress={overlay.fromAddress}
           onClose={close}
           onEdit={(leave) => setOverlay({ kind: 'form', leave })}
           onCancel={setCancelling}
@@ -66,7 +67,7 @@ export function useLeaveOverlay(initialId: string | null): LeaveOverlay {
   );
   return {
     element,
-    openLeave: (id) => setOverlay({ kind: 'drawer', id }),
+    openLeave: (id) => setOverlay({ kind: 'drawer', id, fromAddress: false }),
     request: (onBehalf) => setOverlay({ kind: 'form', ...(onBehalf ? { onBehalf } : {}) }),
     edit: (leave) => setOverlay({ kind: 'form', leave }),
     cancel: setCancelling,

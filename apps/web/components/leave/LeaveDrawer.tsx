@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   type Leave,
@@ -61,12 +61,44 @@ export interface LeaveDrawerProps {
   readonly onClose: () => void;
   readonly onEdit: (leave: Leave) => void;
   readonly onCancel: (leave: Leave) => void;
+  /**
+   * The address already named this drawer when the screen loaded (a notification link): no history entry
+   * was added for it, so closing it takes `?drawer=` out of the address itself.
+   */
+  readonly fromAddress?: boolean;
 }
 
-export function LeaveDrawer({ id, onClose, onEdit, onCancel }: LeaveDrawerProps) {
+export function LeaveDrawer({
+  id,
+  onClose,
+  onEdit,
+  onCancel,
+  fromAddress = false,
+}: LeaveDrawerProps) {
   const tNav = useTranslations('team.nav');
   const text = useLeaveText();
   const leave = useLeave(id);
+  // The drawer closes first — its `?drawer=` entry leaves the history — and then the screen goes on
+  // (closes it for good, or hands the leave to the form).
+  const [open, setOpen] = useState(true);
+  const [then, setThen] = useState<(() => void) | null>(null);
+  useEffect(() => {
+    if (!open) then?.();
+  }, [open, then]);
+  const finish = (next: () => void) => {
+    if (fromAddress) {
+      const params = new URLSearchParams(window.location.search);
+      params.delete('drawer');
+      const rest = params.toString();
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `${window.location.pathname}${rest === '' ? '' : `?${rest}`}${window.location.hash}`,
+      );
+    }
+    setThen(() => next);
+    setOpen(false);
+  };
   const title = leave.data === undefined ? tNav('leave') : text.employeeName(leave.data);
   let body;
   if (leave.data === undefined && leave.isError) {
@@ -82,12 +114,18 @@ export function LeaveDrawer({ id, onClose, onEdit, onCancel }: LeaveDrawerProps)
   } else if (leave.data === undefined) {
     body = <Skeleton shape="text" count={4} />;
   } else {
-    body = <LeaveDetail leave={leave.data} onEdit={onEdit} onCancel={onCancel} />;
+    body = (
+      <LeaveDetail
+        leave={leave.data}
+        onEdit={(stored) => finish(() => onEdit(stored))}
+        onCancel={onCancel}
+      />
+    );
   }
   return (
     <Drawer
-      open
-      onOpenChange={(open) => (open ? undefined : onClose())}
+      open={open}
+      onOpenChange={(next) => (next ? undefined : finish(onClose))}
       title={title}
       urlKey={leaveDrawerKey(id)}
     >
@@ -116,8 +154,7 @@ function LeaveDetail({
   const [note, setNote] = useState('');
   const [rejecting, setRejecting] = useState(false);
   const [alert, setAlert] = useState<Refusal | null>(null);
-  const covers =
-    leave.status === LeaveStatus.PENDING || leave.status === LeaveStatus.APPROVED;
+  const covers = leave.status === LeaveStatus.PENDING || leave.status === LeaveStatus.APPROVED;
 
   const doApprove = async () => {
     setAlert(null);
@@ -219,7 +256,11 @@ function LeaveDetail({
             </Button>
           ) : null}
           {actions.cancel ? (
-            <Button variant="destructive" onClick={() => onCancel(leave)} data-testid="leave-cancel">
+            <Button
+              variant="destructive"
+              onClick={() => onCancel(leave)}
+              data-testid="leave-cancel"
+            >
               {t('action.cancel')}
             </Button>
           ) : null}
@@ -243,7 +284,10 @@ function Detail({
   testId,
 }: Readonly<{ label: string; children: React.ReactNode; testId?: string }>) {
   return (
-    <p className="grid gap-0.5 text-sm" {...(testId === undefined ? {} : { 'data-testid': testId })}>
+    <p
+      className="grid gap-0.5 text-sm"
+      {...(testId === undefined ? {} : { 'data-testid': testId })}
+    >
       <span className="text-muted-foreground">{label}</span>
       <span>{children}</span>
     </p>
