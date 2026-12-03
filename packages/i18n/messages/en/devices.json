@@ -3,6 +3,7 @@
   "thisDevice": "This device",
   "remove": "Remove",
   "column": {
+    "device": "Device",
     "method": "Sign-in method",
     "ip": "IP address",
     "signedIn": "Signed in",
