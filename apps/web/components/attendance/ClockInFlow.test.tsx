@@ -11,8 +11,8 @@ import { json, problem } from '../../test/render';
 // answer, Clock out and the stale open record. The scanner is replaced by buttons that report what a camera
 // would read; the browser's permissions and position are stubbed.
 const scan = vi.hoisted(() => ({
-  token: 'Qm9hcmRCM1Rva2VuLTAxMjM0NTY3ODlBQkNERUZHSEl',
-  foreign: 'https://example.com/clock?t=Qm9hcmRCM1Rva2VuLTAxMjM0NTY3ODlBQkNERUZHSEl',
+  token: 'abababababababababababababababababababababa',
+  foreign: 'https://example.com/clock?t=abababababababababababababababababababababa',
 }));
 vi.mock('./ClockScanner', async () => {
   const { Button } = await import('@point/ui');

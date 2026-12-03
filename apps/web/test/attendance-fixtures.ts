@@ -16,8 +16,8 @@ import { B1, BRANCHES } from './schedule-fixtures';
 // response schema, so a test never feeds a screen a shape the API cannot answer.
 
 /** B3's active token: 43 base64url characters, as the API issues it (P5-RULE-17). */
-export const B3_TOKEN = 'Qm9hcmRCM1Rva2VuLTAxMjM0NTY3ODlBQkNERUZHSEl';
-export const B1_TOKEN = 'Qm9hcmRCMVRva2VuLTAxMjM0NTY3ODlBQkNERUZHSEl';
+export const B3_TOKEN = 'abababababababababababababababababababababa';
+export const B1_TOKEN = 'cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdc';
 /** What the poster of B3 encodes (APP_ORIGIN of the component tests is jsdom's). */
 export const posterOf = (origin: string, token = B3_TOKEN) => `${origin}/clock?t=${token}`;
 
