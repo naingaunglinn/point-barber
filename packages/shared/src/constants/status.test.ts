@@ -14,6 +14,8 @@ import {
   AttendanceExceptionType,
   AttendanceMethod,
   AuditSource,
+  BookingCancelActor,
+  BookingChannel,
   BranchStatus,
   CancelReasonStatus,
   CancelReasonSystemCode,
@@ -23,6 +25,7 @@ import {
   ClockOutSource,
   CompanyStatus,
   CustomerStatus,
+  DayPortion,
   DiscountCodeStatus,
   DiscountInvalidReason,
   DiscountScope,
@@ -34,6 +37,7 @@ import {
   ExpensePaidVia,
   ExpenseSource,
   LateEntryReason,
+  LeaveStatus,
   LeaveTypeStatus,
   LocationType,
   LoginMethod,
@@ -178,6 +182,9 @@ describe('status constants = the CHECK lists of db/source', () => {
     // add-walkin-visit-checkout task 2.1
     ['VisitStatus', VisitStatus, 'visits', 'status'],
     ['LocationType', LocationType, 'visits', 'location_type'],
+    // add-staff-booking task 1.4 — the channel and the cancel actor of a booking (DB Part 3)
+    ['BookingChannel', BookingChannel, 'bookings', 'channel'],
+    ['BookingCancelActor', BookingCancelActor, 'bookings', 'cancelled_by_actor'],
     ['SaleStatus', SaleStatus, 'sales', 'status'],
     ['SaleItemLineType', SaleItemLineType, 'sale_items', 'line_type'],
     ['PaymentMethodKind', PaymentMethodKind, 'payment_methods', 'kind'],
@@ -208,6 +215,9 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['AttachmentKind', AttachmentKind, 'attachments', 'kind'],
     // add-company-profile task 1.5 — Company.status
     ['CompanyStatus', CompanyStatus, 'companies', 'status'],
+    // add-leave-requests task 1.3 — the `status` and the `day_portion` of a leave (leaves_status_chk, leaves_portion_chk)
+    ['LeaveStatus', LeaveStatus, 'leaves', 'status'],
+    ['DayPortion', DayPortion, 'leaves', 'day_portion'],
     // add-leave-types task 1.4 — the `status` of the leave-type schemas
     ['LeaveTypeStatus', LeaveTypeStatus, 'leave_types', 'status'],
     // add-booking-cancel-reasons task 1.3 — the cancel-reason master list

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { LEAVE_HALF_DAY_CUTOFF } from '../leave/leave-interval.rule.js';
 import type { LeaveRow } from '../repositories/leaves.repository.js';
 import { leaveBlocks } from './leave-blocks.js';
 
@@ -36,7 +35,7 @@ describe('add-schedule-roster · leaveBlocks', () => {
         row('a', MIN, '2026-10-07', '2026-10-07', 1, 2),
       ],
       WEEK,
-      LEAVE_HALF_DAY_CUTOFF,
+      '13:00',
     );
     expect(blocks.map((b) => [b.employee_id, b.start_at, b.end_at, b.status])).toStrictEqual([
       [MIN, '2026-10-07T00:00:00+06:30', '2026-10-08T00:00:00+06:30', 2],

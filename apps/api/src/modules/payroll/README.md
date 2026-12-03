@@ -9,3 +9,7 @@ Part 5 of the API: salaries, payroll runs, payslips and receivables (advances an
 - Receivables (`receivables/`): `receivable-balance.ts` holds the one definition of the balance and of
   the amount due, in whole MMK as `bigint`. A receivable write takes only the receivable row lock;
   `PayrollReceivableLedger` implements the `ReceivableLedger` port that `cash-closing` declares.
+- Salaries and payroll categories (`add-salaries-pay-tab`): `payroll` writes `employee_salaries` and
+  `payroll_line_categories`, and the setting `payroll.manual_allocation` only through `SettingsWrites`
+  under the advisory key `allocshares:<company_id>` (`AllocationLock.take`). Pay data is private: no
+  amount, share or reason is ever logged (task 1.9).

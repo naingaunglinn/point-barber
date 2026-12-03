@@ -23,6 +23,7 @@ export const DiscountRequestStatus = {
 } as const;
 /** part2. */
 export const LeaveStatus = { CANCELLED: 0, PENDING: 1, APPROVED: 2, REJECTED: 3 } as const;
+export type LeaveStatus = (typeof LeaveStatus)[keyof typeof LeaveStatus];
 /** part5 — D-PAYR-06. */
 export const PayrollRunStatus = {
   CANCELLED: 0,
@@ -109,6 +110,13 @@ export type BranchStatus = (typeof BranchStatus)[keyof typeof BranchStatus];
  */
 export const LeaveTypeStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type LeaveTypeStatus = (typeof LeaveTypeStatus)[keyof typeof LeaveTypeStatus];
+
+// add-leave-requests — DB Part 2 v1.3 `leaves.day_portion` (task 1.3 · design D8 · D-DB-03 · D-LV-05); the
+// CHECK-equality test is in status.test.ts (leaves_portion_chk). A half day (MORNING, AFTERNOON) is only
+// for a single date (`leaves_half_day_single_chk`); the split time is the setting `leave.half_day_cutoff_time`.
+/** part2 — leaves.day_portion: a whole day, the morning up to the cut-off, or the afternoon from it. */
+export const DayPortion = { FULL: 1, MORNING: 2, AFTERNOON: 3 } as const;
+export type DayPortion = (typeof DayPortion)[keyof typeof DayPortion];
 
 /**
  * part2 — services.status (add-service-catalogue design D11): the service list's status chips and
@@ -211,6 +219,14 @@ export type UiLanguage = (typeof UiLanguage)[keyof typeof UiLanguage];
 /** part4 — visits.location_type (D-SVC-06); also the `location_type` of a price quote. */
 export const LocationType = { BRANCH: 1, HOME: 2 } as const;
 export type LocationType = (typeof LocationType)[keyof typeof LocationType];
+
+/** part3 — bookings.channel (D-DB-03 · add-staff-booking design D3): a staff booking is STAFF, the website's ONLINE. */
+export const BookingChannel = { ONLINE: 1, STAFF: 2 } as const;
+export type BookingChannel = (typeof BookingChannel)[keyof typeof BookingChannel];
+
+/** part3 — bookings.cancelled_by_actor (D-DB-03): who cancelled; SYSTEM = the no-show timer. */
+export const BookingCancelActor = { CUSTOMER: 1, STAFF: 2, SYSTEM: 3 } as const;
+export type BookingCancelActor = (typeof BookingCancelActor)[keyof typeof BookingCancelActor];
 
 /** part4 — sale_items.line_type; TRANSPORT_FEE = the home-service fee line (D-SVC-06). */
 export const SaleItemLineType = { SERVICE: 1, PRODUCT: 2, TRANSPORT_FEE: 3 } as const;

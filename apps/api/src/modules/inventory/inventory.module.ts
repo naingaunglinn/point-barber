@@ -20,16 +20,20 @@ import { ProductCategoryReads } from './categories/product-category-reads.js';
 import { ProductCategoryWrites } from './categories/product-category-writes.js';
 import { SalesStockRegistry } from './ports/sales-stock-port.js';
 import { ProductArchiveGuard } from './products/product-archive-guard.js';
+import { ProductCatalog } from './products/product-catalog.js';
 import { ProductReads } from './products/product-reads.js';
 import { ProductWrites } from './products/product-writes.js';
 import { ProductsController } from './products/products.controller.js';
-import { ProductCatalog } from './products/product-catalog.js';
 import { StockSummary } from './products/stock-summary.js';
+import { AdjustmentReasonReads } from './reasons/adjustment-reason-reads.js';
+import { AdjustmentReasonWrites } from './reasons/adjustment-reason-writes.js';
 import { AdjustmentReasons } from './reasons/adjustment-reasons.js';
+import { AdjustmentReasonsController } from './reasons/adjustment-reasons.controller.js';
 import { StockAdjustmentReasonSeed } from './reasons/stock-adjustment-reason-seed.js';
 import { ProductCategoriesRepository } from './repositories/product-categories.repository.js';
 import { ProductsRepository } from './repositories/products.repository.js';
 import { StockAdjustmentReasonsRepository } from './repositories/stock-adjustment-reasons.repository.js';
+import { SuppliersRepository } from './repositories/suppliers.repository.js';
 import { StockLedgerRepository } from './repositories/stock-ledger.repository.js';
 import { StockCountsRepository } from './repositories/stock-counts.repository.js';
 import { StockMovementsRepository } from './repositories/stock-movements.repository.js';
@@ -70,6 +74,9 @@ import { StockViews } from './stock/stock-views.js';
 import { MyStockUsagesController, StockUsagesController } from './stock/stock-usages.controller.js';
 import { UsageBranch } from './stock/usage-branch.js';
 import { Usages } from './stock/usages.js';
+import { SupplierReads } from './suppliers/supplier-reads.js';
+import { SupplierWrites } from './suppliers/supplier-writes.js';
+import { SuppliersController } from './suppliers/suppliers.controller.js';
 import { TransferAccess } from './transfers/transfer-access.js';
 import { TransferChecks } from './transfers/transfer-checks.js';
 import { TransferDtos } from './transfers/transfer-dtos.js';
@@ -102,6 +109,10 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     StockAdjustmentsController,
     ProductCategoriesController,
     ProductsController,
+    // `GET /v1/suppliers/:id` here must stay below the supplier picker (P6.SUP.02, add-purchases A2), which is
+    // listed with the other pickers at the top of this array.
+    SuppliersController,
+    AdjustmentReasonsController,
     PurchasesController,
     TransfersController,
     MyTransfersController,
@@ -135,6 +146,11 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     ProductArchiveGuard,
     ProductReads,
     ProductWrites,
+    SuppliersRepository,
+    SupplierReads,
+    SupplierWrites,
+    AdjustmentReasonReads,
+    AdjustmentReasonWrites,
     StockAdjustmentReasonsRepository,
     StockAdjustmentReasonSeed,
     AdjustmentReasons,

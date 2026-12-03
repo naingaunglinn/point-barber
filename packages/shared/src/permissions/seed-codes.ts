@@ -58,6 +58,19 @@ export const MANAGER_PART3_CUSTOMER_CODES = [
 export const BARBER_PART3_CUSTOMER_CODES = ['customer.view', 'customer.create'] as const;
 
 /**
+ * Part 3 §7 (owner #9 · D-ROLE-09 · add-staff-booking task 1.3): the Manager holds all four booking codes for
+ * its branches, the Barber `booking.view` only (his own bookings need no code — P3-RULE-11). Fixture module
+ * 180 adds them to roles created before this change.
+ */
+export const MANAGER_BOOKING_CODES = [
+  'booking.view',
+  'booking.create',
+  'booking.update',
+  'booking.delete',
+] as const;
+export const BARBER_BOOKING_CODES = ['booking.view'] as const;
+
+/**
  * Manager — the two website codes of add-website-management (Part 8 §14: Admin; Manager — branch
  * scope reaches its own branches' hours and closures, owner F7); the Barber seed role gets none.
  */
@@ -181,4 +194,17 @@ export const MANAGER_PART7_CASHOUT_CODES = [
   'cashout.update',
   'cashout.delete',
   'cashout.return',
+] as const;
+
+/**
+ * Manager — Part 2 §12 seed (add-leave-requests design D1 · D-ROLE-09): all five `leave.*` codes for the
+ * Manager's branches, `leave.approve` among them; the Barber holds none (a barber requests and cancels their own
+ * leave without a code). Fixture module 160 adds them to a Manager role created before this change.
+ */
+export const MANAGER_LEAVE_CODES = [
+  'leave.view',
+  'leave.create',
+  'leave.update',
+  'leave.delete',
+  'leave.approve',
 ] as const;
