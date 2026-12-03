@@ -1,0 +1,40 @@
+{
+  "title": "Suppliers",
+  "new": "Add supplier",
+  "search": "Name or phone",
+  "list": {
+    "empty": "No suppliers yet.",
+    "emptyFiltered": "No supplier matches these filters.",
+    "showArchived": "Show archived",
+    "column": {
+      "name": "Name",
+      "phone": "Phone",
+      "status": "Status"
+    }
+  },
+  "form": {
+    "titleNew": "Add supplier",
+    "titleEdit": "Supplier"
+  },
+  "field": {
+    "name": "Name",
+    "phone": "Phone",
+    "address": "Address",
+    "notes": "Notes",
+    "status": "Status",
+    "nameTaken": "A supplier with this name already exists."
+  },
+  "toast": {
+    "saved": "Supplier saved",
+    "archived": "Supplier archived",
+    "restored": "Supplier restored"
+  },
+  "archive": {
+    "title": "Archive supplier",
+    "confirm": "Archive “{name}”? It will no longer be offered on new purchases. You can restore it later.",
+    "action": "Archive"
+  },
+  "restore": {
+    "action": "Restore"
+  }
+}

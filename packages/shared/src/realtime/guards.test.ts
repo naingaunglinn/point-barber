@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import {
   GENERATED_FILE_NAME_PATTERN,
+  NOTIFICATION_TYPE_CODE_PATTERN,
   RECEIPT_NUMBER_PATTERN,
   firstMoneyMember,
   moneyMember,
@@ -159,5 +160,20 @@ describe('stringMembersAreClosed (the schema test)', () => {
     expect(RECEIPT_NUMBER_PATTERN.test('Ma Hnin')).toBe(false);
     expect(GENERATED_FILE_NAME_PATTERN.test('point-sales-2026-10-01_2026-10-05.csv')).toBe(true);
     expect(GENERATED_FILE_NAME_PATTERN.test('salary list.xlsx')).toBe(false);
+  });
+});
+
+describe('type_code of the notification events (add-notifications-inbox design D11)', () => {
+  it('passes type_code only with the notification type-code pattern', () => {
+    const coded = z.strictObject({ type_code: z.string().regex(NOTIFICATION_TYPE_CODE_PATTERN) });
+    expect(stringMembersAreClosed(coded)).toBe(true);
+    expect(stringMembersAreClosed(z.strictObject({ type_code: z.string() }))).toBe(false);
+    expect(
+      openStringMembers(
+        z.strictObject({ title: z.string().regex(NOTIFICATION_TYPE_CODE_PATTERN) }),
+      ),
+    ).toStrictEqual(['title']);
+    expect(NOTIFICATION_TYPE_CODE_PATTERN.test('booking.new')).toBe(true);
+    expect(NOTIFICATION_TYPE_CODE_PATTERN.test('Ma Hnin')).toBe(false);
   });
 });

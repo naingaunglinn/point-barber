@@ -8,6 +8,7 @@ import {
   GetObjectCommand,
   HeadBucketCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
 } from '@aws-sdk/client-s3';
 import { describe, expect, it } from 'vitest';
@@ -45,6 +46,18 @@ class StubS3 implements S3Sender {
       const { Key, Body, ContentType } = command.input;
       this.objects.set(String(Key), { body: Body as Buffer, type: String(ContentType) });
       return Promise.resolve({});
+    }
+    if (command instanceof ListObjectsV2Command) {
+      // Pages of `MaxKeys`; the continuation token is the offset of the next key (add-jobs-panel D8).
+      const { Prefix, MaxKeys = 1_000, ContinuationToken } = command.input;
+      const keys = [...this.objects.keys()].filter((k) => k.startsWith(Prefix ?? '')).sort();
+      const from = Number(ContinuationToken ?? 0);
+      const next = from + MaxKeys;
+      return Promise.resolve({
+        Contents: keys.slice(from, next).map((Key) => ({ Key })),
+        IsTruncated: next < keys.length,
+        NextContinuationToken: next < keys.length ? String(next) : undefined,
+      });
     }
     const key = String((command as { input: { Key?: string } }).input.Key);
     const object = this.objects.get(key);
@@ -98,6 +111,59 @@ describe.each(implementations)('%s', (_, make) => {
     await storage.put(KEY, Buffer.from('one'), 'image/png');
     await storage.put(KEY, Buffer.from('second'), 'image/png');
     expect((await storage.head(KEY))?.size_bytes).toBe(6);
+  });
+});
+
+// add-jobs-panel task 4.1 — `list(prefix)` (design D8): keys under `att/` only, 2,500 objects across 3 pages
+// (1,000 + 1,000 + 500), an empty result is an empty iterable. The bucket lists current objects only.
+describe.each(implementations)('%s list', (_, make) => {
+  const collect = async (storage: StorageService, prefix: string): Promise<string[]> => {
+    const keys: string[] = [];
+    for await (const key of storage.list(prefix)) keys.push(key);
+    return keys;
+  };
+
+  it('yields the keys under the prefix only, across pages', async () => {
+    const storage = make();
+    for (let i = 0; i < 2_500; i += 1) {
+      await storage.put(
+        `att/2026/10/${String(i).padStart(4, '0')}/original.png`,
+        Buffer.from('x'),
+        'image/png',
+      );
+    }
+    await storage.put('exports/2026/10/other.csv', Buffer.from('x'), 'text/csv');
+    const keys = await collect(storage, 'att/');
+    expect(keys).toHaveLength(2_500);
+    expect(new Set(keys).size).toBe(2_500);
+    expect(keys.every((key) => key.startsWith('att/'))).toBe(true);
+  });
+
+  it('an empty prefix result is an empty iterable', async () => {
+    expect(await collect(make(), 'att/')).toStrictEqual([]);
+  });
+});
+
+describe('S3StorageService list pages', () => {
+  it('asks for pages of 1,000 and follows the continuation token (1,000 + 1,000 + 500)', async () => {
+    const client = new StubS3();
+    const storage = new S3StorageService(config, client);
+    for (let i = 0; i < 2_500; i += 1) {
+      await storage.put(
+        `att/2026/10/${String(i).padStart(4, '0')}/original.png`,
+        Buffer.from('x'),
+        'image/png',
+      );
+    }
+    client.sent.length = 0;
+    for await (const key of storage.list('att/')) void key;
+    const lists = client.sent.filter((command) => command instanceof ListObjectsV2Command);
+    expect(lists.map((command) => (command as ListObjectsV2Command).input.MaxKeys)).toStrictEqual([
+      1_000, 1_000, 1_000,
+    ]);
+    expect(
+      lists.map((command) => (command as ListObjectsV2Command).input.ContinuationToken),
+    ).toStrictEqual([undefined, '1000', '2000']);
   });
 });
 
