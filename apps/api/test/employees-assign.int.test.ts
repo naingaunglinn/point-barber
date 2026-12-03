@@ -1,4 +1,4 @@
-import { ScopeType, branchAssignmentSchema } from '@point/shared';
+import { ScopeType, branchAssignmentSchema, businessDateOf } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -36,7 +36,7 @@ const rowsOf = (employeeId: string) =>
   t.prisma.employee_branches.findMany({ where: { employee_id: employeeId } });
 const auditOf = (res: { headers: Record<string, unknown> }) =>
   t.prisma.audit_events.findMany({ where: { request_id: res.headers['x-request-id'] as string } });
-const day = (value: Date | null) => value?.toISOString().slice(0, 10) ?? null;
+const day = (value: Date | null) => (value === null ? null : businessDateOf(value));
 
 describe('add-employee-management · organization · A branch assignment is added', () => {
   it('Scenario: Ko Lin joins B3 — 201, Location, today as the start, one audit row of the branch', async () => {

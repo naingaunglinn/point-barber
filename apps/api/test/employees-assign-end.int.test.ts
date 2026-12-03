@@ -1,4 +1,4 @@
-import { BookingStatus } from '@point/shared';
+import { BookingStatus, businessDateOf } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -38,7 +38,7 @@ const rowOf = (employeeId: string, branchId: string) =>
   });
 const auditOf = (res: { headers: Record<string, unknown> }) =>
   t.prisma.audit_events.findMany({ where: { request_id: res.headers['x-request-id'] as string } });
-const day = (value: Date | null) => value?.toISOString().slice(0, 10) ?? null;
+const day = (value: Date | null) => (value === null ? null : businessDateOf(value));
 
 describe('add-employee-management · organization · A branch assignment is ended with a date', () => {
   it('Scenario: Ma Hnin ends Ko Min B3 on 31/Oct and is warned about the 02/Nov booking only', async () => {
