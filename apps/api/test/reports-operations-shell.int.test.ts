@@ -1,7 +1,6 @@
 import {
   ScopeType,
   attendanceLeaveQuerySchema,
-  bookingsCustomersQuerySchema,
   commissionPayrollQuerySchema,
   type Metric,
   type ReportCommonQuery,
@@ -18,14 +17,14 @@ import { type FixturePerson, type SeededApp, seededApp } from './helpers/seeded.
 // add-reports-operations tasks 1.4 – 1.6 — spec "Report ⑦ answers only a company-scope holder", "The catalogue adds
 // reports ⑦ – ⑩ with their presets and options", "Reports ⑦ and ⑧ snap to whole months" and "Report ⑨ may look
 // ahead up to the booking window" (P8-RULE-14 · P5-RULE-01 · P8.RPT.01 · P8.RPT.08 – .10 · D-BKG-06 · owner C1).
-// Part A has no ⑦ – ⑨ report of its own: each is registered here as a probe (a counted `run`, so "nothing is read on
-// a refusal" is a fact), and the part that builds the real report removes its probe. ⑩ is the real one (part B).
+// Part A has no ⑦ or ⑧ report of its own: each is registered here as a probe (a counted `run`, so "nothing is read on
+// a refusal" is a fact), and the part that builds the real report removes its probe. ⑨ (part C) and ⑩ (part B) are the real ones.
 // Monday 05/Oct/2026 6:00 PM MMT; U Kyaw Zin is Admin, Ma Hnin Manager (B3), Ko Zaw Manager (B1), Ko Aung Barber (B3).
 const { B1, B2, B3 } = FIXTURE_IDS.branches;
 const { E004 } = FIXTURE_IDS.employees;
 const now = new Date('2026-10-05T18:00:00+06:30');
 let t: SeededApp;
-const runs = { commission_payroll: 0, attendance_leave: 0, bookings_customers: 0 };
+const runs = { commission_payroll: 0, attendance_leave: 0 };
 
 const probe = <Q extends ReportCommonQuery>(
   querySchema: z.ZodType<Q>,
@@ -76,20 +75,6 @@ beforeAll(async () => {
       defaultPreset: 'today',
       filters: ['employee_id'],
       details: ['exceptions'],
-    }),
-  );
-  registry.register(
-    probe(bookingsCustomersQuerySchema, {
-      key: 'bookings_customers',
-      number: 9,
-      code: 'report_bookings_customers.view',
-      level: 'branch',
-      monthly: false,
-      defaultPreset: 'today',
-      filters: ['channel', 'booked_employee_id', 'location_type'],
-      details: ['bookings'],
-      futureDays: async (settings) =>
-        (await settings.effective(['booking.advance_window_days']))['booking.advance_window_days'],
     }),
   );
   // The B3 test user of the spec: Ko Aung holds the private code at branch scope only.

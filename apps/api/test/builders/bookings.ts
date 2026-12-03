@@ -85,7 +85,13 @@ export interface BookingSpec {
     readonly reason: string;
     readonly actor: CancelActor;
     readonly by?: FixturePerson;
+    /** When it was cancelled; the booking's start unless given. */
+    readonly at?: Date;
   };
+  /** 1 ONLINE (no entering user) or 2 STAFF (entered by U Kyaw Zin); STAFF unless given. */
+  readonly channel?: 1 | 2;
+  /** A HOME booking (location 2) with its address and transport fee (DB Part 3 `bookings_home_chk`); a shop booking unless given. */
+  readonly home?: { readonly address: string; readonly transportFee: Mmk };
 }
 
 /** One booking (with its items), entered by U Kyaw Zin; a CANCELLED one carries its cancel fields. */
@@ -94,7 +100,7 @@ export async function bookingAt(prisma: PrismaService | Tx, spec: BookingSpec): 
   const minutes = (spec.items ?? []).reduce((sum, item) => sum + item.minutes, 0);
   const endsAt = new Date(spec.startsAt.getTime() + (minutes === 0 ? 30 : minutes) * 60_000);
   const customer = spec.customer ?? { id: customers.MA_SU, name: 'Ma Su' };
-  const cancel =
+  const cancel: BookingSpec['cancel'] =
     spec.status === BookingStatus.CANCELLED
       ? (spec.cancel ?? {
           reason: (await seedCancelReasons(prisma)).CHANGE,
@@ -109,8 +115,15 @@ export async function bookingAt(prisma: PrismaService | Tx, spec: BookingSpec): 
       customer_id: customer.id,
       customer_name: customer.name,
       booked_employee_id: employees[spec.employee ?? 'E004'],
-      channel: STAFF_CHANNEL,
-      created_by_user_id: users.E001,
+      channel: spec.channel ?? STAFF_CHANNEL,
+      created_by_user_id: (spec.channel ?? STAFF_CHANNEL) === STAFF_CHANNEL ? users.E001 : null,
+      ...(spec.home === undefined
+        ? {}
+        : {
+            location_type: 2,
+            home_address: spec.home.address,
+            transport_fee_amount: spec.home.transportFee,
+          }),
       starts_at: spec.startsAt,
       ends_at: endsAt,
       block_starts_at: spec.startsAt,
@@ -121,7 +134,7 @@ export async function bookingAt(prisma: PrismaService | Tx, spec: BookingSpec): 
       ...(cancel === undefined
         ? {}
         : {
-            cancelled_at: spec.startsAt,
+            cancelled_at: cancel.at ?? spec.startsAt,
             cancel_reason_id: cancel.reason,
             cancelled_by_actor: cancel.actor,
             cancelled_by_user_id: cancel.by === undefined ? null : users[cancel.by],
