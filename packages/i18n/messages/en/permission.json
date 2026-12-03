@@ -105,7 +105,9 @@
   },
   "payroll": {
     "view": "View payroll",
-    "update": "Edit payroll"
+    "update": "Edit payroll",
+    "create": "Create payroll runs",
+    "delete": "Cancel payroll runs"
   },
   "payroll_category": {
     "view": "View payroll categories",
@@ -152,5 +154,8 @@
     "update": "Schedule — update",
     "create": "Schedule — create",
     "delete": "Schedule — delete"
+  },
+  "data": {
+    "export": "Export lists and reports"
   }
 }

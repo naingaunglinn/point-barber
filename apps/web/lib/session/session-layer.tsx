@@ -24,6 +24,7 @@ import { WithOfflineHelp } from '../../components/pos/OfflineHelp';
 import { StaffBottomNav, useStaffRail } from '../../components/pos/StaffBottomNav';
 import { api, setApiHandlers } from '../api/client';
 import { useInstallListener } from '../pwa/use-install-capability';
+import { RealtimeProvider } from '../realtime/provider';
 import { BranchProvider, initialBranchId, startBranchOf } from './branch';
 import { GrantsProvider } from './grants';
 import {
@@ -177,9 +178,12 @@ function SessionBoundary({ locale, children }: Readonly<{ locale: Locale; childr
   return (
     <ClockProvider now={data.system.server_time}>
       <GrantsProvider me={data}>
-        <StaffShell me={data} locale={locale}>
-          {children}
-        </StaffShell>
+        {/* One socket for the signed-in page (ADR-008 · add-realtime-gateway design D10). */}
+        <RealtimeProvider>
+          <StaffShell me={data} locale={locale}>
+            {children}
+          </StaffShell>
+        </RealtimeProvider>
       </GrantsProvider>
     </ClockProvider>
   );
@@ -235,6 +239,14 @@ function StaffShell({
               data-testid="user-menu-my-schedule"
             >
               {tMe('schedule')}
+            </Link>
+            {/* Me › My leave (add-leave-requests design D10 · AD-NAV-02): every signed-in employee. */}
+            <Link
+              href="/me/leave"
+              className="text-sm font-semibold text-primary underline"
+              data-testid="user-menu-my-leave"
+            >
+              {tMe('leave')}
             </Link>
             <Button variant="ghost" data-testid="user-menu-sign-out" onClick={signOutNow}>
               {t('signOut')}

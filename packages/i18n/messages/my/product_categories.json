@@ -1,0 +1,36 @@
+{
+  "list": {
+    "title": "Category များ",
+    "label": "Category များ အစဉ်လိုက်",
+    "new": "Category ထည့်မယ်",
+    "empty": "Category မရှိသေးပါ။",
+    "showArchived": "Archive လုပ်ထားတာတွေ ပြမယ်",
+    "archivedHeading": "Archive လုပ်ထား",
+    "productCount": "ပစ္စည်း {count} ခု",
+    "rename": "အမည်ပြင်မယ်",
+    "archive": "Archive လုပ်မယ်",
+    "restore": "ပြန်ဖွင့်မယ်"
+  },
+  "form": {
+    "titleNew": "Category ထည့်မယ်",
+    "titleEdit": "Category အမည်ပြင်မယ်"
+  },
+  "field": {
+    "name": "အမည်",
+    "status": "အခြေအနေ",
+    "active": "အသုံးပြုဆဲ",
+    "inactive": "ပိတ်ထား"
+  },
+  "toast": {
+    "saved": "Category သိမ်းပြီးပါပြီ",
+    "archived": "Category ကို archive လုပ်ပြီးပါပြီ",
+    "restored": "Category ကို ပြန်ဖွင့်ပြီးပါပြီ",
+    "reordered": "အစဉ် သိမ်းပြီးပါပြီ"
+  },
+  "archive": {
+    "title": "Category Archive လုပ်မယ်",
+    "confirm": "“{name}” ကို archive လုပ်မလား။ ပစ္စည်းအသစ်အတွက် နောက်ထပ် မပြတော့ပါ။",
+    "action": "Archive လုပ်မယ်",
+    "inUse": "ဒီ category ထဲမှာ ပစ္စည်း {count} ခု ရှိနေသေးတယ်။"
+  }
+}

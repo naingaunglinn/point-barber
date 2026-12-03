@@ -28,7 +28,7 @@ const PART2_MODULES = new Set(['price', 'schedule', 'service', 'eligibility']);
 const PART2_LEAVE_TYPE_MODULES = new Set(['leave_type']);
 const PART4_MODULES = new Set(['visit', 'sale', 'payment', 'discount', 'payment_method']);
 /** The Part 8 §14 modules on main so far: `website` (add-website-management, below). */
-const PART8_MODULES = new Set(['website']);
+const PART8_MODULES = new Set(['website', 'data']);
 /**
  * The Part 3 §7 modules on main so far: `customer` (add-customer-management), `booking_cancel_reason`
  * (add-booking-cancel-reasons) and `booking` (add-staff-booking), below.
@@ -382,7 +382,7 @@ describe('add-customer-management · the four Part 3 customer codes', () => {
 // (Part 8 §14 · P8-RULE-01 · ADR-011 · ADR-012 — owner F7: one `website.update`, no branch twin).
 describe('add-website-management · website · Website has two permission codes with the mixed level', () => {
   it('holds the two codes of this change with their kind, level and label key', () => {
-    const website = PERMISSIONS.filter((entry) => PART8_MODULES.has(entry.module));
+    const website = PERMISSIONS.filter((entry) => entry.module === 'website');
     expect(
       website.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
     ).toStrictEqual([
@@ -393,6 +393,22 @@ describe('add-website-management · website · Website has two permission codes 
 
   it('types a website code', () => {
     const code: PermissionCode = 'website.update';
+    expect(permissionLevel(code)).toBe('mixed');
+  });
+});
+
+// add-data-export task 1.2 — spec "The code `data.export` is a special, mixed code held by Admin only"
+// (Part 8 §16 · P8-RULE-01 · D-ROLE-09). The seed matrix: base-seed.int.test.ts.
+describe('add-data-export · data-management · The code data.export is special and mixed', () => {
+  it('holds one code of the module data, special, mixed, with its label key', () => {
+    const data = PERMISSIONS.filter((entry) => entry.module === 'data');
+    expect(
+      data.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([['data.export', 'special · mixed', 'permission.data.export']]);
+  });
+
+  it('types the code and answers its level', () => {
+    const code: PermissionCode = 'data.export';
     expect(permissionLevel(code)).toBe('mixed');
   });
 });
@@ -706,6 +722,9 @@ describe('add-receivables · payroll · The catalogue gains receivable.issue, he
     ).toStrictEqual([
       ['payroll.view', 'crud · private', 'permission.payroll.view'],
       ['payroll.update', 'crud · private', 'permission.payroll.update'],
+      // add-payroll-runs task 1.2 — `payroll.create` and `payroll.delete`; never `payroll.finalize` / `payroll.pay`.
+      ['payroll.create', 'crud · private', 'permission.payroll.create'],
+      ['payroll.delete', 'crud · private', 'permission.payroll.delete'],
       ['receivable.issue', 'special · private', 'permission.receivable.issue'],
     ]);
     const codes = PERMISSIONS.map((entry) => entry.code);
@@ -733,6 +752,9 @@ describe('add-salaries-pay-tab · payroll · The catalogue gains six private cod
     ).toStrictEqual([
       ['payroll.view', 'crud · private', 'permission.payroll.view'],
       ['payroll.update', 'crud · private', 'permission.payroll.update'],
+      // add-payroll-runs A1 adds the two run codes after the salary ones.
+      ['payroll.create', 'crud · private', 'permission.payroll.create'],
+      ['payroll.delete', 'crud · private', 'permission.payroll.delete'],
       ['payroll_category.view', 'crud · private', 'permission.payroll_category.view'],
       ['payroll_category.create', 'crud · private', 'permission.payroll_category.create'],
       ['payroll_category.update', 'crud · private', 'permission.payroll_category.update'],
@@ -742,9 +764,9 @@ describe('add-salaries-pay-tab · payroll · The catalogue gains six private cod
     expect(new Set(all).size).toBe(all.length);
   });
 
-  it('adds no code of the runs at this change base', () => {
+  it('adds no code of finalize and pay (add-payroll-finalize-pay) at this change base', () => {
     const codes: string[] = PERMISSIONS.map((entry) => entry.code);
-    for (const absent of ['payroll.create', 'payroll.delete', 'payroll.finalize', 'payroll.pay']) {
+    for (const absent of ['payroll.finalize', 'payroll.pay']) {
       expect(codes).not.toContain(absent);
     }
   });
@@ -806,6 +828,24 @@ describe('add-commission-plans · commission · Five private permission codes', 
     const assign: PermissionCode = 'commission.assign';
     expect(permissionLevel(assign)).toBe('private');
     expect(permissionLevel('commission.view')).toBe('private');
+  });
+});
+
+// add-payroll-runs task 1.2 — spec "The catalogue gains `payroll.create` and `payroll.delete`, held by the
+// Admin only" (API Part 5 §14 · ADR-012 A1): both crud · private with their label key; finalize and pay belong
+// to add-payroll-finalize-pay. The sync and the Manager / Barber: base-seed.int.test.ts.
+describe('add-payroll-runs · payroll · The catalogue gains payroll.create and payroll.delete', () => {
+  it('holds both once, private, and no payroll.finalize or payroll.pay', () => {
+    const codes = PERMISSIONS.filter((entry) => entry.module === 'payroll').map(
+      (entry) => entry.code,
+    );
+    expect(
+      codes.filter((code) => code === 'payroll.create' || code === 'payroll.delete'),
+    ).toHaveLength(2);
+    expect(permissionLevel('payroll.create')).toBe('private');
+    expect(permissionLevel('payroll.delete')).toBe('private');
+    expect(codes).not.toContain('payroll.finalize');
+    expect(codes).not.toContain('payroll.pay');
   });
 });
 

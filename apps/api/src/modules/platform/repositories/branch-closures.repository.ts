@@ -129,6 +129,17 @@ export class BranchClosuresRepository {
   }
 
   /**
+   * `pg_advisory_xact_lock(hashtextextended('closure:' || branch_id, 0))`, held to commit: every write
+   * that can put a day into the branch's closures (a create, an edit) takes it before its overlap
+   * check. The EXCLUDE `branch_closures_no_overlap` inserts its tuple and then checks for a conflict, so
+   * two overlapping inserts in flight each wait for the other and PostgreSQL ends one with 40P01
+   * (deadlock detected) — a 500. Serialised, the second sees the first's committed row and answers 409.
+   */
+  async lockClosures(tx: Tx, branchId: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`closure:${branchId}`}, 0))`;
+  }
+
+  /**
    * The closure for an edit or an archive, held `FOR UPDATE` until the transaction ends (design D6),
    * with its branch's code; null when no closure has the id.
    */
@@ -220,8 +231,13 @@ export class BranchClosuresRepository {
   }
 
   /** The non-archived closures of the branches touching `[from, to]` (a ceiling read — CG-PERF-02). */
-  async touching(branchIds: readonly string[], from: string, to: string): Promise<ClosureRow[]> {
-    const rows = await this.db.branch_closures.findMany({
+  async touching(
+    branchIds: readonly string[],
+    from: string,
+    to: string,
+    db: Tx | PrismaService = this.db,
+  ): Promise<ClosureRow[]> {
+    const rows = await db.branch_closures.findMany({
       where: {
         branch_id: { in: [...branchIds] },
         archived_at: null,

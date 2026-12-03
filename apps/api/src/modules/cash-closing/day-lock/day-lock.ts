@@ -59,6 +59,14 @@ export class DayLock {
     await this.repository.lockDayExclusive(tx, branchId, businessDate);
   }
 
+  /** The CLOSED ones of several branch-days, as `dayKeyOf` keys, in one read (the batched presenter). */
+  closedSet(
+    db: Tx,
+    days: readonly { readonly branch_id: string; readonly business_date: string }[],
+  ): Promise<ReadonlySet<string>> {
+    return this.repository.closedKeys(db, days);
+  }
+
   /** Read only, no lock — the quote's `day_closed` for a past date (design D12). */
   async closedDay(db: Tx, branchId: string, businessDate: BusinessDate): Promise<ClosedDay | null> {
     const row = await this.repository.closedRow(db, branchId, businessDate);

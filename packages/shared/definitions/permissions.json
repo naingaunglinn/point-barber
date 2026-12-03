@@ -729,6 +729,24 @@
     "description": "payroll · update (Part 5 pay data) — P5-RULE-01"
   },
   {
+    "code": "payroll.create",
+    "module": "payroll",
+    "action": "create",
+    "kind": "crud",
+    "level": "private",
+    "label_key": "permission.payroll.create",
+    "description": "payroll · create (a payroll run) — P5.RUN.02, API Part 5 §14"
+  },
+  {
+    "code": "payroll.delete",
+    "module": "payroll",
+    "action": "delete",
+    "kind": "crud",
+    "level": "private",
+    "label_key": "permission.payroll.delete",
+    "description": "payroll · delete (cancel a DRAFT or CALCULATED run) — P5.RUN.15, API Part 5 §14"
+  },
+  {
     "code": "payroll_category.view",
     "module": "payroll_category",
     "action": "view",
@@ -1411,5 +1429,14 @@
     "level": "branch",
     "label_key": "permission.leave.approve",
     "description": "leave · approve (approve / reject; cancel APPROVED) — P2.LV.06/07/08"
+  },
+  {
+    "code": "data.export",
+    "module": "data",
+    "action": "export",
+    "kind": "special",
+    "level": "mixed",
+    "label_key": "permission.data.export",
+    "description": "data · export (gates the Export menu; the source screen's own view code still applies) — P8.EXP.01"
   }
 ]

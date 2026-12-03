@@ -1,7 +1,7 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { JOB_CATALOGUE } from '@point/shared';
+import { IMPORT_JOB_EXPIRE_SECONDS, JOB_CATALOGUE } from '@point/shared';
 import { describe, expect, it } from 'vitest';
 
 import type { AppConfig } from '../../../common/config/config.js';
@@ -20,8 +20,27 @@ describe('add-jobs-panel · the catalogue and the queues', () => {
     };
     const missing = Object.keys(QUEUES).filter((queue) => !(queue in JOB_CATALOGUE));
     expect(missing, `queues without a JOB_CATALOGUE row: ${missing.join(', ')}`).toStrictEqual([]);
+    // The two queues of add-jobs-panel are created by the one migrate step.
+    expect(Object.keys(QUEUES)).toEqual(
+      expect.arrayContaining(['exports.purge', 'integrity.check_weekly']),
+    );
     // No fixed count: the queue list grows. (The catalogue holds 18 jobs, ahead of the queues that exist.)
     expect(Object.keys(QUEUES).length).toBeGreaterThan(0);
+  });
+});
+
+describe('add-data-import · the queue import.run', () => {
+  it('has a catalogue row and a one-hour expiry (IMPORT_JOB_EXPIRE_SECONDS)', async () => {
+    const { QUEUES } = (await import(pathToFileURL(queuesFile).href)) as {
+      QUEUES: Record<string, { expireInSeconds?: number; retryLimit: number }>;
+    };
+    expect(QUEUES['import.run']?.expireInSeconds).toBe(IMPORT_JOB_EXPIRE_SECONDS);
+    expect(QUEUES['import.run']?.retryLimit).toBe(3);
+    expect(JOB_CATALOGUE['import.run']).toStrictEqual({
+      owner_part: 8,
+      cron: [],
+      dead_letter: false,
+    });
   });
 });
 
