@@ -54,13 +54,14 @@ describe('add-backup-restore · The codes backup.view and backup.restore exist',
 
   it('Scenario: the test roles are assignable to Ko Zaw at company or B1 scope', async () => {
     await grantBackupViewer(s.prisma, 'company');
-    await grantBackupRestorer(s.prisma, 'B1');
+    const restorer = await grantBackupRestorer(s.prisma, 'B1');
     expect(await backupCodes(employees.E003)).toStrictEqual([
       `backup.restore@${ScopeType.BRANCHES}`,
       `backup.view@${ScopeType.COMPANY}`,
     ]);
     const branchLinks = await s.prisma.employee_role_branches.findMany({
-      where: { employee_roles: { employee_id: employees.E003 } },
+      // only the test role's assignment: Ko Zaw's own Manager assignment is at B1 too (fixture module 030)
+      where: { employee_role_id: restorer.assignmentId },
       select: { branch_id: true },
       take: 10,
     });
