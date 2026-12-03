@@ -28,10 +28,10 @@ test.describe('add-staging-deploy · platform-runtime · The screens run under t
 
   // The catalogue answers only in an image built with `build:catalogue`; the e2e image is the
   // production build, so /dev/ui is its not-found page here — it still runs under the policy.
-  test('Scenario: Component catalogue and site placeholder', async ({ page, policyViolations }) => {
+  test('Scenario: Component catalogue and site home page', async ({ page, policyViolations }) => {
     await page.goto('/dev/ui');
     await page.goto(`${SITE_ORIGIN}/`);
-    await expect(page.getByTestId('site-placeholder')).toBeVisible();
+    await expect(page.getByTestId('site-home')).toBeVisible();
     expect(policyViolations).toStrictEqual([]);
   });
 });
