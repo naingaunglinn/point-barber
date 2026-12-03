@@ -11,6 +11,7 @@ const none: ActionRights = {
   visit_update: false,
   visit_delete: false,
   sale_finish_override: false,
+  sale_adjust: false,
   sale_refund: false,
   sale_delete: false,
 };
@@ -18,6 +19,7 @@ const manager: ActionRights = {
   visit_update: true,
   visit_delete: true,
   sale_finish_override: true,
+  sale_adjust: false,
   sale_refund: false,
   sale_delete: true,
 };
@@ -211,8 +213,7 @@ describe('saleActions', () => {
     });
   });
 
-  // add-refunds task 2.5 — actions.refund: a FINISHED sale and `sale.refund` covering its branch.
-  describe('refund', () => {
+  describe('refund and adjust (add-refunds task 2.5 · add-sale-adjustments task 2.1)', () => {
     const facts = (sale_status: number) => ({
       sale_status,
       visit_status: VisitStatus.FINISHED,
@@ -220,14 +221,26 @@ describe('saleActions', () => {
       is_recorder: true,
       is_phone_unavailable_recorder: false,
     });
+    const admin: ActionRights = { ...manager, sale_adjust: true };
     const holder: ActionRights = { ...manager, sale_refund: true };
+
+    it('adjust: true only for a FINISHED sale and a holder of sale.adjust', () => {
+      expect(saleActions(facts(SaleStatus.FINISHED), admin).adjust).toBe(true);
+      expect(saleActions(facts(SaleStatus.FINISHED), manager).adjust).toBe(false);
+      expect(saleActions(facts(SaleStatus.FINISHED), none).adjust).toBe(false);
+    });
+
+    it('adjust: false for an OPEN and a CANCELLED sale, also for the Admin', () => {
+      expect(saleActions(facts(SaleStatus.OPEN), admin).adjust).toBe(false);
+      expect(saleActions(facts(SaleStatus.CANCELLED), admin).adjust).toBe(false);
+    });
 
     it.each([
       ['a FINISHED sale and the code', SaleStatus.FINISHED, holder, true],
       ['a FINISHED sale, no code (Ma Hnin, or the performer)', SaleStatus.FINISHED, manager, false],
       ['an OPEN sale and the code', SaleStatus.OPEN, holder, false],
       ['a CANCELLED sale and the code', SaleStatus.CANCELLED, holder, false],
-    ])('%s', (_name, status, rights, expected) => {
+    ])('refund: %s', (_name, status, rights, expected) => {
       expect(saleActions(facts(status), rights).refund).toBe(expected);
     });
   });

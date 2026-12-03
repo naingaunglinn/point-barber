@@ -144,6 +144,7 @@ export class RefundsRepository {
       payment_method_id: string;
       amount: bigint;
       reason: string;
+      external_reference?: string | null;
       receipt: { number: string; year: number; month: number; seq: number };
       business_date: string;
       refunded_at: Date;
@@ -162,6 +163,7 @@ export class RefundsRepository {
         payment_method_id: row.payment_method_id,
         amount: row.amount,
         reason: row.reason,
+        external_reference: row.external_reference ?? null,
         refund_receipt_number: row.receipt.number,
         receipt_year: row.receipt.year,
         receipt_month: row.receipt.month,
@@ -171,6 +173,34 @@ export class RefundsRepository {
         refunded_by_user_id: row.refunded_by_user_id,
         created_at: row.recorded_at,
       },
+    });
+  }
+
+  /** The lines of a kind 1 refund (D3 step 7); `amount` is at least 1, `quantity` 0 is a price-only refund. */
+  async insertItems(
+    tx: Tx,
+    refundId: string,
+    items: readonly { id: string; sale_item_id: string; quantity: number; amount: bigint }[],
+  ): Promise<void> {
+    await tx.refund_items.createMany({
+      data: items.map((item) => ({ ...item, refund_id: refundId })),
+    });
+  }
+
+  /** The refund stored under a client request id, with what a replay compares (design D3). */
+  findByClientRequestId(
+    db: Tx,
+    key: string,
+  ): Promise<{
+    id: string;
+    sale_id: string;
+    kind: number;
+    amount: bigint;
+    refunded_by_user_id: string;
+  } | null> {
+    return db.refunds.findUnique({
+      where: { client_request_id: key },
+      select: { id: true, sale_id: true, kind: true, amount: true, refunded_by_user_id: true },
     });
   }
 

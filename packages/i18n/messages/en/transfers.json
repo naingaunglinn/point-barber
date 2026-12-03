@@ -1,0 +1,102 @@
+{
+  "addProduct": "Add product",
+  "cancel": {
+    "consequence": "This draft will be cancelled. No stock has moved.",
+    "keep": "Keep draft",
+    "reason": "Reason",
+    "title": "Cancel transfer"
+  },
+  "card": {
+    "quantities": "Sent {sent} · Received {received}",
+    "receiverMany": "{receiver} · {count} lines",
+    "receiverOne": "{receiver} · 1 line"
+  },
+  "chooseFromFirst": "Choose the sending branch to add products.",
+  "column": {
+    "lines": "Lines",
+    "received": "Received",
+    "receiver": "Receiver",
+    "route": "Route",
+    "sent": "Sent",
+    "status": "Status"
+  },
+  "detail": {
+    "title": "Transfer"
+  },
+  "empty": "No transfers yet.",
+  "emptySearch": "No transfer matches these filters.",
+  "field": {
+    "from": "From",
+    "lines": "Lines",
+    "notes": "Notes",
+    "person": "Person",
+    "quantity": "Quantity",
+    "received": "Received",
+    "receiver": "Receiver",
+    "sent": "Sent",
+    "to": "To"
+  },
+  "filter": {
+    "direction": {
+      "any": "Any",
+      "in": "Incoming",
+      "label": "Direction",
+      "out": "Outgoing"
+    },
+    "flag": {
+      "in_transit": "In transit",
+      "label": "Flag",
+      "over": "Over",
+      "short": "Short"
+    }
+  },
+  "list": {
+    "mixed": "Short and over"
+  },
+  "lock": {
+    "cancelled": "Cancelled on {time}.",
+    "received": "Received by {name} at {time}.",
+    "sent": "In transit — sent by {name} at {time}. To correct it, receive 0 with a reason at the receiving branch."
+  },
+  "new": "New transfer",
+  "receive": {
+    "action": "Receive",
+    "reason": "Why is it different?"
+  },
+  "receiver": {
+    "all": "All branch staff",
+    "noneVisible": "You can't see the staff of {branch}. Choose \"All branch staff\".",
+    "one": "One person"
+  },
+  "reload": "Reload",
+  "removeLine": "Remove",
+  "route": "{from} → {to}",
+  "saveFirst": "Save your changes before sending.",
+  "send": {
+    "action": "Send",
+    "body": "Stock leaves {branch} now. You can't edit or cancel this transfer after sending.",
+    "title": "Send transfer"
+  },
+  "steps": {
+    "draft": "Draft",
+    "received": "Received",
+    "sent": "Sent"
+  },
+  "title": "Transfers",
+  "toast": {
+    "cancelled": "Transfer cancelled.",
+    "received": "Transfer received.",
+    "saved": "Transfer saved.",
+    "sent": "Transfer sent."
+  },
+  "today": {
+    "line": "From {branch} · {count} lines · {time}",
+    "lineOne": "From {branch} · 1 line · {time}",
+    "title": "Transfer to receive"
+  },
+  "warning": {
+    "inactiveProduct": "{product} is inactive.",
+    "lowStock": "Stock of {product} at {branch} is low: {quantity} left.",
+    "negativeStock": "Stock of {product} at {branch} is now {quantity}."
+  }
+}

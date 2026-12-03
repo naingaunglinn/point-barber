@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { sharePercentSchema } from '../schemas/salaries.js';
 import { siteContentWriteSchema } from '../schemas/website.js';
 import type { Instant } from '../time/instant.js';
 import { toMmtIso } from '../time/mmt-iso.js';
@@ -90,6 +91,8 @@ const boundOf = (bounds: ValueBounds, key: string | undefined): number | undefin
 const JSON_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   'system.maintenance': maintenanceBodySchema,
   'site.announcement': siteContentWriteSchema.shape.announcement,
+  // add-salaries-pay-tab D5 · Part 5 §17: `{ "<employee_id>": { "<branch_id>": <percent> } }`.
+  'payroll.manual_allocation': z.record(z.uuid(), z.record(z.uuid(), sharePercentSchema)),
 };
 
 /** A `time` value: `HH:mm`, 24-hour, Myanmar Time (API-DATA-03 · add-settings-store design D2 note 05/Nov/2026). */

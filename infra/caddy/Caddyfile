@@ -57,7 +57,8 @@
 	request_body {
 		max_size {$CADDY_MAX_BODY}
 	}
-	# /rt*: configured here, specified by add-realtime-gateway.
+	# /rt*: the Socket.IO gateway — Engine.IO path /rt on this host only; Caddy passes the WebSocket upgrade
+	# through. Specified by add-realtime-gateway (platform-runtime: "Caddy proxies the WebSocket upgrade on /rt*").
 	@api path /api/* /rt*
 	handle @api {
 		reverse_proxy {$API_UPSTREAM} {
