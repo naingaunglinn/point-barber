@@ -273,6 +273,8 @@ test.describe('7.2 Branch QR at 1280 × 800 — regenerate, the replaced poster,
     await page.getByTestId('qr-revoke').click();
     await page.getByRole('alertdialog').getByRole('button').last().click();
     await expect(page.getByTestId('qr-card')).toHaveCount(0);
+    // The dialog fades out: axe reads the page only once it is gone.
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
     expect(await activeToken(zinApi)).toBeNull();
     expect(await violations(page)).toStrictEqual([]);
     await context.close();
