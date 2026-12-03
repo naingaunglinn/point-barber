@@ -2,7 +2,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { CommissionPlan } from '@point/shared';
+import { type CommissionPlan, CommissionPlanStatus } from '@point/shared';
 
 import { COMMISSION_PEOPLE, PLANS } from '../../../../../../test/commission-fixtures';
 import { renderPos, routeFetch } from '../../../../../../test/pos-render';
@@ -86,7 +86,7 @@ describe('add-commission-plans · Edit a plan', () => {
     expect(sent(PLANS.v2)).toStrictEqual({
       expected_updated_at: '2026-10-05T10:00:00.123+06:30',
       name_mm: 'Point v2 b',
-      status: 0,
+      status: CommissionPlanStatus.INACTIVE,
     });
   });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { moneyFromWire } from '@point/shared';
+import { CommissionPlanStatus, moneyFromWire } from '@point/shared';
 
 import { PLANS } from '../../test/commission-fixtures';
 import {
@@ -42,12 +42,17 @@ describe('commission form values', () => {
 
   it('a cleared English name or description is null; a changed status is sent as its code', () => {
     const stored = planValues(PLANS.v2);
-    const edited = { ...stored, name_en: '', description: 'x', status: 0 as const };
+    const edited = {
+      ...stored,
+      name_en: '',
+      description: 'x',
+      status: CommissionPlanStatus.INACTIVE,
+    };
     expect(updateBody(edited, stored, 'T')).toStrictEqual({
       expected_updated_at: 'T',
       name_en: null,
       description_mm: 'x',
-      status: 0,
+      status: CommissionPlanStatus.INACTIVE,
     });
   });
 

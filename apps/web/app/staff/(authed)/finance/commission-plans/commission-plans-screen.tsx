@@ -118,13 +118,15 @@ export function CommissionPlansScreen() {
         columns={columns}
         rows={rows}
         rowKey={(plan) => plan.id}
-        card={(plan) => ({
-          fields: [
-            <span key="name">{nameCell(plan)}</span>,
-            <DataText key="tiers">{summary(plan)}</DataText>,
-            ...(badge(plan) === null ? [] : [<span key="status">{badge(plan)}</span>]),
-          ],
-        })}
+        card={(plan) => {
+          const status = badge(plan);
+          const name = <span key="name">{nameCell(plan)}</span>;
+          const tiers = <DataText key="tiers">{summary(plan)}</DataText>;
+          return {
+            fields:
+              status === null ? [name, tiers] : [name, tiers, <span key="status">{status}</span>],
+          };
+        }}
         userId={me?.user.id ?? ''}
         storageKey="finance-commission-plans"
         loading={plans.isPending}

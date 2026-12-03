@@ -153,3 +153,18 @@ export function tierSummary(
     })
     .join('; ');
 }
+
+/** The rate of a row as shown: "15 %" ("–" while nothing is typed). */
+export const rateText = (rate: string): string => `${rate.trim() === '' ? '–' : rate.trim()} %`;
+
+/** The range of row `index` as shown: "0 – 2,250,000 Ks" (the unit once, on the end; no limit in words). */
+export function rangeText(
+  rows: readonly TierRow[],
+  index: number,
+  format: { readonly locale: 'my' | 'en'; readonly noLimit: string },
+): string {
+  const money = (amount: Mmk, unit: boolean) =>
+    formatMoney(amount, { locale: format.locale, profile: 'app', unit });
+  const { to } = rows[index] ?? { to: null };
+  return `${money(fromOf(rows, index), false)} – ${to === null ? format.noLimit : money(to, true)}`;
+}

@@ -13,7 +13,14 @@ import {
 } from '@point/shared';
 import { Button, FormField, MoneyInput, TextInput } from '@point/ui';
 
-import { type TierRow, fromOf, rateCodeOf, violationOf } from '../../lib/commission/form-values';
+import {
+  type TierRow,
+  fromOf,
+  rangeText,
+  rateCodeOf,
+  rateText,
+  violationOf,
+} from '../../lib/commission/form-values';
 
 // The tier editor of a commission plan (add-commission-plans spec "Tier rules…" · AD-PAY-04 · AD-HELP-01 ·
 // AD-A11Y-01 · design D9): one row per tier — From, To, Rate % — under a continuous bar. From is never typed:
@@ -36,8 +43,6 @@ const RATE_REASONS: readonly TiersInvalidReason[] = ['rate_out_of_range', 'rate_
 function TierBar({ rows }: Readonly<{ rows: readonly TierRow[] }>) {
   const t = useTranslations('commission.tier');
   const locale = useLocale() as Locale;
-  const money = (amount: Mmk, unit: boolean) =>
-    formatMoney(amount, { locale, profile: 'app', unit });
   return (
     <div
       className="flex overflow-hidden rounded-md border border-border"
@@ -46,14 +51,13 @@ function TierBar({ rows }: Readonly<{ rows: readonly TierRow[] }>) {
     >
       {rows.map((row, index) => (
         <div
-          // eslint-disable-next-line react/no-array-index-key -- rows have no id; their order is their identity
           key={index}
           className="flex min-w-0 flex-1 flex-col gap-0.5 border-s border-border bg-muted p-2 text-sm first:border-s-0"
           data-testid="tier-bar-segment"
         >
-          <span className="font-semibold">{`${row.rate === '' ? '–' : row.rate} %`}</span>
+          <span className="font-semibold">{rateText(row.rate)}</span>
           <span className="break-words text-muted-foreground">
-            {`${money(fromOf(rows, index), false)} – ${row.to === null ? t('noLimit') : money(row.to, true)}`}
+            {rangeText(rows, index, { locale, noLimit: t('noLimit') })}
           </span>
         </div>
       ))}
@@ -96,12 +100,14 @@ export function TierEditor({ rows, onChange, locked = false }: TierEditorProps) 
         <TierBar rows={rows} />
         <ol className="grid gap-1">
           {rows.map((row, index) => (
-            <li
-              // eslint-disable-next-line react/no-array-index-key -- rows have no id; their order is their identity
-              key={index}
-              data-testid="tier-row-locked"
-            >
-              {`${t('row', { n: index + 1 })}: ${formatMoney(fromOf(rows, index), { locale, profile: 'app', unit: false })} – ${row.to === null ? t('noLimit') : formatMoney(row.to, { locale, profile: 'app' })} · ${row.rate} %`}
+            <li key={index} data-testid="tier-row-locked">
+              {[
+                t('row', { n: index + 1 }),
+                [
+                  rangeText(rows, index, { locale, noLimit: t('noLimit') }),
+                  rateText(row.rate),
+                ].join(' · '),
+              ].join(': ')}
             </li>
           ))}
         </ol>
@@ -130,7 +136,6 @@ export function TierEditor({ rows, onChange, locked = false }: TierEditorProps) 
               : { code: rateCode, message: tError(rateCode) };
           return (
             <li
-              // eslint-disable-next-line react/no-array-index-key -- rows have no id; their order is their identity
               key={index}
               role="group"
               aria-label={t('row', { n: index + 1 })}
