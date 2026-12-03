@@ -11,15 +11,28 @@ export interface AvailabilityItem {
   readonly service_variant_id?: string | null;
 }
 
+/**
+ * A kept booking item of a reschedule (P3-RULE-06): its snapshot length is used as given — the item checks, the
+ * price check and the quote skip it — but the candidate must still be assigned and eligible for its service.
+ */
+export interface FixedAvailabilityItem extends AvailabilityItem {
+  readonly fixed: { readonly duration_minutes: number; readonly buffer_minutes: number };
+}
+
 export interface AvailabilityQuery {
   readonly branch_id: string;
   readonly location_type: LocationType;
-  /** At least one, in request order (back to back — D-BKG-03). */
-  readonly items: readonly AvailabilityItem[];
+  /** At least one, in request order (back to back — D-BKG-03); quoted or fixed. */
+  readonly items: readonly (AvailabilityItem | FixedAvailabilityItem)[];
   /** Omitted or null = any candidate (D-BKG-05); a list restricts the candidates to those employees. */
   readonly employee_ids?: readonly string[] | null;
   /** The booking a reschedule moves: its block takes no time (D-BKG-12 · reading 13). */
   readonly exclude_booking_id?: string | null;
+  /**
+   * The booking's own travel (`starts_at − block_starts_at`, P3-RULE-05 / 06): replaces the branch setting.
+   * Omitted = `home_service.travel_minutes` at HOME, 0 at the branch.
+   */
+  readonly travel_minutes?: number | null;
 }
 
 /** One offered start with the times of its block and every candidate free for it (picker order). */
