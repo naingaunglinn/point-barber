@@ -391,7 +391,11 @@ export class ClockService {
     });
     return {
       code: 'previous_record_closed',
-      params: { record_id: closed.id, clock_out_at: toMmtIso(closedAt) },
+      params: {
+        record_id: closed.id,
+        branch_id: closed.branch_id,
+        clock_out_at: toMmtIso(closedAt),
+      },
     };
   }
 

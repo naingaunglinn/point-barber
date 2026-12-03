@@ -129,7 +129,7 @@ owner=$(openssl rand -hex 16)
 app=$(openssl rand -hex 16)
 cp "$SERVER/.env.example" "$SERVER/.env"
 sed -i \
-  -e "s|change-me-owner|$owner|g" -e "s|change-me-app|$app|g" \
+  -e "s|change-me-owner|$owner|g" -e "s|change-me-app|$app|g" -e "s|change-me-backup|$(openssl rand -hex 16)|g" \
   -e "s|^GOOGLE_CLIENT_ID=.*|GOOGLE_CLIENT_ID=ci.apps.googleusercontent.com|" \
   -e "s|^GOOGLE_CLIENT_SECRET=.*|GOOGLE_CLIENT_SECRET=$(openssl rand -hex 16)|" \
   -e "s|^INTERNAL_SSR_KEY=.*|INTERNAL_SSR_KEY=$(openssl rand -hex 32)|" \

@@ -20,6 +20,7 @@
       "passThroughEnv": [
         "DATABASE_URL",
         "MIGRATE_DATABASE_URL",
+        "POINT_BACKUP_DB_PASSWORD",
         "SMTP_HOST",
         "SMTP_PORT",
         "MAILPIT_API_URL"
