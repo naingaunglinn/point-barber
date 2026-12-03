@@ -169,5 +169,15 @@
     "ACTIVE": "အသုံးပြုဆဲ",
     "INACTIVE": "ပိတ်ထား",
     "ARCHIVED": "Archive လုပ်ထား"
+  },
+  "products": {
+    "ACTIVE": "အသုံးပြုဆဲ",
+    "INACTIVE": "ပိတ်ထား",
+    "ARCHIVED": "Archive လုပ်ထား"
+  },
+  "suppliers": {
+    "ACTIVE": "အသုံးပြုဆဲ",
+    "INACTIVE": "ပိတ်ထား",
+    "ARCHIVED": "Archive လုပ်ထား"
   }
 }

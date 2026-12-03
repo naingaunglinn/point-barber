@@ -17,6 +17,7 @@ import {
   branchSchema,
   branchStatusSchema,
   branchSummarySchema,
+  bookingSearchHitSchema,
   branchUpdateSchema,
   cancelReasonCreateSchema,
   cancelReasonOrderSchema,
@@ -45,6 +46,7 @@ import {
   customerArchiveSchema,
   customerCreateSchema,
   customerListItemSchema,
+  customerSearchHitSchema,
   customerLookupSchema,
   customerSchema,
   customerStatsSchema,
@@ -153,7 +155,9 @@ import {
   saleDiscountSchema,
   saleItemSchema,
   saleSchema,
+  saleSearchHitSchema,
   salarySetSchema,
+  searchHitSchema,
   serviceBranchSchema,
   serviceCategorySchema,
   referenceCorrectionSchema,
@@ -2032,6 +2036,60 @@ const LEAVE_PATHS = {
   },
 };
 
+// add-global-search task 2.6 — P1.SYS.04 `globalSearch` as API Part 1 v1.12 writes it (owner GS-A / GS-C /
+// GS-D): four groups, the customers and bookings items of Part 3 section 6, a group the caller may not see `[]`.
+const SEARCH_PATHS = {
+  '/search': {
+    get: {
+      tags: ['system'],
+      operationId: 'globalSearch',
+      summary: 'Global search grouped by type, within scope (P1.SYS.04)',
+      'x-permission': 'any staff (read scope)',
+      parameters: [
+        {
+          name: 'q',
+          in: 'query',
+          required: true,
+          schema: { type: 'string', minLength: 2, maxLength: 100 },
+        },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 10, default: 5 },
+          description: 'Per group',
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'OK — groups the caller may not see are empty arrays',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['customers', 'bookings', 'sales', 'employees'],
+                properties: {
+                  customers: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/CustomerSearchHit' },
+                  },
+                  bookings: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/BookingSearchHit' },
+                  },
+                  sales: { type: 'array', items: { $ref: '#/components/schemas/SaleSearchHit' } },
+                  employees: { type: 'array', items: { $ref: '#/components/schemas/SearchHit' } },
+                },
+              },
+            },
+          },
+        },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 export function buildOpenApiDocument(version: string): JsonSchema {
   return {
     openapi: '3.1.0',
@@ -2123,6 +2181,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...CANCEL_REASON_PATHS,
       ...COMMISSION_PATHS,
       ...CUSTOMER_PATHS,
+      ...SEARCH_PATHS,
       ...LEAVE_TYPE_PATHS,
       ...LEAVE_PATHS,
       ...TRANSFER_PATHS,
@@ -2170,6 +2229,11 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         Customer: schema(customerSchema),
         CustomerCreate: schema(customerCreateSchema, 'input'),
         CustomerListItem: schema(customerListItemSchema),
+        // add-global-search task 2.6 — the four result items of P1.SYS.04 (API Part 1 v1.12).
+        CustomerSearchHit: schema(customerSearchHitSchema),
+        BookingSearchHit: schema(bookingSearchHitSchema),
+        SaleSearchHit: schema(saleSearchHitSchema),
+        SearchHit: schema(searchHitSchema),
         CustomerStats: schema(customerStatsSchema),
         CustomerUpdate: schema(customerUpdateSchema, 'input'),
         TimelineEntry: schema(timelineEntrySchema),
