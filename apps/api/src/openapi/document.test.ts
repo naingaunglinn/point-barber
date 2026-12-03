@@ -148,6 +148,8 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/stock-transfers/{id}/send',
       // add-purchases task 4.8 — P6.SUP.02.
       '/suppliers/picker',
+      // add-jobs-panel task 2.6 — P1.SYS.05.
+      '/system/jobs',
       // add-settings-store task 4.1 — P1.SYS.03.
       '/system/maintenance',
       '/system/status',

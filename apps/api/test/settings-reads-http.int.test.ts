@@ -91,6 +91,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'attendance.max_gps_accuracy_meters': 100,
       'attendance.qr_required': true,
       'payroll.late_grace_minutes': 0,
+      'payroll.manual_allocation': {}, // add-salaries-pay-tab task 1.6 — Part 5 §17
       // add-product-lines task 1.3 — the base-seeded write-off reason.
       'stock.refund_damaged_reason_id': REFUND_DAMAGED_REASON_ID,
       // add-website-management task 1.3 — Part 8 §17 defaults (spec "Defaults without rows").

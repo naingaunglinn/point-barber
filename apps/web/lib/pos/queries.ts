@@ -94,11 +94,12 @@ export function useServices(branchId: string | undefined) {
   });
 }
 
-/** P2.CAT.01 — the ACTIVE categories in `sort_order`. */
-export function useCategories() {
+/** P2.CAT.01 — the ACTIVE categories in `sort_order`; `enabled` false for a sale that offers no service. */
+export function useCategories(enabled = true) {
   return useQuery({
     queryKey: posKeys.categories,
     queryFn: async () => (await api<{ items: ServiceCategoryDto[] }>('/service-categories')).items,
+    enabled,
     ...CATALOGUE,
   });
 }
