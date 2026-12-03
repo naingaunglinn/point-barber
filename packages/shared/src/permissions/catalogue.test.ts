@@ -28,12 +28,14 @@ const PART2_MODULES = new Set(['price', 'schedule', 'service', 'eligibility']);
 const PART2_LEAVE_TYPE_MODULES = new Set(['leave_type']);
 const PART4_MODULES = new Set(['visit', 'sale', 'payment', 'discount', 'payment_method']);
 /** The Part 8 §14 modules on main so far: `website` (add-website-management, below). */
-const PART8_MODULES = new Set(['website']);
+const PART8_MODULES = new Set(['website', 'data']);
 /**
- * The Part 3 §7 modules on main so far: `customer` (add-customer-management) and `booking_cancel_reason`
- * (add-booking-cancel-reasons), below; `booking.*` come with their changes.
+ * The Part 3 §7 modules on main so far: `customer` (add-customer-management), `booking_cancel_reason`
+ * (add-booking-cancel-reasons) and `booking` (add-staff-booking), below.
  */
-const PART3_MODULES = new Set(['customer', 'booking_cancel_reason']);
+const PART3_MODULES = new Set(['customer', 'booking_cancel_reason', 'booking']);
+/** The `booking` module of add-staff-booking (below). */
+const PART3_BOOKING_MODULES = new Set(['booking']);
 /** The Part 5 §14 modules on main so far: `payroll` and `receivable` (add-receivables), below. */
 const PART5_MODULES = new Set(['payroll', 'receivable']);
 /** The Part 8 §14 `backup` module of add-backup-restore, below. */
@@ -380,7 +382,7 @@ describe('add-customer-management · the four Part 3 customer codes', () => {
 // (Part 8 §14 · P8-RULE-01 · ADR-011 · ADR-012 — owner F7: one `website.update`, no branch twin).
 describe('add-website-management · website · Website has two permission codes with the mixed level', () => {
   it('holds the two codes of this change with their kind, level and label key', () => {
-    const website = PERMISSIONS.filter((entry) => PART8_MODULES.has(entry.module));
+    const website = PERMISSIONS.filter((entry) => entry.module === 'website');
     expect(
       website.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
     ).toStrictEqual([
@@ -391,6 +393,22 @@ describe('add-website-management · website · Website has two permission codes 
 
   it('types a website code', () => {
     const code: PermissionCode = 'website.update';
+    expect(permissionLevel(code)).toBe('mixed');
+  });
+});
+
+// add-data-export task 1.2 — spec "The code `data.export` is a special, mixed code held by Admin only"
+// (Part 8 §16 · P8-RULE-01 · D-ROLE-09). The seed matrix: base-seed.int.test.ts.
+describe('add-data-export · data-management · The code data.export is special and mixed', () => {
+  it('holds one code of the module data, special, mixed, with its label key', () => {
+    const data = PERMISSIONS.filter((entry) => entry.module === 'data');
+    expect(
+      data.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([['data.export', 'special · mixed', 'permission.data.export']]);
+  });
+
+  it('types the code and answers its level', () => {
+    const code: PermissionCode = 'data.export';
     expect(permissionLevel(code)).toBe('mixed');
   });
 });
@@ -587,6 +605,29 @@ describe('add-purchases · inventory · Purchases have five permission codes', (
   it('types the codes and answers their level', () => {
     const code: PermissionCode = 'purchase.post';
     expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-staff-booking task 1.2 — spec "Four booking permission codes exist and the seed roles hold them" (Part 3 §7 ·
+// ADR-011 · ADR-012 · D-ROLE-09 · owner #9): four `crud` codes at level `branch`, each with its label key. The sync
+// that gives them to the company-admin role, and the Manager and Barber seed sets: base-seed.int.test.ts.
+describe('add-staff-booking · booking · Four booking permission codes exist', () => {
+  it('holds the four booking codes exactly once, branch level, with their label keys', () => {
+    const rows = PERMISSIONS.filter((entry) => PART3_BOOKING_MODULES.has(entry.module));
+    expect(
+      rows.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['booking.view', 'crud · branch', 'permission.booking.view'],
+      ['booking.create', 'crud · branch', 'permission.booking.create'],
+      ['booking.update', 'crud · branch', 'permission.booking.update'],
+      ['booking.delete', 'crud · branch', 'permission.booking.delete'],
+    ]);
+  });
+
+  it('types the codes and answers their level', () => {
+    const code: PermissionCode = 'booking.create';
+    expect(permissionLevel(code)).toBe('branch');
+    expect(permissionLevel('booking.view')).toBe('branch');
   });
 });
 

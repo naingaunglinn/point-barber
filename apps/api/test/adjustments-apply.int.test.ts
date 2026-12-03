@@ -140,7 +140,9 @@ describe('Type 3 — COLLECTED_BY (task 3.2)', () => {
     const { saleId, payments } = await sb();
     const res = await adjust(saleId, collector(payments[1] as string, KO_AUNG));
     expect(res.status).toBe(200);
-    const payment = saleSchema.parse(res.body).payments[1];
+    // The payment list has no defined order (same created_at inside one transaction): find by id.
+    const payment = saleSchema.parse(res.body).payments.find((p) => p.id === payments[1]);
+    expect(payment).toBeDefined();
     expect(payment?.effective_collected_by.id).toBe(KO_AUNG);
     expect(payment?.collected_by.id).toBe(KO_MIN);
     const stored = await s.prisma.payments.findUniqueOrThrow({ where: { id: payments[1] } });
