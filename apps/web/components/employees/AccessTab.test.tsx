@@ -97,7 +97,8 @@ describe('The Access tab — the login', () => {
     await screen.findByTestId('employee-access');
     const access = within(screen.getByTestId('employee-access'));
     expect(access.getByText('thida@point.test')).toBeTruthy();
-    const badge = access.getByText('Invited').closest('[data-slot="status-badge"]');
+    const badge = screen.getByTestId('employee-access').querySelector('[data-slot="status-badge"]');
+    expect(badge?.textContent).toBe('Invited');
     expect(badge?.getAttribute('data-tone')).toBe('info');
     const fields = screen
       .getByTestId('employee-access')
