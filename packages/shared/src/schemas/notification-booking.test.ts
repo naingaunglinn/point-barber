@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { parseCatalogue } from './notification-catalogue.js';
 
@@ -14,10 +15,13 @@ const shared = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const file: unknown = JSON.parse(
   readFileSync(join(shared, 'definitions/notifications.json'), 'utf8'),
 );
-const text = (language: 'my' | 'en'): Record<string, Record<string, string>> =>
-  JSON.parse(
-    readFileSync(join(shared, '../i18n/messages', language, 'notification.json'), 'utf8'),
-  ) as Record<string, Record<string, string>>;
+const texts = z.looseObject({ booking: z.looseObject({ new: z.string() }) });
+const text = (language: 'my' | 'en'): string =>
+  texts.parse(
+    JSON.parse(
+      readFileSync(join(shared, '../i18n/messages', language, 'notification.json'), 'utf8'),
+    ),
+  ).booking.new;
 
 describe('add-staff-booking · the booking.new notification row', () => {
   it('is in notifications.json exactly once, as the design gives it', () => {
@@ -46,10 +50,8 @@ describe('add-staff-booking · the booking.new notification row', () => {
   it('has its text in my and en, with the same placeholders', () => {
     const placeholders = (value: string | undefined) =>
       [...(value ?? '').matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
-    const en = text('en').booking?.new;
-    const my = text('my').booking?.new;
-    expect(en).toBeTypeOf('string');
-    expect(my).toBeTypeOf('string');
+    const en = text('en');
+    const my = text('my');
     expect(placeholders(my)).toStrictEqual(placeholders(en));
     expect(placeholders(en)).toStrictEqual(['customer', 'date', 'time']);
   });
