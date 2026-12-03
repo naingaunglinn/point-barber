@@ -69,9 +69,7 @@ export function CheckboxGroup(props: CheckboxGroupProps) {
         {...(props.label === undefined
           ? { 'aria-label': props['aria-label'] }
           : { 'aria-labelledby': labelId })}
-        aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        aria-required={required || undefined}
         className="flex flex-col gap-2"
       >
         {options.map((option) => {

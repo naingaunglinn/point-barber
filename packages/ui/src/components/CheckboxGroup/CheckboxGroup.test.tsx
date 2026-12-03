@@ -9,6 +9,7 @@ import { CheckboxGroup } from './CheckboxGroup';
 // ui-foundation "Several choices among a few options are check boxes" (AD-FORM-14 · AD-A11Y-04 · AD-A11Y-05 ·
 // AD-VIS-07 · D-UI-01 · design D10): the branches of the employee form are the first use. Options are the
 // ChoiceGroup's; the group is named, every row is 44 px, an error is linked to the group.
+const PICK = 'Pick';
 const OPTIONS: readonly ChoiceOption[] = [
   { value: 'b1', label: 'Point 1.0', testId: 'box-b1' },
   { value: 'b2', label: 'Point 2.0', testId: 'box-b2' },
@@ -79,7 +80,9 @@ describe('CheckboxGroup', () => {
     );
     expect(document.querySelector('[data-slot="required-mark"]')?.textContent).toBe('*');
     const group = screen.getByRole('group', { name: /Branches/ });
-    expect(group.getAttribute('aria-invalid')).toBe('true');
+    for (const box of within(group).getAllByRole('checkbox')) {
+      expect(box.getAttribute('aria-invalid')).toBe('true');
+    }
     const message = document.getElementById(group.getAttribute('aria-describedby') ?? '');
     expect(message?.textContent).toBe('This field is required.');
   });
