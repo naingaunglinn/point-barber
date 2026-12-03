@@ -1,0 +1,71 @@
+{
+  "title": "Products",
+  "new": "Add product",
+  "search": "Name or SKU",
+  "list": {
+    "empty": "No products yet.",
+    "emptyFiltered": "No product matches these filters.",
+    "showArchived": "Show archived",
+    "shopUse": "Shop use",
+    "column": {
+      "name": "Name",
+      "category": "Category",
+      "sku": "SKU",
+      "price": "Price",
+      "threshold": "Low-stock threshold",
+      "quantity": "Quantity",
+      "status": "Status"
+    }
+  },
+  "filter": {
+    "sale": "Sold or shop use",
+    "category": "Category",
+    "allCategories": "All categories"
+  },
+  "field": {
+    "category": "Category",
+    "name": "Name",
+    "sku": "SKU",
+    "sale": "Sold or shop use",
+    "sellPrice": "Sell price",
+    "threshold": "Low-stock threshold",
+    "thresholdHelp": "Stock at or below this number shows as low. Leave empty for no default.",
+    "status": "Status",
+    "nameTaken": "A product with this name already exists.",
+    "skuTaken": "A product with this SKU already exists.",
+    "categoryInactive": "This category is switched off or archived. Choose another.",
+    "sellable": {
+      "sold": "Sold to customers",
+      "shopUse": "Shop use"
+    }
+  },
+  "toast": {
+    "created": "Product added",
+    "saved": "Product saved",
+    "archived": "Product archived",
+    "restored": "Product restored"
+  },
+  "archive": {
+    "title": "Archive product",
+    "confirm": "Archive “{name}”? It will no longer be offered for sale or for stock changes. You can restore it later.",
+    "action": "Archive",
+    "hasStock": "Move or adjust the remaining {quantity} pcs first.",
+    "branchRow": "{branch} · {quantity} pcs",
+    "inTransit": "{quantity} pcs in transit",
+    "openDocuments": "Still on {purchases} draft purchase(s), {transfers} draft transfer(s), {counts} count(s) in progress and {sales} open sale(s)."
+  },
+  "restore": {
+    "action": "Restore"
+  },
+  "stock": {
+    "title": "Stock by branch",
+    "empty": "No branch to show.",
+    "column": {
+      "branch": "Branch",
+      "quantity": "Quantity",
+      "threshold": "Threshold",
+      "incoming": "Incoming",
+      "outgoing": "Going out"
+    }
+  }
+}
