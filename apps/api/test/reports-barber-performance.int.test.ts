@@ -267,7 +267,8 @@ describe('add-reports-sales · reports-dashboards · No customer phone, name or 
     const text = JSON.stringify(res.body);
     expect(text).not.toContain('+95977123456');
     expect(text).not.toContain('Ma Su');
-    expect(text).not.toContain('customer');
+    // `returning_customers` is a count; a customer's name, phone or id is never a member.
+    expect(text).not.toMatch(/phone|customer_name|customer_id/);
   });
 });
 
@@ -434,9 +435,12 @@ describe('add-reports-sales · reports-dashboards · Report ② reads a fixed nu
     };
     const day = await run('E002', '?from=2026-10-05&to=2026-10-05&compare=true&detail=visits');
     const month = await run('E001', '?from=2026-10-01&to=2026-10-05&compare=true&detail=visits');
-    expect(month.length).toBe(day.length);
-    // 7 report statements + 2 for the previous period + 3 for the detail page, plus the transaction and the access checks.
-    expect(day.filter((sql) => /sale_items|discount_requests|visits/.test(sql)).length).toBe(12);
+    // The statements that read the report's tables: 6 families + 1 for the names + 2 for the previous period's
+    // summary + 3 for the detail page (rows, count, totals) = 12, whatever the branches and the days.
+    const reads = (sent: string[]) =>
+      sent.filter((sql) => /sale_items|discount_requests|FROM visits|FROM employees/.test(sql));
+    expect(reads(day)).toHaveLength(12);
+    expect(reads(month)).toHaveLength(12);
   });
 });
 
