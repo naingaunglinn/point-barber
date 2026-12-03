@@ -149,8 +149,9 @@ describe('A refund leaves the sale and its receipt alone (task 4.4)', () => {
       await s.prisma.sales.findUniqueOrThrow({ where: { id: a.saleId } }),
       (_key, value: unknown) => (typeof value === 'bigint' ? value.toString() : value),
     );
-    const jsonBefore = (await api.get(AUNG, `${path}?format=json`)).body;
+    // The PDF first: rendering it stores the receipt's attachments, which the JSON then names.
     const pdfBefore = sha(await binary(AUNG, `${path}?format=pdf`));
+    const jsonBefore = (await api.get(AUNG, `${path}?format=json`)).body;
     await refundOf({
       sale_id: a.saleId,
       kind: RefundKind.SALE_REFUND,
