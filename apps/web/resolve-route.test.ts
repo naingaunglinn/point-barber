@@ -179,7 +179,7 @@ describe("add-foundation-auth-access · platform-runtime · API is served under 
 });
 
 describe('add-attendance-clock · attendance · The poster address opens the clock-in with its token', () => {
-  const TOKEN = 'Qm9hcmRCM1Rva2VuLTAxMjM0NTY3ODlBQkNERUZHSEl';
+  const TOKEN = 'abababababababababababababababababababababa';
 
   it('Scenario: Signed out — sign-in first, with the poster address as the way back', () => {
     expect(resolveRoute('app.point.test', '/clock', hosts, { search: `?t=${TOKEN}` })).toEqual({
