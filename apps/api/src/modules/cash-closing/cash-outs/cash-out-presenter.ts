@@ -13,7 +13,7 @@ import {
   toMmtIso,
 } from '@point/shared';
 
-import { GrantSet } from '../../../common/access/grant-set.js';
+import { GrantSet, reaches } from '../../../common/access/grant-set.js';
 import { Clock } from '../../../common/clock/clock.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { RequestContext } from '../../../common/http/request-context.js';
@@ -120,6 +120,9 @@ export class CashOutPresenter {
   /** `CashOutReduced`: what a returner without view of the cash out gets (P7-RULE-11 · R2-25). */
   async reduced(db: Tx, row: CashOutRow): Promise<CashOutReduced> {
     const full = await this.present(db, row);
+    const grants = RequestContext.current()?.grants;
+    const scope =
+      grants === undefined ? { all: false, branchIds: new Set<string>() } : grants.readScope;
     return {
       id: full.id,
       branch_id: full.branch_id,
@@ -127,7 +130,8 @@ export class CashOutPresenter {
       state: full.state,
       outstanding_amount: full.outstanding_amount,
       reduced: true,
-      returns: full.returns,
+      // Only the returns of the branches in the caller's scope (spec: reduced answer, R2-25).
+      returns: full.returns.filter((ret) => reaches(scope, ret.branch_id)),
     };
   }
 
