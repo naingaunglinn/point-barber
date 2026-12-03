@@ -79,8 +79,11 @@
   },
   "nav": {
     "levels": "Stock levels",
-    "title": "Stock",
     "movements": "Movements",
+    "products": "Products",
+    "suppliers": "Suppliers",
+    "title": "Stock",
+    "transfers": "Transfers",
     "usage": "Usage"
   },
   "picker": {

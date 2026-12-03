@@ -79,8 +79,11 @@
   },
   "nav": {
     "levels": "Stock အခြေအနေ",
-    "title": "Stock",
     "movements": "Stock လှုပ်ရှားမှု",
+    "products": "ပစ္စည်းများ",
+    "suppliers": "Supplier များ",
+    "title": "Stock",
+    "transfers": "ပစ္စည်း လွှဲပြောင်းမှု",
     "usage": "သုံးစွဲမှု"
   },
   "picker": {

@@ -44,6 +44,10 @@ export const REDACTED_KEYS = [
   'x-amz-signature',
   'x-amz-credential',
   'x-amz-security-token',
+  // add-staff-booking task 1.6 · D-BKG-11 · P3-RULE-10: the client-made manage token of a booking, and the
+  // captcha token the website booking (add-public-booking-modal) sends.
+  'manage_token',
+  'captcha_token',
 ] as const;
 
 export const REDACTED = '[redacted]';

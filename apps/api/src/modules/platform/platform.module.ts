@@ -2,6 +2,7 @@ import { Module, type OnApplicationBootstrap, type OnModuleInit } from '@nestjs/
 import type { Logger } from 'pino';
 
 import { TargetResolvers } from '../../common/access/resolvers.js';
+import { Clock } from '../../common/clock/clock.js';
 import { AppConfig } from '../../common/config/config.js';
 import { LOGGER } from '../../common/logging/logger.js';
 import {
@@ -12,6 +13,7 @@ import {
 import { AttachmentReads } from './attachments/attachment-reads.js';
 import { AttachmentUploads } from './attachments/attachment-uploads.js';
 import { AttachmentsController } from './attachments/attachments.controller.js';
+import { EXPORTS_PURGE, ExportsPurge } from './attachments/exports-purge.job.js';
 import { Attachments } from './attachments/attachments.service.js';
 import { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
 import { UploaderNames } from './attachments/uploader-names.js';
@@ -22,16 +24,29 @@ import { AuditedInterceptor } from './audit/audited.js';
 import { CodeTables } from './code-tables/code-tables.js';
 import { ChromiumDocumentRenderer } from './documents/chromium-renderer.js';
 import { DocumentRenderer } from './documents/document-renderer.js';
+import { ExportPolicy } from './exports/export-policy.js';
+import { ExportSources } from './exports/export-source.js';
 import { Idempotency } from './idempotency/idempotency.service.js';
 import { IdempotentInterceptor } from './idempotency/idempotent.js';
+import { BucketCheck } from './integrity/bucket-check.js';
+import { INTEGRITY_CHECK_WEEKLY, IntegrityCheck } from './integrity/integrity-check.job.js';
+import { ReferenceCheck } from './integrity/reference-check.js';
+import { ReferenceCheckRepository } from './repositories/reference-check.repository.js';
 import { JobsModule } from './jobs/jobs.module.js';
+import { Jobs } from './jobs/jobs.service.js';
 import { MailModule } from './mail/mail.module.js';
 import { Observability } from './observability/observability.js';
 import { PublicLimitGuard } from './rate-limit/public-limit.js';
 import { RateLimiter } from './rate-limit/rate-limiter.js';
-import { InMemoryRealtimePublisher } from './realtime/in-memory-publisher.js';
 import { RealtimeBridge } from './realtime/bridge.js';
+import { RealtimeGateway } from './realtime/gateway.js';
+import { HandshakeGuard } from './realtime/handshake.js';
+import { MaintenanceCut } from './realtime/maintenance-cut.js';
+import { MidnightRoomRefresher } from './realtime/midnight-refresh.js';
+import { RealtimeDirectory, SocketSessions } from './realtime/ports.js';
 import { RealtimePublisher } from './realtime/publisher.js';
+import { RoomPlanner } from './realtime/room-plan.js';
+import { SocketIoPublisher } from './realtime/socket-io-publisher.js';
 import { ReportCatalog } from './reports/report-catalog.js';
 import { ReportRegistry } from './reports/report-registry.js';
 import { ReportRunner } from './reports/report-runner.js';
@@ -139,6 +154,12 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     // add-jobs-panel — P1.SYS.05: the job state and the backup summary behind GET /v1/system/jobs.
     BackupStatus,
     SystemJobs,
+    // add-jobs-panel — the two jobs of this change: exports.purge (D5) and integrity.check_weekly (D7).
+    ExportsPurge,
+    ReferenceCheckRepository,
+    ReferenceCheck,
+    BucketCheck,
+    IntegrityCheck,
     // add-settings-store — the store's write path beside the audit writer, P1.SET.03 / 04, P1.SYS.03.
     SettingsWrites,
     SettingsCommands,
@@ -153,6 +174,9 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     PublicMediaRules,
     UploaderNames,
     ReceiptFilesLock,
+    // add-data-export design D1 / D2 — the registry of exportable lists and the export policy.
+    ExportSources,
+    ExportPolicy,
     Audit,
     AuditReads,
     AuditedInterceptor,
@@ -202,10 +226,20 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     StaffSessions,
     RateLimiter,
     Observability,
-    // add-realtime-gateway A2 — the bridge from a committed event to the publisher; the publisher is the
-    // in-memory fake until the socket (SocketIoPublisher, part A4) replaces it (design D1 · D4).
+    // add-realtime-gateway — the bridge from a committed event to the publisher (A2), the socket gateway, its
+    // handshake and rooms, the 00:00 recompute and the maintenance cut (A3 – A5). The two ports are filled by
+    // `auth` and `people` at start-up (design D1); the publisher is the socket one — the integration tests
+    // replace it with `InMemoryRealtimePublisher`.
     RealtimeBridge,
-    { provide: RealtimePublisher, useClass: InMemoryRealtimePublisher },
+    SocketSessions,
+    RealtimeDirectory,
+    HandshakeGuard,
+    RoomPlanner,
+    SocketIoPublisher,
+    { provide: RealtimePublisher, useExisting: SocketIoPublisher },
+    RealtimeGateway,
+    MidnightRoomRefresher,
+    MaintenanceCut,
     // ADR-013: one headless Chromium per API process, launched on first use (design D10).
     { provide: DocumentRenderer, useClass: ChromiumDocumentRenderer },
     // The seams of design D13: the maintenance gate on the store (add-settings-store design D9);
@@ -230,6 +264,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     },
   ],
   exports: [
+    ExportSources,
+    ExportPolicy,
     // add-salaries-pay-tab task 1.8 — payroll writes `payroll.manual_allocation` through it (D5).
     SettingsWrites,
     ReportRegistry,
@@ -258,6 +294,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SiteContentReader,
     RateLimiter,
     StaffSessions,
+    SocketSessions,
+    RealtimeDirectory,
     SettingsModule,
     MaintenanceGate,
     TodayBranch,
@@ -275,9 +313,18 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly fields: SingleImageFields,
     private readonly publicRules: PublicMediaRules,
     private readonly company: CompanyOfSettings,
+    private readonly jobs: Jobs,
+    private readonly clock: Clock,
+    private readonly exportsPurge: ExportsPurge,
+    private readonly integrityCheck: IntegrityCheck,
+    private readonly exportSources: ExportSources,
   ) {}
 
   onModuleInit(): void {
+    this.jobs.register(EXPORTS_PURGE, () => this.exportsPurge.run(this.clock.now()));
+    this.jobs.schedule(EXPORTS_PURGE, '0 * * * *');
+    this.jobs.register(INTEGRITY_CHECK_WEEKLY, () => this.integrityCheck.run());
+    this.jobs.schedule(INTEGRITY_CHECK_WEEKLY, '0 5 * * 1');
     this.closureAccess.register(this.targets);
     registerUploadPolicies(this.policies, () => this.company.id());
   }
@@ -287,5 +334,7 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     this.policies.freeze();
     this.fields.freeze();
     this.publicRules.freeze();
+    // add-data-export design D1 — the list adapters register in onModuleInit, then the registry closes.
+    this.exportSources.freeze();
   }
 }

@@ -3,7 +3,9 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderPos } from '../../test/pos-render';
+import { PEOPLE } from '../../test/catalogue-fixtures';
 import { AUNG, HNIN, VIEWER, WATCHER } from '../../test/stock-fixtures';
+import { HNIN_TRANSFERS, ZAW } from '../../test/transfer-fixtures';
 const { stockScreenOf, useStockScreens } = await import('./stock-nav');
 
 vi.mock('next/navigation', () => ({
@@ -12,9 +14,9 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-// add-stock-levels-usage tasks 6.1 / 7.x — spec "The Stock menu gains Stock levels, Movements and Usage" (AD-NAV-02 ·
-// AD-PERM-02): *Stock levels* and *Movements* with any `stock.*` code, *Usage* with `stock.usage`, in that
-// order; a user with no stock code sees no Stock menu.
+// The Stock menu in the order of AD-NAV-02 (spec "The Stock menu gains Stock levels, Movements and Usage"):
+// Products, Stock levels, Movements, Purchases, Transfers, Stock counts, Suppliers, Usage — each shown only when it
+// exists and the user may open it (hidden, never disabled); a user with no code of any listed screen sees no Stock menu.
 function Screens() {
   return (
     <ul>
@@ -28,6 +30,8 @@ function Screens() {
 const lines = () => screen.getAllByRole('listitem').map((item) => item.textContent);
 
 describe('the Stock menu', () => {
+  // add-stock-levels-usage tasks 6.1 / 7.x — *Stock levels* and *Movements* with any `stock.*` code, *Usage* with
+  // `stock.usage`, last.
   it('Scenario: The barber’s Stock menu — Stock levels, Movements and Usage', () => {
     renderPos(<Screens />, { me: AUNG });
     expect(lines()).toStrictEqual([
@@ -37,9 +41,13 @@ describe('the Stock menu', () => {
     ]);
   });
 
-  it('Scenario: The manager’s Stock menu lists the three', () => {
+  it('Scenario: The manager’s Stock menu lists Stock levels, Movements and Usage', () => {
     renderPos(<Screens />, { me: HNIN });
-    expect(lines()).toHaveLength(3);
+    expect(lines()).toStrictEqual([
+      'Stock levels /stock/levels',
+      'Movements /stock/movements',
+      'Usage /stock/usage',
+    ]);
   });
 
   it('a holder of `stock.view` only has no Usage', () => {
@@ -47,19 +55,69 @@ describe('the Stock menu', () => {
     expect(lines()).toStrictEqual(['Stock levels /stock/levels', 'Movements /stock/movements']);
   });
 
-  it('Scenario: No stock code — the menu is empty', () => {
+  // add-product-catalogue task 7.1 — *Products* for any `product.*` code and *Suppliers* for any `supplier.*` code;
+  // hidden — never disabled — otherwise.
+  it('Scenario: The Manager sees Stock — Products, Stock levels, Movements and Suppliers in menu order', () => {
+    renderPos(<Screens />, { me: PEOPLE.hnin });
+    expect(lines()).toStrictEqual([
+      'Products /stock/products',
+      'Stock levels /stock/levels',
+      'Movements /stock/movements',
+      'Suppliers /stock/suppliers',
+    ]);
+  });
+
+  it('Scenario: The barber sees no Products and no Suppliers (a stock code keeps his stock screens)', () => {
+    renderPos(<Screens />, { me: PEOPLE.aung });
+    expect(lines()).toStrictEqual([
+      'Stock levels /stock/levels',
+      'Movements /stock/movements',
+      'Usage /stock/usage',
+    ]);
+  });
+
+  it('a user with only product.view sees Products and nothing else', () => {
     renderPos(<Screens />, { me: VIEWER });
-    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+    expect(lines()).toStrictEqual(['Products /stock/products']);
+  });
+
+  // add-stock-transfers task 6.1 — *Transfers* for any `transfer.*` code, after *Movements* and before *Suppliers*;
+  // a user with transfer codes only still has the Stock menu.
+  it('Scenario: A transfer holder’s Stock menu lists Transfers and no Stock levels', () => {
+    renderPos(<Screens />, { me: HNIN_TRANSFERS });
+    expect(screen.getByText('Transfers /stock/transfers')).toBeTruthy();
+    expect(screen.queryByText(/Stock levels/)).toBeNull();
+  });
+
+  it('Scenario: Stock codes and transfer codes together list them in menu order, Usage last', () => {
+    const me = { ...HNIN, grants: [...HNIN.grants, ...ZAW.grants] };
+    renderPos(<Screens />, { me });
+    expect(lines()).toStrictEqual([
+      'Stock levels /stock/levels',
+      'Movements /stock/movements',
+      'Transfers /stock/transfers',
+      'Usage /stock/usage',
+    ]);
+  });
+
+  it('Scenario: No transfer code — no Transfers item', () => {
+    renderPos(<Screens />, { me: AUNG });
+    expect(screen.queryByText(/Transfers/)).toBeNull();
   });
 
   it('the screen of a path: the most specific address wins, other paths belong to none', () => {
     const screens = [
+      { key: 'products', label: 'Products', href: '/stock/products' },
       { key: 'levels', label: 'Stock levels', href: '/stock/levels' },
       { key: 'movements', label: 'Movements', href: '/stock/movements' },
+      { key: 'transfers', label: 'Transfers', href: '/stock/transfers' },
       { key: 'usage', label: 'Usage', href: '/stock/usage' },
     ] as const;
     expect(stockScreenOf(screens, '/stock/levels')?.key).toBe('levels');
+    expect(stockScreenOf(screens, '/stock/levels/anything')?.key).toBe('levels');
+    expect(stockScreenOf(screens, '/stock/products/new')?.key).toBe('products');
     expect(stockScreenOf(screens, '/stock/movements/0199a3f2')?.key).toBe('movements');
+    expect(stockScreenOf(screens, '/stock/transfers/new')?.key).toBe('transfers');
     expect(stockScreenOf(screens, '/stock/usage')?.key).toBe('usage');
     expect(stockScreenOf(screens, '/stock/purchases')).toBeUndefined();
     expect(stockScreenOf(screens, '/today')).toBeUndefined();

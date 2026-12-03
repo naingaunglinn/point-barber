@@ -135,6 +135,40 @@ export class AttachmentsRepository {
     });
   }
 
+  /**
+   * exports.purge step 1 (design D5): one statement soft-deletes every live export file uploaded before
+   * `cutoff` as the system (`deleted_by_user_id` NULL) and returns what it touched.
+   */
+  async softDeleteExportsBefore(cutoff: Date, at: Date): Promise<number> {
+    const rows = await this.db.$queryRaw<{ id: string }[]>`
+      UPDATE attachments SET deleted_at = ${at}, deleted_by_user_id = NULL
+      WHERE entity_type = 'exports' AND deleted_at IS NULL AND uploaded_at < ${cutoff}
+      RETURNING id`;
+    return rows.length;
+  }
+
+  /**
+   * exports.purge step 2: the objects of export files the system soft-deleted since `since` — the ones just
+   * removed and those whose object delete failed earlier — a page after `afterId`, in id order.
+   */
+  systemDeletedExportKeys(
+    since: Date,
+    afterId: string | null,
+    take: number,
+  ): Promise<{ id: string; storage_key: string }[]> {
+    return this.db.attachments.findMany({
+      where: {
+        entity_type: 'exports',
+        deleted_by_user_id: null,
+        deleted_at: { gte: since },
+        ...(afterId === null ? {} : { id: { gt: afterId } }),
+      },
+      orderBy: { id: 'asc' },
+      take,
+      select: { id: true, storage_key: true },
+    });
+  }
+
   /** `receipt:<entity_id>` — exclusive, held to commit (CG-DB-08 · design D10). */
   async lockReceiptFiles(tx: Tx, entityId: string): Promise<void> {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`receipt:${entityId}`}, 0))`;
