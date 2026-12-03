@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { isDiscountCodeTaken, isDiscountRequestPending, isLeaveTypeNameTaken } from './errors.js';
+import {
+  isDiscountCodeTaken,
+  isDiscountRequestPending,
+  isEmployeeCodeTaken,
+  isLeaveTypeNameTaken,
+  isUserEmailTaken,
+} from './errors.js';
 
 // add-leave-types design D5 — the matcher behind 409 already_exists on a leave type's name.
 const violation = (index: string, code = 'P2002') => ({
@@ -40,5 +46,16 @@ describe('isDiscountRequestPending', () => {
     );
     expect(isDiscountRequestPending(violation('payments_reference_unique'))).toBe(false);
     expect(isDiscountRequestPending(new Error('boom'))).toBe(false);
+  });
+});
+
+describe('isUserEmailTaken and isEmployeeCodeTaken (add-employee-management design D3)', () => {
+  it('match their own unique constraint only, from a model call or a raw query', () => {
+    expect(isUserEmailTaken(violation('users_email_key'))).toBe(true);
+    expect(isUserEmailTaken(violation('users_email_key', 'P2010'))).toBe(true);
+    expect(isUserEmailTaken(violation('employees_company_id_employee_code_idx'))).toBe(false);
+    expect(isEmployeeCodeTaken(violation('employees_company_id_employee_code_idx'))).toBe(true);
+    expect(isEmployeeCodeTaken(violation('users_email_key'))).toBe(false);
+    expect(isUserEmailTaken(new Error('boom'))).toBe(false);
   });
 });

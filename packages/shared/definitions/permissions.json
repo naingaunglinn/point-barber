@@ -1305,6 +1305,42 @@
     "description": "report_closing_cash · view — ⑤ Daily closing and cash — P8.RPT.06"
   },
   {
+    "code": "report_commission_payroll.view",
+    "module": "report_commission_payroll",
+    "action": "view",
+    "kind": "crud",
+    "level": "private",
+    "label_key": "permission.report_commission_payroll.view",
+    "description": "report_commission_payroll · view — ⑦ Commission & payroll (company scope only) — P8.RPT.08"
+  },
+  {
+    "code": "report_attendance_leave.view",
+    "module": "report_attendance_leave",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.report_attendance_leave.view",
+    "description": "report_attendance_leave · view — ⑧ Attendance & leave — P8.RPT.09"
+  },
+  {
+    "code": "report_bookings_customers.view",
+    "module": "report_bookings_customers",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.report_bookings_customers.view",
+    "description": "report_bookings_customers · view — ⑨ Bookings & customers — P8.RPT.10"
+  },
+  {
+    "code": "report_stock.view",
+    "module": "report_stock",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.report_stock.view",
+    "description": "report_stock · view — ⑩ Stock — P8.RPT.11"
+  },
+  {
     "code": "transfer.view",
     "module": "transfer",
     "action": "view",
@@ -1402,6 +1438,24 @@
     "level": "branch",
     "label_key": "permission.leave.approve",
     "description": "leave · approve (approve / reject; cancel APPROVED) — P2.LV.06/07/08"
+  },
+  {
+    "code": "backup.view",
+    "module": "backup",
+    "action": "view",
+    "kind": "special",
+    "level": "company",
+    "label_key": "permission.backup.view",
+    "description": "backup · view (runs, status) — P8.BAK.01/02, P8.DSH.02 (backups card)"
+  },
+  {
+    "code": "backup.restore",
+    "module": "backup",
+    "action": "restore",
+    "kind": "special",
+    "level": "company",
+    "label_key": "permission.backup.restore",
+    "description": "backup · restore (authorise / cancel — D-DAT-04, owner F9; also the reads P8.BAK.01/02 as backup.view+) — P8.BAK.03/04"
   },
   {
     "code": "data.export",

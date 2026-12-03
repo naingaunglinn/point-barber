@@ -49,6 +49,7 @@ export * from './realtime/rooms.js';
 export * from './realtime/session-events.js';
 export * from './schemas/attachments.js';
 export * from './schemas/attendance.js';
+export * from './schemas/backups.js';
 export * from './schemas/auth.js';
 export * from './schemas/availability.js';
 export * from './schemas/booking.js';

@@ -13,6 +13,21 @@ export class EmployeeRepository {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${employeeCodeLockKey(companyId)}, 0))`;
   }
 
+  /**
+   * The highest number after `prefix` over the company's codes that start with it and continue with
+   * digits only (design D5 · CG-PERF-02): one aggregate row, never the list of codes. `starts_with` reads
+   * the prefix literally (no LIKE wildcards); the CASE keeps the cast away from codes such as `E10A`.
+   */
+  async highestCodeNumber(tx: Tx, companyId: string, prefix: string): Promise<bigint | null> {
+    const rows = await tx.$queryRaw<{ highest: string | null }[]>`
+      SELECT max(CASE WHEN substr(employee_code, ${prefix.length + 1}::int) ~ '^[0-9]+$'
+                      THEN substr(employee_code, ${prefix.length + 1}::int)::numeric END)::text AS highest
+        FROM employees
+       WHERE company_id = ${companyId}::uuid AND starts_with(employee_code, ${prefix})`;
+    const highest = rows[0]?.highest;
+    return highest === null || highest === undefined ? null : BigInt(highest);
+  }
+
   async codeExists(tx: Tx, companyId: string, code: string): Promise<boolean> {
     return (
       (await tx.employees.count({ where: { company_id: companyId, employee_code: code } })) > 0
