@@ -2,11 +2,13 @@ import { PERMISSIONS } from '@point/shared';
 import { describe, expect, it } from 'vitest';
 
 import {
+  BARBER_BOOKING_SEED_CODES,
   BARBER_PART3_SEED_CODES,
   BARBER_PART6_STOCK_SEED_CODES,
   BARBER_SEED_CODES,
   MANAGER_CLOSING_SEED_CODES,
   MANAGER_ATTENDANCE_QR_SEED_CODES,
+  MANAGER_BOOKING_SEED_CODES,
   MANAGER_ELIGIBILITY_SEED_CODES,
   MANAGER_LEAVE_SEED_CODES,
   MANAGER_PART2_SEED_CODES,
@@ -86,11 +88,13 @@ describe('seed roles — Part 4 codes', () => {
       ...MANAGER_PART6_TRANSFER_SEED_CODES,
       ...MANAGER_PART7_CASHOUT_SEED_CODES,
       ...MANAGER_PART6_PURCHASE_SEED_CODES,
+      ...MANAGER_BOOKING_SEED_CODES,
       ...MANAGER_LEAVE_SEED_CODES,
       ...MANAGER_SCHEDULE_SEED_CODES,
       ...MANAGER_WEBSITE_SEED_CODES,
       ...BARBER_SEED_CODES,
       ...BARBER_PART6_STOCK_SEED_CODES,
+      ...BARBER_BOOKING_SEED_CODES,
     ])
       expect(known.has(code)).toBe(true);
   });
@@ -490,6 +494,38 @@ describe('seed roles — Part 6 count code', () => {
       );
     expect(codes('Manager')).toContain('stock.count');
     expect(codes('Barber')).not.toContain('stock.count');
+  });
+});
+
+// add-staff-booking task 1.3 — spec "Four booking permission codes exist and the seed roles hold them" (Part 3 §7 ·
+// D-ROLE-09 · owner #9): the Manager holds all four, the Barber `booking.view` only. The roles on an empty database:
+// base-seed.int.test.ts.
+describe('seed roles — Part 3 booking codes', () => {
+  it('Manager: the four booking codes; Barber: booking.view only', () => {
+    expect([...MANAGER_BOOKING_SEED_CODES]).toStrictEqual([
+      'booking.view',
+      'booking.create',
+      'booking.update',
+      'booking.delete',
+    ]);
+    expect([...BARBER_BOOKING_SEED_CODES]).toStrictEqual(['booking.view']);
+  });
+
+  it('the seed roles list them for the Manager and the Barber, the Admin takes every code', () => {
+    const codes = (name: string) =>
+      SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
+        role.codes === 'all' ? [] : [...role.codes],
+      );
+    expect(codes('Manager').filter((code) => code.startsWith('booking.'))).toStrictEqual([
+      'booking.view',
+      'booking.create',
+      'booking.update',
+      'booking.delete',
+    ]);
+    expect(codes('Barber').filter((code) => code.startsWith('booking.'))).toStrictEqual([
+      'booking.view',
+    ]);
+    expect(SEED_ROLES.find((role) => role.name_en === 'Admin')?.codes).toBe('all');
   });
 });
 

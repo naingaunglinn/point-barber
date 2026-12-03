@@ -9,6 +9,8 @@ import {
   CodeTables,
   CompanyOfSettings,
   PlatformModule,
+  RealtimeDirectory,
+  RecipientDirectory,
   RegisteredGrantSource,
   SettingBranches,
   UploaderNames,
@@ -30,7 +32,6 @@ import { BranchHeaders } from './directory/branch-headers.js';
 import { BranchLocations } from './directory/branch-locations.js';
 import { DisplayNames } from './directory/display-names.js';
 import { PeopleDirectory } from './directory/people-directory.js';
-import { RecipientDirectory } from './directory/recipient-directory.js';
 import { PublicPeople } from './directory/public-people.js';
 import { EmployeeAssignments } from './employees/employee-assignments.js';
 import { EmployeeCodes } from './employees/employee-codes.js';
@@ -52,6 +53,7 @@ import { BranchLocationsRepository } from './repositories/branch-locations.repos
 import { CatalogueRepository } from './repositories/catalogue.repository.js';
 import { CompanyRepository } from './repositories/company.repository.js';
 import { DisplayNameRepository } from './repositories/display-name.repository.js';
+import { EmployeeDetailRepository } from './repositories/employee-detail.repository.js';
 import { EmployeeListRepository } from './repositories/employee-list.repository.js';
 import { EmployeeRepository } from './repositories/employee.repository.js';
 import { PeopleRepository } from './repositories/people.repository.js';
@@ -96,6 +98,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     EmployeeRepository,
     RoleRepository,
     WebsiteRepository,
+    RecipientsRepository,
     PeopleDirectory,
     PublicPeople,
     DisplayNames,
@@ -118,12 +121,10 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     Branches,
     // add-employee-management (design D1 / D5).
     EmployeeCodes,
-    // add-receivables (design D1 / D9): who holds a code.
-    RecipientsRepository,
-    RecipientDirectory,
     // The INVITED users row is written by auth (add-ci-guards design D5, reading 1).
     InvitedUsers,
     EmployeeListRepository,
+    EmployeeDetailRepository,
     EmployeeDirectory,
     Employees,
     EmployeeAssignments,
@@ -150,7 +151,6 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     PeopleSeedLock,
     PilotPeople,
     BranchUsage,
-    RecipientDirectory,
     InvitedUsers,
     EligibilityFilter,
   ],
@@ -173,12 +173,15 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly uploaderNames: UploaderNames,
     private readonly settingBranches: SettingBranches,
     private readonly gateGrants: RegisteredGrantSource,
+    private readonly realtimeDirectory: RealtimeDirectory,
     private readonly grantSource: GrantSource,
     private readonly websitePeople: WebsitePeople,
     private readonly displayNames: DisplayNames,
     private readonly websiteDirectory: WebsiteDirectory,
     private readonly publicPeople: PublicPeople,
     private readonly websiteRepository: WebsiteRepository,
+    private readonly recipientDirectory: RecipientDirectory,
+    private readonly recipients: RecipientsRepository,
   ) {}
 
   onModuleInit(): void {
@@ -220,8 +223,12 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
       activeProfiles: () => this.publicPeople.activeProfiles(),
       countPublicProfiles: () => this.publicPeople.countPublicProfiles(),
     });
+    // The recipient queries of the notifications emit (add-notifications-inbox design D1 · D4).
+    this.recipientDirectory.use(this.recipients);
     // The maintenance gate decides on the same grant rows as the access guard (design D9).
     this.gateGrants.use(this.grantSource);
+    // The realtime gateway's rooms for a company-scope reader: every branch (add-realtime-gateway design D1).
+    this.realtimeDirectory.use(() => this.directory.allBranchIds());
     // sync.code_tables (design D10): the catalogue first, then the base seed that reads it.
     this.codeTables.contribute('permission catalogue', 10, async () => {
       await this.runner.run((tx) => this.catalogue.sync(tx, PERMISSIONS));

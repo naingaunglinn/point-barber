@@ -15,6 +15,11 @@ export type Tx = Prisma.TransactionClient;
 /** SQLSTATE `query_canceled` — what `statement_timeout` raises (add-reports-sales design D3). */
 const QUERY_CANCELED = '57014';
 
+export interface RunOptions {
+  /** The transaction bound in milliseconds; `TX_TIMEOUT_MS` by default (add-data-import design D6: a confirm). */
+  readonly timeout_ms?: number;
+}
+
 export interface SnapshotOptions {
   /** The `statement_timeout` of the snapshot in milliseconds; the report limit of ADR-015 decision 1 by default. */
   readonly timeoutMs?: number;
@@ -38,7 +43,7 @@ export class TransactionRunner {
     private readonly events: DomainEvents,
   ) {}
 
-  async run<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
+  async run<T>(work: (tx: Tx) => Promise<T>, options: RunOptions = {}): Promise<T> {
     if (TransactionScope.current() !== undefined) {
       throw new Error('TransactionRunner.run called while already inside TransactionRunner.run');
     }
@@ -68,12 +73,32 @@ export class TransactionRunner {
         {
           isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
           maxWait: TX_MAX_WAIT_MS,
-          timeout: TX_TIMEOUT_MS,
+          timeout: options.timeout_ms ?? TX_TIMEOUT_MS,
         },
       ),
     );
     this.events.deliver(scope.events);
     return result;
+  }
+
+  /**
+   * A READ ONLY, REPEATABLE READ transaction for one long consistent read (add-jobs-panel design D7 — the
+   * weekly integrity check): every statement sees the same snapshot and none can write. `statementTimeoutMs`
+   * bounds each statement; a timeout throws.
+   */
+  runSnapshot<T>(work: (tx: Tx) => Promise<T>, statementTimeoutMs: number): Promise<T> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET LOCAL transaction_read_only = on`;
+        await tx.$queryRaw`SELECT set_config('statement_timeout', ${`${statementTimeoutMs}ms`}, true)`;
+        return work(tx);
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+        maxWait: TX_MAX_WAIT_MS,
+        timeout: statementTimeoutMs + TX_TIMEOUT_MS,
+      },
+    );
   }
 
   /**

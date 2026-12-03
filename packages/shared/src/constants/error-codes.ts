@@ -30,6 +30,8 @@ export const ErrorCode = {
   ATTACHMENT_INVALID: 'attachment_invalid',
   // add-attachments-upload — API-ERR-02 · Part 8 · P8-RULE-03 · P8.ATT.05 (task 1.2)
   ATTACHMENT_IN_USE: 'attachment_in_use',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  AUTO_LINE: 'auto_line',
   // add-discount-codes — API-ERR-02
   BRANCHES_REQUIRED: 'branches_required',
   // add-branch-management — API-ERR-02 · Part 1 §11b · P1.BR.02 · P1-RULE-09 (task 1.1)
@@ -50,6 +52,8 @@ export const ErrorCode = {
   CATEGORY_INACTIVE: 'category_inactive',
   // add-service-catalogue — Part 2 §13b · API-ERR-02 · P2.CAT.04 · P2-RULE-02 (task 2.2)
   CATEGORY_IN_USE: 'category_in_use',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  CATEGORY_NOT_ALLOWED: 'category_not_allowed',
   // add-walkin-visit-checkout — API Part 4 v1.4 §11 · owner WR1 (change above 10,000 Ks)
   CHANGE_TOO_LARGE: 'change_too_large',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
@@ -102,6 +106,8 @@ export const ErrorCode = {
   DUPLICATE_LINE: 'duplicate_line',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   DUPLICATE_REFERENCE: 'duplicate_reference',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  EARLIER_RUN_OPEN: 'earlier_run_open',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · P2-RULE-04 (A3; text a ★ proposal, owner standing rule 01/Nov/2026)
   EFFECTIVE_DATE_PAST: 'effective_date_past',
   // add-foundation-auth-access — API-ERR-03 v1.6 · Part 1 v1.6 §11b · D4 (catalogue field code)
@@ -110,6 +116,8 @@ export const ErrorCode = {
   EMPLOYEE_INACTIVE: 'employee_inactive',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · D-SCH-02 (task 2.2)
   END_BEFORE_START: 'end_before_start',
+  // add-data-export — API-ERR-02 · P8.EXP.01 · P8-RULE-08 (task 1.4; 422 with row_count, max_rows)
+  EXPORT_TOO_LARGE: 'export_too_large',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   FILE_TOO_LARGE: 'file_too_large',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
@@ -124,12 +132,22 @@ export const ErrorCode = {
   HALF_DAY_SINGLE_DATE: 'half_day_single_date',
   // add-option-services — Part 2 §13b · API-ERR-02 · P2-RULE-02 (task 1.5)
   HAS_VARIANT_PRICES: 'has_variant_prices',
+  // add-staff-booking — API-ERR-02 · Part 3 §9 · P3-RULE-04 #3 · D-BKG-22 (task 2.2; texts proposed in the pull request, S18)
+  HOME_ADDRESS_REQUIRED: 'home_address_required',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
   IDEMPOTENCY_IN_PROGRESS: 'idempotency_in_progress',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
   IDEMPOTENCY_KEY_REQUIRED: 'idempotency_key_required',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
   IDEMPOTENCY_MISMATCH: 'idempotency_mismatch',
+  // add-data-import — API-ERR-02 · Part 8 §16 · P8.IMP.03 - 09 (task 1.2; texts: needs text)
+  IMPORT_FILE_UNREADABLE: 'import_file_unreadable',
+  // add-data-import — API-ERR-02 · Part 8 §16 · P8.IMP.03 - 09 (task 1.2; texts: needs text)
+  IMPORT_MAPPING_INCOMPLETE: 'import_mapping_incomplete',
+  // add-data-import — API-ERR-02 · Part 8 §16 · P8.IMP.03 - 09 (task 1.2; texts: needs text)
+  IMPORT_NO_VALID_ROWS: 'import_no_valid_rows',
+  // add-data-import — API-ERR-02 · Part 8 §16 · P8.IMP.03 - 09 (task 1.2; texts: needs text)
+  IMPORT_TOO_MANY_ROWS: 'import_too_many_rows',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   INTERNAL_ERROR: 'internal_error',
   // add-payment-methods-admin — API-ERR-02 · Part 4 §11 · P4.PMT.02 / 03 · design D5 (task 1.2)
@@ -156,14 +174,20 @@ export const ErrorCode = {
   MANUAL_ONLY_MODE: 'manual_only_mode',
   // add-walkin-visit-checkout — Part 7 §12 · P4.PAY.02 (a payment method that is not ACTIVE)
   METHOD_INACTIVE: 'method_inactive',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  NET_NEGATIVE: 'net_negative',
   // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
   NOTHING_TO_COUNT: 'nothing_to_count',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   NOT_ASSIGNED_TO_BRANCH: 'not_assigned_to_branch',
   // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
   NOT_CLOCKED_IN: 'not_clocked_in',
+  // add-staff-booking — API-ERR-02 · Part 3 §9 · P3-RULE-04 #3 · P2-RULE-06 (task 2.2; raised by the booking callers of the availability answer; texts proposed in the pull request, S18)
+  NOT_ELIGIBLE: 'not_eligible',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   NOT_FOUND: 'not_found',
+  // add-staff-booking — API-ERR-02 · Part 3 §9 · P3.BKG.06 · D-BKG-22 (task 2.2; texts proposed in the pull request, S18)
+  NOT_HOME_BOOKING: 'not_home_booking',
   // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
   NOT_MUST_RETURN: 'not_must_return',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
@@ -194,6 +218,10 @@ export const ErrorCode = {
   PAYMENTS_EXIST: 'payments_exist',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   PAYROLL_FINALIZED: 'payroll_finalized',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  PERIOD_INVALID: 'period_invalid',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  PERIOD_OVERLAP: 'period_overlap',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   PHONE_INVALID: 'phone_invalid',
   // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)
@@ -202,6 +230,8 @@ export const ErrorCode = {
   PLAN_IN_USE: 'plan_in_use',
   // add-daily-closing — Part 7 §12 · API-ERR-02 (task 1.4; placeholder texts)
   PREVIOUS_DAY_OPEN: 'previous_day_open',
+  // add-staff-booking — API-ERR-02 · Part 3 §9 · P3-RULE-04 #5 · D-BKG-12 (task 2.2; texts proposed in the pull request, S18)
+  PRICE_CHANGED: 'price_changed',
   // add-service-prices — Part 2 §13b · API-ERR-02 · P2-RULE-04 (task 2.2; texts proposed for the owner, S18)
   PRICE_OVERLAP: 'price_overlap',
   // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-03 · P6.STK.02 / 05 / 07 (task 1.4)
@@ -270,8 +300,12 @@ export const ErrorCode = {
   SESSION_REVOKED: 'session_revoked',
   // add-settings-store — API-ERR-02 · Part 1 §11b · P1-RULE-08 · API-AUTH-06 (task 1.8)
   SETTING_SCOPE: 'setting_scope',
+  // add-salaries-pay-tab — API-ERR-02
+  SHARES_INVALID: 'shares_invalid',
   // add-schedule-patterns — D-SCH-02 · Part 2 §13b · design D4 (409 from schedule_shifts_no_overlap; text S18)
   SHIFT_OVERLAP: 'shift_overlap',
+  // add-staff-booking — API-ERR-02 · Part 3 §9 · P3-RULE-04 #6 · AD-CAL-05 (task 2.2; AD wording "This time was just taken", the rest proposed in the pull request, S18)
+  SLOT_TAKEN: 'slot_taken',
   // add-purchases — Part 6 §12 · P6-RULE-08 · P6.SUP.06 (task 1.3; an INACTIVE or archived supplier on a purchase; texts proposed for the owner, PU11)
   SUPPLIER_INACTIVE: 'supplier_inactive',
   // add-finance-master-lists — API-ERR-02
@@ -324,6 +358,9 @@ export const WarningCode = {
   // add-expenses-incomes — Part 7 §12 (task 1.4): the expense or income date is in an earlier month than
   // today, so that month's P&L changes; `params { date }` (P7-RULE-15, P7-RULE-16).
   PREVIOUS_MONTH_PNL: 'previous_month_pnl',
+  // add-staff-booking — Part 3 §4 P3-RULE-04 #9 · AD-BKG-06 (task 2.2): the customer has another BOOKED booking from now
+  // on; `params { starts_at }` of the earliest. An info note, never a block (D-BKG-09).
+  CUSTOMER_HAS_UPCOMING_BOOKING: 'customer_has_upcoming_booking',
 } as const;
 
 export type WarningCode = (typeof WarningCode)[keyof typeof WarningCode];

@@ -230,6 +230,19 @@
     "impact_key": "settings.closing.opening_float_amount.impact"
   },
   {
+    "key": "payroll.manual_allocation",
+    "module": "payroll",
+    "type": "json",
+    "default": {},
+    "scope": "company",
+    "client_readable": false,
+    "read_only": true,
+    "validation": {},
+    "label_key": "settings.payroll.manual_allocation.label",
+    "help_key": "settings.payroll.manual_allocation.help",
+    "impact_key": null
+  },
+  {
     "key": "attendance.gps_required",
     "module": "attendance",
     "type": "boolean",
@@ -275,6 +288,144 @@
     "validation": { "unit": "minutes", "min": 0 },
     "label_key": "settings.payroll.late_grace_minutes.label",
     "help_key": "settings.payroll.late_grace_minutes.help",
+    "impact_key": null
+  },
+  {
+    "key": "payroll.absent_daily_rate_basis",
+    "module": "payroll",
+    "type": "choice",
+    "default": 1,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {
+      "choices": [1, 2, 3]
+    },
+    "label_key": "settings.payroll.absent_daily_rate_basis.label",
+    "help_key": "settings.payroll.absent_daily_rate_basis.help",
+    "impact_key": null
+  },
+  {
+    "key": "payroll.absent_deduction_enabled",
+    "module": "payroll",
+    "type": "boolean",
+    "default": false,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {},
+    "label_key": "settings.payroll.absent_deduction_enabled.label",
+    "help_key": "settings.payroll.absent_deduction_enabled.help",
+    "impact_key": null
+  },
+  {
+    "key": "payroll.branch_allocation_basis",
+    "module": "payroll",
+    "type": "choice",
+    "default": 1,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {
+      "choices": [1, 2, 3]
+    },
+    "label_key": "settings.payroll.branch_allocation_basis.label",
+    "help_key": "settings.payroll.branch_allocation_basis.help",
+    "impact_key": null
+  },
+  {
+    "key": "payroll.early_leave_deduction_amount",
+    "module": "payroll",
+    "type": "number",
+    "default": 0,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {
+      "unit": "MMK",
+      "min": 0
+    },
+    "label_key": "settings.payroll.early_leave_deduction_amount.label",
+    "help_key": "settings.payroll.early_leave_deduction_amount.help",
+    "impact_key": null
+  },
+  {
+    "key": "payroll.early_leave_deduction_mode",
+    "module": "payroll",
+    "type": "choice",
+    "default": 0,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {
+      "choices": [0, 1, 2]
+    },
+    "label_key": "settings.payroll.early_leave_deduction_mode.label",
+    "help_key": "settings.payroll.early_leave_deduction_mode.help",
+    "impact_key": null
+  },
+  {
+    "key": "payroll.late_count_to_absent",
+    "module": "payroll",
+    "type": "number",
+    "default": 0,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {
+      "min": 0
+    },
+    "label_key": "settings.payroll.late_count_to_absent.label",
+    "help_key": "settings.payroll.late_count_to_absent.help",
+    "impact_key": null
+  },
+  {
+    "key": "payroll.late_deduction_amount",
+    "module": "payroll",
+    "type": "number",
+    "default": 0,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {
+      "unit": "MMK",
+      "min": 0
+    },
+    "label_key": "settings.payroll.late_deduction_amount.label",
+    "help_key": "settings.payroll.late_deduction_amount.help",
+    "impact_key": null
+  },
+  {
+    "key": "payroll.late_deduction_mode",
+    "module": "payroll",
+    "type": "choice",
+    "default": 0,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {
+      "choices": [0, 1, 2]
+    },
+    "label_key": "settings.payroll.late_deduction_mode.label",
+    "help_key": "settings.payroll.late_deduction_mode.help",
+    "impact_key": null
+  },
+  {
+    "key": "payroll.period_type",
+    "module": "payroll",
+    "type": "choice",
+    "default": 1,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {
+      "choices": [1, 2, 3, 4]
+    },
+    "label_key": "settings.payroll.period_type.label",
+    "help_key": "settings.payroll.period_type.help",
+    "impact_key": null
+  },
+  {
+    "key": "payroll.unpaid_leave_deduction_enabled",
+    "module": "payroll",
+    "type": "boolean",
+    "default": false,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {},
+    "label_key": "settings.payroll.unpaid_leave_deduction_enabled.label",
+    "help_key": "settings.payroll.unpaid_leave_deduction_enabled.help",
     "impact_key": null
   },
   {
