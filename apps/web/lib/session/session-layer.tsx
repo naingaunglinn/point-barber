@@ -240,6 +240,21 @@ function StaffShell({
             >
               {tMe('schedule')}
             </Link>
+            {/* Me › Clock in/out and My attendance (add-attendance-clock design D10 · AD-NAV-02): every signed-in employee. */}
+            <Link
+              href="/me/clock"
+              className="text-sm font-semibold text-primary underline"
+              data-testid="user-menu-clock"
+            >
+              {tMe('clock')}
+            </Link>
+            <Link
+              href="/me/attendance"
+              className="text-sm font-semibold text-primary underline"
+              data-testid="user-menu-my-attendance"
+            >
+              {tMe('attendance')}
+            </Link>
             {/* Me › My leave (add-leave-requests design D10 · AD-NAV-02): every signed-in employee. */}
             <Link
               href="/me/leave"
