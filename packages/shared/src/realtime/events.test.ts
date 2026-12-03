@@ -50,6 +50,7 @@ describe('realtime catalogue — finance entries', () => {
       'cash_out.updated',
       'cash_return.cancelled',
       'cash_return.created',
+      'eligibility.changed',
       'expense.updated',
       'import.updated',
       'income.updated',
