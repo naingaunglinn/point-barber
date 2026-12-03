@@ -66,6 +66,15 @@ function Profile({ employee }: Readonly<{ employee: EmployeeSelfViewDto }>) {
   const branches = employee.branches
     .filter((assignment) => activeBranchIds([assignment], today).length > 0)
     .map((assignment) => assignment.branch.code);
+  const scopeText = (assignment: EmployeeSelfViewDto['roles'][number]) =>
+    assignment.scope_type === ScopeType.COMPANY
+      ? t('scope.company')
+      : t('scope.branches', {
+          codes: assignment.branch_ids
+            .map(codeOf)
+            .filter((code) => code !== undefined)
+            .join(LIST_SEPARATOR),
+        });
   const roles = employee.roles.filter((assignment) => assignment.revoked_at === null);
   const language =
     employee.user.ui_language === null
@@ -106,17 +115,7 @@ function Profile({ employee }: Readonly<{ employee: EmployeeSelfViewDto }>) {
             <ul className="grid gap-0.5">
               {roles.map((assignment) => (
                 <li key={assignment.id}>
-                  <DataText>{localized(assignment.role, 'name', locale)}</DataText>
-                  {' ('}
-                  {assignment.scope_type === ScopeType.COMPANY
-                    ? t('scope.company')
-                    : t('scope.branches', {
-                        codes: assignment.branch_ids
-                          .map(codeOf)
-                          .filter((code) => code !== undefined)
-                          .join(LIST_SEPARATOR),
-                      })}
-                  {')'}
+                  <DataText>{`${localized(assignment.role, 'name', locale)} (${scopeText(assignment)})`}</DataText>
                 </li>
               ))}
             </ul>

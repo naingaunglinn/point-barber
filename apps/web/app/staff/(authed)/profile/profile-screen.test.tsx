@@ -94,9 +94,10 @@ describe('The own profile page', () => {
     routeFetch(fetchMock, { [OWN]: json(200, selfView()) });
     renderPos(<ProfileScreen />, { me: PEOPLE.aung });
     await screen.findByTestId('profile');
-    expect(fetchMock.mock.calls.map(([url]) => String(url))).toStrictEqual([
-      `/api/v1/employees/${EMPLOYEE_IDS.E004}`,
-    ]);
+    // `/me` is the session's own query; the only employee read is the user's own record.
+    expect(
+      fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('/employees')),
+    ).toStrictEqual([`/api/v1/employees/${EMPLOYEE_IDS.E004}`]);
   });
 
   it('a company-scope role, a revoked role left out, an ended assignment left out, dashes for empty values', async () => {
