@@ -35,3 +35,9 @@ export {
   type EvidenceVisitsQuery,
   EvidenceVisitsRegistry,
 } from './attendance/evidence-visits.js';
+// add-availability-lookup (design D1): the port to the in-progress visits — declared here, implemented by `delivery`.
+export {
+  type InProgressVisit,
+  type VisitBusyPort,
+  VisitBusyRegistry,
+} from './availability/visit-busy-port.js';

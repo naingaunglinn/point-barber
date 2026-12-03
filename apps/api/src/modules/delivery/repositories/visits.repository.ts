@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import type { ReadScope } from '../../../common/access/read-scope.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
+import { READ_ROW_CEILING, assertWithinCeiling } from '../../../common/limits.js';
 import { Prisma } from '../../../generated/prisma/client.js';
 
 // The visits table (Part 4 — the delivery module owns it).
@@ -166,8 +167,54 @@ function searchOf(text: string, query: CustomerQuery): Prisma.Sql {
   return Prisma.sql`(${byReceipt} OR c.name ILIKE ${pattern} OR bk.customer_name ILIKE ${pattern})`;
 }
 
+/** A visit that keeps its performer busy, with the id of its sale (null for a booking-origin visit's missing sale). */
+export interface InProgressRow {
+  readonly performed_by_employee_id: string;
+  readonly branch_id: string;
+  readonly booking_id: string | null;
+  readonly location_type: number;
+  readonly started_at: Date;
+  readonly business_date: Date;
+  readonly sale_id: string | null;
+}
+
 @Injectable()
 export class VisitsRepository {
+  /**
+   * The visits of the employees at any branch with status STARTED, `completed_at` null, no late entry and
+   * `started_at` not after `now` (add-availability-lookup design D4 queries 11 – 14), by start and id.
+   */
+  async inProgress(
+    db: Tx,
+    query: { employee_ids: readonly string[]; now: Date },
+  ): Promise<InProgressRow[]> {
+    if (query.employee_ids.length === 0) return [];
+    const rows = await db.visits.findMany({
+      where: {
+        performed_by_employee_id: { in: [...query.employee_ids] },
+        status: VisitStatus.STARTED,
+        completed_at: null,
+        is_late_entry: false,
+        started_at: { lte: query.now },
+      },
+      orderBy: [{ started_at: 'asc' }, { id: 'asc' }],
+      select: {
+        performed_by_employee_id: true,
+        branch_id: true,
+        booking_id: true,
+        location_type: true,
+        started_at: true,
+        business_date: true,
+        sales: { select: { id: true } },
+      },
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'VisitsRepository.inProgress').map(({ sales, ...row }) => ({
+      ...row,
+      sale_id: sales?.id ?? null,
+    }));
+  }
+
   /**
    * A walk-in visit at the branch, recorded by the caller (the performer, or a colleague with `proxy_reason`) (status 1 STARTED, location 1 BRANCH). A late entry
    * (D-VIS-13) carries its reason and note, `started_at` from paper and `recorded_at` = now, which is

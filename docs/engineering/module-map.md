@@ -43,6 +43,7 @@ and fails a repository that writes a table its module does not own.
 | `sales`        | `discount_requests`                                                                                                                                                                                                              | `add-discount-requests`      |
 | `booking`      | `customers`                                                                                                                                                                                                                      | `add-walkin-visit-checkout`  |
 | `booking`      | nothing new — reads `bookings`, `booking_items`, `booking_cancel_reasons` (customer statistics, timeline, archive guard)                                                                                                         | `add-customer-management`    |
+| `booking`      | `bookings`, `booking_items` — the booking rows and their items: create, details edit (P3.BKG.04 / 06)                                                                                                                            | `add-staff-booking`          |
 | `platform`     | `attachments` (generated rows only — receipts)                                                                                                                                                                                   | `add-walkin-visit-checkout`  |
 | `platform`     | `attachments` — the staging rows of an upload (`POST /v1/attachments`); the generated rows are above                                                                                                                             | `add-attachments-upload`     |
 | `platform`     | `settings` (insert / update, never delete) · `settings_history` (written only by the trigger `settings_history_trg`)                                                                                                             | `add-settings-store`         |
@@ -80,6 +81,7 @@ and fails a repository that writes a table its module does not own.
 | `sales`        | nothing new — the report definitions of ① – ④ (`sales/reports`) read `sales`, `sale_items`, `payments`, `refunds`, `refund_items`, `sale_adjustments`, `discount_codes`, `discount_requests`                                     | `add-reports-sales`          |
 | `scheduling`   | nothing — `Availability` (P2.AVL.01 – 03) reads `schedule_shifts`, `leaves`, and the other tables through ports and reads; no write, no advisory lock                                                                            | `add-availability-lookup`    |
 | `cash-closing` | `cash_outs`, `cash_returns` — the nine routes P7.CSO.01 – 06 and P7.CRT.01 – 03 and the job `closing.month_end_must_return` (queue in `db/scripts/migrate.mjs`) · ports `ReceivableLedger` and the gate `DailyClosings.openDays` | `add-cash-outs-returns`      |
+| `payroll`      | `employee_salaries` (insert, update, archive — never delete), `payroll_line_categories` (insert, update, archive) (the setting `payroll.manual_allocation` stays in `platform`'s `settings`, written through `SettingsWrites`)   | `add-salaries-pay-tab`       |
 
 The report layer of `add-reports-sales` (design D1 · ADR-015 action item 1 · ADR-001 rule 1): the shell — registry,
 period, scope, runner, comparison, tables, catalogue and the one controller of P8.RPT.01 – .07 — is `platform/reports`
@@ -192,6 +194,7 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 | `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin                                     | `add-employee-management`    |
 | `eligibility:<branch_id>`         | `EligibilityLock.acquire`           | `catalog`      | exclusive — every P2.ELG.02 of one branch                                                                 | `add-service-eligibility`    |
 | `commission:<employee_id>`        | `AssignmentLock.acquire`            | `commission`   | exclusive — every write of one employee's assignments (after the payroll lock, before the row locks)      | `add-commission-plans`       |
+| `bktoken:<sha256 hex>`            | `BookingTokenLock.acquire`          | `booking`      | exclusive, waits — every create of one manage token (before any row lock; API-IDEM-06)                    | `add-staff-booking`          |
 
 Receivable writes (`add-receivables` design D1) take **only the receivable row lock**
 (`employee_receivables`, `FOR UPDATE`, first): no day lock and no payroll lock. For a cash-out caller

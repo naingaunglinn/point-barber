@@ -2,17 +2,24 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 
 import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 
+import { BookingModule } from '../booking/index.js';
 import { CashClosingModule } from '../cash-closing/index.js';
+import { CatalogModule } from '../catalog/index.js';
 import { InventoryModule } from '../inventory/index.js';
 import { PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
 import { PlatformModule } from '../platform/index.js';
 import { SalesModule, VisitsRegistry } from '../sales/index.js';
-import { EvidenceVisitsRegistry, SchedulingModule } from '../scheduling/index.js';
+import {
+  EvidenceVisitsRegistry,
+  SchedulingModule,
+  VisitBusyRegistry,
+} from '../scheduling/index.js';
 import { VisitsRepository } from './repositories/visits.repository.js';
 import { DeliveryVisitsPort } from './visits/delivery-visits-port.js';
 import { VisitAccess } from './visits/visit-access.js';
 import { VisitList } from './visits/visit-list.js';
+import { VisitBusy } from './visits/visit-busy.js';
 import { VisitView } from './visits/visit-view.js';
 import { VisitsController } from './visits/visits.controller.js';
 import { Visits } from './visits/visits.js';
@@ -29,10 +36,20 @@ import { Visits } from './visits/visits.js';
     PayrollModule,
     SalesModule,
     InventoryModule,
+    BookingModule,
+    CatalogModule,
     SchedulingModule,
   ],
   controllers: [VisitsController],
-  providers: [VisitsRepository, VisitView, VisitList, Visits, DeliveryVisitsPort, VisitAccess],
+  providers: [
+    VisitsRepository,
+    VisitView,
+    VisitList,
+    Visits,
+    DeliveryVisitsPort,
+    VisitAccess,
+    VisitBusy,
+  ],
   exports: [Visits],
 })
 export class DeliveryModule implements OnModuleInit {
@@ -44,12 +61,16 @@ export class DeliveryModule implements OnModuleInit {
     private readonly access: VisitAccess,
     private readonly targets: TargetResolvers,
     private readonly orSelf: OrSelfResolvers,
+    private readonly busy: VisitBusy,
+    private readonly visitBusy: VisitBusyRegistry,
   ) {}
 
   onModuleInit(): void {
     this.registry.use(this.port);
     // add-attendance-records design D1: the evidence panel's visits (P5.ATR.07) — scheduling declares the port.
     this.evidence.use({ evidenceOf: (db, query) => this.visits.evidenceOf(db, query) });
+    // add-availability-lookup design D1: `scheduling` declares the port, `delivery` implements it.
+    this.visitBusy.use(this.busy);
     this.access.register(this.targets, this.orSelf);
   }
 }

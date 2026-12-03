@@ -111,6 +111,32 @@
     "empty": "ဝန်ဆောင်မှု မတွေ့ပါ",
     "detail": "{duration} · {price}"
   },
+  "product": {
+    "add": "＋ ပစ္စည်း ထည့်မယ်",
+    "inStock": "စတော့ {quantity} ခု ရှိ",
+    "quantity": "{quantity} × {unit}",
+    "fewer": "{product} တစ်ခု လျှော့မယ်",
+    "more": "{product} တစ်ခု တိုးမယ်",
+    "removeTitle": "ပစ္စည်း ဖယ်မယ်",
+    "removeConsequence": "{product} ကို sale ပေါ်မှာ မျဉ်းဖြတ်ပြီး ပြထားမယ်၊ ငွေ မတောင်းတော့ပါ။",
+    "warning": {
+      "negative": "{branch} မှာ စတော့ {quantity} ခုပဲ ရှိတယ်"
+    }
+  },
+  "productSale": {
+    "start": "ပစ္စည်းပဲ ရောင်းမယ်",
+    "header": "ပစ္စည်း အရောင်း",
+    "started": "စတဲ့အချိန် {time}",
+    "progress": "ပစ္စည်း ✓ → ငွေယူ → ပြီးပြီ"
+  },
+  "sale": {
+    "cancel": {
+      "action": "အရောင်း ပယ်ဖျက်မယ်",
+      "reasonLabel": "ဒီအရောင်းကို ဘာကြောင့် ပယ်ဖျက်တာလဲ။",
+      "consequence": "အရောင်းကို ပယ်ဖျက်မယ် — ငွေ မတောင်းတော့ပါ၊ စတော့ မလျော့ပါ။",
+      "locked": "{datetime} မှာ ပယ်ဖျက်ခဲ့"
+    }
+  },
   "help": {
     "offline": {
       "title": "အင်တာနက် မရှိပါ",
