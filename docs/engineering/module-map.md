@@ -115,6 +115,13 @@ one-row reads through `PeopleDirectory`: `employeeStatus` and `userIdOfEmployee`
 exports `ReceivableReads`, `receivableBalance`, `amountDue` and `ReversalCarry` for the payroll run and
 Mark paid, so none of them re-derives a balance.
 
+`add-salaries-pay-tab` (design D1): `payroll` writes `employee_salaries` and `payroll_line_categories`
+and imports `people` and `platform` only through their `index.ts`. `people` gives `payroll` two more
+reads through `PeopleDirectory`: `employeesForPay` (the employees of the salary overview, bounded by the
+read ceiling, with the primary branch as of a date) and `exists`. `payroll` writes the setting
+`payroll.manual_allocation` only through `SettingsWrites.write` (exported by `platform/index.ts`), under
+the advisory key `allocshares:<company_id>`.
+
 The commission plans of `add-commission-plans` (design D1) cross two module lines without an import of
 `sales` or `payroll` by `commission`. It declares three ports, kept in `CommissionRegistry`:
 `CommissionableSales` (implemented by `sales`, registered in `SalesModule.onModuleInit`),
@@ -191,6 +198,7 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 | `attendance:<employee_id>`        | `AttendanceLock.acquire`            | `scheduling`   | exclusive — every writer of one employee's attendance records: own clock-in / clock-out, the job's closes | `add-attendance-clock`       |
 | `empcode:<company_id>`            | `EmployeeCodes.lock`                | `people`       | exclusive — every create that reads the highest employee number                                           | `add-employee-management`    |
 | `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin                                     | `add-employee-management`    |
+| `allocshares:<company_id>`        | `AllocationLock.take`               | `payroll`      | exclusive — every write of the manual allocation shares                                                   | `add-salaries-pay-tab`       |
 | `eligibility:<branch_id>`         | `EligibilityLock.acquire`           | `catalog`      | exclusive — every P2.ELG.02 of one branch                                                                 | `add-service-eligibility`    |
 | `commission:<employee_id>`        | `AssignmentLock.acquire`            | `commission`   | exclusive — every write of one employee's assignments (after the payroll lock, before the row locks)      | `add-commission-plans`       |
 | `bktoken:<sha256 hex>`            | `BookingTokenLock.acquire`          | `booking`      | exclusive, waits — every create of one manage token (before any row lock; API-IDEM-06)                    | `add-staff-booking`          |
