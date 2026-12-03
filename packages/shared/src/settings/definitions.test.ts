@@ -458,7 +458,9 @@ describe('add-website-management · website · The nine site.* keys', () => {
 // · P5-RULE-14 · D-ATT-04 ★ · AR1 ★): company scope, not client-readable, default 0 (off), minutes from 0 with
 // no maximum; the values are in values.test.ts.
 describe('add-attendance-records · attendance · The automatic clock-out is a company setting, off by default', () => {
-  const entry = SETTINGS.find((candidate) => candidate.key === 'attendance.auto_clock_out_after_shift_minutes');
+  const entry = SETTINGS.find(
+    (candidate) => candidate.key === 'attendance.auto_clock_out_after_shift_minutes',
+  );
 
   it('is a company-only number in the Payroll & attendance group, default 0, not client-readable', () => {
     expect(entry).toMatchObject({
