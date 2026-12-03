@@ -6,6 +6,7 @@ import {
   GetObjectCommand,
   HeadBucketCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
@@ -47,6 +48,8 @@ const isMissing = (error: unknown): boolean =>
  * gives up. The SDK retries a timed-out call (3 attempts in all) — safe for these idempotent calls.
  */
 export const S3_TIMEOUTS = { connectionTimeout: 5_000, requestTimeout: 5_000 } as const;
+
+const LIST_PAGE_SIZE = 1_000;
 
 export interface S3Timeouts {
   readonly connectionTimeout: number;
@@ -135,6 +138,27 @@ export class S3StorageService implements StorageService {
 
   async delete(key: string): Promise<void> {
     await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+  }
+
+  /** ListObjectsV2 pages of 1,000 keys, followed by their continuation token (design D8). */
+  async *list(prefix: string): AsyncIterable<string> {
+    let token: string | undefined;
+    do {
+      const page = (await this.client.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucket,
+          Prefix: prefix,
+          MaxKeys: LIST_PAGE_SIZE,
+          ContinuationToken: token,
+        }),
+      )) as {
+        Contents?: { Key?: string }[];
+        IsTruncated?: boolean;
+        NextContinuationToken?: string;
+      };
+      for (const object of page.Contents ?? []) if (object.Key !== undefined) yield object.Key;
+      token = page.IsTruncated === true ? page.NextContinuationToken : undefined;
+    } while (token !== undefined);
   }
 
   presignGet(key: string, options: PresignGetOptions): Promise<string> {

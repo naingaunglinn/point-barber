@@ -22,6 +22,11 @@ export const QUEUES = {
   'receipt.render': { ...QUEUE_OPTIONS, retryLimit: 2 },
   'site.revalidate': QUEUE_OPTIONS,
   'shifts.generate': QUEUE_OPTIONS,
+  // add-jobs-panel design D5: the hourly purge of export files; 3 retries, 30 days kept.
+  'exports.purge': QUEUE_OPTIONS,
+  // design D7: several thousand HEAD calls outlast pg-boss's 15-minute default expiry; one hour is the
+  // implementer's bound, not a business rule.
+  'integrity.check_weekly': { ...QUEUE_OPTIONS, expireInSeconds: 3600 },
   'closing.month_end_must_return': QUEUE_OPTIONS,
   'export.run': { ...QUEUE_OPTIONS, deleteAfterSeconds: 48 * 3600 },
   'import.run': { ...QUEUE_OPTIONS, expireInSeconds: 3_600 },
