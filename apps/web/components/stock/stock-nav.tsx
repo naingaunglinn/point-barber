@@ -6,6 +6,7 @@ import type { Messages } from '@point/i18n';
 
 import { useCountAccess } from '../../lib/counts/access';
 import { useProductAccess } from '../../lib/products/access';
+import { usePurchaseAccess } from '../../lib/purchases/access';
 import { useStockAccess } from '../../lib/stock/access';
 import { useSupplierAccess } from '../../lib/suppliers/access';
 import { useTransferAccess } from '../../lib/transfers/access';
@@ -14,11 +15,11 @@ import { useTransferAccess } from '../../lib/transfers/access';
 // Movements and Usage"): one list of screens, read by the rail's Stock module and by the Stock list of the
 // More screen (phone). A screen is listed only when it exists and the user may open it (hidden, never
 // disabled); with none shown, Stock itself is hidden. The order is the one of AD-NAV-02: *Products*
-// (add-product-catalogue — any `product.*` code), *Stock levels* (any `stock.*` code), *Transfers*
-// (add-stock-transfers task 6.1 — any `transfer.*` code, after *Purchases*, before *Stock counts*), *Stock counts*
-// (add-stock-counts task 6.1 — any `stock.*` code, `stock.count` included), *Suppliers* (any `supplier.*` code).
-// Each shows on its own, so a user with transfer codes only still has the Stock menu. *Movements* and *Usage* come
-// with part B2, *Purchases* with its own change.
+// (add-product-catalogue — any `product.*` code), *Stock levels* (any `stock.*` code), *Purchases* (any
+// `purchase.*` code — add-purchases design D11), *Transfers* (add-stock-transfers task 6.1 — any `transfer.*`
+// code, after *Purchases*, before *Stock counts*), *Stock counts* (add-stock-counts task 6.1 — any `stock.*` code,
+// `stock.count` included), *Suppliers* (any `supplier.*` code). Each shows on its own, so a user with purchase or
+// transfer codes only still has the Stock menu. *Movements* and *Usage* come with part B2 of add-stock-levels-usage.
 
 /** The item keys of `stock.nav` — every key but the menu's own title. */
 export type StockScreenKey = Exclude<keyof Messages['stock']['nav'], 'title'>;
@@ -35,6 +36,7 @@ export function useStockScreens(): readonly StockScreen[] {
   const t = useTranslations('stock.nav');
   const stock = useStockAccess();
   const products = useProductAccess();
+  const purchases = usePurchaseAccess();
   const transfers = useTransferAccess();
   const counts = useCountAccess();
   const suppliers = useSupplierAccess();
@@ -43,6 +45,10 @@ export function useStockScreens(): readonly StockScreen[] {
       ? [{ key: 'products', label: t('products'), href: '/stock/products' } as const]
       : []),
     ...(stock.any ? [{ key: 'levels', label: t('levels'), href: '/stock/levels' } as const] : []),
+    // *Purchases* is gated by its own codes: a poster with no `stock.*` code sees it alone (AD-NAV-02).
+    ...(purchases.any
+      ? [{ key: 'purchases', label: t('purchases'), href: '/stock/purchases' } as const]
+      : []),
     ...(transfers.any
       ? [{ key: 'transfers', label: t('transfers'), href: '/stock/transfers' } as const]
       : []),

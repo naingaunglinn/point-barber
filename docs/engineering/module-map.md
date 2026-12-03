@@ -59,8 +59,10 @@ and fails a repository that writes a table its module does not own.
 | `scheduling`   | `branch_attendance_qr_tokens`, `attendance_records`, `attendance_exceptions` — the branch QR (P5.QR.01 – 03), the own clock-in / clock-out and the clock-time exceptions; the folder `scheduling/attendance/`                    | `add-attendance-clock`       |
 | `scheduling`   | `leaves` — P2.LV.03 / 05 – 08 (the leave requests; reads `bookings` through `BookedBlocksPort`); the folder `scheduling/leave/`                                                                                                  | `add-leave-requests`         |
 | `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                                        | `add-booking-cancel-reasons` |
+| `platform`     | `notifications`, `notification_types` — the emit, the bell's reads and the catalogue sync (P8.NTF.01 / 02; the writes and the types screens follow)                                                                              | `add-notifications-inbox`    |
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                               | `add-website-management`     |
 | `payroll`      | `employee_receivables`, `employee_receivable_repayments` — the cash rows here (`source` "cash"), the payroll rows from row 54                                                                                                    | `add-receivables`            |
+| `payroll`      | `payroll_runs`, `payroll_entries`, `payroll_lines`, `payroll_attendance_items`, `commission_results`, `commission_result_lines` — runs, Calculate, review, cancel                                                                | `add-payroll-runs`           |
 | `commission`   | `commission_plans`, `commission_plan_tiers`, `employee_commission_plans` — P5.COM / P5.CPA (the three writes), the base-seed plan "Point ပုံမှန်"                                                                                | `add-commission-plans`       |
 | `payroll`      | nothing new — reads `commission_results`, `payroll_runs` (the `AssignmentUsage` and `PayrollLockPort` implementations)                                                                                                           | `add-commission-plans`       |
 | `sales`        | nothing new — reads `sales`, `sale_items`, `refund_items`, `sale_adjustments` (the `CommissionableSales` implementation, one grouped read)                                                                                       | `add-commission-plans`       |
@@ -122,6 +124,10 @@ one-row reads through `PeopleDirectory`: `employeeStatus` and `userIdOfEmployee`
 exports `ReceivableReads`, `receivableBalance`, `amountDue` and `ReversalCarry` for the payroll run and
 Mark paid, so none of them re-derives a balance.
 
+The payroll run of `add-payroll-runs` (design D1) reads sales, attendance, shifts, leaves and daily closings
+through ports `payroll` declares (`SalesInputs`, `AttendanceInputs`, `ScheduleInputs`, `LeaveInputs`,
+`ClosingGate`) and the owning modules register in `PayrollInputRegistry` at start-up; `payroll` imports none
+of `sales`, `scheduling` or `cash-closing`. `ClosingGate` is optional until `add-daily-closing`.
 `add-salaries-pay-tab` (design D1): `payroll` writes `employee_salaries` and `payroll_line_categories`
 and imports `people` and `platform` only through their `index.ts`. `people` gives `payroll` two more
 reads through `PeopleDirectory`: `employeesForPay` (the employees of the salary overview, bounded by the
@@ -208,12 +214,19 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 | `allocshares:<company_id>`        | `AllocationLock.take`               | `payroll`      | exclusive — every write of the manual allocation shares                                                   | `add-salaries-pay-tab`       |
 | `eligibility:<branch_id>`         | `EligibilityLock.acquire`           | `catalog`      | exclusive — every P2.ELG.02 of one branch                                                                 | `add-service-eligibility`    |
 | `commission:<employee_id>`        | `AssignmentLock.acquire`            | `commission`   | exclusive — every write of one employee's assignments (after the payroll lock, before the row locks)      | `add-commission-plans`       |
+| `notif:<code>:<occurrence>`       | `NotificationOnceLock.acquire`      | `platform`     | exclusive — one emit with an `occurrence`                                                                 | `add-notifications-inbox`    |
 | `bktoken:<sha256 hex>`            | `BookingTokenLock.acquire`          | `booking`      | exclusive, waits — every create of one manage token (before any row lock; API-IDEM-06)                    | `add-staff-booking`          |
+| `closure:<branch_id>`             | `lockClosures` (closures repo)      | `platform`     | exclusive — every create or edit of one branch's closures, before the overlap check                       | `fix-exclude-race-500`       |
+| `leave:<employee_id>`             | `LeavesRepository`                  | `scheduling`   | exclusive — every write that runs the EXCLUDE `leaves_no_overlap` (insert, date edit, decision)           | `fix-exclude-race-500`       |
 
 Receivable writes (`add-receivables` design D1) take **only the receivable row lock**
 (`employee_receivables`, `FOR UPDATE`, first): no day lock and no payroll lock. For a cash-out caller
 the order is day lock, cash-out row, receivable row; rows 53 / 54 lock the receivable rows they turn
 into pending or paid lines after the payroll lock, in id order.
+
+Payroll run writes (`add-payroll-runs` design D3): Calculate, review writes and cancel take `payroll:<company_id>`
+shared first, then the `payroll_runs` row `FOR UPDATE`, then the receivable rows in id order; finalize and reopen
+(row 54) take the payroll lock exclusive.
 
 Locks are taken in one order per transaction; the order of each write is in its change's design (for
 walk-in checkout: design D4 and D5).

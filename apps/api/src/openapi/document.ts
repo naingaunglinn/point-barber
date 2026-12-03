@@ -105,8 +105,21 @@ import {
   paymentCollectorChangeSchema,
   paymentMethodUpdateSchema,
   paymentSchema,
+  commissionLineSchema,
+  commissionResultSchema,
+  payrollAttendanceItemSchema,
   payrollCategoryCreateSchema,
   payrollCategoryUpdateSchema,
+  payrollEntryListItemSchema,
+  payrollEntrySchema,
+  payrollItemOverrideSchema,
+  payrollLineCreateSchema,
+  payrollLineSchema,
+  payrollLineUpdateSchema,
+  payrollRunCreateSchema,
+  payrollRunListItemSchema,
+  payrollRunSchema,
+  payrollRunTotalsSchema,
   planAssignmentCreateSchema,
   planAssignmentSchema,
   planAssignmentUpdateSchema,
@@ -236,7 +249,7 @@ const ID_PARAMETER = {
 
 // add-reports-sales task 1.12 — P8.RPT.01 – .06 as OpenAPI Part 8 lists them (P8.RPT.07, report ⑥, comes with its
 // part). The query parameters are the ones of §12; the request schemas of each report are in packages/shared.
-const REPORT_PARAMETERS = (extra: readonly string[]) => [
+const REPORT_PARAMETERS = (extra: readonly (string | Record<string, unknown>)[]) => [
   ...['from', 'to'].map((name) => ({
     name,
     in: 'query',
@@ -249,7 +262,9 @@ const REPORT_PARAMETERS = (extra: readonly string[]) => [
     explode: true,
     schema: { type: 'array', items: { type: 'string', format: 'uuid' } },
   },
-  ...extra.map((name) => ({ name, in: 'query', schema: { type: 'string' } })),
+  ...extra.map((param) =>
+    typeof param === 'string' ? { name: param, in: 'query', schema: { type: 'string' } } : param,
+  ),
   { name: 'cursor', in: 'query', schema: { type: 'string' } },
   {
     name: 'limit',
@@ -261,7 +276,7 @@ const reportPath = (
   operationId: string,
   summary: string,
   code: string,
-  extra: readonly string[],
+  extra: readonly (string | Record<string, unknown>)[],
 ) => ({
   get: {
     tags: ['reports'],
@@ -318,7 +333,18 @@ const REPORT_PATHS = {
     'reportBarberPerformance',
     '② Barber performance (P8.RPT.03)',
     'report_barber_performance.view',
-    ['compare', 'detail', 'sort'],
+    [
+      { name: 'compare', in: 'query', schema: { type: 'boolean' } },
+      {
+        name: 'employee_id',
+        in: 'query',
+        style: 'form',
+        explode: true,
+        schema: { type: 'array', items: { type: 'string', format: 'uuid' } },
+      },
+      { name: 'detail', in: 'query', schema: { type: 'string', enum: ['visits'] } },
+      { name: 'sort', in: 'query', schema: { type: 'string' } },
+    ],
   ),
   '/reports/payments': reportPath(
     'reportPayments',
@@ -2358,6 +2384,20 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ReceivableUpdate: schema(receivableUpdateSchema, 'input'),
         RepaymentCreate: schema(repaymentCreateSchema, 'input'),
         OutstandingItem: schema(outstandingItemSchema),
+        // add-payroll-runs task 1.11 — P5.RUN.01 – 10, 15 (Part 5 §9); the paths come with the controllers (A2 – A6).
+        PayrollRunCreate: schema(payrollRunCreateSchema, 'input'),
+        PayrollLineCreate: schema(payrollLineCreateSchema, 'input'),
+        PayrollLineUpdate: schema(payrollLineUpdateSchema, 'input'),
+        AttendanceItemOverride: schema(payrollItemOverrideSchema, 'input'),
+        RunTotals: schema(payrollRunTotalsSchema),
+        PayrollRunListItem: schema(payrollRunListItemSchema),
+        PayrollRun: schema(payrollRunSchema),
+        PayrollEntryListItem: schema(payrollEntryListItemSchema),
+        PayrollLine: schema(payrollLineSchema),
+        PayrollAttendanceItem: schema(payrollAttendanceItemSchema),
+        CommissionLine: schema(commissionLineSchema),
+        CommissionResult: schema(commissionResultSchema),
+        PayrollEntry: schema(payrollEntrySchema),
         // add-cash-outs-returns task 2.2 — P7.CSO.01 – 06 · P7.CRT.01 – 03 (Part 7 §3); the paths come with the controllers.
         CashOutCreate: schema(cashOutCreateSchema, 'input'),
         CashOutUpdate: schema(cashOutUpdateSchema, 'input'),
