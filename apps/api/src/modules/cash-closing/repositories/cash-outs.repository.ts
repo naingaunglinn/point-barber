@@ -62,10 +62,30 @@ export class CashOutsRepository {
     id: string,
     data: Pick<
       Prisma.cash_outsUncheckedUpdateInput,
-      'amount' | 'note' | 'occurred_at' | 'business_date' | 'reason_id'
+      | 'amount'
+      | 'note'
+      | 'occurred_at'
+      | 'business_date'
+      | 'reason_id'
+      | 'taken_by_user_id'
+      | 'taken_by_name'
+      | 'expected_return_date'
+      | 'settled_at'
     >,
   ): Promise<CashOutRow> {
     return tx.cash_outs.update({ where: { id }, data });
+  }
+
+  /** The cancel columns together (`cash_outs_cancel_chk`: all or none). */
+  cancel(
+    tx: Tx,
+    id: string,
+    by: { readonly user_id: string; readonly reason: string; readonly at: Date },
+  ): Promise<CashOutRow> {
+    return tx.cash_outs.update({
+      where: { id },
+      data: { cancelled_at: by.at, cancelled_by_user_id: by.user_id, cancel_reason: by.reason },
+    });
   }
 
   byId(db: Tx, id: string): Promise<CashOutRow | null> {

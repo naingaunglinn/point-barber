@@ -8,7 +8,10 @@ import { CashOutsRepository } from '../repositories/cash-outs.repository.js';
 // The loader the access guard calls for `params.id→entity.branch_id` on the cash-out write routes
 // (design D2 · API-PERM-02). The guard runs before the pipes, so an id that is not a UUID is a missing row.
 
-export const CASH_OUT_ROUTES = [routeKey('PATCH', '/v1/cash-outs/:id')];
+export const CASH_OUT_ROUTES = [
+  routeKey('PATCH', '/v1/cash-outs/:id'),
+  routeKey('POST', '/v1/cash-outs/:id/cancel'),
+];
 
 @Injectable()
 export class CashOutAccess {
