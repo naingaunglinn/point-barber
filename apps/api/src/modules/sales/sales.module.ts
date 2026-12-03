@@ -5,6 +5,7 @@ import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { BookingModule, Customers } from '../booking/index.js';
 import { CashClosingModule } from '../cash-closing/index.js';
 import { CatalogModule } from '../catalog/index.js';
+import { FinanceModule, SalesRevenueRegistry } from '../finance/index.js';
 import { InventoryModule, SalesStockRegistry } from '../inventory/index.js';
 import { PayrollModule } from '../payroll/index.js';
 import { BranchUsage, PeopleModule } from '../people/index.js';
@@ -53,7 +54,9 @@ import { SalesRepository } from './repositories/sales.repository.js';
 import { DiscountCodes } from './discounts/discount-codes.js';
 import { DiscountCodesController } from './discounts/discount-codes.controller.js';
 import { DiscountCodesRepository } from './repositories/discount-codes.repository.js';
+import { SalesRevenueRepository } from './repositories/sales-revenue.repository.js';
 import { SalesStockRepository } from './repositories/sales-stock.repository.js';
+import { SalesRevenue } from './revenue/sales-revenue.js';
 import { SalesController } from './sales.controller.js';
 import { PaymentMethodSeed } from './seed/payment-method-seed.js';
 import { SalesStockAdapter } from './stock/sales-stock-adapter.js';
@@ -74,6 +77,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     BookingModule,
     CatalogModule,
     CashClosingModule,
+    FinanceModule,
     PayrollModule,
     SchedulingModule,
     InventoryModule,
@@ -130,6 +134,8 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     RefundAccess,
     PilotPaymentMethods,
     SaleSearchRepository,
+    SalesRevenue,
+    SalesRevenueRepository,
   ],
   exports: [
     PaymentMethodSeed,
@@ -145,6 +151,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     Payments,
     RefundsRepository,
     SalesFinish,
+    SalesRevenue,
     PilotPaymentMethods,
   ],
 })
@@ -167,6 +174,8 @@ export class SalesModule implements OnModuleInit {
     private readonly salesStockAdapter: SalesStockAdapter,
     private readonly searchPorts: SearchPorts,
     private readonly saleSearch: SaleSearchRepository,
+    private readonly revenue: SalesRevenue,
+    private readonly revenueRegistry: SalesRevenueRegistry,
   ) {}
 
   onModuleInit(): void {
@@ -191,5 +200,7 @@ export class SalesModule implements OnModuleInit {
     this.salesStock.use(this.salesStockAdapter);
     // add-global-search design D1: `platform` declares the ports, `sales` answers the sales group.
     this.searchPorts.useSales(this.saleSearch);
+    // add-pnl design D1 · D2: `finance` declares the port `SalesRevenueReads`, `sales` implements it.
+    this.revenueRegistry.use(this.revenue);
   }
 }

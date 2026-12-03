@@ -26,6 +26,7 @@ export {
 } from './ports/pnl-ports.js';
 export { type PurchaseLabels, PurchaseLabelsRegistry } from './ports/purchase-labels-port.js';
 export { type StarterCategoryIds, StarterCategories } from './seed/starter-categories.js';
+export { type ExpenseReads, PnlExpenseReads } from './pnl/pnl-expense-reads.js';
 export type {
   CashOutOrigins,
   CategoryColumns,
