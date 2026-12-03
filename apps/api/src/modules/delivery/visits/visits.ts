@@ -28,6 +28,7 @@ import { Assignments } from '../../people/index.js';
 import { Audit, Idempotency } from '../../platform/index.js';
 import {
   Payments,
+  RefundsRepository,
   Sales,
   type SaleViewer,
   assertLateEntryOrder,
@@ -56,6 +57,7 @@ export class Visits {
     private readonly visits: VisitsRepository,
     private readonly sales: Sales,
     private readonly payments: Payments,
+    private readonly refunds: RefundsRepository,
     private readonly stockMovements: StockMovements,
     private readonly view: VisitView,
     private readonly dayLock: DayLock,
@@ -329,7 +331,7 @@ export class Visits {
   /**
    * P4.REQ.01 — what the caller saved under a client request id (design D7): a visit (with its sale),
    * else a product-only sale (the key it was created under), else a payment (with its sale and visit), else a
-   * usage or manual adjustment of stock (add-stock-levels-usage D7); null when nothing was saved or another
+   * refund (with its sale), else a usage or manual adjustment of stock (add-stock-levels-usage D7); null when nothing was saved or another
    * user saved it.
    */
   async lookupRequest(userId: string, key: string): Promise<RequestLookupDto | null> {
@@ -364,6 +366,16 @@ export class Visits {
         visit_id: payment.visit_id,
       };
     }
+    // A manual refund (add-refunds design D1 · P4.REQ.01); only the refunder finds it.
+    const refund = await this.refunds.createdBy(this.prisma, userId, key);
+    if (refund !== null)
+      return {
+        client_request_id: key,
+        resource_type: 'refund',
+        id: refund.id,
+        sale_id: refund.sale_id,
+        visit_id: null,
+      };
     const movement = await this.stockMovements.findByClientRequestId(this.prisma, userId, key);
     if (movement === null) return null;
     return {
