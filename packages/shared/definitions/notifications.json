@@ -11,6 +11,30 @@
     "emitted_by": "Part 5 · §15"
   },
   {
+    "code": "cash_out.cancelled",
+    "category": 3,
+    "mandatory": false,
+    "recipient_rule": 1,
+    "related_code": "cashout.view",
+    "exclude_actor": true,
+    "template_key": "notification.cash_out.cancelled",
+    "link_pattern": "/finance/cash-outs?open={cash_out_id}",
+    "toast": false,
+    "emitted_by": "Part 7 · P7.CSO.06 / P7.CRT.03"
+  },
+  {
+    "code": "cash_out.must_return_converted",
+    "category": 3,
+    "mandatory": false,
+    "recipient_rule": 1,
+    "related_code": "cashout.view",
+    "exclude_actor": true,
+    "template_key": "notification.cash_out.must_return_converted",
+    "link_pattern": null,
+    "toast": false,
+    "emitted_by": "Part 7 · job `closing.month_end_must_return`"
+  },
+  {
     "code": "expense.pending",
     "category": 3,
     "mandatory": false,

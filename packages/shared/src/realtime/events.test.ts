@@ -6,12 +6,21 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { EmployeeReceivableStatus } from '../constants/status.js';
+import {
+  CashOutAccountingType,
+  CashOutState,
+  EmployeeReceivableStatus,
+} from '../constants/status.js';
 import { PERMISSIONS } from '../permissions/catalogue.js';
 import {
   REALTIME_EVENT_NAMES,
   REALTIME_EVENTS,
+  cashOutCreated,
+  cashOutUpdated,
+  cashReturnCancelled,
+  cashReturnCreated,
   expenseUpdated,
+  importUpdated,
   incomeUpdated,
   notificationCreated,
   notificationReadAll,
@@ -39,7 +48,12 @@ const ID = '7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f';
 describe('realtime catalogue — finance entries', () => {
   it('holds the finance entries and those of add-realtime-gateway, in alphabetical order', () => {
     expect(REALTIME_EVENT_NAMES).toStrictEqual([
+      'cash_out.created',
+      'cash_out.updated',
+      'cash_return.cancelled',
+      'cash_return.created',
       'expense.updated',
+      'import.updated',
       'income.updated',
       'notification.created',
       'notification.read_all',
@@ -87,6 +101,17 @@ describe('realtime catalogue — finance entries', () => {
     );
     expect(expenseUpdated.payload.safeParse({ ...expense, source: 7 }).success).toBe(false);
     expect(expenseUpdated.payload.safeParse({ ...expense, status: 0 }).success).toBe(false);
+  });
+
+  // add-data-import task 1.6 - P8-RULE-07: `import.updated` names the job and its status, nothing else.
+  it('import.updated carries { import_id, status } for the import_jobs entity and nothing more', () => {
+    expect(importUpdated.entity).toStrictEqual({ type: 'import_jobs', id_member: 'import_id' });
+    expect(Object.keys(importUpdated.payload.shape)).toStrictEqual(['import_id', 'status']);
+    expect(importUpdated.payload.safeParse({ import_id: ID, status: 2 }).success).toBe(true);
+    expect(importUpdated.payload.safeParse({ import_id: ID, status: 5 }).success).toBe(false);
+    expect(
+      importUpdated.payload.safeParse({ import_id: ID, status: 2, file_name: 'a.csv' }).success,
+    ).toBe(false);
   });
 
   // The two member rules of API-RT-02 over the whole catalogue (task 1.3 replaced the name-regex check that
@@ -239,6 +264,78 @@ describe('add-notifications-inbox · the notification events (task 1.4)', () => 
         expect(['text', 'title', 'body', 'message']).not.toContain(name);
       }
     }
+  });
+});
+
+// add-cash-outs-returns task 2.3 — spec "Cash-out events reach the branch rooms after commit and carry no amounts"
+// (API-RT-02 · P7 §11): four names in the catalogue, payloads exactly as the spec gives them, no money member.
+describe('add-cash-outs-returns · the cash-out catalogue rows (task 2.3)', () => {
+  const cashOut = {
+    cash_out_id: ID,
+    branch_id: ID,
+    business_date: '2026-10-05',
+    accounting_type: CashOutAccountingType.EXPENSE,
+    state: CashOutState.DONE,
+  };
+  const cashReturn = {
+    cash_return_id: ID,
+    cash_out_id: ID,
+    branch_id: ID,
+    business_date: '2026-10-06',
+  };
+
+  it('registers the four names and expense.updated once each', () => {
+    for (const name of [
+      'cash_out.created',
+      'cash_out.updated',
+      'cash_return.created',
+      'cash_return.cancelled',
+      'expense.updated',
+    ])
+      expect(REALTIME_EVENTS.filter((entry) => entry.name === name)).toHaveLength(1);
+  });
+
+  it('keeps the catalogue in alphabetical order', () => {
+    const names = REALTIME_EVENTS.map((entry) => entry.name);
+    expect(names).toStrictEqual([...names].sort());
+  });
+
+  it('cash_out.created and .updated carry { cash_out_id, branch_id, business_date, accounting_type, state }', () => {
+    for (const event of [cashOutCreated, cashOutUpdated]) {
+      expect(Object.keys(event.payload.shape)).toStrictEqual([
+        'cash_out_id',
+        'branch_id',
+        'business_date',
+        'accounting_type',
+        'state',
+      ]);
+      expect(event.payload.safeParse(cashOut).success).toBe(true);
+      expect(event.payload.safeParse({ ...cashOut, amount: 3_500 }).success).toBe(false);
+      expect(event.payload.safeParse({ ...cashOut, note: 'Rent' }).success).toBe(false);
+      expect(event.payload.safeParse({ ...cashOut, state: 'open' }).success).toBe(false);
+      expect(event.entity).toStrictEqual({ type: 'cash_outs', id_member: 'cash_out_id' });
+    }
+  });
+
+  it('cash_return.created and .cancelled carry { cash_return_id, cash_out_id, branch_id, business_date }', () => {
+    for (const event of [cashReturnCreated, cashReturnCancelled]) {
+      expect(event.payload.safeParse(cashReturn).success).toBe(true);
+      expect(event.payload.safeParse({ ...cashReturn, amount: 20_000 }).success).toBe(false);
+      expect(event.entity).toStrictEqual({ type: 'cash_returns', id_member: 'cash_return_id' });
+    }
+  });
+
+  it('no payload member is a money member', () => {
+    for (const event of [
+      cashOutCreated,
+      cashOutUpdated,
+      cashReturnCreated,
+      cashReturnCancelled,
+      expenseUpdated,
+    ])
+      for (const [name, member] of Object.entries(event.payload.shape))
+        // A string member (an enum such as `change`) is not money; only a number can be.
+        expect(moneyMember(name, member instanceof z.ZodNumber ? 1 : 'x')).toBe(false);
   });
 });
 

@@ -102,7 +102,7 @@ export function MoreScreen() {
       {team ? (
         <nav aria-label={tTeam('title')} className="grid gap-1" data-testid="more-team-nav">
           <Link
-            href="/team/schedule/pattern"
+            href="/team/schedule"
             data-testid="more-team-schedule"
             className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
           >

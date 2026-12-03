@@ -17,11 +17,14 @@ import { Attachments } from './attachments/attachments.service.js';
 import { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
 import { UploaderNames } from './attachments/uploader-names.js';
 import { registerUploadPolicies } from './attachments/upload-policies.js';
+import { AuditReads } from './audit/audit-reads.js';
 import { Audit } from './audit/audit.service.js';
 import { AuditedInterceptor } from './audit/audited.js';
 import { CodeTables } from './code-tables/code-tables.js';
 import { ChromiumDocumentRenderer } from './documents/chromium-renderer.js';
 import { DocumentRenderer } from './documents/document-renderer.js';
+import { ExportPolicy } from './exports/export-policy.js';
+import { ExportSources } from './exports/export-source.js';
 import { Idempotency } from './idempotency/idempotency.service.js';
 import { IdempotentInterceptor } from './idempotency/idempotent.js';
 import { JobsModule } from './jobs/jobs.module.js';
@@ -58,13 +61,16 @@ import { SettingsModule } from './settings/settings.module.js';
 import { SettingsCommands } from './settings/settings-commands.js';
 import { SettingsWriteController } from './settings/settings-write.controller.js';
 import { SettingsWrites } from './settings/settings-writes.js';
-import { NoTodayBranch, TodayBranch } from './settings/today-branch.js';
+import { TodayBranch, TodayBranchRegistry } from './settings/today-branch.js';
 import { S3StorageService } from './storage/s3-storage.service.js';
 import { StorageService } from './storage/storage.service.js';
+import { BackupStatus } from './system/backup-status.js';
 import { HealthController } from './system/health.controller.js';
+import { SystemJobsController } from './system/jobs.controller.js';
 import { MaintenanceController } from './system/maintenance.controller.js';
 import { MaintenanceMode } from './system/maintenance-mode.js';
 import { StatusController } from './system/status.controller.js';
+import { SystemJobs } from './system/system-jobs.js';
 import { SystemService } from './system/system.service.js';
 import { AffectedBookings } from './website/affected-bookings.js';
 import { BranchClosures } from './website/branch-closures.js';
@@ -123,6 +129,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
   controllers: [
     HealthController,
     StatusController,
+    SystemJobsController,
     MaintenanceController,
     SettingsWriteController,
     AttachmentsController,
@@ -140,6 +147,9 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
   ],
   providers: [
     SystemService,
+    // add-jobs-panel — P1.SYS.05: the job state and the backup summary behind GET /v1/system/jobs.
+    BackupStatus,
+    SystemJobs,
     // add-settings-store — the store's write path beside the audit writer, P1.SET.03 / 04, P1.SYS.03.
     SettingsWrites,
     SettingsCommands,
@@ -154,7 +164,11 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     PublicMediaRules,
     UploaderNames,
     ReceiptFilesLock,
+    // add-data-export design D1 / D2 — the registry of exportable lists and the export policy.
+    ExportSources,
+    ExportPolicy,
     Audit,
+    AuditReads,
     AuditedInterceptor,
     CodeTables,
     IdempotencyRepository,
@@ -220,7 +234,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     // The seams of design D13: the maintenance gate on the store (add-settings-store design D9);
     // scheduling and attendance replace TodayBranch.
     { provide: MaintenanceGate, useClass: StoreMaintenanceGate },
-    { provide: TodayBranch, useClass: NoTodayBranch },
+    TodayBranchRegistry,
+    { provide: TodayBranch, useExisting: TodayBranchRegistry },
     // A4 — the booking-options cache port of a closure write (design D9); add-public-booking-modal fills it.
     { provide: BookingOptionsCache, useClass: NoBookingOptionsCache },
     // ADR-014: the bucket of generated documents (add-walkin-visit-checkout design D10). In development
@@ -238,6 +253,10 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     },
   ],
   exports: [
+    ExportSources,
+    ExportPolicy,
+    // add-salaries-pay-tab task 1.8 — payroll writes `payroll.manual_allocation` through it (D5).
+    SettingsWrites,
     ReportRegistry,
     Attachments,
     AttachmentPolicies,
@@ -246,6 +265,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     UploaderNames,
     ReceiptFilesLock,
     Audit,
+    AuditReads,
     AuditedInterceptor,
     CodeTables,
     DocumentRenderer,
@@ -269,6 +289,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SettingsModule,
     MaintenanceGate,
     TodayBranch,
+    TodayBranchRegistry,
     StorageService,
     JobsModule,
     MailModule,
@@ -285,6 +306,7 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly codeTables: CodeTables,
     private readonly runner: TransactionRunner,
     private readonly typesSync: NotificationTypesSync,
+    private readonly exportSources: ExportSources,
   ) {}
 
   onModuleInit(): void {
@@ -301,5 +323,7 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     this.policies.freeze();
     this.fields.freeze();
     this.publicRules.freeze();
+    // add-data-export design D1 — the list adapters register in onModuleInit, then the registry closes.
+    this.exportSources.freeze();
   }
 }

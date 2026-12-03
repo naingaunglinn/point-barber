@@ -12,6 +12,7 @@ import discountsEn from '../messages/en/discounts.json';
 import eligibilityEn from '../messages/en/eligibility.json';
 import employeeEn from '../messages/en/employee.json';
 import errorEn from '../messages/en/error.json';
+import leaveEn from '../messages/en/leave.json';
 import leaveTypeEn from '../messages/en/leaveType.json';
 import maintenanceEn from '../messages/en/maintenance.json';
 import meEn from '../messages/en/me.json';
@@ -30,6 +31,7 @@ import statusEn from '../messages/en/status.json';
 import stockEn from '../messages/en/stock.json';
 import teamEn from '../messages/en/team.json';
 import todayEn from '../messages/en/today.json';
+import transfersEn from '../messages/en/transfers.json';
 import warningEn from '../messages/en/warning.json';
 import websiteEn from '../messages/en/website.json';
 import attachmentMy from '../messages/my/attachment.json';
@@ -45,6 +47,7 @@ import discountsMy from '../messages/my/discounts.json';
 import eligibilityMy from '../messages/my/eligibility.json';
 import employeeMy from '../messages/my/employee.json';
 import errorMy from '../messages/my/error.json';
+import leaveMy from '../messages/my/leave.json';
 import leaveTypeMy from '../messages/my/leaveType.json';
 import maintenanceMy from '../messages/my/maintenance.json';
 import meMy from '../messages/my/me.json';
@@ -63,6 +66,7 @@ import statusMy from '../messages/my/status.json';
 import stockMy from '../messages/my/stock.json';
 import teamMy from '../messages/my/team.json';
 import todayMy from '../messages/my/today.json';
+import transfersMy from '../messages/my/transfers.json';
 import warningMy from '../messages/my/warning.json';
 import websiteMy from '../messages/my/website.json';
 
@@ -84,6 +88,7 @@ const MESSAGES = {
     eligibility: eligibilityEn,
     employee: employeeEn,
     error: errorEn,
+    leave: leaveEn,
     leaveType: leaveTypeEn,
     maintenance: maintenanceEn,
     me: meEn,
@@ -102,6 +107,7 @@ const MESSAGES = {
     stock: stockEn,
     team: teamEn,
     today: todayEn,
+    transfers: transfersEn,
     warning: warningEn,
     website: websiteEn,
   },
@@ -119,6 +125,7 @@ const MESSAGES = {
     eligibility: eligibilityMy,
     employee: employeeMy,
     error: errorMy,
+    leave: leaveMy,
     leaveType: leaveTypeMy,
     maintenance: maintenanceMy,
     me: meMy,
@@ -137,6 +144,7 @@ const MESSAGES = {
     stock: stockMy,
     team: teamMy,
     today: todayMy,
+    transfers: transfersMy,
     warning: warningMy,
     website: websiteMy,
   },

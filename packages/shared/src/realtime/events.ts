@@ -1,9 +1,12 @@
 import { z } from 'zod';
 
 import {
+  CashOutAccountingType,
+  CashOutState,
   EmployeeReceivableStatus,
   ExpenseSource,
   ExpenseStatus,
+  ImportJobStatus,
   ManualIncomeStatus,
   ProxyReason,
   RevokeReason,
@@ -59,6 +62,16 @@ export const expenseUpdated = defineRealtimeEvent({
   entity: { type: 'expenses', id_member: 'expense_id' },
 });
 
+/** add-data-import task 1.6 · P8-RULE-07: a job changed status or finished a phase (no file name, row or text). */
+export const importUpdated = defineRealtimeEvent({
+  name: 'import.updated',
+  payload: z.strictObject({
+    import_id: z.uuid(),
+    status: codeOf(ImportJobStatus),
+  }),
+  entity: { type: 'import_jobs', id_member: 'import_id' },
+});
+
 /** add-expenses-incomes task 1.8 — every write of a manual income. */
 export const incomeUpdated = defineRealtimeEvent({
   name: 'income.updated',
@@ -70,6 +83,48 @@ export const incomeUpdated = defineRealtimeEvent({
     change: z.enum(FINANCE_CHANGES),
   }),
   entity: { type: 'manual_incomes', id_member: 'income_id' },
+});
+
+const cashOutPayload = z.strictObject({
+  cash_out_id: z.uuid(),
+  branch_id: z.uuid(),
+  business_date: wireDate,
+  accounting_type: codeOf(CashOutAccountingType),
+  state: z.enum(CashOutState),
+});
+
+const cashReturnPayload = z.strictObject({
+  cash_return_id: z.uuid(),
+  cash_out_id: z.uuid(),
+  branch_id: z.uuid(),
+  business_date: wireDate,
+});
+
+/** add-cash-outs-returns task 2.3 · P7 §11: a cash out was recorded (room `branch:<cash out branch>`); no amount, name or note. */
+export const cashOutCreated = defineRealtimeEvent({
+  name: 'cash_out.created',
+  payload: cashOutPayload,
+  entity: { type: 'cash_outs', id_member: 'cash_out_id' },
+});
+
+/** An edit, cancel, return create / cancel or the month-end conversion changed a cash out. */
+export const cashOutUpdated = defineRealtimeEvent({
+  name: 'cash_out.updated',
+  payload: cashOutPayload,
+  entity: { type: 'cash_outs', id_member: 'cash_out_id' },
+});
+
+/** A cash return was recorded (rooms: the returning branch and, when it differs, the cash out's branch). */
+export const cashReturnCreated = defineRealtimeEvent({
+  name: 'cash_return.created',
+  payload: cashReturnPayload,
+  entity: { type: 'cash_returns', id_member: 'cash_return_id' },
+});
+
+export const cashReturnCancelled = defineRealtimeEvent({
+  name: 'cash_return.cancelled',
+  payload: cashReturnPayload,
+  entity: { type: 'cash_returns', id_member: 'cash_return_id' },
 });
 
 /**
@@ -232,7 +287,12 @@ export const visitStarted = defineRealtimeEvent({
 
 /** The catalogue, in alphabetical order of the event names. */
 export const REALTIME_EVENTS = [
+  cashOutCreated,
+  cashOutUpdated,
+  cashReturnCancelled,
+  cashReturnCreated,
   expenseUpdated,
+  importUpdated,
   incomeUpdated,
   notificationCreated,
   notificationReadAll,
