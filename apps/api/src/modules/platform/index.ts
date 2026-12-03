@@ -22,6 +22,19 @@ export { AuditReads } from './audit/audit-reads.js';
 export { Audit, type AuditEvent } from './audit/audit.service.js';
 export { Audited, type AuditedOptions } from './audit/audited.js';
 export { CodeTables, SYNC_CODE_TABLES } from './code-tables/code-tables.js';
+export {
+  type EmitInput,
+  type EmitResult,
+  type JsonValue,
+  Notifications,
+} from './notifications/notifications.js';
+export { NotificationCatalogue } from './notifications/notification-catalogue.js';
+export {
+  InvalidEmit,
+  NotificationsInTransaction,
+  UnknownNotificationType,
+} from './notifications/notification-errors.js';
+export { RecipientDirectory, type RecipientReads } from './notifications/recipient-directory.js';
 export { DocumentRenderer, type PdfPage } from './documents/document-renderer.js';
 export { InMemoryDocumentRenderer } from './documents/in-memory-renderer.js';
 export { type PaperWidthMm, PRINTER_WIDTH_PX } from './documents/paper.js';

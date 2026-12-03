@@ -5,10 +5,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   CursorPage,
   IdsOrder,
+  Product,
   ProductCategory,
   ProductCategoryCreate,
   ProductCategoryUpdate,
+  ProductCreate,
   ProductListItem,
+  ProductUpdate,
 } from '@point/shared';
 
 import { api } from '../api/client';
@@ -55,6 +58,17 @@ export function useManagedCategories(includeArchived: boolean) {
       ).items;
     },
     retry: false,
+    ...LIVE,
+  });
+}
+
+/** P6.PRD.04 — one product with its stock by branch. */
+export function useProduct(id: string, enabled = true) {
+  return useQuery({
+    queryKey: catalogueKeys.product(id),
+    queryFn: () => api<Product>(`/products/${id}`),
+    retry: false,
+    enabled,
     ...LIVE,
   });
 }
@@ -106,4 +120,31 @@ export function useReorderCategories() {
     const body: IdsOrder = { ids: [...ids] };
     return api<{ items: ProductCategory[] }>('/product-categories/order', { method: 'PUT', body });
   });
+}
+
+/** P6.PRD.03 — a new product. */
+export function useCreateProduct() {
+  return useCatalogueWrite((body: ProductCreate) =>
+    api<Product>('/products', { method: 'POST', body }),
+  );
+}
+
+/** P6.PRD.05 — the changed members and `expected_updated_at`. */
+export function useUpdateProduct(id: string) {
+  return useCatalogueWrite((body: ProductUpdate) =>
+    api<Product>(`/products/${id}`, { method: 'PATCH', body }),
+  );
+}
+
+/** P6.PRD.06 / 07 — archive (409 `product_has_stock` / `product_in_open_documents`) and restore. */
+export function useArchiveProduct(id: string) {
+  return useCatalogueWrite((_: void) =>
+    api<Product>(`/products/${id}/archive`, { method: 'POST' }),
+  );
+}
+
+export function useRestoreProduct(id: string) {
+  return useCatalogueWrite((_: void) =>
+    api<Product>(`/products/${id}/restore`, { method: 'POST' }),
+  );
 }

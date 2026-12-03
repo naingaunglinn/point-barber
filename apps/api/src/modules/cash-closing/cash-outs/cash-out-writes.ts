@@ -2,9 +2,12 @@ import { Injectable } from '@nestjs/common';
 import {
   CashOutAccountingType,
   type CashOutCreate,
+  type CashOutUpdate,
   ErrorCode,
+  type Mmk,
   businessDateOf,
   moneyFromWire,
+  moneyToWire,
   toDate,
 } from '@point/shared';
 
@@ -23,9 +26,10 @@ import { type CashOutRow, CashOutsRepository } from '../repositories/cash-outs.r
 import { fieldsByType } from '../rules/cash-out-rules.js';
 
 // The writes of a cash out (design D4 · D5 · D6 · P7-RULE-09). `cash-closing` is the only creator of `cash_outs`
-// rows. This part holds the create; edit and cancel come with the next part.
+// rows. This part holds the create and the edit of types 1 and 3; the edit of types 2 and 4 and the cancel come next.
 
 export const CASH_OUT_CREATE = 'cash_out.create';
+export const CASH_OUT_UPDATE = 'cash_out.update';
 /** A type 2 create also writes the receivable's audit row through the ledger (design D13). */
 export const RECEIVABLE_ISSUE_AUDIT = 'receivable.issue';
 
@@ -152,6 +156,126 @@ export class CashOutWrites {
         receivableId = (await this.ledger.ledger.idsForCashOuts(tx, [row.id])).get(row.id) ?? null;
       }
       return { replayed, row, receivable_id: receivableId, expense_id: expenseId };
+    });
+  }
+
+  /**
+   * P7.CSO.05 — edit before the day is closed, with a reason (design D4 · D8). Order: the row read with no lock → the
+   * day lock of the stored date, then of the new date when it differs (ascending) → the row `FOR UPDATE`, read again
+   * (a moved branch or date is 409 `conflict`) → the state checks → the new reason → the update → the expense.
+   * Types 2 and 4 are not editable yet (tasks 5.3 / 5.4): a clear internal error, never a half edit.
+   */
+  async edit(id: string, body: CashOutUpdate, actorUserId: string): Promise<CashOutRow> {
+    const now = this.clock.now();
+    const occurredAt = body.occurred_at === undefined ? null : toDate(body.occurred_at);
+    // After now: before any lock (spec "A time in the future").
+    if (occurredAt !== null && occurredAt.getTime() > now.getTime()) {
+      throw new ProblemException(ErrorCode.DATE_IN_FUTURE, 422);
+    }
+    return this.runner.run(async (tx) => {
+      const read = await this.repository.byId(tx, id);
+      if (read === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+      const storedDate = businessDateOf(read.business_date);
+      const newDate = occurredAt === null ? storedDate : businessDateOf(occurredAt);
+      for (const date of [...new Set([storedDate, newDate])].sort()) {
+        await this.dayLock.assertOpen(tx, read.branch_id, date);
+      }
+      const row = await this.repository.lockForUpdate(tx, id);
+      if (row === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+      if (
+        row.branch_id !== read.branch_id ||
+        row.business_date.getTime() !== read.business_date.getTime()
+      ) {
+        throw new ProblemException(ErrorCode.CONFLICT, 409);
+      }
+      if (row.cancelled_at !== null) throw new ProblemException(ErrorCode.INVALID_TRANSITION, 409);
+      if (row.converted_expense_at !== null) {
+        const conversion = (await this.expenses.liveForCashOuts(tx, [row.id])).get(row.id);
+        throw new ProblemException(ErrorCode.CASH_OUT_CONVERTED, 409, {
+          context: { expense_id: conversion?.id ?? null },
+        });
+      }
+      const type = row.accounting_type as CashOutAccountingType;
+      if (type !== CashOutAccountingType.EXPENSE && type !== CashOutAccountingType.CASH_MOVEMENT) {
+        throw new Error('the edit of a staff advance or a must-return cash out is not built yet');
+      }
+      // Types 1 and 3 carry no taker member: the first present one is a 400 on its own field (D6).
+      const verdict = fieldsByType(type, body, false);
+      if (!verdict.ok && verdict.error === 'validation') {
+        throw new ProblemException(ErrorCode.VALIDATION, 400, {
+          errors: [{ field: verdict.field, code: 'invalid_value' }],
+        });
+      }
+      let reasonId = row.reason_id;
+      if (body.reason_id !== undefined && body.reason_id !== row.reason_id) {
+        const next = await this.reasons.activeReason(tx, body.reason_id);
+        if (next === null) {
+          throw new ProblemException(ErrorCode.VALIDATION, 400, {
+            errors: [{ field: 'reason_id', code: 'invalid_value' }],
+          });
+        }
+        if (next.accounting_type !== row.accounting_type) {
+          throw new ProblemException(ErrorCode.REASON_TYPE_CHANGE, 422);
+        }
+        reasonId = next.id;
+      }
+      const amount = (body.amount === undefined ? row.amount : moneyFromWire(body.amount)) as Mmk;
+      const note = body.note === undefined ? row.note : body.note;
+      const at = occurredAt ?? row.occurred_at;
+      const unchanged =
+        amount === row.amount &&
+        note === row.note &&
+        at.getTime() === row.occurred_at.getTime() &&
+        reasonId === row.reason_id;
+      if (unchanged) {
+        this.audit.skip();
+        return row;
+      }
+      const updated = await this.repository.update(tx, id, {
+        amount,
+        note,
+        occurred_at: at,
+        business_date: dateColumn(newDate),
+        reason_id: reasonId,
+      });
+      const expenseChanged =
+        amount !== row.amount ||
+        note !== row.note ||
+        newDate !== storedDate ||
+        reasonId !== row.reason_id;
+      if (type === CashOutAccountingType.EXPENSE && expenseChanged) {
+        const reason = await this.reasons.find(tx, reasonId);
+        if (reason?.expense_category_id == null) {
+          throw new Error('an EXPENSE reason without its expense category');
+        }
+        await this.expenses.replaceCashOut(tx, {
+          cash_out_id: id,
+          editor_user_id: actorUserId,
+          edit_reason: body.edit_reason,
+          next: {
+            branch_id: row.branch_id,
+            category_id: reason.expense_category_id,
+            amount,
+            business_date: newDate,
+            note,
+          },
+        });
+      }
+      await this.audit.emit({
+        action: CASH_OUT_UPDATE,
+        entity_type: 'cash_outs',
+        entity_id: id,
+        branch_id: row.branch_id,
+        reason: body.edit_reason,
+        before: {
+          amount: moneyToWire(row.amount as Mmk),
+          note: row.note,
+          reason_id: row.reason_id,
+          business_date: storedDate,
+        },
+        after: { amount: moneyToWire(amount), note, reason_id: reasonId, business_date: newDate },
+      });
+      return updated;
     });
   }
 
