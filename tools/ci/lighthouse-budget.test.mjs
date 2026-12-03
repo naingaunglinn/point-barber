@@ -47,6 +47,12 @@ describe('problemsOf', () => {
       'first-load JavaScript 95.0 KB gzip > 90 KB',
     ]);
   });
+  it('report-only mode prints the first-load size without failing, and still fails LCP and CLS', () => {
+    expect(problemsOf({ ...ok, firstLoadGzipBytes: 680 * 1024 }, { reportJs: true })).toEqual([]);
+    expect(
+      problemsOf({ ...ok, lcpMs: 3000, firstLoadGzipBytes: 680 * 1024 }, { reportJs: true }),
+    ).toEqual(['LCP 3000 ms > 2500 ms']);
+  });
   it('fails LCP above 2.5 s and CLS above 0.1', () => {
     expect(problemsOf({ ...ok, lcpMs: 2501 })).toEqual(['LCP 2501 ms > 2500 ms']);
     expect(problemsOf({ ...ok, cls: 0.11 })).toEqual(['CLS 0.110 > 0.1']);

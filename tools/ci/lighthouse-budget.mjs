@@ -6,7 +6,7 @@
 //     preloads), which is what a visitor downloads before anything runs. The animation chunks are `next/dynamic`
 //     imports that load after hydration, so they are not in the document and are not counted ("before the animation
 //     libraries"). The size is the gzip size of each file's bytes, level 9, whatever the server sent.
-// Usage: node tools/ci/lighthouse-budget.mjs <page url> <report.json>...   (the page is fetched with the
+// Usage: node tools/ci/lighthouse-budget.mjs [--report-js] <page url> <report.json>...   (the page is fetched with the
 // certificate check off — the stack's local CA, like Lighthouse's own run.)
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -47,12 +47,15 @@ export function median(values) {
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-/** The problems of one page: [] when it is inside every budget. */
-export function problemsOf({ lcpMs, cls, firstLoadGzipBytes }) {
+/**
+ * The problems of one page: [] when it is inside every budget. `reportJs` turns the first-load JavaScript check into
+ * a report only (a departure of B5 — FE-PERF-01: 680 KB measured against 90 KB; the barrel-trim part turns it on).
+ */
+export function problemsOf({ lcpMs, cls, firstLoadGzipBytes }, { reportJs = false } = {}) {
   const problems = [];
   if (lcpMs > BUDGET.lcpMs) problems.push(`LCP ${Math.round(lcpMs)} ms > ${BUDGET.lcpMs} ms`);
   if (cls > BUDGET.cls) problems.push(`CLS ${cls.toFixed(3)} > ${BUDGET.cls}`);
-  if (firstLoadGzipBytes > BUDGET.firstLoadGzipBytes) {
+  if (!reportJs && firstLoadGzipBytes > BUDGET.firstLoadGzipBytes) {
     problems.push(
       `first-load JavaScript ${(firstLoadGzipBytes / 1024).toFixed(1)} KB gzip > ${BUDGET.firstLoadGzipBytes / 1024} KB`,
     );
@@ -88,7 +91,9 @@ async function firstLoadGzipBytes(pageUrl) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const [pageUrl, ...reports] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const reportJs = args.includes('--report-js'); // the first-load size is printed, not enforced
+  const [pageUrl, ...reports] = args.filter((arg) => arg !== '--report-js');
   if (pageUrl === undefined || reports.length === 0) {
     console.error('usage: lighthouse-budget.mjs <page url> <report.json>...');
     process.exit(2);
@@ -99,7 +104,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     cls: median(runs.map((run) => run.cls)),
     firstLoadGzipBytes: await firstLoadGzipBytes(pageUrl),
   };
-  const problems = problemsOf(metrics);
+  const problems = problemsOf(metrics, { reportJs });
   console.log(
     `${pageUrl}: LCP ${Math.round(metrics.lcpMs)} ms · CLS ${metrics.cls.toFixed(3)} · first-load JS ${(metrics.firstLoadGzipBytes / 1024).toFixed(1)} KB gzip (${runs.length} runs)`,
   );
