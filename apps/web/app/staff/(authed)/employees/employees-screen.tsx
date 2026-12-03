@@ -32,7 +32,7 @@ import { useMe } from '../../../../lib/session/use-me';
 // /employees — Team › Employees (add-employee-management spec "The employee list is a table on a laptop and
 // cards on a phone with search, filters and paging" · AD-EMP-01 · AD-LIST-01 / 02 / 05 / 06 · AD-STATE-01 … 04 ·
 // AD-CMP-05 · AD-VIS-12 · AD-L10N-03 · design D8 / D12 · task 9.4): P1.EMP.01 with the search box ("Name, phone
-// or code", sent 300 ms after the last key), a branch select of the caller's scope, the employee-status chips
+// or code", sent 300 ms after the last key), a branch choice among the caller's scope, the employee-status chips
 // and the login-status chips, all kept in the address so Back restores them. From 768 px a table — Name · Code ·
 // Branches · Roles · Login · Status — below it one card per person; 25 rows at a time. A row opens the
 // employee's page. *New employee* only with `employee.create`. There is no photo (AD-VIS-12): the name alone.
@@ -231,20 +231,30 @@ function EmployeeList() {
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <select
+              <div
+                role="group"
                 aria-label={t('list.column.branches')}
-                value={branchId}
-                onChange={(event) => setBranchId(event.target.value)}
-                className="h-11 rounded-md border border-[var(--field-border)] bg-background px-2 text-base"
+                className="flex flex-wrap gap-2"
                 data-testid="employee-filter-branch"
               >
-                <option value="">{tBranch('all')}</option>
+                <Button
+                  variant={branchId === '' ? 'primary' : 'secondary'}
+                  aria-pressed={branchId === ''}
+                  onClick={() => setBranchId('')}
+                >
+                  {tBranch('all')}
+                </Button>
                 {branches.map((branch) => (
-                  <option key={branch.id} value={branch.id}>
+                  <Button
+                    key={branch.id}
+                    variant={branchId === branch.id ? 'primary' : 'secondary'}
+                    aria-pressed={branchId === branch.id}
+                    onClick={() => setBranchId(branch.id)}
+                  >
                     {localized(branch, 'name', locale)}
-                  </option>
+                  </Button>
                 ))}
-              </select>
+              </div>
               <div
                 role="group"
                 className="flex flex-wrap gap-2"

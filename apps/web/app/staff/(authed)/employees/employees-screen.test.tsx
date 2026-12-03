@@ -148,7 +148,7 @@ describe('The employee list — the table', () => {
     expect(window.location.search).toBe('?status=0&login_status=2');
   });
 
-  it("the branch select offers the branches of the caller's scope and sends branch_id", async () => {
+  it("the branch choice offers All branches and the branches of the caller's scope, sends branch_id and keeps it in the address", async () => {
     const b3 = PEOPLE.kyawZin.branches_in_scope[2];
     routeFetch(fetchMock, {
       [LIST]: page(ALL_EMPLOYEES),
@@ -156,15 +156,22 @@ describe('The employee list — the table', () => {
     });
     renderPos(<EmployeesScreen />, { me: PEOPLE.kyawZin });
     await screen.findByTestId('employee-row-E001');
-    const select = screen.getByTestId('employee-filter-branch');
-    expect(
-      within(select)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toStrictEqual(['All branches', 'Point 1.0', 'Point 2.0', 'Point 3.0']);
-    type(select, b3?.id ?? '');
+    const choice = within(screen.getByTestId('employee-filter-branch'));
+    expect(choice.getAllByRole('button').map((button) => button.textContent)).toStrictEqual([
+      'All branches',
+      'Point 1.0',
+      'Point 2.0',
+      'Point 3.0',
+    ]);
+    expect(choice.getByRole('button', { name: 'All branches' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    fireEvent.click(choice.getByRole('button', { name: 'Point 3.0' }));
     await vi.waitFor(() => expect(screen.queryByTestId('employee-row-E003')).toBeNull());
     expect(window.location.search).toBe(`?branch_id=${b3?.id}`);
+    fireEvent.click(choice.getByRole('button', { name: 'All branches' }));
+    await screen.findByTestId('employee-row-E003');
+    expect(window.location.search).toBe('');
   });
 
   it('opens with the filters of the address', async () => {
