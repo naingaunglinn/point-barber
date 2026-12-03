@@ -27,6 +27,7 @@ import {
   useGuardedRouter,
 } from '@point/ui';
 
+import { BarberWeek } from '../../../../../components/schedule/BarberWeek';
 import { ConflictsPanel } from '../../../../../components/schedule/ConflictsPanel';
 import { PatternWarnings } from '../../../../../components/schedule/PatternWarnings';
 import {
@@ -35,6 +36,7 @@ import {
   RosterGrid,
 } from '../../../../../components/schedule/RosterGrid';
 import { ShiftDialog } from '../../../../../components/schedule/ShiftDialog';
+import { useBranches } from '../../../../../lib/branches/queries';
 import { screenProblem } from '../../../../../lib/pos/problem';
 import { useScheduleAccess } from '../../../../../lib/schedule/access';
 import { cellRights } from '../../../../../lib/schedule/cell-rights';
@@ -49,7 +51,7 @@ import { useMe } from '../../../../../lib/session/use-me';
 // selector (the branches of the caller's `schedule.*` grants), the week (Monday first), the week grid and the
 // "Conflicts to fix" panel. A write refetches both (`useShiftWrite`), a `bookings_outside_shift` warning stays
 // listed until the next write, and a 423 puts the period behind a lock banner and makes its cells read-only.
-// The barber switch (task 5.3) comes with the next part.
+// The barber switch (`?employee=`) shows one employee's week across every branch (task 5.3 — `BarberWeek`).
 
 const DEFAULT_WINDOW_DAYS = 14;
 /** Between the first and the last date of the week. */
@@ -87,16 +89,35 @@ export function RosterScreen() {
   const [locked, setLocked] = useState<{ start: BusinessDate; end: BusinessDate } | null>(null);
 
   const employees = useBranchEmployees(access.any ? branchId : null);
-  const roster = useRoster({ branchId: access.any ? branchId : null, employeeId: null }, from, to);
+  // The barber of the address, when the branch has one of that id; while the employees load the read waits.
+  const wantedBarber = search.get('employee');
+  const barberId = employees.data?.find((item) => item.id === wantedBarber)?.id ?? null;
+  const waitingForBarber = wantedBarber !== null && employees.data === undefined;
+  const roster = useRoster(
+    barberId !== null
+      ? { branchId: null, employeeId: access.any ? barberId : null }
+      : { branchId: access.any && !waitingForBarber ? branchId : null, employeeId: null },
+    from,
+    to,
+  );
+  const allBranches = useBranches(access.any && barberId !== null);
   const conflicts = useConflicts(branchId, from, to, branchId !== null && access.viewsAt(branchId));
 
   if (!access.any) return <RefusedPage code="forbidden" />;
 
-  const move = (next: { branch?: string | null; week?: BusinessDate }) => {
+  const move = (next: {
+    branch?: string | null;
+    week?: BusinessDate;
+    employee?: string | null;
+  }) => {
     const query = new URLSearchParams();
     const nextBranch = next.branch === undefined ? branchId : next.branch;
     if (nextBranch !== null) query.set('branch', nextBranch);
     query.set('week', next.week ?? monday);
+    // A branch change leaves the barber view: the employees are the branch's.
+    const nextBarber =
+      next.employee === undefined ? (next.branch === undefined ? barberId : null) : next.employee;
+    if (nextBarber !== null) query.set('employee', nextBarber);
     router.replace(`${pathname}?${query.toString()}`);
   };
 
@@ -107,12 +128,16 @@ export function RosterScreen() {
       code: item.employee_code,
       name: localized(item, 'name', locale),
     }));
+  // Every branch of the company has a name for a reader (P1.BR.01); the caller's own list answers first.
   const branchName = (id: string) => {
-    const branch = me?.branches_in_scope.find((item) => item.id === id);
+    const branch =
+      me?.branches_in_scope.find((item) => item.id === id) ??
+      allBranches.data?.find((item) => item.id === id);
     return branch === undefined ? '' : localized(branch, 'name', locale);
   };
   const nameOf = (id: string) => sorted.find((item) => item.id === id)?.name ?? '';
   const ownId = me?.employee.id;
+  const barber = sorted.find((item) => item.id === barberId);
 
   const rightsOf: CellActions['rightsOf'] = (id, date, branch) =>
     cellRights(access, branch, {
@@ -147,10 +172,27 @@ export function RosterScreen() {
     body = failed(roster.error, () => roster.refetch());
   } else if (employees.data === undefined && employees.isError) {
     body = failed(employees.error, () => employees.refetch());
-  } else if (roster.data === undefined || employees.data === undefined) {
+  } else if (barberId !== null && allBranches.data === undefined && allBranches.isError) {
+    body = failed(allBranches.error, () => allBranches.refetch());
+  } else if (
+    roster.data === undefined ||
+    employees.data === undefined ||
+    (barberId !== null && allBranches.data === undefined)
+  ) {
     body = <Skeleton shape="text" count={6} />;
   } else if (sorted.length === 0) {
     body = <EmptyState title={t('pattern.noEmployees')} />;
+  } else if (barber !== undefined) {
+    body = (
+      <BarberWeek
+        employee={{ id: barber.id, code: barber.code }}
+        branchId={branchId}
+        dates={dates}
+        roster={roster.data}
+        actions={actions}
+        branchName={branchName}
+      />
+    );
   } else {
     body = (
       <RosterGrid
@@ -178,7 +220,7 @@ export function RosterScreen() {
     <div className="grid w-full gap-6" data-testid="roster-screen">
       <title>{tTeam('schedule')}</title>
       <PageHeader title={tTeam('schedule')} />
-      <div className="grid gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <ChoiceGroup
           label={t('pattern.branch')}
           options={branches.map((branch) => ({
@@ -189,6 +231,20 @@ export function RosterScreen() {
           value={branchId}
           onChange={(branch) => move({ branch })}
           data-testid="roster-branch"
+        />
+        <ChoiceGroup
+          label={t('pattern.employee')}
+          options={[
+            { value: '', label: t('roster.wholeBranch'), testId: 'roster-employee-all' },
+            ...sorted.map((item) => ({
+              value: item.id,
+              label: item.name,
+              testId: `roster-employee-${item.code}`,
+            })),
+          ]}
+          value={barberId ?? ''}
+          onChange={(next) => move({ employee: next === '' ? null : next })}
+          data-testid="roster-employee"
         />
       </div>
       <div className="flex flex-wrap items-center gap-2" data-testid="roster-week">

@@ -22,7 +22,8 @@ import type { CellRights } from '../../lib/schedule/cell-rights';
 // each cell with the day's shifts at the branch as 12-hour chips, a mark on manual days, the closure notice and
 // the leave blocks of the read. A chip is a button only where the caller may edit it, an empty cell offers
 // "Add shift" only where the caller may add one. The first column stays while the grid scrolls in its card.
-// The barber view (one employee across the branches, "At <branch>" blocks) is task 5.3, a later part.
+// The barber view (one employee across the branches, "At <branch>" blocks) is `BarberWeek`, which shares
+// the chips and the notices.
 
 /** Between the start and the end of a shift. */
 const TO = ' – ';
@@ -39,12 +40,15 @@ export interface CellActions {
   readonly onEdit: (shift: Shift) => void;
 }
 
-function Chips({
+/** The shift chips of a cell; `branchName` puts the branch before the hours (the barber view). */
+export function Chips({
   shifts,
   actions,
+  branchName,
 }: Readonly<{
   shifts: readonly Shift[];
   actions: CellActions;
+  branchName?: (branchId: string) => string;
 }>) {
   const t = useTranslations('schedule');
   const locale = useLocale() as Locale;
@@ -53,6 +57,12 @@ function Chips({
     const manual = shift.source === 2;
     const body = (
       <>
+        {branchName === undefined ? null : (
+          <span className="me-1 font-semibold">
+            <DataText>{branchName(shift.branch_id)}</DataText>
+            {' · '}
+          </span>
+        )}
         <span>{hours}</span>
         {manual ? (
           <span
@@ -87,12 +97,20 @@ function Chips({
   });
 }
 
-function Notices({
+/** The closure notice and the leave blocks of an employee's day; `branchName` names the closed branch. */
+export function Notices({
   roster,
   employeeId,
   date,
   branchId,
-}: Readonly<{ roster: Roster; employeeId: string; date: BusinessDate; branchId: string | null }>) {
+  branchName,
+}: Readonly<{
+  roster: Roster;
+  employeeId: string;
+  date: BusinessDate;
+  branchId: string | null;
+  branchName?: (branchId: string) => string;
+}>) {
   const t = useTranslations('schedule');
   const locale = useLocale() as Locale;
   const closure = roster.closures.find(
@@ -105,6 +123,12 @@ function Notices({
     <>
       {closure === undefined ? null : (
         <span className="text-xs text-muted-foreground" data-testid={`roster-closure-${date}`}>
+          {branchName === undefined ? null : (
+            <>
+              <DataText>{branchName(closure.branch_id)}</DataText>
+              {' · '}
+            </>
+          )}
           {t('my.closed')}
           {' · '}
           <DataText>

@@ -9,9 +9,12 @@ import { useLocale, useTranslations } from 'next-intl';
 // the total in `text-3xl` with its "How is this calculated?" breakdown — the active lines, then the
 // discount, service charge and tax only when they are not 0, then the total. Every figure is the server's;
 // nothing is added up here (CG-MONEY-01). The lines themselves (`SaleLines`) sit under it on the screen.
+// A sale without a visit (add-product-lines task 7.4 · PL9 ★) has the one text line "Products ✓ → Payment →
+// Finish" in place of the Services stepper.
 
 export function CheckoutSummary({ sale }: { readonly sale: SaleDto }) {
   const t = useTranslations('pos.checkout');
+  const tProductSale = useTranslations('pos.productSale');
   const locale = useLocale() as 'my' | 'en';
   const paidUp = sale.remaining_amount === 0;
   const extra = [
@@ -21,13 +24,19 @@ export function CheckoutSummary({ sale }: { readonly sale: SaleDto }) {
   ] as const;
   return (
     <section className="grid gap-4" data-testid="checkout-summary">
-      <Stepper
-        steps={[
-          { key: 'services', label: t('progress.services'), state: 'done' },
-          { key: 'payment', label: t('progress.payment'), state: paidUp ? 'done' : 'current' },
-          { key: 'finish', label: t('progress.finish'), state: paidUp ? 'current' : 'todo' },
-        ]}
-      />
+      {sale.visit_id === null ? (
+        <p className="text-sm font-semibold" data-testid="checkout-progress">
+          {tProductSale('progress')}
+        </p>
+      ) : (
+        <Stepper
+          steps={[
+            { key: 'services', label: t('progress.services'), state: 'done' },
+            { key: 'payment', label: t('progress.payment'), state: paidUp ? 'done' : 'current' },
+            { key: 'finish', label: t('progress.finish'), state: paidUp ? 'current' : 'todo' },
+          ]}
+        />
+      )}
       <div className="grid gap-1">
         <span className="text-sm text-muted-foreground">{t('total')}</span>
         <span className="text-3xl font-semibold" data-testid="checkout-total">
