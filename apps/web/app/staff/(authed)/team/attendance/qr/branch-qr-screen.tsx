@@ -8,6 +8,7 @@ import type { Locale } from '@point/i18n';
 import { QR_REVOKE_REASON_MAX, errorMessageKey, formatDate, localized } from '@point/shared';
 import {
   Button,
+  CardList,
   ChoiceGroup,
   ConfirmDialog,
   DataText,
@@ -124,26 +125,30 @@ export function BranchQrScreen() {
           <h2 id="qr-history-title" className="text-lg font-semibold">
             {t('history')}
           </h2>
-          <ul className="grid divide-y divide-border rounded-md border border-border" data-testid="qr-history">
-            {history.map((entry) => (
-              <li key={entry.id} className="grid gap-0.5 p-3 text-sm" data-testid="qr-history-entry">
-                <span>
-                  {t('issued', {
-                    date: formatDate(entry.created_at, { locale }),
-                    name: entry.created_by.display_name,
-                  })}
-                </span>
-                <span className="text-muted-foreground">
-                  {entry.revoked_at === null || entry.revoked_by === null
-                    ? t('active')
-                    : t('revoked', {
-                        date: formatDate(entry.revoked_at, { locale }),
-                        name: entry.revoked_by.display_name,
-                      })}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <div data-testid="qr-history">
+            <CardList
+              rows={history}
+              rowKey={(entry) => entry.id}
+              card={(entry) => ({
+                fields: [
+                  <span key="issued" data-testid="qr-history-entry">
+                    {t('issued', {
+                      date: formatDate(entry.created_at, { locale }),
+                      name: entry.created_by.display_name,
+                    })}
+                  </span>,
+                  <span key="state" className="text-muted-foreground">
+                    {entry.revoked_at === null || entry.revoked_by === null
+                      ? t('active')
+                      : t('revoked', {
+                          date: formatDate(entry.revoked_at, { locale }),
+                          name: entry.revoked_by.display_name,
+                        })}
+                  </span>,
+                ],
+              })}
+            />
+          </div>
         </section>
       </>
     );

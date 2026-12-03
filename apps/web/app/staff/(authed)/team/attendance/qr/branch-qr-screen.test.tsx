@@ -75,8 +75,7 @@ describe('add-attendance-clock · Branch QR', () => {
     expect(dialog.textContent).toContain('If this code is replaced, the old one stops working.');
     fireEvent.click(await dialogButton('Regenerate'));
     await waitFor(() => expect(screen.getAllByTestId('qr-history-entry')).toHaveLength(2));
-    const [, old] = screen.getAllByTestId('qr-history-entry');
-    expect(old?.textContent).toContain('Revoked 05/Oct/2026 by Ma Hnin');
+    expect(screen.getByTestId('qr-history').textContent).toContain('Revoked 05/Oct/2026 by Ma Hnin');
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
   });
 

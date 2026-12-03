@@ -16,6 +16,13 @@ vi.mock('next/navigation', () => ({
 }));
 const { MyAttendanceScreen } = await import('./my-attendance-screen');
 
+/** The card a record or an exception sits in: its test id is on the card's first field. */
+function cardOf(testId: string): HTMLElement {
+  const card = screen.getByTestId(testId).closest('li');
+  if (card === null) throw new Error(`${testId} is not in a card`);
+  return card;
+}
+
 const OCT = 'GET /api/v1/me/attendance?from=2026-10-01&to=2026-10-05';
 const SEP = 'GET /api/v1/me/attendance?from=2026-09-01&to=2026-09-30';
 const fetchMock = vi.fn<typeof fetch>();
@@ -58,22 +65,23 @@ describe('add-attendance-clock · My attendance', () => {
       [OCT]: json(200, { items: [TODAY, SATURDAY], exceptions: [LATE, INCOMPLETE] }),
     });
     renderPos(<MyAttendanceScreen />);
-    const first = await screen.findByTestId(`my-record-${TODAY.id}`);
+    await screen.findByTestId(`my-record-${TODAY.id}`);
+    const first = cardOf(`my-record-${TODAY.id}`);
     expect(first.textContent).toContain('Mon, 05/Oct/2026');
     expect(first.textContent).toContain('Point 3.0');
     expect(first.textContent).toContain('10:12 AM – open');
     expect(first.textContent).toContain('44 m');
     expect(first.textContent).toContain('Late 12 min');
-    const second = screen.getByTestId(`my-record-${SATURDAY.id}`);
+    const second = cardOf(`my-record-${SATURDAY.id}`);
     expect(second.textContent).toContain('10:00 AM – 8:00 PM');
     const rows = screen.getAllByTestId(/^my-record-/).map((row) => row.getAttribute('data-testid'));
     expect(rows).toStrictEqual([`my-record-${TODAY.id}`, `my-record-${SATURDAY.id}`]);
     expect(screen.getByTestId('my-attendance-list').textContent).not.toMatch(/16\.8004|96\.15/);
-    const incomplete = screen.getByTestId(`my-exception-${INCOMPLETE.id}`);
+    const incomplete = cardOf(`my-exception-${INCOMPLETE.id}`);
     expect(incomplete.textContent).toContain('03/Oct/2026');
     expect(incomplete.textContent).toContain('No clock-out');
     expect(incomplete.textContent).toContain('Open');
-    expect(screen.getByTestId(`my-exception-${LATE.id}`).textContent).toContain('Late 12 min');
+    expect(cardOf(`my-exception-${LATE.id}`).textContent).toContain('Late 12 min');
   });
 
   it('Scenario: A record opens its sheet — the coordinates as text', async () => {
@@ -89,14 +97,16 @@ describe('add-attendance-clock · My attendance', () => {
     const voided = recordOf({ voided_at: '2026-10-05T11:00:00+06:30', void_reason: 'Wrong day' });
     routeFetch(fetchMock, { [OCT]: json(200, { items: [voided], exceptions: [] }) });
     renderPos(<MyAttendanceScreen />);
-    expect((await screen.findByTestId(`my-record-${voided.id}`)).textContent).toContain('Voided');
+    await screen.findByTestId(`my-record-${voided.id}`);
+    expect(cardOf(`my-record-${voided.id}`).textContent).toContain('Voided');
   });
 
   it('Scenario: A manual record carries the manual badge', async () => {
     const manual = recordOf({ method: 2, manual_reason: 1, clock_in_distance_meters: null });
     routeFetch(fetchMock, { [OCT]: json(200, { items: [manual], exceptions: [] }) });
     renderPos(<MyAttendanceScreen />);
-    expect((await screen.findByTestId(`my-record-${manual.id}`)).textContent).toContain('Manual attendance');
+    await screen.findByTestId(`my-record-${manual.id}`);
+    expect(cardOf(`my-record-${manual.id}`).textContent).toContain('Manual attendance');
   });
 
   it('Scenario: No attendance in the month — the empty state', async () => {

@@ -20,9 +20,6 @@ type Translate = (key: string, values?: Record<string, string | number>) => stri
 const numberOf = (value: unknown): number => (typeof value === 'number' ? value : 0);
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
 
-/** Shown in place of a branch name no list holds. */
-const NO_NAME = '—';
-
 export interface ClockMessages {
   readonly branchName: (id: string) => string;
   readonly problemText: (problem: ScreenProblem) => string;
@@ -41,7 +38,7 @@ export function useClockMessages(): ClockMessages {
     const today = status?.branches.find((branch) => branch.id === id);
     if (today !== undefined) return localized(today, 'name', locale);
     const scoped = me?.branches_in_scope.find((branch) => branch.id === id);
-    return scoped === undefined ? NO_NAME : localized(scoped, 'name', locale);
+    return scoped === undefined ? '' : localized(scoped, 'name', locale);
   };
   const time = (instant: string) => formatTime(instant, { locale });
 

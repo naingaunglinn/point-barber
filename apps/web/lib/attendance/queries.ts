@@ -18,7 +18,8 @@ import { attendanceKeys } from './attendance.keys';
 // (P5.ATT.01) is never treated as fresh — loaded again on mount and on focus, so the clock screen and the
 // Today chip agree with the server; the two clock calls (P5.ATT.02 / 03) are not optimistic and, answered or
 // refused, load the status again. The client sends no time and no employee: the session and the server's
-// clock decide (D-ATT-06 · P5-RULE-13).
+// clock decide (D-ATT-06 · P5-RULE-13). A clock mutation is dropped as soon as it settles (`gcTime: 0`), so the
+// position it carried does not outlive the flow (design D10).
 
 const LIVE = { staleTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: true } as const;
 
@@ -38,6 +39,7 @@ export function useClockIn() {
   return useMutation({
     mutationFn: (body: ClockInBody) =>
       api<AttendanceRecord>('/me/attendance/clock-in', { method: 'POST', body }),
+    gcTime: 0,
     onSettled: () => client.invalidateQueries({ queryKey: attendanceKeys.all }),
   });
 }
@@ -48,6 +50,7 @@ export function useClockOut() {
   return useMutation({
     mutationFn: (body: ClockOutBody) =>
       api<AttendanceRecord>('/me/attendance/clock-out', { method: 'POST', body }),
+    gcTime: 0,
     onSettled: () => client.invalidateQueries({ queryKey: attendanceKeys.all }),
   });
 }

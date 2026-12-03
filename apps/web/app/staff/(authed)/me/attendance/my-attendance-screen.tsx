@@ -18,6 +18,7 @@ import {
 } from '@point/shared';
 import {
   Button,
+  CardList,
   DataText,
   EmptyState,
   ErrorState,
@@ -27,6 +28,7 @@ import {
   Skeleton,
   StatusBadge,
   useNow,
+  type CardSpec,
 } from '@point/ui';
 
 import { useClockMessages } from '../../../../../lib/attendance/clock-messages';
@@ -76,29 +78,36 @@ export function MyAttendanceScreen() {
     const { items, exceptions } = attendance.data;
     body = (
       <>
-        <ul className="grid gap-2" data-testid="my-attendance-list">
-          {items.map((record) => (
-            <li key={record.id}>
-              <RecordRow record={record} messages={messages} onOpen={() => setSheet(record)} />
-            </li>
-          ))}
-        </ul>
+        <div data-testid="my-attendance-list">
+          <CardList
+            rows={items}
+            rowKey={(record) => record.id}
+            onRowPress={setSheet}
+            card={(record) => recordCard(record, messages, locale, t)}
+          />
+        </div>
         {exceptions.length === 0 ? null : (
           <section className="grid gap-2">
             <h2 className="text-lg font-semibold">{t('exceptions')}</h2>
-            <ul className="grid gap-2" data-testid="my-attendance-exceptions">
-              {exceptions.map((exception) => (
-                <li
-                  key={exception.id}
-                  className="flex flex-wrap items-center gap-2 rounded-md border border-border p-3"
-                  data-testid={`my-exception-${exception.id}`}
-                >
-                  <span className="font-semibold">{formatDate(exception.business_date, { locale })}</span>
-                  <ExceptionLabel exception={exception} />
-                  <StatusBadge table="attendance_exceptions" code={exception.status} />
-                </li>
-              ))}
-            </ul>
+            <div data-testid="my-attendance-exceptions">
+              <CardList
+                rows={exceptions}
+                rowKey={(exception) => exception.id}
+                card={(exception) => ({
+                  fields: [
+                    <span key="date" data-testid={`my-exception-${exception.id}`}>
+                      {formatDate(exception.business_date, { locale })}
+                    </span>,
+                    <ExceptionLabel key="type" exception={exception} />,
+                    <StatusBadge
+                      key="status"
+                      table="attendance_exceptions"
+                      code={exception.status}
+                    />,
+                  ],
+                })}
+              />
+            </div>
           </section>
         )}
       </>
@@ -142,51 +151,46 @@ function monthLabel(first: BusinessDate, locale: Locale): string {
   return formatDate(first, { locale }).slice('01/'.length);
 }
 
-function RecordRow({
-  record,
-  messages,
-  onOpen,
-}: Readonly<{
-  record: AttendanceRecord;
-  messages: ReturnType<typeof useClockMessages>;
-  onOpen: () => void;
-}>) {
-  const t = useTranslations('attendance');
-  const locale = useLocale() as Locale;
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="grid min-h-12 w-full gap-1 rounded-md border border-border p-3 text-start hover:bg-muted"
-      data-testid={`my-record-${record.id}`}
-    >
-      <span className="font-semibold">
+type Messages = ReturnType<typeof useClockMessages>;
+type Translate = ReturnType<typeof useTranslations<'attendance.my'>>;
+
+/** The card of one record: date and branch, the times and the distance, the flags (AD-LIST-02). */
+function recordCard(
+  record: AttendanceRecord,
+  messages: Messages,
+  locale: Locale,
+  t: Translate,
+): CardSpec {
+  const flags = [
+    ...(record.late_minutes > 0 ? [messages.warningTexts([{ code: 'late', params: { minutes: record.late_minutes } }])] : []),
+    ...(record.early_leave_minutes > 0
+      ? [messages.warningTexts([{ code: 'early_leave', params: { minutes: record.early_leave_minutes } }])]
+      : []),
+  ].flat();
+  return {
+    fields: [
+      <span key="title" data-testid={`my-record-${record.id}`}>
         {formatDate(record.business_date, { locale, weekday: true })}
         {SEP}
         <DataText>{messages.branchName(record.branch_id)}</DataText>
-      </span>
-      <span className={record.voided_at === null ? '' : 'line-through'}>
+      </span>,
+      <span key="times" className={record.voided_at === null ? '' : 'line-through'}>
         {messages.time(record.clock_in_at)}
         {TO}
-        {record.clock_out_at === null ? t('my.open') : messages.time(record.clock_out_at)}
+        {record.clock_out_at === null ? t('open') : messages.time(record.clock_out_at)}
         {record.clock_in_distance_meters === null
           ? ''
-          : `${SEP}${t('my.distance', { meters: record.clock_in_distance_meters })}`}
-      </span>
-      <span className="flex flex-wrap gap-2 text-sm">
+          : `${SEP}${t('distance', { meters: record.clock_in_distance_meters })}`}
+      </span>,
+      <span key="flags" className="flex flex-wrap gap-2">
         {record.method === AttendanceMethod.MANUAL ? <FlagChip flag="manual_attendance" /> : null}
-        {record.late_minutes > 0 ? (
-          <span>{t('warning.late', { minutes: record.late_minutes })}</span>
-        ) : null}
-        {record.early_leave_minutes > 0 ? (
-          <span>{t('warning.early_leave', { minutes: record.early_leave_minutes })}</span>
-        ) : null}
-        {record.voided_at === null ? null : (
-          <span className="font-semibold">{t('my.voided')}</span>
-        )}
-      </span>
-    </button>
-  );
+        {flags.map((text) => (
+          <span key={text}>{text}</span>
+        ))}
+        {record.voided_at === null ? null : <span className="font-semibold">{t('voided')}</span>}
+      </span>,
+    ],
+  };
 }
 
 function ExceptionLabel({ exception }: Readonly<{ exception: AttendanceException }>) {

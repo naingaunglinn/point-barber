@@ -2,10 +2,10 @@
 
 import { CircleCheck, CircleX, TriangleAlert } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import type { Locale } from '@point/i18n';
-import { type AttendanceRecord, formatDate, localized, todayMmt } from '@point/shared';
+import { type AttendanceRecord, formatDate, todayMmt } from '@point/shared';
 import { Button, Skeleton, useNow } from '@point/ui';
 
 import { ApiProblem } from '../../lib/api/client';
@@ -78,14 +78,14 @@ export function ClockInFlow({
   const run = async (action: 'in' | 'out', qrToken?: string) => {
     setStep({ kind: 'working', phase: 'locating' });
     if ((await permissionState('geolocation')) === 'denied') {
-      setStep({ kind: 'locationDenied', retry: { kind: 'run', action, token: qrToken } });
+      setStep({ kind: 'locationDenied', retry: { kind: 'run', action, ...(qrToken === undefined ? {} : { token: qrToken }) } });
       return;
     }
     let position: ClockPosition;
     try {
       position = await currentPosition();
     } catch (failure) {
-      const retry: Retry = { kind: 'run', action, token: qrToken };
+      const retry: Retry = { kind: 'run', action, ...(qrToken === undefined ? {} : { token: qrToken }) };
       setStep(
         failure instanceof PositionError && failure.kind === 'denied'
           ? { kind: 'locationDenied', retry }
@@ -112,7 +112,7 @@ export function ClockInFlow({
       setStep({
         kind: 'refused',
         problem,
-        retry: again ? { kind: 'scan' } : { kind: 'run', action, token: qrToken },
+        retry: again ? { kind: 'scan' } : { kind: 'run', action, ...(qrToken === undefined ? {} : { token: qrToken }) },
       });
     }
   };
@@ -132,15 +132,18 @@ export function ClockInFlow({
     else setStep({ kind: 'explain' });
   };
 
+  // The poster address and the Today chip start Clock in once the status says it may (spec "The poster
+  // address opens the clock-in with its token"); an effect event reads the latest `token` and handlers.
+  const autoBegin = useEffectEvent(() => {
+    if (status.data?.mode.manual_only === true) return;
+    if (token === undefined && openToday) return;
+    void begin();
+  });
   useEffect(() => {
     if (!autoPending || status.data === undefined || started.current) return;
     started.current = true;
     setAutoPending(false);
-    if (status.data.mode.manual_only) return;
-    if (token === undefined && openToday) return;
-    void begin();
-    // Once, when the status arrives: `begin` is the first render's, which holds the same `token`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    autoBegin();
   }, [autoPending, status.data]);
 
   const retry = (what: Retry) => {
@@ -345,7 +348,12 @@ function StepView({
     }
     case 'refused':
       return (
-        <section role="alert" className="grid gap-3" data-testid="clock-refused">
+        <section
+          role="alert"
+          className="grid gap-3"
+          data-testid="clock-refused"
+          data-code={step.problem.code}
+        >
           <p className="flex items-center gap-2">
             <CircleX aria-hidden className="size-6 shrink-0 text-destructive" />
             <span>{messages.problemText(step.problem)}</span>
