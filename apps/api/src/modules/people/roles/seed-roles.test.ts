@@ -386,14 +386,18 @@ describe('seed roles — Part 2 price codes', () => {
 // add-reports-sales task 1.2 — spec "Reports ① – ⑤ have one view code each" (Part 8 §14 · D-ROLE-09): the Manager seed
 // holds the five codes, the Barber none. The roles on an empty database: base-seed.int.test.ts.
 describe('seed roles — Part 8 report codes', () => {
-  it('Manager: the five report codes, no code for report ⑥', () => {
+  it('Manager: the codes of reports ① – ⑤ and ⑧ ⑨ ⑩, none for report ⑥ or the private ⑦', () => {
     expect([...MANAGER_REPORT_SEED_CODES]).toStrictEqual([
       'report_sales.view',
       'report_barber_performance.view',
       'report_payments.view',
       'report_discounts_refunds.view',
       'report_closing_cash.view',
+      'report_attendance_leave.view',
+      'report_bookings_customers.view',
+      'report_stock.view',
     ]);
+    expect([...MANAGER_REPORT_SEED_CODES]).not.toContain('report_commission_payroll.view');
   });
 
   it('Barber: none', () => {

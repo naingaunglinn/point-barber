@@ -79,11 +79,14 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'purchase.delete',
         'purchase.update',
         'purchase.view',
+        'report_attendance_leave.view',
         'report_barber_performance.view',
+        'report_bookings_customers.view',
         'report_closing_cash.view',
         'report_discounts_refunds.view',
         'report_payments.view',
         'report_sales.view',
+        'report_stock.view',
         'role.assign',
         'sale.create',
         'sale.delete',
@@ -170,6 +173,10 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'report_payments.view',
         'report_discounts_refunds.view',
         'report_closing_cash.view',
+        // add-reports-operations "Seeds after the catalogue sync" (Part 8 §14): ⑧ ⑨ ⑩, never ⑦.
+        'report_attendance_leave.view',
+        'report_bookings_customers.view',
+        'report_stock.view',
         // add-stock-transfers "Transfers have six permission codes" (Part 6 §10 · D-ROLE-09).
         'transfer.view',
         'transfer.create',
@@ -200,6 +207,26 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         ),
       ]),
     );
+    // add-reports-operations "Seeds after the catalogue sync" (Part 8 §14): the four codes of reports ⑦ – ⑩ at
+    // company scope — and Ma Hnin's list above holds ⑧ ⑨ ⑩ at B3, never `report_commission_payroll.view`.
+    expect(
+      catalogue
+        .filter((grant) =>
+          [
+            'report_commission_payroll.view',
+            'report_attendance_leave.view',
+            'report_bookings_customers.view',
+            'report_stock.view',
+          ].includes(grant.code),
+        )
+        .map((grant) => grant.code)
+        .sort(),
+    ).toStrictEqual([
+      'report_attendance_leave.view',
+      'report_bookings_customers.view',
+      'report_commission_payroll.view',
+      'report_stock.view',
+    ]);
     expect(
       catalogue.map((grant) => grant.code).filter((code) => code.startsWith('website.')),
     ).toStrictEqual(['website.update', 'website.view']);
@@ -239,7 +266,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         session: { device_label: 'Android · Chrome' },
       });
       expect(body.branches_in_scope).toMatchObject([{ code: 'B3' }]);
-      // add-reports-sales "Seeds after the catalogue sync": Ko Aung holds none of the five report codes.
+      // add-reports-sales / add-reports-operations "Seeds after the catalogue sync": Ko Aung holds none of the report codes.
       expect(
         (body.grants as { code: string }[]).filter((g) => g.code.startsWith('report_')),
       ).toStrictEqual([]);
