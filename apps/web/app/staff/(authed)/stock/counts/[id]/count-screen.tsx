@@ -30,7 +30,9 @@ import { CountReviewStep } from '../../../../../../components/counts/CountReview
 import { CountTable, type CountTableRow } from '../../../../../../components/counts/CountTable';
 import { useCountAccess } from '../../../../../../lib/counts/access';
 import { type Refusal, refusalOf } from '../../../../../../lib/counts/problem';
+import { COUNTS_REALTIME_MAP } from '../../../../../../lib/counts/counts-map';
 import { useCancelCount, useCount } from '../../../../../../lib/counts/queries';
+import { useRealtime } from '../../../../../../lib/realtime/use-realtime';
 import { screenProblem } from '../../../../../../lib/pos/problem';
 import { MainQueryState } from '../../../../../../lib/session/main-query-state';
 import { useBranchName } from '../../../../../../lib/transfers/use-names';
@@ -215,6 +217,7 @@ function CountView({
 }
 
 export function CountScreen({ id }: Readonly<{ id: string }>) {
+  useRealtime(COUNTS_REALTIME_MAP);
   const count = useCount(id);
   const { data, error } = count;
   if (data === undefined && error !== null) {

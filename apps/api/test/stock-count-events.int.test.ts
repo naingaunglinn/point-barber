@@ -107,13 +107,19 @@ describe('add-stock-counts · inventory · Phones counting together stay in step
     expect(JSON.stringify(updated)).not.toMatch(/Pomade|expected|note|reason|quantity/);
 
     updated.length = 0;
-    const added = await c.post(`/stock-counts/${count.id}/items`, { product_id: products.SHAMPOO }, who.hnin);
+    const added = await c.post(
+      `/stock-counts/${count.id}/items`,
+      { product_id: products.SHAMPOO },
+      who.hnin,
+    );
     // Shampoo is already a line of a whole-branch count: 409 `already_in_count`, so no event.
     expect(added.status).toBe(409);
     await settle();
     expect(updated).toStrictEqual([]);
 
-    expect((await c.post(`/stock-counts/${count.id}/cancel`, { reason: 'Test' }, who.hnin)).status).toBe(200);
+    expect(
+      (await c.post(`/stock-counts/${count.id}/cancel`, { reason: 'Test' }, who.hnin)).status,
+    ).toBe(200);
     await waitFor(() => updated.length >= 1);
     expect(updated.map((event) => event.payload)).toStrictEqual([
       { count_id: count.id, status: 0, counted: 2, total: 3 },
@@ -123,11 +129,15 @@ describe('add-stock-counts · inventory · Phones counting together stay in step
   it('Scenario: Nothing on a refusal or a repeat — a closed count, a repeated cancel and a 403 collect none', async () => {
     const started = await c.post('/stock-counts', { branch_id: branches.B3 }, who.hnin);
     const count = started.body as Count;
-    expect((await c.post(`/stock-counts/${count.id}/cancel`, { reason: 'Test' }, who.hnin)).status).toBe(200);
+    expect(
+      (await c.post(`/stock-counts/${count.id}/cancel`, { reason: 'Test' }, who.hnin)).status,
+    ).toBe(200);
     await settle();
     updated.length = 0;
     expect((await enter(count, { [products.POMADE]: 4 })).status).toBe(409);
-    expect((await c.post(`/stock-counts/${count.id}/cancel`, { reason: 'Again' }, who.hnin)).status).toBe(200);
+    expect(
+      (await c.post(`/stock-counts/${count.id}/cancel`, { reason: 'Again' }, who.hnin)).status,
+    ).toBe(200);
     expect((await enter(count, { [products.POMADE]: 4 }, who.aung)).status).toBe(403);
     await settle();
     expect(updated).toStrictEqual([]);
@@ -198,11 +208,15 @@ describe('add-stock-counts · inventory · Admins are told when a posted count c
 
   it('Scenario: The admin posts himself — he is the actor and the only holder, so nobody is notified', async () => {
     const before = (await notificationsOf(users.E001)).length;
-    await post(branches.B2, {
-      [products.POMADE]: 4,
-      [products.HAIR_COLOUR_BLACK]: 2,
-      [products.SHAMPOO]: 2,
-    }, who.kyawZin);
+    await post(
+      branches.B2,
+      {
+        [products.POMADE]: 4,
+        [products.HAIR_COLOUR_BLACK]: 2,
+        [products.SHAMPOO]: 2,
+      },
+      who.kyawZin,
+    );
     expect(await notificationsOf(users.E001)).toHaveLength(before);
     expect(await notificationsOf(users.E002)).toHaveLength(0);
   });
