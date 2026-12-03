@@ -19,7 +19,7 @@ import {
 // stack (AD-SCH-01 · AD-NAV-02 · AD-PERM-02 · AD-FORM-04 · AD-LAY-06 · D-SCH-02 · P2.PAT.02 · P2.SHF.02 ·
 // owner C11 · CG-TEST-06). Elements by test id or role, never by text; the English texts checked are the
 // AD-SCH-01 sentence of task 8.1, the gap message of 8.2 and the `self_action` message of 8.3.
-// Code requests in this file: 4 (Ma Hnin, Ma Thida, U Kyaw Zin, Ko Aung), verifies: 4 (≤ 8 each — e2e/README.md).
+// Code requests in this file: 4 (Ma Hnin and U Kyaw Zin once each in beforeAll, Ma Thida, Ko Aung), verifies: 4 (≤ 8 each — e2e/README.md).
 // The real clock runs (the stack has no clock to freeze): every date is built from `system.server_time` of /me.
 
 test.describe.configure({ mode: 'serial' });
@@ -38,6 +38,7 @@ const SAVED_EN =
   'Shifts for the next 14 days are updated now; you can edit single days in the roster.';
 
 let hnin: Session;
+let admin: Session;
 let hninApi: APIRequestContext;
 /** The Myanmar business date of the server's clock, `YYYY-MM-DD` (D-PLT-15). */
 let today: string;
@@ -74,6 +75,7 @@ test.beforeAll(async ({ playwright }) => {
   setLanguage(EMAIL.aung, 'my');
   setLanguage(EMAIL.thida, 'my');
   hnin = await sessionOf(playwright, EMAIL.hnin);
+  admin = await sessionOf(playwright, EMAIL.kyawZin);
   hninApi = await apiAs(playwright, hnin);
   const me = await readJson(meClock, await hninApi.get('/api/v1/me'));
   // server_time is written in +06:30: its date part is the Myanmar date.
@@ -171,9 +173,7 @@ test.describe('add-schedule-patterns · scheduling · weekly pattern end to end'
 
   test('8.2 — U Kyaw Zin gets the gap message for Point 1.0 until 1:00 PM and Point 3.0 from 1:30 PM (1280 × 800)', async ({
     browser,
-    playwright,
   }) => {
-    const admin = await sessionOf(playwright, EMAIL.kyawZin);
     const { context, page } = await pageAs(browser, admin, DESKTOP);
     await openEditor(page, 'B1', 'E001');
     // The fixture Monday: Point 1.0 9:00 AM – 1:00 PM and Point 3.0 2:00 PM – 6:00 PM (60-minute gap).
@@ -193,7 +193,6 @@ test.describe('add-schedule-patterns · scheduling · weekly pattern end to end'
     browser,
     playwright,
   }) => {
-    const admin = await sessionOf(playwright, EMAIL.kyawZin);
     const phone = await pageAs(browser, admin, MOBILE);
     await phone.page.goto('/team/schedule/pattern');
     await expect(phone.page.getByTestId('pattern-screen')).toBeVisible();
