@@ -53,7 +53,7 @@ const open = async (type: LeaveType) => {
 };
 
 describe('add-leave-types · leave · The leave-type list shows every type in its order', () => {
-  it('Scenario: A viewer\'s list — a table: Paid · Unpaid, no badge on an Active type, no New leave type', async () => {
+  it("Scenario: A viewer's list — a table: Paid · Unpaid, no badge on an Active type, no New leave type", async () => {
     listOf([TYPES.paid, TYPES.sick, TYPES.unpaid]);
     renderPos(<LeaveTypesScreen />, { me: LEAVE_PEOPLE.viewer });
     await screen.findByTestId(`leave-type-row-${TYPES.paid.id}`);
@@ -77,11 +77,11 @@ describe('add-leave-types · leave · The leave-type list shows every type in it
     await screen.findByTestId(`leave-type-row-${TYPES.paid.id}`);
     expect(names()).toStrictEqual(['Paid leave', 'Sick leave', 'Unpaid leave']);
     const list = screen.getByTestId('leave-types-order');
-    expect(within(list).getAllByText(/^(Paid|Unpaid)$/).map((cell) => cell.textContent)).toStrictEqual([
-      'Paid',
-      'Unpaid',
-      'Unpaid',
-    ]);
+    expect(
+      within(list)
+        .getAllByText(/^(Paid|Unpaid)$/)
+        .map((cell) => cell.textContent),
+    ).toStrictEqual(['Paid', 'Unpaid', 'Unpaid']);
     expect(list.querySelector('[data-slot="status-badge"]')).toBeNull();
     expect(screen.getByTestId('leave-type-new').textContent).toBe('New leave type');
   });
@@ -269,7 +269,8 @@ describe('add-leave-types · leave · The leave-type form creates and edits a ty
 // shows.
 describe('add-leave-types · leave · Reordering the list saves each moved position', () => {
   const PATH = (type: LeaveType) => `/api/v1/leave-types/${type.id}`;
-  const up = (index: number) => fireEvent.click(screen.getAllByRole('button', { name: 'Move up' })[index] as HTMLElement);
+  const up = (index: number) =>
+    fireEvent.click(screen.getAllByRole('button', { name: 'Move up' })[index] as HTMLElement);
   const patches = () =>
     fetchMock.mock.calls
       .filter(([, init]) => init?.method === 'PATCH')
@@ -297,7 +298,9 @@ describe('add-leave-types · leave · Reordering the list saves each moved posit
       [PATH(TYPES.sick), { sort_order: 3, expected_updated_at: TYPES.sick.updated_at }],
     ]);
     await waitFor(() =>
-      expect(fetchMock.mock.calls.filter(([url]) => String(url) === LIST).length).toBeGreaterThan(lists),
+      expect(fetchMock.mock.calls.filter(([url]) => String(url) === LIST).length).toBeGreaterThan(
+        lists,
+      ),
     );
   });
 
@@ -311,7 +314,9 @@ describe('add-leave-types · leave · Reordering the list saves each moved posit
     up(1);
     fireEvent.click(screen.getByRole('button', { name: 'Save order' }));
     await waitFor(() => expect(patches()).toHaveLength(2));
-    expect(patches().map(([url, body]) => [url, (body as { sort_order: number }).sort_order])).toStrictEqual([
+    expect(
+      patches().map(([url, body]) => [url, (body as { sort_order: number }).sort_order]),
+    ).toStrictEqual([
       [PATH(TYPES.sick), 1],
       [PATH(TYPES.paid), 2],
     ]);
@@ -331,7 +336,9 @@ describe('add-leave-types · leave · Reordering the list saves each moved posit
     expect(alert.textContent).toContain('Someone saved this just now');
     expect(patches()).toHaveLength(2);
     // The stored order is shown again, not the moved one.
-    await waitFor(() => expect(names()).toStrictEqual(['Paid leave', 'Sick leave', 'Unpaid leave']));
+    await waitFor(() =>
+      expect(names()).toStrictEqual(['Paid leave', 'Sick leave', 'Unpaid leave']),
+    );
   });
 
   it('without company-scope leave_type.update there are no handles, no move buttons and no Save order', async () => {

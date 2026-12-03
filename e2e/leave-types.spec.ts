@@ -33,7 +33,9 @@ test.beforeAll(async ({ playwright }) => {
   await restartApi(playwright);
   // Training is made by the test and archived by it; a run that stopped half way left an active one, which
   // the next create would refuse as taken. Archived, never deleted (D-DAT-05).
-  sql(`UPDATE leave_types SET archived_at = now() WHERE name_en = 'Training' AND archived_at IS NULL;`);
+  sql(
+    `UPDATE leave_types SET archived_at = now() WHERE name_en = 'Training' AND archived_at IS NULL;`,
+  );
   setLanguage(EMAIL.kyawZin, 'en');
   setLanguage(EMAIL.hnin, 'en');
   setLanguage(EMAIL.aung, 'en');
@@ -145,7 +147,7 @@ test.describe('add-leave-types · scheduling · Settings › Leave types end to 
     await context.close();
   });
 
-  test('4.2 — Ma Hnin\'s More has no Leave types and Ko Aung gets the forbidden page at /settings/leave-types (360 × 800)', async ({
+  test("4.2 — Ma Hnin's More has no Leave types and Ko Aung gets the forbidden page at /settings/leave-types (360 × 800)", async ({
     browser,
   }) => {
     const manager = await pageAs(browser, hnin, MOBILE);

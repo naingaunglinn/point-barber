@@ -105,14 +105,13 @@ export function LeaveTypesScreen() {
 
   const renderItem = (type: LeaveType) => (
     <div className="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        className="text-start font-semibold"
+      <Button
+        variant="ghost"
         onClick={() => setOpen({ leaveType: type })}
         data-testid={`leave-type-row-${type.id}`}
       >
         <DataText>{name(type)}</DataText>
-      </button>
+      </Button>
       <span className="text-sm text-muted-foreground">{paid(type)}</span>
       {badge(type)}
     </div>
