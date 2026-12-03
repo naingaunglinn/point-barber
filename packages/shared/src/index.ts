@@ -9,6 +9,7 @@ export * from './constants/http-status.js';
 export * from './constants/import.js';
 export * from './constants/jobs.js';
 export * from './constants/limits.js';
+export * from './constants/notifications.js';
 export * from './constants/sale-adjustments.js';
 export * from './constants/payment-methods.js';
 export * from './constants/refunds.js';

@@ -3,6 +3,7 @@ import {
   type EligibilitySetRequest,
   type EligibilitySetResponse,
   ErrorCode,
+  branchRoom,
   todayMmt,
 } from '@point/shared';
 
@@ -87,6 +88,8 @@ export class EligibilityWriter {
             branch_id: branchId,
             employee_ids: [...new Set(changed.map((pair) => pair.employee_id))],
           },
+          // The branch of the path (Part 2 §13); the ids are the whole payload (API-RT-02).
+          rooms: [branchRoom(branchId)],
         });
       }
       const matrix = await this.matrix.read(tx, { branch_id: branchId, as_of: date }, locale);
