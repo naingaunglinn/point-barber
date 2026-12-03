@@ -143,6 +143,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     EffectiveSale,
     SaleAdjustmentsRepository,
     Payments,
+    RefundsRepository,
     SalesFinish,
     PilotPaymentMethods,
   ],
