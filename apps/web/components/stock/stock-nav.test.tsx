@@ -3,6 +3,8 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderPos } from '../../test/pos-render';
+import { PEOPLE } from '../../test/catalogue-fixtures';
+import { AUNG as BARBER, HNIN as MANAGER, POSTER } from '../../test/purchase-fixtures';
 import { AUNG, HNIN, VIEWER } from '../../test/stock-fixtures';
 import { HNIN_TRANSFERS, ZAW } from '../../test/transfer-fixtures';
 const { stockScreenOf, useStockScreens } = await import('./stock-nav');
@@ -42,6 +44,53 @@ describe('the Stock menu', () => {
     expect(screen.queryByText(/Stock levels/)).toBeNull();
   });
 
+  // add-purchases task 7.1 — spec "The purchases list screen" (AD-NAV-02 · AD-PERM-02): *Purchases* for a holder
+  // of any `purchase.*` code, after *Stock levels*, and on its own for a user with no stock code.
+  it('Scenario: The manager’s Stock menu lists Purchases after Stock levels', () => {
+    renderPos(<Screens />, { me: { ...HNIN, grants: [...HNIN.grants, ...MANAGER.grants] } });
+    const items = screen.getAllByRole('listitem').map((item) => item.textContent);
+    expect(items).toEqual(['Stock levels /stock/levels', 'Purchases /stock/purchases']);
+  });
+
+  it('Scenario: A poster with no stock code sees Purchases alone', () => {
+    renderPos(<Screens />, { me: POSTER });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Purchases /stock/purchases',
+    ]);
+  });
+
+  it('Scenario: No menu for a barber — Ko Aung has no purchase code', () => {
+    renderPos(<Screens />, { me: BARBER });
+    expect(screen.queryByText(/Purchases/)).toBeNull();
+  });
+
+  // add-product-catalogue task 7.1 — spec "The Stock menu and the adjustment-reasons entry follow the grants"
+  // (AD-NAV-02 · AD-NAV-03 · AD-PERM-02): *Products* for any `product.*` code and *Suppliers* for any
+  // `supplier.*` code, in the order of AD-NAV-02 (Products, Stock levels, Transfers, Suppliers); hidden — never
+  // disabled — otherwise.
+  it('Scenario: The Manager sees Stock — Products, Stock levels and Suppliers in menu order', () => {
+    renderPos(<Screens />, { me: PEOPLE.hnin });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
+      'Products /stock/products',
+      'Stock levels /stock/levels',
+      'Suppliers /stock/suppliers',
+    ]);
+  });
+
+  it('Scenario: The barber sees no Products and no Suppliers (a stock code keeps his Stock levels)', () => {
+    renderPos(<Screens />, { me: PEOPLE.aung });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
+      'Stock levels /stock/levels',
+    ]);
+  });
+
+  it('a user with only product.view sees Products and nothing else; only supplier.view, Suppliers', () => {
+    renderPos(<Screens />, { me: VIEWER });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
+      'Products /stock/products',
+    ]);
+  });
+
   // add-stock-transfers task 6.1 — spec "The transfers screens" (AD-NAV-02 · AD-PERM-02): *Transfers* is listed for a
   // holder of any `transfer.*` code, after *Stock levels*; a user with transfer codes only still has the Stock menu.
   it('Scenario: A transfer holder’s Stock menu lists Transfers after Stock levels', () => {
@@ -63,8 +112,12 @@ describe('the Stock menu', () => {
   });
 
   it('the screen of a path: the most specific address wins, other paths belong to none', () => {
-    const screens = [{ key: 'levels', label: 'Stock levels', href: '/stock/levels' }] as const;
+    const screens = [
+      { key: 'products', label: 'Products', href: '/stock/products' },
+      { key: 'levels', label: 'Stock levels', href: '/stock/levels' },
+    ] as const;
     expect(stockScreenOf(screens, '/stock/levels')?.key).toBe('levels');
+    expect(stockScreenOf(screens, '/stock/products/new')?.key).toBe('products');
     expect(stockScreenOf(screens, '/stock/levels/anything')?.key).toBe('levels');
     expect(stockScreenOf(screens, '/stock/purchases')).toBeUndefined();
     const both = [
@@ -73,5 +126,10 @@ describe('the Stock menu', () => {
     ] as const;
     expect(stockScreenOf(both, '/stock/transfers/new')?.key).toBe('transfers');
     expect(stockScreenOf(screens, '/today')).toBeUndefined();
+    const withPurchases = [
+      ...screens,
+      { key: 'purchases', label: 'Purchases', href: '/stock/purchases' },
+    ] as const;
+    expect(stockScreenOf(withPurchases, '/stock/purchases/new')?.key).toBe('purchases');
   });
 });

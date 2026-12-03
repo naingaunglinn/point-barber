@@ -113,12 +113,12 @@ describe('No gap after a failure (D-PAY-06)', () => {
       read: (db, id) => real.read(db, id),
       readMany: (db, ids) => real.readMany(db, ids),
       lockForUpdate: (tx, id) => real.lockForUpdate(tx, id),
-      markFinished: async (tx, id, at, recordedAt) => {
+      markFinished: async (tx, id, at, recordedAt, by) => {
         if (fail) {
           fail = false;
           throw new Error('fault injected after the counter step');
         }
-        return real.markFinished(tx, id, at, recordedAt);
+        return real.markFinished(tx, id, at, recordedAt, by);
       },
     };
     registry.use(faulty);

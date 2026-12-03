@@ -26,6 +26,11 @@ export abstract class StorageService {
   /** Removes the object; removing a missing object is not an error. */
   abstract delete(key: string): Promise<void>;
   /**
+   * The keys of the current objects under `prefix` (add-jobs-panel design D8): the bucket's pages are
+   * followed, non-current versions are not listed, an empty prefix result is an empty iterable.
+   */
+  abstract list(prefix: string): AsyncIterable<string>;
+  /**
    * A time-limited GET link for the object (ADR-014 decision 4 · add-attachments-upload D9). It is signed
    * locally — no bucket call — so it also works for a key that does not exist yet; the bucket host in it
    * is the one a browser can reach. The link is a secret: never log it (CG-SEC-10).
