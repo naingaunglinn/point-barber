@@ -16,6 +16,7 @@ import { type Tx, TransactionRunner } from '../../../common/database/transaction
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { ProductCatalog } from '../../inventory/index.js';
 import { Audit } from '../../platform/index.js';
+import { SaleEventCollector } from '../events/sale-event-collector.js';
 import type { VisitForSale } from '../ports/visits-port.js';
 import { VisitsRegistry } from '../ports/visits-registry.js';
 import {
@@ -39,6 +40,7 @@ export class SaleLines {
     private readonly sales: Sales,
     private readonly audit: Audit,
     private readonly registry: VisitsRegistry,
+    private readonly saleEvents: SaleEventCollector,
     private readonly products: ProductCatalog,
   ) {}
 
@@ -165,6 +167,7 @@ export class SaleLines {
         after: { service_id: body.service_id, added_reason: addedReason },
         actor_user_id: actor.user_id,
       });
+      await this.saleEvents.updated(tx, sale, visit, 'lines', actor.user_id);
       return { sale_id: sale.id, warnings };
     });
   }
@@ -216,6 +219,7 @@ export class SaleLines {
         reason: text,
         actor_user_id: actor.user_id,
       });
+      await this.saleEvents.updated(tx, sale, visit, 'lines', actor.user_id);
       return { sale_id: sale.id };
     });
   }

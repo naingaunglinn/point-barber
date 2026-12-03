@@ -19,6 +19,18 @@ export class CashReturnsRepository {
     return tx.cash_returns.create({ data: row });
   }
 
+  /** The cancel columns together (`cash_returns_cancel_chk`: all or none). */
+  cancel(
+    tx: Tx,
+    id: string,
+    by: { readonly user_id: string; readonly reason: string; readonly at: Date },
+  ): Promise<CashReturnRow> {
+    return tx.cash_returns.update({
+      where: { id },
+      data: { cancelled_at: by.at, cancelled_by_user_id: by.user_id, cancel_reason: by.reason },
+    });
+  }
+
   byId(db: Tx, id: string): Promise<CashReturnRow | null> {
     return db.cash_returns.findUnique({ where: { id } });
   }

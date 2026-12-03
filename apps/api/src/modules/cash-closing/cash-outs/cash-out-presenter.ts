@@ -135,6 +135,20 @@ export class CashOutPresenter {
     };
   }
 
+  /**
+   * The answer of a return create or cancel (P7-RULE-11 · R2-25): the full `CashOut` for a caller who reads cash outs
+   * of its branch or recorded or took it, else the reduced one.
+   */
+  async forReturner(db: Tx, row: CashOutRow): Promise<CashOut | CashOutReduced> {
+    const ctx = RequestContext.current();
+    const full =
+      (ctx?.grants !== undefined &&
+        reaches(ctx.grants.branchesOfModule('cashout'), row.branch_id)) ||
+      row.recorded_by_user_id === ctx?.user_id ||
+      (row.taken_by_user_id !== null && row.taken_by_user_id === ctx?.user_id);
+    return full ? this.present(db, row) : this.reduced(db, row);
+  }
+
   /** `CashReturn` of each row (cancelled ones too), with the reversal expense ids and the names, in two reads. */
   async presentReturns(db: Tx, rows: readonly CashReturnRow[]): Promise<CashReturn[]> {
     if (rows.length === 0) return [];

@@ -4,7 +4,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { bookingAt } from './builders/bookings.js';
 import { leaveRow } from './builders/leaves.js';
-import { U, leavesHttp, type LeavesHttp } from './helpers/leaves-http.js';
+import { answerAfterLockHeld } from './helpers/advisory-lock.js';
+import { E, U, leavesHttp, type LeavesHttp } from './helpers/leaves-http.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 
 // add-leave-requests tasks 3.10 and 3.11 — leave "A pending leave is approved by another approver in scope" and
@@ -39,6 +40,15 @@ const auditRows = (id: string) =>
   t.prisma.audit_events.findMany({ where: { entity_id: id }, orderBy: { occurred_at: 'asc' } });
 
 describe('add-leave-requests · leave · A pending leave is approved by another approver in scope', () => {
+  // The approval's UPDATE runs the EXCLUDE again, so it takes the employee's leave lock like an insert does.
+  it('Scenario: An approval takes the employee’s leave lock before it updates', async () => {
+    const id = await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-08' });
+    const res = await answerAfterLockHeld(t.prisma, `leave:${E.E004}`, () =>
+      api.approve('E002', id, { decision_note: 'OK' }),
+    );
+    expect(res.status).toBe(200);
+  });
+
   it('Scenario: Ma Hnin approves Ko Aung’s day off — 200 with the decision and the two bookings', async () => {
     const su = await bookingAt(t.prisma, {
       branch: B3,
