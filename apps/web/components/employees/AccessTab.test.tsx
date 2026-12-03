@@ -103,7 +103,8 @@ describe('The Access tab — the login', () => {
     const fields = screen
       .getByTestId('employee-access')
       .querySelector('[data-slot="read-only-fields"]') as HTMLElement;
-    const field = (label: string) => within(fields).getByText(label).parentElement?.textContent;
+    const field = (label: string) =>
+      within(fields).getByText(label, { selector: 'dt' }).parentElement?.textContent;
     expect(field('Invited')).toBe('Invited01/Sep/2026 9:00 AM');
     expect(field('Activated')).toBe('Activated–');
     expect(field('Invite last sent')).toBe('Invite last sent–');
@@ -165,13 +166,17 @@ describe('The Access tab — the login', () => {
       'Try again in 40 seconds',
     );
     expect((screen.getByTestId('invite-resend') as HTMLButtonElement).disabled).toBe(true);
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(10_000);
-    });
+    // The countdown steps once a second: each step is a render of its own.
+    const wait = async (seconds: number) => {
+      for (let step = 0; step < seconds; step += 1) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1000);
+        });
+      }
+    };
+    await wait(10);
     expect(screen.getByTestId('invite-resend-in').textContent).toBe('Try again in 30 seconds');
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(31_000);
-    });
+    await wait(30);
     expect(screen.queryByTestId('invite-resend-in')).toBeNull();
     expect((screen.getByTestId('invite-resend') as HTMLButtonElement).disabled).toBe(false);
   });
