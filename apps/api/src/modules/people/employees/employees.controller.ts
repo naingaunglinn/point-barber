@@ -32,7 +32,14 @@ import { EmployeeAssignments } from './employee-assignments.js';
 import { EMPLOYEE_CREATE, EmployeeCreator } from './employee-creator.js';
 import { EmployeeDirectory, type EmployeePage } from './employee-directory.js';
 import { EMPLOYEE_UPDATE_FIELDS } from './employee-fields.js';
-import { EMPLOYEE_RATING_SET, EMPLOYEE_UPDATE, Employees } from './employees.js';
+import {
+  EMPLOYEE_INVITE_CANCEL,
+  EMPLOYEE_INVITE_RESEND,
+  EMPLOYEE_RATING_SET,
+  EMPLOYEE_UPDATE,
+  Employees,
+  SESSION_REVOKED,
+} from './employees.js';
 
 // The 12 employee routes of add-employee-management (design D2 · API-PERM-02): one access declaration
 // each (CG-API-02), one service call per handler (CG-API-01). A handler whose service method is not
@@ -132,7 +139,8 @@ export class EmployeesController {
   @Post(':id/invite/resend')
   @HttpCode(202)
   @Can('employee.access_update', { target: 'employee:id' })
-  resendInvite(@Param('id') id: string): Promise<void> {
+  @Audited({ actions: [EMPLOYEE_INVITE_RESEND], target: 'employee' })
+  resendInvite(@Param('id') id: string): Promise<{ invite_last_sent_at: string }> {
     return this.employees.resendInvite(id);
   }
 
@@ -140,6 +148,7 @@ export class EmployeesController {
   @Post(':id/invite/cancel')
   @HttpCode(200)
   @Can('employee.access_update', { target: 'employee:id' })
+  @Audited({ actions: [EMPLOYEE_INVITE_CANCEL], target: 'employee' })
   cancelInvite(@Param('id') id: string): Promise<EmployeeDto> {
     return this.employees.cancelInvite(id);
   }
@@ -147,7 +156,7 @@ export class EmployeesController {
   /** P1.EMP.15 */
   @Get(':id/sessions')
   @Can('employee.access_update', { target: 'employee:id' })
-  sessions(@Param('id') id: string): Promise<SessionDto[]> {
+  sessions(@Param('id') id: string): Promise<{ items: SessionDto[] }> {
     return this.employees.sessions(id);
   }
 
@@ -155,6 +164,7 @@ export class EmployeesController {
   @Post(':id/sessions/revoke-all')
   @HttpCode(204)
   @Can('employee.access_update', { target: 'employee:id' })
+  @Audited({ actions: [SESSION_REVOKED], target: 'employee' })
   revokeAllSessions(
     @Param('id') id: string,
     @ZBody(revokeAllSchema) body: RevokeAllBody,
