@@ -18,6 +18,7 @@ import { ClockService } from './attendance/clock-service.js';
 import { MyAttendance } from './attendance/my-attendance.js';
 import { MyAttendanceController } from './attendance/my-attendance.controller.js';
 import { QrTokens } from './attendance/qr-tokens.js';
+import { AvailabilityController } from './availability/availability.controller.js';
 import { AvailabilityBusyTime } from './availability/availability-busy.js';
 import { Availability } from './availability/availability.js';
 import { VisitBusyRegistry } from './availability/visit-busy-port.js';
@@ -73,6 +74,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
 @Module({
   imports: [PlatformModule, PeopleModule, PayrollModule, CatalogModule],
   controllers: [
+    AvailabilityController,
     BranchAttendanceQrController,
     LeaveTypesController,
     LeavesController,
