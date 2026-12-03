@@ -20,7 +20,13 @@ const haircut = [{ service: S.HAIRCUT, price: moneyFromWire(10000), minutes: 30 
 /** Ko Aung's rows of the scenario, and Ko Min's one. */
 async function scenario(): Promise<void> {
   const row = (status: number, startsAt: Date, employee: 'E004' | 'E005' = 'E004') =>
-    bookingAt(w.prisma, { branch: B3, status: status as never, startsAt, employee, items: haircut });
+    bookingAt(w.prisma, {
+      branch: B3,
+      status: status as never,
+      startsAt,
+      employee,
+      items: haircut,
+    });
   await row(BookingStatus.BOOKED, at('05', '16:00'));
   await row(BookingStatus.BOOKED, at('06', '14:00'));
   await row(BookingStatus.BOOKED, at('19', '10:00'));

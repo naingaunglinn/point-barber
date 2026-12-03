@@ -42,8 +42,15 @@ async function bookedBooking(change: Record<string, unknown> = {}) {
   return res.body as { id: string; updated_at: string; total_amount: number };
 }
 
-const edit = (person: (typeof who)[keyof typeof who], booking: { id: string; updated_at: string }, change: object) =>
-  w.patch(person, `/bookings/${booking.id}`, { ...change, expected_updated_at: booking.updated_at });
+const edit = (
+  person: (typeof who)[keyof typeof who],
+  booking: { id: string; updated_at: string },
+  change: object,
+) =>
+  w.patch(person, `/bookings/${booking.id}`, {
+    ...change,
+    expected_updated_at: booking.updated_at,
+  });
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 200));
 

@@ -64,7 +64,13 @@ async function htetShifts(prisma: PrismaService): Promise<void> {
     data: { archived_at: NOW },
   });
   for (const date of datesOf('2026-10-05', '2026-10-20')) {
-    await shiftRow(prisma, { employee: employees.E006, branch: B1, date, start: '09:00', end: '21:00' });
+    await shiftRow(prisma, {
+      employee: employees.E006,
+      branch: B1,
+      date,
+      start: '09:00',
+      end: '21:00',
+    });
   }
 }
 
@@ -77,7 +83,11 @@ export interface BookingWorld {
   /** GET `/api/v1<path>` as the person (`null` = without a session). */
   get(person: FixturePerson | null, path: string): ReturnType<SeededApp['http']['get']>;
   /** PATCH `/api/v1<path>` as the person. */
-  patch(person: FixturePerson, path: string, payload: object): ReturnType<SeededApp['http']['patch']>;
+  patch(
+    person: FixturePerson,
+    path: string,
+    payload: object,
+  ): ReturnType<SeededApp['http']['patch']>;
   /** Revokes every role of the employee (a person who "has lost" a code); `reset` gives them back. */
   revokeRoles(employeeId: string): Promise<void>;
   /** What a refusal must leave untouched: bookings, items, customers and audit rows. */

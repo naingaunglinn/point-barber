@@ -67,7 +67,9 @@ describe('the lookup lists the upcoming bookings in the read scope', () => {
     await row(BookingStatus.STARTED, '2026-10-05T09:00:00+06:30');
     await row(BookingStatus.CANCELLED, '2026-10-07T11:00:00+06:30');
     const res = await lookup(who.min);
-    expect(res.body.customer.upcoming_bookings.map((booking: { id: string }) => booking.id)).toStrictEqual([id]);
+    expect(
+      res.body.customer.upcoming_bookings.map((booking: { id: string }) => booking.id),
+    ).toStrictEqual([id]);
   });
 
   it('a customer without a booking has []', async () => {
