@@ -64,7 +64,13 @@ async function htetShifts(prisma: PrismaService): Promise<void> {
     data: { archived_at: NOW },
   });
   for (const date of datesOf('2026-10-05', '2026-10-20')) {
-    await shiftRow(prisma, { employee: employees.E006, branch: B1, date, start: '09:00', end: '21:00' });
+    await shiftRow(prisma, {
+      employee: employees.E006,
+      branch: B1,
+      date,
+      start: '09:00',
+      end: '21:00',
+    });
   }
 }
 

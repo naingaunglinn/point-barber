@@ -189,7 +189,12 @@ describe('no staff booking falls on a branch closure', () => {
   });
 
   it('an archived closure does not block', async () => {
-    await closureRow(w.prisma, { branch: B3, start: '2026-10-12', end: '2026-10-13', archived: true });
+    await closureRow(w.prisma, {
+      branch: B3,
+      start: '2026-10-12',
+      end: '2026-10-13',
+      archived: true,
+    });
     const res = await w.book(who.hnin, bookingBody({ starts_at: '2026-10-13T10:00:00+06:30' }));
     expect(res.status).toBe(201);
   });

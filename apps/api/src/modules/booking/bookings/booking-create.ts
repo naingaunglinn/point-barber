@@ -6,7 +6,6 @@ import {
   BookingStatus,
   ErrorCode,
   LocationType,
-  type Mmk,
   branchRoom,
   businessDateOf,
   moneyFromWire,
@@ -36,7 +35,7 @@ import { Customers } from '../customers/customers.js';
 import { CustomerBookingsRepository } from '../repositories/customer-bookings.repository.js';
 import { BookingsRepository, type TokenBooking } from '../repositories/bookings.repository.js';
 import { BookingBlock } from './booking-block.js';
-import { BookingPricing } from './booking-pricing.js';
+import { type BookingSnapshot, BookingPricing } from './booking-pricing.js';
 import { BookingTokenLock } from './booking-token-lock.js';
 import { BookingView } from './booking-view.js';
 import { ManageToken } from './manage-token.js';
@@ -248,7 +247,7 @@ export class BookingCreate {
     ];
 
     // Step 12: the event (after commit) and the audit row; neither carries the token or a name.
-    await this.announce(tx, id, body, times, snapshot.total, actorUserId);
+    await this.announce(tx, id, body, times, snapshot, matched.customer.id, actorUserId);
     return {
       booking: await this.view.toDto(tx, id),
       replayed: false,
@@ -302,7 +301,8 @@ export class BookingCreate {
     id: string,
     body: BookingCreateBody,
     times: ReturnType<typeof BookingBlock.compute>,
-    total: Mmk,
+    snapshot: BookingSnapshot,
+    customerId: string,
     actorUserId: string,
   ): Promise<void> {
     const barberUserId = await this.directory.userIdOfEmployee(tx, body.booked_employee_id);
@@ -329,16 +329,30 @@ export class BookingCreate {
       entity_type: 'bookings',
       entity_id: id,
       branch_id: body.branch_id,
+      // The booking's identifying fields, its items with their snapshots, the location and the totals (D-BKG-11 · API-AUD-01):
+      // never the manage token or its hash.
       after: {
         branch_id: body.branch_id,
+        customer_id: customerId,
         booked_employee_id: body.booked_employee_id,
         location_type: body.location_type,
+        business_date: times.business_date,
         starts_at: toMmtIso(times.starts_at),
         ends_at: toMmtIso(times.ends_at),
         status: BookingStatus.BOOKED,
         channel: BookingChannel.STAFF,
-        item_count: body.items.length,
-        total_amount: moneyToWire(total),
+        items: snapshot.items.map((item, index) => ({
+          sort_order: index + 1,
+          service_id: item.service_id,
+          service_variant_id: item.service_variant_id,
+          unit_price_amount: moneyToWire(item.unit_price),
+          duration_minutes: item.duration_minutes,
+          buffer_minutes: item.buffer_minutes,
+        })),
+        transport_fee_amount:
+          snapshot.transport_fee === null ? null : moneyToWire(snapshot.transport_fee),
+        subtotal_amount: moneyToWire(snapshot.subtotal),
+        total_amount: moneyToWire(snapshot.total),
       },
     });
   }

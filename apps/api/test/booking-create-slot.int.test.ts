@@ -84,7 +84,10 @@ describe('a staff booking starts on a slot the availability function offers', ()
   });
 
   it('Scenario: back to back — 2:30 PM right after BK-SU is 201', async () => {
-    await w.book(who.hnin, bookingBody({ manage_token: T1, starts_at: '2026-10-05T14:00:00+06:30' }));
+    await w.book(
+      who.hnin,
+      bookingBody({ manage_token: T1, starts_at: '2026-10-05T14:00:00+06:30' }),
+    );
     const res = await w.book(who.hnin, bookingBody({ starts_at: '2026-10-05T14:30:00+06:30' }));
     expect(res.status).toBe(201);
   });

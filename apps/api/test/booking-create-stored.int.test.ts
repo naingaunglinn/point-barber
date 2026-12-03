@@ -90,7 +90,9 @@ describe('the booking’s times and the barber’s block are computed from its i
       '2026-10-06T14:00:00+06:30',
       '2026-10-06T14:50:00+06:30',
     ]);
-    expect(res.body.items.map((item: { buffer_minutes: number }) => item.buffer_minutes)).toStrictEqual([5, 0]);
+    expect(
+      res.body.items.map((item: { buffer_minutes: number }) => item.buffer_minutes),
+    ).toStrictEqual([5, 0]);
   });
 
   it('Scenario: three services back to back — ends 10:55 AM, block 10:00 – 10:55 AM', async () => {
@@ -234,7 +236,30 @@ describe('a created booking is announced after commit and audited', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]?.branch_id).toBe(B3);
     const after = rows[0]?.after_data as Record<string, unknown>;
-    expect(after).toMatchObject({ branch_id: B3, booked_employee_id: E.E004, status: 1, channel: 2 });
+    expect(after).toMatchObject({
+      branch_id: B3,
+      booked_employee_id: E.E004,
+      location_type: 1,
+      business_date: '2026-10-05',
+      starts_at: '2026-10-05T14:00:00+06:30',
+      ends_at: '2026-10-05T14:30:00+06:30',
+      status: 1,
+      channel: 2,
+      transport_fee_amount: null,
+      subtotal_amount: 10000,
+      total_amount: 10000,
+    });
+    expect(after.customer_id).toBe(FIXTURE_IDS.customers.MA_SU);
+    expect(after.items).toStrictEqual([
+      {
+        sort_order: 1,
+        service_id: S.HAIRCUT,
+        service_variant_id: null,
+        unit_price_amount: 10000,
+        duration_minutes: 30,
+        buffer_minutes: 0,
+      },
+    ]);
     const everything = JSON.stringify(
       await w.prisma.audit_events.findMany({ where: { request_id: rows[0]?.request_id } }),
     );
@@ -243,4 +268,3 @@ describe('a created booking is announced after commit and audited', () => {
     expect(everything).not.toContain(res.body.manage_url);
   });
 });
-

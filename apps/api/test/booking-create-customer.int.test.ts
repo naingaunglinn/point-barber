@@ -55,7 +55,11 @@ describe('the booking finds or creates its customer by phone', () => {
     expect(res.body.warnings).toContainEqual({ code: 'customer_reactivated' });
     const row = await w.prisma.customers.findUniqueOrThrow({ where: { id: customers.MA_SU } });
     expect(row.status).toBe(CustomerStatus.ACTIVE);
-    expect(await w.prisma.audit_events.count({ where: { action: 'customer.reactivate', entity_id: customers.MA_SU } })).toBeGreaterThan(0);
+    expect(
+      await w.prisma.audit_events.count({
+        where: { action: 'customer.reactivate', entity_id: customers.MA_SU },
+      }),
+    ).toBeGreaterThan(0);
   });
 
   it('Scenario: an archived customer — customer_restored and archived_at null', async () => {
