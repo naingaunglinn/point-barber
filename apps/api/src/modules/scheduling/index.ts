@@ -27,3 +27,9 @@ export type { EmployeeOpenRecord } from './repositories/attendance.repository.js
 // add-stock-levels-usage (design D9 · SL1 ★): the active shifts of employees — first merge creates it, exactly as
 // add-schedule-patterns (design D2 · D7) names it; the roster reads of add-schedule-patterns A6 sit beside it.
 export { type ActiveShift, ShiftsRepository } from './repositories/shifts.repository.js';
+// add-availability-lookup (design D1): the port to the in-progress visits — declared here, implemented by `delivery`.
+export {
+  type InProgressVisit,
+  type VisitBusyPort,
+  VisitBusyRegistry,
+} from './availability/visit-busy-port.js';

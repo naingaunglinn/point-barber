@@ -32,6 +32,10 @@ export const SALE_ROUTES = [
   routeKey('POST', '/v1/sales/:id/cancel'),
   routeKey('POST', '/v1/sales/:id/finish'),
   routeKey('POST', '/v1/sales/:id/payments'),
+  // add-sale-adjustments design D2: the correction, the customer correction and the difference sale.
+  routeKey('POST', '/v1/sales/:id/adjustments'),
+  routeKey('POST', '/v1/sales/:id/customer'),
+  routeKey('POST', '/v1/sales/:id/difference-sale'),
   routeKey('GET', '/v1/sales/:id/collectors'),
 ];
 
@@ -40,6 +44,7 @@ export const REFUND_CREATE_ROUTE = routeKey('POST', '/v1/refunds');
 
 export const PAYMENT_ROUTES = [
   routeKey('POST', '/v1/payments/:id/void'),
+  routeKey('POST', '/v1/payments/:id/reference'),
   routeKey('PATCH', '/v1/payments/:id'),
 ];
 

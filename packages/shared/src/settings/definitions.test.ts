@@ -192,6 +192,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'closing closing.cash_difference_tolerance_amount',
       // add-daily-closing task 1.3 — Part 7 §13 (branch-overridable, not client-readable).
       'closing closing.opening_float_amount',
+      // add-salaries-pay-tab task 1.6 — Part 5 §17: the manual allocation shares; Payroll group first (screen groups by module run).
+      'payroll payroll.manual_allocation',
       // add-attendance-clock task 1.4 — Part 5 §17: the clock switches and limits, by key, before the radius.
       'attendance attendance.gps_required',
       'attendance attendance.max_gps_accuracy_meters',
@@ -242,6 +244,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'payroll.late_grace_minutes': 0,
       // add-attendance-records task 1.3 — D-ATT-04 ★ (0 = off).
       'attendance.auto_clock_out_after_shift_minutes': 0,
+      'payroll.manual_allocation': {}, // add-salaries-pay-tab — no shares stored yet
       // add-customer-management design D9 — 3 of the last 5 (D-CUS-08 · owner #6).
       'customer.preferred_barber_min_visits': 3,
       'customer.preferred_barber_window': 5,
@@ -281,10 +284,10 @@ describe('add-settings-store · settings · The settings of this change and thei
     ]);
   });
 
-  it('read-only: only system.maintenance (P1.SYS.03); the tax and service-charge switches are writable (add-tax-service-charge D6)', () => {
+  it('read-only: system.maintenance (P1.SYS.03) and the manual allocation shares (P5.EPY.05); the tax and service-charge switches are writable (add-tax-service-charge D6)', () => {
     expect(
       STORE.filter((entry) => 'read_only' in entry && entry.read_only).map((entry) => entry.key),
-    ).toStrictEqual(['system.maintenance']);
+    ).toStrictEqual(['payroll.manual_allocation', 'system.maintenance']);
   });
 
   it('an impact note on the slot interval, the advance window, the transport fee, the four tax and service-charge keys and the tolerance', () => {
@@ -329,6 +332,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'attendance.qr_required': {},
       'payroll.late_grace_minutes': { unit: 'minutes', min: 0 },
       'attendance.auto_clock_out_after_shift_minutes': { unit: 'minutes', min: 0 },
+      'payroll.manual_allocation': {},
       'dashboard.show_own_earnings_all': {},
       'system.default_language': { choices: [1, 2] },
       'system.maintenance': {},
@@ -509,6 +513,32 @@ describe('add-attendance-clock · attendance · Four company settings control th
   it('every key has its label and help text in my and en', () => {
     expect(
       settingTextProblems(clock, { my: settingsTexts('my'), en: settingsTexts('en') }),
+    ).toStrictEqual([]);
+  });
+});
+
+// add-salaries-pay-tab task 1.6 — spec "The shares of all employees live in one company setting" (Part 5
+// §17 · D-PLT-16 · design D5): module payroll, json, default {}, company scope, not client-readable,
+// read-only (P1.SET.03 / 04 answer 400 setting_scope), a label and a help text in both languages.
+describe('add-salaries-pay-tab · payroll · payroll.manual_allocation', () => {
+  const entry = SETTINGS.find((candidate) => candidate.key === 'payroll.manual_allocation');
+
+  it('is defined as a company-scope read-only json setting that no client reads', () => {
+    expect(entry).toMatchObject({
+      module: 'payroll',
+      type: 'json',
+      default: {},
+      scope: 'company',
+      client_readable: false,
+      read_only: true,
+      help_key: 'settings.payroll.manual_allocation.help',
+      impact_key: null,
+    });
+  });
+
+  it('has its texts in my and en', () => {
+    expect(
+      settingTextProblems(SETTINGS, { my: settingsTexts('my'), en: settingsTexts('en') }),
     ).toStrictEqual([]);
   });
 });
