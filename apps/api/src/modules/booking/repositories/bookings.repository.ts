@@ -122,6 +122,86 @@ export class BookingsRepository {
     return assertWithinCeiling(rows, 'BookingsRepository.bookedAtBranch');
   }
 
+  /**
+   * `pg_advisory_xact_lock(hashtextextended('bktoken:' || hash, 0))`, held to commit (design D5 · CG-DB-08 · API-IDEM-06):
+   * exclusive and blocking — the second submit of one manage token waits for the first and then replays.
+   */
+  async lockToken(tx: Tx, tokenHash: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`bktoken:${tokenHash}`}, 0))`;
+  }
+
+  /** The booking a manage-token hash belongs to, with what the replay compares (API-IDEM-03); no lock. */
+  findByTokenHash(db: Tx, tokenHash: string): Promise<TokenBooking | null> {
+    return db.bookings.findUnique({
+      where: { manage_token_hash: tokenHash },
+      select: {
+        id: true,
+        branch_id: true,
+        booked_employee_id: true,
+        starts_at: true,
+        customers: { select: { phone_normalized: true } },
+      },
+    });
+  }
+
+  /** Inserts the booking and its items (design D4 step 10). The DB exclusion `bookings_no_overlap` is the last line. */
+  async insert(tx: Tx, row: NewBooking): Promise<void> {
+    const { items, ...booking } = row;
+    await tx.bookings.create({
+      data: {
+        ...booking,
+        business_date: new Date(`${booking.business_date}T00:00:00Z`),
+        booking_items: { create: items },
+      },
+    });
+  }
+
+  /** The stored bookings with everything their DTO shows (design D8), by id, in one query. */
+  async viewRows(db: Tx, ids: readonly string[]): Promise<BookingViewRow[]> {
+    if (ids.length === 0) return [];
+    const rows = await db.bookings.findMany({
+      where: { id: { in: [...ids] } },
+      orderBy: [{ starts_at: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        branch_id: true,
+        customer_id: true,
+        customer_name: true,
+        booked_employee_id: true,
+        location_type: true,
+        home_address: true,
+        home_address_note: true,
+        transport_fee_amount: true,
+        channel: true,
+        created_by_user_id: true,
+        starts_at: true,
+        ends_at: true,
+        block_starts_at: true,
+        block_ends_at: true,
+        business_date: true,
+        status: true,
+        created_at: true,
+        updated_at: true,
+        customers: { select: { id: true, name: true, phone: true, status: true } },
+        booking_items: {
+          orderBy: { sort_order: 'asc' },
+          select: {
+            id: true,
+            sort_order: true,
+            service_id: true,
+            service_variant_id: true,
+            unit_price_amount: true,
+            duration_minutes: true,
+            buffer_minutes: true,
+            services: { select: { name_mm: true, name_en: true } },
+          },
+        },
+      },
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'BookingsRepository.viewRows');
+  }
+
   /** The items of the bookings (booking, position). */
   async itemsOf(
     tx: Tx,
@@ -168,4 +248,83 @@ export interface BookedBlockRow {
   readonly block_starts_at: Date;
   readonly block_ends_at: Date;
   readonly customer_name: string;
+}
+
+/** What the replay of a manage token compares with the request (API-IDEM-03 · proposal reading 2). */
+export interface TokenBooking {
+  readonly id: string;
+  readonly branch_id: string;
+  readonly booked_employee_id: string;
+  readonly starts_at: Date;
+  readonly customers: { readonly phone_normalized: string };
+}
+
+/** A booking to insert, `business_date` as `YYYY-MM-DD`; its items in `sort_order`. */
+export interface NewBooking {
+  readonly id: string;
+  readonly branch_id: string;
+  readonly customer_id: string;
+  readonly customer_name: string;
+  readonly booked_employee_id: string;
+  readonly location_type: number;
+  readonly home_address: string | null;
+  readonly home_address_note: string | null;
+  readonly transport_fee_amount: bigint | null;
+  readonly channel: number;
+  readonly created_by_user_id: string | null;
+  readonly starts_at: Date;
+  readonly ends_at: Date;
+  readonly block_starts_at: Date;
+  readonly block_ends_at: Date;
+  readonly business_date: string;
+  readonly status: number;
+  readonly manage_token_hash: string;
+  readonly items: readonly {
+    readonly id: string;
+    readonly sort_order: number;
+    readonly service_id: string;
+    readonly service_variant_id: string | null;
+    readonly unit_price_amount: bigint;
+    readonly duration_minutes: number;
+    readonly buffer_minutes: number;
+  }[];
+}
+
+/** One stored booking with its customer and items, as `BookingView` reads it. */
+export interface BookingViewRow {
+  readonly id: string;
+  readonly branch_id: string;
+  readonly customer_id: string;
+  readonly customer_name: string;
+  readonly booked_employee_id: string;
+  readonly location_type: number;
+  readonly home_address: string | null;
+  readonly home_address_note: string | null;
+  readonly transport_fee_amount: bigint | null;
+  readonly channel: number;
+  readonly created_by_user_id: string | null;
+  readonly starts_at: Date;
+  readonly ends_at: Date;
+  readonly block_starts_at: Date;
+  readonly block_ends_at: Date;
+  readonly business_date: Date;
+  readonly status: number;
+  readonly created_at: Date;
+  readonly updated_at: Date;
+  readonly customers: {
+    readonly id: string;
+    readonly name: string;
+    readonly phone: string;
+    readonly status: number;
+  };
+  readonly booking_items: readonly {
+    readonly id: string;
+    readonly sort_order: number;
+    readonly service_id: string;
+    readonly service_variant_id: string | null;
+    readonly unit_price_amount: bigint;
+    readonly duration_minutes: number;
+    readonly buffer_minutes: number;
+    readonly services: { readonly name_mm: string; readonly name_en: string | null };
+  }[];
 }
