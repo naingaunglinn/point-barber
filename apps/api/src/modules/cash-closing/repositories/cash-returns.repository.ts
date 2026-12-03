@@ -3,6 +3,9 @@ import { Injectable } from '@nestjs/common';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import type { Prisma, cash_returns } from '../../../generated/prisma/client.js';
 
+/** The `where` filter of a cashreturn read, built by the read services. */
+export type CashReturnFilter = Prisma.cash_returnsWhereInput;
+
 // Table `cash_returns` (D-FIN-09), written only by `cash-closing` (ADR-001 rule 1 · design D1 · D3).
 
 export type CashReturnRow = cash_returns;

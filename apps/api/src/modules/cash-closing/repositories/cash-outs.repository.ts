@@ -4,6 +4,9 @@ import { CashOutAccountingType, CashOutState } from '@point/shared';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import type { Prisma, cash_outs } from '../../../generated/prisma/client.js';
 
+/** The `where` filter of a cashout read, built by the read services. */
+export type CashOutFilter = Prisma.cash_outsWhereInput;
+
 // Table `cash_outs` (D-FIN-07), written only by `cash-closing` (ADR-001 rule 1 · design D1 · D3 · D12). Every
 // write runs inside the caller's `TransactionRunner.run`; the row locks follow the order of design D4.
 

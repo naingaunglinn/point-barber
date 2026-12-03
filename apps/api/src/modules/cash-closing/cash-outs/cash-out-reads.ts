@@ -21,9 +21,12 @@ import { ProblemException } from '../../../common/http/problem.exception.js';
 import { RequestContext } from '../../../common/http/request-context.js';
 import { isUuid } from '../../../common/http/uuid-v7.js';
 import { READ_ROW_CEILING, assertWithinCeiling } from '../../../common/limits.js';
-import type { Prisma } from '../../../generated/prisma/client.js';
 import { DisplayNames } from '../../people/index.js';
-import { CashOutsRepository, statePredicate } from '../repositories/cash-outs.repository.js';
+import {
+  type CashOutFilter,
+  CashOutsRepository,
+  statePredicate,
+} from '../repositories/cash-outs.repository.js';
 import { CashOutPresenter, holdsPrivateCode } from './cash-out-presenter.js';
 
 // The reads of a cash out (design D2 · D12 · P7.CSO.01, .02, .04). The access rule is a handler policy named
@@ -67,11 +70,11 @@ export class CashOutReads {
   private audience(
     who: Caller,
     mine: boolean,
-    mineFilter: Prisma.cash_outsWhereInput,
+    mineFilter: CashOutFilter,
     branchIds: readonly string[] | undefined,
-  ): Prisma.cash_outsWhereInput | null {
+  ): CashOutFilter | null {
     if (!mine && !who.holds) throw forbidden('cashout.view');
-    const parts: Prisma.cash_outsWhereInput[] = [];
+    const parts: CashOutFilter[] = [];
     let wanted = branchIds;
     if (mine) {
       parts.push(mineFilter);
@@ -94,7 +97,7 @@ export class CashOutReads {
     const privateCode = holdsPrivateCode(grants);
     if (query.employee_id !== undefined && !privateCode) throw forbidden('payroll.view');
 
-    const mine: Prisma.cash_outsWhereInput = {
+    const mine: CashOutFilter = {
       OR: [
         { recorded_by_user_id: who.userId },
         { taken_by_user_id: who.userId },
@@ -104,7 +107,7 @@ export class CashOutReads {
     const scope = this.audience(who, query.mine === true, mine, query.branch_id);
     if (scope === null) return { items: [], next_cursor: null, total: null };
 
-    const filters: Prisma.cash_outsWhereInput[] = [scope];
+    const filters: CashOutFilter[] = [scope];
     if (query.from !== undefined) {
       filters.push({ business_date: { gte: new Date(`${query.from}T00:00:00Z`) } });
     }
@@ -136,10 +139,10 @@ export class CashOutReads {
     q: string,
     who: Caller,
     privateCode: boolean,
-  ): Promise<Prisma.cash_outsWhereInput> {
+  ): Promise<CashOutFilter> {
     const matches = { contains: q, mode: 'insensitive' as const };
     const takers = await this.names.userIdsMatching(q, READ_ROW_CEILING);
-    const noteVisible: Prisma.cash_outsWhereInput = privateCode
+    const noteVisible: CashOutFilter = privateCode
       ? {}
       : {
           OR: [
@@ -187,10 +190,10 @@ export class CashOutReads {
   /** P7.CSO.02 — the owed must-return cash outs, oldest first, with a ceiling instead of paging. */
   async toBeReturned(db: Tx, query: ToBeReturnedQuery): Promise<ToBeReturned> {
     const who = caller();
-    const mine: Prisma.cash_outsWhereInput = { taken_by_user_id: who.userId };
+    const mine: CashOutFilter = { taken_by_user_id: who.userId };
     const scope = this.audience(who, query.mine === true, mine, query.branch_id);
     if (scope === null) return empty();
-    const owed: Prisma.cash_outsWhereInput = {
+    const owed: CashOutFilter = {
       accounting_type: CashOutAccountingType.MUST_RETURN,
       cancelled_at: null,
       settled_at: null,

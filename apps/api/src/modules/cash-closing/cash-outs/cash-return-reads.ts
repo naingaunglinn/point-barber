@@ -10,8 +10,10 @@ import type { Tx } from '../../../common/database/transaction-runner.js';
 import { decodeCursor, encodeCursor } from '../../../common/http/cursor.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { RequestContext } from '../../../common/http/request-context.js';
-import type { Prisma } from '../../../generated/prisma/client.js';
-import { CashReturnsRepository } from '../repositories/cash-returns.repository.js';
+import {
+  type CashReturnFilter,
+  CashReturnsRepository,
+} from '../repositories/cash-returns.repository.js';
 import { CashOutPresenter } from './cash-out-presenter.js';
 
 // P7.CRT.01 (design D2 · D12): the returns of the returning drawers in the caller's `cashout.*` scope,
@@ -32,7 +34,7 @@ export class CashReturnReads {
       branches = (branches ?? [...scope.branchIds]).filter((id) => scope.branchIds.has(id));
       if (branches.length === 0) return { items: [], next_cursor: null, total: null };
     }
-    const filters: Prisma.cash_returnsWhereInput[] = [];
+    const filters: CashReturnFilter[] = [];
     if (branches !== undefined) filters.push({ branch_id: { in: [...branches] } });
     if (query.from !== undefined) {
       filters.push({ business_date: { gte: new Date(`${query.from}T00:00:00Z`) } });
