@@ -91,6 +91,7 @@ export * from './schemas/salaries.js';
 export * from './schemas/sale-adjustments.js';
 export * from './schemas/sales.js';
 export * from './schemas/schedule.js';
+export * from './schemas/search.js';
 export * from './schemas/settings.js';
 export * from './schemas/stock.js';
 export * from './schemas/suppliers.js';

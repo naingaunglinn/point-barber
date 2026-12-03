@@ -38,6 +38,7 @@ export const NAMESPACES = [
   'receipt',
   'receipts',
   'schedule',
+  'search',
   'services',
   'settings',
   'status',

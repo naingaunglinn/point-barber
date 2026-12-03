@@ -27,6 +27,7 @@ import reasonEn from '../messages/en/reason.json';
 import receiptEn from '../messages/en/receipt.json';
 import receiptsEn from '../messages/en/receipts.json';
 import scheduleEn from '../messages/en/schedule.json';
+import searchEn from '../messages/en/search.json';
 import servicesEn from '../messages/en/services.json';
 import settingsEn from '../messages/en/settings.json';
 import statusEn from '../messages/en/status.json';
@@ -65,6 +66,7 @@ import reasonMy from '../messages/my/reason.json';
 import receiptMy from '../messages/my/receipt.json';
 import receiptsMy from '../messages/my/receipts.json';
 import scheduleMy from '../messages/my/schedule.json';
+import searchMy from '../messages/my/search.json';
 import servicesMy from '../messages/my/services.json';
 import settingsMy from '../messages/my/settings.json';
 import statusMy from '../messages/my/status.json';
@@ -109,6 +111,7 @@ const MESSAGES = {
     receipt: receiptEn,
     receipts: receiptsEn,
     schedule: scheduleEn,
+    search: searchEn,
     services: servicesEn,
     settings: settingsEn,
     status: statusEn,
@@ -149,6 +152,7 @@ const MESSAGES = {
     receipt: receiptMy,
     receipts: receiptsMy,
     schedule: scheduleMy,
+    search: searchMy,
     services: servicesMy,
     settings: settingsMy,
     status: statusMy,
