@@ -56,6 +56,18 @@ export class CashOutsRepository {
     return tx.cash_outs.create({ data: row });
   }
 
+  /** The edit of a cash out (`cash_outs` has no `updated_at`): the members given, nothing else. */
+  update(
+    tx: Tx,
+    id: string,
+    data: Pick<
+      Prisma.cash_outsUncheckedUpdateInput,
+      'amount' | 'note' | 'occurred_at' | 'business_date' | 'reason_id'
+    >,
+  ): Promise<CashOutRow> {
+    return tx.cash_outs.update({ where: { id }, data });
+  }
+
   byId(db: Tx, id: string): Promise<CashOutRow | null> {
     return db.cash_outs.findUnique({ where: { id } });
   }
@@ -83,6 +95,15 @@ export class CashOutsRepository {
     return db.cash_outs.findMany({
       where: { id: { in: [...ids] } },
       select: { id: true, business_date: true, amount: true },
+    });
+  }
+
+  /** The rows of a filter, oldest first, at most `take` (the "to be returned" read, with its ceiling). */
+  oldestFirst(db: Tx, filter: Prisma.cash_outsWhereInput, take: number): Promise<CashOutRow[]> {
+    return db.cash_outs.findMany({
+      where: filter,
+      orderBy: [{ occurred_at: 'asc' }, { id: 'asc' }],
+      take,
     });
   }
 

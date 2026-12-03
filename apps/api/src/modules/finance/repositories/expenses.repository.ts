@@ -99,6 +99,13 @@ export class ExpensesRepository {
     });
   }
 
+  /** The live reversals (source 6) of several cash returns in one statement. */
+  liveForCashReturns(db: Tx, cashReturnIds: readonly string[]): Promise<ExpenseRow[]> {
+    return db.expenses.findMany({
+      where: { cash_return_id: { in: [...cashReturnIds] }, deleted_at: null },
+    });
+  }
+
   /** The live reversal (source 6) of one cash return, or null (`expenses_one_per_cash_return`). */
   liveForCashReturn(db: Tx, cashReturnId: string): Promise<ExpenseRow | null> {
     return db.expenses.findFirst({ where: { cash_return_id: cashReturnId, deleted_at: null } });
