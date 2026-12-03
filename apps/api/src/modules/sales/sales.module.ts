@@ -8,7 +8,13 @@ import { CatalogModule } from '../catalog/index.js';
 import { InventoryModule, SalesStockRegistry } from '../inventory/index.js';
 import { PayrollModule } from '../payroll/index.js';
 import { BranchUsage, PeopleModule } from '../people/index.js';
-import { CodeTables, Jobs, PlatformModule, ReportRegistry } from '../platform/index.js';
+import {
+  CodeTables,
+  Jobs,
+  PlatformModule,
+  ReportRegistry,
+  SearchPorts,
+} from '../platform/index.js';
 import { SchedulingModule } from '../scheduling/index.js';
 import { CollectorList } from './collectors/collector-list.js';
 import { SaleAccess } from './access/sale-access.js';
@@ -48,6 +54,7 @@ import { SaleAdjustmentsRepository } from './repositories/sale-adjustments.repos
 import { ReceiptListRepository } from './repositories/receipt-list.repository.js';
 import { RefundsRepository } from './repositories/refunds.repository.js';
 import { SaleItemsRepository } from './repositories/sale-items.repository.js';
+import { SaleSearchRepository } from './repositories/sale-search.repository.js';
 import { SalesRepository } from './repositories/sales.repository.js';
 import { DiscountCodes } from './discounts/discount-codes.js';
 import { DiscountCodesController } from './discounts/discount-codes.controller.js';
@@ -132,6 +139,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     PilotPaymentMethods,
     BarberPerformanceRepository,
     BarberPerformance,
+    SaleSearchRepository,
   ],
   exports: [
     PaymentMethodSeed,
@@ -169,6 +177,8 @@ export class SalesModule implements OnModuleInit {
     private readonly salesStockAdapter: SalesStockAdapter,
     private readonly reportRegistry: ReportRegistry,
     private readonly barberPerformance: BarberPerformance,
+    private readonly searchPorts: SearchPorts,
+    private readonly saleSearch: SaleSearchRepository,
   ) {}
 
   onModuleInit(): void {
@@ -193,5 +203,7 @@ export class SalesModule implements OnModuleInit {
     this.salesStock.use(this.salesStockAdapter);
     // add-reports-sales design D1: a report is registered at module start by the module that owns its data.
     this.barberPerformance.register(this.reportRegistry);
+    // add-global-search design D1: `platform` declares the ports, `sales` answers the sales group.
+    this.searchPorts.useSales(this.saleSearch);
   }
 }

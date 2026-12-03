@@ -220,8 +220,13 @@ export class BranchClosuresRepository {
   }
 
   /** The non-archived closures of the branches touching `[from, to]` (a ceiling read — CG-PERF-02). */
-  async touching(branchIds: readonly string[], from: string, to: string): Promise<ClosureRow[]> {
-    const rows = await this.db.branch_closures.findMany({
+  async touching(
+    branchIds: readonly string[],
+    from: string,
+    to: string,
+    db: Tx | PrismaService = this.db,
+  ): Promise<ClosureRow[]> {
+    const rows = await db.branch_closures.findMany({
       where: {
         branch_id: { in: [...branchIds] },
         archived_at: null,

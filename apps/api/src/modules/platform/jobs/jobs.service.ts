@@ -182,6 +182,21 @@ export class Jobs implements OnApplicationBootstrap, OnApplicationShutdown {
     }));
   }
 
+  /**
+   * The keys among `keys` that a job of `queue` holds and has not finished: states `created`, `retry` and
+   * `active` (add-data-import design D6). An empty list asks nothing. A hit means "already queued", so a
+   * second request answers from the state it finds.
+   */
+  async openSingletons(queue: string, keys: readonly string[]): Promise<ReadonlySet<string>> {
+    if (keys.length === 0) return new Set();
+    const result = await this.boss.getDb().executeSql(
+      `SELECT DISTINCT singleton_key FROM ${PGBOSS_SCHEMA}.job
+       WHERE name = $1 AND singleton_key = ANY($2) AND state IN ('created', 'retry', 'active')`,
+      [queue, [...keys]],
+    );
+    return new Set((result.rows as { singleton_key: string }[]).map((row) => row.singleton_key));
+  }
+
   private async startWorker({ name, handler, options }: Registration): Promise<void> {
     if (!this.config.env.JOBS_IN_API) return;
     await this.boss.work<never>(
