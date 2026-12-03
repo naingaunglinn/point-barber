@@ -1,17 +1,29 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import type { CursorPage, EmployeeDto, EmployeeListItem } from '@point/shared';
+import type {
+  BranchAssignBody,
+  BranchAssignment,
+  BranchEndBody,
+  CursorPage,
+  EmployeeDto,
+  EmployeeListItem,
+  WarningDto,
+} from '@point/shared';
 import { type PagedList, type PageSize, usePagedList } from '@point/ui';
 
 import { api } from '../api/client';
 import { employeeKeys } from './employees.keys';
 
 // The employee screens' server state (add-employee-management design D12 · P1.EMP.01): the list is paged by
-// cursor, 25 rows at a time, and starts again from the first page whenever a filter changes. The typed hooks
-// of the detail, the sessions and `/me/sessions` come with task 9.6.
+// cursor, 25 rows at a time, and starts again from the first page whenever a filter changes. The detail and
+// the branch assignments are read again whenever a page opens (no employee event exists, Part 1 §11), and a
+// write invalidates every `['employees', …]` query. The typed hooks of the sessions and `/me/sessions` come
+// with task 9.6.
+
+const LIVE = { staleTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: true } as const;
 
 /** The filters of the list as the API takes them (P1.EMP.01). */
 export interface EmployeeListFilter {
@@ -59,9 +71,46 @@ export function useEmployee(id: string) {
   return useQuery({
     queryKey: employeeKeys.detail(id),
     queryFn: () => api<EmployeeDto>(`/employees/${id}`),
-    staleTime: 0,
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: true,
+    ...LIVE,
     retry: false,
+  });
+}
+
+/** P1.EMP.06 — the employee's branch assignments, ended ones included. */
+export function useEmployeeBranches(id: string) {
+  return useQuery({
+    queryKey: employeeKeys.branches(id),
+    queryFn: async () =>
+      (await api<{ items: BranchAssignment[] }>(`/employees/${id}/branches`)).items,
+    ...LIVE,
+    retry: false,
+  });
+}
+
+/** P1.EMP.07 — assign a branch from `effective_from` (default today, MMT). */
+export function useAssignBranch(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: BranchAssignBody) =>
+      api<BranchAssignment>(`/employees/${id}/branches`, { method: 'POST', body }),
+    onSuccess: () => client.invalidateQueries({ queryKey: employeeKeys.all }),
+  });
+}
+
+/** The answer of P1.EMP.08: the assignment with its last day, and the warnings (`future_bookings`). */
+export interface EndedAssignment extends BranchAssignment {
+  readonly warnings: readonly WarningDto[];
+}
+
+/** P1.EMP.08 — end an open assignment on `effective_to`. */
+export function useEndAssignment(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ assignmentId, body }: { assignmentId: string; body: BranchEndBody }) =>
+      api<EndedAssignment>(`/employees/${id}/branches/${assignmentId}/end`, {
+        method: 'POST',
+        body,
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: employeeKeys.all }),
   });
 }
