@@ -20,10 +20,41 @@ describe('realtime rooms (API-RT-01)', () => {
     ]);
   });
 
-  it.each(['branch:', 'team:1', 'company:1', 'branch:abc', `branch:${ID}:x`, '', 7])(
-    'refuses %j',
-    (value) => {
-      expect(isRoom(value)).toBe(false);
-    },
-  );
+  it.each([
+    'branch:',
+    'user:',
+    'team:1',
+    'company:1',
+    'branch:abc',
+    `branch:${ID}:x`,
+    `Branch:${ID}`,
+    '',
+    7,
+    null,
+  ])('refuses %j', (value) => {
+    expect(isRoom(value)).toBe(false);
+  });
+});
+
+const ID2 = '0199a3f2-0000-7000-8002-00000000e001';
+
+describe('rooms (API-RT-01), receivables builders', () => {
+  it('the builders prefix the id', () => {
+    expect([userRoom(ID2), branchRoom(ID2), COMPANY_ROOM]).toStrictEqual([
+      `user:${ID2}`,
+      `branch:${ID2}`,
+      'company',
+    ]);
+  });
+
+  it('isRoom accepts the three forms and nothing else', () => {
+    expect([`user:${ID2}`, `branch:${ID2}`, 'company'].map(isRoom)).toStrictEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(['user:abc', `team:${ID2}`, ID2, '', 7, null].map(isRoom)).toStrictEqual(
+      Array.from({ length: 6 }, () => false),
+    );
+  });
 });

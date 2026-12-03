@@ -183,6 +183,16 @@ describe('add-settings-store · settings · Unknown keys and keys written elsewh
   });
 });
 
+describe('add-salaries-pay-tab · settings · The manual allocation shares', () => {
+  it('Scenario: The manual allocation shares are not written here (add-salaries-pay-tab task 1.6)', async () => {
+    const before = await written();
+    const put1 = await put('E001', 'payroll.manual_allocation', { value: {} });
+    expect([put1.status, put1.body.code]).toStrictEqual([400, 'setting_scope']);
+    expect((await reset('E001', 'payroll.manual_allocation')).body.code).toBe('setting_scope');
+    expect(await written()).toStrictEqual(before);
+  });
+});
+
 // add-tax-service-charge task 2.1 — the settings spec: the two switches are written by a company-scope
 // settings.update holder, the two rates are company settings of whole percent from 0 to 100 (D6 ·
 // P1.SET.03 · P1.SET.04 · P1-RULE-08 · API-IDEM-02). Defaults OFF and 0; every key is reset at its end.

@@ -46,6 +46,11 @@ describe('controls per type (task 5.5)', () => {
     expect(controlOf('system.maintenance')).toBe('none');
   });
 
+  it('a time value has no control yet — the half-day cut-off shows as its HH:mm text (add-availability-lookup task 1.4)', () => {
+    expect(controlOf('leave.half_day_cutoff_time')).toBe('none');
+    expect(formatSettingValue('leave.half_day_cutoff_time', '13:00', en)).toBe('13:00');
+  });
+
   it('Scenario: Money in both languages — 2,000 Ks and 2,000 ကျပ်', () => {
     expect(formatSettingValue('home_service.transport_fee_amount', 2000, en)).toBe('2,000 Ks');
     expect(formatSettingValue('home_service.transport_fee_amount', 2000, my)).toBe('2,000 ကျပ်');
@@ -125,5 +130,35 @@ describe('the value schema before saving (task 5.6)', () => {
     expect(issuesOf('receipt.thank_you_text', { mm: 'က', en: 'e'.repeat(201) })).toStrictEqual([
       { path: ['value', 'en'], code: 'too_big' },
     ]);
+  });
+});
+
+// add-product-lines task 7.5 — the write-off reason key: a choice among the ACTIVE reasons, stored as the
+// reason's UUID and shown by the reason's name.
+describe('the reference key stock.refund_damaged_reason_id (task 7.5)', () => {
+  const KEY = 'stock.refund_damaged_reason_id';
+  const RETURNED = 'c7ee0b1c-33f8-7f3e-8068-22b664f6b3ae';
+  const ctx = (refNames?: ReadonlyMap<string, string>) => ({
+    ...en,
+    ...(refNames === undefined ? {} : { refNames }),
+  });
+
+  it('is a ref control whose draft is the id', () => {
+    expect(controlOf(KEY)).toBe('ref');
+    expect(draftOf(KEY, RETURNED)).toBe(RETURNED);
+    expect(draftOf(KEY, null)).toBeNull();
+  });
+
+  it('the form sends the chosen id; none chosen is missing, a non-UUID is invalid_format at value', () => {
+    expect(rowSchemaOf(KEY).parse({ value: RETURNED })).toStrictEqual({ value: RETURNED });
+    expect(issuesOf(KEY, null)).toStrictEqual([{ path: ['value'], code: 'invalid_type' }]);
+    expect(issuesOf(KEY, 'damaged')).toStrictEqual([{ path: ['value'], code: 'invalid_format' }]);
+  });
+
+  it("the value is the reason's name, never its id; a reason not in the list shows a dash", () => {
+    const names = new Map([[RETURNED, 'Damaged — customer return']]);
+    expect(formatSettingValue(KEY, RETURNED, ctx(names))).toBe('Damaged — customer return');
+    expect(formatSettingValue(KEY, RETURNED, ctx())).toBe('—');
+    expect(formatSettingValue(KEY, null, ctx(names))).toBe('—');
   });
 });

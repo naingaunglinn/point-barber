@@ -169,13 +169,171 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       expected_updated_at: { type: 'string', format: 'date-time' },
     },
   },
-  // add-service-catalogue task 3.5 — copied on 20/Nov/2026 from part2-catalogue-scheduling.yaml v1.6.0:
-  // `Service` (P2.SVC.03) and `OptionsView`; the option group and variant items are written by
-  // add-option-services (#13), so the two arrays are empty here and their item schemas are not copied.
+  // add-service-catalogue task 3.5 — `Service` (P2.SVC.03) copied on 20/Nov/2026 from
+  // part2-catalogue-scheduling.yaml v1.6.0; add-option-services task 1.3 (30/Nov/2026, same file) adds the
+  // option schemas it references: OptionValue, OptionGroup, Variant, OptionsView, OptionsSet, VariantCell.
+  OptionValue: {
+    type: 'object',
+    required: ['id', 'name_mm', 'name_en', 'sort_order'],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      name_mm: { type: 'string' },
+      name_en: { type: ['string', 'null'] },
+      sort_order: { type: 'integer' },
+    },
+  },
+  OptionGroup: {
+    type: 'object',
+    required: ['id', 'name_mm', 'name_en', 'sort_order', 'values'],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      name_mm: { type: 'string' },
+      name_en: { type: ['string', 'null'] },
+      sort_order: { type: 'integer' },
+      values: { type: 'array', items: { $ref: '#/components/schemas/OptionValue' } },
+    },
+  },
+  Variant: {
+    type: 'object',
+    required: ['id', 'value_ids', 'variant_key', 'sold_at_branch_ids'],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      value_ids: { type: 'array', items: { type: 'string', format: 'uuid' } },
+      variant_key: { type: 'string' },
+      sold_at_branch_ids: { type: 'array', items: { type: 'string', format: 'uuid' } },
+    },
+  },
   OptionsView: {
     type: 'object',
     required: ['groups', 'variants'],
-    properties: { groups: { type: 'array' }, variants: { type: 'array' } },
+    properties: {
+      groups: { type: 'array', items: { $ref: '#/components/schemas/OptionGroup' } },
+      variants: { type: 'array', items: { $ref: '#/components/schemas/Variant' } },
+    },
+  },
+  OptionsSet: {
+    type: 'object',
+    required: ['groups'],
+    properties: {
+      groups: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['name_mm', 'values'],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            name_mm: { type: 'string' },
+            name_en: { type: ['string', 'null'] },
+            values: {
+              type: 'array',
+              items: {
+                type: 'object',
+                required: ['name_mm'],
+                properties: {
+                  id: { type: 'string', format: 'uuid' },
+                  name_mm: { type: 'string' },
+                  name_en: { type: ['string', 'null'] },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+  VariantCell: {
+    type: 'object',
+    required: ['id', 'value_ids', 'label_mm', 'label_en', 'sold'],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      value_ids: { type: 'array', items: { type: 'string', format: 'uuid' } },
+      label_mm: { type: 'string' },
+      label_en: { type: ['string', 'null'] },
+      price_amount: { type: ['integer', 'null'] },
+      duration_minutes: { type: ['integer', 'null'] },
+      sold: { type: 'boolean' },
+    },
+  },
+  // add-service-prices task 2.1 / 5.3 — the price grid schemas of P2.PRC.01 – 05, copied on 02/Dec/2026 from
+  // part2-catalogue-scheduling.yaml v1.6.0 (PriceCell, PriceGrid, PriceGridWrite, PriceRow, PriceRowPage).
+  PriceCell: {
+    type: 'object',
+    required: ['price_amount'],
+    properties: {
+      service_variant_id: { type: ['string', 'null'], format: 'uuid' },
+      employee_id: { type: ['string', 'null'], format: 'uuid' },
+      price_amount: { type: ['integer', 'null'] },
+      duration_minutes: { type: ['integer', 'null'] },
+      inherited_from_branch: { type: 'boolean' },
+    },
+  },
+  PriceGrid: {
+    type: 'object',
+    required: ['branch_id', 'location_type', 'as_of', 'cells', 'scheduled'],
+    properties: {
+      branch_id: { type: 'string', format: 'uuid' },
+      location_type: { type: 'integer', enum: [1, 2] },
+      as_of: { type: 'string', format: 'date' },
+      effective_from: { type: ['string', 'null'], format: 'date' },
+      effective_to: { type: ['string', 'null'], format: 'date' },
+      cells: { type: 'array', items: { $ref: '#/components/schemas/PriceCell' } },
+      scheduled: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['effective_from', 'cells'],
+          properties: {
+            effective_from: { type: 'string', format: 'date' },
+            cells: { type: 'array', items: { $ref: '#/components/schemas/PriceCell' } },
+          },
+        },
+      },
+    },
+  },
+  PriceGridWrite: {
+    type: 'object',
+    required: ['branch_id', 'location_type', 'effective_from', 'cells'],
+    properties: {
+      branch_id: { type: 'string', format: 'uuid' },
+      location_type: { type: 'integer', enum: [1, 2] },
+      effective_from: { type: 'string', format: 'date' },
+      cells: { type: 'array', items: { $ref: '#/components/schemas/PriceCell' } },
+    },
+  },
+  PriceRow: {
+    type: 'object',
+    required: [
+      'id',
+      'service_variant_id',
+      'location_type',
+      'employee_id',
+      'price_amount',
+      'effective_from',
+      'effective_to',
+      'created_at',
+    ],
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      branch_id: { type: 'string', format: 'uuid' },
+      service_variant_id: { type: ['string', 'null'], format: 'uuid' },
+      location_type: { type: 'integer', enum: [1, 2] },
+      employee_id: { type: ['string', 'null'], format: 'uuid' },
+      price_amount: { type: 'integer' },
+      duration_minutes: { type: ['integer', 'null'] },
+      effective_from: { type: 'string', format: 'date' },
+      effective_to: { type: ['string', 'null'], format: 'date' },
+      created_at: { type: 'string', format: 'date-time' },
+      archived_at: { type: ['string', 'null'], format: 'date-time' },
+    },
+  },
+  PriceRowPage: {
+    type: 'object',
+    required: ['items', 'next_cursor'],
+    properties: {
+      items: { type: 'array', items: { $ref: '#/components/schemas/PriceRow' } },
+      next_cursor: { type: ['string', 'null'] },
+      total: { type: ['integer', 'null'] },
+    },
   },
   Service: {
     type: 'object',
@@ -571,6 +729,22 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       'created_at',
     ],
   },
+  // add-daily-closing task 1.6 — P4.PAY.01 (OpenAPI Part 4 v1.7 `PaymentListItem`).
+  PaymentListItem: {
+    allOf: [
+      { $ref: '#/components/schemas/Payment' },
+      {
+        type: 'object',
+        properties: {
+          branch_id: { type: 'string', format: 'uuid' },
+          receipt_number: { type: ['string', 'null'] },
+          sale_status: { type: 'integer', enum: [0, 1, 2] },
+          sale_business_date: { type: ['string', 'null'], format: 'date' },
+        },
+        required: ['branch_id', 'sale_status'],
+      },
+    ],
+  },
   PaymentMethod: {
     type: 'object',
     properties: {
@@ -642,6 +816,158 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       automatic_change: { type: 'boolean' },
     },
     required: ['id', 'kind', 'amount', 'refund_receipt_number', 'refunded_at', 'automatic_change'],
+  },
+  // add-refunds task 1.5 — copied from part4-visits-sales-payments.yaml (v1.7): P4.RFD.01 – 03.
+  // `RefundItemCreate.quantity` is `minimum: 1` there and `minimum: 0` here (RF-7, owner 19/Nov/2026,
+  // point-sdd #40 comment 6999872108 item 4; API Part 4 v1.8); bounds are not compared.
+  RefundItemCreate: {
+    type: 'object',
+    properties: {
+      sale_item_id: { type: 'string', format: 'uuid' },
+      quantity: { type: 'integer' },
+      amount: { type: 'integer' },
+      back_to_stock: { type: 'boolean' },
+    },
+    required: ['sale_item_id', 'amount'],
+  },
+  RefundCreate: {
+    type: 'object',
+    properties: {
+      sale_id: { type: 'string', format: 'uuid' },
+      kind: { type: 'integer', enum: [1, 2] },
+      payment_method_id: { type: 'string', format: 'uuid' },
+      external_reference: { type: ['string', 'null'] },
+      reason: { type: 'string' },
+      items: { type: 'array', items: { $ref: '#/components/schemas/RefundItemCreate' } },
+      amount: { type: 'integer' },
+    },
+    required: ['sale_id', 'kind', 'payment_method_id', 'reason'],
+  },
+  RefundItem: {
+    type: 'object',
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      sale_item_id: { type: 'string', format: 'uuid' },
+      line_type: { type: 'integer', enum: [1, 2, 3] },
+      description_mm: { type: 'string' },
+      description_en: { type: ['string', 'null'] },
+      performed_by: {
+        oneOf: [
+          {
+            type: 'object',
+            properties: {
+              id: { type: 'string', format: 'uuid' },
+              display_name: { type: 'string' },
+            },
+            required: ['id', 'display_name'],
+          },
+          { type: 'null' },
+        ],
+      },
+      quantity: { type: 'integer' },
+      amount: { type: 'integer' },
+    },
+    required: ['id', 'sale_item_id', 'line_type', 'description_mm', 'quantity', 'amount'],
+  },
+  Refund: {
+    type: 'object',
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      sale_id: { type: 'string', format: 'uuid' },
+      original_receipt_number: { type: 'string' },
+      branch_id: { type: 'string', format: 'uuid' },
+      kind: { type: 'integer', enum: [1, 2] },
+      payment_method: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          code: { type: 'string' },
+          name_mm: { type: 'string' },
+          name_en: { type: ['string', 'null'] },
+          kind: { type: 'integer', enum: [1, 2, 3, 4] },
+        },
+        required: ['id', 'code', 'name_mm', 'kind'],
+      },
+      amount: { type: 'integer' },
+      external_reference: { type: ['string', 'null'] },
+      reason: { type: 'string' },
+      refund_receipt_number: { type: 'string' },
+      business_date: { type: 'string', format: 'date' },
+      refunded_at: { type: 'string', format: 'date-time' },
+      refunded_by: {
+        type: 'object',
+        properties: {
+          user_id: { type: 'string', format: 'uuid' },
+          display_name: { type: 'string' },
+        },
+        required: ['user_id', 'display_name'],
+      },
+      automatic_change: { type: 'boolean' },
+      items: { type: 'array', items: { $ref: '#/components/schemas/RefundItem' } },
+      warnings: { type: 'array', items: { $ref: '#/components/schemas/Warning' } },
+      created_at: { type: 'string', format: 'date-time' },
+    },
+    required: [
+      'id',
+      'sale_id',
+      'original_receipt_number',
+      'branch_id',
+      'kind',
+      'payment_method',
+      'amount',
+      'reason',
+      'refund_receipt_number',
+      'business_date',
+      'refunded_at',
+      'refunded_by',
+      'automatic_change',
+      'items',
+      'created_at',
+    ],
+  },
+  RefundListItem: {
+    type: 'object',
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      sale_id: { type: 'string', format: 'uuid' },
+      original_receipt_number: { type: 'string' },
+      branch_id: { type: 'string', format: 'uuid' },
+      kind: { type: 'integer', enum: [1, 2] },
+      payment_method: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          code: { type: 'string' },
+          name_mm: { type: 'string' },
+          name_en: { type: ['string', 'null'] },
+          kind: { type: 'integer', enum: [1, 2, 3, 4] },
+        },
+        required: ['id', 'code', 'name_mm', 'kind'],
+      },
+      amount: { type: 'integer' },
+      refund_receipt_number: { type: 'string' },
+      business_date: { type: 'string', format: 'date' },
+      refunded_at: { type: 'string', format: 'date-time' },
+      refunded_by: {
+        type: 'object',
+        properties: {
+          user_id: { type: 'string', format: 'uuid' },
+          display_name: { type: 'string' },
+        },
+        required: ['user_id', 'display_name'],
+      },
+      automatic_change: { type: 'boolean' },
+    },
+    required: [
+      'id',
+      'sale_id',
+      'branch_id',
+      'kind',
+      'amount',
+      'refund_receipt_number',
+      'business_date',
+      'refunded_at',
+    ],
   },
   SaleActions: {
     type: 'object',
@@ -1115,6 +1441,57 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       'payments',
     ],
   },
+  // add-visit-manager-override task 1.2 — P4.VIS.01 (OpenAPI Part 4 `VisitListItem`).
+  VisitListItem: {
+    type: 'object',
+    properties: {
+      id: { type: 'string', format: 'uuid' },
+      branch_id: { type: 'string', format: 'uuid' },
+      business_date: { type: 'string', format: 'date' },
+      status: { type: 'integer', enum: [0, 1, 2, 3] },
+      performed_by: {
+        type: 'object',
+        properties: { id: { type: 'string', format: 'uuid' }, display_name: { type: 'string' } },
+        required: ['id', 'display_name'],
+      },
+      started_by: {
+        type: 'object',
+        properties: {
+          user_id: { type: 'string', format: 'uuid' },
+          display_name: { type: 'string' },
+        },
+        required: ['user_id', 'display_name'],
+      },
+      booking_id: { type: ['string', 'null'], format: 'uuid' },
+      customer_name: { type: ['string', 'null'] },
+      services_label_mm: { type: ['string', 'null'] },
+      services_label_en: { type: ['string', 'null'] },
+      started_at: { type: 'string', format: 'date-time' },
+      completed_at: { type: ['string', 'null'], format: 'date-time' },
+      finished_at: { type: ['string', 'null'], format: 'date-time' },
+      sale_id: { type: 'string', format: 'uuid' },
+      sale_status: { type: 'integer', enum: [0, 1, 2] },
+      total_amount: { type: 'integer', minimum: 0 },
+      receipt_number: { type: ['string', 'null'] },
+      is_late_entry: { type: 'boolean' },
+      proxy_reason: { type: ['integer', 'null'], enum: [1, 2, null] },
+      location_type: { type: 'integer', enum: [1, 2] },
+    },
+    required: [
+      'id',
+      'branch_id',
+      'business_date',
+      'status',
+      'performed_by',
+      'started_by',
+      'started_at',
+      'sale_id',
+      'sale_status',
+      'total_amount',
+      'is_late_entry',
+      'location_type',
+    ],
+  },
   // add-receipts-list-lookup task 1.2 — P4.RCP.04 / P4.RCP.03 (OpenAPI Part 4 `ReceiptListItem` / `ReceiptLookup`).
   ReceiptListItem: {
     type: 'object',
@@ -1152,6 +1529,46 @@ export const PART2_4_SCHEMAS: Record<string, Record<string, unknown>> = {
       visit_id: { type: ['string', 'null'], format: 'uuid' },
     },
     required: ['client_request_id', 'resource_type', 'id'],
+  },
+  // add-sale-adjustments task 1.5 — the request bodies of P4.ADJ.01, P4.SAL.12, P4.SAL.13 and P4.PAY.07,
+  // copied from part4-visits-sales-payments.yaml: `AdjustmentCreate`, `CustomerCorrectionRequest`,
+  // `DifferenceSaleRequest` and the inline body of `paymentReferenceCorrect` (named here
+  // `PaymentReferenceCorrectRequest`).
+  AdjustmentCreate: {
+    type: 'object',
+    required: ['adjustment_type', 'reason'],
+    properties: {
+      adjustment_type: { type: 'integer', enum: [1, 2, 3, 9] },
+      payment_id: { type: ['string', 'null'], format: 'uuid' },
+      sale_item_id: { type: ['string', 'null'], format: 'uuid' },
+      new_payment_method_id: { type: ['string', 'null'], format: 'uuid' },
+      new_employee_id: { type: ['string', 'null'], format: 'uuid' },
+      external_reference: { type: ['string', 'null'] },
+      reason: { type: 'string' },
+    },
+  },
+  CustomerCorrectionRequest: {
+    type: 'object',
+    required: ['phone', 'reason'],
+    properties: {
+      phone: { type: ['string', 'null'] },
+      name: { type: ['string', 'null'] },
+      reason: { type: 'string' },
+    },
+  },
+  DifferenceSaleRequest: {
+    type: 'object',
+    required: ['sale_item_id', 'amount', 'reason'],
+    properties: {
+      sale_item_id: { type: 'string', format: 'uuid' },
+      amount: { type: 'integer' },
+      reason: { type: 'string' },
+    },
+  },
+  PaymentReferenceCorrectRequest: {
+    type: 'object',
+    required: ['external_reference', 'reason'],
+    properties: { external_reference: { type: 'string' }, reason: { type: 'string' } },
   },
 };
 
@@ -1232,5 +1649,156 @@ export const LEAVE_TYPE_OPERATIONS: Record<
     parameters: ['X-Requested-With', 'id'],
     status: '200',
     answer: 'LeaveType',
+  },
+};
+
+// add-discount-codes task 2.13 — the discount-code schemas and the nine P4 operations, copied on 30/Nov/2026
+// from point-sdd docs/api/openapi/part4-visits-sales-payments.yaml (DiscountCode, DiscountCodeCreate,
+// DiscountCodeUpdate, AvailableCode and the sale body of saleDiscountCodeApply). Members, types, formats,
+// enums and required lists; for the paths the operation id, the parameters, the body and the answer.
+const nullable = (type: string, format?: string) => ({
+  type: [type, 'null'],
+  ...(format === undefined ? {} : { format }),
+});
+const typeCode = { type: 'integer', enum: [1, 2] };
+const statusCode = { type: 'integer', enum: [0, 1] };
+const codeMembers = {
+  code: { type: 'string' },
+  name_mm: { type: 'string' },
+  name_en: nullable('string'),
+  discount_type: typeCode,
+  discount_percent: nullable('integer'),
+  discount_amount: nullable('integer'),
+  is_public: { type: 'boolean' },
+  once_per_customer: { type: 'boolean' },
+  max_uses: nullable('integer'),
+  scope_type: typeCode,
+  branch_ids: { type: 'array', items: uuid },
+  valid_from: nullable('string', 'date'),
+  valid_to: nullable('string', 'date'),
+  status: statusCode,
+};
+
+export const DISCOUNT_CODE_SCHEMAS: Record<string, Record<string, unknown>> = {
+  DiscountCode: {
+    type: 'object',
+    required: [
+      'id',
+      'code',
+      'name_mm',
+      'discount_type',
+      'is_public',
+      'once_per_customer',
+      'used_count',
+      'scope_type',
+      'branch_ids',
+      'status',
+      'created_at',
+      'updated_at',
+    ],
+    properties: {
+      id: uuid,
+      ...codeMembers,
+      used_count: { type: 'integer' },
+      archived_at: nullable('string', 'date-time'),
+      created_by: {
+        type: 'object',
+        required: ['user_id', 'display_name'],
+        properties: { user_id: uuid, display_name: { type: 'string' } },
+      },
+      created_at: dateTime,
+      updated_at: dateTime,
+    },
+  },
+  DiscountCodeCreate: {
+    type: 'object',
+    required: ['code', 'name_mm', 'discount_type', 'scope_type'],
+    properties: codeMembers,
+  },
+  DiscountCodeUpdate: {
+    type: 'object',
+    required: ['expected_updated_at'],
+    properties: { ...codeMembers, expected_updated_at: dateTime },
+  },
+  AvailableCode: {
+    type: 'object',
+    required: ['id', 'code', 'name_mm', 'discount_type', 'once_per_customer'],
+    properties: {
+      id: uuid,
+      code: { type: 'string' },
+      name_mm: { type: 'string' },
+      name_en: nullable('string'),
+      discount_type: typeCode,
+      discount_percent: nullable('integer'),
+      discount_amount: nullable('integer'),
+      once_per_customer: { type: 'boolean' },
+      valid_to: nullable('string', 'date'),
+    },
+  },
+  ApplyDiscountCode: {
+    type: 'object',
+    required: ['code'],
+    properties: { code: { type: 'string' } },
+  },
+};
+
+export const DISCOUNT_CODE_OPERATIONS: Record<
+  string,
+  { operationId: string; parameters: string[]; body?: string; status: string; answer?: string }
+> = {
+  'get /discount-codes': {
+    operationId: 'discountCodeList',
+    parameters: ['status', 'include_archived', 'is_public', 'branch_id', 'q', 'cursor', 'limit'],
+    status: '200',
+  },
+  'post /discount-codes': {
+    operationId: 'discountCodeCreate',
+    parameters: ['X-Requested-With'],
+    body: 'DiscountCodeCreate',
+    status: '201',
+    answer: 'DiscountCode',
+  },
+  'get /discount-codes/available': {
+    operationId: 'discountCodeAvailable',
+    parameters: ['branch_id', 'date'],
+    status: '200',
+  },
+  'get /discount-codes/{id}': {
+    operationId: 'discountCodeGet',
+    parameters: ['id'],
+    status: '200',
+    answer: 'DiscountCode',
+  },
+  'patch /discount-codes/{id}': {
+    operationId: 'discountCodeUpdate',
+    parameters: ['id', 'X-Requested-With'],
+    body: 'DiscountCodeUpdate',
+    status: '200',
+    answer: 'DiscountCode',
+  },
+  'post /discount-codes/{id}/archive': {
+    operationId: 'discountCodeArchive',
+    parameters: ['id', 'X-Requested-With'],
+    status: '200',
+    answer: 'DiscountCode',
+  },
+  'post /discount-codes/{id}/restore': {
+    operationId: 'discountCodeRestore',
+    parameters: ['id', 'X-Requested-With'],
+    status: '200',
+    answer: 'DiscountCode',
+  },
+  'post /sales/{id}/discount-code': {
+    operationId: 'saleDiscountCodeApply',
+    parameters: ['id', 'X-Requested-With'],
+    body: 'ApplyDiscountCode',
+    status: '200',
+    answer: 'Sale',
+  },
+  'delete /sales/{id}/discount-code': {
+    operationId: 'saleDiscountCodeRemove',
+    parameters: ['id', 'X-Requested-With'],
+    status: '200',
+    answer: 'Sale',
   },
 };

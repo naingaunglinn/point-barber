@@ -33,7 +33,10 @@ export class SaleViewers {
       rightsAt: (branchId) => ({
         visit_update: grants.covers('visit.update', branchId),
         visit_delete: grants.covers('visit.delete', branchId),
+        sale_delete: grants.covers('sale.delete', branchId),
         sale_finish_override: grants.covers('sale.finish_override', branchId),
+        sale_adjust: grants.covers('sale.adjust', branchId),
+        sale_refund: grants.covers('sale.refund', branchId),
       }),
       can: (code, branchId) => grants.covers(code, branchId),
     };

@@ -23,6 +23,7 @@ export const DiscountRequestStatus = {
 } as const;
 /** part2. */
 export const LeaveStatus = { CANCELLED: 0, PENDING: 1, APPROVED: 2, REJECTED: 3 } as const;
+export type LeaveStatus = (typeof LeaveStatus)[keyof typeof LeaveStatus];
 /** part5 — D-PAYR-06. */
 export const PayrollRunStatus = {
   CANCELLED: 0,
@@ -40,6 +41,24 @@ export const AttendanceExceptionStatus = {
   CONFIRMED: 3,
   LEAVE: 4,
 } as const;
+/** part5 — attendance_records.method; QR_GPS = the own phone, MANUAL = a manager (D-ATT-06). */
+export const AttendanceMethod = { QR_GPS: 1, MANUAL: 2 } as const;
+export type AttendanceMethod = (typeof AttendanceMethod)[keyof typeof AttendanceMethod];
+/** part5 — attendance_records.clock_out_source; NULL = still clocked in (D-ATT-04). */
+export const ClockOutSource = { SELF: 1, MANUAL: 2, AUTO_SHIFT_END: 3 } as const;
+export type ClockOutSource = (typeof ClockOutSource)[keyof typeof ClockOutSource];
+/** part5 — attendance_exceptions.exception_type (D-ATT-03). */
+export const AttendanceExceptionType = {
+  LATE: 1,
+  EARLY_LEAVE: 2,
+  ABSENT: 3,
+  INCOMPLETE: 4,
+} as const;
+export type AttendanceExceptionType =
+  (typeof AttendanceExceptionType)[keyof typeof AttendanceExceptionType];
+/** part5 — attendance_records.manual_reason; MANUAL records only (D-ATT-06 preset). */
+export const ManualReason = { PHONE_UNAVAILABLE: 1, OTHER: 9 } as const;
+export type ManualReason = (typeof ManualReason)[keyof typeof ManualReason];
 /** part6 — POSTED is immutable. */
 export const PurchaseStatus = { CANCELLED: 0, DRAFT: 1, POSTED: 2 } as const;
 /** part6. */
@@ -91,6 +110,13 @@ export type BranchStatus = (typeof BranchStatus)[keyof typeof BranchStatus];
  */
 export const LeaveTypeStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type LeaveTypeStatus = (typeof LeaveTypeStatus)[keyof typeof LeaveTypeStatus];
+
+// add-leave-requests — DB Part 2 v1.3 `leaves.day_portion` (task 1.3 · design D8 · D-DB-03 · D-LV-05); the
+// CHECK-equality test is in status.test.ts (leaves_portion_chk). A half day (MORNING, AFTERNOON) is only
+// for a single date (`leaves_half_day_single_chk`); the split time is the setting `leave.half_day_cutoff_time`.
+/** part2 — leaves.day_portion: a whole day, the morning up to the cut-off, or the afternoon from it. */
+export const DayPortion = { FULL: 1, MORNING: 2, AFTERNOON: 3 } as const;
+export type DayPortion = (typeof DayPortion)[keyof typeof DayPortion];
 
 /**
  * part2 — services.status (add-service-catalogue design D11): the service list's status chips and
@@ -194,6 +220,14 @@ export type UiLanguage = (typeof UiLanguage)[keyof typeof UiLanguage];
 export const LocationType = { BRANCH: 1, HOME: 2 } as const;
 export type LocationType = (typeof LocationType)[keyof typeof LocationType];
 
+/** part3 — bookings.channel (D-DB-03 · add-staff-booking design D3): a staff booking is STAFF, the website's ONLINE. */
+export const BookingChannel = { ONLINE: 1, STAFF: 2 } as const;
+export type BookingChannel = (typeof BookingChannel)[keyof typeof BookingChannel];
+
+/** part3 — bookings.cancelled_by_actor (D-DB-03): who cancelled; SYSTEM = the no-show timer. */
+export const BookingCancelActor = { CUSTOMER: 1, STAFF: 2, SYSTEM: 3 } as const;
+export type BookingCancelActor = (typeof BookingCancelActor)[keyof typeof BookingCancelActor];
+
 /** part4 — sale_items.line_type; TRANSPORT_FEE = the home-service fee line (D-SVC-06). */
 export const SaleItemLineType = { SERVICE: 1, PRODUCT: 2, TRANSPORT_FEE: 3 } as const;
 export type SaleItemLineType = (typeof SaleItemLineType)[keyof typeof SaleItemLineType];
@@ -289,6 +323,13 @@ export const CancelReasonSystemCode = { NO_SHOW: 1 } as const;
 export type CancelReasonSystemCode =
   (typeof CancelReasonSystemCode)[keyof typeof CancelReasonSystemCode];
 
+// add-stock-transfers — DB Part 6 v1.2 `stock_transfers.receiver_type` (task 1.3 · design D9 · D-DB-03); the
+// CHECK-equality test is in status.test.ts (stock_transfers_receiver_chk).
+
+/** part6 — stock_transfers.receiver_type: one named employee, or every active staff member of the receiving branch. */
+export const ReceiverType = { EMPLOYEE: 1, BRANCH_STAFF: 2 } as const;
+export type ReceiverType = (typeof ReceiverType)[keyof typeof ReceiverType];
+
 // add-product-catalogue — DB Part 6 v1.2 (task 1.4 · design D3 · D-DB-03). Not in STATUS_BY_TABLE (the web
 // groups of this change add their chips there); each set equals the CHECK list of its column in db/source
 // (status.test.ts). The purchase, transfer and count constants (`PurchaseStatus`, `StockTransferStatus`,
@@ -311,6 +352,68 @@ export type SupplierStatus = (typeof SupplierStatus)[keyof typeof SupplierStatus
 export const AdjustmentReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type AdjustmentReasonStatus =
   (typeof AdjustmentReasonStatus)[keyof typeof AdjustmentReasonStatus];
+// add-discount-codes — DB Part 4 `discount_codes` (task 1.3 · D-DB-03 · P4-RULE-07). Not in
+// STATUS_BY_TABLE: the Discount codes screen's status labels and badge are not given by the brief, so
+// they are not added here. Each set equals the CHECK list of its column in db/source (status.test.ts).
+
+/** part4 — discount_codes.scope_type: every branch, also later ones, or the listed set. */
+export const DiscountScope = { ALL_BRANCHES: 1, BRANCHES: 2 } as const;
+export type DiscountScope = (typeof DiscountScope)[keyof typeof DiscountScope];
+
+/** part4 — discount_codes.status; archiving is `archived_at`, not a status. */
+export const DiscountCodeStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type DiscountCodeStatus = (typeof DiscountCodeStatus)[keyof typeof DiscountCodeStatus];
+
+/**
+ * The `reason` of a 422 `discount_code_invalid`, in the order apply checks (API Part 4 · P4-RULE-07).
+ * An API value, no column: each has the language key `pos.discount.reason.<reason>`.
+ */
+export const DiscountInvalidReason = {
+  NOT_FOUND: 'not_found',
+  INACTIVE: 'inactive',
+  NOT_STARTED: 'not_started',
+  EXPIRED: 'expired',
+  NOT_VALID_HERE: 'not_valid_here',
+  EXHAUSTED: 'exhausted',
+} as const;
+export type DiscountInvalidReason =
+  (typeof DiscountInvalidReason)[keyof typeof DiscountInvalidReason];
+
+// add-finance-master-lists — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03). Each set equals the CHECK
+// list of its column in db/source (status.test.ts). ExpenseStatus and ManualIncomeStatus are above.
+
+/** part7 — cash_out_reasons.accounting_type and cash_outs.accounting_type (D-FIN-08): what a cash out with this reason becomes. */
+export const CashOutAccountingType = {
+  EXPENSE: 1,
+  EMPLOYEE_BALANCE: 2,
+  CASH_MOVEMENT: 3,
+  MUST_RETURN: 4,
+} as const;
+export type CashOutAccountingType =
+  (typeof CashOutAccountingType)[keyof typeof CashOutAccountingType];
+
+/** part7 — cash_out_reasons.status; INACTIVE = not offered for a new cash out. */
+export const CashOutReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type CashOutReasonStatus = (typeof CashOutReasonStatus)[keyof typeof CashOutReasonStatus];
+
+/** part7 — expense_categories.status and income_categories.status. */
+export const FinanceCategoryStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type FinanceCategoryStatus =
+  (typeof FinanceCategoryStatus)[keyof typeof FinanceCategoryStatus];
+
+/** part7 — expense_categories.system_code (D-DB-03); NULL = a category the admin made. */
+export const ExpenseCategorySystemCode = {
+  SALARY: 1,
+  PRODUCT_PURCHASE: 2,
+  HOME_SERVICE_TRANSPORT: 3,
+} as const;
+export type ExpenseCategorySystemCode =
+  (typeof ExpenseCategorySystemCode)[keyof typeof ExpenseCategorySystemCode];
+
+/** part7 — cash_out_reasons.system_code (owner CM6): the system transport reason ④. */
+export const CashOutReasonSystemCode = { HOME_SERVICE_TRANSPORT: 1 } as const;
+export type CashOutReasonSystemCode =
+  (typeof CashOutReasonSystemCode)[keyof typeof CashOutReasonSystemCode];
 
 // add-expenses-incomes — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03 · OpenAPI `ExpenseCreate`). Each set
 // equals the CHECK of its column in db/source (status.test.ts). `ExpenseStatus` and `ManualIncomeStatus`
@@ -367,3 +470,19 @@ export type MovementType = (typeof MovementType)[keyof typeof MovementType];
  */
 export const StockState = { NEGATIVE: 'negative', LOW: 'low', OK: 'ok' } as const;
 export type StockState = (typeof StockState)[keyof typeof StockState];
+
+// add-cash-outs-returns — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03). `ExpenseSource` is above
+// (add-expenses-incomes, #125).
+
+/**
+ * The computed `state` of a cash out (P7.CSO.01 · design D3): an API value, no column. `done` is types
+ * 1 – 3; the others are type 4 (D-FIN-09) or any cancelled row.
+ */
+export const CashOutState = {
+  DONE: 'done',
+  OUTSTANDING: 'outstanding',
+  CHARGED_TO_EXPENSE: 'charged_to_expense',
+  RETURNED: 'returned',
+  CANCELLED: 'cancelled',
+} as const;
+export type CashOutState = (typeof CashOutState)[keyof typeof CashOutState];

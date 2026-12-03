@@ -10,21 +10,38 @@ import { describe, expect, it } from 'vitest';
 import {
   AdjustmentReasonStatus,
   AttachmentKind,
+  AttendanceExceptionStatus,
+  AttendanceExceptionType,
+  AttendanceMethod,
   AuditSource,
+  BookingCancelActor,
+  BookingChannel,
   BranchStatus,
   CancelReasonStatus,
   CancelReasonSystemCode,
+  CashOutAccountingType,
+  CashOutReasonStatus,
+  CashOutState,
+  ClockOutSource,
   CompanyStatus,
   CustomerStatus,
+  DayPortion,
+  DiscountCodeStatus,
+  DiscountInvalidReason,
+  DiscountScope,
   DiscountType,
   EmployeeStatus,
+  ExpenseCategorySystemCode,
+  FinanceCategoryStatus,
   ExpenseCorrectionPath,
   ExpensePaidVia,
   ExpenseSource,
   LateEntryReason,
+  LeaveStatus,
   LeaveTypeStatus,
   LocationType,
   LoginMethod,
+  ManualReason,
   MovementType,
   PaymentMethodKind,
   PaymentMethodStatus,
@@ -49,6 +66,7 @@ import {
   ServiceStatus,
   StockCountStatus,
   StockState,
+  ReceiverType,
   StockTransferStatus,
   SupplierStatus,
   UiLanguage,
@@ -133,6 +151,7 @@ const files = [
   'part3-customers-booking-v3-constraints.sql',
   'part5-commission-payroll-attendance-v1-constraints.sql',
   'part6-inventory-v1-constraints.sql',
+  'part7-finance-closing-v1-constraints.sql',
 ].map((name) => readFileSync(join(source, name), 'utf8'));
 
 /** The values of `CHECK (<column> IN (…))` (or `<column> IS NULL OR <column> IN (…)`). */
@@ -163,6 +182,9 @@ describe('status constants = the CHECK lists of db/source', () => {
     // add-walkin-visit-checkout task 2.1
     ['VisitStatus', VisitStatus, 'visits', 'status'],
     ['LocationType', LocationType, 'visits', 'location_type'],
+    // add-staff-booking task 1.4 — the channel and the cancel actor of a booking (DB Part 3)
+    ['BookingChannel', BookingChannel, 'bookings', 'channel'],
+    ['BookingCancelActor', BookingCancelActor, 'bookings', 'cancelled_by_actor'],
     ['SaleStatus', SaleStatus, 'sales', 'status'],
     ['SaleItemLineType', SaleItemLineType, 'sale_items', 'line_type'],
     ['PaymentMethodKind', PaymentMethodKind, 'payment_methods', 'kind'],
@@ -171,6 +193,12 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['ReceiptCounterKind', ReceiptCounterKind, 'receipt_counters', 'kind'],
     // add-receivables task 1.4
     ['ReceivableKind', ReceivableKind, 'employee_receivables', 'kind'],
+    // add-attendance-clock task 1.3 — the attendance enums of DB Part 5 (the status of an exception is above)
+    ['AttendanceMethod', AttendanceMethod, 'attendance_records', 'method'],
+    ['ClockOutSource', ClockOutSource, 'attendance_records', 'clock_out_source'],
+    ['ManualReason', ManualReason, 'attendance_records', 'manual_reason'],
+    ['AttendanceExceptionType', AttendanceExceptionType, 'attendance_exceptions', 'exception_type'],
+    ['AttendanceExceptionStatus', AttendanceExceptionStatus, 'attendance_exceptions', 'status'],
     // add-commission-plans task 1.3
     ['CommissionPlanStatus', CommissionPlanStatus, 'commission_plans', 'status'],
     // add-walkin-visit-checkout tasks 2.2 – 2.4 (the enums of the response DTOs)
@@ -187,6 +215,9 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['AttachmentKind', AttachmentKind, 'attachments', 'kind'],
     // add-company-profile task 1.5 — Company.status
     ['CompanyStatus', CompanyStatus, 'companies', 'status'],
+    // add-leave-requests task 1.3 — the `status` and the `day_portion` of a leave (leaves_status_chk, leaves_portion_chk)
+    ['LeaveStatus', LeaveStatus, 'leaves', 'status'],
+    ['DayPortion', DayPortion, 'leaves', 'day_portion'],
     // add-leave-types task 1.4 — the `status` of the leave-type schemas
     ['LeaveTypeStatus', LeaveTypeStatus, 'leave_types', 'status'],
     // add-booking-cancel-reasons task 1.3 — the cancel-reason master list
@@ -201,8 +232,57 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['PurchaseStatus', PurchaseStatus, 'purchases', 'status'],
     ['StockTransferStatus', StockTransferStatus, 'stock_transfers', 'status'],
     ['StockCountStatus', StockCountStatus, 'stock_counts', 'status'],
+    // add-cash-outs-returns task 1.3
+    ['CashOutAccountingType', CashOutAccountingType, 'cash_outs', 'accounting_type'],
+    // add-finance-master-lists task 1.3 — the three master lists of Part 7
+    ['CashOutAccountingType', CashOutAccountingType, 'cash_out_reasons', 'accounting_type'],
+    ['CashOutReasonStatus', CashOutReasonStatus, 'cash_out_reasons', 'status'],
+    ['FinanceCategoryStatus (expense)', FinanceCategoryStatus, 'expense_categories', 'status'],
+    ['FinanceCategoryStatus (income)', FinanceCategoryStatus, 'income_categories', 'status'],
+    // add-discount-codes task 1.3 — the discount-code master
+    ['DiscountScope', DiscountScope, 'discount_codes', 'scope_type'],
+    ['DiscountCodeStatus', DiscountCodeStatus, 'discount_codes', 'status'],
   ] as const)('%s = %s.%s', (_, set, table, column) => {
     expect(sorted(set)).toStrictEqual(checkList(table, column));
+  });
+});
+
+// The two sets whose CHECK is not a plain `IN` list (task 1.3): the system codes sit inside the
+// `system_code IS NULL OR (system_code IN (1, 2, 3) AND archived_at IS NULL)` of expense_categories, the
+// receivable kinds inside `cash_out_reasons_type_fields_chk`.
+describe('add-finance-master-lists · the Part 7 sets of a compound CHECK', () => {
+  const part7 = files[files.length - 1] ?? '';
+  const numbers = (list: string | undefined) =>
+    (list ?? '').split(',').map((value) => Number(value.trim()));
+
+  it('ExpenseCategorySystemCode = system_code 1 – 3 of expense_categories_system_chk', () => {
+    const match =
+      /expense_categories_system_chk\s+CHECK \(system_code IS NULL OR \(system_code IN \(([0-9, ]+)\)/.exec(
+        part7,
+      );
+    expect(sorted(ExpenseCategorySystemCode)).toStrictEqual(numbers(match?.[1]));
+    expect(ExpenseCategorySystemCode).toStrictEqual({
+      SALARY: 1,
+      PRODUCT_PURCHASE: 2,
+      HOME_SERVICE_TRANSPORT: 3,
+    });
+  });
+
+  it('ReceivableKind = receivable_kind IN (1, 2) of cash_out_reasons_type_fields_chk', () => {
+    const match = /receivable_kind IS NOT NULL AND receivable_kind IN \(([0-9, ]+)\)/.exec(part7);
+    expect(sorted(ReceivableKind)).toStrictEqual(numbers(match?.[1]));
+  });
+});
+
+// add-stock-transfers task 1.3 — `ReceiverType` equals the two cases of `stock_transfers_receiver_chk` (D-DB-03).
+describe('ReceiverType = stock_transfers.receiver_type', () => {
+  it('names exactly the receiver_type values of the receiver CHECK', () => {
+    const check = /stock_transfers_receiver_chk CHECK \(\s*([^;]*?)\s*\);/;
+    const text = files.map((sql) => check.exec(sql)?.[1]).find((found) => found !== undefined);
+    if (text === undefined) throw new Error('no stock_transfers_receiver_chk');
+    const used = [...text.matchAll(/receiver_type = (\d+)/g)].map((match) => Number(match[1]));
+    expect(sorted(ReceiverType)).toStrictEqual(used.sort());
+    expect(ReceiverType).toStrictEqual({ EMPLOYEE: 1, BRANCH_STAFF: 2 });
   });
 });
 
@@ -251,6 +331,19 @@ describe('PriceSource (P2-RULE-03 / 05 — an API value, no column)', () => {
   });
 });
 
+describe('DiscountInvalidReason (P4-RULE-07 — an API value, no column)', () => {
+  it('names the six reasons of apply, in its fixed order', () => {
+    expect(Object.values(DiscountInvalidReason)).toStrictEqual([
+      'not_found',
+      'inactive',
+      'not_started',
+      'expired',
+      'not_valid_here',
+      'exhausted',
+    ]);
+  });
+});
+
 // add-expenses-incomes task 1.3 — each set equals the CHECK of DB Part 7: `source BETWEEN 1 AND 6` and
 // `paid_via IS NULL OR paid_via IN (1, 2, 3)` of `expenses`.
 describe('expense constants = the CHECK lists of DB Part 7', () => {
@@ -291,6 +384,40 @@ describe('expense constants = the CHECK lists of DB Part 7', () => {
       'payroll_reopen',
       'cash_return',
       'cancel_cash_return',
+    ]);
+  });
+});
+
+// add-cash-outs-returns task 1.3 — `ExpenseSource` equals `expenses_source_chk` (source 1 – 6); `CashOutState`
+// is the closed list of the DTO's `state` (OpenAPI Part 7 `CashOut.state`), no column.
+describe('add-cash-outs-returns constants', () => {
+  it('ExpenseSource = expenses.source, 1 to 6', () => {
+    const part7 = files[files.length - 1] ?? '';
+    const between =
+      /ALTER TABLE expenses\s+ADD CONSTRAINT expenses_source_chk\s+CHECK \(source BETWEEN (\d+) AND (\d+)\)/.exec(
+        part7,
+      );
+    const [low, high] = [Number(between?.[1]), Number(between?.[2])];
+    expect(sorted(ExpenseSource)).toStrictEqual(
+      Array.from({ length: high - low + 1 }, (_, index) => low + index),
+    );
+    expect(ExpenseSource).toStrictEqual({
+      MANUAL: 1,
+      CASH_OUT: 2,
+      PAYROLL: 3,
+      PURCHASE: 4,
+      MUST_RETURN_AUTO: 5,
+      CASH_RETURN_REVERSAL: 6,
+    });
+  });
+
+  it('CashOutState holds the five strings of the DTO', () => {
+    expect(Object.values(CashOutState)).toStrictEqual([
+      'done',
+      'outstanding',
+      'charged_to_expense',
+      'returned',
+      'cancelled',
     ]);
   });
 });
