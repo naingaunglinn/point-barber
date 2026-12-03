@@ -139,6 +139,13 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/settings/{key}',
       '/settings/{key}/history',
       '/settings/{key}/reset',
+      // add-stock-counts task 4.5 — P6.CNT.01 – 08.
+      '/stock-counts',
+      '/stock-counts/{id}',
+      '/stock-counts/{id}/cancel',
+      '/stock-counts/{id}/items',
+      '/stock-counts/{id}/post',
+      '/stock-counts/{id}/review',
       // add-stock-transfers task 4.6 — P6.TRF.01 and P6.TRF.03 – 09.
       '/stock-transfers',
       '/stock-transfers/{id}',
@@ -148,6 +155,8 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/stock-transfers/{id}/send',
       // add-purchases task 4.8 — P6.SUP.02.
       '/suppliers/picker',
+      // add-jobs-panel task 2.6 — P1.SYS.05.
+      '/system/jobs',
       // add-settings-store task 4.1 — P1.SYS.03.
       '/system/maintenance',
       '/system/status',

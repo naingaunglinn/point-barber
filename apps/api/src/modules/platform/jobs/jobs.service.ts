@@ -11,6 +11,7 @@ import {
   type WorkOptions,
   fromPrisma,
 } from 'pg-boss';
+import { JOB_CATALOGUE, isJobName } from '@point/shared';
 import type { Logger } from 'pino';
 
 import { AppConfig } from '../../../common/config/config.js';
@@ -33,10 +34,28 @@ export interface JobAttempt {
   readonly retry_limit: number;
 }
 
-export type JobHandler<T> = (data: T, job: JobAttempt) => Promise<void>;
+/** A handler may return an object; pg-boss stores it as the job's `output` (add-jobs-panel D2). */
+export type JobHandler<T> = (data: T, job: JobAttempt) => Promise<void | object>;
 export type JobSendOptions = Omit<SendOptions, 'db'>;
 
 export const PGBOSS_SCHEMA = 'pgboss';
+
+/** One queue's state for the jobs panel (`Jobs.status`); a time is null when no such job exists. */
+export interface JobStatus {
+  readonly name: string;
+  readonly last_success_at: Date | null;
+  readonly last_failure_at: Date | null;
+  readonly failures_24h: number;
+  readonly queued: number;
+}
+
+interface JobStatusRow {
+  readonly name: string;
+  readonly last_success: Date | null;
+  readonly last_failure: Date | null;
+  readonly failures_24h: string | number;
+  readonly queued: string | number;
+}
 
 interface Registration {
   readonly name: string;
@@ -112,8 +131,14 @@ export class Jobs implements OnApplicationBootstrap, OnApplicationShutdown {
     this.atStart.push({ name, data, options });
   }
 
-  /** A recurring job on a cron pattern (`auth.cleanup` hourly — ADR-002); set at start-up. */
+  /**
+   * A recurring job on a cron pattern (`auth.cleanup` hourly — ADR-002); set at start-up. A name or a cron
+   * outside JOB_CATALOGUE throws here, so a drifting cron stops the first start (add-jobs-panel D1).
+   */
   schedule(name: string, cron: string): void {
+    if (!isJobName(name) || !JOB_CATALOGUE[name].cron.includes(cron)) {
+      throw new Error(`schedule: ${name} ${cron} is not in the job catalogue (JOB_CATALOGUE)`);
+    }
     this.schedules.push({ name, cron });
   }
 
@@ -132,6 +157,46 @@ export class Jobs implements OnApplicationBootstrap, OnApplicationShutdown {
     }
   }
 
+  /**
+   * Per queue: the latest finish of a `completed` and of a `failed` job, the dead letters finished since
+   * `now − 24 h` (the limit counts) and the jobs waiting (`created`, `retry`) — add-jobs-panel D2. `now` is
+   * the injected clock's, never the database's. A name with no job is absent from the answer.
+   */
+  async status(names: readonly string[], now: Date): Promise<JobStatus[]> {
+    const since = new Date(now.getTime() - 24 * 3_600_000);
+    const result = await this.boss.getDb().executeSql(
+      `SELECT name,
+              max(completed_on) FILTER (WHERE state = 'completed')            AS last_success,
+              max(completed_on) FILTER (WHERE state = 'failed')               AS last_failure,
+              count(*) FILTER (WHERE state = 'failed' AND completed_on >= $2) AS failures_24h,
+              count(*) FILTER (WHERE state IN ('created', 'retry'))           AS queued
+       FROM ${PGBOSS_SCHEMA}.job WHERE name = ANY($1) GROUP BY name`,
+      [[...names], since],
+    );
+    return (result.rows as JobStatusRow[]).map((row) => ({
+      name: row.name,
+      last_success_at: row.last_success,
+      last_failure_at: row.last_failure,
+      failures_24h: Number(row.failures_24h),
+      queued: Number(row.queued),
+    }));
+  }
+
+  /**
+   * The keys among `keys` that a job of `queue` holds and has not finished: states `created`, `retry` and
+   * `active` (add-data-import design D6). An empty list asks nothing. A hit means "already queued", so a
+   * second request answers from the state it finds.
+   */
+  async openSingletons(queue: string, keys: readonly string[]): Promise<ReadonlySet<string>> {
+    if (keys.length === 0) return new Set();
+    const result = await this.boss.getDb().executeSql(
+      `SELECT DISTINCT singleton_key FROM ${PGBOSS_SCHEMA}.job
+       WHERE name = $1 AND singleton_key = ANY($2) AND state IN ('created', 'retry', 'active')`,
+      [queue, [...keys]],
+    );
+    return new Set((result.rows as { singleton_key: string }[]).map((row) => row.singleton_key));
+  }
+
   private async startWorker({ name, handler, options }: Registration): Promise<void> {
     if (!this.config.env.JOBS_IN_API) return;
     await this.boss.work<never>(
@@ -142,7 +207,7 @@ export class Jobs implements OnApplicationBootstrap, OnApplicationShutdown {
         // `includeMetadata` adds the retry limit; the spread options hide that from the overload.
         const { id, data, retryCount, retryLimit } = job as JobWithMetadata<never>;
         try {
-          await handler(data, { id, retry_count: retryCount, retry_limit: retryLimit });
+          return await handler(data, { id, retry_count: retryCount, retry_limit: retryLimit });
         } catch (error) {
           // pg-boss retries the job until retryCount reaches retryLimit; only that last failure is a
           // defect — an earlier one may still succeed (a mail server back after a minute).
