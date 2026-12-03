@@ -30,6 +30,8 @@ export const ErrorCode = {
   ATTACHMENT_INVALID: 'attachment_invalid',
   // add-attachments-upload — API-ERR-02 · Part 8 · P8-RULE-03 · P8.ATT.05 (task 1.2)
   ATTACHMENT_IN_USE: 'attachment_in_use',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  AUTO_LINE: 'auto_line',
   // add-discount-codes — API-ERR-02
   BRANCHES_REQUIRED: 'branches_required',
   // add-branch-management — API-ERR-02 · Part 1 §11b · P1.BR.02 · P1-RULE-09 (task 1.1)
@@ -50,6 +52,8 @@ export const ErrorCode = {
   CATEGORY_INACTIVE: 'category_inactive',
   // add-service-catalogue — Part 2 §13b · API-ERR-02 · P2.CAT.04 · P2-RULE-02 (task 2.2)
   CATEGORY_IN_USE: 'category_in_use',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  CATEGORY_NOT_ALLOWED: 'category_not_allowed',
   // add-walkin-visit-checkout — API Part 4 v1.4 §11 · owner WR1 (change above 10,000 Ks)
   CHANGE_TOO_LARGE: 'change_too_large',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
@@ -102,6 +106,8 @@ export const ErrorCode = {
   DUPLICATE_LINE: 'duplicate_line',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   DUPLICATE_REFERENCE: 'duplicate_reference',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  EARLIER_RUN_OPEN: 'earlier_run_open',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · P2-RULE-04 (A3; text a ★ proposal, owner standing rule 01/Nov/2026)
   EFFECTIVE_DATE_PAST: 'effective_date_past',
   // add-foundation-auth-access — API-ERR-03 v1.6 · Part 1 v1.6 §11b · D4 (catalogue field code)
@@ -168,6 +174,8 @@ export const ErrorCode = {
   MANUAL_ONLY_MODE: 'manual_only_mode',
   // add-walkin-visit-checkout — Part 7 §12 · P4.PAY.02 (a payment method that is not ACTIVE)
   METHOD_INACTIVE: 'method_inactive',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  NET_NEGATIVE: 'net_negative',
   // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
   NOTHING_TO_COUNT: 'nothing_to_count',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
@@ -210,6 +218,10 @@ export const ErrorCode = {
   PAYMENTS_EXIST: 'payments_exist',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   PAYROLL_FINALIZED: 'payroll_finalized',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  PERIOD_INVALID: 'period_invalid',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  PERIOD_OVERLAP: 'period_overlap',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   PHONE_INVALID: 'phone_invalid',
   // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)

@@ -62,6 +62,11 @@ export class PeopleDirectory {
     return this.repository.pickerOrder(db, employeeIds);
   }
 
+  /** True when a branch with this id exists (availability: an unknown branch id is 404, like one out of scope). */
+  branchExists(db: Tx, branchId: string): Promise<boolean> {
+    return this.repository.branchExists(db, branchId);
+  }
+
   /** `employees.user_id` — the id a `user:<user_id>` room holds (API-RT-01 · #41 design D9); null if none. */
   userIdOfEmployee(db: Tx, employeeId: string): Promise<string | null> {
     return this.assignments.userIdOf(db, employeeId);
