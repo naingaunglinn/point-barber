@@ -113,12 +113,12 @@ describe('add-attendance-records · attendance · manualClockOutSchema (P5.ATR.0
   });
 
   it('a reason of 1,000 characters passes, 1,001 is too_big', () => {
-    expect(fieldErrorsOf(manualClockOutSchema, { ...body, reason: 'a'.repeat(1000) })).toStrictEqual(
-      [],
-    );
-    expect(fieldErrorsOf(manualClockOutSchema, { ...body, reason: 'a'.repeat(1001) })).toStrictEqual(
-      [{ field: 'reason', code: 'too_big' }],
-    );
+    expect(
+      fieldErrorsOf(manualClockOutSchema, { ...body, reason: 'a'.repeat(1000) }),
+    ).toStrictEqual([]);
+    expect(
+      fieldErrorsOf(manualClockOutSchema, { ...body, reason: 'a'.repeat(1001) }),
+    ).toStrictEqual([{ field: 'reason', code: 'too_big' }]);
   });
 
   it('the time is required', () => {
@@ -220,8 +220,9 @@ describe('add-attendance-records · attendance · resolveSchema (P5.EXC.02)', ()
         create_leave: { leave_type_id: PAID, day_portion: 1 },
       }),
     ).toStrictEqual([{ field: 'leave_id', code: 'custom' }]);
-    expect(fieldErrorsOf(resolveSchema, { status: 4, leave_id: null, create_leave: null }))
-      .toStrictEqual([{ field: 'leave_id', code: 'custom' }]);
+    expect(
+      fieldErrorsOf(resolveSchema, { status: 4, leave_id: null, create_leave: null }),
+    ).toStrictEqual([{ field: 'leave_id', code: 'custom' }]);
   });
 
   it('create_leave: the portion is 1 – 3 and the type an id', () => {
@@ -349,7 +350,7 @@ describe('add-attendance-records · attendance · the response schemas', () => {
     voided: false,
   };
 
-  it('Scenario: Ma Hnin\'s today — a list item with the distance and no coordinate member', () => {
+  it("Scenario: Ma Hnin's today — a list item with the distance and no coordinate member", () => {
     expect(attendanceRecordListItemSchema.safeParse(item).success).toBe(true);
     for (const member of ['clock_in_latitude', 'clock_in_longitude', 'clock_out_latitude']) {
       expect(
@@ -357,9 +358,9 @@ describe('add-attendance-records · attendance · the response schemas', () => {
         member,
       ).toBe(false);
     }
-    expect(Object.keys(attendanceRecordListItemSchema.shape).filter((k) => /lati|long/.test(k))).toStrictEqual(
-      [],
-    );
+    expect(
+      Object.keys(attendanceRecordListItemSchema.shape).filter((k) => /lati|long/.test(k)),
+    ).toStrictEqual([]);
   });
 
   it('the page carries next_cursor; the records and the exceptions pages refuse an unknown member', () => {
@@ -367,9 +368,9 @@ describe('add-attendance-records · attendance · the response schemas', () => {
       attendanceRecordPageSchema.safeParse({ items: [item], next_cursor: null, total: null })
         .success,
     ).toBe(true);
-    expect(attendanceRecordPageSchema.safeParse({ items: [], next_cursor: null, x: 1 }).success).toBe(
-      false,
-    );
+    expect(
+      attendanceRecordPageSchema.safeParse({ items: [], next_cursor: null, x: 1 }).success,
+    ).toBe(false);
     expect(attendanceExceptionPageSchema.safeParse({ items: [], next_cursor: 'abc' }).success).toBe(
       true,
     );
@@ -409,7 +410,7 @@ describe('add-attendance-records · attendance · the response schemas', () => {
     ).toBe(false);
   });
 
-  it('AttendanceSummaryItem: Ko Min\'s October and the half day of U Kyaw Zin', () => {
+  it("AttendanceSummaryItem: Ko Min's October and the half day of U Kyaw Zin", () => {
     const summary = {
       month: '2026-10',
       items: [
