@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 import {
+  CATALOGUE_CODE_PREFIX,
+  ClientMessageCode,
   DayPortion,
   type Leave,
   type LeaveCreateBody,
@@ -97,14 +99,28 @@ export function updateBody(
   return body;
 }
 
-/** The request form's schema: the inputs → the body → `leaveCreateSchema`. */
-export function createFormSchema(
-  onBehalf: boolean,
-): z.ZodType<LeaveCreateBody, LeaveFormValues> {
+/**
+ * The request form's schema: the inputs → the body → `leaveCreateSchema`. A request for someone needs the
+ * employee chosen: an absent `employee_id` means the caller's own leave (D4), so the form must never send
+ * a request for someone without it.
+ */
+export function createFormSchema(onBehalf: boolean): z.ZodType<LeaveCreateBody, LeaveFormValues> {
+  const target = onBehalf
+    ? leaveCreateSchema.check((ctx) => {
+        if (ctx.value.employee_id === undefined || ctx.value.employee_id === null) {
+          ctx.issues.push({
+            code: 'custom',
+            message: `${CATALOGUE_CODE_PREFIX}${ClientMessageCode.REQUIRED}`,
+            path: ['employee_id'],
+            input: undefined,
+          });
+        }
+      })
+    : leaveCreateSchema;
   return z
     .custom<LeaveFormValues>()
     .transform((values): unknown => createBody(values, onBehalf))
-    .pipe(leaveCreateSchema);
+    .pipe(target);
 }
 
 /** The edit form's schema for one stored leave: the changed members → `leaveUpdateSchema`. */

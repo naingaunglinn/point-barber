@@ -41,14 +41,24 @@ export interface LeaveActions {
   readonly reject: boolean;
 }
 
+/**
+ * Any `leave.*` code at any branch (AD-NAV-02): the *Team › Leave* entry of the rail and of More. Needs
+ * the grants only — the rail is built above the branch context.
+ */
+export function useHasLeaveCode(): boolean {
+  const can = useCan();
+  return LEAVE_CODES.some((code) => can(code));
+}
+
 export function useLeaveAccess(): LeaveAccess {
   const can = useCan();
   const { branchId } = useBranch();
   const me = useMe().data;
+  const any = useHasLeaveCode();
   const over = (code: (typeof LEAVE_CODES)[number]) =>
     branchId === ALL_BRANCHES ? can(code) : can(code, { branchId });
   return {
-    any: LEAVE_CODES.some((code) => can(code)),
+    any,
     views: LEAVE_CODES.some((code) => over(code)),
     creates: over('leave.create'),
     can: over,

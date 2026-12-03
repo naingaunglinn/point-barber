@@ -128,6 +128,11 @@ export function useLeave(id: string) {
   });
 }
 
+/** P2.LV.04 as a request: the form's Reload after a 409 `conflict` (the stored leave, never from cache). */
+export function fetchLeave(id: string): Promise<Leave> {
+  return api<Leave>(`/leaves/${id}`);
+}
+
 /** P2.LV.09 — the bookings that fall inside the leave's covered time (a PENDING / APPROVED leave only). */
 export function useAffectedBookings(id: string, enabled = true) {
   return useQuery({
