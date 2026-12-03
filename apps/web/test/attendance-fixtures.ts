@@ -1,14 +1,9 @@
 import {
-  type AttendanceException,
-  type AttendanceQr,
   type AttendanceRecord,
   type AttendanceStatus,
   type Grant,
   type MeResponse,
-  AttendanceExceptionStatus,
   ScopeType,
-  attendanceExceptionSchema,
-  attendanceQrSchema,
   attendanceRecordSchema,
   attendanceStatusSchema,
 } from '@point/shared';
@@ -98,74 +93,6 @@ export function statusOf(
         radius_meters: 100,
         has_location: true,
       },
-    ],
-  });
-}
-
-export function exceptionOf(overrides: Record<string, unknown> = {}): AttendanceException {
-  return attendanceExceptionSchema.parse({
-    id: '0199a3f2-0000-7000-800d-000000000001',
-    employee: { id: '0199a3f2-0000-7000-8003-00000000e005', display_name: 'Ko Min' },
-    branch_id: IDS.B3,
-    business_date: '2026-10-05',
-    exception_type: 1,
-    minutes: 12,
-    shift: null,
-    attendance_record_id: null,
-    detected_at: '2026-10-05T10:12:00+06:30',
-    status: AttendanceExceptionStatus.OPEN,
-    leave_id: null,
-    resolution_reason: null,
-    resolved_by: null,
-    resolved_at: null,
-    payroll_effect: 'deducted',
-    locked: false,
-    changed_after_resolution: false,
-    updated_at: '2026-10-05T10:12:00+06:30',
-    ...overrides,
-  });
-}
-
-const issuer = { user_id: '0199a3f2-0000-7000-8002-00000000e001', display_name: 'U Kyaw Zin' };
-const manager = { user_id: '0199a3f2-0000-7000-8002-00000000e002', display_name: 'Ma Hnin' };
-
-/** B3 with its active code issued by U Kyaw Zin on 01/Oct/2026 9:00 AM. */
-export function qrOf(overrides: { active?: boolean; revoked?: boolean } = {}): AttendanceQr {
-  const active = overrides.active ?? true;
-  return attendanceQrSchema.parse({
-    branch_id: IDS.B3,
-    active: active
-      ? {
-          id: '0199a3f2-0000-7000-800e-000000000002',
-          token: B3_TOKEN,
-          qr_payload: posterOf('https://app.point.test'),
-          created_at: '2026-10-01T09:00:00+06:30',
-          created_by: issuer,
-        }
-      : null,
-    history: [
-      ...(active
-        ? [
-            {
-              id: '0199a3f2-0000-7000-800e-000000000002',
-              created_at: '2026-10-01T09:00:00+06:30',
-              created_by: issuer,
-              revoked_at: null,
-              revoked_by: null,
-            },
-          ]
-        : []),
-      ...(overrides.revoked === true
-        ? [
-            {
-              id: '0199a3f2-0000-7000-800e-000000000001',
-              created_at: '2026-09-01T09:00:00+06:30',
-              created_by: issuer,
-              revoked_at: '2026-10-05T09:30:00+06:30',
-              revoked_by: manager,
-            },
-          ]
-        : []),
     ],
   });
 }

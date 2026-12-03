@@ -3,12 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type {
-  AttendanceQr,
   AttendanceRecord,
   AttendanceStatus,
   ClockInBody,
   ClockOutBody,
-  MyAttendance,
 } from '@point/shared';
 
 import { api } from '../api/client';
@@ -53,47 +51,4 @@ export function useClockOut() {
     gcTime: 0,
     onSettled: () => client.invalidateQueries({ queryKey: attendanceKeys.all }),
   });
-}
-
-/** P5.ATT.04 — the caller's own records and exceptions of `from` … `to` (at most 31 dates). */
-export function useMyAttendance(from: string, to: string) {
-  return useQuery({
-    queryKey: attendanceKeys.me(from, to),
-    queryFn: () => api<MyAttendance>(`/me/attendance?from=${from}&to=${to}`),
-    ...LIVE,
-    retry: false,
-  });
-}
-
-/**
- * P5.QR.01 — the branch's active code with its poster address, and the history without values. Held in the
- * query cache for this page view only: the token is never written to the device (AC-S3 · CG-SEC-06).
- */
-export function useBranchQr(branchId: string | null) {
-  return useQuery({
-    queryKey: attendanceKeys.qr(branchId ?? ''),
-    queryFn: () => api<AttendanceQr>(`/branches/${branchId ?? ''}/attendance-qr`),
-    enabled: branchId !== null,
-    ...LIVE,
-    retry: false,
-  });
-}
-
-/** P5.QR.02 (issue; replaces the active code) and P5.QR.03 (revoke) — each answers the branch's `AttendanceQr`. */
-export function useBranchQrWrite(branchId: string) {
-  const client = useQueryClient();
-  const keep = (data: AttendanceQr) => client.setQueryData(attendanceKeys.qr(branchId), data);
-  const issue = useMutation({
-    mutationFn: () => api<AttendanceQr>(`/branches/${branchId}/attendance-qr`, { method: 'POST' }),
-    onSuccess: keep,
-  });
-  const revoke = useMutation({
-    mutationFn: (reason: string | null) =>
-      api<AttendanceQr>(`/branches/${branchId}/attendance-qr/revoke`, {
-        method: 'POST',
-        body: reason === null ? {} : { reason },
-      }),
-    onSuccess: keep,
-  });
-  return { issue, revoke };
 }

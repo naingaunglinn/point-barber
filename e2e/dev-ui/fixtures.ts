@@ -1,7 +1,5 @@
 import { test as base, type Page } from '@playwright/test';
 
-import { shiftDeviceClock } from '../helpers/device-clock.js';
-
 // Fixtures of the catalogue specs: the project's language and an optional wrong device date, and
 // `openCatalogue`, which opens `/dev/ui` with them and waits until the page has settled.
 
@@ -35,6 +33,26 @@ export async function settle(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await document.fonts.ready;
   });
+}
+
+/**
+ * Runs in the page before its scripts: the device clock reads `target` and runs on from there. Not
+ * Playwright's `page.clock` — its Date stand-in builds plain dates, so a subclass of Date (`TZDate` of
+ * @date-fns/tz) loses its methods there, which a phone with a wrong date never does. Here the
+ * constructor builds with `new.target`, so subclasses keep working; timers are untouched.
+ */
+function shiftDeviceClock(target: number): void {
+  const NativeDate = Date;
+  const offset = target - NativeDate.now();
+  const now = () => NativeDate.now() + offset;
+  function DeviceDate(this: unknown, ...args: unknown[]): unknown {
+    if (new.target === undefined) return new NativeDate(now()).toString();
+    return Reflect.construct(NativeDate, args.length === 0 ? [now()] : args, new.target);
+  }
+  Object.setPrototypeOf(DeviceDate, NativeDate);
+  Object.defineProperty(DeviceDate, 'prototype', { value: NativeDate.prototype });
+  Object.defineProperty(DeviceDate, 'now', { value: now });
+  Object.defineProperty(globalThis, 'Date', { value: DeviceDate });
 }
 
 export const test = base.extend<CatalogueOptions & CatalogueFixtures>({
