@@ -10,6 +10,7 @@ import {
   CompanyOfSettings,
   PlatformModule,
   RealtimeDirectory,
+  RecipientDirectory,
   RegisteredGrantSource,
   SettingBranches,
   UploaderNames,
@@ -31,7 +32,6 @@ import { BranchHeaders } from './directory/branch-headers.js';
 import { BranchLocations } from './directory/branch-locations.js';
 import { DisplayNames } from './directory/display-names.js';
 import { PeopleDirectory } from './directory/people-directory.js';
-import { RecipientDirectory } from './directory/recipient-directory.js';
 import { PublicPeople } from './directory/public-people.js';
 import { EmployeeAssignments } from './employees/employee-assignments.js';
 import { EmployeeCodes } from './employees/employee-codes.js';
@@ -97,6 +97,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     EmployeeRepository,
     RoleRepository,
     WebsiteRepository,
+    RecipientsRepository,
     PeopleDirectory,
     PublicPeople,
     DisplayNames,
@@ -119,9 +120,6 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     Branches,
     // add-employee-management (design D1 / D5).
     EmployeeCodes,
-    // add-receivables (design D1 / D9): who holds a code.
-    RecipientsRepository,
-    RecipientDirectory,
     // The INVITED users row is written by auth (add-ci-guards design D5, reading 1).
     InvitedUsers,
     EmployeeListRepository,
@@ -151,7 +149,6 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     PeopleSeedLock,
     PilotPeople,
     BranchUsage,
-    RecipientDirectory,
     InvitedUsers,
     EligibilityFilter,
   ],
@@ -181,6 +178,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly websiteDirectory: WebsiteDirectory,
     private readonly publicPeople: PublicPeople,
     private readonly websiteRepository: WebsiteRepository,
+    private readonly recipientDirectory: RecipientDirectory,
+    private readonly recipients: RecipientsRepository,
   ) {}
 
   onModuleInit(): void {
@@ -222,6 +221,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
       activeProfiles: () => this.publicPeople.activeProfiles(),
       countPublicProfiles: () => this.publicPeople.countPublicProfiles(),
     });
+    // The recipient queries of the notifications emit (add-notifications-inbox design D1 · D4).
+    this.recipientDirectory.use(this.recipients);
     // The maintenance gate decides on the same grant rows as the access guard (design D9).
     this.gateGrants.use(this.grantSource);
     // The realtime gateway's rooms for a company-scope reader: every branch (add-realtime-gateway design D1).
