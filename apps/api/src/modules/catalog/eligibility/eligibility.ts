@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { CatalogRepository } from '../repositories/catalog.repository.js';
+import { type DayEligibility, eligibilityByDate } from './eligible-by-date.js';
 
 // Eligibility is per employee × branch × service, effective-dated (P2-RULE-06 · D-EMP-05). A walk-in
 // line for a service the barber is not eligible for is recorded anyway with the warning `not_eligible`
@@ -45,6 +46,34 @@ export class Eligibility {
           (!pair.home || row.home_allowed),
       ),
     );
+  }
+
+  /**
+   * Per date `from … to` (every date has an entry) the employees eligible for every one of `service_ids`
+   * at the branch — the definition of `isEligible` (a non-archived row effective that day; at HOME with
+   * `home_allowed`) in one query (add-availability-lookup design D1 · D3 step 5). `employee_ids` narrows
+   * the rows read. Each day also keeps the services each employee holds, so that "not eligible" can name
+   * the items without a second query.
+   */
+  async eligibleByDate(
+    db: Tx,
+    key: {
+      branch_id: string;
+      service_ids: readonly string[];
+      home: boolean;
+      from: string;
+      to: string;
+      employee_ids?: readonly string[];
+    },
+  ): Promise<Map<string, DayEligibility>> {
+    const rows = await this.repository.eligibilityRowsOverlapping(db, {
+      branch_id: key.branch_id,
+      service_ids: key.service_ids,
+      from: key.from,
+      to: key.to,
+      ...(key.employee_ids === undefined ? {} : { employee_ids: key.employee_ids }),
+    });
+    return eligibilityByDate(rows, key);
   }
 }
 

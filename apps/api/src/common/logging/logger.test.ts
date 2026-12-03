@@ -141,6 +141,72 @@ describe('logger redaction · branch QR token and positions (add-attendance-cloc
   });
 });
 
+// add-staff-booking task 1.6 — D-BKG-11 · P3-RULE-10 · CG-OBS-03 · design D10: the manage token of a booking
+// create and the captcha token of the website booking never reach a log line; a create body logged as a
+// request body shows `[redacted]` and keeps its other members.
+describe('logger redaction · manage and captcha tokens (add-staff-booking task 1.6)', () => {
+  const TOKEN = 'T1'.repeat(21) + 'x';
+
+  it.each(['manage_token', 'captcha_token'])(
+    'never prints the value of %s at any depth up to three levels',
+    (key) => {
+      const text = loggedText({
+        [key]: TOKEN,
+        body: { [key]: TOKEN },
+        req: { body: { [key]: TOKEN } },
+        d: { e: { f: { [key]: TOKEN } } },
+      });
+      expect(text).not.toContain(TOKEN);
+      expect(text).toContain('[redacted]');
+    },
+  );
+
+  it('a logged create body shows manage_token as [redacted] and keeps the other members', () => {
+    const line = logged({
+      body: {
+        manage_token: TOKEN,
+        branch_id: 'b3',
+        location_type: 1,
+        items: [{ service_id: 's1' }],
+      },
+    }) as { body: Record<string, unknown> };
+    expect(line.body).toStrictEqual({
+      manage_token: '[redacted]',
+      branch_id: 'b3',
+      location_type: 1,
+      items: [{ service_id: 's1' }],
+    });
+  });
+});
+
+// add-salaries-pay-tab task 1.9 — P5-RULE-19 · CG-OBS-03: a salary, the shares and the withdraw reason
+// never reach a log line, at the top level or nested up to three levels deep.
+describe('logger redaction · salary and shares (add-salaries-pay-tab task 1.9)', () => {
+  const KEYS = ['basic_salary_amount', 'percent', 'shares', 'archive_reason', 'salary'];
+
+  it.each(KEYS)('never prints the value of %s at any depth up to three levels', (key) => {
+    const value = `PAY-${key}-73915`;
+    const text = loggedText({
+      [key]: value,
+      a: { [key]: value },
+      b: { c: { [key]: value } },
+      d: { e: { f: { [key]: value } } },
+    });
+    expect(text).not.toContain(value);
+    expect(text).toContain('[redacted]');
+  });
+
+  it('keeps the other members of a salary log object', () => {
+    expect(
+      logged({ employee_id: 'e1', effective_from: '2026-10-15', basic_salary_amount: 350000 }),
+    ).toMatchObject({
+      employee_id: 'e1',
+      effective_from: '2026-10-15',
+      basic_salary_amount: '[redacted]',
+    });
+  });
+});
+
 // add-attachments-upload task 3.10 — "Links, keys and file contents never reach a log or an audit row"
 // (CG-SEC-10 · design D9): a presigned link in a message, a field or an error loses its signature.
 describe('logger redaction · presigned links (task 3.10)', () => {

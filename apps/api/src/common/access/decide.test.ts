@@ -28,9 +28,13 @@ const grantsOf = (...rows: AssignmentRow[]) =>
 const people = {
   /** Admin: every code at company scope. */
   admin: grantsOf(
-    ...['role.update', 'employee.view', 'employee.rating_update', 'settings.update'].map((c) =>
-      row(c, ScopeType.COMPANY),
-    ),
+    ...[
+      'role.update',
+      'employee.view',
+      'employee.rating_update',
+      'settings.update',
+      'sale.refund',
+    ].map((c) => row(c, ScopeType.COMPANY)),
     row('fixture.private_view', ScopeType.COMPANY),
   ),
   /** Manager of B3. */
@@ -43,6 +47,8 @@ const people = {
   ),
   /** Barber: no code. */
   barber: grantsOf(),
+  /** Holds sale.refund at branch scope B3 (the test role "Refund holder" — add-refunds). */
+  refunder: grantsOf(row('sale.refund', ScopeType.BRANCHES, [B3])),
   /** Holds the company code role.update only for B1. */
   seniorManager: grantsOf(row('role.update', ScopeType.BRANCHES, [B1])),
 } as const;
@@ -270,6 +276,49 @@ const cases: readonly [
     canView('employee', { target: 'employee:id' }),
     MISSING,
     'GET',
+    notFound,
+  ],
+  // add-refunds task 3.13 — `POST /v1/refunds` declares `body.sale_id→entity.branch_id` (design D2); the
+  // guard loads the sale of the body's id and decides on its branch. A missing or non-UUID `sale_id`
+  // loads nothing, which is the `missing` target.
+  [
+    'refund · the Admin, a B3 sale',
+    'admin',
+    can('sale.refund', { branch: 'body.sale_id→entity.branch_id' }),
+    at([B3]),
+    'POST',
+    allow,
+  ],
+  [
+    'refund · the code held at B3, a B3 sale',
+    'refunder',
+    can('sale.refund', { branch: 'body.sale_id→entity.branch_id' }),
+    at([B3]),
+    'POST',
+    allow,
+  ],
+  [
+    'refund · the code held at B3, a B1 sale',
+    'refunder',
+    can('sale.refund', { branch: 'body.sale_id→entity.branch_id' }),
+    at([B1]),
+    'POST',
+    forbidden('sale.refund'),
+  ],
+  [
+    'refund · no code (the Manager)',
+    'manager',
+    can('sale.refund', { branch: 'body.sale_id→entity.branch_id' }),
+    at([B3]),
+    'POST',
+    forbidden('sale.refund'),
+  ],
+  [
+    'refund · sale_id missing, not a UUID or not a sale',
+    'admin',
+    can('sale.refund', { branch: 'body.sale_id→entity.branch_id' }),
+    MISSING,
+    'POST',
     notFound,
   ],
   // Row 7 — the holder is also the subject.

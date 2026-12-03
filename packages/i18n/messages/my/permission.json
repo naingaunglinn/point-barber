@@ -5,6 +5,12 @@
     "update": "ဧည့်သည် ပြင်ခွင့်",
     "delete": "ဧည့်သည် ပိတ် / archive လုပ်ခွင့်"
   },
+  "booking": {
+    "view": "booking ကြည့်ခွင့်",
+    "create": "တခြား barber အတွက် booking ထည့်ခွင့်",
+    "update": "booking ပြင် / ရွှေ့ခွင့်",
+    "delete": "booking cancel လုပ်ခွင့်"
+  },
   "service": {
     "view": "ဝန်ဆောင်မှုနဲ့ အမျိုးအစား ကြည့်ခွင့်",
     "create": "ဝန်ဆောင်မှုနဲ့ အမျိုးအစား ထည့်ခွင့်",
@@ -21,6 +27,13 @@
     "create": "ခွင့်အမျိုးအစား ထည့်ရန်",
     "update": "ခွင့်အမျိုးအစား ပြင်ရန်",
     "delete": "ခွင့်အမျိုးအစား Archive လုပ်ရန်"
+  },
+  "leave": {
+    "view": "တခြားသူ့ခွင့် ကြည့်ရန်",
+    "create": "တခြားသူအတွက် ခွင့်တင်ရန်",
+    "update": "တခြားသူ့ စောင့်ဆိုင်းဆဲခွင့် ပြင်ရန်",
+    "delete": "တခြားသူ့ စောင့်ဆိုင်းဆဲခွင့် cancel လုပ်ရန်",
+    "approve": "ခွင့် ခွင့်ပြု / ငြင်းရန်"
   },
   "attendance_qr": {
     "view": "ဆိုင်ခွဲ QR ကြည့်",
@@ -88,6 +101,12 @@
     "view": "View payroll",
     "update": "Edit payroll"
   },
+  "payroll_category": {
+    "view": "View payroll categories",
+    "create": "Add payroll categories",
+    "update": "Edit payroll categories",
+    "delete": "Archive and restore payroll categories"
+  },
   "receivable": {
     "issue": "Issue and manage advances and loans"
   },
@@ -127,5 +146,8 @@
     "update": "အလုပ်ချိန်ဇယား — ပြင်",
     "create": "အလုပ်ချိန်ဇယား — ထည့်",
     "delete": "အလုပ်ချိန်ဇယား — ဖျက်"
+  },
+  "data": {
+    "export": "စာရင်းနဲ့ အစီရင်ခံစာ ထုတ်ယူခွင့်"
   }
 }
