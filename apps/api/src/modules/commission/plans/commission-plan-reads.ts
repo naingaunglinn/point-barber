@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  type BusinessDate,
   type CommissionPlan,
   ErrorCode,
   type CommissionPlansQuery,
@@ -18,6 +19,8 @@ import {
   CommissionPlansRepository,
   type PlanWithTiers,
 } from '../repositories/commission-plans.repository.js';
+import { EmployeeCommissionPlansRepository } from '../repositories/employee-commission-plans.repository.js';
+import { type ActiveAssignment, toActiveAssignment } from './active-assignment.js';
 
 // P5.COM.01 — the plan list with the in-use flags (add-commission-plans design D1 · D8). The access check
 // is the controller's (company scope, `commission.view` or any other code of the module); this reads what
@@ -32,7 +35,42 @@ export class CommissionPlanReads {
     private readonly company: CurrentCompany,
     private readonly clock: Clock,
     private readonly assignments: CommissionAssignmentReads,
+    private readonly assignmentRows: EmployeeCommissionPlansRepository,
   ) {}
+
+  /**
+   * Design D3, for row 50: the one non-archived assignment of the employee effective on `date` that covers
+   * `branch_id` — the branch row of that branch if any, else the all-branch row — with the plan's tiers. The
+   * plan's status is not checked (an INACTIVE plan keeps working); a withdrawn or ended row is never returned.
+   */
+  async assignmentOn(
+    tx: Tx,
+    query: { employee_id: string; branch_id: string; date: BusinessDate },
+  ): Promise<ActiveAssignment | null> {
+    const [row] = await this.assignmentRows.onDate(
+      tx,
+      query.employee_id,
+      query.branch_id,
+      new Date(`${query.date}T00:00:00Z`),
+    );
+    return row === undefined ? null : toActiveAssignment(row);
+  }
+
+  /**
+   * Design D3, for rows 50 and 53: every non-archived assignment overlapping `from`..`to`, with tiers, ordered by
+   * `employee_id`, `effective_from`, `id` and bounded by `READ_ROW_CEILING`.
+   */
+  async assignmentsInPeriod(
+    tx: Tx,
+    query: { employee_ids?: readonly string[]; from: BusinessDate; to: BusinessDate },
+  ): Promise<ActiveAssignment[]> {
+    const rows = await this.assignmentRows.inPeriod(tx, {
+      from: new Date(`${query.from}T00:00:00Z`),
+      to: new Date(`${query.to}T00:00:00Z`),
+      ...(query.employee_ids === undefined ? {} : { employee_ids: query.employee_ids }),
+    });
+    return rows.map(toActiveAssignment);
+  }
 
   /** Today in Myanmar as a `date` value: the day a row must reach to count as current or future. */
   today(): Date {

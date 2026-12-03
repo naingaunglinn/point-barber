@@ -5,6 +5,7 @@ import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { BookingModule, Customers } from '../booking/index.js';
 import { CashClosingModule } from '../cash-closing/index.js';
 import { CatalogModule } from '../catalog/index.js';
+import { CommissionModule, CommissionRegistry } from '../commission/index.js';
 import { InventoryModule, SalesStockRegistry } from '../inventory/index.js';
 import { PayrollModule } from '../payroll/index.js';
 import { BranchUsage, PeopleModule } from '../people/index.js';
@@ -21,6 +22,7 @@ import { SaleAccess } from './access/sale-access.js';
 import { SaleEventCollector } from './events/sale-event-collector.js';
 import { AdjustmentsController } from './adjustments/adjustments.controller.js';
 import { Adjustments } from './adjustments/adjustments.js';
+import { SalesCommissionableSales } from './commissionable/sales-commissionable-sales.js';
 import { SalesCustomerActivity } from './customer-activity/sales-customer-activity.js';
 import { ReceiptNumbers } from './finish/receipt-numbers.js';
 import { SalesFinish } from './finish/sales-finish.js';
@@ -47,6 +49,7 @@ import { VisitsRegistry } from './ports/visits-registry.js';
 import { RefundAccess } from './refunds/refunds.access.js';
 import { RefundsController } from './refunds/refunds.controller.js';
 import { Refunds } from './refunds/refunds.js';
+import { CommissionableSalesRepository } from './repositories/commissionable-sales.repository.js';
 import { CustomerActivityRepository } from './repositories/customer-activity.repository.js';
 import { DiscountRequestsRepository } from './repositories/discount-requests.repository.js';
 import { PaymentMethodsRepository } from './repositories/payment-methods.repository.js';
@@ -83,6 +86,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     BookingModule,
     CatalogModule,
     CashClosingModule,
+    CommissionModule,
     PayrollModule,
     SchedulingModule,
     InventoryModule,
@@ -142,6 +146,8 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     BarberPerformanceRepository,
     BarberPerformance,
     SaleSearchRepository,
+    CommissionableSalesRepository,
+    SalesCommissionableSales,
   ],
   exports: [
     PaymentMethodSeed,
@@ -183,6 +189,8 @@ export class SalesModule implements OnModuleInit {
     private readonly barberPerformance: BarberPerformance,
     private readonly searchPorts: SearchPorts,
     private readonly saleSearch: SaleSearchRepository,
+    private readonly commission: CommissionRegistry,
+    private readonly commissionable: SalesCommissionableSales,
   ) {}
 
   onModuleInit(): void {
@@ -209,5 +217,7 @@ export class SalesModule implements OnModuleInit {
     this.barberPerformance.register(this.reportRegistry);
     // add-global-search design D1: `platform` declares the ports, `sales` answers the sales group.
     this.searchPorts.useSales(this.saleSearch);
+    // add-commission-plans design D1: `commission` declares the port, `sales` answers the preview base (D6).
+    this.commission.useSales(this.commissionable);
   }
 }
