@@ -171,8 +171,8 @@ describe('add-reports-operations · reports-dashboards · The catalogue adds rep
         default_preset: 'this_month',
         filters: ['employee_id'],
         details: ['by_employee_month', 'receivables'],
-        // `data.export` arrives with add-data-export (row 68): no one holds it yet, Admin included.
-        export_allowed: false,
+        // `data.export` came with add-data-export (row 68, #202): Admin holds it.
+        export_allowed: true,
       },
       expect.objectContaining({
         key: 'attendance_leave',
