@@ -35,7 +35,11 @@
     "title": "My attendance",
     "empty": "No attendance in this month.",
     "open": "open",
-    "voided": "Voided"
+    "voided": "Voided",
+    "exceptions": "Exceptions",
+    "incomplete": "No clock-out",
+    "distance": "{meters} m",
+    "position": "Position"
   },
   "qr": {
     "title": "Branch QR",
@@ -46,6 +50,9 @@
     "revoke": "Revoke",
     "regenerateConfirm": "If this code is replaced, the old one stops working.",
     "revokeConfirm": "Revoke this code? Staff can't clock in at {branch} until a new code is issued.",
-    "empty": "No code for this branch yet."
+    "empty": "No code for this branch yet.",
+    "history": "History",
+    "active": "Active",
+    "revoked": "Revoked {date} by {name}"
   }
 }
