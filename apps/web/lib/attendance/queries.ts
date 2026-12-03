@@ -2,12 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type {
-  AttendanceRecord,
-  AttendanceStatus,
-  ClockInBody,
-  ClockOutBody,
-} from '@point/shared';
+import type { AttendanceRecord, AttendanceStatus, ClockInBody, ClockOutBody } from '@point/shared';
 
 import { api } from '../api/client';
 import { attendanceKeys } from './attendance.keys';
