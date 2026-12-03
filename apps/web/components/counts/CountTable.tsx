@@ -64,20 +64,20 @@ export function CountTable({
           >
             <td className="min-w-0 px-2 py-2">
               <div className="grid gap-0.5">
-              <span className="font-semibold break-words">
-                <DataText>{row.name}</DataText>
-              </span>
-              {row.sku === null ? null : (
-                <span className="text-muted-foreground">
-                  <DataText>{row.sku}</DataText>
+                <span className="font-semibold break-words">
+                  <DataText>{row.name}</DataText>
                 </span>
-              )}
-              {row.reason === null ? null : <span>{row.reason}</span>}
-              {row.note === null ? null : (
-                <span className="break-words">
-                  <DataText>{row.note}</DataText>
-                </span>
-              )}
+                {row.sku === null ? null : (
+                  <span className="text-muted-foreground">
+                    <DataText>{row.sku}</DataText>
+                  </span>
+                )}
+                {row.reason === null ? null : <span>{row.reason}</span>}
+                {row.note === null ? null : (
+                  <span className="break-words">
+                    <DataText>{row.note}</DataText>
+                  </span>
+                )}
               </div>
             </td>
             {showExpected ? (

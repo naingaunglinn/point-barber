@@ -4,11 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
-import {
-  type StockCountListItem,
-  StockCountStatus,
-  formatDateTime,
-} from '@point/shared';
+import { type StockCountListItem, StockCountStatus, formatDateTime } from '@point/shared';
 import {
   ALL_BRANCHES,
   type CardFields,

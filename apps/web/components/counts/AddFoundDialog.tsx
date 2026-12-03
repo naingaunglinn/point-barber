@@ -109,7 +109,9 @@ export function AddFoundDialog({ countId, branchId, onClose }: AddFoundDialogPro
             </p>
             <FormField
               label={t('add.quantity')}
-              {...(wrong === null ? {} : { error: { code: wrong, params: { maximum: CountLimits.QUANTITY_MAX } } })}
+              {...(wrong === null
+                ? {}
+                : { error: { code: wrong, params: { maximum: CountLimits.QUANTITY_MAX } } })}
             >
               {(control) => (
                 <TextInput

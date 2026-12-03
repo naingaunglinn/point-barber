@@ -13,12 +13,7 @@ import {
 } from '../../../../../../test/count-fixtures';
 import { renderPos } from '../../../../../../test/pos-render';
 import { json, problem } from '../../../../../../test/render';
-import {
-  AUNG,
-  CATEGORIES,
-  REASONS,
-  stockFetch,
-} from '../../../../../../test/stock-fixtures';
+import { AUNG, CATEGORIES, REASONS, stockFetch } from '../../../../../../test/stock-fixtures';
 import { BRANCHES } from '../../../../../../test/transfer-fixtures';
 import { mockViewport } from '../../../../../../test/viewport';
 
@@ -77,7 +72,13 @@ describe('The count page', () => {
 
   it('Review moves to the review step, which asks for the review of this count only now', async () => {
     const calls = routes(
-      countOf({ lines: { POMADE: { counted: 4 }, HAIR_COLOUR_BLACK: { counted: 3 }, SHAMPOO: { counted: 3 } } }),
+      countOf({
+        lines: {
+          POMADE: { counted: 4 },
+          HAIR_COLOUR_BLACK: { counted: 3 },
+          SHAMPOO: { counted: 3 },
+        },
+      }),
     );
     renderPos(<CountScreen id={COUNT_IDS.C1} />, { me: HNIN_COUNTS });
     await screen.findByText('3 / 3 counted');
@@ -97,9 +98,9 @@ describe('The count page', () => {
     fireEvent.click(await screen.findByTestId('count-add'));
     expect(await screen.findByTestId('add-found-dialog')).toBeTruthy();
     await waitFor(() =>
-      expect(calls.find((call) => call.url.pathname.endsWith('/products/picker'))?.url.search).toContain(
-        'purpose=count',
-      ),
+      expect(
+        calls.find((call) => call.url.pathname.endsWith('/products/picker'))?.url.search,
+      ).toContain('purpose=count'),
     );
   });
 
@@ -112,7 +113,9 @@ describe('The count page', () => {
     fireEvent.click(await screen.findByTestId('count-cancel'));
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog.textContent).toContain('Nothing is posted; the count is kept as cancelled.');
-    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Started by mistake' } });
+    fireEvent.change(within(dialog).getByRole('textbox'), {
+      target: { value: 'Started by mistake' },
+    });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel count' }));
     expect(await screen.findByText('Cancelled · 05/Oct/2026 10:15 AM')).toBeTruthy();
     const post = calls.find((call) => call.method === 'POST');
@@ -151,12 +154,11 @@ describe('A count that is no longer open', () => {
     expect(await screen.findByText('Posted by Ma Hnin · 05/Oct/2026 10:30 AM')).toBeTruthy();
     const table = screen.getByTestId('count-values');
     const pomade = within(table).getByText('Pomade').closest('tr') as HTMLElement;
-    expect(within(pomade).getAllByRole('cell').map((cell) => cell.textContent?.trim())).toStrictEqual([
-      'PomadePMD-001Lost',
-      '5',
-      '4',
-      '−1',
-    ]);
+    expect(
+      within(pomade)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent?.trim()),
+    ).toStrictEqual(['PomadePMD-001Lost', '5', '4', '−1']);
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByTestId('count-review-next')).toBeNull();
     expect(screen.queryByTestId('count-cancel')).toBeNull();

@@ -79,18 +79,15 @@ describe('CountReviewStep', () => {
     fireEvent.click(screen.getByTestId('count-tab-different'));
     const table = await screen.findByTestId('count-review-table');
     await waitFor(() =>
-      expect(
-        calls.some((call) => call.url.searchParams.get('filter') === 'different'),
-      ).toBe(true),
+      expect(calls.some((call) => call.url.searchParams.get('filter') === 'different')).toBe(true),
     );
     await waitFor(() => expect(within(table).queryByText('Shampoo')).toBeNull());
     const row = within(table).getByText('Pomade').closest('tr') as HTMLElement;
-    expect(within(row).getAllByRole('cell').map((cell) => cell.textContent?.trim())).toStrictEqual([
-      'PomadePMD-001',
-      '5',
-      '4',
-      '−1',
-    ]);
+    expect(
+      within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent?.trim()),
+    ).toStrictEqual(['PomadePMD-001', '5', '4', '−1']);
     expect(screen.getByTestId('count-summary-counted').textContent).toBe('3');
     expect(screen.getByTestId('count-summary-uncounted').textContent).toBe('0');
     expect(screen.getByTestId('count-summary-different').textContent).toBe('1');
@@ -102,11 +99,14 @@ describe('CountReviewStep', () => {
     setup({}, (filter) =>
       json(
         200,
-        reviewOf(filter === 'all' || filter === 'uncounted' || filter === 'different' ? filter : 'all', {
-          POMADE: 4,
-          HAIR_COLOUR_BLACK: null,
-          SHAMPOO: 3,
-        }),
+        reviewOf(
+          filter === 'all' || filter === 'uncounted' || filter === 'different' ? filter : 'all',
+          {
+            POMADE: 4,
+            HAIR_COLOUR_BLACK: null,
+            SHAMPOO: 3,
+          },
+        ),
       ),
     );
     await screen.findByTestId('count-review-table');

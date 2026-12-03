@@ -76,7 +76,9 @@ describe('Stock counts list', () => {
     ) as HTMLElement;
     expect(within(running).getByText('In progress')).toBeTruthy();
     expect(within(running).getByText('2 / 3 counted')).toBeTruthy();
-    const opening = screen.getByText(/01\/Oct\/2026 9:00 AM · Ma Hnin/).closest('tr') as HTMLElement;
+    const opening = screen
+      .getByText(/01\/Oct\/2026 9:00 AM · Ma Hnin/)
+      .closest('tr') as HTMLElement;
     expect(within(opening).getByText('Posted')).toBeTruthy();
     expect(within(opening).getByText('3 / 3 counted')).toBeTruthy();
     expect(within(opening).getByText('3 differ')).toBeTruthy();

@@ -89,7 +89,10 @@ describe('the Stock menu', () => {
     ] as const;
     expect(stockScreenOf(both, '/stock/transfers/new')?.key).toBe('transfers');
     expect(stockScreenOf(screens, '/today')).toBeUndefined();
-    const withCounts = [...both, { key: 'counts', label: 'Stock counts', href: '/stock/counts' }] as const;
+    const withCounts = [
+      ...both,
+      { key: 'counts', label: 'Stock counts', href: '/stock/counts' },
+    ] as const;
     expect(stockScreenOf(withCounts, '/stock/counts/0199a3f2')?.key).toBe('counts');
   });
 });

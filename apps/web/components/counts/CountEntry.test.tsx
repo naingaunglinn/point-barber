@@ -33,6 +33,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const PATCH = `PATCH /stock-counts/${COUNT_IDS.C1}/items`;
 const bodyOf = (init: RequestInit | undefined) => JSON.parse(String(init?.body));
 const quantity = (item: string) => screen.getByTestId(`count-quantity-${item}`) as HTMLInputElement;
 const patches = (calls: ReturnType<typeof stockFetch>) =>
@@ -90,7 +91,7 @@ describe('CountEntry', () => {
   it('Scenario: Count Pomade — one PATCH with that line only on blur, the progress follows the answer', async () => {
     const after = countOf({ lines: { POMADE: { counted: 4 } }, updated_at: '2026-10-05T10:05:00.000+06:30' });
     const { calls, client } = setup(countOf(), {
-      'PATCH /stock-counts/' + COUNT_IDS.C1 + '/items': () => json(200, after),
+      [PATCH]: () => json(200, after),
     });
     const field = quantity(COUNT_IDS.I_POMADE);
     fireEvent.change(field, { target: { value: '4' } });
@@ -107,7 +108,7 @@ describe('CountEntry', () => {
   it('Enter saves the line and moves to the next field; the blur that follows sends nothing more', async () => {
     const after = countOf({ lines: { POMADE: { counted: 4 } } });
     const { calls } = setup(countOf(), {
-      'PATCH /stock-counts/' + COUNT_IDS.C1 + '/items': () => json(200, after),
+      [PATCH]: () => json(200, after),
     });
     const field = quantity(COUNT_IDS.I_POMADE);
     field.focus();
@@ -128,7 +129,7 @@ describe('CountEntry', () => {
 
   it('emptying a counted line sends null (not counted again)', async () => {
     const { calls } = setup(countOf({ lines: { POMADE: { counted: 4 } } }), {
-      'PATCH /stock-counts/' + COUNT_IDS.C1 + '/items': () => json(200, countOf()),
+      [PATCH]: () => json(200, countOf()),
     });
     const field = quantity(COUNT_IDS.I_POMADE);
     expect(field.value).toBe('4');
@@ -158,7 +159,7 @@ describe('CountEntry', () => {
     const release: (() => void)[] = [];
     const sent: unknown[] = [];
     const { calls } = setup(countOf(), {
-      'PATCH /stock-counts/' + COUNT_IDS.C1 + '/items': (_url, init) =>
+      [PATCH]: (_url, init) =>
         new Promise<Response>((resolve) => {
           sent.push(bodyOf(init));
           release.push(() => resolve(json(200, countOf({ lines: { POMADE: { counted: 6 } } }))));
@@ -192,7 +193,7 @@ describe('CountEntry', () => {
 
   it('Scenario: A failed save keeps the typed value with the message under the field', async () => {
     setup(countOf(), {
-      'PATCH /stock-counts/' + COUNT_IDS.C1 + '/items': () =>
+      [PATCH]: () =>
         json(500, problem(500, 'internal_error')),
     });
     const field = quantity(COUNT_IDS.I_POMADE);
@@ -204,7 +205,7 @@ describe('CountEntry', () => {
 
   it('a refusal that means the count is closed asks the page to load it again', async () => {
     const { onStale } = setup(countOf(), {
-      'PATCH /stock-counts/' + COUNT_IDS.C1 + '/items': () =>
+      [PATCH]: () =>
         json(409, problem(409, 'invalid_transition', { context: { status: 2 } })),
     });
     const field = quantity(COUNT_IDS.I_POMADE);
@@ -216,7 +217,7 @@ describe('CountEntry', () => {
   it('Scenario: Add reason or note — a reason is saved with the line’s own quantity, a note alone keeps the reason', async () => {
     const stored = countOf({ lines: { POMADE: { counted: 4 } } });
     const { calls } = setup(stored, {
-      'PATCH /stock-counts/' + COUNT_IDS.C1 + '/items': () =>
+      [PATCH]: () =>
         json(200, countOf({ lines: { POMADE: { counted: 4, reason: 'LOST' } } })),
     });
     fireEvent.click(screen.getByTestId(`count-details-${COUNT_IDS.I_POMADE}`));
@@ -231,7 +232,7 @@ describe('CountEntry', () => {
 
   it('a note is sent trimmed on blur; a blank note clears it (null)', async () => {
     const { calls } = setup(countOf({ lines: { POMADE: { counted: 4, note: 'old' } } }), {
-      'PATCH /stock-counts/' + COUNT_IDS.C1 + '/items': () => json(200, countOf()),
+      [PATCH]: () => json(200, countOf()),
     });
     const note = await screen.findByTestId(`count-note-${COUNT_IDS.I_POMADE}`);
     fireEvent.change(note, { target: { value: '  ' } });

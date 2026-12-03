@@ -100,7 +100,8 @@ export function CountReviewStep({ count, onBack, onReload }: CountReviewStepProp
       expected: line.expected_quantity,
       counted: line.counted_quantity,
       difference: line.difference_quantity,
-      reason: line.adjustment_reason === null ? null : localized(line.adjustment_reason, 'name', locale),
+      reason:
+        line.adjustment_reason === null ? null : localized(line.adjustment_reason, 'name', locale),
       note: line.note,
     }));
     const { summary } = data;

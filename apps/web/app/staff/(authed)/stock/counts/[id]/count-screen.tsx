@@ -105,7 +105,8 @@ function CountView({
     expected: line.expected_quantity,
     counted: line.counted_quantity,
     difference: line.difference_quantity,
-    reason: line.adjustment_reason === null ? null : localized(line.adjustment_reason, 'name', locale),
+    reason:
+      line.adjustment_reason === null ? null : localized(line.adjustment_reason, 'name', locale),
     note: line.note,
   }));
 
@@ -125,7 +126,11 @@ function CountView({
             <Button onClick={() => setAdding(true)} data-testid="count-add">
               {t('addFound')}
             </Button>
-            <Button variant="primary" onClick={() => setStep('review')} data-testid="count-review-next">
+            <Button
+              variant="primary"
+              onClick={() => setStep('review')}
+              data-testid="count-review-next"
+            >
               {t('reviewNext')}
             </Button>
             <Button
@@ -177,7 +182,9 @@ function CountView({
               label: t('column.status'),
               value: <StatusBadge table="stock_counts" code={status} />,
             },
-            ...(count.notes === null ? [] : [{ label: t('startDialog.notes'), value: count.notes }]),
+            ...(count.notes === null
+              ? []
+              : [{ label: t('startDialog.notes'), value: count.notes }]),
           ]}
         />
       )}

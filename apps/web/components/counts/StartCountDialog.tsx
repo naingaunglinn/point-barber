@@ -70,7 +70,8 @@ export function StartCountDialog({ branchId, onClose, onStarted }: StartCountDia
     }
   };
 
-  const running = alert?.code === 'count_in_progress' ? countContext.safeParse(alert.context) : null;
+  const running =
+    alert?.code === 'count_in_progress' ? countContext.safeParse(alert.context) : null;
   const categoryError = missing
     ? { code: 'required' }
     : alert?.code === 'nothing_to_count'
