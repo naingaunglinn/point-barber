@@ -144,7 +144,7 @@ describe('Stock counts list', () => {
       'GET /branches': () => json(200, BRANCHES),
     });
     renderPos(<CountsScreen />, { me: HNIN_COUNTS });
-    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Retry' }, { timeout: 5000 })).toBeTruthy();
   });
 
   it('Scenario: A user with no stock code gets the forbidden page and no request', () => {

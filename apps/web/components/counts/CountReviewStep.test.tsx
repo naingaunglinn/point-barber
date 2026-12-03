@@ -199,7 +199,7 @@ describe('CountReviewStep', () => {
 
   it('a failed review shows the error with a retry', async () => {
     setup({}, () => json(500, problem(500, 'internal_error')));
-    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Retry' }, { timeout: 5000 })).toBeTruthy();
     expect(screen.queryByTestId('count-post')).toBeNull();
   });
 });

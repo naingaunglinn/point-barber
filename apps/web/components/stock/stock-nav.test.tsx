@@ -52,6 +52,7 @@ describe('the Stock menu', () => {
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
       'Products /stock/products',
       'Stock levels /stock/levels',
+      'Stock counts /stock/counts',
       'Suppliers /stock/suppliers',
     ]);
   });
@@ -60,6 +61,7 @@ describe('the Stock menu', () => {
     renderPos(<Screens />, { me: PEOPLE.aung });
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
       'Stock levels /stock/levels',
+      'Stock counts /stock/counts',
     ]);
   });
 

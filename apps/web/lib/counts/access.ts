@@ -19,7 +19,7 @@ export interface CountAccess {
 export function useCountAccess(): CountAccess {
   const can = useCan();
   return {
-    any: [...STOCK_CODES, 'stock.count'].some((code) => can(code)),
+    any: STOCK_CODES.some((code) => can(code)) || can('stock.count'),
     canCount: (branchId) => can('stock.count', { branchId }),
   };
 }

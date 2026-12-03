@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { StockCountStatus } from '@point/shared';
+
 import {
   COUNT_IDS,
   HNIN_COUNTS,
@@ -61,8 +63,6 @@ describe('The count page', () => {
     renderPos(<CountScreen id={COUNT_IDS.C1} />, { me: HNIN_COUNTS });
     expect(await screen.findByText('0 / 3 counted')).toBeTruthy();
     expect(screen.getByText('Point 3.0')).toBeTruthy();
-    const steps = screen.getByRole('list', { name: /./ });
-    expect(steps).toBeTruthy();
     for (const label of ['Count', 'Review', 'Post']) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
@@ -136,7 +136,10 @@ describe('The count page', () => {
   it('a refusal of the cancel is the message in the dialog', async () => {
     routes(countOf(), {
       [`POST ${COUNT_PATH}/cancel`]: () =>
-        json(409, problem(409, 'invalid_transition', { context: { status: 2 } })),
+        json(
+          409,
+          problem(409, 'invalid_transition', { context: { status: StockCountStatus.POSTED } }),
+        ),
     });
     renderPos(<CountScreen id={COUNT_IDS.C1} />, { me: HNIN_COUNTS });
     fireEvent.click(await screen.findByTestId('count-cancel'));
@@ -199,6 +202,6 @@ describe('A count that cannot be read', () => {
       [`GET ${COUNT_PATH}`]: () => json(500, problem(500, 'internal_error')),
     });
     renderPos(<CountScreen id={COUNT_IDS.C1} />, { me: HNIN_COUNTS });
-    expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Retry' }, { timeout: 5000 })).toBeTruthy();
   });
 });

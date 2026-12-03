@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { StockCount } from '@point/shared';
+import { type StockCount, StockCountStatus } from '@point/shared';
 
 import { countKeys } from '../../lib/counts/count.keys';
 import { COUNT_IDS, HNIN_COUNTS, countOf } from '../../test/count-fixtures';
@@ -39,11 +39,7 @@ const quantity = (item: string) => screen.getByTestId(`count-quantity-${item}`) 
 const patches = (calls: ReturnType<typeof stockFetch>) =>
   calls.filter((call) => call.method === 'PATCH');
 
-function setup(
-  count = countOf(),
-  extra: Parameters<typeof stockFetch>[1] = {},
-  onStale = vi.fn(),
-) {
+function setup(count = countOf(), extra: Parameters<typeof stockFetch>[1] = {}, onStale = vi.fn()) {
   const calls = stockFetch(fetchMock, {
     'GET /product-categories': () => json(200, CATEGORIES),
     'GET /stock-adjustment-reasons': () => json(200, REASONS),
@@ -89,7 +85,10 @@ describe('CountEntry', () => {
   });
 
   it('Scenario: Count Pomade — one PATCH with that line only on blur, the progress follows the answer', async () => {
-    const after = countOf({ lines: { POMADE: { counted: 4 } }, updated_at: '2026-10-05T10:05:00.000+06:30' });
+    const after = countOf({
+      lines: { POMADE: { counted: 4 } },
+      updated_at: '2026-10-05T10:05:00.000+06:30',
+    });
     const { calls, client } = setup(countOf(), {
       [PATCH]: () => json(200, after),
     });
@@ -101,7 +100,9 @@ describe('CountEntry', () => {
       items: [{ item_id: COUNT_IDS.I_POMADE, counted_quantity: 4 }],
     });
     await waitFor(() =>
-      expect(client.getQueryData<StockCount>(countKeys.one(COUNT_IDS.C1))?.progress.counted).toBe(1),
+      expect(client.getQueryData<StockCount>(countKeys.one(COUNT_IDS.C1))?.progress.counted).toBe(
+        1,
+      ),
     );
   });
 
@@ -193,8 +194,7 @@ describe('CountEntry', () => {
 
   it('Scenario: A failed save keeps the typed value with the message under the field', async () => {
     setup(countOf(), {
-      [PATCH]: () =>
-        json(500, problem(500, 'internal_error')),
+      [PATCH]: () => json(500, problem(500, 'internal_error')),
     });
     const field = quantity(COUNT_IDS.I_POMADE);
     fireEvent.change(field, { target: { value: '4' } });
@@ -206,7 +206,10 @@ describe('CountEntry', () => {
   it('a refusal that means the count is closed asks the page to load it again', async () => {
     const { onStale } = setup(countOf(), {
       [PATCH]: () =>
-        json(409, problem(409, 'invalid_transition', { context: { status: 2 } })),
+        json(
+          409,
+          problem(409, 'invalid_transition', { context: { status: StockCountStatus.POSTED } }),
+        ),
     });
     const field = quantity(COUNT_IDS.I_POMADE);
     fireEvent.change(field, { target: { value: '4' } });
@@ -217,8 +220,7 @@ describe('CountEntry', () => {
   it('Scenario: Add reason or note — a reason is saved with the line’s own quantity, a note alone keeps the reason', async () => {
     const stored = countOf({ lines: { POMADE: { counted: 4 } } });
     const { calls } = setup(stored, {
-      [PATCH]: () =>
-        json(200, countOf({ lines: { POMADE: { counted: 4, reason: 'LOST' } } })),
+      [PATCH]: () => json(200, countOf({ lines: { POMADE: { counted: 4, reason: 'LOST' } } })),
     });
     fireEvent.click(screen.getByTestId(`count-details-${COUNT_IDS.I_POMADE}`));
     fireEvent.click(await screen.findByRole('radio', { name: 'Lost' }));
