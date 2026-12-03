@@ -66,6 +66,17 @@ export class BookingsRepository {
     return tx.bookings.count({ where: { branch_id: branchId, status: { in: OPEN } } });
   }
 
+  /**
+   * The branch and the booked barber of a booking — what the access guard needs (add-staff-booking design D2),
+   * read outside any transaction; `null` for an unknown id.
+   */
+  accessTarget(id: string): Promise<{ branch_id: string; booked_employee_id: string } | null> {
+    return this.db.bookings.findUnique({
+      where: { id },
+      select: { branch_id: true, booked_employee_id: true },
+    });
+  }
+
   /** The BOOKED bookings of the employee on `dates` (add-schedule-patterns D8), by start. */
   async bookedOn(tx: Tx, employeeId: string, dates: readonly string[]): Promise<BookedBlockRow[]> {
     return tx.bookings.findMany({

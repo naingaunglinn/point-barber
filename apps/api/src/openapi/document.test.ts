@@ -139,6 +139,13 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/settings/{key}',
       '/settings/{key}/history',
       '/settings/{key}/reset',
+      // add-stock-counts task 4.5 — P6.CNT.01 – 08.
+      '/stock-counts',
+      '/stock-counts/{id}',
+      '/stock-counts/{id}/cancel',
+      '/stock-counts/{id}/items',
+      '/stock-counts/{id}/post',
+      '/stock-counts/{id}/review',
       // add-stock-transfers task 4.6 — P6.TRF.01 and P6.TRF.03 – 09.
       '/stock-transfers',
       '/stock-transfers/{id}',

@@ -163,6 +163,18 @@ export class CommissionPlansRepository {
     return row !== null;
   }
 
+  /** `{ id, name_mm, name_en }` of the plans, keyed by id (the plan reference of an assignment). */
+  async namesOf(
+    tx: Tx,
+    planIds: readonly string[],
+  ): Promise<Map<string, { id: string; name_mm: string; name_en: string | null }>> {
+    const rows = await tx.commission_plans.findMany({
+      where: { id: { in: [...planIds] } },
+      select: { id: true, name_mm: true, name_en: true },
+    });
+    return new Map(rows.map((row) => [row.id, row]));
+  }
+
   /** The number of plans of the company, archived ones included (the base-seed rule of D10). */
   count(tx: Tx, companyId: string): Promise<number> {
     return tx.commission_plans.count({ where: { company_id: companyId } });

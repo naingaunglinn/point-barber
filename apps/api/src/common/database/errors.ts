@@ -222,3 +222,15 @@ export function isDiscountCodeTaken(error: unknown): boolean {
 export function isDiscountRequestPending(error: unknown): boolean {
   return uniqueViolationIndex(error) === 'discount_requests_one_pending';
 }
+
+/**
+ * Two non-archived rows of one assignment key with overlapping days hit the exclusion constraint
+ * `employee_commission_plans_no_overlap` (SQLSTATE 23P01 — P5-RULE-03 · add-commission-plans design D5): a
+ * writer outside the employee lock raced this one; answered 409 `assignment_overlap`.
+ */
+export function isAssignmentOverlap(error: unknown): boolean {
+  if (sqlStateOf(error) === '23P01') return true;
+  const message =
+    typeof error === 'object' && error !== null ? (error as PrismaLikeError).message : null;
+  return typeof message === 'string' && message.includes('employee_commission_plans_no_overlap');
+}
