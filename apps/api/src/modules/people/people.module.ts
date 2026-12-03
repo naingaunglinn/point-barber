@@ -39,6 +39,7 @@ import { EmployeeCodes } from './employees/employee-codes.js';
 import { InvitedUsers } from './employees/invited-users.js';
 import { EmployeeDirectory } from './employees/employee-directory.js';
 import { Employees } from './employees/employees.js';
+import { SessionAdminEvents } from './employees/session-admin-events.js';
 import { EmployeesController } from './employees/employees.controller.js';
 import { EligibilityFilter } from './picker/eligibility-filter.js';
 import { EmployeePicker } from './picker/employee-picker.js';
@@ -131,6 +132,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     EmployeeWriteRepository,
     EmployeeDirectory,
     Employees,
+    SessionAdminEvents,
     EmployeeAssignments,
     EmployeeCreateRepository,
     EmployeeCreator,
