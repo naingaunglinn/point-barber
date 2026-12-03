@@ -26,10 +26,7 @@ import {
   type RevenueGroup,
   isLineFiltered,
 } from '../repositories/sales-revenue-breakdown.repository.js';
-import {
-  SALE_FLAG_CODES,
-  SalesReportRepository,
-} from '../repositories/sales-report.repository.js';
+import { SALE_FLAG_CODES, SalesReportRepository } from '../repositories/sales-report.repository.js';
 import {
   type RevenueBreakdown,
   type RevenueBreakdownRow,
@@ -222,7 +219,10 @@ export class SalesReport {
     });
   }
 
-  private breakdownTable(group: Exclude<RevenueGroup, 'none'>, result: RevenueBreakdown): ReportTable {
+  private breakdownTable(
+    group: Exclude<RevenueGroup, 'none'>,
+    result: RevenueBreakdown,
+  ): ReportTable {
     const saleLevel = SALE_LEVEL.includes(group);
     const keyColumn = KEY_COLUMN[group];
     const members = saleLevel ? SALE_LEVEL_COLUMNS : LINE_LEVEL_COLUMNS;
@@ -231,7 +231,10 @@ export class SalesReport {
       products_amount: wire(row.products_amount),
       transport_amount: wire(row.transport_amount),
       ...(saleLevel
-        ? { service_charge_amount: wire(row.service_charge_amount), tax_amount: wire(row.tax_amount) }
+        ? {
+            service_charge_amount: wire(row.service_charge_amount),
+            tax_amount: wire(row.tax_amount),
+          }
         : {}),
       discount_amount: wire(row.discount_amount),
       refunds_amount: wire(row.refunds_amount),

@@ -13,17 +13,16 @@ import { type DateRange, type ScopeFilter, scopeOf } from './sales-revenue.repos
 // (a sale-level grouping 4, a line-level grouping 2, `none` 3 or 4, labels 1).
 
 export type RevenueGroup =
-  | 'day'
-  | 'week'
-  | 'month'
-  | 'branch'
-  | 'category'
-  | 'service'
-  | 'product'
-  | 'none';
+  'day' | 'week' | 'month' | 'branch' | 'category' | 'service' | 'product' | 'none';
 
 /** Groupings by a sale's own date or branch carry the sale-level members (service charge, tax). */
-export const SALE_LEVEL_GROUPS: readonly RevenueGroup[] = ['day', 'week', 'month', 'branch', 'none'];
+export const SALE_LEVEL_GROUPS: readonly RevenueGroup[] = [
+  'day',
+  'week',
+  'month',
+  'branch',
+  'none',
+];
 
 /** The line filters of report ① (owner RS-M2 = A): within one filter any value, between filters all of them. */
 export interface LineFilter {

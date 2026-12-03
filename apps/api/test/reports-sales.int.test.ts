@@ -168,7 +168,10 @@ describe('add-reports-sales · reports-dashboards · Report ① sums sales throu
   it('Scenario: Barber has no report; a Manager cannot ask for B1', async () => {
     const barber = await call('E004', '?from=2026-10-05&to=2026-10-05');
     expect(barber.status).toBe(403);
-    expect(barber.body).toMatchObject({ code: 'forbidden', context: { required: 'report_sales.view' } });
+    expect(barber.body).toMatchObject({
+      code: 'forbidden',
+      context: { required: 'report_sales.view' },
+    });
     const other = await call('E002', `?from=2026-10-05&to=2026-10-05&branch_id=${B1}`);
     expect(other.status).toBe(403);
     expect(other.body).toMatchObject({ code: 'out_of_scope' });
@@ -217,7 +220,9 @@ describe('add-reports-sales · reports-dashboards · Report ① groups by period
   it('Scenario: by branch — B1 6,000 and B3 39,000, no B2 row', async () => {
     const body = await get('E001', '?from=2026-10-05&to=2026-10-05&group_by=branch');
     const branches = table(body, 'by_branch');
-    expect(branches.rows.map((row) => [(row.branch as Cell).id, row.net_sales_amount])).toStrictEqual(
+    expect(
+      branches.rows.map((row) => [(row.branch as Cell).id, row.net_sales_amount]),
+    ).toStrictEqual(
       expect.arrayContaining([
         [B1, 6_000],
         [B3, 39_000],
@@ -239,9 +244,9 @@ describe('add-reports-sales · reports-dashboards · Report ① groups by period
 
   it('Scenario: by month — 2026-10 holds 47,000', async () => {
     const body = await get('E002', '?from=2026-10-01&to=2026-10-05&group_by=month');
-    expect(table(body, 'by_month').rows.map((row) => [row.month, row.net_sales_amount])).toStrictEqual([
-      ['2026-10', 47_000],
-    ]);
+    expect(
+      table(body, 'by_month').rows.map((row) => [row.month, row.net_sales_amount]),
+    ).toStrictEqual([['2026-10', 47_000]]);
   });
 
   it('Scenario: by service — Haircut 27,000 − 8,000 = 19,000, Shave 6,000, Hair wash 2,000', async () => {
@@ -276,9 +281,9 @@ describe('add-reports-sales · reports-dashboards · Report ① groups by period
       await get('E002', '?from=2026-10-05&to=2026-10-05&group_by=product'),
       'by_product',
     );
-    expect(product.rows.map((row) => [(row.product as Cell).id, row.net_sales_amount])).toStrictEqual([
-      [products.POMADE, 12_000],
-    ]);
+    expect(
+      product.rows.map((row) => [(row.product as Cell).id, row.net_sales_amount]),
+    ).toStrictEqual([[products.POMADE, 12_000]]);
   });
 
   it('every grouping has totals equal to the summary for the members it carries (one sum of sales)', async () => {
@@ -303,7 +308,7 @@ describe('add-reports-sales · reports-dashboards · Report ① groups by period
   });
 });
 
-describe('add-reports-sales · reports-dashboards · Report ①\'s line filters narrow the line amounts (owner RS-M2 = A)', () => {
+describe("add-reports-sales · reports-dashboards · Report ①'s line filters narrow the line amounts (owner RS-M2 = A)", () => {
   it('Scenario: services only — 35,000 services, 1,000 discount, −8,000 refunds, 27,000 net, no charges, 3 sales', async () => {
     const body = await get('E002', '?from=2026-10-05&to=2026-10-05&line_type=1');
     expect(Object.fromEntries(body.summary.map((item) => [item.key, item.value]))).toStrictEqual({
@@ -372,7 +377,10 @@ describe('add-reports-sales · reports-dashboards · Report ①\'s line filters 
     });
     expect(body.detail?.rows.map((row) => row.receipt_number)).toStrictEqual(['B3-2026-OCT-00005']);
     expect(body.detail?.rows[0]).toMatchObject({ total: 12_000, service_charge: null, tax: null });
-    const byService = await get('E002', '?from=2026-10-05&to=2026-10-05&line_type=2&group_by=service');
+    const byService = await get(
+      'E002',
+      '?from=2026-10-05&to=2026-10-05&line_type=2&group_by=service',
+    );
     expect(table(byService, 'by_service').rows).toHaveLength(0);
   });
 });
@@ -457,9 +465,19 @@ describe('add-reports-sales · reports-dashboards · Report ① lists each sale 
   });
 
   it('sorts by total and refuses an unknown sort key, a limit above 100 and a detail of another report', async () => {
-    const top = await get('E001', '?from=2026-10-05&to=2026-10-05&detail=sales&sort=-total&limit=1');
-    expect(top.detail?.rows[0]).toMatchObject({ receipt_number: 'B3-2026-OCT-00002', total: 15_000 });
-    for (const query of ['&detail=sales&sort=customer_phone', '&detail=sales&limit=101', '&detail=visits']) {
+    const top = await get(
+      'E001',
+      '?from=2026-10-05&to=2026-10-05&detail=sales&sort=-total&limit=1',
+    );
+    expect(top.detail?.rows[0]).toMatchObject({
+      receipt_number: 'B3-2026-OCT-00002',
+      total: 15_000,
+    });
+    for (const query of [
+      '&detail=sales&sort=customer_phone',
+      '&detail=sales&limit=101',
+      '&detail=visits',
+    ]) {
       const res = await call('E001', `?from=2026-10-05&to=2026-10-05${query}`);
       expect(res.status, query).toBe(400);
       expect(res.body).toMatchObject({ code: 'validation' });
@@ -481,15 +499,23 @@ describe('add-reports-sales · reports-dashboards · Report ① lists each sale 
       business_date: '2026-10-05',
       flags: [],
     });
-    expect((s2?.performers as Cell[]).map((cell) => cell.id)).toStrictEqual([FIXTURE_IDS.employees.E004]);
+    expect((s2?.performers as Cell[]).map((cell) => cell.id)).toStrictEqual([
+      FIXTURE_IDS.employees.E004,
+    ]);
     expect((s2?.branch as Cell).id).toBe(B3);
     expect(byReceipt.get('B3-2026-OCT-00003')).toMatchObject({
       discount: 1_000,
       total: 9_000,
       flags: ['proxy_recorded'],
     });
-    expect(byReceipt.get('B3-2026-OCT-00004')).toMatchObject({ identified: false, flags: ['late_entry'] });
-    expect(byReceipt.get('B3-2026-OCT-00005')).toMatchObject({ kind: 'product_only', performers: [] });
+    expect(byReceipt.get('B3-2026-OCT-00004')).toMatchObject({
+      identified: false,
+      flags: ['late_entry'],
+    });
+    expect(byReceipt.get('B3-2026-OCT-00005')).toMatchObject({
+      kind: 'product_only',
+      performers: [],
+    });
     // S1 (04/Oct) was refunded in full by F1.
     expect(byReceipt.get('B3-2026-OCT-00001')).toMatchObject({ total: 8_000, refunded: 8_000 });
     expect(body.detail?.totals).toMatchObject({ discount: 1_000 });
@@ -523,10 +549,16 @@ describe('add-reports-sales · reports-dashboards · Compare adds the previous p
       previous_from: '2026-10-04',
       previous_to: '2026-10-04',
     });
-    expect(body.summary.find((item) => item.key === 'service_visits_count')?.comparison?.change_percent).toBe(200);
-    expect(body.summary.find((item) => item.key === 'avg_per_visit_amount')?.comparison?.change_percent).toBe(12.5);
+    expect(
+      body.summary.find((item) => item.key === 'service_visits_count')?.comparison?.change_percent,
+    ).toBe(200);
+    expect(
+      body.summary.find((item) => item.key === 'avg_per_visit_amount')?.comparison?.change_percent,
+    ).toBe(12.5);
     // No previous service charge (0): nothing to compare with.
-    expect(body.summary.find((item) => item.key === 'service_charge_amount')?.comparison?.change_percent).toBeNull();
+    expect(
+      body.summary.find((item) => item.key === 'service_charge_amount')?.comparison?.change_percent,
+    ).toBeNull();
   });
 
   it('Scenario: nothing to compare with — previous 02 – 03/Oct has no sales, the change is null', async () => {
@@ -545,7 +577,11 @@ describe('add-reports-sales · reports-dashboards · Compare adds the previous p
     const runner = t.app.get(TransactionRunner);
     const report = t.app.get(SalesReport);
     const metrics = await runner.run((tx) =>
-      report.summary(tx, { scope: { level: 'branches', branch_ids: [B3] }, from: '2026-10-05', to: '2026-10-05' }),
+      report.summary(tx, {
+        scope: { level: 'branches', branch_ids: [B3] },
+        from: '2026-10-05',
+        to: '2026-10-05',
+      }),
     );
     expect(metrics.find((item) => item.key === 'net_sales_amount')?.value).toBe(39_000);
   });
@@ -559,8 +595,14 @@ describe('add-reports-sales · reports-dashboards · Report ① reads a fixed nu
     };
     const reads = (sent: string[]) =>
       sent.filter((sql) => /sale_items|FROM sales|FROM refunds|refund_items/.test(sql));
-    const day = await run('E002', '?from=2026-10-05&to=2026-10-05&compare=true&detail=sales&group_by=service');
-    const month = await run('E001', '?from=2026-10-01&to=2026-10-05&compare=true&detail=sales&group_by=service');
+    const day = await run(
+      'E002',
+      '?from=2026-10-05&to=2026-10-05&compare=true&detail=sales&group_by=service',
+    );
+    const month = await run(
+      'E001',
+      '?from=2026-10-01&to=2026-10-05&compare=true&detail=sales&group_by=service',
+    );
     expect(reads(day).length).toBeGreaterThan(0);
     expect(reads(day)).toHaveLength(reads(month).length);
   });

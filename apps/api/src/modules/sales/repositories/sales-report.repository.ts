@@ -11,7 +11,11 @@ import type { Tx } from '../../../common/database/transaction-runner.js';
 import { Prisma } from '../../../generated/prisma/client.js';
 import type { TableSpec } from '../../platform/index.js';
 import { effectiveSaleCtes } from './effective-sale.repository.js';
-import { type LineFilter, isLineFiltered, lineMatch } from './sales-revenue-breakdown.repository.js';
+import {
+  type LineFilter,
+  isLineFiltered,
+  lineMatch,
+} from './sales-revenue-breakdown.repository.js';
 import { type DateRange, type ScopeFilter, scopeOf } from './sales-revenue.repository.js';
 
 // The statements of report ① beside `SalesRevenue` (add-reports-sales tasks 3.4 and 3.6 · design D6 · D8 · P8-RULE-15
@@ -24,7 +28,11 @@ const between = (alias: string, range: DateRange): Prisma.Sql =>
   Prisma.sql`${Prisma.raw(`${alias}.business_date`)} BETWEEN ${range.from}::date AND ${range.to}::date`;
 
 /** The FINISHED sales `s` of the period; under a line filter only those with at least one matching line. */
-function periodSales(scope: ScopeFilter, range: DateRange, lines: LineFilter | undefined): Prisma.Sql {
+function periodSales(
+  scope: ScopeFilter,
+  range: DateRange,
+  lines: LineFilter | undefined,
+): Prisma.Sql {
   const matching = isLineFiltered(lines)
     ? Prisma.sql`AND EXISTS (
         SELECT 1 FROM sale_items i
@@ -77,7 +85,9 @@ export class SalesReportRepository {
       LEFT JOIN visits v ON v.id = s.visit_id
       LEFT JOIN employees pe ON pe.id = v.performed_by_employee_id
       WHERE ${periodSales(scope, range, lines)}`;
-    return rows[0] ?? { late_entry: 0n, price_overridden: 0n, difference_sales: 0n, proxy_recorded: 0n };
+    return (
+      rows[0] ?? { late_entry: 0n, price_overridden: 0n, difference_sales: 0n, proxy_recorded: 0n }
+    );
   }
 
   /**
@@ -146,12 +156,16 @@ export class SalesReportRepository {
       JOIN branches b ON b.id = s.branch_id
       LEFT JOIN visits v ON v.id = s.visit_id
       LEFT JOIN employees pe ON pe.id = v.performed_by_employee_id
-      ${filtered ? Prisma.sql`LEFT JOIN LATERAL (
+      ${
+        filtered
+          ? Prisma.sql`LEFT JOIN LATERAL (
           SELECT SUM(i.line_total_amount) AS total, SUM(i.line_discount_amount) AS discount
           FROM sale_items i
           LEFT JOIN services sv ON sv.id = i.service_id
           LEFT JOIN products pr ON pr.id = i.product_id
-          WHERE i.sale_id = s.id AND i.removed_at IS NULL AND ${lineMatch(lines)}) m ON TRUE` : Prisma.empty}
+          WHERE i.sale_id = s.id AND i.removed_at IS NULL AND ${lineMatch(lines)}) m ON TRUE`
+          : Prisma.empty
+      }
       ${refundJoin}
       WHERE ${periodSales(scope, range, lines)}`;
     return {

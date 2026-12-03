@@ -172,7 +172,8 @@ export class SalesRevenue implements SalesRevenueReads {
       : [];
 
     const keys = new Set<string>();
-    for (const row of [...lines, ...sales, ...refunds]) if (!row.is_total && row.key !== null) keys.add(row.key);
+    for (const row of [...lines, ...sales, ...refunds])
+      if (!row.is_total && row.key !== null) keys.add(row.key);
     const labelled = ['branch', 'category', 'service', 'product'].includes(group);
     const labels = new Map(
       (labelled ? await this.breakdowns.labels(db, group, [...keys]) : []).map((label) => [
@@ -224,7 +225,8 @@ function orderRows(group: RevenueGroup) {
     (a.key ?? '').localeCompare(b.key ?? '');
   if (group === 'day' || group === 'week' || group === 'month') return byKey;
   return (a: RevenueBreakdownRow, b: RevenueBreakdownRow): number => {
-    if (a.net_sales_amount !== b.net_sales_amount) return a.net_sales_amount < b.net_sales_amount ? 1 : -1;
+    if (a.net_sales_amount !== b.net_sales_amount)
+      return a.net_sales_amount < b.net_sales_amount ? 1 : -1;
     return (a.label?.name_mm ?? '').localeCompare(b.label?.name_mm ?? '') || byKey(a, b);
   };
 }
