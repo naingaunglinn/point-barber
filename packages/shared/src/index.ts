@@ -25,6 +25,7 @@ export * from './format/receipt-number.js';
 export type { FormatWords, Locale } from './format/words.js';
 export * from './list/cursor-page.js';
 export * from './money/discount.js';
+export * from './money/divide.js';
 export * from './money/lakh.js';
 export * from './money/percent.js';
 export type { Mmk } from './money/mmk.js';
