@@ -81,6 +81,7 @@ and fails a repository that writes a table its module does not own.
 | `sales`        | nothing new — the report definitions of ① – ④ (`sales/reports`) read `sales`, `sale_items`, `payments`, `refunds`, `refund_items`, `sale_adjustments`, `discount_codes`, `discount_requests`                                     | `add-reports-sales`          |
 | `scheduling`   | nothing — `Availability` (P2.AVL.01 – 03) reads `schedule_shifts`, `leaves`, and the other tables through ports and reads; no write, no advisory lock                                                                            | `add-availability-lookup`    |
 | `payroll`      | `employee_salaries` (insert, update, archive — never delete), `payroll_line_categories` (insert, update, archive) (the setting `payroll.manual_allocation` stays in `platform`'s `settings`, written through `SettingsWrites`)   | `add-salaries-pay-tab`       |
+| `platform`     | `exports` — one row per accepted background export; inserted with the audit row and the job, deleted by `exports.purge`                                                                                                          | `add-data-export`            |
 
 The report layer of `add-reports-sales` (design D1 · ADR-015 action item 1 · ADR-001 rule 1): the shell — registry,
 period, scope, runner, comparison, tables, catalogue and the one controller of P8.RPT.01 – .07 — is `platform/reports`

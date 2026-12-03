@@ -41,4 +41,7 @@ export const EXPORT_EXTENSIONS: Record<ExportFormat, string> = {
   pdf: 'pdf',
 };
 
+/** The statuses `export.ready` announces (the job ended). */
+export const EXPORT_READY_STATUSES = ['completed', 'failed'] as const;
+
 export const EXPORT_STATUSES = ['queued', 'running', 'completed', 'failed'] as const;

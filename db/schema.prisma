@@ -410,6 +410,7 @@ model branches {
   stock_transfers_stock_transfers_from_branch_idTobranches stock_transfers[]                  @relation("stock_transfers_from_branch_idTobranches")
   stock_transfers_stock_transfers_to_branch_idTobranches   stock_transfers[]                  @relation("stock_transfers_to_branch_idTobranches")
   visits                                                   visits[]
+  exports exports[]
 
   @@unique([company_id, code], map: "branches_company_id_code_idx")
 }
@@ -1069,6 +1070,28 @@ model expenses {
   @@index([category_id, expense_date])
   @@index([company_id, expense_date])
   @@index([company_id, expense_date, branch_id], map: "expenses_pnl", where: raw("((status = 2) AND (deleted_at IS NULL))"))
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model exports {
+  id                   String    @id @db.Uuid
+  requested_by_user_id String    @db.Uuid
+  kind                 String    @db.VarChar(30)
+  key                  String?   @db.VarChar(64)
+  format               String    @db.VarChar(10)
+  query                Json
+  branch_id            String?   @db.Uuid
+  size                 String?   @db.VarChar(10)
+  language             Int       @db.SmallInt
+  row_count            Int?
+  error_params         Json?
+  requested_at         DateTime  @db.Timestamptz(6)
+  business_date        DateTime  @db.Date
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  branches             branches? @relation(fields: [branch_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                users     @relation(fields: [requested_by_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([requested_by_user_id, created_at])
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -2378,6 +2401,7 @@ model users {
   visits_visits_completed_by_user_idTousers                                         visits[]                         @relation("visits_completed_by_user_idTousers")
   visits_visits_incomplete_by_user_idTousers                                        visits[]                         @relation("visits_incomplete_by_user_idTousers")
   visits_visits_started_by_user_idTousers                                           visits[]                         @relation("visits_started_by_user_idTousers")
+  exports exports[]
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.

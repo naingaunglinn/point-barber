@@ -51,13 +51,14 @@ export class Attachments {
 
   /**
    * A new attachment id and the key to store its object under before the row exists:
-   * `att/<yyyy>/<mm>/<id>/original.<ext>` (ADR-014), the month in Myanmar Time.
+   * `<prefix>/<yyyy>/<mm>/<id>/original.<ext>` (ADR-014), the month in Myanmar Time. The prefix is `att`; the
+   * files of an export are `exports` (add-data-export design D4 / D6: the bucket's one-day rule is by prefix).
    */
-  newGeneratedKey(ext: string): { id: string; storage_key: string } {
+  newGeneratedKey(ext: string, prefix = 'att'): { id: string; storage_key: string } {
     const now = this.clock.now();
     const id = uuidV7(now.getTime());
     const [year, month] = businessDateOf(now).split('-');
-    return { id, storage_key: `att/${year ?? ''}/${month ?? ''}/${id}/original.${ext}` };
+    return { id, storage_key: `${prefix}/${year ?? ''}/${month ?? ''}/${id}/original.${ext}` };
   }
 
   /** One row for an object already in storage, inside the caller's transaction. */

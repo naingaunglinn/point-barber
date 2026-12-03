@@ -23,7 +23,10 @@ import { CodeTables } from './code-tables/code-tables.js';
 import { ChromiumDocumentRenderer } from './documents/chromium-renderer.js';
 import { DocumentRenderer } from './documents/document-renderer.js';
 import { ExportPolicy } from './exports/export-policy.js';
+import { ExportRunJob } from './exports/export-run.job.js';
 import { ExportSources } from './exports/export-source.js';
+import { ExportsController } from './exports/exports.controller.js';
+import { ExportsService } from './exports/exports.service.js';
 import { Idempotency } from './idempotency/idempotency.service.js';
 import { IdempotentInterceptor } from './idempotency/idempotent.js';
 import { JobsModule } from './jobs/jobs.module.js';
@@ -42,6 +45,7 @@ import { ReportsController } from './reports/reports.controller.js';
 import { ReportsService } from './reports/reports.service.js';
 import { StaffSessions } from './rate-limit/staff-sessions.js';
 import { AttachmentsRepository } from './repositories/attachments.repository.js';
+import { ExportsRepository } from './repositories/exports.repository.js';
 import { BranchClosuresRepository } from './repositories/branch-closures.repository.js';
 import { IdempotencyRepository } from './repositories/idempotency.repository.js';
 import { OpeningHoursRepository } from './repositories/opening-hours.repository.js';
@@ -124,6 +128,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     MaintenanceController,
     SettingsWriteController,
     AttachmentsController,
+    // add-data-export part B — P8.EXP.01 (the other three routes come with ExportJobs).
+    ExportsController,
     // add-website-management — mounted part by part (website/not-built.ts): A2 the hours, A3 the
     // closures' list and create, A4 the edit and the archive.
     WebsiteHoursController,
@@ -158,6 +164,9 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     // add-data-export design D1 / D2 — the registry of exportable lists and the export policy.
     ExportSources,
     ExportPolicy,
+    ExportsRepository,
+    ExportsService,
+    ExportRunJob,
     Audit,
     AuditReads,
     AuditedInterceptor,

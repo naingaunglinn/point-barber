@@ -20,6 +20,7 @@ import {
   cashReturnCancelled,
   cashReturnCreated,
   expenseUpdated,
+  exportReady,
   importUpdated,
   incomeUpdated,
   paymentVoided,
@@ -50,6 +51,7 @@ describe('realtime catalogue — finance entries', () => {
       'cash_return.cancelled',
       'cash_return.created',
       'expense.updated',
+      'export.ready',
       'import.updated',
       'income.updated',
       'payment.voided',
@@ -95,6 +97,30 @@ describe('realtime catalogue — finance entries', () => {
     );
     expect(expenseUpdated.payload.safeParse({ ...expense, source: 7 }).success).toBe(false);
     expect(expenseUpdated.payload.safeParse({ ...expense, status: 0 }).success).toBe(false);
+  });
+
+  // add-data-export task 3.6 - `export.ready`: ids, status and the generated file name (API-RT-02).
+  it('export.ready carries { export_id, status, file_name, error_code? } for the exports entity', () => {
+    const fileName = 'point-bookings-2026-10-05_2026-10-05.csv';
+    expect(exportReady.entity).toStrictEqual({ type: 'exports', id_member: 'export_id' });
+    expect(Object.keys(exportReady.payload.shape)).toStrictEqual([
+      'export_id',
+      'status',
+      'file_name',
+      'error_code',
+    ]);
+    const ok = { export_id: ID, status: 'completed', file_name: fileName };
+    expect(exportReady.payload.safeParse(ok).success).toBe(true);
+    const failed = { ...ok, status: 'failed', error_code: 'export_too_large' };
+    expect(exportReady.payload.safeParse(failed).success).toBe(true);
+    for (const bad of [
+      { ...ok, status: 'queued' },
+      { ...ok, file_name: 'Ma Hnin.csv' },
+      { ...ok, error_code: 'Too many rows (60,000)' },
+      { ...ok, message: 'free text' },
+    ]) {
+      expect(exportReady.payload.safeParse(bad).success).toBe(false);
+    }
   });
 
   // add-data-import task 1.6 - P8-RULE-07: `import.updated` names the job and its status, nothing else.
