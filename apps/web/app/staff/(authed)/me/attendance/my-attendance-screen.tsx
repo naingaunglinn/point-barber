@@ -231,6 +231,8 @@ function RecordSheet({
     latitude == null || longitude == null ? null : `${latitude}, ${longitude}`;
   const inPlace = place(record.clock_in_latitude, record.clock_in_longitude);
   const outPlace = place(record.clock_out_latitude, record.clock_out_longitude);
+  const inText = `${t('my.position')}: ${inPlace ?? ''}`;
+  const outText = `${t('my.position')}: ${outPlace ?? ''}`;
   return (
     <Sheet
       open
@@ -249,7 +251,7 @@ function RecordSheet({
           </dd>
           {inPlace === null ? null : (
             <dd className="text-sm text-muted-foreground" data-testid="my-record-in-position">
-              {`${t('my.position')}: ${inPlace}`}
+              {inText}
             </dd>
           )}
         </div>
@@ -263,7 +265,7 @@ function RecordSheet({
           </dd>
           {outPlace === null ? null : (
             <dd className="text-sm text-muted-foreground" data-testid="my-record-out-position">
-              {`${t('my.position')}: ${outPlace}`}
+              {outText}
             </dd>
           )}
         </div>
