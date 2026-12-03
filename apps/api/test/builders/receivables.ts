@@ -87,7 +87,7 @@ async function category(prisma: PrismaService, companyId: string, loan: boolean)
 }
 
 /** The fields payroll_runs_status_fields_chk and payroll_runs_reopen_chk ask for each run status. */
-function runFields(
+export function runFields(
   status: PayrollSeed['run_status'],
   at: Date,
 ): Partial<Prisma.payroll_runsUncheckedCreateInput> {

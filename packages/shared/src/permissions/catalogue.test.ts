@@ -50,6 +50,8 @@ const PART6_MODULES = new Set(['product', 'supplier', 'stock_adjustment_reason']
 const PART5_ATTENDANCE_QR_MODULES = new Set(['attendance_qr']);
 /** The Part 7 §10 modules of add-expenses-incomes (below); the cash-out codes come later. */
 const PART7_MODULES = new Set(['expense', 'income']);
+/** The Part 7 §10 module of add-pnl (below). */
+const PART7_PNL_MODULES = new Set(['pnl']);
 /** The `stock` module of add-stock-levels-usage and add-stock-counts (below). */
 const PART6_STOCK_MODULES = new Set(['stock']);
 /** The `cashout` module of add-cash-outs-returns (below); the other Part 7 modules come with their changes. */
@@ -155,6 +157,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART5_COMMISSION_MODULES,
       ...PART6_MODULES,
       ...PART7_MODULES,
+      ...PART7_PNL_MODULES,
       ...PART7_CLOSING_MODULES,
       ...PART6_STOCK_MODULES,
       ...PART7_CASHOUT_MODULES,
@@ -454,6 +457,31 @@ describe('add-product-catalogue · inventory · The product catalogue has twelve
   it('types a Part 6 code', () => {
     const code: PermissionCode = 'stock_adjustment_reason.delete';
     expect(permissionLevel(code)).toBe('company');
+  });
+});
+
+// add-pnl task 1.2 — spec "The code pnl.view exists at mixed level and the Manager holds it" (Part 7 §10 · D-FIN-05 ·
+// D-ROLE-09 · ADR-011 · ADR-012): exactly one entry, module `pnl`, action `view`, kind `crud`, level `mixed`. The
+// sync, the Manager and the Barber seeds: base-seed.int.test.ts.
+describe('add-pnl · finance-closing · The code pnl.view exists at mixed level', () => {
+  it('holds exactly one pnl entry: pnl.view, crud, mixed, with its label key', () => {
+    const pnl = PERMISSIONS.filter((entry) => PART7_PNL_MODULES.has(entry.module));
+    expect(
+      pnl.map((entry) => [
+        entry.code,
+        entry.module,
+        entry.action,
+        entry.kind,
+        entry.level,
+        entry.label_key,
+      ]),
+    ).toStrictEqual([['pnl.view', 'pnl', 'view', 'crud', 'mixed', 'permission.pnl.view']]);
+    expect(PERMISSIONS.filter((entry) => entry.code === 'pnl.view')).toHaveLength(1);
+  });
+
+  it('types the code', () => {
+    const code: PermissionCode = 'pnl.view';
+    expect(permissionLevel(code)).toBe('mixed');
   });
 });
 
