@@ -8,7 +8,7 @@ import { CatalogModule } from '../catalog/index.js';
 import { InventoryModule, SalesStockRegistry } from '../inventory/index.js';
 import { PayrollModule } from '../payroll/index.js';
 import { BranchUsage, PeopleModule } from '../people/index.js';
-import { CodeTables, Jobs, PlatformModule } from '../platform/index.js';
+import { CodeTables, Jobs, PlatformModule, SearchPorts } from '../platform/index.js';
 import { SchedulingModule } from '../scheduling/index.js';
 import { CollectorList } from './collectors/collector-list.js';
 import { SaleAccess } from './access/sale-access.js';
@@ -48,6 +48,7 @@ import { SaleAdjustmentsRepository } from './repositories/sale-adjustments.repos
 import { ReceiptListRepository } from './repositories/receipt-list.repository.js';
 import { RefundsRepository } from './repositories/refunds.repository.js';
 import { SaleItemsRepository } from './repositories/sale-items.repository.js';
+import { SaleSearchRepository } from './repositories/sale-search.repository.js';
 import { SalesRepository } from './repositories/sales.repository.js';
 import { DiscountCodes } from './discounts/discount-codes.js';
 import { DiscountCodesController } from './discounts/discount-codes.controller.js';
@@ -128,6 +129,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     Refunds,
     RefundAccess,
     PilotPaymentMethods,
+    SaleSearchRepository,
   ],
   exports: [
     PaymentMethodSeed,
@@ -141,6 +143,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     EffectiveSale,
     SaleAdjustmentsRepository,
     Payments,
+    RefundsRepository,
     SalesFinish,
     PilotPaymentMethods,
   ],
@@ -162,6 +165,8 @@ export class SalesModule implements OnModuleInit {
     private readonly sales: SalesRepository,
     private readonly salesStock: SalesStockRegistry,
     private readonly salesStockAdapter: SalesStockAdapter,
+    private readonly searchPorts: SearchPorts,
+    private readonly saleSearch: SaleSearchRepository,
   ) {}
 
   onModuleInit(): void {
@@ -184,5 +189,7 @@ export class SalesModule implements OnModuleInit {
     this.usage.register('open_sales', (tx, branchId) => this.sales.openAt(tx, branchId));
     // add-stock-levels-usage design D1 (SL4): `inventory` declares the port, `sales` implements it.
     this.salesStock.use(this.salesStockAdapter);
+    // add-global-search design D1: `platform` declares the ports, `sales` answers the sales group.
+    this.searchPorts.useSales(this.saleSearch);
   }
 }
