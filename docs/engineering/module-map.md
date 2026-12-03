@@ -194,6 +194,8 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 | `eligibility:<branch_id>`         | `EligibilityLock.acquire`           | `catalog`      | exclusive — every P2.ELG.02 of one branch                                                                 | `add-service-eligibility`    |
 | `commission:<employee_id>`        | `AssignmentLock.acquire`            | `commission`   | exclusive — every write of one employee's assignments (after the payroll lock, before the row locks)      | `add-commission-plans`       |
 | `bktoken:<sha256 hex>`            | `BookingTokenLock.acquire`          | `booking`      | exclusive, waits — every create of one manage token (before any row lock; API-IDEM-06)                    | `add-staff-booking`          |
+| `closure:<branch_id>`             | `lockClosures` (closures repo)      | `platform`     | exclusive — every create or edit of one branch's closures, before the overlap check                       | `fix-exclude-race-500`       |
+| `leave:<employee_id>`             | `LeavesRepository`                  | `scheduling`   | exclusive — every write that runs the EXCLUDE `leaves_no_overlap` (insert, date edit, decision)           | `fix-exclude-race-500`       |
 
 Receivable writes (`add-receivables` design D1) take **only the receivable row lock**
 (`employee_receivables`, `FOR UPDATE`, first): no day lock and no payroll lock. For a cash-out caller

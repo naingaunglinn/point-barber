@@ -2,7 +2,8 @@ import { type Leave, LeaveStatus, leaveSchema } from '@point/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { leaveRow } from './builders/leaves.js';
-import { PAID, SICK, body, leavesHttp, type LeavesHttp } from './helpers/leaves-http.js';
+import { answerAfterLockHeld } from './helpers/advisory-lock.js';
+import { E, PAID, SICK, body, leavesHttp, type LeavesHttp } from './helpers/leaves-http.js';
 import { resetLeaveTypes } from './helpers/leave-types.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 
@@ -33,6 +34,19 @@ const problemOf = (answer: { body: unknown }) => answer.body as Record<string, u
 const stored = (id: string) => t.prisma.leaves.findUniqueOrThrow({ where: { id } });
 
 describe('add-leave-requests · leave · A pending leave is edited by its requester, its employee or leave.update', () => {
+  // An edit that moves the dates runs the EXCLUDE on its UPDATE, so it takes the employee's leave lock too.
+  it('Scenario: An edit takes the employee’s leave lock before it updates', async () => {
+    const id = await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-08' });
+    const res = await answerAfterLockHeld(t.prisma, `leave:${E.E004}`, () =>
+      api.update('E004', id, {
+        start_date: '2026-10-09',
+        end_date: '2026-10-09',
+        expected_updated_at: STAMP,
+      }),
+    );
+    expect(res.status).toBe(200);
+  });
+
   it('Scenario: Move a day off by one day — 200, updated_at 9:30 AM, still PENDING', async () => {
     const id = await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-08' });
     const res = await api.update('E004', id, {
