@@ -27,6 +27,7 @@ export const NAMESPACES = [
   'leaveType',
   'maintenance',
   'me',
+  'notification',
   'permission',
   'pos',
   'prices',

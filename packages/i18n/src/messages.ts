@@ -16,6 +16,7 @@ import leaveEn from '../messages/en/leave.json';
 import leaveTypeEn from '../messages/en/leaveType.json';
 import maintenanceEn from '../messages/en/maintenance.json';
 import meEn from '../messages/en/me.json';
+import notificationEn from '../messages/en/notification.json';
 import permissionEn from '../messages/en/permission.json';
 import posEn from '../messages/en/pos.json';
 import pricesEn from '../messages/en/prices.json';
@@ -55,6 +56,7 @@ import leaveMy from '../messages/my/leave.json';
 import leaveTypeMy from '../messages/my/leaveType.json';
 import maintenanceMy from '../messages/my/maintenance.json';
 import meMy from '../messages/my/me.json';
+import notificationMy from '../messages/my/notification.json';
 import permissionMy from '../messages/my/permission.json';
 import posMy from '../messages/my/pos.json';
 import pricesMy from '../messages/my/prices.json';
@@ -100,6 +102,7 @@ const MESSAGES = {
     leaveType: leaveTypeEn,
     maintenance: maintenanceEn,
     me: meEn,
+    notification: notificationEn,
     permission: permissionEn,
     pos: posEn,
     prices: pricesEn,
@@ -141,6 +144,7 @@ const MESSAGES = {
     leaveType: leaveTypeMy,
     maintenance: maintenanceMy,
     me: meMy,
+    notification: notificationMy,
     permission: permissionMy,
     pos: posMy,
     prices: pricesMy,
