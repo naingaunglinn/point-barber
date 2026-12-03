@@ -38,9 +38,15 @@ import { RecipientRules } from './notifications/recipient-rules.js';
 import { Observability } from './observability/observability.js';
 import { PublicLimitGuard } from './rate-limit/public-limit.js';
 import { RateLimiter } from './rate-limit/rate-limiter.js';
-import { InMemoryRealtimePublisher } from './realtime/in-memory-publisher.js';
 import { RealtimeBridge } from './realtime/bridge.js';
+import { RealtimeGateway } from './realtime/gateway.js';
+import { HandshakeGuard } from './realtime/handshake.js';
+import { MaintenanceCut } from './realtime/maintenance-cut.js';
+import { MidnightRoomRefresher } from './realtime/midnight-refresh.js';
+import { RealtimeDirectory, SocketSessions } from './realtime/ports.js';
 import { RealtimePublisher } from './realtime/publisher.js';
+import { RoomPlanner } from './realtime/room-plan.js';
+import { SocketIoPublisher } from './realtime/socket-io-publisher.js';
 import { ReportCatalog } from './reports/report-catalog.js';
 import { ReportRegistry } from './reports/report-registry.js';
 import { ReportRunner } from './reports/report-runner.js';
@@ -225,10 +231,20 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     StaffSessions,
     RateLimiter,
     Observability,
-    // add-realtime-gateway A2 — the bridge from a committed event to the publisher; the publisher is the
-    // in-memory fake until the socket (SocketIoPublisher, part A4) replaces it (design D1 · D4).
+    // add-realtime-gateway — the bridge from a committed event to the publisher (A2), the socket gateway, its
+    // handshake and rooms, the 00:00 recompute and the maintenance cut (A3 – A5). The two ports are filled by
+    // `auth` and `people` at start-up (design D1); the publisher is the socket one — the integration tests
+    // replace it with `InMemoryRealtimePublisher`.
     RealtimeBridge,
-    { provide: RealtimePublisher, useClass: InMemoryRealtimePublisher },
+    SocketSessions,
+    RealtimeDirectory,
+    HandshakeGuard,
+    RoomPlanner,
+    SocketIoPublisher,
+    { provide: RealtimePublisher, useExisting: SocketIoPublisher },
+    RealtimeGateway,
+    MidnightRoomRefresher,
+    MaintenanceCut,
     // ADR-013: one headless Chromium per API process, launched on first use (design D10).
     { provide: DocumentRenderer, useClass: ChromiumDocumentRenderer },
     // The seams of design D13: the maintenance gate on the store (add-settings-store design D9);
@@ -286,6 +302,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SiteContentReader,
     RateLimiter,
     StaffSessions,
+    SocketSessions,
+    RealtimeDirectory,
     SettingsModule,
     MaintenanceGate,
     TodayBranch,

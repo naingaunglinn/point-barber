@@ -9,6 +9,7 @@ import {
   CodeTables,
   CompanyOfSettings,
   PlatformModule,
+  RealtimeDirectory,
   RecipientDirectory,
   RegisteredGrantSource,
   SettingBranches,
@@ -170,6 +171,7 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly uploaderNames: UploaderNames,
     private readonly settingBranches: SettingBranches,
     private readonly gateGrants: RegisteredGrantSource,
+    private readonly realtimeDirectory: RealtimeDirectory,
     private readonly grantSource: GrantSource,
     private readonly websitePeople: WebsitePeople,
     private readonly displayNames: DisplayNames,
@@ -223,6 +225,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     this.recipientDirectory.use(this.recipients);
     // The maintenance gate decides on the same grant rows as the access guard (design D9).
     this.gateGrants.use(this.grantSource);
+    // The realtime gateway's rooms for a company-scope reader: every branch (add-realtime-gateway design D1).
+    this.realtimeDirectory.use(() => this.directory.allBranchIds());
     // sync.code_tables (design D10): the catalogue first, then the base seed that reads it.
     this.codeTables.contribute('permission catalogue', 10, async () => {
       await this.runner.run((tx) => this.catalogue.sync(tx, PERMISSIONS));

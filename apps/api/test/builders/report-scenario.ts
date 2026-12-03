@@ -43,6 +43,8 @@ interface Line {
   readonly price: number;
   /** The performer of a SERVICE line. */
   readonly by?: Person;
+  /** A TRANSPORT_FEE line: no service, product or performer, no discount (D-SVC-06). */
+  readonly transport?: boolean;
   readonly discount?: number;
 }
 
@@ -149,7 +151,7 @@ export async function reportSale(prisma: PrismaService, row: Row): Promise<Built
         id,
         sale_id: saleId,
         sort_order: order++,
-        line_type: line.service !== undefined ? 1 : 2,
+        line_type: line.transport === true ? 3 : line.service !== undefined ? 1 : 2,
         service_id: line.service === undefined ? null : services[line.service],
         product_id: line.product === undefined ? null : products[line.product],
         performed_by_employee_id: line.by === undefined ? null : employees[line.by],
