@@ -133,6 +133,24 @@ describe('the Stock menu', () => {
     expect(screen.queryByText(/Stock counts/)).toBeNull();
   });
 
+  // add-stock-counts task 6.1 — AD-NAV-02 order, the one list: Products, Stock levels, (Movements,) Purchases,
+  // Transfers, Stock counts, Suppliers, (Usage last — Movements and Usage come with add-stock-levels-usage B2).
+  it('Scenario: A user holding every code sees the Stock menu in the order of AD-NAV-02', () => {
+    const me = {
+      ...PEOPLE.kyawZin,
+      grants: [...PEOPLE.kyawZin.grants, ...MANAGER.grants, ...ZAW.grants],
+    };
+    renderPos(<Screens />, { me });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
+      'Products /stock/products',
+      'Stock levels /stock/levels',
+      'Purchases /stock/purchases',
+      'Transfers /stock/transfers',
+      'Stock counts /stock/counts',
+      'Suppliers /stock/suppliers',
+    ]);
+  });
+
   it('the screen of a path: the most specific address wins, other paths belong to none', () => {
     const screens = [
       { key: 'products', label: 'Products', href: '/stock/products' },
