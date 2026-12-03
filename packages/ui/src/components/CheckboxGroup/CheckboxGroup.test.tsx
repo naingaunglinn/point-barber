@@ -89,9 +89,9 @@ describe('CheckboxGroup', () => {
 
   it('is named by aria-label where a visible title already names it', () => {
     renderIntl(
-      <CheckboxGroup aria-label="Pick" options={OPTIONS} values={[]} onChange={vi.fn()} />,
+      <CheckboxGroup aria-label={PICK} options={OPTIONS} values={[]} onChange={vi.fn()} />,
     );
-    expect(screen.getByRole('group', { name: 'Pick' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: PICK })).toBeTruthy();
   });
 
   it('shows the message the caller words for a code', () => {
