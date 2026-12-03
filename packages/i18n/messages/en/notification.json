@@ -1,4 +1,7 @@
 {
+  "booking": {
+    "new": "New booking: {customer} on {date} at {time}"
+  },
   "job": {
     "failed": "Background job {job_name} failed after {attempts} attempts."
   },
