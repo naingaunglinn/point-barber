@@ -176,7 +176,8 @@ export class Availability {
   }
 
   private assertInWindow(ctx: Ctx, date: BusinessDate): void {
-    if (date < ctx.today || date > ctx.last) throw new ProblemException(ErrorCode.OUTSIDE_WINDOW, 422);
+    if (date < ctx.today || date > ctx.last)
+      throw new ProblemException(ErrorCode.OUTSIDE_WINDOW, 422);
   }
 
   /** The day of `date` for a slot list or an offer: the window, the closure and the pricing answer here, in that order. */

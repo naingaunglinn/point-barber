@@ -21,9 +21,7 @@ const iso = (at: Date | null): string | null => (at === null ? null : toMmtIso(a
 export function itemsOf(values: readonly string[]): AvailabilityItem[] {
   return values.map((value) => {
     const [service_id = '', variant] = value.split(':');
-    return variant === undefined
-      ? { service_id }
-      : { service_id, service_variant_id: variant };
+    return variant === undefined ? { service_id } : { service_id, service_variant_id: variant };
   });
 }
 

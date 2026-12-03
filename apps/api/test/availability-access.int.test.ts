@@ -185,7 +185,11 @@ describe('response shapes (API-DATA-03)', () => {
   });
 
   it('Scenario: an item with a variant key is read as service:variant', async () => {
-    const res = await get('E004', 'slots', `branch_id=${B3}&item=${HAIRCUT}:${randomUUID()}&date=2026-10-06`);
+    const res = await get(
+      'E004',
+      'slots',
+      `branch_id=${B3}&item=${HAIRCUT}:${randomUUID()}&date=2026-10-06`,
+    );
     // Haircut has no options: the variant is ignored and the request still answers.
     expect(res.status).toBe(200);
   });
