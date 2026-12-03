@@ -21,9 +21,11 @@ import {
 } from '@point/ui';
 
 import { WithOfflineHelp } from '../../components/pos/OfflineHelp';
+import { GlobalSearch, GlobalSearchButton } from '../../components/search/GlobalSearch';
 import { StaffBottomNav, useStaffRail } from '../../components/pos/StaffBottomNav';
 import { api, setApiHandlers } from '../api/client';
 import { useInstallListener } from '../pwa/use-install-capability';
+import { clearRecentSearches } from '../search/recent';
 import { RealtimeProvider } from '../realtime/provider';
 import { BranchProvider, initialBranchId, startBranchOf } from './branch';
 import { GrantsProvider } from './grants';
@@ -87,6 +89,8 @@ export async function signOut(): Promise<void> {
   // From here a 401 is expected: a query still in flight (Today refreshes its visits) would otherwise send
   // the browser to the login screen without the reason, before "You signed out" (e2e of 28/Oct/2026).
   setApiHandlers({});
+  // The recent searches of this tab hold customer names and phones: gone before the session ends (GS-B).
+  clearRecentSearches();
   await api('/auth/logout', { method: 'POST', signIn: true }).catch(() => undefined);
   navigation.assign(loginUrl({ reason: 1 }));
 }
@@ -225,6 +229,8 @@ function StaffShell({
             />
           ) : undefined
         }
+        search={<GlobalSearch />}
+        mobileSearch={<GlobalSearchButton />}
         language={<LanguageSwitch value={locale} onChange={setLanguage} />}
         userMenu={
           <div className="flex items-center gap-2">
