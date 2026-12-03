@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { LeaveType, LeaveTypeCreateBody, LeaveTypeUpdateBody } from '@point/shared';
 
 import { api } from '../api/client';
+import type { SortChange } from './reorder';
 
 // The Settings › Leave types screen's server state (AD-STATE-01 · AD-RT-02 · add-leave-types design D9):
 // the list (P2.LVT.01) is never treated as fresh — loaded again on mount and on window focus (Part 2 §13
@@ -33,7 +34,7 @@ export function useLeaveTypes(includeArchived: boolean, enabled = true) {
   });
 }
 
-function useLeaveTypeWrite<Body>(request: (body: Body) => Promise<LeaveType>) {
+function useLeaveTypeWrite<Body, Result>(request: (body: Body) => Promise<Result>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: request,
@@ -58,4 +59,16 @@ export function useUpdateLeaveType(id: string) {
 /** P2.LVT.04 — archive; 409 `leave_type_in_use` while a PENDING leave uses the type. */
 export function useArchiveLeaveType(id: string) {
   return useLeaveTypeWrite(() => api<LeaveType>(`/leave-types/${id}/archive`, { method: 'POST' }));
+}
+
+/**
+ * P2.LVT.03 once per moved row, one after another (LT2 · design D9): the first failure stops the loop and is
+ * thrown; the list is loaded again in every case, so the screen shows the stored order.
+ */
+export function useReorderLeaveTypes() {
+  return useLeaveTypeWrite(async (changes: readonly SortChange[]) => {
+    for (const { id, ...body } of changes)
+      await api<LeaveType>(`/leave-types/${id}`, { method: 'PATCH', body });
+    return changes.length;
+  });
 }

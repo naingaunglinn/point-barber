@@ -201,6 +201,19 @@ describe('ChoiceGroup', () => {
     expect(message.closest(`[id="${describedBy}"]`)).not.toBeNull();
   });
 
+  it("a screen's own wording of an error code replaces error.<code> (FieldError.message, as FormField)", () => {
+    renderIntl(
+      <ChoiceGroup
+        label={REASON}
+        error={{ code: 'category_inactive', message: 'Choose another category.' }}
+        options={options(4)}
+        value={null}
+        onChange={() => {}}
+      />,
+    );
+    expect(screen.getByText('Choose another category.')).toBeTruthy();
+  });
+
   it('an optional group without an error has no asterisk and no message', () => {
     renderIntl(<Controlled count={4} />);
     expect(screen.queryByText('*')).toBeNull();
@@ -355,6 +368,27 @@ describe('ChoiceGroup', () => {
     expect(screen.getByTestId('payment-method-CASH').getAttribute('aria-checked')).toBe('true');
     fireEvent.click(kbz);
     expect(onChange).toHaveBeenCalledWith('id-kbzpay');
+  });
+
+  it('a disabled option of the radio form is dimmed and cannot be chosen (add-leave-requests: half days over two dates)', () => {
+    const onChange = vi.fn();
+    renderIntl(
+      <ChoiceGroup
+        label={REASON}
+        options={[
+          { value: 'full', label: 'Full day' },
+          { value: 'morning', label: 'Morning', disabled: true, testId: 'portion-morning' },
+        ]}
+        value="full"
+        onChange={onChange}
+      />,
+    );
+    const morning = screen.getByTestId('portion-morning');
+    expect(
+      morning.hasAttribute('disabled') || morning.getAttribute('aria-disabled') === 'true',
+    ).toBe(true);
+    fireEvent.click(morning);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('the radio form puts the group test id on its wrapper', () => {

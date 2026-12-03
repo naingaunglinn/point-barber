@@ -1,7 +1,7 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 
 import { InvitedUsers, PeopleModule } from '../people/index.js';
-import { Jobs, PlatformModule, StaffSessions } from '../platform/index.js';
+import { Jobs, PlatformModule, SocketSessions, StaffSessions } from '../platform/index.js';
 import { AuthController } from './auth.controller.js';
 import { GoogleStateStore } from './google/google-state.js';
 import { GoogleController } from './google/google.controller.js';
@@ -15,6 +15,7 @@ import { SessionRepository } from './repositories/session.repository.js';
 import { UserRepository } from './repositories/user.repository.js';
 import { SessionGuard } from './session/session.guard.js';
 import { SESSION_COOKIE, readCookie } from './session/session-cookie.js';
+import { resolveSocketSession } from './session/socket-sessions.js';
 import { SessionService, sessionState } from './session/session.service.js';
 import { SignInService } from './sign-in/sign-in.service.js';
 
@@ -44,6 +45,7 @@ export class AuthModule implements OnModuleInit {
     private readonly jobs: Jobs,
     private readonly cleanup: AuthCleanup,
     private readonly staffSessions: StaffSessions,
+    private readonly socketSessions: SocketSessions,
     private readonly sessions: SessionService,
     private readonly users: UserRepository,
     private readonly invited: InvitedUsers,
@@ -66,5 +68,9 @@ export class AuthModule implements OnModuleInit {
         token !== undefined && sessionState(await this.sessions.resolve(token)).kind === 'valid'
       );
     });
+    // The realtime handshake (API-RT-01): the same cookie reader and the same P1-RULE-04 steps.
+    this.socketSessions.use((cookieHeader) =>
+      resolveSocketSession((token) => this.sessions.resolve(token), cookieHeader),
+    );
   }
 }

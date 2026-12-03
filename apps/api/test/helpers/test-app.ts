@@ -11,7 +11,11 @@ import { Clock } from '../../src/common/clock/clock.js';
 import { AppConfig, loadAppConfig } from '../../src/common/config/config.js';
 import { DatabaseProbe, PrismaService } from '../../src/common/database/prisma.service.js';
 import { LOGGER, createLogger } from '../../src/common/logging/logger.js';
-import { PlatformModule } from '../../src/modules/platform/index.js';
+import {
+  InMemoryRealtimePublisher,
+  PlatformModule,
+  RealtimePublisher,
+} from '../../src/modules/platform/index.js';
 import {
   AccessFixtureController,
   PublicApiFixtureController,
@@ -83,6 +87,11 @@ export interface TestAppOptions {
   readonly env?: Partial<AppConfig['env']>;
   /** Providers replaced for this application, e.g. a closed MaintenanceGate, storage or the renderer. */
   readonly overrides?: readonly { readonly provide: unknown; readonly useValue: unknown }[];
+  /**
+   * `'socket'`: the real `SocketIoPublisher` (the gateway tests of add-realtime-gateway). Default: the
+   * in-memory fake, so every other test reads what an event would send from `InMemoryRealtimePublisher`.
+   */
+  readonly realtime?: 'socket';
   /** The database connections of the application (pg's default is 10) — the D6 concurrency tests. */
   readonly poolSize?: number;
 }
@@ -106,6 +115,9 @@ export async function startTestApp(options: TestAppOptions = {}): Promise<TestAp
   const clock =
     options.clock ?? (options.now === undefined ? undefined : new FixedClock(options.now));
   if (clock !== undefined) builder = builder.overrideProvider(Clock).useValue(clock);
+  if (options.realtime !== 'socket') {
+    builder = builder.overrideProvider(RealtimePublisher).useValue(new InMemoryRealtimePublisher());
+  }
   if (options.probe !== undefined)
     builder = builder.overrideProvider(DatabaseProbe).useValue(options.probe);
   for (const override of options.overrides ?? []) {
