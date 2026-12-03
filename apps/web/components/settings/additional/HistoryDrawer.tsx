@@ -7,6 +7,7 @@ import { Button, Drawer, ErrorState, FormAlert, Skeleton, useFormat } from '@poi
 
 import { screenProblem } from '../../../lib/pos/problem';
 import { useSettingHistory } from '../../../lib/settings/queries';
+import { useRefNames } from '../../../lib/settings/ref-names';
 import { type Translate, formatSettingValue } from './setting-values';
 
 // The history of one value (AD-SET-03 "who, when, old → new" · P1.SET.05 · API-DATA-08 · design D10 ·
@@ -34,7 +35,13 @@ export function HistoryDrawer({
   const format = useFormat('HistoryDrawer');
   const history = useSettingHistory(settingKey, branchId, open);
   const lines = history.data?.pages.flatMap((page) => page.items) ?? [];
-  const value = (raw: unknown) => formatSettingValue(settingKey, raw, { t: tAny, ...format });
+  const refNames = useRefNames(settingKey);
+  const value = (raw: unknown) =>
+    formatSettingValue(settingKey, raw, {
+      t: tAny,
+      ...format,
+      ...(refNames === undefined ? {} : { refNames }),
+    });
   return (
     <Drawer open={open} onOpenChange={onOpenChange} title={t('action.history')}>
       <div className="flex flex-col gap-3" data-testid={`setting-${settingKey}-history`}>

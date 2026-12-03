@@ -4,13 +4,20 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import { isLocale } from '@point/i18n';
-import { type PickerPurpose, type ProductPick, StockState, localized } from '@point/shared';
+import {
+  type PickerPurpose,
+  type ProductPick,
+  StockState,
+  localized,
+  moneyFromWire,
+} from '@point/shared';
 import {
   Button,
   DataText,
   EmptyState,
   ErrorState,
   FlagChip,
+  MoneyText,
   SearchInput,
   Skeleton,
 } from '@point/ui';
@@ -25,7 +32,9 @@ import { ChipToggle } from './ChipToggle';
 // server), the category chips and the rows of `GET /v1/products/picker` — name, SKU, the quantity at the
 // branch with its flag, and "Recent" on the caller's recent usage products. The form that hosts it (a
 // dialog, a bottom sheet on a phone, a panel from 768 px) decides the frame; the usage form (#57 / #59 / #60
-// / part B2) uses the same component. Quantities are right-aligned tabular digits.
+// / part B2) uses the same component. Quantities are right-aligned tabular digits. For `purpose` = `sale`
+// each row shows the price and "5 in stock" under the name (add-product-lines design D14 · AD-POS-04),
+// with the same flags.
 
 const SEARCH_DELAY_MS = 300;
 
@@ -38,6 +47,7 @@ export interface ProductPickerProps {
 
 export function ProductPicker({ branchId, purpose, onPick, selectedId }: ProductPickerProps) {
   const t = useTranslations('stock');
+  const tProduct = useTranslations('pos.product');
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
   const [text, setText] = useState('');
@@ -87,14 +97,26 @@ export function ProductPicker({ branchId, purpose, onPick, selectedId }: Product
                       <DataText>{product.sku}</DataText>
                     </span>
                   )}
+                  {purpose === 'sale' ? (
+                    <span className="flex flex-wrap gap-x-3 text-sm tabular-nums text-muted-foreground">
+                      {product.sell_price_amount == null ? null : (
+                        <MoneyText amount={moneyFromWire(product.sell_price_amount)} />
+                      )}
+                      <span>
+                        {tProduct('inStock', { quantity: quantityText(product.quantity_on_hand) })}
+                      </span>
+                    </span>
+                  ) : null}
                   {product.recent === true ? (
                     <span className="text-xs font-semibold text-primary">{t('picker.recent')}</span>
                   ) : null}
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
-                  <span className="tabular-nums text-end font-semibold">
-                    {quantityText(product.quantity_on_hand)}
-                  </span>
+                  {purpose === 'sale' ? null : (
+                    <span className="tabular-nums text-end font-semibold">
+                      {quantityText(product.quantity_on_hand)}
+                    </span>
+                  )}
                   {product.state === StockState.NEGATIVE ? (
                     <FlagChip flag="negative_stock" />
                   ) : null}

@@ -11,16 +11,16 @@ import {
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { Eligibility, ServiceCatalog } from '../../catalog/index.js';
 import { Assignments, PeopleDirectory } from '../../people/index.js';
-import { BranchClosures } from '../../platform/index.js';
+import { BranchClosures, SettingsReader } from '../../platform/index.js';
 import { BookingsOutsideShift } from '../bookings/bookings-outside-shift.js';
-import { LEAVE_HALF_DAY_CUTOFF } from '../leave/leave-interval.rule.js';
 import { LeavesRepository } from '../repositories/leaves.repository.js';
 import { ShiftsRepository } from '../repositories/shifts.repository.js';
 import { conflictReasons } from './conflict-reasons.js';
 
 // P2.SHF.07 (add-schedule-roster design D5 · owners RS3 – RS5): the BOOKED bookings of a branch in a range of
 // at most 42 dates that no longer fit the roster, one item per reason, ordered by start then reason order, in a
-// fixed number of queries (CG-DB-09). Bookings are only read; the cut-off is `LEAVE_HALF_DAY_CUTOFF`.
+// fixed number of queries (CG-DB-09). Bookings are only read; the cut-off is the setting
+// `leave.half_day_cutoff_time` (D-LV-05), read once per call.
 
 @Injectable()
 export class ConflictsReader {
@@ -33,6 +33,7 @@ export class ConflictsReader {
     private readonly assignments: Assignments,
     private readonly directory: PeopleDirectory,
     private readonly catalog: ServiceCatalog,
+    private readonly settings: SettingsReader,
   ) {}
 
   async read(db: Tx, query: ConflictsQuery): Promise<ScheduleConflict[]> {
@@ -50,7 +51,7 @@ export class ConflictsReader {
     const employeeIds = [...new Set(blocks.map((block) => block.booked_employee_id))];
     const serviceIds = [...new Set(items.map((item) => item.service_id))];
     const range = { from, to };
-    const [shifts, leaves, closed, periods, statuses, sellable] = await Promise.all([
+    const [shifts, leaves, closed, periods, statuses, sellable, settings] = await Promise.all([
       this.shifts.activeShifts(db, { employee_ids: employeeIds, branch_id: branchId, ...range }),
       this.leaves.blocksFor(db, {
         employee_ids: employeeIds,
@@ -61,6 +62,7 @@ export class ConflictsReader {
       this.assignments.periodsAt(db, { branch_id: branchId, ...range }),
       this.directory.statusesOf(db, employeeIds),
       this.catalog.sellableAt(db, branchId, serviceIds),
+      this.settings.effective(['leave.half_day_cutoff_time']),
     ]);
     const itemsOf = new Map<string, string[]>();
     for (const item of items) {
@@ -109,7 +111,7 @@ export class ConflictsReader {
           active: statuses.get(block.booked_employee_id) === EmployeeStatus.ACTIVE,
           serviceInactive: services.some((serviceId) => !sellableIds.has(serviceId)),
         },
-        LEAVE_HALF_DAY_CUTOFF,
+        settings['leave.half_day_cutoff_time'],
       );
       for (const reason of reasons) {
         out.push({

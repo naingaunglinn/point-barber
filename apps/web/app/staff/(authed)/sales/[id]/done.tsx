@@ -16,7 +16,8 @@ import { useSharePdf } from '../../../../../lib/receipts/use-share-pdf';
 // finished sale opened again by its link the lock banner and the on-screen receipt; both "View / share
 // PDF". The PDF is loaded as a blob when the screen shows (the button is busy until then), so the tap
 // shares or opens it at once, inside the user's gesture; a tap after a failed load loads it again. A
-// CANCELLED sale is read-only with its reason.
+// CANCELLED sale is read-only with its reason; a product-only sale (no visit — add-product-lines task 7.4)
+// shows when it was cancelled — the sale carries no reason or name of its own (the reason is in the audit row).
 
 function useShare(sale: SaleDto) {
   return useSharePdf(useReceiptPdf(sale.id), `${sale.receipt_number ?? sale.id}.pdf`);
@@ -57,17 +58,22 @@ export function Cancelled({
   readonly visit: VisitDto | undefined;
 }) {
   const t = useTranslations('pos.cancelled');
+  const tSale = useTranslations('pos.sale.cancel');
   const format = useFormat('Cancelled');
   const at = visit?.incomplete_at ?? sale.cancelled_at;
   return (
     <div className="grid gap-4" data-testid="sale-cancelled">
       {at !== null && (
         <LockBanner
-          message={t('locked', {
-            datetime: formatDateTime(at, format),
-            name: visit?.incomplete_by?.display_name ?? '',
-            reason: visit?.incomplete_reason ?? '',
-          })}
+          message={
+            visit === undefined
+              ? tSale('locked', { datetime: formatDateTime(at, format) })
+              : t('locked', {
+                  datetime: formatDateTime(at, format),
+                  name: visit.incomplete_by?.display_name ?? '',
+                  reason: visit.incomplete_reason ?? '',
+                })
+          }
         />
       )}
       <SaleLines items={sale.items} canEdit={false} onRemove={() => undefined} />

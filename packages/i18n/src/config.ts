@@ -42,6 +42,7 @@ export const NAMESPACES = [
   'stock',
   'team',
   'today',
+  'transfers',
   'warning',
   'website',
 ] as const;

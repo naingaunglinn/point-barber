@@ -2,8 +2,11 @@ import { z } from 'zod';
 
 import { ErrorCode } from '../constants/error-codes.js';
 import { DayPortion, LeaveStatus } from '../constants/status.js';
+import { plusDays } from '../time/business-date.js';
+import type { BusinessDate } from '../time/instant.js';
 import { CATALOGUE_CODE_PREFIX } from './catalogue-code.js';
 import { listQuerySchema } from './list-query.js';
+import type { FieldError } from './problem.js';
 import { codeOf, repeated, wireDate, wireDateTime } from './wire.js';
 
 // add-leave-requests — P2.LV.01 – 09 (API Part 2 v1.6 · OpenAPI 1.6.0 `Leave*` · `AffectedBooking` · design D8).
@@ -124,6 +127,30 @@ export const leavesQuerySchema = listQuerySchema
 
 /** P2.LV.02 query: `status`, `cursor`, `limit`. */
 export const myLeavesQuerySchema = listQuerySchema.extend({ status: statuses });
+
+// ———— the start bound (D8 · P2.LV.03 · P2.LV.05 · D-PLT-15 · LR3) ————
+
+/** A leave may start at most this many days before today. */
+export const LEAVE_LOOKBACK_DAYS = 7;
+
+/** The earliest `start_date` a create or an edit that changes it accepts: today − 7 days. */
+export function leaveEarliestStart(today: BusinessDate): BusinessDate {
+  return plusDays(today, -LEAVE_LOOKBACK_DAYS);
+}
+
+/**
+ * `start_date` before `earliestStart` → the field error `too_small` with `params.minimum` (answered as 400
+ * `validation` in the same envelope as a schema issue); the bound depends on today, so it is no static schema
+ * rule. `YYYY-MM-DD` texts sort as dates. The form applies the same bound as the date picker's minimum.
+ */
+export function leaveStartRule(
+  startDate: BusinessDate,
+  earliestStart: BusinessDate,
+): FieldError | null {
+  return startDate < earliestStart
+    ? { field: 'start_date', code: 'too_small', params: { minimum: earliestStart } }
+    : null;
+}
 
 // ———— responses ————
 
