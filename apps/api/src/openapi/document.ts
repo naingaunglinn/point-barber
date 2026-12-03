@@ -64,6 +64,11 @@ import {
   employeeUpdateSchema,
   grantSchema,
   healthSchema,
+  importCreateSchema,
+  importJobSchema,
+  importMappingSchema,
+  importOptionsSchema,
+  importRowSchema,
   leaveAffectedBookingSchema,
   leaveCreateSchema,
   leavePageSchema,
@@ -1986,6 +1991,12 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         // add-jobs-panel task 2.6 — P1.SYS.05.
         SystemJobs: schema(systemJobsSchema),
         // add-company-profile tasks 1.5 / 2.10 — P1.CO.01 / P1.CO.02.
+        // add-data-import task 1.4 - P8.IMP.03 - 10 (Part 8); the paths come with the controller (PR 3).
+        ImportCreate: schema(importCreateSchema, 'input'),
+        ImportJob: schema(importJobSchema),
+        ImportMapping: schema(importMappingSchema, 'input'),
+        ImportOptions: schema(importOptionsSchema, 'input'),
+        ImportRow: schema(importRowSchema),
         Company: schema(companySchema),
         CompanyUpdate: schema(companyUpdateSchema),
         SocialLinks: schema(socialLinksSchema),
