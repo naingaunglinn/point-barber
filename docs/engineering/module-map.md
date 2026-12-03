@@ -9,21 +9,21 @@ A module folder is created by the change that first needs it. After `add-repo-sc
 [`auth-and-access.md`](auth-and-access.md). **No module outside this table is ever added**; a new resource goes into the module
 that owns its part.
 
-| Module         | Owns (API part → resources)                                                                                                                                                     |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auth`         | Part 1: login, sessions, devices, one-time codes                                                                                                                                |
-| `people`       | Part 1: company, branches, employees, branch assignments, roles, permissions                                                                                                    |
-| `catalog`      | Part 2: service categories, services, options, prices, eligibility                                                                                                              |
-| `scheduling`   | Part 2: patterns, shifts, availability, leave · Part 5: attendance                                                                                                              |
-| `booking`      | Part 3: customers, bookings, cancel reasons, public booking                                                                                                                     |
-| `delivery`     | Part 4: visits and visit lines                                                                                                                                                  |
-| `sales`        | Part 4: sales, sale items, receipt counters, payment methods, payments, discounts, refunds, adjustments                                                                         |
-| `cash-closing` | Part 7: daily closing, cash outs and returns (`DayLock`)                                                                                                                        |
-| `commission`   | Part 5: commission plans and the estimate                                                                                                                                       |
-| `payroll`      | Part 5: salaries, payroll runs, payslips, receivables (`PayrollLock`)                                                                                                           |
-| `finance`      | Part 7: expenses, manual incomes, P&L                                                                                                                                           |
-| `inventory`    | Part 6                                                                                                                                                                          |
-| `platform`     | Part 1: settings and system (health, status) · Part 8: notifications, attachments and storage, audit, import / export, backup, website content, reports · jobs, documents, mail |
+| Module         | Owns (API part → resources)                                                                                                                                                                                                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth`         | Part 1: login, sessions, devices, one-time codes                                                                                                                                                                                                                                         |
+| `people`       | Part 1: company, branches, employees, branch assignments, roles, permissions                                                                                                                                                                                                             |
+| `catalog`      | Part 2: service categories, services, options, prices, eligibility                                                                                                                                                                                                                       |
+| `scheduling`   | Part 2: patterns, shifts, availability, leave · Part 5: attendance                                                                                                                                                                                                                       |
+| `booking`      | Part 3: customers, bookings, cancel reasons, public booking                                                                                                                                                                                                                              |
+| `delivery`     | Part 4: visits and visit lines                                                                                                                                                                                                                                                           |
+| `sales`        | Part 4: sales, sale items, receipt counters, payment methods, payments, discounts, refunds, adjustments                                                                                                                                                                                  |
+| `cash-closing` | Part 7: daily closing, cash outs and returns (`DayLock`)                                                                                                                                                                                                                                 |
+| `commission`   | Part 5: commission plans and the estimate                                                                                                                                                                                                                                                |
+| `payroll`      | Part 5: salaries, payroll runs, payslips, receivables (`PayrollLock`)                                                                                                                                                                                                                    |
+| `finance`      | Part 7: expenses, manual incomes, P&L                                                                                                                                                                                                                                                    |
+| `inventory`    | Part 6                                                                                                                                                                                                                                                                                   |
+| `platform`     | Part 1: settings and system (health, status) · Part 8: notifications, attachments and storage, audit, import / export, backup, website content, reports · jobs, documents, mail · `realtime` (the Socket.IO gateway, the bridge, the two ports `SocketSessions` and `RealtimeDirectory`) |
 
 The API parts are in point-sdd [`docs/api/`](../../../point-sdd/docs/api/).
 
@@ -38,7 +38,7 @@ and fails a repository that writes a table its module does not own.
 | Module         | Writes                                                                                                                                                                                                                           | Added by                     |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
 | `delivery`     | `visits`                                                                                                                                                                                                                         | `add-walkin-visit-checkout`  |
-| `sales`        | `sales`, `sale_items`, `receipt_counters`, `payment_methods`, `payments`, `refunds`, `sale_adjustments`                                                                                                                          | `add-walkin-visit-checkout`  |
+| `sales`        | `sales`, `sale_items`, `receipt_counters`, `payment_methods`, `payments`, `refunds`, `refund_items`, `sale_adjustments`                                                                                                          | `add-walkin-visit-checkout`  |
 | `sales`        | `discount_codes`, `discount_code_branches`, `discount_code_customer_uses`                                                                                                                                                        | `add-discount-codes`         |
 | `sales`        | `discount_requests`                                                                                                                                                                                                              | `add-discount-requests`      |
 | `booking`      | `customers`                                                                                                                                                                                                                      | `add-walkin-visit-checkout`  |
@@ -114,6 +114,13 @@ it in its own transaction, and `cash-closing` never imports `payroll`. `people` 
 one-row reads through `PeopleDirectory`: `employeeStatus` and `userIdOfEmployee`. `payroll/index.ts`
 exports `ReceivableReads`, `receivableBalance`, `amountDue` and `ReversalCarry` for the payroll run and
 Mark paid, so none of them re-derives a balance.
+
+`add-salaries-pay-tab` (design D1): `payroll` writes `employee_salaries` and `payroll_line_categories`
+and imports `people` and `platform` only through their `index.ts`. `people` gives `payroll` two more
+reads through `PeopleDirectory`: `employeesForPay` (the employees of the salary overview, bounded by the
+read ceiling, with the primary branch as of a date) and `exists`. `payroll` writes the setting
+`payroll.manual_allocation` only through `SettingsWrites.write` (exported by `platform/index.ts`), under
+the advisory key `allocshares:<company_id>`.
 
 The commission plans of `add-commission-plans` (design D1) cross two module lines without an import of
 `sales` or `payroll` by `commission`. It declares three ports, kept in `CommissionRegistry`:
@@ -191,6 +198,7 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 | `attendance:<employee_id>`        | `AttendanceLock.acquire`            | `scheduling`   | exclusive — every writer of one employee's attendance records: own clock-in / clock-out, the job's closes | `add-attendance-clock`       |
 | `empcode:<company_id>`            | `EmployeeCodes.lock`                | `people`       | exclusive — every create that reads the highest employee number                                           | `add-employee-management`    |
 | `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin                                     | `add-employee-management`    |
+| `allocshares:<company_id>`        | `AllocationLock.take`               | `payroll`      | exclusive — every write of the manual allocation shares                                                   | `add-salaries-pay-tab`       |
 | `eligibility:<branch_id>`         | `EligibilityLock.acquire`           | `catalog`      | exclusive — every P2.ELG.02 of one branch                                                                 | `add-service-eligibility`    |
 | `commission:<employee_id>`        | `AssignmentLock.acquire`            | `commission`   | exclusive — every write of one employee's assignments (after the payroll lock, before the row locks)      | `add-commission-plans`       |
 | `bktoken:<sha256 hex>`            | `BookingTokenLock.acquire`          | `booking`      | exclusive, waits — every create of one manage token (before any row lock; API-IDEM-06)                    | `add-staff-booking`          |
@@ -255,6 +263,11 @@ registers into `platform` at start-up (the audit writer's primary-branch rule, t
 store's ports `CompanyOfSettings`, `UserNames` and `SettingBranches`; with `add-attachments-upload` the
 uploader names `UploaderNames`) and supplies the access guard's
 port `GrantSource`; `auth` reads people only through `PeopleDirectory`.
+
+The realtime gateway of `add-realtime-gateway` (`platform/realtime`) reaches `auth` and `people` the same way: `auth` registers
+`SocketSessions` (the raw `Cookie` header of an Engine.IO handshake in, the P1-RULE-04 verdict out) and `people` registers
+`RealtimeDirectory` (every branch id, for a company-scope reader); `platform` never imports either module. It runs in one API
+process on the Socket.IO in-memory adapter — a second instance is the trigger to add an adapter (ADR-008 "Revisit when").
 
 With `add-product-lines`, `inventory` registers into `platform` the check of the `ref:stock_adjustment_reasons`
 setting type (port `SettingRefs`: the settings write and reset call it inside their transaction; `platform`
