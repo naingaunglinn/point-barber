@@ -278,7 +278,9 @@ test.describe('add-schedule-patterns · scheduling · weekly pattern end to end'
     expect((await refused).status()).toBe(422);
     const alert = page.getByTestId('pattern-alert');
     await expect(alert).toBeVisible();
-    await expect(alert).toContainText("You can't change your own shifts for today");
+    // The shared `error.self_action` text, as the owner approved it on 03/Dec/2026 (#229) — it replaced the
+    // schedule-patterns design's "own shifts for today" wording for every module that refuses the caller's own record.
+    await expect(alert).toContainText("You can't change your own record.");
     // Nothing was saved and the form is kept: the new segment is still there.
     await expect(page.getByTestId(segment)).toBeVisible();
     await expect(page.getByText(SAVED_EN)).toHaveCount(0);
