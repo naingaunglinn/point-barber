@@ -28,6 +28,7 @@
     "@prisma/adapter-pg": "7.10.0",
     "@prisma/client": "7.10.0",
     "@sentry/nestjs": "11.8.0",
+    "exceljs": "4.4.0",
     "express": "5.2.1",
     "libheif-js": "1.23.5",
     "multer": "2.5.0",
