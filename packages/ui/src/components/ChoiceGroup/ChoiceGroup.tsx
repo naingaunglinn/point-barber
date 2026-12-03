@@ -37,6 +37,8 @@ export interface ChoiceOption<V extends string = string> {
   readonly label: string;
   /** Set on the `radio` / `option` element, for the screen's tests. */
   readonly testId?: string;
+  /** A choice the form cannot take now (the radio form only): shown dimmed and not pressable. */
+  readonly disabled?: boolean;
 }
 
 interface ChoiceGroupBase<V extends string> {
@@ -52,6 +54,8 @@ interface ChoiceGroupBase<V extends string> {
   readonly invalidBy?: string;
   /** Set on the combobox's trigger (8 or more options), else on the group's wrapper. */
   readonly 'data-testid'?: string;
+  /** The search field's name and placeholder, translated; `common.search.placeholder` when absent. */
+  readonly searchLabel?: string;
 }
 
 /** Exactly one name: a visible `label`, or an `aria-label` when a visible title already names the group. */
@@ -93,6 +97,7 @@ export function ChoiceGroup<V extends string = string>(props: ChoiceGroupProps<V
     required = false,
     error,
     invalidBy,
+    searchLabel,
     'data-testid': testId,
   } = props;
   const t = useTranslations();
@@ -145,9 +150,14 @@ export function ChoiceGroup<V extends string = string>(props: ChoiceGroupProps<V
               <label
                 key={option.value}
                 htmlFor={optionId}
-                className="flex min-h-11 items-center gap-3 rounded-md px-1 hover:bg-muted"
+                className="flex min-h-11 items-center gap-3 rounded-md px-1 hover:bg-muted has-disabled:opacity-50"
               >
-                <RadioGroupItem id={optionId} value={option.value} data-testid={option.testId} />
+                <RadioGroupItem
+                  id={optionId}
+                  value={option.value}
+                  disabled={option.disabled}
+                  data-testid={option.testId}
+                />
                 <DataText>{option.label}</DataText>
               </label>
             );
@@ -160,12 +170,14 @@ export function ChoiceGroup<V extends string = string>(props: ChoiceGroupProps<V
           onChange={onChange}
           named={named}
           state={state}
-          search={t('common.search.placeholder')}
+          search={searchLabel ?? t('common.search.placeholder')}
           testId={testId}
         />
       )}
       {error ? (
-        <FieldMessage id={errorId}>{t(errorMessageKey(error.code), error.params)}</FieldMessage>
+        <FieldMessage id={errorId}>
+          {error.message ?? t(errorMessageKey(error.code), error.params)}
+        </FieldMessage>
       ) : null}
     </div>
   );

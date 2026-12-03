@@ -1,0 +1,63 @@
+{
+  "adjust": {
+    "add": "Add",
+    "changeProduct": "Change product",
+    "direction": "Change",
+    "note": "Note",
+    "product": "Product",
+    "quantity": "Quantity",
+    "reason": "Reason",
+    "reasonSearch": "Search reasons",
+    "remove": "Remove",
+    "save": "Save adjustment",
+    "title": "Adjust stock"
+  },
+  "levels": {
+    "adjust": "Adjust",
+    "branchThreshold": "Branch",
+    "column": {
+      "incoming": "Incoming",
+      "product": "Product",
+      "quantity": "Quantity",
+      "threshold": "Threshold",
+      "branch": "Branch"
+    },
+    "empty": "No products to show for this branch yet.",
+    "emptySearch": "No product matches these filters.",
+    "filter": {
+      "allCategories": "All categories",
+      "hideZero": "Hide zero",
+      "negative": "Negative",
+      "low": "Low",
+      "ok": "OK",
+      "shopUse": "Shop use",
+      "sold": "Sold",
+      "oneProduct": "One product"
+    },
+    "searchPlaceholder": "Name or SKU",
+    "setThreshold": "Set threshold",
+    "title": "Stock levels"
+  },
+  "nav": {
+    "levels": "Stock levels",
+    "products": "Products",
+    "suppliers": "Suppliers",
+    "title": "Stock",
+    "transfers": "Transfers"
+  },
+  "picker": {
+    "empty": "No product matches.",
+    "inStock": "{quantity} in stock",
+    "recent": "Recent",
+    "searchPlaceholder": "Name or SKU",
+    "title": "Choose a product"
+  },
+  "threshold": {
+    "conflict": "This row was changed by someone else. Reload to see the new value.",
+    "label": "Low-stock threshold",
+    "reload": "Reload",
+    "save": "Save threshold",
+    "title": "Set threshold",
+    "useDefault": "Use product default"
+  }
+}

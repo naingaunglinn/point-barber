@@ -3,6 +3,7 @@
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
+  type CollectorList,
   type CursorPage,
   type CustomerLookupDto,
   HttpStatus,
@@ -57,6 +58,16 @@ export function useSale(id: string) {
   });
 }
 
+/** P4.SAL.14 — the "Collected by" choices of a sale, in the server's order (clocked in first). */
+export function useCollectors(saleId: string) {
+  return useQuery({
+    queryKey: posKeys.collectors(saleId),
+    queryFn: () => api<CollectorList>(`/sales/${saleId}/collectors`),
+    ...LIVE,
+    retry: false,
+  });
+}
+
 /** P4.VIS.04 — the visit of a sale (header, state); waits for the sale's `visit_id`. */
 export function useVisit(id: string | null | undefined) {
   return useQuery({
@@ -83,11 +94,12 @@ export function useServices(branchId: string | undefined) {
   });
 }
 
-/** P2.CAT.01 — the ACTIVE categories in `sort_order`. */
-export function useCategories() {
+/** P2.CAT.01 — the ACTIVE categories in `sort_order`; `enabled` false for a sale that offers no service. */
+export function useCategories(enabled = true) {
   return useQuery({
     queryKey: posKeys.categories,
     queryFn: async () => (await api<{ items: ServiceCategoryDto[] }>('/service-categories')).items,
+    enabled,
     ...CATALOGUE,
   });
 }

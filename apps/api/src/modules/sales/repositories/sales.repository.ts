@@ -53,11 +53,22 @@ const SALE = {
 // The sales table (Part 4 — the sales module owns it). Reads and writes of the walk-in flow join here
 // as the change builds them.
 
+/** Hundredths of a percent as the exact decimal text of a `numeric(5,2)` (1000n → "10.00"). */
+function percentText(hundredths: bigint): string {
+  return `${hundredths / 100n}.${String(hundredths % 100n).padStart(2, '0')}`;
+}
+
 @Injectable()
 export class SalesRepository {
   insertOpen(
     tx: Tx,
-    row: { id: string; client_request_id: string; branch_id: string; visit_id: string; at: Date },
+    row: {
+      id: string;
+      client_request_id: string;
+      branch_id: string;
+      visit_id: string | null;
+      at: Date;
+    },
   ): Promise<SaleRow> {
     return tx.sales.create({
       data: {
@@ -69,6 +80,14 @@ export class SalesRepository {
         created_at: row.at,
         updated_at: row.at,
       },
+      select: SALE,
+    });
+  }
+
+  /** The sale without a visit that carries this `client_request_id` (P4.SAL.03 · API-IDEM-02). */
+  findVisitlessByClientRequestId(db: Tx, key: string): Promise<SaleRow | null> {
+    return db.sales.findFirst({
+      where: { client_request_id: key, visit_id: null },
       select: SALE,
     });
   }
@@ -101,6 +120,9 @@ export class SalesRepository {
       discount: bigint;
       service_charge: bigint;
       tax: bigint;
+      /** Hundredths of a percent; stored as `numeric(5,2)` (add-tax-service-charge D4). */
+      service_charge_rate: bigint;
+      tax_rate: bigint;
       total: bigint;
     },
     at: Date,
@@ -108,6 +130,8 @@ export class SalesRepository {
     await tx.sales.update({
       where: { id },
       data: {
+        service_charge_rate: percentText(totals.service_charge_rate),
+        tax_rate: percentText(totals.tax_rate),
         subtotal_amount: totals.subtotal,
         discount_amount: totals.discount,
         service_charge_amount: totals.service_charge,

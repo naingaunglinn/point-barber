@@ -34,6 +34,45 @@ export class PeopleDirectory {
   }
 
   /**
+   * The employees (any status) with a branch assignment active on `onDate` at one of `branchIds`, each once —
+   * the employees a leave list in that scope reaches (add-leave-requests design D1 · P2-RULE-11).
+   */
+  employeesAssignedTo(db: Tx, branchIds: readonly string[], onDate: string): Promise<string[]> {
+    return this.assignments.assignedToAny(db, { branch_ids: branchIds, date: onDate });
+  }
+
+  /**
+   * The names of employees as stored (`name_mm`, `name_en`), by id; an id with no employee is left out
+   * (add-leave-requests design D1 · LR6).
+   */
+  employeeNames(
+    db: Tx,
+    ids: readonly string[],
+  ): Promise<Map<string, { name_mm: string; name_en: string | null }>> {
+    return this.assignments.namesOf(db, ids);
+  }
+
+  /** `employees.status` of each of `employeeIds` that exists, in one query (the conflicts list — P2.SHF.07). */
+  statusesOf(db: Tx, employeeIds: readonly string[]): Promise<Map<string, number>> {
+    return this.assignments.statusesOf(db, employeeIds);
+  }
+
+  /** `employeeIds` in the picker order of P1.EMP.09 (`name_mm`, then id) — the order of availability's `employee_ids`. */
+  pickerOrder(db: Tx, employeeIds: readonly string[]): Promise<string[]> {
+    return this.repository.pickerOrder(db, employeeIds);
+  }
+
+  /** `employees.user_id` — the id a `user:<user_id>` room holds (API-RT-01 · #41 design D9); null if none. */
+  userIdOfEmployee(db: Tx, employeeId: string): Promise<string | null> {
+    return this.assignments.userIdOf(db, employeeId);
+  }
+
+  /** True when the user exists and is ACTIVE — the taker of a must-return cash out (P7-RULE-09 step 4). */
+  userIsActive(db: Tx, userId: string): Promise<boolean> {
+    return this.repository.userIsActive(db, userId);
+  }
+
+  /**
    * The primary branch of an employee today (Myanmar Time): the active assignment with the earliest
    * effective_from, ties by created_at then id; null with no active assignment (API-AUD-01 ·
    * P1-RULE-10 · design D12).
@@ -45,6 +84,11 @@ export class PeopleDirectory {
   /** The employee of a user with the members `/me` shows; null when none exists. */
   employeeProfile(userId: string) {
     return this.repository.employeeProfile(userId);
+  }
+
+  /** `branches.id` of every branch — the port `RealtimeDirectory` of the realtime gateway (add-realtime-gateway D1). */
+  allBranchIds(): Promise<string[]> {
+    return this.repository.allBranchIds();
   }
 
   /** Branches as `BranchSummary`, ordered by code; every branch when `ids` is undefined. */

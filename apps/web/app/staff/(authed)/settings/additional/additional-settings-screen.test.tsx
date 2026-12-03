@@ -77,6 +77,14 @@ async function confirmStep(title: string): Promise<HTMLElement> {
 const noConfirmStep = () => expect(document.querySelector('[role="alertdialog"]')).toBeNull();
 
 describe('add-settings-store · settings · The Additional settings screen', () => {
+  it('the half-day cut-off joins the Schedule & leave group, with no second heading (design D10 note 05/Nov/2026)', async () => {
+    open(kyawZinMe(), listOf());
+    const group = within(await screen.findByTestId('settings-group-schedule'));
+    expect(group.getByTestId('setting-leave.half_day_cutoff_time-row')).toBeDefined();
+    expect(group.getByTestId('setting-schedule.cross_branch_gap_minutes-row')).toBeDefined();
+    expect(document.querySelector('[data-testid="settings-group-leave"]')).toBeNull();
+  });
+
   it('Scenario: The admin sees every group', async () => {
     open(kyawZinMe(), listOf());
     await screen.findByTestId('settings-group-system');
@@ -86,7 +94,10 @@ describe('add-settings-store · settings · The Additional settings screen', () 
       'Schedule & leave',
       'Sales & payments',
       'Closing',
+      'Payroll',
       'Payroll & attendance',
+      // add-product-lines — the write-off reason key (AD-SET-01: Stock follows Payroll & attendance).
+      'Stock',
       'Website',
       'Dashboard',
       'System',
@@ -280,13 +291,11 @@ describe('saving (task 5.6)', () => {
 });
 
 describe('read-only rows (task 5.7)', () => {
-  it('Scenario: The tax switch stays off — tax and service charge shown Off without a control', async () => {
+  it('Scenario: The tax and service-charge switches are controls for a company-scope holder (add-tax-service-charge D6)', async () => {
     open(kyawZinMe(), listOf({ only: READ_ONLY }));
     for (const key of ['sales.tax_enabled', 'sales.service_charge_enabled']) {
       const shown = within(await screen.findByTestId(`setting-${key}-row`));
-      expect(shown.getByTestId(`setting-${key}-value`).textContent).toBe('Off');
-      expect(shown.queryByRole('switch')).toBeNull();
-      expect(shown.queryByRole('button', { name: 'Save' })).toBeNull();
+      expect(shown.getByRole('switch')).toBeTruthy();
     }
   });
 

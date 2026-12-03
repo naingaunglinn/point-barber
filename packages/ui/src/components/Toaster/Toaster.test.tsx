@@ -47,6 +47,20 @@ describe('Toaster', () => {
     expect(visible()).toEqual([]);
   });
 
+  it('Scenario: A warning toast is shown like a success one — one at a time, 4 s, in the warning tone', () => {
+    mockWidth(320);
+    render(<Toaster />);
+    act(() => toast.success(FIRST));
+    act(() => toast.warning('Only 5 in stock at Point 3.0'));
+    act(() => vi.advanceTimersByTime(500));
+    expect(visible()).toEqual(['Only 5 in stock at Point 3.0']);
+    expect(
+      document.querySelector('[data-sonner-toast][data-visible="true"]')?.getAttribute('data-type'),
+    ).toBe('warning');
+    act(() => vi.advanceTimersByTime(4_100));
+    expect(visible()).toEqual([]);
+  });
+
   it('Scenario: Position — bottom above the bottom navigation at 320 px, top-right at 1280 px, polite', () => {
     mockWidth(320);
     const phone = render(<Toaster />);
@@ -68,5 +82,25 @@ describe('Toaster', () => {
       list()?.getAttribute('data-y-position'),
       list()?.getAttribute('data-x-position'),
     ]).toEqual(['top', 'right']);
+  });
+
+  it('Scenario: A toast may carry one action — pressing it runs it and the toast goes', () => {
+    mockWidth(1280);
+    const onPress = vi.fn();
+    render(<Toaster />);
+    act(() => toast.success(FIRST, { label: 'View on website', onPress }));
+    act(() => vi.advanceTimersByTime(10));
+    const button = document.querySelector<HTMLButtonElement>('[data-sonner-toast] [data-button]');
+    expect(button?.textContent).toBe('View on website');
+    act(() => button?.click());
+    expect(onPress).toHaveBeenCalledOnce();
+  });
+
+  it('Scenario: A toast without an action has no button', () => {
+    mockWidth(1280);
+    render(<Toaster />);
+    act(() => toast.success(FIRST));
+    act(() => vi.advanceTimersByTime(10));
+    expect(document.querySelector('[data-sonner-toast] [data-button]')).toBeNull();
   });
 });

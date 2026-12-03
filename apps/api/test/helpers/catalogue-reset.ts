@@ -3,12 +3,18 @@ import { FIXTURE_IDS } from '@point/shared/testing';
 import type { PrismaService } from '../../src/common/database/prisma.service.js';
 
 // add-service-catalogue — puts the fixture catalogue back after a test that changed it through the endpoints:
-// the three services (name, category, position, status, buffer, website fields, archive), their price rows
+// the four services (name, category, position, status, buffer, website fields, archive), their price rows
 // (closed or archived by a test) and the category. Rows a test added are removed by the builder's `cleanup`
 // and by `removeAdded`.
 
 const { services, serviceCategories } = FIXTURE_IDS;
-const FIXTURE_SERVICES = [services.HAIRCUT, services.SHAVE, services.HAIR_WASH];
+const FIXTURE_SERVICES = [
+  services.HAIRCUT,
+  services.SHAVE,
+  services.HAIR_WASH,
+  // The options service of fixture module 110 (add-option-services): part of the fixture catalogue.
+  services.HAIR_COLOUR,
+];
 
 export interface CatalogueSnapshot {
   readonly services: { id: string; name_mm: string; name_en: string | null; sort_order: number }[];

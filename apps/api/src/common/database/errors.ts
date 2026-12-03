@@ -85,6 +85,35 @@ export function isCancelReasonNameTaken(error: unknown): boolean {
   return uniqueViolationIndex(error) === 'booking_cancel_reasons_name_active';
 }
 
+/** The five unique indexes of the Part 6 masters (DB Part 6 v1.2): a name, a SKU or a reason name taken. */
+const INVENTORY_NAME_INDEXES: ReadonlySet<string> = new Set([
+  'product_categories_name_active',
+  'products_name_active',
+  'products_sku_active',
+  'suppliers_name_active',
+  'stock_adjustment_reasons_name',
+]);
+
+/**
+ * A second non-archived product category, product, SKU or supplier with a name the company already has,
+ * or a second reason with a Myanmar name (add-product-catalogue design D8 · API-IDEM-05): the final
+ * word behind the service's pre-check, answered 409 already_exists.
+ */
+export function isInventoryNameTaken(error: unknown): boolean {
+  const index = uniqueViolationIndex(error);
+  return index !== null && INVENTORY_NAME_INDEXES.has(index);
+}
+
+/**
+ * A second non-archived option group of the service, or value of the group, with a Myanmar name already
+ * held hit `option_groups_name_active` / `option_values_name_active` (P2.OPT.02 · add-option-services
+ * design D4 step 2): the final word behind the pre-check, answered 409 already_exists.
+ */
+export function isOptionNameTaken(error: unknown): boolean {
+  const index = uniqueViolationIndex(error);
+  return index === 'option_groups_name_active' || index === 'option_values_name_active';
+}
+
 /**
  * A customer whose phone another request took first hit the unique index on
  * `customers (company_id, phone_normalized)` (P3.CUS.05 · add-customer-management design D5): the
@@ -139,6 +168,20 @@ export function isShiftOverlap(error: unknown): boolean {
 }
 
 /**
+ * Two PENDING or APPROVED leaves of one employee with a half-day unit in common: the DB EXCLUDE
+ * `leaves_no_overlap` refused the second — SQLSTATE `23P01` (P2-RULE-09 · D-LV-02 · API-IDEM-05 ·
+ * add-leave-requests design D5): answered 409 `leave_overlap`, the transaction rolled back. Only this
+ * constraint counts: another exclusion is a bug and stays a 500.
+ */
+export function isLeaveOverlap(error: unknown): boolean {
+  if (sqlStateOf(error) !== '23P01') return false;
+  const meta = (error as PrismaLikeError).meta as
+    { driverAdapterError?: { cause?: { originalMessage?: unknown } } } | undefined;
+  const message = meta?.driverAdapterError?.cause?.originalMessage;
+  return typeof message === 'string' && message.includes('leaves_no_overlap');
+}
+
+/**
  * A closure that shares a day with another non-archived closure of the branch hit the exclusion
  * constraint branch_closures_no_overlap (SQLSTATE 23P01 — P8-RULE-12 · add-website-management design
  * D6): the pre-check missed a race, and the answer is the same 409 `closure_overlap`.
@@ -151,10 +194,43 @@ export function isClosureOverlap(error: unknown): boolean {
 }
 
 /**
+ * Two non-archived rows of one price key with overlapping dates hit the exclusion constraint
+ * `service_prices_no_overlap` (SQLSTATE 23P01 — P2-RULE-04 · API-IDEM-05 · add-service-prices design D3): a
+ * writer outside the service-row lock raced this one; the write is rolled back and answered 409
+ * `price_overlap`.
+ */
+export function isPriceOverlap(error: unknown): boolean {
+  if (sqlStateOf(error) === '23P01') return true;
+  const message =
+    typeof error === 'object' && error !== null ? (error as PrismaLikeError).message : null;
+  return typeof message === 'string' && message.includes('service_prices_no_overlap');
+}
+
+/**
+ * A second code with the text a code of the company already has (archived ones too) hit
+ * discount_codes_company_id_code_idx (P4.DSC.03 / 05 · add-discount-codes design D3): 409 already_exists.
+ */
+export function isDiscountCodeTaken(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'discount_codes_company_id_code_idx';
+}
+
+/**
  * A second PENDING request for one sale hit the partial unique index `discount_requests_one_pending`
  * (P4.DRQ.02 · P4-RULE-08 · add-discount-requests D3): answered 409 discount_request_pending — the
  * final word behind the sale row lock (API-IDEM-05).
  */
 export function isDiscountRequestPending(error: unknown): boolean {
   return uniqueViolationIndex(error) === 'discount_requests_one_pending';
+}
+
+/**
+ * Two non-archived rows of one assignment key with overlapping days hit the exclusion constraint
+ * `employee_commission_plans_no_overlap` (SQLSTATE 23P01 — P5-RULE-03 · add-commission-plans design D5): a
+ * writer outside the employee lock raced this one; answered 409 `assignment_overlap`.
+ */
+export function isAssignmentOverlap(error: unknown): boolean {
+  if (sqlStateOf(error) === '23P01') return true;
+  const message =
+    typeof error === 'object' && error !== null ? (error as PrismaLikeError).message : null;
+  return typeof message === 'string' && message.includes('employee_commission_plans_no_overlap');
 }

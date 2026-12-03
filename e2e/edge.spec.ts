@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -81,7 +81,8 @@ test.describe('add-repo-scaffold · platform-runtime · Public host forwards onl
   });
 
   test('Scenario: The public API prefix is forwarded', async ({ site }) => {
-    await expectApi404(await site.get('/api/v1/public/site'));
+    // /api/v1/public/site is a real route now (add-public-website-pages), so the probe is a path the API does not have.
+    await expectApi404(await site.get('/api/v1/public/no-such-route'));
   });
 
   test('Scenario: A staff login path is refused at the edge', async ({ site }) => {
@@ -163,6 +164,34 @@ test.describe('edge: client address (design D5 / D12)', () => {
   });
 });
 
+// ── The branch QR token (add-attendance-clock task 2.4 · P5-RULE-17 · CG-OBS-03) ────────────────────
+
+test.describe('add-attendance-clock · attendance · An attendance QR token never reaches a log', () => {
+  test('Scenario: Opening the poster address — neither the URI nor the Referer of the Caddy line keeps the token', async ({
+    app,
+  }) => {
+    const requestId = randomUUID();
+    const token = randomBytes(32).toString('base64url');
+    await app.get(`/clock?t=${token}`, {
+      headers: { 'X-Request-Id': requestId, Referer: `${APP_ORIGIN}/clock?t=${token}` },
+    });
+
+    let line = '';
+    await expect
+      .poll(() => {
+        line =
+          compose('logs --no-color --no-log-prefix --since 2m --tail 400 caddy')
+            .split('\n')
+            .find((entry) => entry.includes(requestId)) ?? '';
+        return line !== '';
+      })
+      .toBe(true);
+    expect(line).toContain('"uri":"/clock"');
+    expect(line).toContain(`"Referer":["${APP_ORIGIN}/clock"]`);
+    expect(line).not.toContain(token);
+  });
+});
+
 // ── Database stopped (task 8.6) ──────────────────────────────────────────────────────────────────
 
 test.describe('add-repo-scaffold · platform-runtime · Health endpoint is a details-free liveness probe', () => {
@@ -202,9 +231,13 @@ test.describe('edge: configuration whose requirement arrives with a later change
     expect(res.headers()).not.toHaveProperty('x-request-id');
   });
 
-  // add-realtime-gateway: /rt* reaches the API, which answers its problem 404 until the gateway exists.
-  test('https://app.point.test/rt reaches the API', async ({ app }) => {
-    await expectApi404(await app.get('/rt'));
+  // add-realtime-gateway: /rt* reaches the gateway, which refuses a plain request (no Origin: 403 csrf) with a problem.
+  // Engine.IO matches `/rt/`, not `/rt` (the bare path falls through to Express), so the probe is the polling handshake URL.
+  test('https://app.point.test/rt/ reaches the API', async ({ app }) => {
+    const res = await app.get('/rt/?EIO=4&transport=polling');
+    expect(res.status()).toBe(403);
+    expect(res.headers()['content-type']).toMatch(/^application\/problem\+json/);
+    expect(res.headers()).toHaveProperty('x-request-id');
   });
 
   // The dev override's read-only alias of the staff host.

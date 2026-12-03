@@ -57,17 +57,56 @@ describe('add-receivables · the receivable.issued notification row (task 1.5)',
   });
 });
 
+// add-cash-outs-returns task 2.3 — spec "Cancelling and the month-end conversion notify ...": two rows with
+// every member of P8-RULE-02; the second has no link (its taker has no cash-out screen, reading 28).
+describe('add-cash-outs-returns · the two cash-out notification rows (task 2.3)', () => {
+  const rows = parseCatalogue(file);
+  const find = (code: string) => rows.filter((entry) => entry.code === code);
+
+  it('cash_out.cancelled: ADMINS of cashout.view, a link to the open cash out', () => {
+    expect(find('cash_out.cancelled')).toStrictEqual([
+      {
+        code: 'cash_out.cancelled',
+        category: 3,
+        mandatory: false,
+        recipient_rule: 1,
+        related_code: 'cashout.view',
+        exclude_actor: true,
+        template_key: 'notification.cash_out.cancelled',
+        link_pattern: '/finance/cash-outs?open={cash_out_id}',
+        toast: false,
+        emitted_by: 'Part 7 · P7.CSO.06 / P7.CRT.03',
+      },
+    ]);
+  });
+
+  it('cash_out.must_return_converted: ADMINS of cashout.view, no link', () => {
+    expect(find('cash_out.must_return_converted')).toStrictEqual([
+      {
+        code: 'cash_out.must_return_converted',
+        category: 3,
+        mandatory: false,
+        recipient_rule: 1,
+        related_code: 'cashout.view',
+        exclude_actor: true,
+        template_key: 'notification.cash_out.must_return_converted',
+        link_pattern: null,
+        toast: false,
+        emitted_by: 'Part 7 · job `closing.month_end_must_return`',
+      },
+    ]);
+  });
+});
+
 // add-notifications-inbox task 1.5 — the two first real types (design D9 · D10): both mandatory, category
 // 6 (SECURITY), no toast, no link.
 describe('add-notifications-inbox · the login.new_device and job.failed rows (task 1.5)', () => {
   const rows = parseCatalogue(file);
 
-  it('parse with the file', () => {
-    expect(rows.map((entry) => entry.code)).toStrictEqual([
-      'receivable.issued',
-      'login.new_device',
-      'job.failed',
-    ]);
+  it('are in the file', () => {
+    const codes = rows.map((entry) => entry.code);
+    expect(codes).toContain('login.new_device');
+    expect(codes).toContain('job.failed');
   });
 
   it.each(['login.new_device', 'job.failed'])(

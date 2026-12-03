@@ -27,13 +27,18 @@
 		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' {$CADDY_CSP_CONNECT}; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		-Server
 	}
-	# JSON to stdout; the query string is cut from the logged URI (same reason as the API, D5).
+	# JSON to stdout; the query string is cut from the logged URI (same reason as the API, D5) and from the
+	# Referer header: the clock page `/clock?t=<token>` is same-origin, so its own requests carry the
+	# token in the Referer (add-attendance-clock design D8 · P5-RULE-17 · CG-OBS-03). A signed-out visit is
+	# sent to `/login?return_to=%2Fclock%3Ft%3D<token>`, so the `t` value is cut from the Location header too.
 	log {
 		output stdout
 		format filter {
 			wrap json
 			fields {
 				request>uri regexp "\?.*$" ""
+				request>headers>Referer regexp "\?.*$" ""
+				resp_headers>Location regexp "(%3[Ff]t%3[Dd]|[?&]t=|%26t%3[Dd])[-_0-9A-Za-z]+" "$1[redacted]"
 				request>headers>X-Internal-Key delete
 			}
 		}
@@ -52,7 +57,8 @@
 	request_body {
 		max_size {$CADDY_MAX_BODY}
 	}
-	# /rt*: configured here, specified by add-realtime-gateway.
+	# /rt*: the Socket.IO gateway — Engine.IO path /rt on this host only; Caddy passes the WebSocket upgrade
+	# through. Specified by add-realtime-gateway (platform-runtime: "Caddy proxies the WebSocket upgrade on /rt*").
 	@api path /api/* /rt*
 	handle @api {
 		reverse_proxy {$API_UPSTREAM} {

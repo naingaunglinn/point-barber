@@ -181,20 +181,103 @@ describe('add-settings-store · settings · Unknown keys and keys written elsewh
     expect((await s.http.get('/api/v1/system/status')).body.maintenance).toBe(false);
     expect(await written()).toStrictEqual(before);
   });
+});
 
-  it('Scenario: The tax switch stays off', async () => {
+describe('add-salaries-pay-tab · settings · The manual allocation shares', () => {
+  it('Scenario: The manual allocation shares are not written here (add-salaries-pay-tab task 1.6)', async () => {
     const before = await written();
-    const tax = await put('E001', 'sales.tax_enabled', { value: true });
-    const charge = await reset('E001', 'sales.service_charge_enabled');
-    expect([tax.status, tax.body.code]).toStrictEqual([400, 'setting_scope']);
-    expect([charge.status, charge.body.code]).toStrictEqual([400, 'setting_scope']);
-    // With a branch too (read-only "with or without branch_id").
-    expect((await put('E001', 'sales.tax_enabled', { value: true, branch_id: B3 })).body.code).toBe(
-      'setting_scope',
-    );
-    const me = await s.http.get('/api/v1/me').set('Cookie', await cookieOf('E001'));
-    expect(me.body.settings['sales.tax_enabled']).toBe(false);
+    const put1 = await put('E001', 'payroll.manual_allocation', { value: {} });
+    expect([put1.status, put1.body.code]).toStrictEqual([400, 'setting_scope']);
+    expect((await reset('E001', 'payroll.manual_allocation')).body.code).toBe('setting_scope');
     expect(await written()).toStrictEqual(before);
+  });
+});
+
+// add-tax-service-charge task 2.1 — the settings spec: the two switches are written by a company-scope
+// settings.update holder, the two rates are company settings of whole percent from 0 to 100 (D6 ·
+// P1.SET.03 · P1.SET.04 · P1-RULE-08 · API-IDEM-02). Defaults OFF and 0; every key is reset at its end.
+describe('add-tax-service-charge · settings · The tax and service-charge switches and their rates', () => {
+  const me = async (who: FixturePerson) =>
+    (await s.http.get('/api/v1/me').set('Cookie', await cookieOf(who))).body.settings as Record<
+      string,
+      unknown
+    >;
+
+  it('Scenario: U Kyaw Zin switches the service charge on and resets it', async () => {
+    const before = await written();
+    const on = await put('E001', 'sales.service_charge_enabled', { value: true });
+    expect([on.status, on.body.editable, on.body.effective, on.body.source]).toStrictEqual([
+      200,
+      true,
+      true,
+      'company',
+    ]);
+    const after = await written();
+    expect(after.rows - before.rows).toBe(1);
+    expect(after.history - before.history).toBe(1);
+    expect(after.audits - before.audits).toBe(1);
+    expect((await me('E001'))['sales.service_charge_enabled']).toBe(true);
+    // The same value again writes nothing (API-IDEM-02).
+    expect((await put('E001', 'sales.service_charge_enabled', { value: true })).status).toBe(200);
+    expect(await written()).toStrictEqual(after);
+    const off = await reset('E001', 'sales.service_charge_enabled');
+    expect([off.status, off.body.effective, off.body.source]).toStrictEqual([
+      200,
+      false,
+      'default',
+    ]);
+    expect((await me('E001'))['sales.service_charge_enabled']).toBe(false);
+  });
+
+  it('the tax switch is written the same way', async () => {
+    expect((await put('E001', 'sales.tax_enabled', { value: true })).body.effective).toBe(true);
+    expect((await reset('E001', 'sales.tax_enabled')).body.effective).toBe(false);
+  });
+
+  it('Scenario: a branch override, a manager, a barber and a wrong type are refused and write nothing', async () => {
+    const before = await written();
+    for (const key of ['sales.tax_enabled', 'sales.service_charge_enabled', 'sales.tax_rate']) {
+      const value = key.endsWith('_rate') ? 5 : true;
+      const override = await put('E001', key, { value, branch_id: B3 });
+      expect([override.status, override.body.code]).toStrictEqual([400, 'setting_scope']);
+      const manager = await put('E002', key, { value });
+      expect([manager.status, manager.body.code]).toStrictEqual([403, 'company_scope_required']);
+      const barber = await put('E004', key, { value });
+      expect([barber.status, barber.body.code]).toStrictEqual([403, 'forbidden']);
+    }
+    const wrong = await put('E001', 'sales.service_charge_enabled', { value: 'yes' });
+    expect([wrong.status, wrong.body.errors[0]?.code]).toStrictEqual([400, 'invalid_type']);
+    expect(await written()).toStrictEqual(before);
+  });
+
+  it('Scenario: the rate limits — 0 and 100 are accepted, 101, -1, 5.5 and "5" are refused', async () => {
+    for (const key of ['sales.tax_rate', 'sales.service_charge_rate']) {
+      expect((await put('E001', key, { value: 0 })).status).toBe(200);
+      expect((await put('E001', key, { value: 100 })).body.effective).toBe(100);
+      const before = await written();
+      expect((await put('E001', key, { value: 101 })).body.errors).toMatchObject([
+        { field: 'value', code: 'too_big', params: { maximum: 100 } },
+      ]);
+      expect((await put('E001', key, { value: -1 })).body.errors).toMatchObject([
+        { field: 'value', code: 'too_small', params: { minimum: 0 } },
+      ]);
+      for (const value of [5.5, '5']) {
+        const res = await put('E001', key, { value });
+        expect(res.status).toBe(400);
+        expect(res.body.errors).toHaveLength(1);
+        expect(res.body.errors[0]).toMatchObject({ field: 'value' });
+      }
+      expect(await written()).toStrictEqual(before);
+      expect((await reset('E001', key)).body).toMatchObject({ effective: 0, source: 'default' });
+    }
+  });
+
+  it('GET /v1/me carries the two switches and no rate key (P1.SET.02)', async () => {
+    const settings = await me('E001');
+    expect(settings).toHaveProperty(['sales.tax_enabled']);
+    expect(settings).toHaveProperty(['sales.service_charge_enabled']);
+    expect(settings).not.toHaveProperty(['sales.tax_rate']);
+    expect(settings).not.toHaveProperty(['sales.service_charge_rate']);
   });
 });
 

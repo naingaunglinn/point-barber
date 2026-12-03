@@ -18,6 +18,7 @@ export {
 export { UploaderNames } from './attachments/uploader-names.js';
 export { type AttachmentVariant, type VariantSource } from './attachments/variant-object.js';
 export { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
+export { AuditReads } from './audit/audit-reads.js';
 export { Audit, type AuditEvent } from './audit/audit.service.js';
 export { Audited, type AuditedOptions } from './audit/audited.js';
 export { CodeTables, SYNC_CODE_TABLES } from './code-tables/code-tables.js';
@@ -40,10 +41,52 @@ export { type PaperWidthMm, PRINTER_WIDTH_PX } from './documents/paper.js';
 export type { RenderPriority } from './documents/render-queue.js';
 export { Idempotency, type IdempotentSpec } from './idempotency/idempotency.service.js';
 export { Idempotent, IdempotencyKey } from './idempotency/idempotent.js';
-export { type JobAttempt, type JobHandler, Jobs } from './jobs/jobs.service.js';
+export { type JobAttempt, type JobHandler, type JobStatus, Jobs } from './jobs/jobs.service.js';
 export { Mail } from './mail/mail.service.js';
+export { publicImagePath } from './website/public/public-image-path.js';
 export { PlatformModule } from './platform.module.js';
+export {
+  IN_MEMORY_PUBLISHER_KEEPS,
+  InMemoryRealtimePublisher,
+  type SessionMessage,
+} from './realtime/in-memory-publisher.js';
+export {
+  type ConnectedUser,
+  type RealtimeMessage,
+  RealtimePublisher,
+  type RefreshResult,
+} from './realtime/publisher.js';
+export { RealtimeDirectory, type SocketSessionState, SocketSessions } from './realtime/ports.js';
+export { PublicLimit, PublicLimitGuard } from './rate-limit/public-limit.js';
+export { StaffSessions } from './rate-limit/staff-sessions.js';
+export {
+  type BookingReach,
+  type BookingSearchPort,
+  type CustomerSearchPort,
+  type SaleSearchPort,
+  SearchPorts,
+} from './search/search-ports.js';
 export { RateLimiter, type RateLimitResult } from './rate-limit/rate-limiter.js';
+export { Comparison, type PreviousPeriod } from './reports/comparison.js';
+export {
+  type PreparedReport,
+  type ReportBody,
+  type ReportContext,
+  type ReportDefinition,
+  type ReportFlag,
+  type ReportNote,
+  type ReportScopeValue,
+} from './reports/report-definition.js';
+export { ReportRegistry } from './reports/report-registry.js';
+export { ReportRunner } from './reports/report-runner.js';
+export { ReportScope } from './reports/report-scope.js';
+export {
+  ReportTables,
+  type PageQuery,
+  type SortColumn,
+  type SortType,
+  type TableSpec,
+} from './repositories/report-tables.repository.js';
 export { MaintenanceGate } from './settings/maintenance-gate.js';
 export {
   CompanyOfSettings,
@@ -57,13 +100,20 @@ export {
   SettingsReader,
   type SettingValues,
 } from './settings/settings-reader.js';
-export { TodayBranch } from './settings/today-branch.js';
+export {
+  type SettingWriteRequest,
+  type SettingWriteResult,
+  SettingsWrites,
+} from './settings/settings-writes.js';
+export { type RefCheck, SettingRefs } from './settings/setting-refs.js';
+export { TodayBranch, TodayBranchRegistry } from './settings/today-branch.js';
 export { InMemoryStorageService } from './storage/in-memory-storage.service.js';
 export {
   StorageObjectMissing,
   StorageService,
   type StoredObjectInfo,
 } from './storage/storage.service.js';
+export { type BackupKind, type BackupSummary } from './system/backup-status.js';
 export {
   BranchClosures,
   type ClosedDate,
@@ -75,16 +125,20 @@ export {
   ClosureBookings,
   type ClosureBookingReads,
 } from './website/closure-bookings.js';
+export { BookingOptionsCache } from './website/booking-options-cache.js';
 export { type OpeningDay, OpeningHours } from './website/opening-hours.js';
 export { WebsitePeople } from './website/website-people.js';
 export {
   type ShiftBranch,
+  type PublicBranchServiceGroup,
   type WebsiteBranch,
   type WebsiteBranchName,
   type WebsiteCatalogReads,
   type WebsiteCompany,
+  type WebsiteCompanyContact,
   type WebsiteDirectoryReads,
   type WebsiteProfile,
+  type WebsitePublicBranch,
   type WebsiteShiftReads,
   WebsiteCatalog,
   WebsiteDirectory,

@@ -5,17 +5,40 @@
     "update": "Edit customers",
     "delete": "Deactivate and archive customers"
   },
+  "booking": {
+    "view": "View bookings",
+    "create": "Create bookings for other barbers",
+    "update": "Edit and reschedule bookings",
+    "delete": "Cancel bookings"
+  },
   "service": {
     "view": "View services and categories",
     "create": "Add services and categories",
     "update": "Edit services and categories",
     "delete": "Archive services and categories"
   },
+  "price": {
+    "view": "View prices",
+    "update": "Change and copy prices",
+    "delete": "Withdraw scheduled prices"
+  },
   "leave_type": {
     "view": "View leave types",
     "create": "Create leave types",
     "update": "Edit leave types",
     "delete": "Archive leave types"
+  },
+  "leave": {
+    "view": "View others' leave",
+    "create": "Request leave for others",
+    "update": "Edit others' pending leave",
+    "delete": "Cancel others' pending leave",
+    "approve": "Approve or reject leave"
+  },
+  "attendance_qr": {
+    "view": "View branch QR",
+    "create": "Issue branch QR",
+    "delete": "Revoke branch QR"
   },
   "product": {
     "view": "View products and categories",
@@ -33,13 +56,36 @@
     "view": "View stock levels and movements",
     "update": "Set branch low-stock thresholds and recompute stock",
     "usage": "Record used-up products",
-    "adjust": "Adjust stock with a reason"
+    "adjust": "Adjust stock with a reason",
+    "count": "Count stock"
   },
   "stock_adjustment_reason": {
     "view": "View stock adjustment reasons",
     "create": "Add stock adjustment reasons",
     "update": "Edit stock adjustment reasons",
     "delete": "Disable stock adjustment reasons"
+  },
+  "cashout": {
+    "view": "View cash outs and returns",
+    "create": "Record cash outs",
+    "update": "Edit cash outs",
+    "delete": "Cancel cash outs and returns",
+    "return": "Record cash returns"
+  },
+  "purchase": {
+    "view": "View purchases",
+    "create": "Create purchase drafts",
+    "update": "Edit drafts and send to admin",
+    "delete": "Cancel drafts",
+    "post": "Post purchases"
+  },
+  "transfer": {
+    "view": "View stock transfers",
+    "create": "Draft stock transfers",
+    "update": "Edit draft stock transfers",
+    "delete": "Cancel draft stock transfers",
+    "send": "Send stock transfers",
+    "receive": "Receive stock transfers"
   },
   "website": {
     "view": "View the website",
@@ -55,7 +101,53 @@
     "view": "View payroll",
     "update": "Edit payroll"
   },
+  "payroll_category": {
+    "view": "View payroll categories",
+    "create": "Add payroll categories",
+    "update": "Edit payroll categories",
+    "delete": "Archive and restore payroll categories"
+  },
   "receivable": {
     "issue": "Issue and manage advances and loans"
+  },
+  "closing": {
+    "view": "[needs text] closing.view",
+    "close": "[needs text] closing.close",
+    "reopen": "[needs text] closing.reopen"
+  },
+  "commission": {
+    "view": "View commission plans",
+    "create": "Create commission plans",
+    "update": "Edit commission plans",
+    "delete": "Archive commission plans",
+    "assign": "Assign commission plans to employees"
+  },
+  "eligibility": {
+    "view": "View who may do which service",
+    "update": "Change who may do which service"
+  },
+  "report_sales": {
+    "view": "View the Sales summary report"
+  },
+  "report_barber_performance": {
+    "view": "View the Barber performance report"
+  },
+  "report_payments": {
+    "view": "View the Payments and KBZPay report"
+  },
+  "report_discounts_refunds": {
+    "view": "View the Discounts and refunds report"
+  },
+  "report_closing_cash": {
+    "view": "View the Daily closing and cash report"
+  },
+  "schedule": {
+    "view": "Schedule — view",
+    "update": "Schedule — update",
+    "create": "Schedule — create",
+    "delete": "Schedule — delete"
+  },
+  "data": {
+    "export": "Export lists and reports"
   }
 }

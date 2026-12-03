@@ -5,4 +5,8 @@ export const navigation = {
   assign(url: string): void {
     window.location.assign(url);
   },
+  /** Another page in a new tab (*View on website* — the staff app stays where it is). */
+  open(url: string): void {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  },
 };

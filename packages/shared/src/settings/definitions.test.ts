@@ -9,8 +9,16 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { SETTINGS, type SettingKey, settingDefault } from './catalogue.js';
+import { REFUND_DAMAGED_REASON_ID } from '../seed/ids.js';
+import {
+  SETTINGS,
+  SETTING_KEYS,
+  type SettingKey,
+  settingDefault,
+  settingEntry,
+} from './catalogue.js';
 import { type MessageTree, settingDefinitionProblems, settingTextProblems } from './definitions.js';
+import { valueSchema } from './values.js';
 
 // add-settings-store tasks 1.1 – 1.3 — the definition file (D-PLT-16 · P1-RULE-08 · design D2 / D3):
 // the entry shape, the key pattern of the DB CHECK, unique keys, every default within its own
@@ -153,8 +161,11 @@ describe('add-settings-store · settings · Setting definitions live in one file
   });
 });
 
-/** The entries of this change and its note: every module but the later changes' (website below). */
-const STORE = SETTINGS.filter((entry) => entry.module !== 'website');
+/**
+ * The entries of this change and its note: every module but the later changes' (website, stock — each
+ * has its own block below).
+ */
+const STORE = SETTINGS.filter((entry) => entry.module !== 'website' && entry.module !== 'stock');
 
 // Design D3 — the fourteen entries, and attendance.default_radius_meters of add-branch-management,
 // which merged after this change (design D3 note · add-branch-management design D5), and
@@ -167,12 +178,27 @@ describe('add-settings-store · settings · The settings of this change and thei
       'booking home_service.transport_fee_amount',
       'booking home_service.travel_minutes',
       'schedule schedule.cross_branch_gap_minutes',
+      // add-availability-lookup task 1.4 — the half-day cut-off (owner LR5), in the Schedule & leave group.
+      'leave leave.half_day_cutoff_time',
       'sales receipt.auto_print',
       'sales receipt.printer_width_mm',
       'sales receipt.thank_you_text',
+      // add-discount-codes design D12 — the rounding unit of a percent discount (P4 §12 · owner B6).
+      'sales sales.discount_round_to_amount',
       'sales sales.service_charge_enabled',
+      'sales sales.service_charge_rate',
       'sales sales.tax_enabled',
+      'sales sales.tax_rate',
       'closing closing.cash_difference_tolerance_amount',
+      // add-daily-closing task 1.3 — Part 7 §13 (branch-overridable, not client-readable).
+      'closing closing.opening_float_amount',
+      // add-salaries-pay-tab task 1.6 — Part 5 §17: the manual allocation shares; Payroll group first (screen groups by module run).
+      'payroll payroll.manual_allocation',
+      // add-attendance-clock task 1.4 — Part 5 §17: the clock switches and limits, by key, before the radius.
+      'attendance attendance.gps_required',
+      'attendance attendance.max_gps_accuracy_meters',
+      'attendance attendance.qr_required',
+      'attendance payroll.late_grace_minutes',
       'attendance attendance.default_radius_meters',
       'dashboard dashboard.show_own_earnings_all',
       'system system.default_language',
@@ -188,9 +214,13 @@ describe('add-settings-store · settings · The settings of this change and thei
     expect(Object.fromEntries(STORE.map((entry) => [entry.key, entry.default]))).toStrictEqual({
       'booking.slot_interval_minutes': 15,
       'booking.advance_window_days': 14,
+      'sales.discount_round_to_amount': 100, // owner B6 — the nearest 100 Ks
       'sales.tax_enabled': false, // D-PAY-08 — OFF
       'sales.service_charge_enabled': false, // D-PAY-08 — OFF
+      'sales.service_charge_rate': 0, // add-tax-service-charge D6 — a rate of 0 charges nothing
+      'sales.tax_rate': 0,
       'closing.cash_difference_tolerance_amount': 0,
+      'closing.opening_float_amount': 0, // OPEN-05 A
       'home_service.transport_fee_amount': 0, // 0 = the shop pays (D-SVC-06)
       'system.default_language': 1, // 1 MY (D-PLT-03)
       'system.upload_max_mb': 10,
@@ -199,18 +229,25 @@ describe('add-settings-store · settings · The settings of this change and thei
       'dashboard.show_own_earnings_all': false, // D-DSH-03
       'home_service.travel_minutes': 30, // D-SCH-03
       'schedule.cross_branch_gap_minutes': 60, // D-SCH-02 (add-schedule-patterns)
+      'leave.half_day_cutoff_time': '13:00', // D-LV-05 (add-availability-lookup)
       // New in this change: no thank-you line (owner SS1); maintenance off (D-PLT-08).
       'receipt.thank_you_text': null,
       'system.maintenance': { enabled: false },
       // add-branch-management design D5 — Part 5 §17; a new branch's radius (P1.BR.02).
       'attendance.default_radius_meters': 100,
+      // add-attendance-clock task 1.4 — owner AC2 ★ (grace 0 = every minute counts), owner AC-S2 = A.
+      'attendance.gps_required': true,
+      'attendance.max_gps_accuracy_meters': 100,
+      'attendance.qr_required': true,
+      'payroll.late_grace_minutes': 0,
+      'payroll.manual_allocation': {}, // add-salaries-pay-tab — no shares stored yet
       // add-customer-management design D9 — 3 of the last 5 (D-CUS-08 · owner #6).
       'customer.preferred_barber_min_visits': 3,
       'customer.preferred_barber_window': 5,
     });
   });
 
-  it('Scenario: The client-readable set — exactly the ten keys of P1.SET.02', () => {
+  it('Scenario: The client-readable set — the ten keys of P1.SET.02 and the half-day cut-off (v1.8 · owner LR5)', () => {
     expect(
       STORE.filter((entry) => entry.client_readable)
         .map((entry) => entry.key)
@@ -227,34 +264,43 @@ describe('add-settings-store · settings · The settings of this change and thei
         'system.upload_max_mb',
         'receipt.printer_width_mm',
         'receipt.auto_print',
+        'leave.half_day_cutoff_time',
       ].sort(),
     );
   });
 
-  it('Scenario: Which keys allow a branch override — exactly the three branch keys', () => {
+  it('Scenario: Which keys allow a branch override — the three of Part 2 / 4 and closing.opening_float_amount', () => {
     expect(
       STORE.filter((entry) => entry.scope === 'branch').map((entry) => entry.key),
     ).toStrictEqual([
       'home_service.transport_fee_amount',
       'home_service.travel_minutes',
       'receipt.printer_width_mm',
+      'closing.opening_float_amount',
     ]);
   });
 
-  it('read-only: system.maintenance (P1.SYS.03) and the tax and service-charge switches (owner SS4)', () => {
+  it('read-only: system.maintenance (P1.SYS.03) and the manual allocation shares (P5.EPY.05); the tax and service-charge switches are writable (add-tax-service-charge D6)', () => {
     expect(
       STORE.filter((entry) => 'read_only' in entry && entry.read_only).map((entry) => entry.key),
-    ).toStrictEqual(['sales.service_charge_enabled', 'sales.tax_enabled', 'system.maintenance']);
+    ).toStrictEqual(['payroll.manual_allocation', 'system.maintenance']);
   });
 
-  it('an impact note on the slot interval, the advance window, the transport fee and the tolerance', () => {
+  it('an impact note on the slot interval, the advance window, the transport fee, the four tax and service-charge keys and the tolerance', () => {
     expect(
       STORE.filter((entry) => entry.impact_key !== null).map((entry) => entry.key),
     ).toStrictEqual([
       'booking.advance_window_days',
       'booking.slot_interval_minutes',
       'home_service.transport_fee_amount', // owner SS3 = C, 02/Nov/2026
+      'sales.discount_round_to_amount', // add-discount-codes D12
+      // add-tax-service-charge D6 — owner texts of 26/Nov/2026.
+      'sales.service_charge_enabled',
+      'sales.service_charge_rate',
+      'sales.tax_enabled',
+      'sales.tax_rate',
       'closing.cash_difference_tolerance_amount',
+      'closing.opening_float_amount',
     ]);
   });
 
@@ -265,13 +311,23 @@ describe('add-settings-store · settings · The settings of this change and thei
       'home_service.transport_fee_amount': { unit: 'MMK', min: 0 },
       'home_service.travel_minutes': { unit: 'minutes', min: 0 },
       'schedule.cross_branch_gap_minutes': { unit: 'minutes', min: 0 },
+      'leave.half_day_cutoff_time': {},
       'receipt.auto_print': {},
       'receipt.printer_width_mm': { unit: 'mm', choices: [58, 80] },
       'receipt.thank_you_text': { max_length: 200, nullable: true },
+      'sales.discount_round_to_amount': { unit: 'MMK', choices: [1, 50, 100, 500] },
       'sales.service_charge_enabled': {},
+      'sales.service_charge_rate': { unit: '%', min: 0, max: 100 },
       'sales.tax_enabled': {},
+      'sales.tax_rate': { unit: '%', min: 0, max: 100 },
       'closing.cash_difference_tolerance_amount': { unit: 'MMK', min: 0 },
+      'closing.opening_float_amount': { unit: 'MMK', min: 0 },
       'attendance.default_radius_meters': { min: 10, max: 2000 },
+      'attendance.gps_required': {},
+      'attendance.max_gps_accuracy_meters': { unit: 'meters', min: 10, max: 2000 },
+      'attendance.qr_required': {},
+      'payroll.late_grace_minutes': { unit: 'minutes', min: 0 },
+      'payroll.manual_allocation': {},
       'dashboard.show_own_earnings_all': {},
       'system.default_language': { choices: [1, 2] },
       'system.maintenance': {},
@@ -288,6 +344,46 @@ describe('add-settings-store · settings · The settings of this change and thei
     });
   });
 
+  // add-discount-codes task 1.7 — "The rounding unit is a company setting": company scope, choice 1 / 50 /
+  // 100 / 500, default 100, not client-readable, writable; 75 is refused by the validation (D12).
+  it('sales.discount_round_to_amount: company, default 100, not client-readable, writable', () => {
+    const entry = SETTINGS.find((setting) => setting.key === 'sales.discount_round_to_amount');
+    expect(entry).toMatchObject({ scope: 'company', client_readable: false, default: 100 });
+    expect(entry).not.toHaveProperty('read_only');
+  });
+
+  it('Scenario: A value outside the choices — 75 is refused, 1 / 50 / 100 / 500 are not', () => {
+    const entry = (value: number) =>
+      withEntry('sales.discount_round_to_amount', { default: value });
+    expect(settingDefinitionProblems(entry(75))).toStrictEqual([
+      'sales.discount_round_to_amount: the default 75 fails its validation',
+    ]);
+    for (const value of [1, 50, 100, 500]) {
+      expect(settingDefinitionProblems(entry(value))).toStrictEqual([]);
+    }
+  });
+
+  it('Scenario: The two rates are company settings of whole percent from 0 to 100, not client-readable (D6)', () => {
+    for (const key of ['sales.service_charge_rate', 'sales.tax_rate'] as const) {
+      const entry = SETTINGS.find((candidate) => candidate.key === key);
+      expect(entry).toMatchObject({
+        module: 'sales',
+        type: 'number',
+        default: 0,
+        scope: 'company',
+        client_readable: false,
+        validation: { unit: '%', min: 0, max: 100 },
+        impact_key: `settings.${key}.impact`,
+      });
+      expect(entry).not.toHaveProperty('read_only');
+    }
+    for (const key of ['sales.service_charge_enabled', 'sales.tax_enabled'] as const) {
+      const entry = SETTINGS.find((candidate) => candidate.key === key);
+      expect(entry).not.toHaveProperty('read_only');
+      expect(entry).toMatchObject({ client_readable: true, impact_key: `settings.${key}.impact` });
+    }
+  });
+
   it('a default is handed out as a copy, so a caller cannot change it', () => {
     const value = settingDefault('system.maintenance') as { enabled: boolean };
     value.enabled = true;
@@ -301,9 +397,10 @@ describe('add-settings-store · settings · The settings of this change and thei
 describe('add-website-management · website · The nine site.* keys', () => {
   const site = SETTINGS.filter((entry) => entry.module === 'website');
 
-  it('holds the nine keys after Payroll & attendance and before Dashboard (AD-SET-01), by key', () => {
+  it('holds the nine keys after Stock and before Dashboard (AD-SET-01), by key', () => {
+    // AD-SET-01: Payroll & attendance, Stock (add-product-lines), Website, Dashboard.
     const modules = SETTINGS.map((entry) => entry.module);
-    expect(modules.indexOf('website')).toBe(modules.lastIndexOf('attendance') + 1);
+    expect(modules.indexOf('website')).toBe(modules.lastIndexOf('stock') + 1);
     expect(modules.lastIndexOf('website') + 1).toBe(modules.indexOf('dashboard'));
     expect(
       site.map((entry) => [entry.key, entry.type, entry.default, entry.validation]),
@@ -346,5 +443,116 @@ describe('add-website-management · website · The nine site.* keys', () => {
   it('a site default is handed out as a copy', () => {
     expect(settingDefault('site.hero_title')).toStrictEqual({ mm: '', en: null });
     expect(settingDefault('site.show_prices')).toBe(false);
+  });
+});
+
+// add-attendance-clock task 1.4 — spec "Four company settings control the clock" (Part 5 §17 · Part 1 §8 ·
+// P1-RULE-08 · D-PLT-16 · owner AC2 ★ · AC-S2 = A): company scope only (a branch override is refused as
+// `setting_scope`), none client-readable (the clock screen gets its mode from P5.ATT.01).
+describe('add-attendance-clock · attendance · Four company settings control the clock', () => {
+  const clock = SETTINGS.filter((entry) =>
+    [
+      'attendance.qr_required',
+      'attendance.gps_required',
+      'attendance.max_gps_accuracy_meters',
+      'payroll.late_grace_minutes',
+    ].includes(entry.key),
+  );
+
+  it('holds the four entries in the Payroll & attendance group, company scope, not client-readable', () => {
+    expect(clock.map((entry) => entry.key)).toStrictEqual([
+      'attendance.gps_required',
+      'attendance.max_gps_accuracy_meters',
+      'attendance.qr_required',
+      'payroll.late_grace_minutes',
+    ]);
+    for (const entry of clock) {
+      expect(entry).toMatchObject({
+        module: 'attendance',
+        scope: 'company',
+        client_readable: false,
+        impact_key: null,
+        label_key: `settings.${entry.key}.label`,
+        help_key: `settings.${entry.key}.help`,
+      });
+      expect('read_only' in entry).toBe(false);
+    }
+  });
+
+  it('none of the four is a branch setting', () => {
+    expect(clock.filter((entry) => entry.scope === 'branch')).toStrictEqual([]);
+  });
+
+  it('every key has its label and help text in my and en', () => {
+    expect(
+      settingTextProblems(clock, { my: settingsTexts('my'), en: settingsTexts('en') }),
+    ).toStrictEqual([]);
+  });
+});
+
+// add-salaries-pay-tab task 1.6 — spec "The shares of all employees live in one company setting" (Part 5
+// §17 · D-PLT-16 · design D5): module payroll, json, default {}, company scope, not client-readable,
+// read-only (P1.SET.03 / 04 answer 400 setting_scope), a label and a help text in both languages.
+describe('add-salaries-pay-tab · payroll · payroll.manual_allocation', () => {
+  const entry = SETTINGS.find((candidate) => candidate.key === 'payroll.manual_allocation');
+
+  it('is defined as a company-scope read-only json setting that no client reads', () => {
+    expect(entry).toMatchObject({
+      module: 'payroll',
+      type: 'json',
+      default: {},
+      scope: 'company',
+      client_readable: false,
+      read_only: true,
+      help_key: 'settings.payroll.manual_allocation.help',
+      impact_key: null,
+    });
+  });
+
+  it('has its texts in my and en', () => {
+    expect(
+      settingTextProblems(SETTINGS, { my: settingsTexts('my'), en: settingsTexts('en') }),
+    ).toStrictEqual([]);
+  });
+});
+
+// add-product-lines task 1.3 — spec "The refund write-off reason is a company setting" (Part 6 §13 ·
+// P1-RULE-08 · D-STK-05 · AD-SET-01 · PL8 ★ · design D3): the key, its type and default, its place.
+describe('add-product-lines · settings · stock.refund_damaged_reason_id', () => {
+  const entry = SETTINGS.find((candidate) => candidate.key === 'stock.refund_damaged_reason_id');
+
+  it('is defined as the spec says', () => {
+    expect(entry).toStrictEqual({
+      key: 'stock.refund_damaged_reason_id',
+      module: 'stock',
+      type: 'ref:stock_adjustment_reasons',
+      default: REFUND_DAMAGED_REASON_ID,
+      scope: 'company',
+      client_readable: false,
+      validation: {},
+      label_key: 'settings.stock.refund_damaged_reason_id.label',
+      help_key: 'settings.stock.refund_damaged_reason_id.help',
+      impact_key: null,
+    });
+  });
+
+  it('the default is the seeded write-off reason and a UUID (Scenario: The admin sees the default)', () => {
+    expect(settingDefault('stock.refund_damaged_reason_id')).toBe(REFUND_DAMAGED_REASON_ID);
+    expect(
+      valueSchema(settingEntry('stock.refund_damaged_reason_id')).safeParse(entry?.default),
+    ).toMatchObject({ success: true });
+  });
+
+  it('sits after attendance.default_radius_meters and before the website keys and the dashboard key', () => {
+    const keys = SETTING_KEYS;
+    const at = keys.indexOf('stock.refund_damaged_reason_id');
+    expect(keys[at - 1]).toBe('attendance.default_radius_meters');
+    expect(keys.indexOf('dashboard.show_own_earnings_all')).toBeGreaterThan(at);
+  });
+
+  it('is not client-readable, so /me.settings never carries it (Scenario: Not for the client)', () => {
+    expect(
+      SETTINGS.filter((candidate) => candidate.client_readable).map((candidate) => candidate.key),
+    ).not.toContain('stock.refund_damaged_reason_id');
   });
 });

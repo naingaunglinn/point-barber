@@ -35,9 +35,21 @@ export interface PaymentRow {
 
 @Injectable()
 export class PaymentsRepository {
-  async ofSale(db: Tx, saleId: string): Promise<PaymentRow[]> {
+  ofSale(db: Tx, saleId: string): Promise<PaymentRow[]> {
+    return this.read(db, { sale_id: saleId });
+  }
+
+  /** The payments of a set of sales in one read (EffectiveSale.ofMany — at most 500 ids, design D5). */
+  ofSales(db: Tx, saleIds: readonly string[]): Promise<PaymentRow[]> {
+    return this.read(db, { sale_id: { in: [...saleIds] } });
+  }
+
+  private async read(
+    db: Tx,
+    where: { sale_id: string } | { sale_id: { in: string[] } },
+  ): Promise<PaymentRow[]> {
     const rows = await db.payments.findMany({
-      where: { sale_id: saleId },
+      where,
       orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
       select: {
         id: true,
@@ -67,6 +79,15 @@ export class PaymentsRepository {
       },
     });
     return rows.map(({ payment_methods, ...row }) => ({ ...row, method: payment_methods }));
+  }
+
+  /** Σ non-voided payments of the sale by a non-cash method, the stored method (add-refunds D9 · kind 2 limit). */
+  async nonCashTotalOfSale(db: Tx, saleId: string): Promise<bigint> {
+    const sum = await db.payments.aggregate({
+      where: { sale_id: saleId, voided_at: null, payment_methods: { is_cash: false } },
+      _sum: { amount: true },
+    });
+    return sum._sum.amount ?? 0n;
   }
 
   async insert(
@@ -115,11 +136,28 @@ export class PaymentsRepository {
   find(
     db: Tx,
     id: string,
-  ): Promise<{ id: string; sale_id: string; received_at: Date; voided_at: Date | null } | null> {
+  ): Promise<{
+    id: string;
+    sale_id: string;
+    received_at: Date;
+    voided_at: Date | null;
+    collected_by_employee_id: string;
+  } | null> {
     return db.payments.findUnique({
       where: { id },
-      select: { id: true, sale_id: true, received_at: true, voided_at: true },
+      select: {
+        id: true,
+        sale_id: true,
+        received_at: true,
+        voided_at: true,
+        collected_by_employee_id: true,
+      },
     });
+  }
+
+  /** P4.PAY.04 — the collector only; `payments` has no `updated_at` column (DB Part 4 v1.2). */
+  async setCollector(tx: Tx, id: string, employeeId: string): Promise<void> {
+    await tx.payments.update({ where: { id }, data: { collected_by_employee_id: employeeId } });
   }
 
   /** The sale of the non-voided payment that holds a reference of a method (D-PAY-02). */

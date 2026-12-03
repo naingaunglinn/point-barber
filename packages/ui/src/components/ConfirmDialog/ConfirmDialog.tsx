@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { Button } from '../Button/Button';
 import { Dialog } from '../Dialog/Dialog';
@@ -21,6 +22,8 @@ export interface ConfirmDialogProps {
   readonly confirmLabel: string;
   readonly irreversible?: boolean;
   readonly destructive?: boolean;
+  /** What the action touches, listed under the consequence (add-service-prices: the prices a copy ends). */
+  readonly children?: ReactNode;
   readonly onConfirm: () => void | Promise<unknown>;
   readonly onCancel: () => void;
 }
@@ -32,6 +35,7 @@ export function ConfirmDialog({
   confirmLabel,
   irreversible = false,
   destructive = false,
+  children,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -52,6 +56,7 @@ export function ConfirmDialog({
           ) : null}
         </>
       }
+      {...(children === undefined ? {} : { children })}
       footer={
         <>
           <Button onClick={onCancel}>{t('action.goBack')}</Button>

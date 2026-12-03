@@ -11,12 +11,40 @@ import { PayrollRunsRepository } from '../repositories/payroll-runs.repository.j
 
 const isoDate = (date: Date): string => businessDateOf(date);
 
+/** A frozen payroll run covering a date, as `PayrollLock.finalizedRunFor` answers (P5-RULE-10). */
+export interface FinalizedRunRef {
+  readonly run_id: string;
+  readonly period: { readonly start: BusinessDate; readonly end: BusinessDate };
+  readonly status: number;
+}
+
 @Injectable()
 export class PayrollLock {
   constructor(
     private readonly repository: PayrollRunsRepository,
     private readonly company: CurrentCompany,
   ) {}
+
+  /**
+   * The shared payroll lock, then the last frozen period: a date on or before its end → 423
+   * `payroll_finalized` with that run (P5-RULE-03 · P5-RULE-10, add-commission-plans design D1). It also
+   * stops a date before the first frozen period, which `assertNotFinalized` (a date inside a run) lets by.
+   * Implements `PayrollLockPort` of `commission`; no frozen run → passes.
+   */
+  async assertOpenFrom(tx: Tx, date: BusinessDate): Promise<void> {
+    const companyId = await this.company.id(tx);
+    await this.repository.lockPayrollShared(tx, companyId);
+    const run = await this.repository.lastFrozenRun(tx, companyId);
+    if (run === null || date > isoDate(run.period_end)) return;
+    throw new ProblemException(ErrorCode.PAYROLL_FINALIZED, 423, {
+      context: {
+        employee_id: null,
+        run_id: run.id,
+        period: { start: isoDate(run.period_start), end: isoDate(run.period_end) },
+        status: run.status,
+      },
+    });
+  }
 
   /**
    * The shared payroll lock, then the runs covering `dates`: a date inside a FINALIZED / PUBLISHED /
@@ -39,5 +67,29 @@ export class PayrollLock {
         status: run.status,
       },
     });
+  }
+
+  /**
+   * The FINALIZED / PUBLISHED / PAID run whose period holds `date`, or null — a read-only lookup that
+   * takes no lock (P5-RULE-10 "Read-only lookups"; add-attendance-clock design D13). The automatic close
+   * of a stale open record asks it: inside a frozen period it writes no exception.
+   */
+  async finalizedRunFor(db: Tx, date: BusinessDate): Promise<FinalizedRunRef | null> {
+    const run = await this.repository.frozenRunCovering(db, await this.company.id(db), [date]);
+    if (run === null) return null;
+    return {
+      run_id: run.id,
+      period: { start: isoDate(run.period_start), end: isoDate(run.period_end) },
+      status: run.status,
+    };
+  }
+
+  /** The frozen periods overlapping `from` … `to` — one read for a list that marks each row `locked`. */
+  async frozenPeriodsIn(
+    db: Tx,
+    range: { readonly from: BusinessDate; readonly to: BusinessDate },
+  ): Promise<{ start: BusinessDate; end: BusinessDate }[]> {
+    const runs = await this.repository.frozenRunsOverlapping(db, await this.company.id(db), range);
+    return runs.map((run) => ({ start: isoDate(run.period_start), end: isoDate(run.period_end) }));
   }
 }
