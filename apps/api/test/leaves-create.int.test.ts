@@ -3,6 +3,7 @@ import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { bookingAt } from './builders/bookings.js';
+import { answerAfterLockHeld } from './helpers/advisory-lock.js';
 import { leaveRow } from './builders/leaves.js';
 import { E, PAID, SICK, U, body, leavesHttp, type LeavesHttp } from './helpers/leaves-http.js';
 import { resetLeaveTypes } from './helpers/leave-types.js';
@@ -271,6 +272,15 @@ describe('add-leave-requests · leave · Leaves of one employee never overlap', 
     const span = await api.create('E004', body('2026-10-06', { end_date: '2026-10-08' }));
     expect(span.status).toBe(409);
     expect((await api.create('E005', body('2026-10-08'))).status).toBe(201);
+  });
+
+  // The EXCLUDE inserts its tuple, then checks: two overlapping inserts in flight wait for each other and
+  // PostgreSQL ends one with 40P01, a 500 (seen in CI on 03/Dec). The employee's leave lock prevents it.
+  it('Scenario: A request takes the employee’s leave lock before it inserts', async () => {
+    const res = await answerAfterLockHeld(t.prisma, `leave:${E.E004}`, () =>
+      api.create('E004', body('2026-10-12')),
+    );
+    expect(res.status).toBe(201);
   });
 
   it('Scenario: Two requests at the same moment — one 201, one 409, one leave for 12/Oct', async () => {
