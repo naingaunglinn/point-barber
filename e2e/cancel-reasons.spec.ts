@@ -95,6 +95,19 @@ async function expectNoSideScroll(page: Page): Promise<void> {
   expect(width.page).toBeLessThanOrEqual(width.window);
 }
 
+/**
+ * Waits until the open dialog has stopped animating. The dialog fades in over 200 ms (`--motion-overlay`); while
+ * its opacity is below 1, axe blends the muted hint text with what is behind it and reports a contrast it does
+ * not have once the dialog is open (`--muted-foreground` is 4.74 : 1 on `--background`).
+ */
+async function dialogSettled(page: Page): Promise<void> {
+  await page.getByRole('dialog').evaluate(async (dialog) => {
+    await Promise.all(
+      dialog.getAnimations({ subtree: true }).map((animation) => animation.finished),
+    );
+  });
+}
+
 async function axeViolations(page: Page, include?: string): Promise<string[]> {
   const builder = new AxeBuilder({ page }).withTags(WCAG_21_AA);
   const { violations } = await (
@@ -218,6 +231,7 @@ test.describe('5.2 the no-show row, the phone and the 403 page', () => {
       await expect(page.getByTestId('cancel-reason-name-en')).toBeEditable();
       await expect(page.getByTestId('cancel-reason-field-requires_note')).toHaveCount(0);
       await expect(page.getByTestId('cancel-reason-field-status')).toHaveCount(0);
+      await dialogSettled(page);
       expect(await axeViolations(page, '[role="dialog"]')).toStrictEqual([]);
       await page.getByTestId('cancel-reason-cancel').click();
       await expect(page.getByTestId('cancel-reason-form')).toBeHidden();
