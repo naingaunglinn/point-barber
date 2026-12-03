@@ -26,7 +26,7 @@ import {
   CatalogRepository,
   type QuoteService,
 } from '../repositories/catalog.repository.js';
-import { resolvePrice } from './resolve-price.js';
+import { type PriceRow, resolvePrice } from './resolve-price.js';
 
 // The price quote — the only price calculator (P2-RULE-05 · D-SVC-04 · API-DATA-07 · add-walkin-visit-
 // checkout design D12, built whole): BRANCH and HOME, the variant key, price sources 1 – 4, the
@@ -231,11 +231,15 @@ export class PriceQuote {
     input: Omit<QuoteEachInput, 'pairs'> & { readonly settings?: QuoteSettings },
   ): Promise<QuoteSheet> {
     const serviceIds = [...new Set(input.items.map((item) => item.service_id))];
-    const [services, branchServices, prices] = await Promise.all([
-      this.repository.servicesWithCategory(db, serviceIds),
-      this.repository.branchServices(db, input.branch_id, serviceIds),
-      this.repository.priceRows(db, input.branch_id, serviceIds),
-    ]);
+    // A request with nothing to quote (only kept items with a fixed length — P3-RULE-06) loads nothing.
+    const [services, branchServices, prices] =
+      serviceIds.length === 0
+        ? [[], [], new Map<string, PriceRow[]>()]
+        : await Promise.all([
+            this.repository.servicesWithCategory(db, serviceIds),
+            this.repository.branchServices(db, input.branch_id, serviceIds),
+            this.repository.priceRows(db, input.branch_id, serviceIds),
+          ]);
     const serviceOf = new Map(services.map((service) => [service.id, service]));
     const soldAt = new Map(branchServices.map((row) => [row.service_id, row]));
     const optionValues = await this.repository.variantValues(

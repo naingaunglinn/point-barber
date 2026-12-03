@@ -20,6 +20,10 @@ describe('add-jobs-panel · the catalogue and the queues', () => {
     };
     const missing = Object.keys(QUEUES).filter((queue) => !(queue in JOB_CATALOGUE));
     expect(missing, `queues without a JOB_CATALOGUE row: ${missing.join(', ')}`).toStrictEqual([]);
+    // The two queues of add-jobs-panel are created by the one migrate step.
+    expect(Object.keys(QUEUES)).toEqual(
+      expect.arrayContaining(['exports.purge', 'integrity.check_weekly']),
+    );
     // No fixed count: the queue list grows. (The catalogue holds 18 jobs, ahead of the queues that exist.)
     expect(Object.keys(QUEUES).length).toBeGreaterThan(0);
   });

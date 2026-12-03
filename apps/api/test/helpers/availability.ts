@@ -39,6 +39,14 @@ export function asker(s: SeededApp) {
     slots: (date: string, ask: Ask = {}) =>
       runner.run((tx) => availability.slots(tx, { ...request(ask), date })),
     next: (ask: Ask = {}) => runner.run((tx) => availability.next(tx, request(ask))),
+    offers: (employee: string, startsAt: Date, ask: Ask = {}) =>
+      runner.run((tx) =>
+        availability.offers(tx, {
+          ...request(ask),
+          employee_ids: [employee],
+          starts_at: startsAt,
+        }),
+      ),
   };
 }
 

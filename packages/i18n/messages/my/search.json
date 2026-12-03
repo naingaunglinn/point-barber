@@ -1,0 +1,11 @@
+{
+  "group": {
+    "customers": "ဧည့်သည်",
+    "bookings": "Booking",
+    "sales": "အရောင်း",
+    "employees": "ဝန်ထမ်း"
+  },
+  "open": "ရှာမယ်",
+  "empty": "“{q}” နဲ့ ကိုက်တာ မတွေ့ပါ။",
+  "close": "ရှာတာ ပိတ်မယ်"
+}
