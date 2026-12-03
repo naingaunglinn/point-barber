@@ -18,7 +18,8 @@
     "transfer_short": "Short {n}",
     "transfer_over": "Over {n}",
     "reopened": "Reopened ×{n}",
-    "no_price": "No price at {name}"
+    "no_price": "No price at {name}",
+    "waiting_to_post": "Waiting to post"
   },
   "bookings": {
     "CANCELLED": "Cancelled",

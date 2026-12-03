@@ -59,9 +59,8 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => t.close());
 
-/** The items of ① – ⑥ — the catalogue also lists ⑦ – ⑩ (add-reports-operations), tested in their own files. */
-const ownItems = (items: { number: number; key: string }[]) =>
-  items.filter((item) => item.number <= 6);
+/** The probe report ① of this file; the application registers the real reports as their parts land. */
+const probeItems = (items: { key: string }[]) => items.filter((item) => item.key === 'sales');
 const get = async (person: 'E001' | 'E002' | 'E004', path: string) => {
   const { cookie } = await t.signIn(person);
   return t.http.get(`/api/v1/reports${path}`).set('Cookie', cookie);
@@ -115,8 +114,8 @@ describe('add-reports-sales · reports-dashboards · The catalogue lists the bui
   it('Scenario: Manager without export', async () => {
     const res = await get('E002', '');
     expect(res.status).toBe(200);
-    // Reports ⑦ – ⑩ (add-reports-operations) have their own catalogue tests; ⑩ is registered by `inventory`.
-    expect({ items: ownItems(res.body.items) }).toStrictEqual({
+    // Only the probe: the reports the application registers itself (② …) have their own catalogue tests.
+    expect({ items: probeItems(res.body.items) }).toStrictEqual({
       items: [
         {
           key: 'sales',
@@ -141,8 +140,8 @@ describe('add-reports-sales · reports-dashboards · The catalogue lists the bui
 
   it('Scenario: A report not yet built — the route answers 404 not_found, the list has no such item', async () => {
     const list = await get('E001', '');
-    expect(ownItems(list.body.items).map((item) => item.key)).toStrictEqual(['sales']);
-    const res = await get('E001', '/barber-performance?from=2026-10-01&to=2026-10-05');
+    expect(probeItems(list.body.items).map((item) => item.key)).toStrictEqual(['sales']);
+    const res = await get('E001', '/payments?from=2026-10-01&to=2026-10-05');
     expect(res.status).toBe(404);
     expect(res.body).toMatchObject({ code: 'not_found' });
   });

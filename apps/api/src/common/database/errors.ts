@@ -59,6 +59,14 @@ export function isBranchCodeTaken(error: unknown): boolean {
 }
 
 /**
+ * A second employee with a code the company already has hit employees_company_id_employee_code_idx
+ * (P1.EMP.04 · add-employee-management design D3): the final word behind an update of the code.
+ */
+export function isEmployeeCodeTaken(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'employees_company_id_employee_code_idx';
+}
+
+/**
  * A second non-archived category or service with a Myanmar name the company already has hit
  * `service_categories_name_active` / `services_name_active` (P2.CAT.02 · P2.SVC.02 · add-service-catalogue
  * design D8): answered 409 already_exists — the index is the final word in a race (API-IDEM-05).

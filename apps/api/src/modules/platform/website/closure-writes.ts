@@ -94,6 +94,7 @@ export class ClosureWrites {
             ...(problem.context === undefined ? {} : { context: problem.context }),
           });
         }
+        await this.repository.lockClosures(tx, body.branch_id);
         const overlapping = await this.repository.overlapping(
           body.branch_id,
           body.start_date,
@@ -193,6 +194,7 @@ export class ClosureWrites {
           this.audit.skip();
           return { result: await this.resultOf(stored, today), changed: false };
         }
+        await this.repository.lockClosures(tx, stored.branch_id);
         const overlapping = await this.repository.overlapping(
           stored.branch_id,
           merged.start_date,
