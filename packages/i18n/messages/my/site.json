@@ -1,0 +1,60 @@
+{
+  "layout": {
+    "nav_branches": "ဆိုင်ခွဲများ",
+    "menu": "မီနူး",
+    "language_label": "ဘာသာစကား",
+    "announcement_label": "ကြေညာချက်",
+    "language": {
+      "my": "မြန်မာ",
+      "en": "EN"
+    },
+    "social": {
+      "facebook": "Facebook",
+      "tiktok": "TikTok",
+      "instagram": "Instagram",
+      "youtube": "YouTube",
+      "viber": "Viber",
+      "website": "ဝက်ဘ်ဆိုက်"
+    },
+    "copyright": "© {year} {company}"
+  },
+  "home": {
+    "book_now": "အချိန်ချိန်းမည်",
+    "find_branch": "ဆိုင်ခွဲ ရှာမည်",
+    "branches_title": "ဆိုင်ခွဲများ",
+    "how": {
+      "title": "ချိန်းဆိုပုံ အဆင့်များ",
+      "choose": "ဝန်ဆောင်မှုနဲ့ ဆရာ ရွေးပါ",
+      "time": "အချိန် ရွေးပါ",
+      "details": "နာမည်နဲ့ ဖုန်း ထည့်ပါ။ ဆိုင်ရောက်မှ ငွေချေပါ။",
+      "note": "Account မလိုပါ။ SMS မပို့ပါ — ချိန်းဆိုမှု ပြင်ဖို့ link ရပါမယ်။"
+    },
+    "services_title": "ဝန်ဆောင်မှုများ",
+    "prices_by_branch": "ဆိုင်ခွဲ အလိုက် ဈေး",
+    "barbers_title": "ကျွန်တော်တို့ရဲ့ ဆရာများ"
+  },
+  "branch": {
+    "call": "ဖုန်းခေါ်မည်",
+    "directions": "လမ်းညွှန်",
+    "book": "ချိန်းမည်"
+  },
+  "status": {
+    "open_now": "ယခု ဖွင့်ထားပါတယ် · {time} ပိတ်မည်",
+    "closed_now": "ယခု ပိတ်ထားပါတယ် · {day} {time} ဖွင့်မည်",
+    "closed_today": "ဒီနေ့ ပိတ်ပါတယ် — {notice}",
+    "closed_today_plain": "ဒီနေ့ ပိတ်ပါတယ်",
+    "today": "ဒီနေ့",
+    "tomorrow": "မနက်ဖြန်"
+  },
+  "closure": {
+    "notice": "{branch} ကို {start} – {end} ပိတ်ပါမယ် · {notice}"
+  },
+  "barber": {
+    "today_at": "ဒီနေ့ {branches} မှာ",
+    "off_today": "ဒီနေ့ နားရက် · ပုံမှန် {branches} မှာ",
+    "off_today_plain": "ဒီနေ့ နားရက်",
+    "rating_caption": "Point ရဲ့ သတ်မှတ်ချက်",
+    "rating_label": "Point ရဲ့ သတ်မှတ်ချက် {rating} (5 ပွင့်အနက်)",
+    "book_with": "{name}နဲ့ ချိန်းမည်"
+  }
+}

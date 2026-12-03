@@ -20,6 +20,14 @@ const ClockContext = createContext<Clock | null>(null);
 
 const MINUTE = 60_000;
 
+/**
+ * The device's own instant, for the one case that has no server instant: the public website's "open now"
+ * when `GET /system/status` fails (owner PS6 ★ — the caller reads it in Asia/Yangon, never in the device's zone).
+ */
+export function deviceInstant(): Instant {
+  return new Date().toISOString();
+}
+
 function read(clock: Clock): number {
   return clock.seed + (performance.now() - clock.startedAt);
 }
