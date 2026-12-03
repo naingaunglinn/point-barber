@@ -34,6 +34,7 @@ export const NAMESPACES = [
   'product_categories',
   'products',
   'profile',
+  'purchases',
   'pwa',
   'reason',
   'receipt',
