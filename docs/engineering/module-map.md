@@ -98,8 +98,11 @@ report writes a table, so the ownership list gains no write.
 `add-reports-operations` (design D1 · task 1.1) adds the four report definitions of ⑦ – ⑩ to that layer, each registered
 at module start by the module that owns its data: `payroll/reports` (⑦), `scheduling/attendance/reports` (⑧),
 `booking/reports` (⑨) and `inventory/reports` (⑩). They write no table, so the ownership list gains no row. ⑨'s
-read-only joins of `visits`, `sales` (`delivery`, `sales`) and `audit_events` (`platform`) inside `booking`
-repositories are the same standing read-only exception of CG-ARCH-02 (the report queries of ADR-015). ⑦'s `PrivateScope`
+read-only join of `audit_events` (`platform`) inside a `booking` repository is the same standing read-only exception of
+CG-ARCH-02 (the report queries of ADR-015). Its customer members (served, returning, unidentified visits) count
+FINISHED visits, which `sales` owns, so they come through a port: `booking` declares `VisitCustomersPort`
+(`VisitCustomersRegistry`) and `sales` implements and registers it at start-up, as for `CustomerActivity` — `booking`
+never imports `sales`. ⑦'s `PrivateScope`
 (`platform/reports`) resolves the company-scope-only read of a private code (P5-RULE-01); the exports of the four
 reports are `<module>/reports/<key>.export.ts` (part F).
 
