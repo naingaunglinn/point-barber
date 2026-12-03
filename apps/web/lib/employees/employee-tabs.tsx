@@ -1,5 +1,6 @@
 'use client';
 
+import { AccessTab } from '../../components/employees/AccessTab';
 import { BranchesTab } from '../../components/employees/BranchesTab';
 import { holdsForEmployee } from './access';
 import { registerEmployeeTab } from './registry';
@@ -15,11 +16,6 @@ import { registerEmployeeTab } from './registry';
  */
 function ProfilePending() {
   return <div data-testid="employee-profile-pending" />;
-}
-
-/** Access — visible to a holder of `employee.access_update` in scope. Its content is task 11.1. */
-function AccessPending() {
-  return <div data-testid="employee-access-pending" />;
 }
 
 registerEmployeeTab({
@@ -44,5 +40,5 @@ registerEmployeeTab({
   order: 8,
   visible: ({ can, employee }) =>
     holdsForEmployee(can, 'employee.access_update', employee.branch_ids),
-  content: AccessPending,
+  content: AccessTab,
 });
