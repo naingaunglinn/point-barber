@@ -1,4 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
+import { z } from 'zod';
 
 import { expect, test } from './fixtures.js';
 import { readJson, meClock } from './helpers/json.js';
@@ -33,6 +34,12 @@ const EMAIL = {
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** `GET …/schedule-pattern`, as far as the spec reads it: the set's start and the weekdays that have segments. */
+const patternRead = z.object({
+  effective_from: z.string().nullable(),
+  days: z.array(z.object({ day_of_week: z.number() })),
+});
 
 const SAVED_EN =
   'Shifts for the next 14 days are updated now; you can edit single days in the roster.';
@@ -160,15 +167,33 @@ test.describe('add-schedule-patterns · scheduling · weekly pattern end to end'
     await own.context.close();
   });
 
-  test("8.1 — Ma Thida's week as Ma Hnin reads it again, with no alert and the six days kept (1280 × 800)", async ({
+  test("8.1 — Ma Thida's week as Ma Hnin reads it again: the set scheduled from tomorrow, the six days kept (1280 × 800)", async ({
     browser,
   }) => {
+    const tomorrow = plusDays(today, 1);
     const { context, page } = await pageAs(browser, hnin, DESKTOP);
     await openEditor(page, 'B3', 'E008');
-    for (const day of [1, 2, 3, 4, 5, 6])
-      await expect(page.getByTestId(`pattern-segment-${String(day)}-0`)).toBeVisible();
-    await expect(page.getByTestId('pattern-segment-7-0')).toHaveCount(0);
+    // The set starts tomorrow, so it is not effective today (P2.PAT.01 · PT1): the editor, which asks for today,
+    // opens on an empty week with no alert. The History switch lists the set under its date.
+    await expect(page.getByTestId('pattern-alert')).toHaveCount(0);
+    await expect(page.getByTestId('pattern-segment-1-0')).toHaveCount(0);
+    await page.getByTestId('pattern-history-switch').click();
+    const history = page.getByTestId('pattern-history').getByRole('listitem');
+    await expect(history).toHaveCount(1);
+    await expect(history).toContainText(typedDate(tomorrow));
     await context.close();
+
+    // The week itself, as the same person reads it for the day it starts: Monday … Saturday, no Sunday.
+    const employeeId = sql(
+      `SELECT e.id FROM employees e JOIN users u ON u.id = e.user_id WHERE u.email = '${EMAIL.thida}';`,
+    ).trim();
+    const read = await hninApi.get(
+      `/api/v1/employees/${employeeId}/schedule-pattern?as_of=${tomorrow}`,
+    );
+    expect(read.status()).toBe(200);
+    const set = await readJson(patternRead, read);
+    expect(set.effective_from).toBe(tomorrow);
+    expect(set.days.map((day) => day.day_of_week)).toStrictEqual([1, 2, 3, 4, 5, 6]);
   });
 
   test('8.2 — U Kyaw Zin gets the gap message for Point 1.0 until 1:00 PM and Point 3.0 from 1:30 PM (1280 × 800)', async ({
