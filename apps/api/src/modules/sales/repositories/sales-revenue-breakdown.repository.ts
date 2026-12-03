@@ -98,8 +98,8 @@ function lineKey(group: RevenueGroup): Prisma.Sql {
 }
 
 const isSaleLevel = (group: RevenueGroup): boolean => SALE_LEVEL_GROUPS.includes(group);
-const sets = (group: RevenueGroup): Prisma.Sql =>
-  group === 'none' ? Prisma.sql`GROUPING SETS (())` : Prisma.sql`GROUPING SETS ((gk), ())`;
+// `none` groups by a constant NULL key too, so GROUPING(gk) is legal; its keyed row is ignored, the total row is the answer.
+const sets = (): Prisma.Sql => Prisma.sql`GROUPING SETS ((gk), ())`;
 
 /** One grouped row; `key` is null on the total row. */
 interface Keyed {
@@ -167,7 +167,7 @@ export class SalesRevenueBreakdownRepository {
         COUNT(DISTINCT visit_id)::bigint AS visits
       FROM l
       ${isSaleLevel(group) ? Prisma.empty : Prisma.sql`WHERE gk IS NOT NULL`}
-      GROUP BY ${sets(group)}`;
+      GROUP BY ${sets()}`;
   }
 
   /** Service charge, tax, discount and the counts of the FINISHED sales (no line filter; sale-level groupings). */
@@ -190,7 +190,7 @@ export class SalesRevenueBreakdownRepository {
         COUNT(*)::bigint AS sales,
         COUNT(DISTINCT visit_id)::bigint AS visits
       FROM x
-      GROUP BY ${sets(group)}`;
+      GROUP BY ${sets()}`;
   }
 
   /**
@@ -213,7 +213,7 @@ export class SalesRevenueBreakdownRepository {
           WHERE r.kind = ${RefundKind.SALE_REFUND} AND ${between('r', range)} AND ${scopeOf('r', scope)}
         )
         SELECT gk AS key, GROUPING(gk) = 1 AS is_total, COALESCE(SUM(amount), 0)::bigint AS amount
-        FROM x GROUP BY ${sets(group)}`;
+        FROM x GROUP BY ${sets()}`;
     }
     return this.refundItems(db, scope, range, group, lines, false);
   }
@@ -253,7 +253,7 @@ export class SalesRevenueBreakdownRepository {
       SELECT gk AS key, GROUPING(gk) = 1 AS is_total, COALESCE(SUM(amount), 0)::bigint AS amount
       FROM x
       ${isSaleLevel(group) ? Prisma.empty : Prisma.sql`WHERE gk IS NOT NULL`}
-      GROUP BY ${sets(group)}`;
+      GROUP BY ${sets()}`;
   }
 
   /** The discount, the visits and the refunded service lines that `SalesRevenue.figures` does not carry (design D7). */

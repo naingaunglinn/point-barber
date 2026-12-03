@@ -62,8 +62,12 @@ const call = async (person: 'E001' | 'E002' | 'E004', query: string, app: Seeded
   const { cookie } = await app.signIn(person);
   return app.http.get(`/api/v1/reports/sales${query}`).set('Cookie', cookie);
 };
-const get = async (person: 'E001' | 'E002', query: string, app: SeededApp = t) =>
-  (await call(person, query, app)).body as Result;
+const get = async (person: 'E001' | 'E002', query: string, app: SeededApp = t) => {
+  const res = await call(person, query, app);
+  if (res.status !== 200)
+    throw new Error(`${query} answered ${res.status}: ${JSON.stringify(res.body)}`);
+  return res.body as Result;
+};
 const metric = (res: Result, key: string): number | null | undefined =>
   res.summary.find((item) => item.key === key)?.value;
 const table = (res: Result, key: string): Table => {
