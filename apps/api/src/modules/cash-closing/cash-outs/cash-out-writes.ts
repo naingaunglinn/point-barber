@@ -8,6 +8,7 @@ import {
   businessDateOf,
   moneyFromWire,
   moneyToWire,
+  sumMoney,
   toDate,
 } from '@point/shared';
 
@@ -23,13 +24,18 @@ import { DayLock } from '../day-lock/day-lock.js';
 import { ReceivableLedgerRegistry } from '../ports/receivable-ledger.js';
 import { CashOutReasons } from '../reasons/cash-out-reasons.js';
 import { type CashOutRow, CashOutsRepository } from '../repositories/cash-outs.repository.js';
-import { fieldsByType } from '../rules/cash-out-rules.js';
+import { CashReturnsRepository } from '../repositories/cash-returns.repository.js';
+import { type FieldsVerdict, fieldsByType } from '../rules/cash-out-rules.js';
 
-// The writes of a cash out (design D4 · D5 · D6 · P7-RULE-09). `cash-closing` is the only creator of `cash_outs`
-// rows. This part holds the create and the edit of types 1 and 3; the edit of types 2 and 4 and the cancel come next.
+// The writes of a cash out (design D4 · D5 · D6 · D8 · P7-RULE-09 · P7-RULE-10). `cash-closing` is the only creator
+// of `cash_outs` rows: the create, the edit of the four types and the cancel.
 
 export const CASH_OUT_CREATE = 'cash_out.create';
 export const CASH_OUT_UPDATE = 'cash_out.update';
+export const CASH_OUT_CANCEL = 'cash_out.cancel';
+/** An advance's edit and cancel also write the receivable's audit row through the ledger (design D13). */
+export const RECEIVABLE_UPDATE_AUDIT = 'receivable.update';
+export const RECEIVABLE_CANCEL_AUDIT = 'receivable.cancel';
 /** A type 2 create also writes the receivable's audit row through the ledger (design D13). */
 export const RECEIVABLE_ISSUE_AUDIT = 'receivable.issue';
 
@@ -48,6 +54,7 @@ export class CashOutWrites {
     private readonly runner: TransactionRunner,
     private readonly idempotency: Idempotency,
     private readonly repository: CashOutsRepository,
+    private readonly returns: CashReturnsRepository,
     private readonly reasons: CashOutReasons,
     private readonly expenses: Expenses,
     private readonly ledger: ReceivableLedgerRegistry,
@@ -162,8 +169,8 @@ export class CashOutWrites {
   /**
    * P7.CSO.05 — edit before the day is closed, with a reason (design D4 · D8). Order: the row read with no lock → the
    * day lock of the stored date, then of the new date when it differs (ascending) → the row `FOR UPDATE`, read again
-   * (a moved branch or date is 409 `conflict`) → the state checks → the new reason → the update → the expense.
-   * Types 2 and 4 are not editable yet (tasks 5.3 / 5.4): a clear internal error, never a half edit.
+   * (a moved branch or date is 409 `conflict`) → the state checks → the new reason → the update → the expense
+   * (type 1) or the ledger (type 2). A staff advance changes only its note and its time within the date (D8).
    */
   async edit(id: string, body: CashOutUpdate, actorUserId: string): Promise<CashOutRow> {
     const now = this.clock.now();
@@ -175,6 +182,8 @@ export class CashOutWrites {
     return this.runner.run(async (tx) => {
       const read = await this.repository.byId(tx, id);
       if (read === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+      // The type never changes, so the permission of an advance is decided before any lock.
+      if (read.accounting_type === CashOutAccountingType.EMPLOYEE_BALANCE) this.assertMayIssue();
       const storedDate = businessDateOf(read.business_date);
       const newDate = occurredAt === null ? storedDate : businessDateOf(occurredAt);
       for (const date of [...new Set([storedDate, newDate])].sort()) {
@@ -189,23 +198,31 @@ export class CashOutWrites {
         throw new ProblemException(ErrorCode.CONFLICT, 409);
       }
       if (row.cancelled_at !== null) throw new ProblemException(ErrorCode.INVALID_TRANSITION, 409);
-      if (row.converted_expense_at !== null) {
-        const conversion = (await this.expenses.liveForCashOuts(tx, [row.id])).get(row.id);
-        throw new ProblemException(ErrorCode.CASH_OUT_CONVERTED, 409, {
-          context: { expense_id: conversion?.id ?? null },
-        });
-      }
+      await this.assertNotConverted(tx, row);
       const type = row.accounting_type as CashOutAccountingType;
-      if (type !== CashOutAccountingType.EXPENSE && type !== CashOutAccountingType.CASH_MOVEMENT) {
-        throw new Error('the edit of a staff advance or a must-return cash out is not built yet');
-      }
-      // Types 1 and 3 carry no taker member: the first present one is a 400 on its own field (D6).
-      const verdict = fieldsByType(type, body, false);
-      if (!verdict.ok && verdict.error === 'validation') {
-        throw new ProblemException(ErrorCode.VALIDATION, 400, {
-          errors: [{ field: verdict.field, code: 'invalid_value' }],
-        });
-      }
+      const mustReturn = type === CashOutAccountingType.MUST_RETURN;
+      const advance = type === CashOutAccountingType.EMPLOYEE_BALANCE;
+      // A must-return edit judges the merged row (D6); the other types judge the members the body names.
+      const takerUser =
+        body.taken_by_user_id === undefined ? row.taken_by_user_id : body.taken_by_user_id;
+      const takerName = body.taken_by_name === undefined ? row.taken_by_name : body.taken_by_name;
+      const expected =
+        body.expected_return_date === undefined
+          ? row.expected_return_date === null
+            ? null
+            : businessDateOf(row.expected_return_date)
+          : body.expected_return_date;
+      const members = mustReturn
+        ? { taken_by_user_id: takerUser, taken_by_name: takerName, expected_return_date: expected }
+        : { ...body, ...(advance ? { employee_id: row.employee_id } : {}) };
+      // The stored taker user was usable when it was written; only a user the body names is read again.
+      const userUsable =
+        takerUser == null
+          ? false
+          : takerUser === row.taken_by_user_id ||
+            (await this.directory.userIsActive(tx, takerUser));
+      const verdict = fieldsByType(type, members, userUsable);
+      if (!verdict.ok) throw this.refusal(verdict);
       let reasonId = row.reason_id;
       if (body.reason_id !== undefined && body.reason_id !== row.reason_id) {
         const next = await this.reasons.activeReason(tx, body.reason_id);
@@ -222,11 +239,36 @@ export class CashOutWrites {
       const amount = (body.amount === undefined ? row.amount : moneyFromWire(body.amount)) as Mmk;
       const note = body.note === undefined ? row.note : body.note;
       const at = occurredAt ?? row.occurred_at;
+      // An advance keeps its amount, reason and date: `use_cancel` is decided before the ledger is called.
+      if (
+        advance &&
+        (amount !== row.amount || reasonId !== row.reason_id || newDate !== storedDate)
+      ) {
+        throw new ProblemException(ErrorCode.USE_CANCEL, 422);
+      }
+      const nextUser = mustReturn && userUsable ? takerUser : null;
+      const nextName = mustReturn ? verdict.taken_by_name : null;
+      const nextExpected = mustReturn && expected !== null ? dateColumn(expected) : null;
+      let settledAt = row.settled_at;
+      if (mustReturn) {
+        // The active returns against the new amount (D8): below → refused, equal → settled, above → open again.
+        const active = await this.returns.liveReturns(tx, [id]);
+        const returned = sumMoney(active.map((ret) => ret.amount as Mmk));
+        if (amount < returned) {
+          throw new ProblemException(ErrorCode.AMOUNT_BELOW_RETURNED, 422, {
+            context: { returned_amount: moneyToWire(returned as Mmk) },
+          });
+        }
+        settledAt = returned === amount ? (active.at(-1)?.returned_at ?? null) : null;
+      }
       const unchanged =
         amount === row.amount &&
         note === row.note &&
         at.getTime() === row.occurred_at.getTime() &&
-        reasonId === row.reason_id;
+        reasonId === row.reason_id &&
+        nextUser === row.taken_by_user_id &&
+        nextName === row.taken_by_name &&
+        nextExpected?.getTime() === row.expected_return_date?.getTime();
       if (unchanged) {
         this.audit.skip();
         return row;
@@ -237,29 +279,51 @@ export class CashOutWrites {
         occurred_at: at,
         business_date: dateColumn(newDate),
         reason_id: reasonId,
+        ...(mustReturn
+          ? {
+              taken_by_user_id: nextUser,
+              taken_by_name: nextName,
+              expected_return_date: nextExpected,
+              settled_at: settledAt,
+            }
+          : {}),
       });
-      const expenseChanged =
-        amount !== row.amount ||
-        note !== row.note ||
-        newDate !== storedDate ||
-        reasonId !== row.reason_id;
-      if (type === CashOutAccountingType.EXPENSE && expenseChanged) {
+      if (type === CashOutAccountingType.EXPENSE) {
         const reason = await this.reasons.find(tx, reasonId);
         if (reason?.expense_category_id == null) {
           throw new Error('an EXPENSE reason without its expense category');
         }
-        await this.expenses.replaceCashOut(tx, {
-          cash_out_id: id,
-          editor_user_id: actorUserId,
-          edit_reason: body.edit_reason,
-          next: {
-            branch_id: row.branch_id,
-            category_id: reason.expense_category_id,
-            amount,
-            business_date: newDate,
-            note,
-          },
-        });
+        const live = (await this.expenses.liveForCashOuts(tx, [id])).get(id);
+        // The values of the expense: amount, category (also when the reason's category moved since — N1 = A),
+        // date and note.
+        if (
+          amount !== row.amount ||
+          note !== row.note ||
+          newDate !== storedDate ||
+          live?.category_id !== reason.expense_category_id
+        ) {
+          await this.expenses.replaceCashOut(tx, {
+            cash_out_id: id,
+            editor_user_id: actorUserId,
+            edit_reason: body.edit_reason,
+            next: {
+              branch_id: row.branch_id,
+              category_id: reason.expense_category_id,
+              amount,
+              business_date: newDate,
+              note,
+            },
+          });
+        }
+      }
+      const advanceNote = note?.trim() ?? '';
+      if (advance && note !== row.note && advanceNote !== '') {
+        await this.ledger.ledger.updateReasonForCashOut(
+          tx,
+          id,
+          { reason: advanceNote },
+          actorUserId,
+        );
       }
       await this.audit.emit({
         action: CASH_OUT_UPDATE,
@@ -276,6 +340,74 @@ export class CashOutWrites {
         after: { amount: moneyToWire(amount), note, reason_id: reasonId, business_date: newDate },
       });
       return updated;
+    });
+  }
+
+  /**
+   * P7.CSO.06 — cancel, never delete (design D4 · D8). Order: the row read with no lock → the day lock of the stored
+   * date → the row `FOR UPDATE` → already cancelled (200, nothing written) → returns (409) → converted (409) → the
+   * ledger (type 2) or the expense (type 1) → the cancel columns. A ledger refusal rolls the cancel back.
+   */
+  async cancel(id: string, reason: string, actorUserId: string): Promise<CashOutRow> {
+    return this.runner.run(async (tx) => {
+      const read = await this.repository.byId(tx, id);
+      if (read === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+      if (read.accounting_type === CashOutAccountingType.EMPLOYEE_BALANCE) this.assertMayIssue();
+      await this.dayLock.assertOpen(tx, read.branch_id, businessDateOf(read.business_date));
+      const row = await this.repository.lockForUpdate(tx, id);
+      if (row === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+      if (
+        row.branch_id !== read.branch_id ||
+        row.business_date.getTime() !== read.business_date.getTime()
+      ) {
+        throw new ProblemException(ErrorCode.CONFLICT, 409);
+      }
+      if (row.cancelled_at !== null) {
+        this.audit.skip();
+        return row;
+      }
+      const count = (await this.returns.liveReturns(tx, [id])).length;
+      if (count > 0) {
+        throw new ProblemException(ErrorCode.CASH_OUT_HAS_RETURNS, 409, { context: { count } });
+      }
+      await this.assertNotConverted(tx, row);
+      const note = reason.trim();
+      if (row.accounting_type === CashOutAccountingType.EMPLOYEE_BALANCE) {
+        await this.ledger.ledger.cancelForCashOut(tx, id, actorUserId, note);
+      } else {
+        await this.expenses.deleteForCashOut(tx, id, actorUserId, note);
+      }
+      const cancelled = await this.repository.cancel(tx, id, {
+        user_id: actorUserId,
+        reason: note,
+        at: this.clock.now(),
+      });
+      await this.audit.emit({
+        action: CASH_OUT_CANCEL,
+        entity_type: 'cash_outs',
+        entity_id: id,
+        branch_id: row.branch_id,
+        reason: note,
+      });
+      return cancelled;
+    });
+  }
+
+  /** A converted cash out is final: 409 `cash_out_converted` with the conversion expense (edit and cancel). */
+  private async assertNotConverted(tx: Tx, row: CashOutRow): Promise<void> {
+    if (row.converted_expense_at === null) return;
+    const conversion = (await this.expenses.liveForCashOuts(tx, [row.id])).get(row.id);
+    throw new ProblemException(ErrorCode.CASH_OUT_CONVERTED, 409, {
+      context: { expense_id: conversion?.id ?? null },
+    });
+  }
+
+  /** The answer of a refused `fieldsByType` verdict (D6): a foreign member is 400, no taker is 422. */
+  private refusal(verdict: Extract<FieldsVerdict, { ok: false }>): ProblemException {
+    if (verdict.error === 'taker_required')
+      return new ProblemException(ErrorCode.TAKER_REQUIRED, 422);
+    return new ProblemException(ErrorCode.VALIDATION, 400, {
+      errors: [{ field: verdict.field, code: 'invalid_value' }],
     });
   }
 
@@ -306,12 +438,7 @@ export class CashOutWrites {
         user_id: takerUserActive ? (body.taken_by_user_id ?? null) : null,
       };
     }
-    if (verdict.error === 'taker_required') {
-      throw new ProblemException(ErrorCode.TAKER_REQUIRED, 422);
-    }
-    throw new ProblemException(ErrorCode.VALIDATION, 400, {
-      errors: [{ field: verdict.field, code: 'invalid_value' }],
-    });
+    throw this.refusal(verdict);
   }
 
   /** Type 2: never to oneself, then the ledger; its refusals pass through and roll the cash out back. */

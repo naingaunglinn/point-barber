@@ -157,7 +157,7 @@ describe('DERIVED_STATES', () => {
 });
 
 describe('FLAGS', () => {
-  it('has the 18 flags with the tone and icon of AD-CMP-06 and design D8', () => {
+  it('has the 20 flags with the tone and icon of AD-CMP-06 and design D8', () => {
     expect(
       Object.fromEntries(
         Object.entries(FLAGS).map(([key, flag]) => [key, `${flag.tone} · ${flag.icon}`]),
@@ -182,8 +182,9 @@ describe('FLAGS', () => {
       transfer_over: 'warning · triangle-alert',
       reopened: 'neutral · rotate-ccw',
       no_price: 'warning · triangle-alert',
+      waiting_to_post: 'warning · clock',
     });
-    expect(Object.keys(FLAGS)).toHaveLength(19);
+    expect(Object.keys(FLAGS)).toHaveLength(20);
   });
 
   it('names the parameter of the flags whose label takes one', () => {

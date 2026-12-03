@@ -177,6 +177,9 @@ export const FLAGS = {
   reopened: { tone: 'neutral', icon: 'rotate-ccw', param: 'n' },
   // add-service-catalogue — a service sold at a branch with no price there (AD-SVC-01): the branch codes.
   no_price: { tone: 'warning', icon: 'triangle-alert', param: 'name' },
+  // add-purchases — a draft purchase whose post request stands (AD-STK-03 · design D11): the wording of "awaiting
+  // a decision", as `pending_leave` (warning · calendar); the clock marks time spent waiting, as `late_entry`.
+  waiting_to_post: { tone: 'warning', icon: 'clock' },
 } as const satisfies Record<string, FlagStyle>;
 
 export type StatusMapTable = keyof typeof STATUS_MAP;
