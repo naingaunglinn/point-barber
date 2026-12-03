@@ -24,6 +24,8 @@ const { MoreScreen } = await import('../../app/staff/(authed)/more/more-screen')
 const { SessionLayer } = await import('../../lib/session/session-layer');
 const { LeaveRedirect } = await import('../../app/staff/(authed)/leave/[id]/leave-redirect');
 
+/** Page content in the tests (a value, not JSX text — CG-I18N-01 lints JSX text). */
+const PAGE = 'page';
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
   fetchMock.mockReset();
@@ -99,7 +101,7 @@ describe('add-leave-requests · leave · Team › Leave is shown only to holders
       );
       renderStaff(
         <SessionLayer locale="en">
-          <p data-testid="page">page</p>
+          <p data-testid="page">{PAGE}</p>
         </SessionLayer>,
       );
       const link = await screen.findByTestId('user-menu-my-leave');

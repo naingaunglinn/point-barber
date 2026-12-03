@@ -1,4 +1,5 @@
 import {
+  BookingStatus,
   type Grant,
   type Leave,
   type LeaveAffectedBooking,
@@ -156,7 +157,7 @@ const booking = (
     starts_at: starts,
     ends_at: ends,
     customer_name: customer,
-    status: 1,
+    status: BookingStatus.BOOKED,
   });
 
 /** The two bookings of Ko Aung on 08/Oct: Ma Su 10:00 AM, Ko Phyo 2:00 PM. */

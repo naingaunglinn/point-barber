@@ -57,14 +57,14 @@ export function LeaveList({
   const me = useMe().data;
 
   const open = (leave: Leave) => (
-    <button
-      type="button"
-      className="min-h-11 text-start font-semibold text-primary underline"
+    <Button
+      variant="ghost"
+      className="font-semibold text-primary underline"
       data-testid={`leave-row-${leave.id}`}
       onClick={() => onOpen(leave.id)}
     >
       <DataText>{team ? text.employeeName(leave) : text.typeName(leave)}</DataText>
-    </button>
+    </Button>
   );
   const rowActions = (leave: Leave): ReactNode => {
     const actions = access.actions(leave);

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type UseQueryResult, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
 import type {
@@ -57,16 +57,11 @@ function pagePath(
 }
 
 /**
- * A cursor-paged list on TanStack Query (the page — its cursor and size — is part of the key, so an
+ * The paging state of a cursor-paged list (the page — its cursor and size — is part of the query key, so an
  * invalidation of the list's prefix loads the page on screen again): 25 rows by default, "Previous" walks
  * back the cursors already visited, a changed filter starts again from the first page.
  */
-function usePagedQuery(
-  keyOf: (filter: object) => readonly unknown[],
-  base: string,
-  filter: Partial<LeavesFilter>,
-  enabled: boolean,
-): PagedList<Leave> & { readonly retry: () => void; readonly failed: boolean } {
+function usePaging(filter: object) {
   const [limit, setLimit] = useState<PageSize>(25);
   const [cursors, setCursors] = useState<readonly (string | null)[]>([null]);
   const resetKey = JSON.stringify(filter);
@@ -77,32 +72,34 @@ function usePagedQuery(
     setCursors([null]);
   }, [seen, resetKey]);
   const pageIndex = cursors.length - 1;
-  const cursor = cursors[pageIndex] ?? null;
-  const query = useQuery({
-    queryKey: keyOf({ ...filter, limit, cursor }),
-    queryFn: () => api<CursorPage<Leave>>(pagePath(base, filter, { limit, cursor })),
-    ...LIVE,
-    retry: false,
-    enabled,
-  });
+  return { limit, setLimit, cursors, setCursors, pageIndex, cursor: cursors[pageIndex] ?? null };
+}
+
+type Paging = ReturnType<typeof usePaging>;
+
+/** The page on screen as the shared `Pagination` takes it. */
+function pagedList(
+  paging: Paging,
+  query: UseQueryResult<CursorPage<Leave>>,
+  enabled: boolean,
+): PagedList<Leave> & { readonly retry: () => void } {
   const following = query.data?.next_cursor ?? null;
   return {
     items: query.data?.items ?? [],
     total: query.data?.total ?? null,
     loading: query.isPending && enabled,
     error: query.data === undefined && query.isError ? query.error : null,
-    failed: query.data === undefined && query.isError,
-    pageIndex,
-    limit,
+    pageIndex: paging.pageIndex,
+    limit: paging.limit,
     hasNext: following !== null,
-    hasPrevious: pageIndex > 0,
+    hasPrevious: paging.pageIndex > 0,
     next: () => {
-      if (following !== null) setCursors((stack) => [...stack, following]);
+      if (following !== null) paging.setCursors((stack) => [...stack, following]);
     },
-    previous: () => setCursors((stack) => (stack.length > 1 ? stack.slice(0, -1) : stack)),
+    previous: () => paging.setCursors((stack) => (stack.length > 1 ? stack.slice(0, -1) : stack)),
     setLimit: (size) => {
-      setLimit(size);
-      setCursors([null]);
+      paging.setLimit(size);
+      paging.setCursors([null]);
     },
     retry: () => void query.refetch(),
   };
@@ -110,12 +107,29 @@ function usePagedQuery(
 
 /** P2.LV.02 — the caller's own leaves, newest first, 25 at a time. */
 export function useMyLeaves(status: readonly number[] = []) {
-  return usePagedQuery(leaveKeys.minePage, '/me/leaves', { status }, true);
+  const paging = usePaging({ status });
+  const { limit, cursor } = paging;
+  const query = useQuery({
+    queryKey: leaveKeys.minePage({ status, limit, cursor }),
+    queryFn: () => api<CursorPage<Leave>>(pagePath('/me/leaves', { status }, { limit, cursor })),
+    ...LIVE,
+    retry: false,
+  });
+  return pagedList(paging, query, true);
 }
 
 /** P2.LV.01 — the leaves of the employees in the caller's scope (`enabled` false: no request). */
 export function useLeaves(filter: LeavesFilter, enabled = true) {
-  return usePagedQuery(leaveKeys.teamPage, '/leaves', filter, enabled);
+  const paging = usePaging(filter);
+  const { limit, cursor } = paging;
+  const query = useQuery({
+    queryKey: leaveKeys.teamPage({ ...filter, limit, cursor }),
+    queryFn: () => api<CursorPage<Leave>>(pagePath('/leaves', filter, { limit, cursor })),
+    ...LIVE,
+    retry: false,
+    enabled,
+  });
+  return pagedList(paging, query, enabled);
 }
 
 /** P2.LV.04 — one leave with its affected bookings; a refusal (403 / 404) is the page's state. */

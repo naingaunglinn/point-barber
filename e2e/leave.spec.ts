@@ -23,10 +23,7 @@ import {
 // code" · "Who may cancel a leave depends on its status" · AD-LV-01 · AD-STATE-04 · P2-RULE-09 ·
 // CG-TEST-06) — Ko Aung at 360 × 800: he asks for the afternoon of a day he already has off and sees the
 // overlap message; he cancels a PENDING leave of his own; and he opens /team/leave and gets the forbidden
-// page. The leaves are created through the API on days picked at random within the next two years: the
-// database keeps its leaves between runs, and a fixed day would meet the overlap of an earlier run.
-// Elements by test id or role, never by text. Code requests in this file: 1, verifies: 1 (≤ 8 each —
-// e2e/README.md).
+// page. The leaves are created through the API on days picked at random within the next two years: the …
 
 test.describe.configure({ mode: 'serial' });
 

@@ -2,6 +2,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { LeaveStatus } from '@point/shared';
+
 import { AFFECTED, LEAVE_PEOPLE, LEAVES, L, page } from '../../../../../test/leave-fixtures';
 import { TYPES } from '../../../../../test/leave-type-fixtures';
 import { renderPos, routeFetch } from '../../../../../test/pos-render';
@@ -133,7 +135,10 @@ describe('add-leave-requests · leave · My leave', () => {
 
   it('Cancel on a PENDING row asks first, then cancels', async () => {
     routes({
-      [`POST /api/v1/leaves/${L.aung}/cancel`]: json(200, { ...LEAVES.aung, status: 0 }),
+      [`POST /api/v1/leaves/${L.aung}/cancel`]: json(200, {
+        ...LEAVES.aung,
+        status: LeaveStatus.CANCELLED,
+      }),
     });
     renderPos(<MyLeaveScreen />, { me: LEAVE_PEOPLE.aung });
     fireEvent.click(await screen.findByTestId(`leave-cancel-${L.aung}`));

@@ -55,12 +55,7 @@ import { useBranch } from '../../lib/session/branch';
 // 02 / 03 / 04 / 09 / 14 / 15 · AD-RT-02 · owner LR5 · design D10): in a `Drawer` — a full-screen sheet on
 // the phone. *Employee* (a request for someone only — the pickable employees of the branch in the context),
 // *Type* (the ACTIVE types), *Start date* / *End date* (opening on today, the first no earlier than today
-// − 7 days), *Day portion* (the two halves are disabled unless the dates are equal and carry the cut-off of
-// the company setting), *Reason*; the notice "Pending leave already blocks bookings." above the button.
-// Validated with the API's own schema; the server's `errors[]` under their fields, `leave_overlap` /
-// `half_day_single_date` / `payroll_finalized` / `employee_inactive` / `not_found` in an alert at the top
-// with the input kept; an edit sends the changed members and `expected_updated_at`, and a 409 `conflict`
-// offers Reload.
+// − 7 days), *Day portion* (the two halves are disabled unless the dates are equal and carry the cut-off of …
 
 type Refusal = Pick<Problem, 'code' | 'request_id'>;
 const NO_ANSWER: Refusal = { code: 'unknown', request_id: '' };

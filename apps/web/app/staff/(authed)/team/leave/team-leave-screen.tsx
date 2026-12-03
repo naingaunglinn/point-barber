@@ -2,11 +2,12 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { LeaveStatus } from '@point/shared';
 import {
   ALL_BRANCHES,
+  ChoiceGroup,
   FilterBar,
   type FilterValue,
   PageHeader,
@@ -30,6 +31,9 @@ import { useBranch } from '../../../../../lib/session/branch';
 // the drawer are kept in the address. 25 a page. **Request leave for someone** only with `leave.create`.
 // Without a leave code the forbidden page, and no request is made.
 
+/** The choice that lifts the employee filter. */
+const ALL_EMPLOYEES = 'all';
+
 const STATUS_CODES = [
   LeaveStatus.PENDING,
   LeaveStatus.APPROVED,
@@ -44,7 +48,6 @@ function Leaves() {
   const access = useLeaveAccess();
   const { branchId } = useBranch();
   const today = todayMmt(useNow());
-  const employeeLabel = useId();
   const [filter, setFilter] = useState<FilterValue>(() => {
     const { status, from, to, preset } = filterFromSearch(new URLSearchParams(search.toString()));
     return {
@@ -104,29 +107,20 @@ function Leaves() {
               presets={['custom']}
               statuses={{ table: 'leaves', codes: STATUS_CODES }}
             />
-            <div className="flex flex-col gap-1.5">
-              <label
-                id={employeeLabel}
-                htmlFor={`${employeeLabel}-select`}
-                className="text-sm font-semibold"
-              >
-                {t('field.employee')}
-              </label>
-              <select
-                id={`${employeeLabel}-select`}
-                value={employeeId}
-                onChange={(event) => setEmployeeId(event.target.value)}
-                className="h-10 max-w-xs rounded-md border border-[var(--field-border)] bg-background px-2 text-base"
-                data-testid="leave-filter-employee"
-              >
-                <option value="">{t('filter.allEmployees')}</option>
-                {(people.data ?? []).map((person) => (
-                  <option key={person.id} value={person.id}>
-                    {person.display_name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <ChoiceGroup
+              label={t('field.employee')}
+              data-testid="leave-filter-employee"
+              options={[
+                { value: ALL_EMPLOYEES, label: t('filter.allEmployees') },
+                ...(people.data ?? []).map((person) => ({
+                  value: person.id,
+                  label: person.display_name,
+                  testId: `leave-filter-employee-${person.id}`,
+                })),
+              ]}
+              value={employeeId === '' ? ALL_EMPLOYEES : employeeId}
+              onChange={(next) => setEmployeeId(next === ALL_EMPLOYEES ? '' : next)}
+            />
           </div>
         }
       />

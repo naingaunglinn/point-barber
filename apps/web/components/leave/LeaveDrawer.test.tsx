@@ -2,7 +2,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Leave } from '@point/shared';
+import { type Leave, LeaveStatus } from '@point/shared';
 
 import { AFFECTED, LEAVE_PEOPLE, LEAVES, leaveOf, L } from '../../test/leave-fixtures';
 import { renderPos, routeFetch } from '../../test/pos-render';
@@ -117,7 +117,7 @@ describe('add-leave-requests · leave · The leave drawer', () => {
     expect(actions()).toStrictEqual(['leave-cancel']);
     view.unmount();
     const rejected = leaveOf(L.aung, 'aung', 'paid', {
-      status: 3,
+      status: LeaveStatus.REJECTED,
       decision_note: 'Short staffed',
       decided_at: '2026-10-05T11:00:00.000+06:30',
     });
@@ -144,7 +144,10 @@ describe('add-leave-requests · leave · The leave drawer', () => {
 
   it('Scenario: Reject needs a note — the dialog keeps itself open without one, then sends it', async () => {
     open(LEAVES.aung, LEAVE_PEOPLE.hnin, [], {
-      [`POST /api/v1/leaves/${L.aung}/reject`]: json(200, { ...LEAVES.aung, status: 3 }),
+      [`POST /api/v1/leaves/${L.aung}/reject`]: json(200, {
+        ...LEAVES.aung,
+        status: LeaveStatus.REJECTED,
+      }),
     });
     await ready();
     fireEvent.click(screen.getByTestId('leave-reject'));
@@ -166,12 +169,13 @@ describe('add-leave-requests · leave · The leave drawer', () => {
   it('Edit and Cancel leave hand the leave to the screen', async () => {
     open(LEAVES.aung, LEAVE_PEOPLE.hnin, []);
     await ready();
+    fireEvent.click(screen.getByTestId('leave-cancel'));
+    expect(onCancel).toHaveBeenCalledWith(expect.objectContaining({ id: L.aung }));
+    // Edit closes the drawer first, then hands the leave over.
     fireEvent.click(screen.getByTestId('leave-edit'));
     await waitFor(() =>
       expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: L.aung })),
     );
-    fireEvent.click(screen.getByTestId('leave-cancel'));
-    expect(onCancel).toHaveBeenCalledWith(expect.objectContaining({ id: L.aung }));
   });
 
   it('an unknown or out-of-scope leave is the 404 page', async () => {
@@ -188,7 +192,10 @@ describe('add-leave-requests · leave · The leave drawer', () => {
 describe('add-leave-requests · leave · Cancel leave', () => {
   it('Scenario: the consequence in words, the note optional, Keep leave — then the cancel with the note', async () => {
     routeFetch(fetchMock, {
-      [`POST /api/v1/leaves/${L.aung}/cancel`]: json(200, { ...LEAVES.aung, status: 0 }),
+      [`POST /api/v1/leaves/${L.aung}/cancel`]: json(200, {
+        ...LEAVES.aung,
+        status: LeaveStatus.CANCELLED,
+      }),
     });
     renderPos(<LeaveCancelDialog leave={LEAVES.aung} onClose={onClose} />, {
       me: LEAVE_PEOPLE.aung,

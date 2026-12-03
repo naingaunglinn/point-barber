@@ -104,10 +104,7 @@ describe('add-leave-requests · leave · Team › Leave', () => {
     });
     renderPos(<TeamLeaveScreen />, { me: LEAVE_PEOPLE.hnin });
     await screen.findByTestId(`leave-row-${L.aung}`);
-    await screen.findByRole('option', { name: 'Ko Min' });
-    fireEvent.change(screen.getByTestId('leave-filter-employee'), {
-      target: { value: EMPLOYEES.min },
-    });
+    fireEvent.click(await screen.findByTestId(`leave-filter-employee-${EMPLOYEES.min}`));
     await waitFor(() => expect(rows()).toStrictEqual(['Ko Min']));
     expect(window.location.search).toContain(`employee_id=${EMPLOYEES.min}`);
   });

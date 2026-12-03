@@ -47,9 +47,6 @@ import { useMe } from '../../lib/session/use-me';
 // `?drawer=leave:<id>`: the employee, type, dates and status, the reason, the decision note and when it
 // was requested / decided / cancelled, and — for a PENDING or APPROVED leave — the bookings that fall
 // inside it, each a link to its page (they are not cancelled; the approver reschedules them there).
-// Each action is shown by the rule the API applies (`useLeaveAccess().actions`): **Edit**, **Cancel
-// leave**, **Approve** (with an optional note) and **Reject** (the note is required). A refusal stays in
-// the drawer; the leave and its bookings load again after every own write.
 
 type Refusal = Pick<Problem, 'code' | 'request_id'>;
 const NO_ANSWER: Refusal = { code: 'unknown', request_id: '' };

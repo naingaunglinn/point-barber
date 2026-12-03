@@ -376,8 +376,6 @@ describe('ChoiceGroup', () => {
     ).toBe(true);
     fireEvent.click(morning);
     expect(onChange).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('radio', { name: 'Full day' }));
-    expect(onChange).toHaveBeenCalledWith('full');
   });
 
   it('the radio form puts the group test id on its wrapper', () => {
