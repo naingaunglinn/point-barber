@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import {
+  BARBER_BOOKING_CODES,
   BARBER_PART3_CUSTOMER_CODES,
   BARBER_PART4_CODES,
   MANAGER_CLOSING_CODES,
   MANAGER_ATTENDANCE_QR_CODES,
+  MANAGER_BOOKING_CODES,
   MANAGER_ELIGIBILITY_CODES,
+  MANAGER_LEAVE_CODES,
   BARBER_PART6_STOCK_CODES,
   MANAGER_PART2_SERVICE_CODES,
   MANAGER_PART3_CUSTOMER_CODES,
@@ -15,6 +18,7 @@ import {
   MANAGER_PART7_EXPENSE_INCOME_CODES,
   MANAGER_PART6_PURCHASE_CODES,
   MANAGER_PART6_STOCK_CODES,
+  MANAGER_PART7_CASHOUT_CODES,
   MANAGER_REPORT_CODES,
   MANAGER_PART6_TRANSFER_CODES,
   MANAGER_SCHEDULE_CODES,
@@ -66,6 +70,8 @@ export const MANAGER_PART7_SEED_CODES = MANAGER_PART7_EXPENSE_INCOME_CODES;
 /** Part 6 §10 — the four `stock.*` codes of the Manager and `stock.usage` of the Barber (D-STK-04). */
 export const MANAGER_PART6_STOCK_SEED_CODES = MANAGER_PART6_STOCK_CODES;
 export const BARBER_PART6_STOCK_SEED_CODES = BARBER_PART6_STOCK_CODES;
+/** Part 7 §10 — the five `cashout.*` codes of the Manager (packages/shared — the fixture module 210 reads it). */
+export const MANAGER_PART7_CASHOUT_SEED_CODES = MANAGER_PART7_CASHOUT_CODES;
 /** Part 6 §10 — `stock.count` of the Manager; the Barber holds none (owner D9). */
 export const MANAGER_PART6_COUNT_SEED_CODES = MANAGER_PART6_COUNT_CODES;
 /** Part 6 §10 — the four CRUD `purchase.*` codes of the Manager, not `purchase.post` (owner D2); the Barber holds none. */
@@ -74,9 +80,14 @@ export const MANAGER_PART6_PURCHASE_SEED_CODES = MANAGER_PART6_PURCHASE_CODES;
 export const MANAGER_REPORT_SEED_CODES = MANAGER_REPORT_CODES;
 /** Part 6 §10 — the six `transfer.*` codes of the Manager; the Barber holds none (owner D4). */
 export const MANAGER_PART6_TRANSFER_SEED_CODES = MANAGER_PART6_TRANSFER_CODES;
+/** Part 2 §12 — the five `leave.*` codes of the Manager; the Barber holds none (packages/shared — fixture module 160). */
+export const MANAGER_LEAVE_SEED_CODES = MANAGER_LEAVE_CODES;
 /** Part 4 §9 (packages/shared — the fixture module 090 reads the same lists). */
 export const MANAGER_PART4_SEED_CODES = MANAGER_PART4_CODES;
 export const BARBER_SEED_CODES = BARBER_PART4_CODES;
+/** Part 3 §7 — the four `booking.*` codes of the Manager and `booking.view` of the Barber (fixture module 180). */
+export const MANAGER_BOOKING_SEED_CODES = MANAGER_BOOKING_CODES;
+export const BARBER_BOOKING_SEED_CODES = BARBER_BOOKING_CODES;
 /** Part 3 §7 (packages/shared — the fixture module 170 reads the same lists). */
 export const MANAGER_PART3_SEED_CODES = MANAGER_PART3_CUSTOMER_CODES;
 export const BARBER_PART3_SEED_CODES = BARBER_PART3_CUSTOMER_CODES;
@@ -103,11 +114,13 @@ export const SEED_ROLES = [
       ...MANAGER_ATTENDANCE_QR_SEED_CODES,
       ...MANAGER_PART2_SEED_CODES,
       ...MANAGER_PART3_SEED_CODES,
+      ...MANAGER_BOOKING_SEED_CODES,
       ...MANAGER_PART4_SEED_CODES,
       ...MANAGER_PART6_SEED_CODES,
       ...MANAGER_PRICE_SEED_CODES,
       ...MANAGER_PART7_SEED_CODES,
       ...MANAGER_PART6_STOCK_SEED_CODES,
+      ...MANAGER_PART7_CASHOUT_SEED_CODES,
       ...MANAGER_PART6_COUNT_SEED_CODES,
       ...MANAGER_PART6_PURCHASE_SEED_CODES,
       ...MANAGER_REPORT_SEED_CODES,
@@ -116,12 +129,18 @@ export const SEED_ROLES = [
       ...MANAGER_WEBSITE_SEED_CODES,
       ...MANAGER_CLOSING_SEED_CODES,
       ...MANAGER_ELIGIBILITY_SEED_CODES,
+      ...MANAGER_LEAVE_SEED_CODES,
     ],
   },
   {
     name_en: 'Barber',
     name_mm: 'ဘာဘာ',
-    codes: [...BARBER_PART3_SEED_CODES, ...BARBER_SEED_CODES, ...BARBER_PART6_STOCK_SEED_CODES],
+    codes: [
+      ...BARBER_PART3_SEED_CODES,
+      ...BARBER_BOOKING_SEED_CODES,
+      ...BARBER_SEED_CODES,
+      ...BARBER_PART6_STOCK_SEED_CODES,
+    ],
   },
 ] as const;
 

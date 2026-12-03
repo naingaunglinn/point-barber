@@ -38,7 +38,16 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
       [
         'attendance_qr.create',
         'attendance_qr.view',
+        'booking.create',
+        'booking.delete',
+        'booking.update',
+        'booking.view',
         'branch.view',
+        'cashout.create',
+        'cashout.delete',
+        'cashout.return',
+        'cashout.update',
+        'cashout.view',
         'closing.close',
         'closing.view',
         'customer.create',
@@ -56,6 +65,11 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'income.create',
         'income.update',
         'income.view',
+        'leave.approve',
+        'leave.create',
+        'leave.delete',
+        'leave.update',
+        'leave.view',
         'payment.verify',
         'payment.view',
         'price.view',
@@ -141,6 +155,12 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'stock.update',
         'stock.usage',
         'stock.adjust',
+        // add-cash-outs-returns "Five cash-out permission codes exist at branch level" (Part 7 §10 · D-ROLE-09).
+        'cashout.view',
+        'cashout.create',
+        'cashout.update',
+        'cashout.delete',
+        'cashout.return',
         // add-stock-counts "Stock counts have one permission code" (Part 6 §10 · D-ROLE-09 · owner D9).
         'stock.count',
         // add-reports-sales "Seeds after the catalogue sync" (Part 8 §14 · D-ROLE-09): the five report codes.
@@ -156,6 +176,17 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'transfer.delete',
         'transfer.send',
         'transfer.receive',
+        // add-staff-booking "Four booking permission codes exist" (Part 3 §7 · D-ROLE-09).
+        'booking.view',
+        'booking.create',
+        'booking.update',
+        'booking.delete',
+        // add-leave-requests "The leave module has five permission codes" (Part 2 §12 · D-ROLE-09).
+        'leave.view',
+        'leave.create',
+        'leave.update',
+        'leave.delete',
+        'leave.approve',
         // add-purchases "Purchases have five permission codes" (Part 6 §10 · D-ROLE-09).
         'purchase.view',
         'purchase.create',
@@ -194,6 +225,8 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         // The Part 4 codes of the seed Barber role (add-walkin-visit-checkout design D3 · API Part 4 §9)
         // and its Part 3 customer.view / customer.create (add-customer-management task 1.3).
         grants: [
+          // add-staff-booking "Four booking permission codes exist": the Barber holds `booking.view` only.
+          { code: 'booking.view', scope_type: 2, branch_ids: [B3] },
           { code: 'customer.create', scope_type: 2, branch_ids: [B3] },
           { code: 'customer.view', scope_type: 2, branch_ids: [B3] },
           { code: 'sale.create', scope_type: 2, branch_ids: [B3] },
@@ -228,6 +261,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
             'eligibility.',
             'purchase.',
             'transfer.',
+            'leave.',
           ].some((prefix) => g.code.startsWith(prefix)),
         ),
       ).toStrictEqual([]);
@@ -259,6 +293,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
       'system.upload_max_mb': 10,
       'receipt.printer_width_mm': 58,
       'receipt.auto_print': false,
+      'leave.half_day_cutoff_time': '13:00',
     });
     expect(res.body.system).toStrictEqual({
       maintenance: false,

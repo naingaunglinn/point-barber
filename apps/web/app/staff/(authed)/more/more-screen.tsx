@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarClock, ChevronRight, Users } from 'lucide-react';
+import { CalendarClock, CalendarOff, ChevronRight, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId } from 'react';
@@ -10,8 +10,10 @@ import { localized } from '@point/shared';
 import { Button, LanguageSwitch, PageHeader } from '@point/ui';
 
 import { useSettingsScreens } from '../../../../components/settings/settings-nav';
+import { useStockScreens } from '../../../../components/stock/stock-nav';
 import { useWebsiteScreens } from '../../../../components/website/website-nav';
 import { useCustomerAccess } from '../../../../lib/customers/access';
+import { useHasLeaveCode } from '../../../../lib/leave/access';
 import { useScheduleAccess } from '../../../../lib/schedule/access';
 import { useSetLanguage, useSignOut } from '../../../../lib/session/session-layer';
 import { useMe } from '../../../../lib/session/use-me';
@@ -24,7 +26,8 @@ import { useMe } from '../../../../lib/session/use-me';
 // Settings list (AD-NAV-02 · add-company-profile design D8 · proposal reading 13) holds the Settings screens the
 // user may open; it is not shown when there is none. The Website list (add-website-management — owner
 // WM1 ★: on a phone Website sits in More) works the same way. Customers (add-customer-management design D11 ·
-// AD-NAV-02) has its entry here for every holder of a `customer.*` code.
+// AD-NAV-02) has its entry here for every holder of a `customer.*` code. Team › Leave (add-leave-requests
+// design D10) is there for every holder of a `leave.*` code, and *My leave* for everyone.
 /** Between a module and its screen: "Team › Schedule". */
 const BREADCRUMB = ' › ';
 
@@ -33,6 +36,7 @@ export function MoreScreen() {
   const t = useTranslations('auth.landing');
   const tSettings = useTranslations('settings.nav');
   const tWebsite = useTranslations('website.nav');
+  const tStock = useTranslations('stock.nav');
   const tCustomer = useTranslations('customer.nav');
   const tToday = useTranslations('today.nav');
   const tTeam = useTranslations('team.nav');
@@ -46,7 +50,9 @@ export function MoreScreen() {
   const settings = useSettingsScreens();
   const customers = useCustomerAccess().any;
   const team = useScheduleAccess().any;
+  const teamLeave = useHasLeaveCode();
   const website = useWebsiteScreens();
+  const stock = useStockScreens();
   const salesHeading = useId();
   if (me === undefined) return null;
   return (
@@ -96,16 +102,28 @@ export function MoreScreen() {
           </Link>
         </nav>
       ) : null}
-      {team ? (
+      {team || teamLeave ? (
         <nav aria-label={tTeam('title')} className="grid gap-1" data-testid="more-team-nav">
-          <Link
-            href="/team/schedule/pattern"
-            data-testid="more-team-schedule"
-            className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
-          >
-            <span>{[tTeam('title'), tTeam('schedule')].join(BREADCRUMB)}</span>
-            <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-          </Link>
+          {team ? (
+            <Link
+              href="/team/schedule"
+              data-testid="more-team-schedule"
+              className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
+            >
+              <span>{[tTeam('title'), tTeam('schedule')].join(BREADCRUMB)}</span>
+              <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            </Link>
+          ) : null}
+          {teamLeave ? (
+            <Link
+              href="/team/leave"
+              data-testid="nav-team-leave"
+              className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
+            >
+              <span>{[tTeam('title'), tTeam('leave')].join(BREADCRUMB)}</span>
+              <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            </Link>
+          ) : null}
         </nav>
       ) : null}
       <nav aria-label={tMe('schedule')} className="grid gap-1" data-testid="more-me-nav">
@@ -120,7 +138,19 @@ export function MoreScreen() {
           </span>
           <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
         </Link>
+        <Link
+          href="/me/leave"
+          data-testid="nav-me-leave"
+          className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
+        >
+          <span className="flex items-center gap-2">
+            <CalendarOff aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            {tMe('leave')}
+          </span>
+          <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+        </Link>
       </nav>
+      <ScreenList heading={tStock('title')} screens={stock} testId="more-stock" />
       <ScreenList heading={tWebsite('title')} screens={website} testId="more-website" />
       <ScreenList heading={tSettings('title')} screens={settings} testId="more-settings" />
       <LanguageSwitch value={locale} onChange={setLanguage} />

@@ -178,6 +178,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'booking home_service.transport_fee_amount',
       'booking home_service.travel_minutes',
       'schedule schedule.cross_branch_gap_minutes',
+      // add-availability-lookup task 1.4 — the half-day cut-off (owner LR5), in the Schedule & leave group.
+      'leave leave.half_day_cutoff_time',
       'sales receipt.auto_print',
       'sales receipt.printer_width_mm',
       'sales receipt.thank_you_text',
@@ -190,6 +192,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'closing closing.cash_difference_tolerance_amount',
       // add-daily-closing task 1.3 — Part 7 §13 (branch-overridable, not client-readable).
       'closing closing.opening_float_amount',
+      // add-salaries-pay-tab task 1.6 — Part 5 §17: the manual allocation shares; Payroll group first (screen groups by module run).
+      'payroll payroll.manual_allocation',
       // add-attendance-clock task 1.4 — Part 5 §17: the clock switches and limits, by key, before the radius.
       'attendance attendance.gps_required',
       'attendance attendance.max_gps_accuracy_meters',
@@ -225,6 +229,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'dashboard.show_own_earnings_all': false, // D-DSH-03
       'home_service.travel_minutes': 30, // D-SCH-03
       'schedule.cross_branch_gap_minutes': 60, // D-SCH-02 (add-schedule-patterns)
+      'leave.half_day_cutoff_time': '13:00', // D-LV-05 (add-availability-lookup)
       // New in this change: no thank-you line (owner SS1); maintenance off (D-PLT-08).
       'receipt.thank_you_text': null,
       'system.maintenance': { enabled: false },
@@ -235,13 +240,14 @@ describe('add-settings-store · settings · The settings of this change and thei
       'attendance.max_gps_accuracy_meters': 100,
       'attendance.qr_required': true,
       'payroll.late_grace_minutes': 0,
+      'payroll.manual_allocation': {}, // add-salaries-pay-tab — no shares stored yet
       // add-customer-management design D9 — 3 of the last 5 (D-CUS-08 · owner #6).
       'customer.preferred_barber_min_visits': 3,
       'customer.preferred_barber_window': 5,
     });
   });
 
-  it('Scenario: The client-readable set — exactly the ten keys of P1.SET.02', () => {
+  it('Scenario: The client-readable set — the ten keys of P1.SET.02 and the half-day cut-off (v1.8 · owner LR5)', () => {
     expect(
       STORE.filter((entry) => entry.client_readable)
         .map((entry) => entry.key)
@@ -258,6 +264,7 @@ describe('add-settings-store · settings · The settings of this change and thei
         'system.upload_max_mb',
         'receipt.printer_width_mm',
         'receipt.auto_print',
+        'leave.half_day_cutoff_time',
       ].sort(),
     );
   });
@@ -273,10 +280,10 @@ describe('add-settings-store · settings · The settings of this change and thei
     ]);
   });
 
-  it('read-only: only system.maintenance (P1.SYS.03); the tax and service-charge switches are writable (add-tax-service-charge D6)', () => {
+  it('read-only: system.maintenance (P1.SYS.03) and the manual allocation shares (P5.EPY.05); the tax and service-charge switches are writable (add-tax-service-charge D6)', () => {
     expect(
       STORE.filter((entry) => 'read_only' in entry && entry.read_only).map((entry) => entry.key),
-    ).toStrictEqual(['system.maintenance']);
+    ).toStrictEqual(['payroll.manual_allocation', 'system.maintenance']);
   });
 
   it('an impact note on the slot interval, the advance window, the transport fee, the four tax and service-charge keys and the tolerance', () => {
@@ -304,6 +311,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'home_service.transport_fee_amount': { unit: 'MMK', min: 0 },
       'home_service.travel_minutes': { unit: 'minutes', min: 0 },
       'schedule.cross_branch_gap_minutes': { unit: 'minutes', min: 0 },
+      'leave.half_day_cutoff_time': {},
       'receipt.auto_print': {},
       'receipt.printer_width_mm': { unit: 'mm', choices: [58, 80] },
       'receipt.thank_you_text': { max_length: 200, nullable: true },
@@ -319,6 +327,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'attendance.max_gps_accuracy_meters': { unit: 'meters', min: 10, max: 2000 },
       'attendance.qr_required': {},
       'payroll.late_grace_minutes': { unit: 'minutes', min: 0 },
+      'payroll.manual_allocation': {},
       'dashboard.show_own_earnings_all': {},
       'system.default_language': { choices: [1, 2] },
       'system.maintenance': {},
@@ -477,6 +486,32 @@ describe('add-attendance-clock · attendance · Four company settings control th
   it('every key has its label and help text in my and en', () => {
     expect(
       settingTextProblems(clock, { my: settingsTexts('my'), en: settingsTexts('en') }),
+    ).toStrictEqual([]);
+  });
+});
+
+// add-salaries-pay-tab task 1.6 — spec "The shares of all employees live in one company setting" (Part 5
+// §17 · D-PLT-16 · design D5): module payroll, json, default {}, company scope, not client-readable,
+// read-only (P1.SET.03 / 04 answer 400 setting_scope), a label and a help text in both languages.
+describe('add-salaries-pay-tab · payroll · payroll.manual_allocation', () => {
+  const entry = SETTINGS.find((candidate) => candidate.key === 'payroll.manual_allocation');
+
+  it('is defined as a company-scope read-only json setting that no client reads', () => {
+    expect(entry).toMatchObject({
+      module: 'payroll',
+      type: 'json',
+      default: {},
+      scope: 'company',
+      client_readable: false,
+      read_only: true,
+      help_key: 'settings.payroll.manual_allocation.help',
+      impact_key: null,
+    });
+  });
+
+  it('has its texts in my and en', () => {
+    expect(
+      settingTextProblems(SETTINGS, { my: settingsTexts('my'), en: settingsTexts('en') }),
     ).toStrictEqual([]);
   });
 });

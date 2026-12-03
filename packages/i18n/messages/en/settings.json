@@ -7,6 +7,7 @@
     "branches": "Branches",
     "services": "Services & categories",
     "eligibility": "Eligibility",
+    "prices": "Prices",
     "leaveTypes": "Leave types",
     "cancelReasons": "Cancel reasons",
     "discountCodes": "Discount codes"
@@ -45,8 +46,10 @@
   "group": {
     "booking": "Booking",
     "schedule": "Schedule & leave",
+    "leave": "Schedule & leave",
     "sales": "Sales & payments",
     "closing": "Closing",
+    "payroll": "Payroll",
     "attendance": "Payroll & attendance",
     "stock": "Stock",
     "website": "Website",
@@ -70,6 +73,12 @@
     "cross_branch_gap_minutes": {
       "label": "Gap between shifts at two branches",
       "help": "Minutes a barber needs between a shift at one branch and a shift at another on the same day."
+    }
+  },
+  "leave": {
+    "half_day_cutoff_time": {
+      "label": "Half-day leave cut-off time",
+      "help": "A morning leave covers the hours before this time and an afternoon leave covers the hours from it, on the day of the leave."
     }
   },
   "home_service": {
@@ -139,6 +148,16 @@
       "impact": "[needs text] closing.opening_float_amount impact"
     }
   },
+  "payroll": {
+    "manual_allocation": {
+      "label": "Manual allocation shares",
+      "help": "Each employee's split of salary over branches. Set on the employee's Pay tab; it cannot be edited here."
+    },
+    "late_grace_minutes": {
+      "label": "Late grace",
+      "help": "Lateness and early leave up to this many minutes are not exceptions. 0 = every minute counts."
+    }
+  },
   "attendance": {
     "default_radius_meters": {
       "label": "Default attendance radius",
@@ -155,12 +174,6 @@
     "qr_required": {
       "label": "Clock-in with the QR code",
       "help": "Off = manual-only: staff can't clock themselves in; a manager records attendance."
-    }
-  },
-  "payroll": {
-    "late_grace_minutes": {
-      "label": "Late grace",
-      "help": "Lateness and early leave up to this many minutes are not exceptions. 0 = every minute counts."
     }
   },
   "stock": {

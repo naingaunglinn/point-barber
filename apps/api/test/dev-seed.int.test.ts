@@ -348,6 +348,47 @@ describe('pnpm db:seed (tasks 3.6–3.8)', () => {
     ]);
   });
 
+  // add-staff-booking task 1.3 — Part 3 §7 · spec-fixtures §9 (module 180): Ma Hnin four codes at B3, Ko Aung
+  // booking.view at B3, Ko Htet booking.view at B1 (E002, E004, E006).
+  it('module 180 gives the booking codes to roles created before this change, once', async () => {
+    // hard-delete: CG-TEST-09 — sets up the database as an older build left it
+    await prisma.$executeRaw`DELETE FROM role_permissions rp USING roles r, permissions p
+      WHERE rp.role_id = r.id AND rp.permission_id = p.id AND r.name_en IN ('Manager', 'Barber')
+        AND p.module = 'booking'`;
+    await runSeed(t.app, FIXTURES);
+    await runSeed(t.app, FIXTURES);
+    const rows = await prisma.$queryRaw<{ role: string; code: string }[]>`
+      SELECT r.name_en AS role, p.code FROM role_permissions rp
+      JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
+      WHERE p.module = 'booking' AND r.name_en IN ('Manager', 'Barber')
+      ORDER BY r.name_en, p.code`;
+    expect(rows).toStrictEqual([
+      { role: 'Barber', code: 'booking.view' },
+      { role: 'Manager', code: 'booking.create' },
+      { role: 'Manager', code: 'booking.delete' },
+      { role: 'Manager', code: 'booking.update' },
+      { role: 'Manager', code: 'booking.view' },
+    ]);
+    const people = await prisma.$queryRaw<{ person: string; code: string; branches: string }[]>`
+      SELECT e.employee_code AS person, p.code, string_agg(DISTINCT b.code, ',') AS branches
+      FROM employee_roles er
+      JOIN employees e ON e.id = er.employee_id
+      JOIN role_permissions rp ON rp.role_id = er.role_id
+      JOIN permissions p ON p.id = rp.permission_id
+      JOIN employee_role_branches erb ON erb.employee_role_id = er.id
+      JOIN branches b ON b.id = erb.branch_id
+      WHERE p.module = 'booking' AND er.revoked_at IS NULL AND e.employee_code IN ('E002', 'E004', 'E006')
+      GROUP BY e.employee_code, p.code ORDER BY e.employee_code, p.code`;
+    expect(people).toStrictEqual([
+      { person: 'E002', code: 'booking.create', branches: 'B3' },
+      { person: 'E002', code: 'booking.delete', branches: 'B3' },
+      { person: 'E002', code: 'booking.update', branches: 'B3' },
+      { person: 'E002', code: 'booking.view', branches: 'B3' },
+      { person: 'E004', code: 'booking.view', branches: 'B3' },
+      { person: 'E006', code: 'booking.view', branches: 'B1' },
+    ]);
+  });
+
   // add-service-catalogue task 1.4 — design D3.
   it('module 100 gives service.view and service.update to a Manager role created before Part 2, once', async () => {
     // hard-delete: CG-TEST-09 — sets up the database as an older build left it
@@ -639,6 +680,38 @@ describe('fixture 230-count-grants (add-stock-counts task 1.5)', () => {
   });
 });
 
+// add-leave-requests task 1.2 — fixture module 160 (design D1): the five leave codes on a Manager role created
+// before this change; the Barber gets none. A fresh database already has them from the base seed.
+describe('fixture 160-leave-grants (add-leave-requests task 1.2)', () => {
+  const links = () =>
+    prisma.$queryRaw<{ role: string; code: string }[]>`
+      SELECT r.name_en AS role, p.code FROM role_permissions rp
+      JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
+      WHERE p.module = 'leave' AND r.name_en IN ('Manager', 'Barber')
+      ORDER BY r.name_en, p.code`;
+
+  it('leaves a fresh database as the base seed made it, and a second run adds nothing', async () => {
+    await runSeed(t.app, FIXTURES);
+    const first = await links();
+    await runSeed(t.app, FIXTURES);
+    expect(await links()).toStrictEqual(first);
+    expect(first.map((row) => `${row.role}:${row.code}`)).toStrictEqual(
+      ['approve', 'create', 'delete', 'update', 'view'].map((action) => `Manager:leave.${action}`),
+    );
+  });
+
+  it('gives the codes to a role created before this change, once', async () => {
+    // hard-delete: CG-TEST-09 — the links of a role created before this change, so the module adds them again
+    await prisma.role_permissions.deleteMany({
+      where: { permissions: { module: 'leave' }, roles: { name_en: 'Manager' } },
+    });
+    expect(await links()).toStrictEqual([]);
+    await runSeed(t.app, FIXTURES);
+    await runSeed(t.app, FIXTURES);
+    expect(await links()).toHaveLength(5);
+  });
+});
+
 // add-schedule-patterns task 1.6 — spec "Two schedule codes exist" (Part 2 §12 · ADR-012 · D-ROLE-09) and
 // the weekly patterns of spec-fixtures §10.1 (fixture modules 300 and 310).
 describe('add-schedule-patterns · scheduling · Two schedule codes exist', () => {
@@ -853,5 +926,42 @@ describe('add-service-prices · services-pricing · fixture module 140', () => {
       WHERE p.module = 'price' AND r.name_en IN ('Manager', 'Barber')
       ORDER BY r.name_en, p.code`;
     expect(rows).toStrictEqual([{ role: 'Manager', code: 'price.view' }]);
+  });
+});
+
+// add-cash-outs-returns task 1.8 — fixture module 240 (design D3): the five cash-out codes on a Manager role
+// created before this change. The refusal under APP_ENV=production is the seed guard's, for every module:
+// seed-guard.test.ts.
+describe('fixture 240-cashout-grants (add-cash-outs-returns task 1.8)', () => {
+  const cashoutLinks = () =>
+    prisma.$queryRaw<{ role: string; code: string }[]>`
+      SELECT r.name_en AS role, p.code FROM role_permissions rp
+      JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
+      WHERE p.module = 'cashout' AND r.name_en IN ('Manager', 'Barber')
+      ORDER BY r.name_en, p.code`;
+
+  it('leaves a fresh database as the base seed made it, and a second run adds nothing', async () => {
+    await runSeed(t.app, FIXTURES);
+    const first = await cashoutLinks();
+    await runSeed(t.app, FIXTURES);
+    expect(await cashoutLinks()).toStrictEqual(first);
+    expect(first).toStrictEqual([
+      { role: 'Manager', code: 'cashout.create' },
+      { role: 'Manager', code: 'cashout.delete' },
+      { role: 'Manager', code: 'cashout.return' },
+      { role: 'Manager', code: 'cashout.update' },
+      { role: 'Manager', code: 'cashout.view' },
+    ]);
+  });
+
+  it('gives the codes to a Manager role created before this change, once', async () => {
+    // hard-delete: CG-TEST-09 — the links of a role created before this change, so the module adds them again
+    await prisma.role_permissions.deleteMany({
+      where: { permissions: { module: 'cashout' }, roles: { name_en: 'Manager' } },
+    });
+    expect(await cashoutLinks()).toStrictEqual([]);
+    await runSeed(t.app, FIXTURES);
+    await runSeed(t.app, FIXTURES);
+    expect(await cashoutLinks()).toHaveLength(5);
   });
 });

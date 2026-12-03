@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
+import type { BusinessDate } from '@point/shared';
 
+import { businessDaysBetween } from '../../../common/business-days.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import {
   type AssignmentPeriod,
@@ -62,5 +64,46 @@ export class Assignments {
     key: { readonly branch_id: string; readonly from: string; readonly to: string },
   ): Promise<string[]> {
     return this.repository.employeesAt(db, key);
+  }
+
+  /** Every assignment of `branch_id` overlapping `from` … `to`, with its employee (leave blocks, conflicts). */
+  periodsAt(
+    db: Tx,
+    key: { readonly branch_id: string; readonly from: string; readonly to: string },
+  ): Promise<(AssignmentPeriod & { readonly employee_id: string })[]> {
+    return this.repository.periodsAt(db, key);
+  }
+
+  /**
+   * Per date `from … to` (every date has an entry) the ids of the ACTIVE employees with an
+   * `employee_branches` row of the branch effective that day, by id — `isActiveAndAssigned` over a range
+   * in one query (add-availability-lookup design D1 · P2-RULE-10 step 1). `employee_ids` narrows it.
+   */
+  async activeAssignedByDate(
+    db: Tx,
+    key: {
+      readonly branch_id: string;
+      readonly from: BusinessDate;
+      readonly to: BusinessDate;
+      readonly employee_ids?: readonly string[];
+    },
+  ): Promise<Map<BusinessDate, string[]>> {
+    const periods = await this.repository.activePeriodsAt(db, key);
+    return new Map(
+      businessDaysBetween(key.from, key.to).map((date) => [
+        date,
+        [
+          ...new Set(
+            periods
+              .filter(
+                (period) =>
+                  period.effective_from <= date &&
+                  (period.effective_to === null || date <= period.effective_to),
+              )
+              .map((period) => period.employee_id),
+          ),
+        ].sort(),
+      ]),
+    );
   }
 }

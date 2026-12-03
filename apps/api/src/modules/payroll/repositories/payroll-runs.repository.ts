@@ -52,4 +52,45 @@ export class PayrollRunsRepository {
       select: { id: true, period_start: true, period_end: true, status: true },
     });
   }
+
+  /** The frozen runs whose period overlaps `from` … `to` (Myanmar calendar dates, both inclusive). */
+  async frozenRunsOverlapping(
+    db: Tx,
+    companyId: string,
+    range: { readonly from: string; readonly to: string },
+  ): Promise<FinalizedRun[]> {
+    return db.payroll_runs.findMany({
+      where: {
+        company_id: companyId,
+        status: { in: FROZEN },
+        period_start: { lte: new Date(`${range.to}T00:00:00Z`) },
+        period_end: { gte: new Date(`${range.from}T00:00:00Z`) },
+      },
+      orderBy: { period_start: 'asc' },
+      take: FROZEN_RUNS_CEILING,
+      select: { id: true, period_start: true, period_end: true, status: true },
+    });
+  }
+
+  /**
+   * The ids among `assignmentIds` that a commission result of a FINALIZED, PUBLISHED or PAID run references
+   * (P5-RULE-03: a DRAFT or CALCULATED run does not freeze an assignment). `payroll` reads
+   * `commission_results` here; `commission` writes no result.
+   */
+  async usedAssignmentIds(db: Tx, assignmentIds: readonly string[]): Promise<Set<string>> {
+    if (assignmentIds.length === 0) return new Set();
+    const rows = await db.commission_results.findMany({
+      where: {
+        employee_commission_plan_id: { in: [...assignmentIds] },
+        payroll_runs: { status: { in: FROZEN } },
+      },
+      select: { employee_commission_plan_id: true },
+      distinct: ['employee_commission_plan_id'],
+      take: assignmentIds.length,
+    });
+    return new Set(rows.map((row) => row.employee_commission_plan_id));
+  }
 }
+
+/** A month of dates overlaps at most a handful of runs (one period per month); the ceiling is generous. */
+const FROZEN_RUNS_CEILING = 50;

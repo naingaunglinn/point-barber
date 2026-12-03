@@ -17,6 +17,7 @@ import { Clock } from '../../../common/clock/clock.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { type ReadScope, inReadScope } from '../../../common/access/read-scope.js';
 import { decodeCursor, encodeCursor } from '../../../common/http/cursor.js';
+import { CatalogRepository } from '../repositories/catalog.repository.js';
 import {
   type ServiceListRow,
   ServiceListRepository,
@@ -109,7 +110,16 @@ export class ServiceCatalog {
   constructor(
     private readonly repository: ServiceListRepository,
     private readonly clock: Clock,
+    private readonly catalogue: CatalogRepository,
   ) {}
+
+  /**
+   * The ids among `serviceIds` sold at the branch: the service and its category ACTIVE and not archived,
+   * with an ACTIVE `branch_services` row there (add-schedule-roster design D1 · owner RS5).
+   */
+  sellableAt(db: Tx, branchId: string, serviceIds: readonly string[]): Promise<string[]> {
+    return this.catalogue.sellableServiceIds(db, branchId, serviceIds);
+  }
 
   /** How many ACTIVE, non-archived services are shown on the website (add-website-management design D1). */
   countOnWebsite(db: Tx): Promise<number> {

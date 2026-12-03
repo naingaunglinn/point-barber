@@ -75,6 +75,18 @@
     "impact_key": null
   },
   {
+    "key": "leave.half_day_cutoff_time",
+    "module": "leave",
+    "type": "time",
+    "default": "13:00",
+    "scope": "company",
+    "client_readable": true,
+    "validation": {},
+    "label_key": "settings.leave.half_day_cutoff_time.label",
+    "help_key": "settings.leave.half_day_cutoff_time.help",
+    "impact_key": null
+  },
+  {
     "key": "receipt.auto_print",
     "module": "sales",
     "type": "boolean",
@@ -216,6 +228,19 @@
     "label_key": "settings.closing.opening_float_amount.label",
     "help_key": "settings.closing.opening_float_amount.help",
     "impact_key": "settings.closing.opening_float_amount.impact"
+  },
+  {
+    "key": "payroll.manual_allocation",
+    "module": "payroll",
+    "type": "json",
+    "default": {},
+    "scope": "company",
+    "client_readable": false,
+    "read_only": true,
+    "validation": {},
+    "label_key": "settings.payroll.manual_allocation.label",
+    "help_key": "settings.payroll.manual_allocation.help",
+    "impact_key": null
   },
   {
     "key": "attendance.gps_required",

@@ -23,6 +23,7 @@ export const DiscountRequestStatus = {
 } as const;
 /** part2. */
 export const LeaveStatus = { CANCELLED: 0, PENDING: 1, APPROVED: 2, REJECTED: 3 } as const;
+export type LeaveStatus = (typeof LeaveStatus)[keyof typeof LeaveStatus];
 /** part5 — D-PAYR-06. */
 export const PayrollRunStatus = {
   CANCELLED: 0,
@@ -109,6 +110,13 @@ export type BranchStatus = (typeof BranchStatus)[keyof typeof BranchStatus];
  */
 export const LeaveTypeStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type LeaveTypeStatus = (typeof LeaveTypeStatus)[keyof typeof LeaveTypeStatus];
+
+// add-leave-requests — DB Part 2 v1.3 `leaves.day_portion` (task 1.3 · design D8 · D-DB-03 · D-LV-05); the
+// CHECK-equality test is in status.test.ts (leaves_portion_chk). A half day (MORNING, AFTERNOON) is only
+// for a single date (`leaves_half_day_single_chk`); the split time is the setting `leave.half_day_cutoff_time`.
+/** part2 — leaves.day_portion: a whole day, the morning up to the cut-off, or the afternoon from it. */
+export const DayPortion = { FULL: 1, MORNING: 2, AFTERNOON: 3 } as const;
+export type DayPortion = (typeof DayPortion)[keyof typeof DayPortion];
 
 /**
  * part2 — services.status (add-service-catalogue design D11): the service list's status chips and
@@ -211,6 +219,14 @@ export type UiLanguage = (typeof UiLanguage)[keyof typeof UiLanguage];
 /** part4 — visits.location_type (D-SVC-06); also the `location_type` of a price quote. */
 export const LocationType = { BRANCH: 1, HOME: 2 } as const;
 export type LocationType = (typeof LocationType)[keyof typeof LocationType];
+
+/** part3 — bookings.channel (D-DB-03 · add-staff-booking design D3): a staff booking is STAFF, the website's ONLINE. */
+export const BookingChannel = { ONLINE: 1, STAFF: 2 } as const;
+export type BookingChannel = (typeof BookingChannel)[keyof typeof BookingChannel];
+
+/** part3 — bookings.cancelled_by_actor (D-DB-03): who cancelled; SYSTEM = the no-show timer. */
+export const BookingCancelActor = { CUSTOMER: 1, STAFF: 2, SYSTEM: 3 } as const;
+export type BookingCancelActor = (typeof BookingCancelActor)[keyof typeof BookingCancelActor];
 
 /** part4 — sale_items.line_type; TRANSPORT_FEE = the home-service fee line (D-SVC-06). */
 export const SaleItemLineType = { SERVICE: 1, PRODUCT: 2, TRANSPORT_FEE: 3 } as const;
@@ -366,7 +382,7 @@ export type DiscountInvalidReason =
 // add-finance-master-lists — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03). Each set equals the CHECK
 // list of its column in db/source (status.test.ts). ExpenseStatus and ManualIncomeStatus are above.
 
-/** part7 — cash_out_reasons.accounting_type (D-FIN-08): what a cash out with this reason becomes. */
+/** part7 — cash_out_reasons.accounting_type and cash_outs.accounting_type (D-FIN-08): what a cash out with this reason becomes. */
 export const CashOutAccountingType = {
   EXPENSE: 1,
   EMPLOYEE_BALANCE: 2,
@@ -454,3 +470,19 @@ export type MovementType = (typeof MovementType)[keyof typeof MovementType];
  */
 export const StockState = { NEGATIVE: 'negative', LOW: 'low', OK: 'ok' } as const;
 export type StockState = (typeof StockState)[keyof typeof StockState];
+
+// add-cash-outs-returns — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03). `ExpenseSource` is above
+// (add-expenses-incomes, #125).
+
+/**
+ * The computed `state` of a cash out (P7.CSO.01 · design D3): an API value, no column. `done` is types
+ * 1 – 3; the others are type 4 (D-FIN-09) or any cancelled row.
+ */
+export const CashOutState = {
+  DONE: 'done',
+  OUTSTANDING: 'outstanding',
+  CHARGED_TO_EXPENSE: 'charged_to_expense',
+  RETURNED: 'returned',
+  CANCELLED: 'cancelled',
+} as const;
+export type CashOutState = (typeof CashOutState)[keyof typeof CashOutState];
