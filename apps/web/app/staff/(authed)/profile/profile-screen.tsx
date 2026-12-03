@@ -75,6 +75,8 @@ function Profile({ employee }: Readonly<{ employee: EmployeeSelfViewDto }>) {
             .filter((code) => code !== undefined)
             .join(LIST_SEPARATOR),
         });
+  const roleText = (assignment: EmployeeSelfViewDto['roles'][number]) =>
+    `${localized(assignment.role, 'name', locale)} (${scopeText(assignment)})`;
   const roles = employee.roles.filter((assignment) => assignment.revoked_at === null);
   const language =
     employee.user.ui_language === null
@@ -115,7 +117,7 @@ function Profile({ employee }: Readonly<{ employee: EmployeeSelfViewDto }>) {
             <ul className="grid gap-0.5">
               {roles.map((assignment) => (
                 <li key={assignment.id}>
-                  <DataText>{`${localized(assignment.role, 'name', locale)} (${scopeText(assignment)})`}</DataText>
+                  <DataText>{roleText(assignment)}</DataText>
                 </li>
               ))}
             </ul>

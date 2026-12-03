@@ -70,7 +70,7 @@ describe('The user menu of the top bar', () => {
   it('keeps the other links of the bar next to the name', () => {
     renderPos(
       <UserMenu me={PEOPLE.aung} onSignOut={vi.fn()}>
-        <a href="/me/leave" data-testid="user-menu-my-leave" aria-label="my-leave" />
+        <a href="/me/leave" data-testid="user-menu-my-leave" />
       </UserMenu>,
       { me: PEOPLE.aung },
     );
