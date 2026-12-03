@@ -19,6 +19,7 @@ import {
   cashOutUpdated,
   cashReturnCancelled,
   cashReturnCreated,
+  eligibilityChanged,
   expenseUpdated,
   incomeUpdated,
   paymentVoided,
@@ -403,5 +404,40 @@ describe('add-realtime-gateway · the ten entries (task 1.4)', () => {
 
   it('refuses an event name outside the catalogue', () => {
     expect(entryOf('visit.rolled_back')).toBeUndefined();
+  });
+});
+
+// add-service-eligibility task 3.15 — spec "Eligibility changes are announced to the branch" (Part 2 §13 ·
+// API-RT-02 / 03): one entry, ids only, the branch lifted by the envelope, no entity.
+describe('add-service-eligibility · the eligibility.changed catalogue row (task 3.15)', () => {
+  const BRANCH = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a10';
+  const EMPLOYEE = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a15';
+
+  it('is registered once, with no entity and no family', () => {
+    expect(REALTIME_EVENTS.filter((entry) => entry.name === 'eligibility.changed')).toHaveLength(1);
+    expect(eligibilityChanged.entity).toBeNull();
+    expect(eligibilityChanged.family).toBeUndefined();
+  });
+
+  it('carries the branch and a list of employee ids, strictly', () => {
+    expect(
+      eligibilityChanged.payload.safeParse({ branch_id: BRANCH, employee_ids: [EMPLOYEE] }).success,
+    ).toBe(true);
+    expect(Object.keys(eligibilityChanged.payload.shape)).toStrictEqual([
+      'branch_id',
+      'employee_ids',
+    ]);
+    for (const extra of [{ service_id: EMPLOYEE }, { name: 'Ma Thida' }]) {
+      expect(
+        eligibilityChanged.payload.safeParse({
+          branch_id: BRANCH,
+          employee_ids: [EMPLOYEE],
+          ...extra,
+        }).success,
+      ).toBe(false);
+    }
+    expect(
+      eligibilityChanged.payload.safeParse({ branch_id: BRANCH, employee_ids: ['x'] }).success,
+    ).toBe(false);
   });
 });
