@@ -1,0 +1,40 @@
+{
+  "title": "Supplier များ",
+  "new": "Supplier ထည့်မယ်",
+  "search": "အမည် (သို့) ဖုန်း",
+  "list": {
+    "empty": "Supplier မရှိသေးပါ။",
+    "emptyFiltered": "ဒီစစ်ထုတ်ချက်နဲ့ ကိုက်တဲ့ supplier မရှိပါ။",
+    "showArchived": "Archive လုပ်ထားတာတွေ ပြမယ်",
+    "column": {
+      "name": "အမည်",
+      "phone": "ဖုန်း",
+      "status": "အခြေအနေ"
+    }
+  },
+  "form": {
+    "titleNew": "Supplier ထည့်မယ်",
+    "titleEdit": "Supplier"
+  },
+  "field": {
+    "name": "အမည်",
+    "phone": "ဖုန်း",
+    "address": "လိပ်စာ",
+    "notes": "မှတ်ချက်",
+    "status": "အခြေအနေ",
+    "nameTaken": "ဒီအမည်နဲ့ supplier ရှိပြီးသားပါ။"
+  },
+  "toast": {
+    "saved": "Supplier သိမ်းပြီးပါပြီ",
+    "archived": "Supplier ကို archive လုပ်ပြီးပါပြီ",
+    "restored": "Supplier ကို ပြန်ဖွင့်ပြီးပါပြီ"
+  },
+  "archive": {
+    "title": "Supplier Archive လုပ်မယ်",
+    "confirm": "“{name}” ကို archive လုပ်မလား။ ဝယ်စာရင်းအသစ်မှာ နောက်ထပ် မပြတော့ပါ။ နောက်မှ ပြန်ဖွင့်လို့ရပါတယ်။",
+    "action": "Archive လုပ်မယ်"
+  },
+  "restore": {
+    "action": "ပြန်ဖွင့်မယ်"
+  }
+}

@@ -103,6 +103,8 @@ describe('status constants', () => {
       services: { INACTIVE: 0, ACTIVE: 1 },
       booking_cancel_reasons: { INACTIVE: 0, ACTIVE: 1 },
       customers: { INACTIVE: 0, ACTIVE: 1 },
+      products: { INACTIVE: 0, ACTIVE: 1 },
+      suppliers: { INACTIVE: 0, ACTIVE: 1 },
     });
   });
 
@@ -128,10 +130,16 @@ describe('status constants', () => {
     expect(STATUS_BY_TABLE.customers).toBe(CustomerStatus);
   });
 
-  it('holds the 71 (table, code) pairs of AD-CMP-05 and the 2 each of branches, leave_types, services, booking_cancel_reasons and customers, codes unique per table', () => {
+  // add-product-catalogue — products.status and suppliers.status likewise (design D11).
+  it('holds products.status and suppliers.status (part6) as the tables `products` and `suppliers`', () => {
+    expect(STATUS_BY_TABLE.products).toBe(ProductStatus);
+    expect(STATUS_BY_TABLE.suppliers).toBe(SupplierStatus);
+  });
+
+  it('holds the 71 (table, code) pairs of AD-CMP-05 and the 2 each of branches, leave_types, services, booking_cancel_reasons, customers, products and suppliers, codes unique per table', () => {
     const tables = Object.values(STATUS_BY_TABLE);
-    expect(tables).toHaveLength(24);
-    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(81);
+    expect(tables).toHaveLength(26);
+    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(85);
     for (const codes of tables) {
       const values = Object.values(codes);
       expect(new Set(values).size).toBe(values.length);
