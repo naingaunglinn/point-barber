@@ -27,7 +27,7 @@ const EMAIL = {
   hnin: 'hnin@point.test',
   aung: 'aung@point.test',
 } as const;
-const HAIRCUT = '0199a3f2-0000-7000-8007-000000000001';
+const HAIRCUT = '0199a3f2-0000-7000-8005-000000000001';
 const WCAG_21_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 let kyawZin: Session;
