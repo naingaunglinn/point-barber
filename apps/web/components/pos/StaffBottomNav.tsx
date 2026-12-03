@@ -7,6 +7,8 @@ import { useTranslations } from 'next-intl';
 import { BottomNav, type ShellModule, useGuardedRouter } from '@point/ui';
 
 import { useCustomerAccess } from '../../lib/customers/access';
+import { useHasEmployeeCode } from '../../lib/employees/access';
+import { useHasLeaveCode } from '../../lib/leave/access';
 import { useScheduleAccess } from '../../lib/schedule/access';
 import { useOpenVisits } from '../../lib/pos/queries';
 import { settingsScreenOf, useSettingsScreens } from '../settings/settings-nav';
@@ -28,7 +30,11 @@ import { useWebsiteScreens, websiteScreenOf } from '../website/website-nav';
 // `stock.*` code; its screens are the sub-navigation (Stock levels now, the others with their parts).
 // Team (add-schedule-patterns design D9 · AD-NAV-02 · "Shared pieces" — the first of this change and
 // add-employee-management to merge creates it) sits before Website, shown to every holder of a `schedule.*`
-// code, with Schedule as its item; *My schedule* is in the user menu and More.
+// code, with Schedule as its item; *My schedule* is in the user menu and More. Leave (add-leave-requests
+// design D10 · AD-NAV-02) is its second item, shown to every holder of a `leave.*` code; a user with a
+// leave code and no schedule code opens Team on Leave. *My leave* is in the user menu and More. Employees
+// (add-employee-management design D12 · AD-NAV-02) is its item for every holder of an `employee.*` code; its
+// screens live at `/employees`, outside `/team`, and keep the module highlighted.
 
 /** The rail of the signed-in area, its active module and the active screen of that module. */
 export function useStaffRail(): {
@@ -46,7 +52,15 @@ export function useStaffRail(): {
   const pathname = usePathname();
   const count = useOpenVisits().data?.length ?? 0;
   const customers = useCustomerAccess().any;
-  const team = useScheduleAccess().any;
+  const schedules = useScheduleAccess().any;
+  const leaves = useHasLeaveCode();
+  const employees = useHasEmployeeCode();
+  const teamItems = [
+    ...(schedules ? [{ key: 'schedule', label: tTeam('schedule'), href: '/team/schedule' }] : []),
+    ...(leaves ? [{ key: 'leave', label: tTeam('leave'), href: '/team/leave' }] : []),
+    ...(employees ? [{ key: 'employees', label: tTeam('employees'), href: '/employees' }] : []),
+  ];
+  const [firstTeam] = teamItems;
   const settings = useSettingsScreens();
   const [firstSetting] = settings;
   const setting = settingsScreenOf(settings, pathname);
@@ -83,17 +97,17 @@ export function useStaffRail(): {
               items: stocks,
             },
           ]),
-      ...(team
-        ? [
+      ...(firstTeam === undefined
+        ? []
+        : [
             {
               key: 'team',
               label: tTeam('title'),
               icon: <Users />,
-              href: '/team/schedule',
-              items: [{ key: 'schedule', label: tTeam('schedule'), href: '/team/schedule' }],
+              href: firstTeam.href,
+              items: teamItems,
             },
-          ]
-        : []),
+          ]),
       ...(firstWebsite === undefined
         ? []
         : [
@@ -124,7 +138,7 @@ export function useStaffRail(): {
           ? 'customers'
           : stock !== undefined
             ? 'stock'
-            : pathname.startsWith('/team')
+            : pathname.startsWith('/team') || pathname.startsWith('/employees')
               ? 'team'
               : website !== undefined
                 ? 'website'
@@ -135,9 +149,13 @@ export function useStaffRail(): {
       ? 'receipts'
       : pathname.startsWith('/today')
         ? 'today'
-        : pathname.startsWith('/team')
-          ? 'schedule'
-          : (stock?.key ?? website?.key ?? setting?.key),
+        : pathname.startsWith('/employees')
+          ? 'employees'
+          : pathname.startsWith('/team/leave')
+            ? 'leave'
+            : pathname.startsWith('/team')
+              ? 'schedule'
+              : (stock?.key ?? website?.key ?? setting?.key),
   };
 }
 

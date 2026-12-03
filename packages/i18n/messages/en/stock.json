@@ -40,6 +40,9 @@
   },
   "nav": {
     "levels": "Stock levels",
+    "products": "Products",
+    "purchases": "Purchases",
+    "suppliers": "Suppliers",
     "title": "Stock",
     "transfers": "Transfers"
   },

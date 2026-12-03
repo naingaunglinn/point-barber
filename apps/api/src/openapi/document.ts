@@ -17,6 +17,7 @@ import {
   branchSchema,
   branchStatusSchema,
   branchSummarySchema,
+  bookingSearchHitSchema,
   branchUpdateSchema,
   cancelReasonCreateSchema,
   cancelReasonOrderSchema,
@@ -45,6 +46,7 @@ import {
   customerArchiveSchema,
   customerCreateSchema,
   customerListItemSchema,
+  customerSearchHitSchema,
   customerLookupSchema,
   customerSchema,
   customerStatsSchema,
@@ -103,8 +105,21 @@ import {
   paymentCollectorChangeSchema,
   paymentMethodUpdateSchema,
   paymentSchema,
+  commissionLineSchema,
+  commissionResultSchema,
+  payrollAttendanceItemSchema,
   payrollCategoryCreateSchema,
   payrollCategoryUpdateSchema,
+  payrollEntryListItemSchema,
+  payrollEntrySchema,
+  payrollItemOverrideSchema,
+  payrollLineCreateSchema,
+  payrollLineSchema,
+  payrollLineUpdateSchema,
+  payrollRunCreateSchema,
+  payrollRunListItemSchema,
+  payrollRunSchema,
+  payrollRunTotalsSchema,
   planAssignmentCreateSchema,
   planAssignmentSchema,
   planAssignmentUpdateSchema,
@@ -153,7 +168,9 @@ import {
   saleDiscountSchema,
   saleItemSchema,
   saleSchema,
+  saleSearchHitSchema,
   salarySetSchema,
+  searchHitSchema,
   serviceBranchSchema,
   serviceCategorySchema,
   referenceCorrectionSchema,
@@ -232,7 +249,7 @@ const ID_PARAMETER = {
 
 // add-reports-sales task 1.12 — P8.RPT.01 – .06 as OpenAPI Part 8 lists them (P8.RPT.07, report ⑥, comes with its
 // part). The query parameters are the ones of §12; the request schemas of each report are in packages/shared.
-const REPORT_PARAMETERS = (extra: readonly string[]) => [
+const REPORT_PARAMETERS = (extra: readonly (string | Record<string, unknown>)[]) => [
   ...['from', 'to'].map((name) => ({
     name,
     in: 'query',
@@ -245,7 +262,9 @@ const REPORT_PARAMETERS = (extra: readonly string[]) => [
     explode: true,
     schema: { type: 'array', items: { type: 'string', format: 'uuid' } },
   },
-  ...extra.map((name) => ({ name, in: 'query', schema: { type: 'string' } })),
+  ...extra.map((param) =>
+    typeof param === 'string' ? { name: param, in: 'query', schema: { type: 'string' } } : param,
+  ),
   { name: 'cursor', in: 'query', schema: { type: 'string' } },
   {
     name: 'limit',
@@ -257,7 +276,7 @@ const reportPath = (
   operationId: string,
   summary: string,
   code: string,
-  extra: readonly string[],
+  extra: readonly (string | Record<string, unknown>)[],
 ) => ({
   get: {
     tags: ['reports'],
@@ -314,7 +333,18 @@ const REPORT_PATHS = {
     'reportBarberPerformance',
     '② Barber performance (P8.RPT.03)',
     'report_barber_performance.view',
-    ['compare', 'detail', 'sort'],
+    [
+      { name: 'compare', in: 'query', schema: { type: 'boolean' } },
+      {
+        name: 'employee_id',
+        in: 'query',
+        style: 'form',
+        explode: true,
+        schema: { type: 'array', items: { type: 'string', format: 'uuid' } },
+      },
+      { name: 'detail', in: 'query', schema: { type: 'string', enum: ['visits'] } },
+      { name: 'sort', in: 'query', schema: { type: 'string' } },
+    ],
   ),
   '/reports/payments': reportPath(
     'reportPayments',
@@ -2032,6 +2062,60 @@ const LEAVE_PATHS = {
   },
 };
 
+// add-global-search task 2.6 — P1.SYS.04 `globalSearch` as API Part 1 v1.12 writes it (owner GS-A / GS-C /
+// GS-D): four groups, the customers and bookings items of Part 3 section 6, a group the caller may not see `[]`.
+const SEARCH_PATHS = {
+  '/search': {
+    get: {
+      tags: ['system'],
+      operationId: 'globalSearch',
+      summary: 'Global search grouped by type, within scope (P1.SYS.04)',
+      'x-permission': 'any staff (read scope)',
+      parameters: [
+        {
+          name: 'q',
+          in: 'query',
+          required: true,
+          schema: { type: 'string', minLength: 2, maxLength: 100 },
+        },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 10, default: 5 },
+          description: 'Per group',
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'OK — groups the caller may not see are empty arrays',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['customers', 'bookings', 'sales', 'employees'],
+                properties: {
+                  customers: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/CustomerSearchHit' },
+                  },
+                  bookings: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/BookingSearchHit' },
+                  },
+                  sales: { type: 'array', items: { $ref: '#/components/schemas/SaleSearchHit' } },
+                  employees: { type: 'array', items: { $ref: '#/components/schemas/SearchHit' } },
+                },
+              },
+            },
+          },
+        },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 export function buildOpenApiDocument(version: string): JsonSchema {
   return {
     openapi: '3.1.0',
@@ -2123,6 +2207,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...CANCEL_REASON_PATHS,
       ...COMMISSION_PATHS,
       ...CUSTOMER_PATHS,
+      ...SEARCH_PATHS,
       ...LEAVE_TYPE_PATHS,
       ...LEAVE_PATHS,
       ...TRANSFER_PATHS,
@@ -2170,6 +2255,11 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         Customer: schema(customerSchema),
         CustomerCreate: schema(customerCreateSchema, 'input'),
         CustomerListItem: schema(customerListItemSchema),
+        // add-global-search task 2.6 — the four result items of P1.SYS.04 (API Part 1 v1.12).
+        CustomerSearchHit: schema(customerSearchHitSchema),
+        BookingSearchHit: schema(bookingSearchHitSchema),
+        SaleSearchHit: schema(saleSearchHitSchema),
+        SearchHit: schema(searchHitSchema),
         CustomerStats: schema(customerStatsSchema),
         CustomerUpdate: schema(customerUpdateSchema, 'input'),
         TimelineEntry: schema(timelineEntrySchema),
@@ -2294,6 +2384,20 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ReceivableUpdate: schema(receivableUpdateSchema, 'input'),
         RepaymentCreate: schema(repaymentCreateSchema, 'input'),
         OutstandingItem: schema(outstandingItemSchema),
+        // add-payroll-runs task 1.11 — P5.RUN.01 – 10, 15 (Part 5 §9); the paths come with the controllers (A2 – A6).
+        PayrollRunCreate: schema(payrollRunCreateSchema, 'input'),
+        PayrollLineCreate: schema(payrollLineCreateSchema, 'input'),
+        PayrollLineUpdate: schema(payrollLineUpdateSchema, 'input'),
+        AttendanceItemOverride: schema(payrollItemOverrideSchema, 'input'),
+        RunTotals: schema(payrollRunTotalsSchema),
+        PayrollRunListItem: schema(payrollRunListItemSchema),
+        PayrollRun: schema(payrollRunSchema),
+        PayrollEntryListItem: schema(payrollEntryListItemSchema),
+        PayrollLine: schema(payrollLineSchema),
+        PayrollAttendanceItem: schema(payrollAttendanceItemSchema),
+        CommissionLine: schema(commissionLineSchema),
+        CommissionResult: schema(commissionResultSchema),
+        PayrollEntry: schema(payrollEntrySchema),
         // add-cash-outs-returns task 2.2 — P7.CSO.01 – 06 · P7.CRT.01 – 03 (Part 7 §3); the paths come with the controllers.
         CashOutCreate: schema(cashOutCreateSchema, 'input'),
         CashOutUpdate: schema(cashOutUpdateSchema, 'input'),

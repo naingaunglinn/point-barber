@@ -231,9 +231,13 @@ test.describe('edge: configuration whose requirement arrives with a later change
     expect(res.headers()).not.toHaveProperty('x-request-id');
   });
 
-  // add-realtime-gateway: /rt* reaches the API, which answers its problem 404 until the gateway exists.
-  test('https://app.point.test/rt reaches the API', async ({ app }) => {
-    await expectApi404(await app.get('/rt'));
+  // add-realtime-gateway: /rt* reaches the gateway, which refuses a plain request (no Origin: 403 csrf) with a problem.
+  // Engine.IO matches `/rt/`, not `/rt` (the bare path falls through to Express), so the probe is the polling handshake URL.
+  test('https://app.point.test/rt/ reaches the API', async ({ app }) => {
+    const res = await app.get('/rt/?EIO=4&transport=polling');
+    expect(res.status()).toBe(403);
+    expect(res.headers()['content-type']).toMatch(/^application\/problem\+json/);
+    expect(res.headers()).toHaveProperty('x-request-id');
   });
 
   // The dev override's read-only alias of the staff host.
@@ -266,7 +270,7 @@ test.describe('add-repo-scaffold · platform-runtime · The Host header selects 
   test('Scenario: The site tree cannot be opened through the staff host', async ({ page }) => {
     const res = await page.goto(`${APP_ORIGIN}/site`);
     expect(res?.status()).toBe(404);
-    await expect(page.locator('[data-testid="site-placeholder"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="site-home"]')).toHaveCount(0);
   });
 
   test("Scenario: A tree's own folder name is not a public path", async ({ page }) => {

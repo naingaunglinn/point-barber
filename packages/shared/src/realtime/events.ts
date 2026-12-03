@@ -12,8 +12,9 @@ import {
   RevokeReason,
   VisitStatus,
 } from '../constants/status.js';
+import { NotificationCategory } from '../shapes.js';
 import { codeOf, wireDate, wireDateTime } from '../schemas/wire.js';
-import { RECEIPT_NUMBER_PATTERN } from './guards.js';
+import { NOTIFICATION_TYPE_CODE_PATTERN, RECEIPT_NUMBER_PATTERN } from './guards.js';
 
 // The realtime event catalogue (API-RT-02 · add-realtime-gateway design D3). Created by add-receivables
 // task 1.5 with `defineRealtimeEvent` and the one row of this change as add-realtime-gateway defines
@@ -127,6 +128,17 @@ export const cashReturnCancelled = defineRealtimeEvent({
 });
 
 /**
+ * Part 2 §13 · API-RT-03 (add-service-eligibility task 3.15): an eligibility set changed at a branch — the
+ * staff app refetches the matrix and the employee's rows. Ids only: the branch (the envelope lifts it) and the
+ * employees whose rows changed; no service, name or date. The room is `branch:<branch_id>`.
+ */
+export const eligibilityChanged = defineRealtimeEvent({
+  name: 'eligibility.changed',
+  payload: z.strictObject({ branch_id: z.uuid(), employee_ids: z.array(z.uuid()) }),
+  entity: null,
+});
+
+/**
  * Part 5 §15 · P5-RULE-19: a receivable was issued, changed, repaid or cancelled. Ids and status only —
  * no amount, no reason: the client refetches the authorised resource.
  */
@@ -138,6 +150,38 @@ export const receivableChanged = defineRealtimeEvent({
     status: codeOf(EmployeeReceivableStatus),
   }),
   entity: { type: 'employee_receivables', id_member: 'receivable_id' },
+});
+
+/**
+ * Part 8 §15 · add-notifications-inbox D11: the bell of one user changed. One event per user, to the room
+ * `user:<id>` (`rooms` of the DomainEvent, never in the payload); counts and ids only, no text.
+ */
+export const notificationCreated = defineRealtimeEvent({
+  name: 'notification.created',
+  payload: z.strictObject({
+    notification_id: z.uuid(),
+    type_code: z.string().regex(NOTIFICATION_TYPE_CODE_PATTERN),
+    category: codeOf(NotificationCategory),
+    unread_count: z.int().min(0),
+    toast: z.boolean(),
+  }),
+  entity: null,
+});
+
+export const notificationUpdated = defineRealtimeEvent({
+  name: 'notification.updated',
+  payload: z.strictObject({
+    notification_id: z.uuid(),
+    action: z.enum(['read', 'deleted']),
+    unread_count: z.int().min(0),
+  }),
+  entity: null,
+});
+
+export const notificationReadAll = defineRealtimeEvent({
+  name: 'notification.read_all',
+  payload: z.strictObject({ unread_count: z.int().min(0) }),
+  entity: null,
 });
 
 /** `reason` of `session.updated` (Part 1 §11). */
@@ -274,9 +318,13 @@ export const REALTIME_EVENTS = [
   cashOutUpdated,
   cashReturnCancelled,
   cashReturnCreated,
+  eligibilityChanged,
   expenseUpdated,
   importUpdated,
   incomeUpdated,
+  notificationCreated,
+  notificationReadAll,
+  notificationUpdated,
   paymentVoided,
   receivableChanged,
   saleCancelled,

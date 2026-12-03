@@ -106,6 +106,15 @@ export class PeopleRepository {
     return rows.map(toBranchSummary);
   }
 
+  /** The id of every branch of the company, inactive ones too — what a company-scope read reaches (API-RT-01). */
+  async allBranchIds(): Promise<string[]> {
+    const rows = await this.db.branches.findMany({
+      orderBy: { code: 'asc' },
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
+  }
+
   /**
    * Every branch assignment of the employee, ended ones included (P1.EMP.06 · D-EMP-01), ordered by
    * effective_from, created_at, id; dates as Myanmar calendar dates.
@@ -160,6 +169,13 @@ export class PeopleRepository {
       select: { branch_id: true },
     });
     return row?.branch_id ?? null;
+  }
+
+  /** True when a branch with this id exists, whatever its status — read in the caller's transaction. */
+  async branchExists(db: Tx, branchId: string): Promise<boolean> {
+    return (
+      (await db.branches.findUnique({ where: { id: branchId }, select: { id: true } })) !== null
+    );
   }
 
   /** True when the user exists and is ACTIVE (`users.status` 1) — read in the caller's transaction. */
