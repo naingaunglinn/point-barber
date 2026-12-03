@@ -110,6 +110,8 @@ export const ErrorCode = {
   EMPLOYEE_INACTIVE: 'employee_inactive',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · D-SCH-02 (task 2.2)
   END_BEFORE_START: 'end_before_start',
+  // add-data-export — API-ERR-02 · P8.EXP.01 · P8-RULE-08 (task 1.4; 422 with row_count, max_rows)
+  EXPORT_TOO_LARGE: 'export_too_large',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   FILE_TOO_LARGE: 'file_too_large',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
@@ -132,6 +134,14 @@ export const ErrorCode = {
   IDEMPOTENCY_KEY_REQUIRED: 'idempotency_key_required',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
   IDEMPOTENCY_MISMATCH: 'idempotency_mismatch',
+  // add-data-import — API-ERR-02 · Part 8 §16 · P8.IMP.03 - 09 (task 1.2; texts: needs text)
+  IMPORT_FILE_UNREADABLE: 'import_file_unreadable',
+  // add-data-import — API-ERR-02 · Part 8 §16 · P8.IMP.03 - 09 (task 1.2; texts: needs text)
+  IMPORT_MAPPING_INCOMPLETE: 'import_mapping_incomplete',
+  // add-data-import — API-ERR-02 · Part 8 §16 · P8.IMP.03 - 09 (task 1.2; texts: needs text)
+  IMPORT_NO_VALID_ROWS: 'import_no_valid_rows',
+  // add-data-import — API-ERR-02 · Part 8 §16 · P8.IMP.03 - 09 (task 1.2; texts: needs text)
+  IMPORT_TOO_MANY_ROWS: 'import_too_many_rows',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   INTERNAL_ERROR: 'internal_error',
   // add-payment-methods-admin — API-ERR-02 · Part 4 §11 · P4.PMT.02 / 03 · design D5 (task 1.2)

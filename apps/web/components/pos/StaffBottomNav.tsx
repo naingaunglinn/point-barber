@@ -8,6 +8,7 @@ import { BottomNav, type ShellModule, useGuardedRouter } from '@point/ui';
 
 import { useAttendanceQrAccess } from '../../lib/attendance/access';
 import { useCustomerAccess } from '../../lib/customers/access';
+import { useHasLeaveCode } from '../../lib/leave/access';
 import { useScheduleAccess } from '../../lib/schedule/access';
 import { useOpenVisits } from '../../lib/pos/queries';
 import { settingsScreenOf, useSettingsScreens } from '../settings/settings-nav';
@@ -29,7 +30,9 @@ import { useWebsiteScreens, websiteScreenOf } from '../website/website-nav';
 // `stock.*` code; its screens are the sub-navigation (Stock levels now, the others with their parts).
 // Team (add-schedule-patterns design D9 · AD-NAV-02 · "Shared pieces" — the first of this change and
 // add-employee-management to merge creates it) sits before Website, shown to every holder of a `schedule.*`
-// code, with Schedule as its item; *My schedule* is in the user menu and More.
+// code, with Schedule as its item; *My schedule* is in the user menu and More. Leave (add-leave-requests
+// design D10 · AD-NAV-02) is its second item, shown to every holder of a `leave.*` code; a user with a
+// leave code and no schedule code opens Team on Leave. *My leave* is in the user menu and More.
 
 /** The rail of the signed-in area, its active module and the active screen of that module. */
 export function useStaffRail(): {
@@ -47,9 +50,18 @@ export function useStaffRail(): {
   const pathname = usePathname();
   const count = useOpenVisits().data?.length ?? 0;
   const customers = useCustomerAccess().any;
-  const schedule = useScheduleAccess().any;
+  const schedules = useScheduleAccess().any;
   const attendanceQr = useAttendanceQrAccess().any;
-  const team = schedule || attendanceQr;
+  const leaves = useHasLeaveCode();
+  const teamItems = [
+    ...(schedules ? [{ key: 'schedule', label: tTeam('schedule'), href: '/team/schedule' }] : []),
+    ...(leaves ? [{ key: 'leave', label: tTeam('leave'), href: '/team/leave' }] : []),
+    // Team › Attendance › Branch QR (add-attendance-clock design D10 · AD-NAV-02): `attendance_qr.view⁺`.
+    ...(attendanceQr
+      ? [{ key: 'attendanceQr', label: tTeam('attendanceQr'), href: '/team/attendance/qr' }]
+      : []),
+  ];
+  const [firstTeam] = teamItems;
   const settings = useSettingsScreens();
   const [firstSetting] = settings;
   const setting = settingsScreenOf(settings, pathname);
@@ -86,31 +98,17 @@ export function useStaffRail(): {
               items: stocks,
             },
           ]),
-      ...(team
-        ? [
+      ...(firstTeam === undefined
+        ? []
+        : [
             {
               key: 'team',
               label: tTeam('title'),
               icon: <Users />,
-              href: schedule ? '/team/schedule' : '/team/attendance/qr',
-              items: [
-                ...(schedule
-                  ? [{ key: 'schedule', label: tTeam('schedule'), href: '/team/schedule' }]
-                  : []),
-                // Team › Attendance › Branch QR (add-attendance-clock design D10 · AD-NAV-02): `attendance_qr.view⁺`.
-                ...(attendanceQr
-                  ? [
-                      {
-                        key: 'attendanceQr',
-                        label: tTeam('attendanceQr'),
-                        href: '/team/attendance/qr',
-                      },
-                    ]
-                  : []),
-              ],
+              href: firstTeam.href,
+              items: teamItems,
             },
-          ]
-        : []),
+          ]),
       ...(firstWebsite === undefined
         ? []
         : [
@@ -152,11 +150,13 @@ export function useStaffRail(): {
       ? 'receipts'
       : pathname.startsWith('/today')
         ? 'today'
-        : pathname.startsWith('/team')
-          ? pathname.startsWith('/team/attendance')
+        : pathname.startsWith('/team/leave')
+          ? 'leave'
+          : pathname.startsWith('/team/attendance')
             ? 'attendanceQr'
-            : 'schedule'
-          : (stock?.key ?? website?.key ?? setting?.key),
+            : pathname.startsWith('/team')
+              ? 'schedule'
+              : (stock?.key ?? website?.key ?? setting?.key),
   };
 }
 

@@ -37,6 +37,8 @@ export interface ChoiceOption<V extends string = string> {
   readonly label: string;
   /** Set on the `radio` / `option` element, for the screen's tests. */
   readonly testId?: string;
+  /** A choice the form cannot take now (the radio form only): shown dimmed and not pressable. */
+  readonly disabled?: boolean;
 }
 
 interface ChoiceGroupBase<V extends string> {
@@ -148,9 +150,14 @@ export function ChoiceGroup<V extends string = string>(props: ChoiceGroupProps<V
               <label
                 key={option.value}
                 htmlFor={optionId}
-                className="flex min-h-11 items-center gap-3 rounded-md px-1 hover:bg-muted"
+                className="flex min-h-11 items-center gap-3 rounded-md px-1 hover:bg-muted has-disabled:opacity-50"
               >
-                <RadioGroupItem id={optionId} value={option.value} data-testid={option.testId} />
+                <RadioGroupItem
+                  id={optionId}
+                  value={option.value}
+                  disabled={option.disabled}
+                  data-testid={option.testId}
+                />
                 <DataText>{option.label}</DataText>
               </label>
             );
@@ -168,7 +175,9 @@ export function ChoiceGroup<V extends string = string>(props: ChoiceGroupProps<V
         />
       )}
       {error ? (
-        <FieldMessage id={errorId}>{t(errorMessageKey(error.code), error.params)}</FieldMessage>
+        <FieldMessage id={errorId}>
+          {error.message ?? t(errorMessageKey(error.code), error.params)}
+        </FieldMessage>
       ) : null}
     </div>
   );

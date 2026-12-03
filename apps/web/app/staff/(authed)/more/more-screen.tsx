@@ -1,6 +1,14 @@
 'use client';
 
-import { CalendarClock, ChevronRight, Clock, ClipboardCheck, QrCode, Users } from 'lucide-react';
+import {
+  CalendarClock,
+  CalendarOff,
+  ChevronRight,
+  ClipboardCheck,
+  Clock,
+  QrCode,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useId } from 'react';
@@ -14,6 +22,7 @@ import { useStockScreens } from '../../../../components/stock/stock-nav';
 import { useWebsiteScreens } from '../../../../components/website/website-nav';
 import { useAttendanceQrAccess } from '../../../../lib/attendance/access';
 import { useCustomerAccess } from '../../../../lib/customers/access';
+import { useHasLeaveCode } from '../../../../lib/leave/access';
 import { useScheduleAccess } from '../../../../lib/schedule/access';
 import { useSetLanguage, useSignOut } from '../../../../lib/session/session-layer';
 import { useMe } from '../../../../lib/session/use-me';
@@ -26,7 +35,8 @@ import { useMe } from '../../../../lib/session/use-me';
 // Settings list (AD-NAV-02 · add-company-profile design D8 · proposal reading 13) holds the Settings screens the
 // user may open; it is not shown when there is none. The Website list (add-website-management — owner
 // WM1 ★: on a phone Website sits in More) works the same way. Customers (add-customer-management design D11 ·
-// AD-NAV-02) has its entry here for every holder of a `customer.*` code.
+// AD-NAV-02) has its entry here for every holder of a `customer.*` code. Team › Leave (add-leave-requests
+// design D10) is there for every holder of a `leave.*` code, and *My leave* for everyone.
 /** Between a module and its screen: "Team › Schedule". */
 const BREADCRUMB = ' › ';
 
@@ -50,6 +60,7 @@ export function MoreScreen() {
   const customers = useCustomerAccess().any;
   const team = useScheduleAccess().any;
   const attendanceQr = useAttendanceQrAccess().any;
+  const teamLeave = useHasLeaveCode();
   const website = useWebsiteScreens();
   const stock = useStockScreens();
   const salesHeading = useId();
@@ -101,13 +112,20 @@ export function MoreScreen() {
           </Link>
         </nav>
       ) : null}
-      {team || attendanceQr ? (
+      {team || teamLeave || attendanceQr ? (
         <nav aria-label={tTeam('title')} className="grid gap-1" data-testid="more-team-nav">
           {team ? (
             <MoreLink
               href="/team/schedule"
               testId="more-team-schedule"
               label={[tTeam('title'), tTeam('schedule')].join(BREADCRUMB)}
+            />
+          ) : null}
+          {teamLeave ? (
+            <MoreLink
+              href="/team/leave"
+              testId="nav-team-leave"
+              label={[tTeam('title'), tTeam('leave')].join(BREADCRUMB)}
             />
           ) : null}
           {attendanceQr ? (
@@ -126,6 +144,12 @@ export function MoreScreen() {
           testId="more-my-schedule"
           label={tMe('schedule')}
           icon={<CalendarClock aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+        />
+        <MoreLink
+          href="/me/leave"
+          testId="nav-me-leave"
+          label={tMe('leave')}
+          icon={<CalendarOff aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
         />
         <MoreLink
           href="/me/clock"

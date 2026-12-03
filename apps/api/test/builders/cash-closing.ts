@@ -155,3 +155,59 @@ export function grantPayDataViewer(
     scope: ScopeType.COMPANY,
   });
 }
+
+/** The id of a seeded cash-out reason by its English name (e.g. "Staff meal", "Electricity", "Bank deposit"). */
+export async function reasonId(prisma: PrismaService, nameEn: string): Promise<string> {
+  const row = await prisma.cash_out_reasons.findFirstOrThrow({
+    where: { name_en: nameEn },
+    select: { id: true },
+  });
+  return row.id;
+}
+
+export interface CashOutSpec {
+  /** English name of a seeded reason; its accounting type is the row's. */
+  readonly reason?: string;
+  readonly branch?: string;
+  readonly amount?: bigint;
+  /** `YYYY-MM-DD`; the time is 10:00 AM in Myanmar. */
+  readonly date?: string;
+  readonly cancelled?: boolean;
+  readonly takenByName?: string;
+}
+
+/** One `cash_outs` row that meets the DB checks (type fields, business date, cancel columns); returns its id. */
+export async function insertCashOut(
+  prisma: PrismaService,
+  spec: CashOutSpec = {},
+): Promise<string> {
+  const reason = await prisma.cash_out_reasons.findFirstOrThrow({
+    where: { name_en: spec.reason ?? 'Staff meal' },
+  });
+  const date = spec.date ?? '2026-10-05';
+  const mustReturn = reason.accounting_type === 4;
+  const id = randomUUID();
+  await prisma.cash_outs.create({
+    data: {
+      id,
+      client_request_id: randomUUID(),
+      branch_id: spec.branch ?? FIXTURE_IDS.branches.B3,
+      reason_id: reason.id,
+      accounting_type: reason.accounting_type,
+      amount: spec.amount ?? 3_500n,
+      taken_by_name: mustReturn ? (spec.takenByName ?? 'Ko Lin') : null,
+      employee_id: reason.accounting_type === 2 ? FIXTURE_IDS.employees.E004 : null,
+      occurred_at: new Date(`${date}T10:00:00+06:30`),
+      business_date: new Date(`${date}T00:00:00Z`),
+      recorded_by_user_id: ADMIN_USER,
+      ...(spec.cancelled === true
+        ? {
+            cancelled_at: new Date(`${date}T11:00:00+06:30`),
+            cancelled_by_user_id: ADMIN_USER,
+            cancel_reason: 'Typed twice',
+          }
+        : {}),
+    },
+  });
+  return id;
+}

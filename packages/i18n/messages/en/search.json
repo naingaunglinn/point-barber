@@ -1,0 +1,11 @@
+{
+  "group": {
+    "customers": "Customers",
+    "bookings": "Bookings",
+    "sales": "Sales",
+    "employees": "Employees"
+  },
+  "open": "Search",
+  "empty": "No results for “{q}”.",
+  "close": "Close search"
+}

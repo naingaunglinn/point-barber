@@ -31,4 +31,16 @@ export class CashOutReasonsRepository {
   count(tx: Tx, companyId: string): Promise<number> {
     return tx.cash_out_reasons.count({ where: { company_id: companyId } });
   }
+
+  /** The reason of an id, archived rows included; null when none. */
+  byId(db: Tx, id: string) {
+    return db.cash_out_reasons.findUnique({ where: { id } });
+  }
+
+  /** The reason row locked `FOR SHARE` until commit (a concurrent edit of the reason waits); null when none. */
+  async lockShared(tx: Tx, id: string) {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM cash_out_reasons WHERE id = ${id}::uuid FOR SHARE`;
+    return locked.length === 0 ? null : this.byId(tx, id);
+  }
 }
