@@ -211,3 +211,41 @@ export async function insertCashOut(
   });
   return id;
 }
+
+export interface CashReturnSpec {
+  readonly cashOutId: string;
+  readonly branch?: string;
+  readonly amount?: bigint;
+  /** `YYYY-MM-DD`; the time is 10:00 AM in Myanmar. */
+  readonly date?: string;
+  readonly cancelled?: boolean;
+}
+
+/** One `cash_returns` row that meets the DB checks; returns its id. The cash out's own columns are not touched. */
+export async function insertCashReturn(
+  prisma: PrismaService,
+  spec: CashReturnSpec,
+): Promise<string> {
+  const id = randomUUID();
+  const date = spec.date ?? '2026-10-05';
+  await prisma.cash_returns.create({
+    data: {
+      id,
+      client_request_id: randomUUID(),
+      cash_out_id: spec.cashOutId,
+      branch_id: spec.branch ?? FIXTURE_IDS.branches.B3,
+      amount: spec.amount ?? 20_000n,
+      returned_at: new Date(`${date}T10:00:00+06:30`),
+      business_date: new Date(`${date}T00:00:00Z`),
+      received_by_user_id: ADMIN_USER,
+      ...(spec.cancelled === true
+        ? {
+            cancelled_at: new Date(`${date}T11:00:00+06:30`),
+            cancelled_by_user_id: ADMIN_USER,
+            cancel_reason: 'Counted twice',
+          }
+        : {}),
+    },
+  });
+  return id;
+}

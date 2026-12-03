@@ -700,6 +700,9 @@ describe('add-receivables · payroll · The catalogue gains receivable.issue, he
     ).toStrictEqual([
       ['payroll.view', 'crud · private', 'permission.payroll.view'],
       ['payroll.update', 'crud · private', 'permission.payroll.update'],
+      // add-payroll-runs task 1.2 — `payroll.create` and `payroll.delete`; never `payroll.finalize` / `payroll.pay`.
+      ['payroll.create', 'crud · private', 'permission.payroll.create'],
+      ['payroll.delete', 'crud · private', 'permission.payroll.delete'],
       ['receivable.issue', 'special · private', 'permission.receivable.issue'],
     ]);
     const codes = PERMISSIONS.map((entry) => entry.code);
@@ -727,6 +730,9 @@ describe('add-salaries-pay-tab · payroll · The catalogue gains six private cod
     ).toStrictEqual([
       ['payroll.view', 'crud · private', 'permission.payroll.view'],
       ['payroll.update', 'crud · private', 'permission.payroll.update'],
+      // add-payroll-runs A1 adds the two run codes after the salary ones.
+      ['payroll.create', 'crud · private', 'permission.payroll.create'],
+      ['payroll.delete', 'crud · private', 'permission.payroll.delete'],
       ['payroll_category.view', 'crud · private', 'permission.payroll_category.view'],
       ['payroll_category.create', 'crud · private', 'permission.payroll_category.create'],
       ['payroll_category.update', 'crud · private', 'permission.payroll_category.update'],
@@ -736,9 +742,9 @@ describe('add-salaries-pay-tab · payroll · The catalogue gains six private cod
     expect(new Set(all).size).toBe(all.length);
   });
 
-  it('adds no code of the runs at this change base', () => {
+  it('adds no code of finalize and pay (add-payroll-finalize-pay) at this change base', () => {
     const codes: string[] = PERMISSIONS.map((entry) => entry.code);
-    for (const absent of ['payroll.create', 'payroll.delete', 'payroll.finalize', 'payroll.pay']) {
+    for (const absent of ['payroll.finalize', 'payroll.pay']) {
       expect(codes).not.toContain(absent);
     }
   });
@@ -800,6 +806,24 @@ describe('add-commission-plans · commission · Five private permission codes', 
     const assign: PermissionCode = 'commission.assign';
     expect(permissionLevel(assign)).toBe('private');
     expect(permissionLevel('commission.view')).toBe('private');
+  });
+});
+
+// add-payroll-runs task 1.2 — spec "The catalogue gains `payroll.create` and `payroll.delete`, held by the
+// Admin only" (API Part 5 §14 · ADR-012 A1): both crud · private with their label key; finalize and pay belong
+// to add-payroll-finalize-pay. The sync and the Manager / Barber: base-seed.int.test.ts.
+describe('add-payroll-runs · payroll · The catalogue gains payroll.create and payroll.delete', () => {
+  it('holds both once, private, and no payroll.finalize or payroll.pay', () => {
+    const codes = PERMISSIONS.filter((entry) => entry.module === 'payroll').map(
+      (entry) => entry.code,
+    );
+    expect(
+      codes.filter((code) => code === 'payroll.create' || code === 'payroll.delete'),
+    ).toHaveLength(2);
+    expect(permissionLevel('payroll.create')).toBe('private');
+    expect(permissionLevel('payroll.delete')).toBe('private');
+    expect(codes).not.toContain('payroll.finalize');
+    expect(codes).not.toContain('payroll.pay');
   });
 });
 
