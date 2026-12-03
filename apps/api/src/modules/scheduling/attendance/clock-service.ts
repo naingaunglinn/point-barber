@@ -23,6 +23,7 @@ import {
 } from '../repositories/attendance.repository.js';
 import { ShiftsRepository } from '../repositories/shifts.repository.js';
 import { AttendanceDetector } from './attendance-detector.js';
+import { AttendanceEvents } from './attendance-events.js';
 import { AttendanceLock } from './attendance-lock.js';
 import { callerEmployee } from './caller.js';
 import { AttendanceRecordView, type AttendanceWarning } from './attendance-record-view.js';
@@ -69,6 +70,7 @@ export class ClockService {
     private readonly detector: AttendanceDetector,
     private readonly view: AttendanceRecordView,
     private readonly audit: Audit,
+    private readonly events: AttendanceEvents,
   ) {}
 
   /** P5.ATT.02 — 201 with the new record; 200 with the same record when it repeats within 120 s. */
@@ -139,7 +141,7 @@ export class ClockService {
 
       // Step 8: another branch's record of today (auto switch) or any earlier date's (stale close).
       const warnings: AttendanceWarning[] = [];
-      if (open !== null) warnings.push(await this.closeBefore(tx, open, today, now));
+      if (open !== null) warnings.push(await this.closeBefore(tx, open, today, now, caller));
 
       // Step 9: the shift this clock-in belongs to, at the token's branch, today or the next date.
       const shifts = await this.shifts.activeShifts(tx, {
@@ -192,6 +194,15 @@ export class ClockService {
           clock_in_distance_meters: distance,
           accuracy_meters: body.accuracy_meters,
         },
+      });
+      await this.events.clocked(tx, {
+        record_id: row.id,
+        employee_id: row.employee_id,
+        employee_user_id: caller.user_id,
+        branch_id: branchId,
+        action: 'in',
+        at: now,
+        actor_user_id: caller.user_id,
       });
       return this.view.one(tx, row, warnings);
     });
@@ -286,6 +297,15 @@ export class ClockService {
           accuracy_meters: body.accuracy_meters,
         },
       });
+      await this.events.clocked(tx, {
+        record_id: closed.id,
+        employee_id: closed.employee_id,
+        employee_user_id: caller.user_id,
+        branch_id: closed.branch_id,
+        action: 'out',
+        at: now,
+        actor_user_id: caller.user_id,
+      });
       return this.view.one(tx, closed, warnings);
     });
   }
@@ -303,6 +323,7 @@ export class ClockService {
     open: AttendanceRecordRow,
     today: string,
     now: Date,
+    caller: { readonly user_id: string },
   ): Promise<AttendanceWarning> {
     const block = await this.blockOf(tx, open);
     const stale = open.business_date < today;
@@ -357,6 +378,16 @@ export class ClockService {
         clock_out_source: source,
         early_leave_minutes: closed.early_leave_minutes,
       },
+    });
+    // The closed record is announced as `auto_out` to the employee and the viewers of ITS branch (D7a).
+    await this.events.clocked(tx, {
+      record_id: closed.id,
+      employee_id: closed.employee_id,
+      employee_user_id: caller.user_id,
+      branch_id: closed.branch_id,
+      action: 'auto_out',
+      at: closedAt,
+      actor_user_id: caller.user_id,
     });
     return {
       code: 'previous_record_closed',
