@@ -1,0 +1,33 @@
+import type { ReactNode } from 'react';
+
+import { buttonClassName, type ButtonVariant } from '@point/ui';
+
+import { bookingHref, type BookingTarget } from '../../lib/site/booking-href';
+
+// Every Book button of the site (FE-GLB-04 · FE-IA-07 · FE-BK-00 · design D12): one component, a real link to
+// `/<locale>/book` — with `branch`, `barber` and `svc` when the context has them — so it works without
+// JavaScript and for crawlers. It opens nothing in place; the booking modal and the in-place open are
+// `add-public-booking-modal`'s (#63). Styled as the shared button: black with white text (D-UX-02).
+export function BookCta({
+  variant = 'primary',
+  fullWidth = false,
+  className,
+  children,
+  ...target
+}: BookingTarget &
+  Readonly<{
+    variant?: ButtonVariant;
+    fullWidth?: boolean;
+    className?: string;
+    children: ReactNode;
+  }>) {
+  return (
+    <a
+      href={bookingHref(target)}
+      data-slot="book-cta"
+      className={buttonClassName({ variant, fullWidth }, className)}
+    >
+      {children}
+    </a>
+  );
+}

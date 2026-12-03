@@ -16,12 +16,14 @@ import leaveEn from '../messages/en/leave.json';
 import leaveTypeEn from '../messages/en/leaveType.json';
 import maintenanceEn from '../messages/en/maintenance.json';
 import meEn from '../messages/en/me.json';
+import notificationEn from '../messages/en/notification.json';
 import permissionEn from '../messages/en/permission.json';
 import posEn from '../messages/en/pos.json';
 import pricesEn from '../messages/en/prices.json';
 import productCategoriesEn from '../messages/en/product_categories.json';
 import productsEn from '../messages/en/products.json';
 import profileEn from '../messages/en/profile.json';
+import purchasesEn from '../messages/en/purchases.json';
 import pwaEn from '../messages/en/pwa.json';
 import reasonEn from '../messages/en/reason.json';
 import receiptEn from '../messages/en/receipt.json';
@@ -30,6 +32,7 @@ import scheduleEn from '../messages/en/schedule.json';
 import searchEn from '../messages/en/search.json';
 import servicesEn from '../messages/en/services.json';
 import settingsEn from '../messages/en/settings.json';
+import siteEn from '../messages/en/site.json';
 import statusEn from '../messages/en/status.json';
 import stockEn from '../messages/en/stock.json';
 import suppliersEn from '../messages/en/suppliers.json';
@@ -55,12 +58,14 @@ import leaveMy from '../messages/my/leave.json';
 import leaveTypeMy from '../messages/my/leaveType.json';
 import maintenanceMy from '../messages/my/maintenance.json';
 import meMy from '../messages/my/me.json';
+import notificationMy from '../messages/my/notification.json';
 import permissionMy from '../messages/my/permission.json';
 import posMy from '../messages/my/pos.json';
 import pricesMy from '../messages/my/prices.json';
 import productCategoriesMy from '../messages/my/product_categories.json';
 import productsMy from '../messages/my/products.json';
 import profileMy from '../messages/my/profile.json';
+import purchasesMy from '../messages/my/purchases.json';
 import pwaMy from '../messages/my/pwa.json';
 import reasonMy from '../messages/my/reason.json';
 import receiptMy from '../messages/my/receipt.json';
@@ -69,6 +74,7 @@ import scheduleMy from '../messages/my/schedule.json';
 import searchMy from '../messages/my/search.json';
 import servicesMy from '../messages/my/services.json';
 import settingsMy from '../messages/my/settings.json';
+import siteMy from '../messages/my/site.json';
 import statusMy from '../messages/my/status.json';
 import stockMy from '../messages/my/stock.json';
 import suppliersMy from '../messages/my/suppliers.json';
@@ -100,12 +106,14 @@ const MESSAGES = {
     leaveType: leaveTypeEn,
     maintenance: maintenanceEn,
     me: meEn,
+    notification: notificationEn,
     permission: permissionEn,
     pos: posEn,
     prices: pricesEn,
     product_categories: productCategoriesEn,
     products: productsEn,
     profile: profileEn,
+    purchases: purchasesEn,
     pwa: pwaEn,
     reason: reasonEn,
     receipt: receiptEn,
@@ -114,6 +122,7 @@ const MESSAGES = {
     search: searchEn,
     services: servicesEn,
     settings: settingsEn,
+    site: siteEn,
     status: statusEn,
     stock: stockEn,
     suppliers: suppliersEn,
@@ -141,12 +150,14 @@ const MESSAGES = {
     leaveType: leaveTypeMy,
     maintenance: maintenanceMy,
     me: meMy,
+    notification: notificationMy,
     permission: permissionMy,
     pos: posMy,
     prices: pricesMy,
     product_categories: productCategoriesMy,
     products: productsMy,
     profile: profileMy,
+    purchases: purchasesMy,
     pwa: pwaMy,
     reason: reasonMy,
     receipt: receiptMy,
@@ -155,6 +166,7 @@ const MESSAGES = {
     search: searchMy,
     services: servicesMy,
     settings: settingsMy,
+    site: siteMy,
     status: statusMy,
     stock: stockMy,
     suppliers: suppliersMy,

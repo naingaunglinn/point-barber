@@ -1,0 +1,79 @@
+{
+  "cancel": {
+    "body": "The draft is kept as Cancelled. Nothing moves in stock or money.",
+    "title": "Cancel purchase"
+  },
+  "col": {
+    "branches": "Branches",
+    "date": "Purchase date",
+    "invoice": "Invoice",
+    "lines": "Lines",
+    "status": "Status",
+    "supplier": "Supplier",
+    "total": "Total"
+  },
+  "form": {
+    "addLine": "Add product",
+    "branch": "Branch",
+    "branchTotal": "{branch}: {lines} line(s) · {quantity} pcs · {amount}",
+    "date": "Purchase date",
+    "invoice": "Invoice reference",
+    "lineTotal": "Line total",
+    "lines": "Lines",
+    "notes": "Notes",
+    "quantity": "Quantity (pcs)",
+    "reload": "Reload",
+    "removeLine": "Remove line",
+    "save": "Save draft",
+    "supplier": "Supplier (optional)",
+    "supplierHint": "Not in the list? Write the shop name in Invoice or Notes — an admin adds new suppliers.",
+    "supplierNone": "No supplier",
+    "total": "Total",
+    "unitCost": "Unit cost"
+  },
+  "lastCost": "Last purchase cost",
+  "list": {
+    "allSuppliers": "All suppliers",
+    "empty": "No purchases yet. Record what you bought with New purchase.",
+    "emptySearch": "No purchase matches these filters.",
+    "new": "New purchase",
+    "partial": "— (other branches hidden)",
+    "search": "Invoice or supplier",
+    "title": "Purchases",
+    "waiting": "Waiting to post"
+  },
+  "lock": {
+    "cancelled": "Cancelled on {date}.",
+    "fixAmount": "Wrong amount? An admin deletes the expense in Finance and enters it again.",
+    "fixQuantity": "Wrong quantity? Make a stock adjustment with the reason \"Purchase entry error\".",
+    "posted": "Posted by {name} at {time}. It can't be changed."
+  },
+  "page": {
+    "hidden": "{count} line(s) at {branch} — hidden",
+    "otherBranch": "another branch",
+    "title": "Purchase"
+  },
+  "post": {
+    "body": "Stock goes in at each branch now and the expenses are recorded. This can't be undone.",
+    "branchRow": "{branch} · {lines} line(s) · {quantity} pcs · {amount} — recorded as an expense",
+    "branchRowFree": "{branch} · {lines} line(s) · {quantity} pcs · 0 — no expense",
+    "confirm": "Post purchase",
+    "drawerHint": "Paid from a branch drawer? Record a Cash Out \"Stock purchase payment — recorded in Stock\" — not \"Supplier\".",
+    "title": "Post purchase",
+    "total": "Total {amount}",
+    "totalChanged": "The lines changed since you opened this. Check the new totals."
+  },
+  "requestPost": "Send to admin for posting",
+  "requested": "Sent to admin by {name} at {time}. Editing the draft takes it back; send it again after.",
+  "step": {
+    "draft": "Draft",
+    "posted": "Posted",
+    "requested": "Sent to admin"
+  },
+  "toast": {
+    "cancelled": "Purchase cancelled",
+    "posted": "Purchase posted",
+    "requested": "Sent to admin",
+    "saved": "Draft saved"
+  }
+}

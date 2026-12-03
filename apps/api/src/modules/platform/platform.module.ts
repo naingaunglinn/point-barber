@@ -37,9 +37,11 @@ import { JobsModule } from './jobs/jobs.module.js';
 import { Jobs } from './jobs/jobs.service.js';
 import { MailModule } from './mail/mail.module.js';
 import { NotificationCatalogue } from './notifications/notification-catalogue.js';
+import { NotificationInbox } from './notifications/notification-inbox.js';
 import { NotificationOnceLock } from './notifications/notification-once-lock.js';
 import { NotificationTypesSync } from './notifications/notification-types-sync.js';
 import { Notifications } from './notifications/notifications.js';
+import { NotificationsController } from './notifications/notifications.controller.js';
 import { RecipientDirectory } from './notifications/recipient-directory.js';
 import { RecipientRules } from './notifications/recipient-rules.js';
 import { Observability } from './observability/observability.js';
@@ -149,6 +151,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     MaintenanceController,
     SettingsWriteController,
     AttachmentsController,
+    // add-notifications-inbox A2 — the bell's reads (P8.NTF.01 / 02).
+    NotificationsController,
     // add-website-management — mounted part by part (website/not-built.ts): A2 the hours, A3 the
     // closures' list and create, A4 the edit and the archive.
     WebsiteHoursController,
@@ -237,6 +241,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     RecipientDirectory,
     RecipientRules,
     Notifications,
+    NotificationInbox,
     // add-reports-sales — the report shell (design D1): reports register themselves at module start.
     ReportBranchesRepository,
     ReportRegistry,

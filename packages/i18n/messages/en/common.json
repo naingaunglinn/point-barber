@@ -112,7 +112,8 @@
     "title": "Notifications",
     "today": "Today",
     "earlier": "Earlier",
-    "empty": "No notifications"
+    "empty": "No notifications",
+    "unknownDevice": "Unknown device"
   },
   "branch": {
     "all": "All branches"

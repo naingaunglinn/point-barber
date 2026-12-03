@@ -55,6 +55,7 @@ import { CatalogueRepository } from './repositories/catalogue.repository.js';
 import { CompanyRepository } from './repositories/company.repository.js';
 import { DisplayNameRepository } from './repositories/display-name.repository.js';
 import { EmployeeDetailRepository } from './repositories/employee-detail.repository.js';
+import { EmployeeWriteRepository } from './repositories/employee-write.repository.js';
 import { EmployeeListRepository } from './repositories/employee-list.repository.js';
 import { EmployeeCreateRepository } from './repositories/employee-create.repository.js';
 import { EmployeeRepository } from './repositories/employee.repository.js';
@@ -127,6 +128,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     InvitedUsers,
     EmployeeListRepository,
     EmployeeDetailRepository,
+    EmployeeWriteRepository,
     EmployeeDirectory,
     Employees,
     EmployeeAssignments,

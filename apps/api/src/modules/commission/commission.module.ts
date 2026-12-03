@@ -12,6 +12,8 @@ import { CommissionPlanSeed } from './plans/commission-plan-seed.js';
 import { CommissionPlanUpdates } from './plans/commission-plan-updates.js';
 import { CommissionPlanWrites } from './plans/commission-plan-writes.js';
 import { CommissionPlansController } from './plans/commission-plans.controller.js';
+import { CommissionPreviewController } from './preview/commission-preview.controller.js';
+import { CommissionPreview } from './preview/commission-preview.js';
 import { CommissionRegistry } from './ports/commission-registry.js';
 import { AssignmentLock } from './repositories/assignment-lock.js';
 import { CommissionPlansRepository } from './repositories/commission-plans.repository.js';
@@ -21,10 +23,15 @@ import { EmployeeCommissionPlansRepository } from './repositories/employee-commi
 // dated assignment to employees and the month preview. It writes `commission_plans`,
 // `commission_plan_tiers` and `employee_commission_plans` only, and imports neither `sales` nor `payroll`:
 // they register the ports of `ports/` at start-up (design D1). A2 adds the plan list and create and the
-// base-seed step `commission plans` (order 50, after the cancel reasons 40).
+// base-seed step `commission plans` (order 50, after the cancel reasons 40). A6 adds the month preview
+// (P5.CMS.01) and exports `CommissionPlanReads` (`assignmentOn`, `assignmentsInPeriod`) for rows 50 and 53.
 @Module({
   imports: [PlatformModule, PeopleModule],
-  controllers: [CommissionPlansController, EmployeeCommissionPlansController],
+  controllers: [
+    CommissionPlansController,
+    EmployeeCommissionPlansController,
+    CommissionPreviewController,
+  ],
   providers: [
     CommissionRegistry,
     AssignmentLock,
@@ -37,8 +44,9 @@ import { EmployeeCommissionPlansRepository } from './repositories/employee-commi
     CommissionPlanWrites,
     CommissionPlanUpdates,
     CommissionPlanLifecycle,
+    CommissionPreview,
   ],
-  exports: [CommissionRegistry, AssignmentLock],
+  exports: [CommissionRegistry, AssignmentLock, CommissionPlanReads],
 })
 export class CommissionModule implements OnModuleInit {
   constructor(

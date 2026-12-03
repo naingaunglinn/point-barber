@@ -34,11 +34,29 @@ describe('EmployeeCommissionPlansRepository', () => {
       'currentOfPlan',
       (r: EmployeeCommissionPlansRepository, tx: Tx) => r.currentOfPlan(tx, EMPLOYEE, TODAY),
     ],
-  ])('%s reads non-archived rows only, with take ceiling + 1', async (_name, read) => {
+    [
+      'inPeriod',
+      (r: EmployeeCommissionPlansRepository, tx: Tx) => r.inPeriod(tx, { from: TODAY, to: TODAY }),
+    ],
+    [
+      'onDate',
+      (r: EmployeeCommissionPlansRepository, tx: Tx) => r.onDate(tx, EMPLOYEE, EMPLOYEE, TODAY),
+    ],
+  ])('%s reads non-archived rows only, with take ceiling + 1', async (name, read) => {
     const { calls, tx } = recorder();
     await read(new EmployeeCommissionPlansRepository(), tx);
     expect(calls).toHaveLength(1);
     expect(calls[0]?.where).toMatchObject({ archived_at: null });
-    expect(calls[0]?.take).toBe(1_001);
+    expect(calls[0]?.take).toBe(name === 'onDate' ? 2 : 1_001);
+  });
+
+  it('inPeriod fails loudly above the ceiling and never cuts the set (500 internal_error)', async () => {
+    const rows = Array.from({ length: 1_001 }, () => ({}));
+    const tx = {
+      employee_commission_plans: { findMany: () => Promise.resolve(rows) },
+    } as unknown as Tx;
+    await expect(
+      new EmployeeCommissionPlansRepository().inPeriod(tx, { from: TODAY, to: TODAY }),
+    ).rejects.toThrow(/READ_ROW_CEILING/);
   });
 });
