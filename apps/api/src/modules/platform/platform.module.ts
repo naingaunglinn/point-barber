@@ -4,6 +4,7 @@ import type { Logger } from 'pino';
 import { TargetResolvers } from '../../common/access/resolvers.js';
 import { Clock } from '../../common/clock/clock.js';
 import { AppConfig } from '../../common/config/config.js';
+import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { LOGGER } from '../../common/logging/logger.js';
 import {
   AttachmentPolicies,
@@ -35,6 +36,12 @@ import { ReferenceCheckRepository } from './repositories/reference-check.reposit
 import { JobsModule } from './jobs/jobs.module.js';
 import { Jobs } from './jobs/jobs.service.js';
 import { MailModule } from './mail/mail.module.js';
+import { NotificationCatalogue } from './notifications/notification-catalogue.js';
+import { NotificationOnceLock } from './notifications/notification-once-lock.js';
+import { NotificationTypesSync } from './notifications/notification-types-sync.js';
+import { Notifications } from './notifications/notifications.js';
+import { RecipientDirectory } from './notifications/recipient-directory.js';
+import { RecipientRules } from './notifications/recipient-rules.js';
 import { Observability } from './observability/observability.js';
 import { PublicLimitGuard } from './rate-limit/public-limit.js';
 import { RateLimiter } from './rate-limit/rate-limiter.js';
@@ -54,9 +61,14 @@ import { ReportScope } from './reports/report-scope.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { ReportsService } from './reports/reports.service.js';
 import { StaffSessions } from './rate-limit/staff-sessions.js';
+import { GlobalSearch } from './search/global-search.js';
+import { SearchController } from './search/search.controller.js';
+import { SearchPorts } from './search/search-ports.js';
 import { AttachmentsRepository } from './repositories/attachments.repository.js';
 import { BranchClosuresRepository } from './repositories/branch-closures.repository.js';
 import { IdempotencyRepository } from './repositories/idempotency.repository.js';
+import { NotificationTypesRepository } from './repositories/notification-types.repository.js';
+import { NotificationsRepository } from './repositories/notifications.repository.js';
 import { OpeningHoursRepository } from './repositories/opening-hours.repository.js';
 import { ReportBranchesRepository } from './repositories/report-branches.repository.js';
 import { MaintenanceGate, StoreMaintenanceGate } from './settings/maintenance-gate.js';
@@ -148,6 +160,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     ReportsController,
     // add-public-website-pages A1 / A2 — the public site API, P8.PUB.01 – 04 (P8.PUB.05 is #17's).
     PublicSiteController,
+    // add-global-search A1 — P1.SYS.04, the search box's endpoint.
+    SearchController,
   ],
   providers: [
     SystemService,
@@ -197,6 +211,9 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     BranchClosures,
     ClosureBookings,
     AffectedBookings,
+    // add-global-search A1 — the ports `booking` and `sales` register their groups with (design D1).
+    SearchPorts,
+    GlobalSearch,
     ClosureViews,
     ClosureReads,
     ClosureEffects,
@@ -211,6 +228,15 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SharePreviewReader,
     BookingQrReader,
     WebsiteRevalidate,
+    // add-notifications-inbox A1 — the emit port, the catalogue and its sync, the bell's reads (design D1).
+    NotificationCatalogue,
+    NotificationTypesRepository,
+    NotificationsRepository,
+    NotificationTypesSync,
+    NotificationOnceLock,
+    RecipientDirectory,
+    RecipientRules,
+    Notifications,
     // add-reports-sales — the report shell (design D1): reports register themselves at module start.
     ReportBranchesRepository,
     ReportRegistry,
@@ -282,11 +308,15 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     DocumentRenderer,
     Idempotency,
     IdempotentInterceptor,
+    Notifications,
+    NotificationCatalogue,
+    RecipientDirectory,
     OpeningHours,
     SiteContent,
     WebsitePeople,
     BranchClosures,
     ClosureBookings,
+    SearchPorts,
     BookingOptionsCache,
     WebsiteDirectory,
     WebsiteCatalog,
@@ -313,6 +343,9 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly fields: SingleImageFields,
     private readonly publicRules: PublicMediaRules,
     private readonly company: CompanyOfSettings,
+    private readonly codeTables: CodeTables,
+    private readonly runner: TransactionRunner,
+    private readonly typesSync: NotificationTypesSync,
     private readonly jobs: Jobs,
     private readonly clock: Clock,
     private readonly exportsPurge: ExportsPurge,
@@ -327,6 +360,10 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     this.jobs.schedule(INTEGRITY_CHECK_WEEKLY, '0 5 * * 1');
     this.closureAccess.register(this.targets);
     registerUploadPolicies(this.policies, () => this.company.id());
+    // The catalogue file into notification_types (add-notifications-inbox design D3).
+    this.codeTables.contribute('notification types', 40, () =>
+      this.runner.run((tx) => this.typesSync.run(tx)),
+    );
   }
 
   /** After every module's `onModuleInit` the registries of the attachments module accept no more (design D8). */
