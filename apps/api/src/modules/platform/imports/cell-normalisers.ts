@@ -1,5 +1,7 @@
 import { normalizePhone } from '@point/shared';
 
+import type { ImportCell } from '../files/tabular-reader.js';
+
 // The cell normalisers of the import validate phase (add-data-import design D3 · P8-RULE-07 · DI10 · DI11 ·
 // P3-RULE-01 · API-DATA-02). Pure functions: each returns `{ value }` or `{ error: message_key }`. An empty
 // cell is absent (`{ value: null }`), except yes / no where it is `n`. The owning schema decides whether a
@@ -24,9 +26,9 @@ const FIRST_SERIAL = 61;
 const LAST_SERIAL = 2_958_465; // 9999-12-31
 const DAY_MS = 86_400_000;
 
-/** A cell of any kind as trimmed text. */
-function trimmed(cell: string): string {
-  return cell.trim();
+/** A cell of any kind as trimmed text: an XLSX number reads as its digits (`5000`, `5000.5`). */
+function trimmed(cell: ImportCell): string {
+  return String(cell).trim();
 }
 
 function isCalendarDate(year: number, month: number, day: number): boolean {
@@ -42,26 +44,26 @@ function isoDate(year: number, month: number, day: number): string {
 }
 
 /** The blank-row rule (DI11): every cell empty — the row is skipped and not counted. */
-export function isBlankRow(cells: readonly string[]): boolean {
+export function isBlankRow(cells: readonly ImportCell[]): boolean {
   return cells.every((cell) => trimmed(cell) === '');
 }
 
 export const CellNormalisers = {
   /** Trim; empty is absent. NFC is not applied (Myanmar text is stored as received). */
-  text(cell: string): CellResult<string | null> {
+  text(cell: ImportCell): CellResult<string | null> {
     const text = trimmed(cell);
     return { value: text === '' ? null : text };
   },
 
   /** `y`, `yes`, `true`, `1` / `n`, `no`, `false`, `0`, any case; empty is `n`; anything else is an error. */
-  yesNo(cell: string): CellResult<boolean> {
+  yesNo(cell: ImportCell): CellResult<boolean> {
     const text = trimmed(cell).toLowerCase();
     if (text === '' || NO.has(text)) return { value: false };
     return YES.has(text) ? { value: true } : INVALID;
   },
 
   /** Digits only, no sign, no decimal. */
-  integer(cell: string): CellResult<number | null> {
+  integer(cell: ImportCell): CellResult<number | null> {
     const text = trimmed(cell);
     if (text === '') return { value: null };
     if (!DIGITS.test(text)) return INVALID;
@@ -70,7 +72,7 @@ export const CellNormalisers = {
   },
 
   /** Whole MMK: digits, optional thousands commas (`5,000`); a decimal, a sign, a space or `1,00` is an error. */
-  money(cell: string): CellResult<number | null> {
+  money(cell: ImportCell): CellResult<number | null> {
     const text = trimmed(cell);
     if (text === '') return { value: null };
     if (!MONEY.test(text)) return INVALID;
@@ -82,7 +84,7 @@ export const CellNormalisers = {
    * `YYYY-MM-DD`, `DD/MMM/YYYY` (English month abbreviations) or an XLSX date serial (a `number`, read as
    * the date it shows) → a business date `YYYY-MM-DD`. Any other form, `5/10/2026` included, is an error.
    */
-  date(cell: string | number): CellResult<string | null> {
+  date(cell: ImportCell): CellResult<string | null> {
     if (typeof cell === 'number') {
       if (!Number.isFinite(cell) || cell < FIRST_SERIAL || cell >= LAST_SERIAL + 1) return INVALID;
       const day = new Date(EXCEL_EPOCH_MS + Math.floor(cell) * DAY_MS);
@@ -111,7 +113,7 @@ export const CellNormalisers = {
    * then `normalizePhone` → E.164. A numeric XLSX cell (a `number`) does not start with `0` or `+`, so it is
    * never a phone. Employees' and suppliers' phones are stored as typed (`CellNormalisers.text`).
    */
-  phone(cell: string | number): CellResult<string | null> {
+  phone(cell: ImportCell): CellResult<string | null> {
     if (typeof cell === 'number') return PHONE_INVALID;
     const text = trimmed(cell);
     if (text === '') return { value: null };
@@ -121,15 +123,15 @@ export const CellNormalisers = {
   },
 
   /** Trim and lower-case; the owning schema decides `email_invalid`. */
-  email(cell: string): CellResult<string | null> {
+  email(cell: ImportCell): CellResult<string | null> {
     const text = trimmed(cell).toLowerCase();
     return { value: text === '' ? null : text };
   },
 
   /** `;` separated, each item trimmed, empty items dropped. */
-  list(cell: string): CellResult<string[]> {
+  list(cell: ImportCell): CellResult<string[]> {
     return {
-      value: cell
+      value: trimmed(cell)
         .split(';')
         .map(trimmed)
         .filter((item) => item !== ''),
