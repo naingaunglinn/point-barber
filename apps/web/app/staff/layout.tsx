@@ -32,10 +32,6 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
-// `cacheComponents` is on for the whole app (add-public-website-pages design D6 · R1): the staff tree reads the cookie, the
-// address or the session on every request and caches nothing, so this segment may block instead of prerendering a shell.
-export const instant = false;
-
 // Root layout of the staff tree (`app.<domain>` — ADR-001 · design D1). The first paint is in the
 // language of the cookie `point_locale`, else the system default (AD-L10N-06); once `/me` has
 // answered, the session layer makes the page follow the account and rewrites the cookie

@@ -57,10 +57,6 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   return { title: t('title') };
 }
 
-// `cacheComponents` is on for the whole app (add-public-website-pages design D6 · R1): the staff tree reads the cookie, the
-// address or the session on every request and caches nothing, so this segment may block instead of prerendering a shell.
-export const instant = false;
-
 export default async function CataloguePage({ searchParams }: Props) {
   if (!DEV_CATALOGUE) notFound();
   const params = await paramsOf(searchParams);

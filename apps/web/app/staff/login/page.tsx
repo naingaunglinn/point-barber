@@ -11,10 +11,6 @@ type Props = Readonly<{
 const one = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
-// `cacheComponents` is on for the whole app (add-public-website-pages design D6 · R1): the staff tree reads the cookie, the
-// address or the session on every request and caches nothing, so this segment may block instead of prerendering a shell.
-export const instant = false;
-
 export default async function LoginPage({ searchParams }: Props) {
   const params = await searchParams;
   const signedOut = signedOutKey(one(params.reason));
