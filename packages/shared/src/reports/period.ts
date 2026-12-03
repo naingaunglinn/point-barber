@@ -4,8 +4,8 @@ import { REPORT_MAX_DAYS, REPORT_MAX_MONTHS } from './constants.js';
 
 // ReportPeriod.resolve (add-reports-sales task 1.4 · design D2 · readings 2 and 3): a pure function of the
 // request's `from` / `to`, the report's shape and today's Myanmar date. The checks come in this order:
-// `from` after `to` → 400 `validation`; `to` after today → 422 `date_in_future`; more than 366 dates counted
-// inclusively → 422 `range_too_long { max_days: 366 }`. A monthly report (⑥) then snaps `from` to the 1st of its
+// `from` after `to` → 400 `validation`; `to` after today (⑨: after today + `futureDays`) → 422 `date_in_future`;
+// more than 366 dates counted inclusively → 422 `range_too_long { max_days: 366 }`. A monthly report (⑥ ⑦ ⑧) then snaps `from` to the 1st of its
 // month and `to` to the last day of its month and refuses more than 12 months with the same code.
 
 export interface ReportPeriod {
@@ -27,8 +27,15 @@ export type PeriodResult =
     };
 
 export interface PeriodShape {
-  /** ⑥ only: the range snaps to whole months. */
+  /** ⑥ ⑦ ⑧: the range snaps to whole months. */
   readonly monthly: boolean;
+  /**
+   * ⑨ only (add-reports-operations D2): `to` may be this many days after today — `booking.advance_window_days`,
+   * read once per request. Absent = 0: `to ≤ today`.
+   */
+  readonly futureDays?: number;
+  /** The default range of a request without dates: This month (the default, ①–⑦) or Today (⑧ ⑨ ⑩ — AD-RPT-02). */
+  readonly preset?: 'this_month' | 'today';
 }
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -82,11 +89,11 @@ export function resolveReportPeriod(
   shape: PeriodShape,
   today: BusinessDate,
 ): PeriodResult {
-  // The preset of every report here is This month (RS2 ★): the 1st of the current month to today.
-  const from = query.from ?? firstOfMonth(today);
+  // The preset is This month (RS2 ★: the 1st of the current month to today) unless the report opens on Today.
+  const from = query.from ?? (shape.preset === 'today' ? today : firstOfMonth(today));
   const to = query.to ?? today;
   if (from > to) return { ok: false, code: 'validation' };
-  if (to > today) return { ok: false, code: 'date_in_future' };
+  if (to > plusDays(today, shape.futureDays ?? 0)) return { ok: false, code: 'date_in_future' };
   if (datesInRange(from, to) > REPORT_MAX_DAYS) {
     return { ok: false, code: 'range_too_long', maxDays: REPORT_MAX_DAYS };
   }
