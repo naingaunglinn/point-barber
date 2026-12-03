@@ -28,7 +28,11 @@ import { Can, CanFields, CanView } from '../../../common/access/declarations.js'
 import { toReadScope } from '../../../common/access/read-scope.js';
 import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
-import { EmployeeAssignments } from './employee-assignments.js';
+import {
+  EMPLOYEE_BRANCH_ASSIGN,
+  EMPLOYEE_BRANCH_END,
+  EmployeeAssignments,
+} from './employee-assignments.js';
 import { EmployeeDirectory, type EmployeePage } from './employee-directory.js';
 import { EMPLOYEE_UPDATE_FIELDS } from './employee-fields.js';
 import { EMPLOYEE_RATING_SET, EMPLOYEE_UPDATE, Employees } from './employees.js';
@@ -106,17 +110,22 @@ export class EmployeesController {
   /** P1.EMP.07 — the scope covers the target branch and the employee's branches (P1-RULE-11). */
   @Post(':id/branches')
   @Can('employee.branch_assign', { branch: 'body.branch_id', target: 'employee:id' })
-  assign(
+  @Audited({ actions: [EMPLOYEE_BRANCH_ASSIGN], target: 'employee' })
+  async assign(
     @Param('id') id: string,
     @ZBody(branchAssignSchema) body: BranchAssignBody,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<BranchAssignment> {
-    return this.assignments.assign(id, body);
+    const assignment = await this.assignments.assign(id, body);
+    res.location(`/api/v1/employees/${id}/branches/${assignment.id}`);
+    return assignment;
   }
 
   /** P1.EMP.08 — the branch is the one of the assignment (an assignment of another employee: 404). */
   @Post(':id/branches/:assignment_id/end')
   @HttpCode(200)
   @Can('employee.branch_assign', { branch: 'params.assignment_id→entity.branch_id' })
+  @Audited({ actions: [EMPLOYEE_BRANCH_END], target: 'employee' })
   endAssignment(
     @Param('id') id: string,
     @Param('assignment_id') assignmentId: string,
