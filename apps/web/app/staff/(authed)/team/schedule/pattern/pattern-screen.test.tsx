@@ -301,7 +301,7 @@ describe(
       addMonday('B3', '09:00', '17:00');
       fireEvent.click(screen.getByTestId('pattern-save'));
       expect((await screen.findByTestId('pattern-alert')).textContent).toContain(
-        "You can't change your own shifts for today — ask another manager.",
+        "You can't change your own record.",
       );
       expect(screen.getByTestId('pattern-segment-1-0')).toBeTruthy();
       expect(isUnsavedChangesHeld()).toBe(true);

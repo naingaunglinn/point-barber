@@ -128,6 +128,17 @@ export const cashReturnCancelled = defineRealtimeEvent({
 });
 
 /**
+ * Part 2 §13 · API-RT-03 (add-service-eligibility task 3.15): an eligibility set changed at a branch — the
+ * staff app refetches the matrix and the employee's rows. Ids only: the branch (the envelope lifts it) and the
+ * employees whose rows changed; no service, name or date. The room is `branch:<branch_id>`.
+ */
+export const eligibilityChanged = defineRealtimeEvent({
+  name: 'eligibility.changed',
+  payload: z.strictObject({ branch_id: z.uuid(), employee_ids: z.array(z.uuid()) }),
+  entity: null,
+});
+
+/**
  * Part 5 §15 · P5-RULE-19: a receivable was issued, changed, repaid or cancelled. Ids and status only —
  * no amount, no reason: the client refetches the authorised resource.
  */
@@ -291,6 +302,7 @@ export const REALTIME_EVENTS = [
   cashOutUpdated,
   cashReturnCancelled,
   cashReturnCreated,
+  eligibilityChanged,
   expenseUpdated,
   importUpdated,
   incomeUpdated,

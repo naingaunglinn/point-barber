@@ -1,10 +1,16 @@
-import { ELIGIBILITY_SET_MAX_ITEMS, eligibilitySetResponseSchema } from '@point/shared';
+import {
+  ELIGIBILITY_SET_MAX_ITEMS,
+  branchRoom,
+  eligibilitySetResponseSchema,
+  firstMoneyMember,
+} from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { DomainEvents, type DomainEvent } from '../src/common/events/domain-events.js';
 import { BackgroundTasks } from '../src/common/http/background-tasks.js';
 import { Eligibility } from '../src/modules/catalog/index.js';
+import { InMemoryRealtimePublisher, RealtimePublisher } from '../src/modules/platform/index.js';
 import {
   B3,
   EMP,
@@ -410,8 +416,60 @@ describe('the audit row and the event (task 3.10 · P2-RULE-12 · Part 2 §13)',
       {
         name: 'eligibility.changed',
         payload: { branch_id: B3, employee_ids: [EMP.E008, EMP.E004] },
+        rooms: [branchRoom(B3)],
       },
     ]);
+  });
+});
+
+// add-service-eligibility task 3.15 — spec "Eligibility changes are announced to the branch" (Part 2 §13 ·
+// API-RT-02 / 03 · design D3 step 6): the collected event reaches the publisher through the bridge, to
+// `branch:<B3>` only, with the ids as its whole data.
+describe('eligibility.changed reaches the branch room (task 3.15 · API-RT-02)', () => {
+  const publisher = () => {
+    const bound = s.app.get(RealtimePublisher);
+    if (!(bound instanceof InMemoryRealtimePublisher))
+      throw new Error('expected the in-memory fake');
+    return bound;
+  };
+
+  it("Scenario: Ma Thida's first services — one message to branch:B3 with her id and no other member", async () => {
+    await delivered();
+    publisher().clear();
+    const res = await set([item(EMP.E008, HAIRCUT, true, true), item(EMP.E008, SHAVE)]);
+    expect(res.status).toBe(200);
+    await delivered();
+    const sent = publisher().messages.filter((m) => m.envelope.event === 'eligibility.changed');
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.rooms).toStrictEqual([branchRoom(B3)]);
+    expect(sent[0]?.envelope).toMatchObject({
+      event: 'eligibility.changed',
+      branch_id: B3,
+      entity_type: null,
+      entity_id: null,
+      actor_user_id: null,
+      data: { employee_ids: [EMP.E008] },
+    });
+    expect(Object.keys(sent[0]?.envelope.data ?? {})).toStrictEqual(['employee_ids']);
+    expect(firstMoneyMember(sent[0]?.envelope.data ?? {})).toBeUndefined();
+  });
+
+  it('Scenario: A request of no-ops — nothing is published', async () => {
+    await set([item(EMP.E008, HAIRCUT)]);
+    await delivered();
+    publisher().clear();
+    const again = await set([item(EMP.E008, HAIRCUT)]);
+    expect(again.status).toBe(200);
+    await delivered();
+    expect(publisher().published()).toStrictEqual([]);
+  });
+
+  it('a refused request publishes nothing', async () => {
+    await delivered();
+    publisher().clear();
+    expect((await set([item(EMP.E006, HAIRCUT)])).status).toBe(422);
+    await delivered();
+    expect(publisher().published()).toStrictEqual([]);
   });
 });
 

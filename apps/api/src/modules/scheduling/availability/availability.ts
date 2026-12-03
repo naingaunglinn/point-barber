@@ -191,6 +191,10 @@ export class Availability {
 
   /** Steps 1 – 2: the clock, the settings and the item checks (a refusal answers 422 before anything else). */
   private async prepare(db: Tx, query: AvailabilityQuery): Promise<Ctx> {
+    // An unknown branch id is 404 `not_found` for every caller — the body of a branch out of the read scope.
+    if (!(await this.directory.branchExists(db, query.branch_id))) {
+      throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+    }
     const now = this.clock.now();
     const today = todayMmt(now);
     const settings = await this.settings.effective(
