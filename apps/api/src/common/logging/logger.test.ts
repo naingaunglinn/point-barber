@@ -104,6 +104,81 @@ describe('logger redaction · receivable amounts and reason (task 1.6)', () => {
   });
 });
 
+// add-attendance-clock task 2.4 — P5-RULE-17 · CG-OBS-03 · owner AC-S1 = A: the scanned branch QR token
+// and the phone's position never reach a log line, at the top level or nested up to three levels deep.
+describe('logger redaction · branch QR token and positions (add-attendance-clock task 2.4)', () => {
+  const KEYS = [
+    'qr_token',
+    'latitude',
+    'longitude',
+    'clock_in_latitude',
+    'clock_in_longitude',
+    'clock_out_latitude',
+    'clock_out_longitude',
+  ];
+
+  it.each(KEYS)('never prints the value of %s at any depth up to three levels', (key) => {
+    const value = `POS-${key}-16.8004`;
+    const text = loggedText({
+      [key]: value,
+      body: { [key]: value },
+      req: { body: { [key]: value } },
+      d: { e: { f: { [key]: value } } },
+    });
+    expect(text).not.toContain(value);
+    expect(text).toContain('[redacted]');
+  });
+
+  it('keeps the ids and the distance of a clock log object readable', () => {
+    expect(
+      logged({ record_id: 'r1', branch_id: 'b3', distance_meters: 44, latitude: 16.8004 }),
+    ).toMatchObject({
+      record_id: 'r1',
+      branch_id: 'b3',
+      distance_meters: 44,
+      latitude: '[redacted]',
+    });
+  });
+});
+
+// add-staff-booking task 1.6 — D-BKG-11 · P3-RULE-10 · CG-OBS-03 · design D10: the manage token of a booking
+// create and the captcha token of the website booking never reach a log line; a create body logged as a
+// request body shows `[redacted]` and keeps its other members.
+describe('logger redaction · manage and captcha tokens (add-staff-booking task 1.6)', () => {
+  const TOKEN = 'T1'.repeat(21) + 'x';
+
+  it.each(['manage_token', 'captcha_token'])(
+    'never prints the value of %s at any depth up to three levels',
+    (key) => {
+      const text = loggedText({
+        [key]: TOKEN,
+        body: { [key]: TOKEN },
+        req: { body: { [key]: TOKEN } },
+        d: { e: { f: { [key]: TOKEN } } },
+      });
+      expect(text).not.toContain(TOKEN);
+      expect(text).toContain('[redacted]');
+    },
+  );
+
+  it('a logged create body shows manage_token as [redacted] and keeps the other members', () => {
+    const line = logged({
+      body: {
+        manage_token: TOKEN,
+        branch_id: 'b3',
+        location_type: 1,
+        items: [{ service_id: 's1' }],
+      },
+    }) as { body: Record<string, unknown> };
+    expect(line.body).toStrictEqual({
+      manage_token: '[redacted]',
+      branch_id: 'b3',
+      location_type: 1,
+      items: [{ service_id: 's1' }],
+    });
+  });
+});
+
 // add-salaries-pay-tab task 1.9 — P5-RULE-19 · CG-OBS-03: a salary, the shares and the withdraw reason
 // never reach a log line, at the top level or nested up to three levels deep.
 describe('logger redaction · salary and shares (add-salaries-pay-tab task 1.9)', () => {
@@ -129,5 +204,51 @@ describe('logger redaction · salary and shares (add-salaries-pay-tab task 1.9)'
       effective_from: '2026-10-15',
       basic_salary_amount: '[redacted]',
     });
+  });
+});
+
+// add-attachments-upload task 3.10 — "Links, keys and file contents never reach a log or an audit row"
+// (CG-SEC-10 · design D9): a presigned link in a message, a field or an error loses its signature.
+describe('logger redaction · presigned links (task 3.10)', () => {
+  const LINK =
+    'http://localhost:9000/point/att/2026/10/x/original.png?X-Amz-Credential=minio%2Fs3' +
+    '&X-Amz-Expires=300&X-Amz-Signature=sig-9f8e7d6c&X-Amz-Security-Token=tok-77';
+
+  it.each([
+    ['a field', { url: LINK }],
+    ['a nested field', { res: { body: { items: [{ url: LINK }] } } }],
+    ['an error message and its stack', { err: new Error(`GET ${LINK} timed out`) }],
+    ['the cause of an error', { err: new Error('upload failed', { cause: new Error(LINK) }) }],
+    ['a DOMException (its message is read-only)', { err: new DOMException(LINK, 'TimeoutError') }],
+    ['an object deeper than any walk', { a: { b: { c: { d: { e: { f: { g: LINK } } } } } } }],
+  ])('never prints the signature or the token in %s', (_, object) => {
+    const text = loggedText(object);
+    for (const secret of ['sig-9f8e7d6c', 'tok-77', 'minio%2Fs3'])
+      expect(text).not.toContain(secret);
+    expect(text).toContain('X-Amz-Expires=300');
+  });
+
+  it('a timeout error without a link is logged, not thrown', () => {
+    const error = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+    expect(loggedText({ err: error })).toContain('aborted due to timeout');
+  });
+
+  it('keeps the line valid JSON when a quote or a line break follows the link', () => {
+    const lines: string[] = [];
+    const log = createLogger('info', { write: (line: string) => void lines.push(line) });
+    log.info({ html: `<a href="${LINK}">x</a>`, text: `${LINK}\nnext` }, `"${LINK}"`);
+    expect(JSON.parse(lines[0] ?? '')).toMatchObject({
+      html: expect.stringContaining('">x</a>') as string,
+      text: expect.stringContaining('\nnext') as string,
+    });
+    expect(lines[0]).not.toContain('sig-9f8e7d6c');
+  });
+
+  it('never prints it in the message either, and keeps a Date readable', () => {
+    const lines: string[] = [];
+    const log = createLogger('info', { write: (line: string) => void lines.push(line) });
+    log.info({ at: new Date('2026-10-05T03:35:00Z') }, `fetch ${LINK}`);
+    expect(lines[0]).not.toContain('sig-9f8e7d6c');
+    expect(lines[0]).toContain('2026-10-05T03:35:00.000Z');
   });
 });

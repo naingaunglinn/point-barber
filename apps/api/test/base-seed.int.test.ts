@@ -35,6 +35,9 @@ const MANAGER = [
   'role.assign',
   'settings.view',
   'settings.update',
+  // Part 5 §14 (add-attendance-clock task 1.2).
+  'attendance_qr.view',
+  'attendance_qr.create',
   // Part 2 §12 (add-service-catalogue task 1.3).
   'service.view',
   'service.update',
@@ -42,6 +45,11 @@ const MANAGER = [
   'customer.view',
   'customer.create',
   'customer.update',
+  // Part 3 §7 (add-staff-booking task 1.3) — the four booking codes.
+  'booking.view',
+  'booking.create',
+  'booking.update',
+  'booking.delete',
   // Part 4 §9 (add-walkin-visit-checkout task 1.4).
   'visit.view',
   'visit.update',
@@ -56,18 +64,80 @@ const MANAGER = [
   'payment.verify',
   'discount.view',
   'discount.approve',
-  // Part 2 §12 (add-schedule-patterns task 1.3).
+  // Part 2 §12 (add-schedule-patterns task 1.3 · add-schedule-roster task 1.2).
   'schedule.view',
+  'schedule.create',
   'schedule.update',
+  'schedule.delete',
   // Part 8 §14 (add-website-management task 1.2).
   'website.view',
   'website.update',
+  // Part 2 §12 (add-service-eligibility task 1.2).
+  'eligibility.view',
+  'eligibility.update',
   // Part 6 §10 (add-product-catalogue task 1.3).
   'product.view',
   'supplier.view',
+  // Part 7 §10 (add-daily-closing task 1.2).
+  'closing.view',
+  'closing.close',
+  // Part 2 §12 (add-service-prices task 1.2).
+  'price.view',
+  // Part 7 §10 (add-expenses-incomes task 1.2).
+  'expense.view',
+  'expense.create',
+  'expense.update',
+  'income.view',
+  'income.create',
+  'income.update',
+  // Part 6 §10 (add-stock-levels-usage task 1.3).
+  'stock.view',
+  'stock.update',
+  'stock.usage',
+  'stock.adjust',
+  // Part 7 §10 (add-cash-outs-returns task 1.2).
+  'cashout.view',
+  'cashout.create',
+  'cashout.update',
+  'cashout.delete',
+  'cashout.return',
+  // Part 6 §10 (add-stock-counts task 1.2).
+  'stock.count',
+  // Part 8 §14 (add-reports-sales task 1.2).
+  'report_sales.view',
+  'report_barber_performance.view',
+  'report_payments.view',
+  'report_discounts_refunds.view',
+  'report_closing_cash.view',
+  // Part 6 §10 (add-stock-transfers task 1.2).
+  'transfer.view',
+  'transfer.create',
+  'transfer.update',
+  'transfer.delete',
+  'transfer.send',
+  'transfer.receive',
+  // Part 6 §10 (add-purchases task 1.2) — the four CRUD codes, not `purchase.post` (owner D2).
+  'purchase.view',
+  'purchase.create',
+  'purchase.update',
+  'purchase.delete',
+  // Part 2 §12 (add-leave-requests task 1.2).
+  'leave.view',
+  'leave.create',
+  'leave.update',
+  'leave.delete',
+  'leave.approve',
 ];
 // Part 3 §7 (add-customer-management task 1.3) and Part 4 §9, sorted as roleCodes() reads them.
-const BARBER = ['customer.create', 'customer.view', 'sale.create', 'sale.late_entry'];
+// add-stock-levels-usage task 1.3 adds `stock.usage` (D-STK-04); add-staff-booking task 1.3 `booking.view`.
+const BARBER = [
+  'booking.view',
+  'customer.create',
+  'customer.view',
+  'sale.create',
+  'sale.late_entry',
+  'stock.usage',
+];
 
 /** The job's two steps: the catalogue, then the base seed. */
 async function firstStart(entries = PERMISSIONS) {
@@ -188,17 +258,48 @@ describe('add-foundation-auth-access · access · The first start creates the se
   });
 });
 
-// add-schedule-patterns task 1.3 — spec "Two schedule codes exist" (Part 2 §12 · ADR-011 · ADR-012 ·
-// D-ROLE-09 · P1-RULE-12).
-describe('add-schedule-patterns · scheduling · Two schedule codes exist', () => {
+// add-schedule-patterns task 1.3 and add-schedule-roster task 1.2 — specs "Two schedule codes exist" and
+// "Two more schedule codes exist" (Part 2 §12 · ADR-011 · ADR-012 · D-ROLE-09 · P1-RULE-12).
+describe('add-schedule-roster · scheduling · Two more schedule codes exist', () => {
   it('Scenario: After the catalogue sync', async () => {
     await firstStart();
     const roles = await roleCodes();
     const schedule = (role: string) =>
       (roles[role]?.codes ?? []).filter((code) => code.startsWith('schedule.'));
-    expect(schedule('Admin')).toStrictEqual(['schedule.update', 'schedule.view']);
-    expect(schedule('Manager')).toStrictEqual(['schedule.update', 'schedule.view']);
+    const four = ['schedule.create', 'schedule.delete', 'schedule.update', 'schedule.view'];
+    expect(schedule('Admin')).toStrictEqual(four);
+    expect(schedule('Manager')).toStrictEqual(four);
     expect(schedule('Barber')).toStrictEqual([]);
+  });
+});
+
+// add-service-prices tasks 1.1 / 1.2 — services-pricing "Price management needs the three price codes at the
+// target branch" (Part 2 §12 · D-ROLE-08 · D-ROLE-09 · ADR-011 · ADR-012 · recorded reading 2).
+describe('add-service-prices · services-pricing · Price management needs the three price codes', () => {
+  const PRICE_CODES = ['price.delete', 'price.update', 'price.view'];
+  const priceCodes = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code.startsWith('price.'));
+
+  it('Scenario: Seed sets — Admin all three, Manager price.view, Barber none', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(priceCodes(roles.Admin?.codes)).toStrictEqual(PRICE_CODES);
+    expect(priceCodes(roles.Manager?.codes)).toStrictEqual(['price.view']);
+    expect(priceCodes(roles.Barber?.codes)).toStrictEqual([]);
+  });
+
+  it('the catalogue sync gives the three codes to a company-admin role created before them', async () => {
+    await firstStart();
+    // hard-delete: CG-TEST-09 — rebuild the database as a deploy before the price codes left it
+    await prisma.role_permissions.deleteMany({ where: { permissions: { module: 'price' } } });
+    // hard-delete: CG-TEST-09 — same set-up, the codes themselves
+    await prisma.permissions.deleteMany({ where: { module: 'price' } });
+    expect(priceCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(priceCodes(roles.Admin?.codes)).toStrictEqual(PRICE_CODES);
+    expect(priceCodes(roles.Manager?.codes)).toStrictEqual([]);
+    expect(priceCodes(roles.Barber?.codes)).toStrictEqual([]);
   });
 });
 
@@ -255,6 +356,57 @@ describe('add-salaries-pay-tab · payroll · The catalogue gains six private cod
   });
 });
 
+// add-daily-closing task 1.2 — spec "Three closing permission codes at branch level" (Part 7 §10 ·
+// D-FIN-06 · D-ROLE-09): the sync gives the company-admin role the three codes; the seed Manager holds
+// `closing.view` and `closing.close` and not `closing.reopen`; the seed Barber holds none.
+describe('add-daily-closing · finance-closing · Three closing permission codes at branch level', () => {
+  it('Scenario: The admin holds the three codes, the Manager two, the Barber none', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const closing = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('closing.'));
+    expect(closing('Admin')).toStrictEqual(['closing.close', 'closing.reopen', 'closing.view']);
+    expect(closing('Manager')).toStrictEqual(['closing.close', 'closing.view']);
+    expect(closing('Barber')).toStrictEqual([]);
+  });
+});
+
+// add-commission-plans task 1.2 — spec "Five private permission codes, seeded to the Admin role only"
+// (Part 5 §14 · D-ROLE-08 · D-ROLE-09): the sync gives the company-admin role all five `commission.*`
+// codes; the seed Manager and Barber hold none.
+describe('add-commission-plans · commission · Five private permission codes, seeded to the Admin role only', () => {
+  it('Scenario: Admin holds the five codes, Manager and Barber none', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const commission = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('commission.'));
+    expect(commission('Admin')).toStrictEqual([
+      'commission.assign',
+      'commission.create',
+      'commission.delete',
+      'commission.update',
+      'commission.view',
+    ]);
+    expect(commission('Manager')).toStrictEqual([]);
+    expect(commission('Barber')).toStrictEqual([]);
+  });
+});
+
+// add-service-eligibility task 1.2 — spec "Two eligibility codes exist and the Manager seed holds both"
+// (Part 2 §12 · D-ROLE-09 · API-PERM-06 · ADR-011 · ADR-012): the first start gives the Manager both
+// codes, the Barber neither, and the company-admin role both through the catalogue sync.
+describe('add-service-eligibility · services-pricing · Two eligibility codes exist and the Manager seed holds both', () => {
+  it('Scenario: The seed roles of a new company', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const eligibility = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('eligibility.'));
+    expect(eligibility('Admin')).toStrictEqual(['eligibility.update', 'eligibility.view']);
+    expect(eligibility('Manager')).toStrictEqual(['eligibility.update', 'eligibility.view']);
+    expect(eligibility('Barber')).toStrictEqual([]);
+  });
+});
+
 // add-leave-types task 1.2 — spec "The leave-type module has four permission codes" (Part 2 §12 ·
 // ADR-011 · ADR-012 · D-ROLE-09 · P1-RULE-12 · design D3): the catalogue sync gives the four codes to
 // the company-admin role; the seed Manager and Barber get none.
@@ -275,6 +427,36 @@ describe('add-leave-types · leave · The leave-type module has four permission 
   });
 });
 
+// add-leave-requests task 1.2 — leave "The leave module has five permission codes" (Part 2 §12 · ADR-011 ·
+// ADR-012 · API-PERM-06 · D-ROLE-09): the Admin holds all five (the catalogue sync), the Manager all five for
+// its branches, the Barber none.
+describe('add-leave-requests · leave · The leave module has five permission codes', () => {
+  const FIVE = ['leave.approve', 'leave.create', 'leave.delete', 'leave.update', 'leave.view'];
+  const leaveCodes = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code.startsWith('leave.'));
+
+  it('Scenario: The seed roles on a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(leaveCodes(roles.Admin?.codes)).toStrictEqual(FIVE);
+    expect(leaveCodes(roles.Manager?.codes)).toStrictEqual(FIVE);
+    expect(leaveCodes(roles.Barber?.codes)).toStrictEqual([]);
+  });
+
+  it('the catalogue sync gives the five codes to a company-admin role created before them', async () => {
+    await firstStart();
+    // hard-delete: CG-TEST-09 — the links of a database as a deploy before this change left it
+    await prisma.role_permissions.deleteMany({ where: { permissions: { module: 'leave' } } });
+    // hard-delete: CG-TEST-09 — the same database: the leave codes are not there yet
+    await prisma.permissions.deleteMany({ where: { module: 'leave' } });
+    expect(leaveCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(leaveCodes(roles.Admin?.codes)).toStrictEqual(FIVE);
+    expect(leaveCodes(roles.Manager?.codes)).toStrictEqual([]);
+  });
+});
+
 // add-booking-cancel-reasons task 1.2 — spec "Four cancel-reason permission codes exist at company
 // level" (Part 3 §7 · ADR-011 · ADR-012 · D-ROLE-09 · P1-RULE-12): the sync gives all four to the
 // company-admin role; the Manager and Barber seed sets hold none. GET /v1/me: me.int.test.ts.
@@ -292,6 +474,24 @@ describe('add-booking-cancel-reasons · booking · Four cancel-reason permission
     ]);
     expect(reasons('Manager')).toStrictEqual([]);
     expect(reasons('Barber')).toStrictEqual([]);
+  });
+});
+
+// add-attendance-clock task 1.2 — spec "The branch QR module has three permission codes" (Part 5 §14 ·
+// ADR-011 · ADR-012 · D-ROLE-09 · P1-RULE-12).
+describe('add-attendance-clock · attendance · The branch QR module has three permission codes', () => {
+  it('Scenario: The role seeds', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const qr = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('attendance_qr.'));
+    expect(qr('Admin')).toStrictEqual([
+      'attendance_qr.create',
+      'attendance_qr.delete',
+      'attendance_qr.view',
+    ]);
+    expect(qr('Manager')).toStrictEqual(['attendance_qr.create', 'attendance_qr.view']);
+    expect(qr('Barber')).toStrictEqual([]);
   });
 });
 
@@ -434,5 +634,236 @@ describe('add-product-catalogue · inventory · The product catalogue has twelve
     expect(catalogueCodes(roles.Admin?.codes)).toStrictEqual(ALL_TWELVE);
     expect(catalogueCodes(roles.Manager?.codes)).toStrictEqual([]);
     expect(catalogueCodes(roles.Barber?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-expenses-incomes task 1.2 — finance-closing "Ten expense and income permission codes exist at mixed
+// level" (Part 7 §10 · D-ROLE-09): the Admin holds all ten, the Manager six, the Barber none.
+describe('add-expenses-incomes · finance-closing · Ten expense and income permission codes', () => {
+  const ledger = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => /^(expense|income)\./.test(code));
+
+  it('Scenario: Admin holds ten, Manager six, Barber none — a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(ledger(roles.Admin?.codes)).toHaveLength(10);
+    expect(ledger(roles.Manager?.codes)).toStrictEqual(
+      [
+        'expense.create',
+        'expense.update',
+        'expense.view',
+        'income.create',
+        'income.update',
+        'income.view',
+      ].sort(),
+    );
+    expect(ledger(roles.Barber?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-stock-levels-usage task 1.3 — inventory "Stock has four permission codes of this change" (Part 6 §10 ·
+// API-PERM-06 · D-ROLE-09 · D-STK-04): the Admin holds all four (the catalogue sync), the Manager all four
+// for its branches, the Barber `stock.usage` only.
+describe('add-stock-levels-usage · inventory · Stock has four permission codes of this change', () => {
+  const FOUR = ['stock.adjust', 'stock.update', 'stock.usage', 'stock.view'];
+  // `stock.count` belongs to add-stock-counts (its own describe below).
+  const stockCodes = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code.startsWith('stock.') && code !== 'stock.count');
+
+  it('Scenario: The seed roles on a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(stockCodes(roles.Admin?.codes)).toStrictEqual(FOUR);
+    expect(stockCodes(roles.Manager?.codes)).toStrictEqual(FOUR);
+    expect(stockCodes(roles.Barber?.codes)).toStrictEqual(['stock.usage']);
+  });
+
+  it('the catalogue sync gives the four codes to a company-admin role created before them', async () => {
+    await firstStart();
+    // The database as a deploy before this change left it: no stock code, no link to one.
+    // hard-delete: CG-TEST-09 — the links and codes of a database as a deploy before this change left it
+    await prisma.role_permissions.deleteMany({
+      where: { permissions: { module: 'stock' } },
+    });
+    // hard-delete: CG-TEST-09 — the same database: the stock codes are not there yet
+    await prisma.permissions.deleteMany({ where: { module: 'stock' } });
+    expect(stockCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(stockCodes(roles.Admin?.codes)).toStrictEqual(FOUR);
+    expect(stockCodes(roles.Manager?.codes)).toStrictEqual([]);
+    expect(stockCodes(roles.Barber?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-stock-transfers task 1.2 — inventory "Transfers have six permission codes" (Part 6 §10 · API-PERM-06 ·
+// D-ROLE-09): the Admin holds all six (the catalogue sync), the Manager all six for its branches, the Barber none.
+describe('add-stock-transfers · inventory · Transfers have six permission codes', () => {
+  const SIX = [
+    'transfer.create',
+    'transfer.delete',
+    'transfer.receive',
+    'transfer.send',
+    'transfer.update',
+    'transfer.view',
+  ];
+  const transferCodes = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code.startsWith('transfer.'));
+
+  it('Scenario: The seed roles on a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(transferCodes(roles.Admin?.codes)).toStrictEqual(SIX);
+    expect(transferCodes(roles.Manager?.codes)).toStrictEqual(SIX);
+    expect(transferCodes(roles.Barber?.codes)).toStrictEqual([]);
+  });
+
+  it('the catalogue sync gives the six codes to a company-admin role created before them', async () => {
+    await firstStart();
+    // hard-delete: CG-TEST-09 — the links of a database as a deploy before this change left it
+    await prisma.role_permissions.deleteMany({ where: { permissions: { module: 'transfer' } } });
+    // hard-delete: CG-TEST-09 — the same database: the transfer codes are not there yet
+    await prisma.permissions.deleteMany({ where: { module: 'transfer' } });
+    expect(transferCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(transferCodes(roles.Admin?.codes)).toStrictEqual(SIX);
+    expect(transferCodes(roles.Manager?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-purchases task 1.2 — inventory "Purchases have five permission codes" (Part 6 §10 · API-PERM-06 · D-ROLE-09 ·
+// owner D2): the Admin holds all five (the catalogue sync), the Manager the four CRUD codes and not `purchase.post`,
+// the Barber none.
+describe('add-purchases · inventory · Purchases have five permission codes', () => {
+  const FIVE = [
+    'purchase.create',
+    'purchase.delete',
+    'purchase.post',
+    'purchase.update',
+    'purchase.view',
+  ];
+  const purchaseCodes = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code.startsWith('purchase.'));
+
+  it('Scenario: The seed roles on a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(purchaseCodes(roles.Admin?.codes)).toStrictEqual(FIVE);
+    expect(purchaseCodes(roles.Manager?.codes)).toStrictEqual(
+      FIVE.filter((code) => code !== 'purchase.post'),
+    );
+    expect(purchaseCodes(roles.Barber?.codes)).toStrictEqual([]);
+  });
+
+  it('the catalogue sync gives the five codes to a company-admin role created before them', async () => {
+    await firstStart();
+    // hard-delete: CG-TEST-09 — the links of a database as a deploy before this change left it
+    await prisma.role_permissions.deleteMany({ where: { permissions: { module: 'purchase' } } });
+    // hard-delete: CG-TEST-09 — the same database: the purchase codes are not there yet
+    await prisma.permissions.deleteMany({ where: { module: 'purchase' } });
+    expect(purchaseCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(purchaseCodes(roles.Admin?.codes)).toStrictEqual(FIVE);
+    expect(purchaseCodes(roles.Manager?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-stock-counts task 1.2 — inventory "Stock counts have one permission code" (Part 6 §10 · API-PERM-06 ·
+// D-ROLE-09 · owner D9): the Admin holds `stock.count` (the catalogue sync), the Manager for its branches, the
+// Barber not.
+describe('add-stock-counts · inventory · Stock counts have one permission code', () => {
+  const countCode = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code === 'stock.count');
+
+  it('Scenario: The seed roles on a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(countCode(roles.Admin?.codes)).toStrictEqual(['stock.count']);
+    expect(countCode(roles.Manager?.codes)).toStrictEqual(['stock.count']);
+    expect(countCode(roles.Barber?.codes)).toStrictEqual([]);
+  });
+
+  it('the catalogue sync gives the code to a company-admin role created before it', async () => {
+    await firstStart();
+    // hard-delete: CG-TEST-09 — the links of a database as a deploy before this change left it
+    await prisma.role_permissions.deleteMany({ where: { permissions: { code: 'stock.count' } } });
+    // hard-delete: CG-TEST-09 — the same database: the code is not there yet
+    await prisma.permissions.deleteMany({ where: { code: 'stock.count' } });
+    expect(countCode((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(countCode(roles.Admin?.codes)).toStrictEqual(['stock.count']);
+    expect(countCode(roles.Manager?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-staff-booking task 1.3 — booking "Four booking permission codes exist and the seed roles hold them" (Part 3 §7 ·
+// API-PERM-06 · D-ROLE-09 · owner #9): the Admin holds all four (the catalogue sync), the Manager all four for its
+// branches, the Barber `booking.view` only.
+describe('add-staff-booking · booking · Four booking permission codes exist', () => {
+  const FOUR = ['booking.create', 'booking.delete', 'booking.update', 'booking.view'];
+  // `booking_cancel_reason.*` is another module: match the dot after `booking`.
+  const bookingCodes = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code.startsWith('booking.'));
+
+  it('Scenario: The seed on a fresh database', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(bookingCodes(roles.Admin?.codes)).toStrictEqual(FOUR);
+    expect(bookingCodes(roles.Manager?.codes)).toStrictEqual(FOUR);
+    expect(bookingCodes(roles.Barber?.codes)).toStrictEqual(['booking.view']);
+  });
+
+  it('the catalogue sync gives the four codes to a company-admin role created before them', async () => {
+    await firstStart();
+    // hard-delete: CG-TEST-09 — the links of a database as a deploy before this change left it
+    await prisma.role_permissions.deleteMany({ where: { permissions: { module: 'booking' } } });
+    // hard-delete: CG-TEST-09 — the same database: the booking codes are not there yet
+    await prisma.permissions.deleteMany({ where: { module: 'booking' } });
+    expect(bookingCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(bookingCodes(roles.Admin?.codes)).toStrictEqual(FOUR);
+    expect(bookingCodes(roles.Manager?.codes)).toStrictEqual([]);
+    expect(bookingCodes(roles.Barber?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-cash-outs-returns task 1.2 — finance-closing "Five cash-out permission codes exist at branch level"
+// (Part 7 §10 · API-PERM-06 · D-ROLE-09): the Admin holds all five (the catalogue sync), the Manager all five
+// for its branches, the Barber none.
+describe('add-cash-outs-returns · finance-closing · Five cash-out permission codes exist at branch level', () => {
+  const FIVE = [
+    'cashout.create',
+    'cashout.delete',
+    'cashout.return',
+    'cashout.update',
+    'cashout.view',
+  ];
+  const cashoutCodes = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code.startsWith('cashout.'));
+
+  it('Scenario: The seed roles on a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(cashoutCodes(roles.Admin?.codes)).toStrictEqual(FIVE);
+    expect(cashoutCodes(roles.Manager?.codes)).toStrictEqual(FIVE);
+    expect(cashoutCodes(roles.Barber?.codes)).toStrictEqual([]);
+  });
+
+  it('the catalogue sync gives the five codes to a company-admin role created before them', async () => {
+    await firstStart();
+    // hard-delete: CG-TEST-09 — the links and codes of a database as a deploy before this change left it
+    await prisma.role_permissions.deleteMany({ where: { permissions: { module: 'cashout' } } });
+    // hard-delete: CG-TEST-09 — the same database: the cash-out codes are not there yet
+    await prisma.permissions.deleteMany({ where: { module: 'cashout' } });
+    expect(cashoutCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(cashoutCodes(roles.Admin?.codes)).toStrictEqual(FIVE);
+    expect(cashoutCodes(roles.Manager?.codes)).toStrictEqual([]);
+    expect(cashoutCodes(roles.Barber?.codes)).toStrictEqual([]);
   });
 });

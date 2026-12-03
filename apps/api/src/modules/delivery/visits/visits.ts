@@ -23,6 +23,7 @@ import { ProblemException } from '../../../common/http/problem.exception.js';
 import { uuidV7 } from '../../../common/http/uuid-v7.js';
 import { DayLock } from '../../cash-closing/index.js';
 import { PayrollLock } from '../../payroll/index.js';
+import { StockMovements } from '../../inventory/index.js';
 import { Assignments } from '../../people/index.js';
 import { Audit, Idempotency } from '../../platform/index.js';
 import {
@@ -55,6 +56,7 @@ export class Visits {
     private readonly visits: VisitsRepository,
     private readonly sales: Sales,
     private readonly payments: Payments,
+    private readonly stockMovements: StockMovements,
     private readonly view: VisitView,
     private readonly dayLock: DayLock,
     private readonly payrollLock: PayrollLock,
@@ -326,7 +328,9 @@ export class Visits {
 
   /**
    * P4.REQ.01 — what the caller saved under a client request id (design D7): a visit (with its sale),
-   * else a payment (with its sale and visit); null when nothing was saved or another user saved it.
+   * else a product-only sale (the key it was created under), else a payment (with its sale and visit), else a
+   * usage or manual adjustment of stock (add-stock-levels-usage D7); null when nothing was saved or another
+   * user saved it.
    */
   async lookupRequest(userId: string, key: string): Promise<RequestLookupDto | null> {
     const visit = await this.visits.findByClientRequestId(this.prisma, key);
@@ -340,14 +344,34 @@ export class Visits {
         visit_id: null,
       };
     }
+    // A product-only sale (P4.SAL.03 — the sale carries the key); only its creator finds it.
+    const sale = await this.sales.findProductOnlyByKey(this.prisma, key);
+    if (sale !== null && (await this.sales.creatorOf(this.prisma, sale.id)) === userId)
+      return {
+        client_request_id: key,
+        resource_type: 'sale',
+        id: sale.id,
+        sale_id: sale.id,
+        visit_id: null,
+      };
     const payment = await this.payments.createdBy(userId, key);
-    if (payment === null) return null;
+    if (payment !== null) {
+      return {
+        client_request_id: key,
+        resource_type: 'payment',
+        id: payment.id,
+        sale_id: payment.sale_id,
+        visit_id: payment.visit_id,
+      };
+    }
+    const movement = await this.stockMovements.findByClientRequestId(this.prisma, userId, key);
+    if (movement === null) return null;
     return {
       client_request_id: key,
-      resource_type: 'payment',
-      id: payment.id,
-      sale_id: payment.sale_id,
-      visit_id: payment.visit_id,
+      resource_type: 'stock_movement',
+      id: movement.id,
+      sale_id: null,
+      visit_id: null,
     };
   }
 

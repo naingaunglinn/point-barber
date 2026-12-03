@@ -1,0 +1,286 @@
+import { Injectable } from '@nestjs/common';
+import { businessDateOf } from '@point/shared';
+import { z } from 'zod';
+
+import type { Tx } from '../../../common/database/transaction-runner.js';
+
+// The attendance records (Part 5 — the scheduling module owns `attendance_records`): the reads of
+// `add-payment-collector-picker` and `add-stock-levels-usage`, and the writes of the own clock
+// (`add-attendance-clock` design D3 – D5).
+
+/** An open record: someone clocked in at a branch and not yet clocked out (P5-RULE-18). */
+export interface OpenAttendanceRecord {
+  readonly employee_id: string;
+  readonly clock_in_at: Date;
+}
+
+/** The open record of one employee: where and since when (`Attendance.openRecordOf`, P5-RULE-18). */
+export interface EmployeeOpenRecord {
+  readonly id: string;
+  readonly employee_id: string;
+  readonly branch_id: string;
+  /** The Myanmar date of the clock-in, `YYYY-MM-DD`. */
+  readonly business_date: string;
+  readonly clock_in_at: Date;
+}
+
+/** A stored attendance record, coordinates as numbers and the date as `YYYY-MM-DD`. */
+export interface AttendanceRecordRow {
+  readonly id: string;
+  readonly employee_id: string;
+  readonly branch_id: string;
+  readonly business_date: string;
+  readonly clock_in_at: Date;
+  readonly clock_out_at: Date | null;
+  readonly method: number;
+  readonly qr_token_id: string | null;
+  readonly clock_in_latitude: number | null;
+  readonly clock_in_longitude: number | null;
+  readonly clock_in_distance_meters: number | null;
+  readonly clock_in_device_label: string | null;
+  readonly clock_out_source: number | null;
+  readonly clock_out_latitude: number | null;
+  readonly clock_out_longitude: number | null;
+  readonly clock_out_distance_meters: number | null;
+  readonly manual_reason: number | null;
+  readonly manual_note: string | null;
+  readonly entered_by_user_id: string | null;
+  readonly schedule_shift_id: string | null;
+  readonly late_minutes: number;
+  readonly early_leave_minutes: number;
+  readonly corrected_at: Date | null;
+  readonly corrected_by_user_id: string | null;
+  readonly correction_reason: string | null;
+  readonly voided_at: Date | null;
+  readonly voided_by_user_id: string | null;
+  readonly void_reason: string | null;
+  readonly created_at: Date;
+  readonly updated_at: Date;
+}
+
+/** What a self clock-in stores (D3 step 10); the DB fills the rest. */
+export interface NewClockIn {
+  readonly id: string;
+  readonly employee_id: string;
+  readonly branch_id: string;
+  readonly business_date: string;
+  readonly clock_in_at: Date;
+  readonly qr_token_id: string;
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly distance_meters: number;
+  readonly device_label: string | null;
+  readonly schedule_shift_id: string | null;
+  readonly late_minutes: number;
+}
+
+/** What closing a record sets (D4 / D5): the time, the source and, for a self clock-out, the position. */
+export interface RecordClose {
+  readonly clock_out_at: Date;
+  readonly clock_out_source: number;
+  readonly latitude: number | null;
+  readonly longitude: number | null;
+  readonly distance_meters: number | null;
+  readonly early_leave_minutes: number;
+}
+
+const idRows = z.array(z.object({ id: z.uuid() }));
+
+const toRow = (row: {
+  readonly business_date: Date;
+  readonly clock_in_latitude: { toNumber(): number } | null;
+  readonly clock_in_longitude: { toNumber(): number } | null;
+  readonly clock_out_latitude: { toNumber(): number } | null;
+  readonly clock_out_longitude: { toNumber(): number } | null;
+}): Pick<
+  AttendanceRecordRow,
+  | 'business_date'
+  | 'clock_in_latitude'
+  | 'clock_in_longitude'
+  | 'clock_out_latitude'
+  | 'clock_out_longitude'
+> => ({
+  business_date: businessDateOf(row.business_date),
+  clock_in_latitude: row.clock_in_latitude?.toNumber() ?? null,
+  clock_in_longitude: row.clock_in_longitude?.toNumber() ?? null,
+  clock_out_latitude: row.clock_out_latitude?.toNumber() ?? null,
+  clock_out_longitude: row.clock_out_longitude?.toNumber() ?? null,
+});
+
+/** "At most 100" open records of a branch (add-attendance-clock design D1 — the same read). */
+const OPEN_RECORDS_LIMIT = 100;
+
+@Injectable()
+export class AttendanceRepository {
+  /** Not voided, not clocked out, of the Myanmar date `date`, earliest clock-in first (ties by id). */
+  openAt(db: Tx, key: { branch_id: string; date: string }): Promise<OpenAttendanceRecord[]> {
+    return db.attendance_records.findMany({
+      where: {
+        branch_id: key.branch_id,
+        business_date: new Date(`${key.date}T00:00:00Z`),
+        clock_out_at: null,
+        voided_at: null,
+      },
+      orderBy: [{ clock_in_at: 'asc' }, { id: 'asc' }],
+      select: { employee_id: true, clock_in_at: true },
+      take: OPEN_RECORDS_LIMIT,
+    });
+  }
+
+  /**
+   * The employee's open record — `clock_out_at` null, not voided (the partial unique index
+   * `attendance_records_one_open` allows one) — or null.
+   */
+  async openOf(db: Tx, employeeId: string): Promise<EmployeeOpenRecord | null> {
+    const row = await db.attendance_records.findFirst({
+      where: { employee_id: employeeId, clock_out_at: null, voided_at: null },
+      orderBy: [{ clock_in_at: 'desc' }, { id: 'desc' }],
+      select: {
+        id: true,
+        employee_id: true,
+        branch_id: true,
+        business_date: true,
+        clock_in_at: true,
+      },
+    });
+    return row === null ? null : { ...row, business_date: businessDateOf(row.business_date) };
+  }
+
+  /**
+   * `pg_advisory_xact_lock(hashtextextended('attendance:' || employee_id, 0))`, held to commit — every writer
+   * of one employee's records takes it first (design D3 step 4 · CG-DB-08 · module-map row `AttendanceLock`).
+   */
+  async lockEmployee(tx: Tx, employeeId: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`attendance:${employeeId}`}, 0))`;
+  }
+
+  /** The employee's open record (not clocked out, not voided), locked `FOR UPDATE`, or null (D3 step 5). */
+  async openForUpdate(tx: Tx, employeeId: string): Promise<AttendanceRecordRow | null> {
+    const rows = idRows.parse(
+      await tx.$queryRaw<unknown[]>`
+        SELECT id FROM attendance_records
+        WHERE employee_id = ${employeeId}::uuid AND clock_out_at IS NULL AND voided_at IS NULL
+        FOR UPDATE`,
+    );
+    const id = rows[0]?.id;
+    return id === undefined ? null : this.byId(tx, id);
+  }
+
+  async byId(db: Tx, id: string): Promise<AttendanceRecordRow | null> {
+    const row = await db.attendance_records.findUnique({ where: { id } });
+    return row === null ? null : { ...row, ...toRow(row) };
+  }
+
+  /** Inserts a self clock-in (method 1 QR_GPS — `attendance_records_method_fields_chk`). */
+  async insertClockIn(tx: Tx, input: NewClockIn): Promise<AttendanceRecordRow> {
+    const row = await tx.attendance_records.create({
+      data: {
+        id: input.id,
+        employee_id: input.employee_id,
+        branch_id: input.branch_id,
+        business_date: new Date(`${input.business_date}T00:00:00Z`),
+        clock_in_at: input.clock_in_at,
+        method: 1,
+        qr_token_id: input.qr_token_id,
+        clock_in_latitude: input.latitude,
+        clock_in_longitude: input.longitude,
+        clock_in_distance_meters: input.distance_meters,
+        clock_in_device_label: input.device_label,
+        schedule_shift_id: input.schedule_shift_id,
+        late_minutes: input.late_minutes,
+      },
+    });
+    return { ...row, ...toRow(row) };
+  }
+
+  /** Closes an open record: the time, the source, the position of a self clock-out and the early leave. */
+  async close(tx: Tx, id: string, input: RecordClose, now: Date): Promise<AttendanceRecordRow> {
+    const row = await tx.attendance_records.update({
+      where: { id },
+      data: {
+        clock_out_at: input.clock_out_at,
+        clock_out_source: input.clock_out_source,
+        clock_out_latitude: input.latitude,
+        clock_out_longitude: input.longitude,
+        clock_out_distance_meters: input.distance_meters,
+        early_leave_minutes: input.early_leave_minutes,
+        updated_at: now,
+      },
+    });
+    return { ...row, ...toRow(row) };
+  }
+
+  /** The ids among `shiftIds` that a non-voided record of the employee already matched (design D6). */
+  async matchedShiftIds(
+    db: Tx,
+    employeeId: string,
+    shiftIds: readonly string[],
+  ): Promise<Set<string>> {
+    if (shiftIds.length === 0) return new Set();
+    const rows = await db.attendance_records.findMany({
+      where: {
+        employee_id: employeeId,
+        voided_at: null,
+        schedule_shift_id: { in: [...shiftIds] },
+      },
+      select: { schedule_shift_id: true },
+      take: shiftIds.length,
+    });
+    return new Set(
+      rows.flatMap((row) => (row.schedule_shift_id === null ? [] : [row.schedule_shift_id])),
+    );
+  }
+
+  /** The label the session stores for the device — copied to the record at clock-in (D-AUTH-05). */
+  async sessionDeviceLabel(db: Tx, sessionId: string): Promise<string | null> {
+    const row = await db.user_sessions.findUnique({
+      where: { id: sessionId },
+      select: { device_label: true },
+    });
+    return row?.device_label ?? null;
+  }
+
+  /** The shifts a record points at, by id. */
+  async shiftRefs(
+    db: Tx,
+    ids: readonly string[],
+  ): Promise<{ id: string; starts_at: Date; ends_at: Date }[]> {
+    if (ids.length === 0) return [];
+    return db.schedule_shifts.findMany({
+      where: { id: { in: [...ids] } },
+      select: { id: true, starts_at: true, ends_at: true },
+      take: ids.length,
+    });
+  }
+
+  /** The employee's latest non-voided record, by clock-in — the replay of a clock-out looks at it (D5). */
+  async latestOf(db: Tx, employeeId: string): Promise<AttendanceRecordRow | null> {
+    const row = await db.attendance_records.findFirst({
+      where: { employee_id: employeeId, voided_at: null },
+      orderBy: [{ clock_in_at: 'desc' }, { id: 'desc' }],
+    });
+    return row === null ? null : { ...row, ...toRow(row) };
+  }
+
+  /**
+   * The employee's records dated `from` … `to`, voided ones included, newest clock-in first (P5.ATT.04).
+   * `take` is the cap plus one, so the caller can tell the cap was hit.
+   */
+  async ownIn(
+    db: Tx,
+    key: { employee_id: string; from: string; to: string; take: number },
+  ): Promise<AttendanceRecordRow[]> {
+    const rows = await db.attendance_records.findMany({
+      where: {
+        employee_id: key.employee_id,
+        business_date: {
+          gte: new Date(`${key.from}T00:00:00Z`),
+          lte: new Date(`${key.to}T00:00:00Z`),
+        },
+      },
+      orderBy: [{ clock_in_at: 'desc' }, { id: 'desc' }],
+      take: key.take,
+    });
+    return rows.map((row) => ({ ...row, ...toRow(row) }));
+  }
+}

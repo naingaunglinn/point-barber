@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
+import { CalendarClock, ChevronRight, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId } from 'react';
@@ -10,6 +10,10 @@ import { localized } from '@point/shared';
 import { Button, LanguageSwitch, PageHeader } from '@point/ui';
 
 import { useSettingsScreens } from '../../../../components/settings/settings-nav';
+import { useStockScreens } from '../../../../components/stock/stock-nav';
+import { useWebsiteScreens } from '../../../../components/website/website-nav';
+import { useCustomerAccess } from '../../../../lib/customers/access';
+import { useScheduleAccess } from '../../../../lib/schedule/access';
 import { useSetLanguage, useSignOut } from '../../../../lib/session/session-layer';
 import { useMe } from '../../../../lib/session/use-me';
 
@@ -19,12 +23,22 @@ import { useMe } from '../../../../lib/session/use-me';
 // has no user menu, so this is where they live; the modules of later changes join this menu. The Sales
 // section (add-receipts-list-lookup owner RL4) holds Receipts, open to everyone (no code), above Settings. The
 // Settings list (AD-NAV-02 · add-company-profile design D8 · proposal reading 13) holds the Settings screens the
-// user may open; it is not shown when there is none.
+// user may open; it is not shown when there is none. The Website list (add-website-management — owner
+// WM1 ★: on a phone Website sits in More) works the same way. Customers (add-customer-management design D11 ·
+// AD-NAV-02) has its entry here for every holder of a `customer.*` code.
+/** Between a module and its screen: "Team › Schedule". */
+const BREADCRUMB = ' › ';
+
 export function MoreScreen() {
   const tCommon = useTranslations('common.action');
   const t = useTranslations('auth.landing');
   const tSettings = useTranslations('settings.nav');
+  const tWebsite = useTranslations('website.nav');
+  const tStock = useTranslations('stock.nav');
+  const tCustomer = useTranslations('customer.nav');
   const tToday = useTranslations('today.nav');
+  const tTeam = useTranslations('team.nav');
+  const tMe = useTranslations('me.nav');
   const tReceipts = useTranslations('receipts');
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
@@ -32,7 +46,10 @@ export function MoreScreen() {
   const setLanguage = useSetLanguage();
   const signOut = useSignOut();
   const settings = useSettingsScreens();
-  const settingsHeading = useId();
+  const customers = useCustomerAccess().any;
+  const team = useScheduleAccess().any;
+  const website = useWebsiteScreens();
+  const stock = useStockScreens();
   const salesHeading = useId();
   if (me === undefined) return null;
   return (
@@ -63,31 +80,92 @@ export function MoreScreen() {
           </li>
         </ul>
       </nav>
-      {settings.length === 0 ? null : (
-        <nav aria-labelledby={settingsHeading} className="grid gap-1" data-testid="more-settings">
-          <h2 id={settingsHeading} className="text-sm text-muted-foreground">
-            {tSettings('title')}
-          </h2>
-          <ul className="grid divide-y divide-border rounded-md border border-border">
-            {settings.map((screen) => (
-              <li key={screen.key}>
-                <Link
-                  href={screen.href}
-                  data-testid={`more-settings-${screen.key}`}
-                  className="flex min-h-12 items-center justify-between gap-2 px-3 font-semibold break-words hover:bg-muted"
-                >
-                  <span>{screen.label}</span>
-                  <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-                </Link>
-              </li>
-            ))}
-          </ul>
+      {customers ? (
+        <nav
+          aria-label={tCustomer('title')}
+          className="grid gap-1"
+          data-testid="more-customers-nav"
+        >
+          <Link
+            href="/customers"
+            data-testid="more-customers"
+            className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
+          >
+            <span className="flex items-center gap-2">
+              <Users aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+              {tCustomer('title')}
+            </span>
+            <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+          </Link>
         </nav>
-      )}
+      ) : null}
+      {team ? (
+        <nav aria-label={tTeam('title')} className="grid gap-1" data-testid="more-team-nav">
+          <Link
+            href="/team/schedule"
+            data-testid="more-team-schedule"
+            className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
+          >
+            <span>{[tTeam('title'), tTeam('schedule')].join(BREADCRUMB)}</span>
+            <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+          </Link>
+        </nav>
+      ) : null}
+      <nav aria-label={tMe('schedule')} className="grid gap-1" data-testid="more-me-nav">
+        <Link
+          href="/me/schedule"
+          data-testid="more-my-schedule"
+          className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
+        >
+          <span className="flex items-center gap-2">
+            <CalendarClock aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            {tMe('schedule')}
+          </span>
+          <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+        </Link>
+      </nav>
+      <ScreenList heading={tStock('title')} screens={stock} testId="more-stock" />
+      <ScreenList heading={tWebsite('title')} screens={website} testId="more-website" />
+      <ScreenList heading={tSettings('title')} screens={settings} testId="more-settings" />
       <LanguageSwitch value={locale} onChange={setLanguage} />
       <Button fullWidth data-testid="more-sign-out" onClick={signOut}>
         {t('signOut')}
       </Button>
     </div>
+  );
+}
+
+/** One menu's screens as a list of links; nothing when the user may open none of them. */
+function ScreenList({
+  heading,
+  screens,
+  testId,
+}: Readonly<{
+  heading: string;
+  screens: readonly { key: string; label: string; href: string }[];
+  testId: string;
+}>) {
+  const headingId = useId();
+  if (screens.length === 0) return null;
+  return (
+    <nav aria-labelledby={headingId} className="grid gap-1" data-testid={testId}>
+      <h2 id={headingId} className="text-sm text-muted-foreground">
+        {heading}
+      </h2>
+      <ul className="grid divide-y divide-border rounded-md border border-border">
+        {screens.map((screen) => (
+          <li key={screen.key}>
+            <Link
+              href={screen.href}
+              data-testid={`${testId}-${screen.key}`}
+              className="flex min-h-12 items-center justify-between gap-2 px-3 font-semibold break-words hover:bg-muted"
+            >
+              <span>{screen.label}</span>
+              <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

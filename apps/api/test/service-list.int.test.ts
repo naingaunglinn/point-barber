@@ -26,9 +26,14 @@ const list = (query: Record<string, unknown>, scope: 'all' | string[] = 'all') =
   catalog.listServices(prisma, servicesQuerySchema.parse(query), scope);
 
 describe('ServiceCatalog.listServices (P2.SVC.01)', () => {
-  it('Scenario: Services sold at B3 — Haircut, Shave, Hair wash in catalogue order', async () => {
+  it('Scenario: Services sold at B3 — Haircut, Shave, Hair wash, Hair colour in catalogue order', async () => {
     const page = await list({ branch_id: branches.B3 });
-    expect(page.items.map((item) => item.name_en)).toStrictEqual(['Haircut', 'Shave', 'Hair wash']);
+    expect(page.items.map((item) => item.name_en)).toStrictEqual([
+      'Haircut',
+      'Shave',
+      'Hair wash',
+      'Hair colour',
+    ]);
     expect(page.items[0]).toMatchObject({
       id: services.HAIRCUT,
       category_id: serviceCategories.SERVICES,
@@ -49,6 +54,7 @@ describe('ServiceCatalog.listServices (P2.SVC.01)', () => {
     expect((await list({ branch_id: branches.B3 })).items.map((i) => i.name_en)).toStrictEqual([
       'Haircut',
       'Shave',
+      'Hair colour',
     ]);
     expect((await list({ branch_id: branches.B1 })).items.map((i) => i.name_en)).toContain(
       'Hair wash',
@@ -69,7 +75,9 @@ describe('ServiceCatalog.listServices (P2.SVC.01)', () => {
 
   it('filters by pricing mode, category and name (Myanmar or English)', async () => {
     expect((await list({ branch_id: branches.B3, pricing_mode: '1' })).items).toHaveLength(3);
-    expect((await list({ branch_id: branches.B3, pricing_mode: '2' })).items).toHaveLength(0);
+    expect(
+      (await list({ branch_id: branches.B3, pricing_mode: '2' })).items.map((i) => i.name_en),
+    ).toStrictEqual(['Hair colour']);
     expect(
       (await list({ category_id: serviceCategories.SERVICES, q: 'shav' })).items.map((i) => i.id),
     ).toStrictEqual([services.SHAVE]);
@@ -127,7 +135,7 @@ describe('ServiceCatalog.listServices (P2.SVC.01)', () => {
     expect(first.items.map((i) => i.name_en)).toStrictEqual(['Haircut', 'Shave']);
     expect(first.next_cursor).not.toBeNull();
     const second = await list({ branch_id: branches.B3, limit: '2', cursor: first.next_cursor });
-    expect(second.items.map((i) => i.name_en)).toStrictEqual(['Hair wash']);
+    expect(second.items.map((i) => i.name_en)).toStrictEqual(['Hair wash', 'Hair colour']);
     expect(second.next_cursor).toBeNull();
   });
 

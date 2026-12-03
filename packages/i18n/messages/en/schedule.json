@@ -1,0 +1,55 @@
+{
+  "pattern": {
+    "title": "Weekly pattern",
+    "from": "From",
+    "until": "Until",
+    "untilOpen": "No end date",
+    "addSegment": "Add time",
+    "removeSegment": "Remove this time",
+    "dayOff": "Day off",
+    "branch": "Branch",
+    "employee": "Employee",
+    "start": "Start",
+    "end": "End",
+    "history": "History",
+    "saved": "Shifts for the next 14 days are updated now; you can edit single days in the roster.",
+    "assignFirst": "Assign {name} to {branch} first.",
+    "warningsTitle": "Please check",
+    "chooseEmployee": "Choose an employee to see the pattern.",
+    "noEmployees": "No employees at this branch.",
+    "readOnly": "You can view this pattern but not change it."
+  },
+  "warning": {
+    "bookingsOutsideShift": "{count} bookings are now outside this barber's shifts. They were not changed.",
+    "shiftKeptAttendance": "The shift of {date} already has attendance, so it was kept."
+  },
+  "my": {
+    "empty": "No shifts yet.",
+    "closed": "Closed"
+  },
+  "roster": {
+    "title": "Roster",
+    "manual": "Edited",
+    "addShift": "Add shift",
+    "editShift": "Edit shift",
+    "remove": "Remove",
+    "usePattern": "Use the pattern",
+    "atBranch": "At {branch}",
+    "wholeBranch": "Whole branch",
+    "payrollLocked": "Payroll for {start} – {end} is finalized — shifts of this period are read-only.",
+    "note": "Note"
+  },
+  "conflicts": {
+    "title": "Conflicts to fix",
+    "empty": "Nothing to fix this week.",
+    "reason": {
+      "no_shift": "No shift",
+      "on_leave": "On leave",
+      "branch_closed": "Branch closed",
+      "not_eligible": "Not eligible",
+      "not_assigned": "Not at this branch",
+      "employee_inactive": "Employee inactive",
+      "service_inactive": "Service not available"
+    }
+  }
+}

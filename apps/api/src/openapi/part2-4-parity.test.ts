@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildOpenApiDocument } from './document.js';
-import { LEAVE_TYPE_OPERATIONS, LEAVE_TYPE_SCHEMAS, PART2_4_SCHEMAS } from './part2-4-contract.js';
+import {
+  DISCOUNT_CODE_OPERATIONS,
+  DISCOUNT_CODE_SCHEMAS,
+  LEAVE_TYPE_OPERATIONS,
+  LEAVE_TYPE_SCHEMAS,
+  PART2_4_SCHEMAS,
+} from './part2-4-contract.js';
 
 // add-walkin-visit-checkout task 2.5 — the generated response schemas of tasks 2.2 – 2.4 equal the
 // Part 2 / 3 / 4 OpenAPI schemas (API-ERR-03): every member with its type, format and enum, the
@@ -94,8 +100,24 @@ function shapeOf(schema: Schema, components: Record<string, Schema>): Shape {
   };
 }
 
+// add-discount-codes task 1.6 — LS4 (owner 20/Nov/2026, API Part 4 v1.8): `SaleDiscount.discount_type` and
+// `rounded_to_amount` are nullable. The contract copy still has them non-null until v1.8 is on `main`, so
+// the comparison reads that one component with the two members nullable; every other member is as copied.
+const SALE_DISCOUNT = PART2_4_SCHEMAS.SaleDiscount as Schema;
+const CONTRACT: Record<string, Schema> = {
+  ...PART2_4_SCHEMAS,
+  SaleDiscount: {
+    ...SALE_DISCOUNT,
+    properties: {
+      ...(SALE_DISCOUNT.properties as Record<string, Schema>),
+      discount_type: { type: ['integer', 'null'], enum: [1, 2] },
+      rounded_to_amount: { type: ['integer', 'null'] },
+    },
+  },
+};
+
 function expectParity(contractIn: Schema, generatedIn: Schema, path: string): void {
-  const contract = shapeOf(contractIn, PART2_4_SCHEMAS);
+  const contract = shapeOf(contractIn, CONTRACT);
   const actual = shapeOf(generatedIn, generated);
   expect(actual.types, `${path} type`).toStrictEqual(contract.types);
   if (contract.format !== undefined) expect(actual.format, `${path} format`).toBe(contract.format);
@@ -126,7 +148,7 @@ const ABSENT: Record<string, readonly string[]> = {
 
 /** The contract schema `name` without its ABSENT members. */
 function contractOf(name: string): Schema {
-  const contract = PART2_4_SCHEMAS[name] as Schema;
+  const contract = CONTRACT[name] as Schema;
   const absent = ABSENT[name] ?? [];
   if (absent.length === 0) return contract;
   const properties = Object.entries(contract.properties as Record<string, Schema>).filter(
@@ -140,6 +162,10 @@ describe('generated response schemas = OpenAPI Part 2 / 3 / 4 (add-walkin-visit-
     expect(generated[name], name).toBeDefined();
     expectParity(contractOf(name), generated[name] as Schema, name);
   });
+
+  it.todo(
+    'SaleDiscount = the OpenAPI copy itself — GATED on LS4 (API Part 4 v1.8 on main; add-discount-codes 1.6)',
+  );
 
   it('a nullable member stays nullable and a required one required (the check bites)', () => {
     const sale = generated.Sale as Schema;
@@ -223,5 +249,56 @@ describe('add-customer-management task 1.7 — the customer schemas = OpenAPI Pa
     expect(() => {
       expectParity(PART2_4_SCHEMAS.TimelineEntry as Schema, broken, 'TimelineEntry');
     }).toThrow(/TimelineEntry\.at type/);
+  });
+});
+
+// add-discount-codes task 2.13 — P4.DSC.01 – 07 and P4.SAL.08 / 09: the four code schemas, the apply body
+// and the nine operations equal OpenAPI Part 4 (API-ERR-03).
+describe('add-discount-codes · DiscountCode* and the nine P4 operations = OpenAPI Part 4', () => {
+  it.each(Object.keys(DISCOUNT_CODE_SCHEMAS))('%s', (name) => {
+    expect(generated[name], name).toBeDefined();
+    expectParity(DISCOUNT_CODE_SCHEMAS[name] as Schema, generated[name] as Schema, name);
+  });
+
+  it('the nine operations: id, parameters, body and answer', () => {
+    const paths = document.paths as Record<string, Record<string, Operation>>;
+    const refOf = (schema: Schema | undefined) =>
+      typeof schema?.$ref === 'string' ? schema.$ref.split('/').pop() : undefined;
+    for (const [key, contract] of Object.entries(DISCOUNT_CODE_OPERATIONS)) {
+      const [method = '', path = ''] = key.split(' ');
+      const operation = paths[path]?.[method];
+      expect(operation?.operationId, key).toBe(contract.operationId);
+      expect(operation?.parameters?.map((parameter) => parameter.name) ?? [], key).toStrictEqual(
+        contract.parameters,
+      );
+      expect(refOf(operation?.requestBody?.content['application/json']?.schema), key).toBe(
+        contract.body,
+      );
+      const answer = operation?.responses?.[contract.status];
+      expect(answer, key).toBeDefined();
+      if (contract.answer !== undefined)
+        expect(refOf(answer?.content?.['application/json']?.schema), key).toBe(contract.answer);
+    }
+  });
+});
+
+// add-schedule-patterns A4 — the one shared `Warning` carries the optional `items` (owner decision
+// 26/Nov/2026, point-sdd #40): `shift_kept_attendance` lists `{ shift_id, shift_date }` items.
+describe('the shared Warning carries optional items', () => {
+  const warning = generated.Warning as Schema;
+
+  it('items is an optional array of objects in the generated schema and in the contract', () => {
+    for (const schema of [warning, PART2_4_SCHEMAS.Warning as Schema]) {
+      const properties = schema.properties as Record<string, Schema>;
+      expect(properties.items).toMatchObject({ type: 'array', items: { type: 'object' } });
+      expect(schema.required).toStrictEqual(['code']);
+    }
+  });
+
+  it('the check bites when the generated Warning loses items', () => {
+    const { items: _items, ...rest } = warning.properties as Record<string, Schema>;
+    expect(() => {
+      expectParity(PART2_4_SCHEMAS.Warning as Schema, { ...warning, properties: rest }, 'Warning');
+    }).toThrow(/Warning members/);
   });
 });

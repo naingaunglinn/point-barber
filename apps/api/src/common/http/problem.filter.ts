@@ -13,10 +13,14 @@ import { AppConfig } from '../config/config.js';
 import {
   isBranchCodeTaken,
   isCancelReasonNameTaken,
+  isDiscountCodeTaken,
   isCatalogueNameTaken,
   isClientRequestIdConflict,
   isFinishedImmutable,
+  isInventoryNameTaken,
   isLeaveTypeNameTaken,
+  isOptionNameTaken,
+  isPaymentMethodTaken,
   isPaymentReferenceConflict,
   isShiftOverlap,
 } from '../database/errors.js';
@@ -64,8 +68,17 @@ function toProblem(error: unknown): ProblemException | null {
     return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // A Myanmar name another non-archived leave type holds (add-leave-types design D5).
   if (isLeaveTypeNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
+  // An option group or value name already held (add-option-services design D4 step 2).
+  if (isOptionNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // The same for a cancel reason's Myanmar name (add-booking-cancel-reasons design D6).
   if (isCancelReasonNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
+  // A code text the company already holds, archived or not (add-discount-codes design D3).
+  if (isDiscountCodeTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
+  // A name, SKU or reason name of the Part 6 masters (add-product-catalogue design D8).
+  if (isInventoryNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
+  // A payment method's code or non-archived Myanmar name the company already has (add-payment-methods-admin
+  // design D3): the unique indexes decide a race (API-IDEM-05).
+  if (isPaymentMethodTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // Two writers raced into the shift EXCLUDE (D-SCH-02 · Part 2 §13b): the whole transaction rolled back.
   if (isShiftOverlap(error)) return new ProblemException(ErrorCode.SHIFT_OVERLAP, 409);
   // The second wall (add-walkin-visit-checkout design D9): a finished record reached its guard trigger.

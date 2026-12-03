@@ -111,6 +111,32 @@
     "empty": "No service found",
     "detail": "{duration} · {price}"
   },
+  "product": {
+    "add": "＋ Add product",
+    "inStock": "{quantity} in stock",
+    "quantity": "{quantity} × {unit}",
+    "fewer": "One fewer {product}",
+    "more": "One more {product}",
+    "removeTitle": "Remove product",
+    "removeConsequence": "{product} stays on the sale, struck through, and is no longer charged.",
+    "warning": {
+      "negative": "Only {quantity} in stock at {branch}"
+    }
+  },
+  "productSale": {
+    "start": "Sell products only",
+    "header": "Product sale",
+    "started": "Started {time}",
+    "progress": "Products ✓ → Payment → Finish"
+  },
+  "sale": {
+    "cancel": {
+      "action": "Cancel sale",
+      "reasonLabel": "Why is this sale cancelled?",
+      "consequence": "The sale is cancelled: nothing is charged and no stock moves.",
+      "locked": "Cancelled {datetime}"
+    }
+  },
   "help": {
     "offline": {
       "title": "No connection",
@@ -126,5 +152,28 @@
   },
   "cancelled": {
     "locked": "Marked incomplete {datetime} by {name}: {reason}"
+  },
+  "discount": {
+    "add": "Add discount",
+    "codeLabel": "Discount code",
+    "codeList": "Codes you can use",
+    "apply": "Apply",
+    "remove": "Remove",
+    "phoneRequired": "This code needs the customer's phone number",
+    "reason": {
+      "not_found": "This code was not found",
+      "inactive": "This code is turned off",
+      "not_started": "This code has not started yet",
+      "expired": "This code has expired",
+      "not_valid_here": "This code is not valid at this branch",
+      "exhausted": "This code has been fully used"
+    }
+  },
+  "collector": {
+    "change": "Change",
+    "title": "Who collected the money?",
+    "clockedIn": "Clocked in",
+    "default": "Default",
+    "search": "Search staff"
   }
 }

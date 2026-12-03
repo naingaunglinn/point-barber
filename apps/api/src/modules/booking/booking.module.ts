@@ -1,11 +1,18 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 
+import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { BranchUsage, PeopleModule } from '../people/index.js';
 import { ClosureBookings, CodeTables, PlatformModule } from '../platform/index.js';
+import { BookingsOutsideShift, SchedulingModule } from '../scheduling/index.js';
 import { CancelReasonReads } from './cancel-reasons/cancel-reason-reads.js';
 import { CancelReasonSeed } from './cancel-reasons/cancel-reason-seed.js';
 import { CancelReasonWrites } from './cancel-reasons/cancel-reason-writes.js';
+import { BookingItems } from './bookings/booking-items.js';
+import { BookedBlocks } from './bookings/booked-blocks.js';
+import { BookingAccess } from './bookings/booking-access.js';
+import { BookingsController } from './bookings/bookings.controller.js';
+import { ManageToken } from './bookings/manage-token.js';
 import { CancelReasonsController } from './cancel-reasons/cancel-reasons.controller.js';
 import { CancelReasons } from './cancel-reasons/cancel-reasons.js';
 import { CustomerStats } from './customers/customer-stats.js';
@@ -14,6 +21,7 @@ import { CustomersController } from './customers/customers.controller.js';
 import { Customers } from './customers/customers.js';
 import { BookingReads } from './reads/booking-reads.js';
 import { BookingsRepository } from './repositories/bookings.repository.js';
+import { BusyBlocksRepository } from './repositories/busy-blocks.repository.js';
 import { CancelReasonsRepository } from './repositories/cancel-reasons.repository.js';
 import { CustomerBookingsRepository } from './repositories/customer-bookings.repository.js';
 import { CustomersRepository } from './repositories/customers.repository.js';
@@ -24,9 +32,11 @@ import { CustomersRepository } from './repositories/customers.repository.js';
 // for through its BranchUsage registry (P1-RULE-09 · design D1) — people never imports booking.
 // add-booking-cancel-reasons adds the cancel-reason master list and its base-seed step (design D1 · D3).
 // add-website-management adds `BookingReads` (the bookings inside a closure — design D7).
+// add-schedule-patterns adds `BookedBlocks`, the implementation of scheduling's `BookedBlocksPort` (design D1).
+// add-staff-booking adds `BookingAccess` (the guard's resolver and loader) and the create route (design D2).
 @Module({
-  imports: [PlatformModule, PeopleModule],
-  controllers: [CustomersController, CancelReasonsController],
+  imports: [PlatformModule, PeopleModule, SchedulingModule],
+  controllers: [CustomersController, CancelReasonsController, BookingsController],
   providers: [
     CustomersRepository,
     BookingsRepository,
@@ -40,8 +50,13 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     CancelReasonReads,
     CancelReasonWrites,
     CancelReasons,
+    BookedBlocks,
+    BookingAccess,
+    ManageToken,
+    BusyBlocksRepository,
+    BookingItems,
   ],
-  exports: [Customers, BookingReads, CancelReasons],
+  exports: [Customers, BookingReads, CancelReasons, BookingItems],
 })
 export class BookingModule implements OnModuleInit {
   constructor(
@@ -52,9 +67,18 @@ export class BookingModule implements OnModuleInit {
     private readonly cancelReasonSeed: CancelReasonSeed,
     private readonly closureBookings: ClosureBookings,
     private readonly reads: BookingReads,
+    private readonly outsideShift: BookingsOutsideShift,
+    private readonly blocks: BookedBlocks,
+    private readonly access: BookingAccess,
+    private readonly targets: TargetResolvers,
+    private readonly orSelf: OrSelfResolvers,
   ) {}
 
   onModuleInit(): void {
+    // add-staff-booking design D2: the booking.selfCreate resolver and the loader of the entity routes.
+    this.access.register(this.targets, this.orSelf);
+    // add-schedule-patterns design D1: `scheduling` declares the port, `booking` implements it.
+    this.outsideShift.use(this.blocks);
     // The bookings inside a closure (add-website-management design D7): platform asks through this port.
     this.closureBookings.use({
       bookedInRange: (range) => this.reads.bookedInRange(range),

@@ -31,18 +31,57 @@ export const REDACTED_KEYS = [
   'shares',
   'archive_reason',
   'salary',
+  // add-attendance-clock · P5-RULE-17 · CG-OBS-03 · owner AC-S1 = A: the scanned branch QR token and
+  // the phone's position — taken only at clock-in and clock-out, never logged, traced or reported.
+  'qr_token',
+  'latitude',
+  'longitude',
+  'clock_in_latitude',
+  'clock_in_longitude',
+  'clock_out_latitude',
+  'clock_out_longitude',
+  // The members of a presigned bucket link (CG-SEC-10 · add-attachments-upload design D9).
+  'x-amz-signature',
+  'x-amz-credential',
+  'x-amz-security-token',
+  // add-staff-booking task 1.6 · D-BKG-11 · P3-RULE-10: the client-made manage token of a booking, and the
+  // captcha token the website booking (add-public-booking-modal) sends.
+  'manage_token',
+  'captcha_token',
 ] as const;
 
 export const REDACTED = '[redacted]';
+
+// It ends before a backslash too, so it can run on a JSON line without eating an escaped quote.
+const SIGNED_URL_MEMBER = /X-Amz-(?:Signature|Credential|Security-Token)=[^&#\s"'<>\\]*/gi;
+
+/**
+ * A presigned link's signature, credential and token replaced, wherever a URL stands in a text (a log
+ * field, an error message): the link is a secret for as long as it lives (CG-SEC-10 · ADR-014).
+ */
+export const redactSignedUrls = (text: string): string =>
+  text.replace(
+    SIGNED_URL_MEMBER,
+    (member) => `${member.slice(0, member.indexOf('=') + 1)}${REDACTED}`,
+  );
 
 const EMAIL = /[^\s@<>()"',;]+@[^\s@<>()"',;]+\.[A-Za-z]{2,}/g;
 const LONG_DIGITS = /\d{8,}/g;
 // A Myanmar mobile number as people write it: 09 or +95 9, then 6 to 9 digits with spaces or dashes.
 const MM_PHONE = /(?:\+95[\s-]?|\b0)9(?:[\s-]?\d){6,9}\b/g;
 
-/** E-mail addresses, Myanmar mobile numbers in any spacing and runs of 8+ digits replaced. */
+// The `t` of the poster address `/clock?t=<token>` (P5-RULE-17): a base64url value of 43 characters.
+const QR_TOKEN_PARAM = /([?&]t=)[\w-]{16,}/g;
+
+/**
+ * E-mail addresses, Myanmar mobile numbers in any spacing, runs of 8+ digits and the `t` value of a
+ * poster address replaced.
+ */
 export const redactText = (text: string): string =>
-  text.replace(EMAIL, REDACTED).replace(MM_PHONE, REDACTED).replace(LONG_DIGITS, REDACTED);
+  redactSignedUrls(text.replace(QR_TOKEN_PARAM, `$1${REDACTED}`))
+    .replace(EMAIL, REDACTED)
+    .replace(MM_PHONE, REDACTED)
+    .replace(LONG_DIGITS, REDACTED);
 
 const DENIED = new Set<string>(REDACTED_KEYS);
 

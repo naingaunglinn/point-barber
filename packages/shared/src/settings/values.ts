@@ -95,6 +95,9 @@ const JSON_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   'payroll.manual_allocation': z.record(z.uuid(), z.record(z.uuid(), sharePercentSchema)),
 };
 
+/** A `time` value: `HH:mm`, 24-hour, Myanmar Time (API-DATA-03 · add-settings-store design D2 note 05/Nov/2026). */
+export const TIME_PATTERN = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+
 /** The Zod schema of a value of `entry` (design D2), with the cross-key bounds of `bounds`. */
 export function valueSchema(entry: ValueSchemaEntry, bounds: ValueBounds = {}): z.ZodType {
   const { validation } = entry;
@@ -117,6 +120,8 @@ export function valueSchema(entry: ValueSchemaEntry, bounds: ValueBounds = {}): 
     }
     case 'boolean':
       return z.boolean();
+    case 'time':
+      return z.string().regex(TIME_PATTERN);
     case 'text_mm_en': {
       if (validation.max_length === undefined) {
         throw new Error(`the text setting ${entry.key} has no max_length`);
@@ -126,6 +131,9 @@ export function valueSchema(entry: ValueSchemaEntry, bounds: ValueBounds = {}): 
     }
     case 'uuid':
       return validation.nullable === true ? z.uuid().nullable() : z.uuid();
+    case 'ref:stock_adjustment_reasons':
+      // A UUID here; that it names an ACTIVE row of the table is the API's check (SettingRefs).
+      return z.uuid();
     case 'json': {
       const schema = JSON_SCHEMAS[entry.key];
       if (schema === undefined)
