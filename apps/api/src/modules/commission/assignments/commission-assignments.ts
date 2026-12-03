@@ -139,7 +139,7 @@ export class CommissionAssignments {
   /** 404 for an unknown employee, plan or branch; 422 `plan_inactive`; 422 `not_assigned_to_branch`. */
   private async checkTargets(
     tx: Tx,
-    body: PlanAssignmentCreate,
+    body: Pick<PlanAssignmentCreate, 'employee_id' | 'commission_plan_id'>,
     branchId: string | null,
     from: string,
     changed: { readonly plan: boolean; readonly branch: boolean },
