@@ -9,6 +9,7 @@ import { SUMMARIES } from '../../test/branch-fixtures';
 import { EMPLOYEE_IDS, PEOPLE, assignmentOf, employeeOf } from '../../test/employee-fixtures';
 import { renderPos, routeFetch } from '../../test/pos-render';
 import { json, problem } from '../../test/render';
+import { mockViewport } from '../../test/viewport';
 
 // add-employee-management task 11.1 — "The Access tab shows the login state, the invite buttons and the devices"
 // (AD-EMP-02 · AD-LOGIN-04 · AD-CONF-01 / 02 · AD-PERM-02 · AD-CMP-05 · P1.EMP.13 – 16): Ma Thida's invited login with
@@ -70,6 +71,7 @@ const sessionsOf = (e: { id: string }) => `GET /api/v1/employees/${e.id}/session
 
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
+  mockViewport(1280);
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
 });
