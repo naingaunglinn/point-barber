@@ -56,10 +56,10 @@ function rateUnits(rate: string): bigint {
   return BigInt(whole) * 10_000n + BigInt(fraction.padEnd(4, '0'));
 }
 
-/** `round_half_up(amount × rate ÷ 100)` in one integer step (amount ≥ 0). */
-export function reversalCommission(amount: Mmk, rate_percent: string): Mmk {
-  if (amount < 0n) throw new RangeError('A refund amount must be ≥ 0');
-  return ((amount * rateUnits(rate_percent) + 500_000n) / 1_000_000n) as Mmk;
+/** `round_half_up(refunded × rate ÷ 100)` in one integer step (amount ≥ 0). */
+export function reversalCommission(refunded: Mmk, rate_percent: string): Mmk {
+  if (refunded < 0n) throw new RangeError('A refund amount must be ≥ 0');
+  return ((refunded * rateUnits(rate_percent) + 500_000n) / 1_000_000n) as Mmk;
 }
 
 /**
