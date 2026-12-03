@@ -38,6 +38,8 @@ const PART3_MODULES = new Set(['customer', 'booking_cancel_reason', 'booking']);
 const PART3_BOOKING_MODULES = new Set(['booking']);
 /** The Part 5 §14 modules on main so far: `payroll` and `receivable` (add-receivables), below. */
 const PART5_MODULES = new Set(['payroll', 'receivable']);
+/** The Part 8 §14 `backup` module of add-backup-restore, below. */
+const PART8_BACKUP_MODULES = new Set(['backup']);
 /** The Part 5 §14 `payroll_category` module of add-salaries-pay-tab, below. */
 const PART5_CATEGORY_MODULES = new Set(['payroll_category']);
 /** The Part 7 §10 module on main so far: `closing` (add-daily-closing), below; the cash-out and finance codes come later. */
@@ -163,6 +165,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART6_TRANSFER_MODULES,
       ...PART6_PURCHASE_MODULES,
       ...PART8_MODULES,
+      ...PART8_BACKUP_MODULES,
     ]);
     expect(PERMISSIONS.filter((entry) => !modules.has(entry.module))).toStrictEqual([]);
   });
@@ -867,5 +870,25 @@ describe('add-cash-outs-returns · finance-closing · Five cash-out permission c
   it('types a cashout code', () => {
     const code: PermissionCode = 'cashout.return';
     expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-backup-restore task 1.3 — spec "The codes backup.view and backup.restore exist…" (API Part 8 §14 ·
+// ADR-011 · ADR-012 · D-ROLE-03 · D-ROLE-08): both `special`, company level, one label key each. The sync
+// that gives them to the company-admin role and not to the Manager or the Barber: base-seed.int.test.ts.
+describe('add-backup-restore · data-management · The codes backup.view and backup.restore exist at company level', () => {
+  it('holds the two codes once each, special and company, with their label keys', () => {
+    const codes = PERMISSIONS.filter((entry) => PART8_BACKUP_MODULES.has(entry.module));
+    expect(
+      codes.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['backup.view', 'special · company', 'permission.backup.view'],
+      ['backup.restore', 'special · company', 'permission.backup.restore'],
+    ]);
+  });
+
+  it('types the codes and answers their level', () => {
+    const code: PermissionCode = 'backup.restore';
+    expect(permissionLevel(code)).toBe('company');
   });
 });

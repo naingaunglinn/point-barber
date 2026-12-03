@@ -95,6 +95,8 @@ export const ImportJobRowStatus = {
 } as const;
 /** part8. */
 export const BackupRunStatus = { RUNNING: 1, SUCCESS: 2, FAILED: 3 } as const;
+/** part8 — `backup_runs.kind` (`backup_runs_kind_chk`; add-backup-restore D-DB-03). */
+export const BackupRunKind = { DAILY: 1, WEEKLY: 2, RESTORE_TEST: 3, RESTORE: 4 } as const;
 /**
  * part1 — branches.status. The status chips of the branch list and the INACTIVE badge of the list and
  * the detail (add-branch-management design D9 · AD-CMP-05 master data: ACTIVE shows no badge), so it has

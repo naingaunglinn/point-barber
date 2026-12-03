@@ -366,6 +366,21 @@ describe('add-salaries-pay-tab · payroll · The catalogue gains six private cod
   });
 });
 
+// add-backup-restore task 1.2 — spec "The codes backup.view and backup.restore exist…" (Part 8 §14 ·
+// P8-RULE-01 · D-ROLE-03 · D-ROLE-08): the sync gives the company-admin role both codes; the seed Manager
+// and Barber hold neither.
+describe('add-backup-restore · data-management · The codes backup.view and backup.restore are held by the Admin only', () => {
+  it('Scenario: Admin holds both, Manager and Barber neither', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const backup = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('backup.'));
+    expect(backup('Admin')).toStrictEqual(['backup.restore', 'backup.view']);
+    expect(backup('Manager')).toStrictEqual([]);
+    expect(backup('Barber')).toStrictEqual([]);
+  });
+});
+
 // add-daily-closing task 1.2 — spec "Three closing permission codes at branch level" (Part 7 §10 ·
 // D-FIN-06 · D-ROLE-09): the sync gives the company-admin role the three codes; the seed Manager holds
 // `closing.view` and `closing.close` and not `closing.reopen`; the seed Barber holds none.
