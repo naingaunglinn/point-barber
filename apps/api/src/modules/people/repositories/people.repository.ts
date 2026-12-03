@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { type BranchAssignment, type BranchSummary, businessDateOf } from '@point/shared';
 
 import { PrismaService } from '../../../common/database/prisma.service.js';
+import type { Tx } from '../../../common/database/transaction-runner.js';
 import { TransactionScope } from '../../../common/database/transaction-scope.js';
+import { READ_ROW_CEILING, assertWithinCeiling } from '../../../common/limits.js';
 
 /** The seven members of `BranchSummary` — no address, e-mail or location (P1.BR.01 · design D15). */
 const BRANCH_SUMMARY = {
@@ -47,6 +49,21 @@ export class PeopleRepository {
 
   private get db() {
     return TransactionScope.current()?.tx ?? this.prisma;
+  }
+
+  /**
+   * `employeeIds` in the order of the employee picker P1.EMP.09 — `name_mm`, then employee id — ids that
+   * name no employee dropped (add-availability-lookup reading 9). One query, in the caller's transaction.
+   */
+  async pickerOrder(db: Tx, employeeIds: readonly string[]): Promise<string[]> {
+    if (employeeIds.length === 0) return [];
+    const rows = await db.employees.findMany({
+      where: { id: { in: [...employeeIds] } },
+      orderBy: [{ name_mm: 'asc' }, { id: 'asc' }],
+      select: { id: true },
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'PeopleRepository.pickerOrder').map((row) => row.id);
   }
 
   /** The employee of a user with the members `/me` shows (P1.ME.01). */

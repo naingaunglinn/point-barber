@@ -373,3 +373,110 @@ describe('add-schedule-roster · scheduling · The conflicts panel', () => {
     ).toStrictEqual(['No shift', 'Not eligible']);
   });
 });
+
+describe('add-schedule-roster · scheduling · The roster — the barber view (task 5.3 · AD-CAL-06 · AD-CAL-03)', () => {
+  const BARBER_URL = `/api/v1/schedule/shifts?from=2026-10-05&to=2026-10-11&employee_id=${EMPLOYEES.zin}`;
+  const ZIN = person(EMPLOYEES.zin, 'E001', 'U Kyaw Zin');
+  // Scenario "The barber view across branches": B1 09:00–13:00 redacted (a branch the caller cannot see) and
+  // B3 14:00–18:00 in the caller's own branch.
+  const ACROSS = rosterSchema.parse({
+    items: [
+      shift(40, EMPLOYEES.zin, '2026-10-05', ['09:00', '13:00'], { branch_id: B1, redacted: true }),
+      shift(41, EMPLOYEES.zin, '2026-10-05', ['14:00', '18:00']),
+      shift(42, EMPLOYEES.zin, '2026-10-07', ['14:00', '18:00']),
+    ],
+    leaves: [
+      {
+        leave_id: '0199a3f2-0000-7000-8009-000000000002',
+        employee_id: EMPLOYEES.zin,
+        start_at: '2026-10-08T00:00:00+06:30',
+        end_at: '2026-10-08T13:00:00+06:30',
+        status: LeaveStatus.PENDING,
+        leave_type_id: '0199a3f2-0000-7000-8010-000000000001',
+      },
+    ],
+    closures: [],
+  });
+  const barber = (me: MeResponse = manager(), extra: Parameters<typeof routeFetch>[1] = {}) => {
+    address = `branch=${B3}&week=2026-10-05&employee=${EMPLOYEES.zin}`;
+    return route(me, {
+      [`GET /api/v1/employees?branch_id=${B3}&status=1&limit=100`]: json(200, {
+        items: [...PEOPLE, ZIN],
+      }),
+      [`GET ${BARBER_URL}`]: json(200, ACROSS),
+      'GET /api/v1/branches': json(200, { items: [BRANCHES.B1, BRANCHES.B3] }),
+      ...extra,
+    });
+  };
+
+  it('one row per day of the week; the day of two branches shows both, the other branch as a hatched “At …” block', async () => {
+    barber();
+    await screen.findByTestId('roster-barber');
+    expect(screen.getAllByRole('row').map((row) => row.getAttribute('data-testid'))).toStrictEqual(
+      WEEK.concat('2026-10-11').map((date) => `roster-barber-day-${date}`),
+    );
+    const monday = screen.getByTestId('roster-barber-day-2026-10-05');
+    const hidden = await within(monday).findByTestId(
+      'roster-at-0199a3f2-0000-7000-8004-000000000040',
+    );
+    expect(hidden.textContent).toContain('At Point 1.0');
+    expect(hidden.textContent).toContain('9:00 AM – 1:00 PM');
+    expect(hidden.tagName).toBe('SPAN');
+    const own = within(monday).getByTestId('roster-shift-0199a3f2-0000-7000-8004-000000000041');
+    expect(own.textContent).toContain('Point 3.0');
+    expect(own.textContent).toContain('2:00 PM – 6:00 PM');
+  });
+
+  it('the shift at a branch the caller may edit is a button; the redacted one is never a control', async () => {
+    barber();
+    const own = await screen.findByTestId('roster-shift-0199a3f2-0000-7000-8004-000000000042');
+    expect(own.tagName).toBe('BUTTON');
+    expect(screen.queryByTestId('roster-shift-0199a3f2-0000-7000-8004-000000000040')).toBeNull();
+  });
+
+  it('shows the barber’s leave block of the day', async () => {
+    barber();
+    const thursday = await screen.findByTestId('roster-barber-day-2026-10-08');
+    expect(thursday.textContent).toContain('On leave');
+    expect(thursday.textContent).toContain('12:00 AM – 1:00 PM');
+  });
+
+  it('the barber switch: “Whole branch” first, then the employees; each choice is the address', async () => {
+    route(manager());
+    fireEvent.click(await screen.findByTestId('roster-employee-E004'));
+    expect(replace).toHaveBeenCalledWith(
+      `/team/schedule?branch=${B3}&week=2026-10-05&employee=${EMPLOYEES.aung}`,
+    );
+    expect(screen.getByText('Whole branch')).toBeTruthy();
+  });
+
+  it('“Whole branch” leaves the barber view', async () => {
+    barber();
+    await screen.findByTestId('roster-barber');
+    fireEvent.click(screen.getByTestId('roster-employee-all'));
+    expect(replace).toHaveBeenCalledWith(`/team/schedule?branch=${B3}&week=2026-10-05`);
+  });
+
+  it('the week arrows keep the barber in the address', async () => {
+    barber();
+    await screen.findByTestId('roster-barber');
+    fireEvent.click(screen.getByTestId('roster-week-next'));
+    expect(replace).toHaveBeenCalledWith(
+      `/team/schedule?branch=${B3}&week=2026-10-12&employee=${EMPLOYEES.zin}`,
+    );
+  });
+
+  it('a barber of another branch is not offered: an unknown employee in the address shows the branch week', async () => {
+    address = `branch=${B3}&week=2026-10-05&employee=0199a3f2-0000-7000-8003-0000000000ff`;
+    route(manager());
+    expect(await screen.findByTestId('roster-grid')).toBeTruthy();
+    expect(screen.queryByTestId('roster-barber')).toBeNull();
+  });
+
+  it('a read of the barber that fails shows the error state with a retry, not the branch grid', async () => {
+    barber(manager(), { [`GET ${BARBER_URL}`]: json(500, problem(500, 'internal')) });
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(screen.queryByTestId('roster-grid')).toBeNull();
+  });
+});

@@ -18,6 +18,7 @@ const NONE: ActionRights = {
   sale_delete: false,
   sale_finish_override: false,
   sale_refund: false,
+  sale_adjust: false,
 };
 const MANAGER: ActionRights = {
   visit_update: true,
@@ -25,6 +26,7 @@ const MANAGER: ActionRights = {
   sale_delete: true,
   sale_finish_override: true,
   sale_refund: false,
+  sale_adjust: false,
 };
 /** The Admin holds sale.refund at company scope (seed). */
 const ADMIN: ActionRights = { ...MANAGER, sale_refund: true };
