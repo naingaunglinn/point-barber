@@ -50,9 +50,11 @@ test.afterEach(() => {
   expect(walkinViolations, 'securitypolicyviolation events').toStrictEqual([]);
 });
 
-/** The row of a type in the list, found by the name it shows. */
+/** The row of a type in the list, found by the exact name it shows ("Paid leave" is not "Unpaid leave"). */
 const rowNamed = (page: Page, name: string): Locator =>
-  page.locator('[data-testid^="leave-type-row-"]', { hasText: name });
+  page.locator('[data-testid^="leave-type-row-"]', {
+    hasText: new RegExp(`^${name}$`),
+  });
 
 /** The list item of the reorder list that holds a type. */
 const itemNamed = (page: Page, name: string): Locator =>
