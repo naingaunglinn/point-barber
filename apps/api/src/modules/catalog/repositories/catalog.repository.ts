@@ -165,7 +165,8 @@ export class CatalogRepository {
     db: Tx,
     key: {
       branch_id: string;
-      employee_ids: readonly string[];
+      /** Absent = every employee of the branch. */
+      employee_ids?: readonly string[];
       service_ids: readonly string[];
       from: string;
       to: string;
@@ -179,11 +180,11 @@ export class CatalogRepository {
       home_allowed: boolean;
     }[]
   > {
-    if (key.employee_ids.length === 0 || key.service_ids.length === 0) return [];
+    if (key.employee_ids?.length === 0 || key.service_ids.length === 0) return [];
     const rows = await db.employee_service_eligibilities.findMany({
       where: {
         branch_id: key.branch_id,
-        employee_id: { in: [...key.employee_ids] },
+        ...(key.employee_ids === undefined ? {} : { employee_id: { in: [...key.employee_ids] } }),
         service_id: { in: [...key.service_ids] },
         archived_at: null,
         effective_from: { lte: day(key.to) },
