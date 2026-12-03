@@ -23,4 +23,25 @@ export class AuditReads {
     });
     return row?.actor_user_id ?? null;
   }
+
+  /**
+   * The `after_data` of the oldest application audit row (source 1) of the entity with `action`; null when
+   * there is none (add-commission-plans task 3.10: `closed_previous` of a `commission.assign` row).
+   */
+  async appAfterImage(
+    db: Tx,
+    entityType: string,
+    entityId: string,
+    action: string,
+  ): Promise<Readonly<Record<string, unknown>> | null> {
+    const row = await db.audit_events.findFirst({
+      where: { entity_type: entityType, entity_id: entityId, source: AuditSource.APP, action },
+      orderBy: { occurred_at: 'asc' },
+      select: { after_data: true },
+    });
+    const image = row?.after_data;
+    return typeof image === 'object' && image !== null && !Array.isArray(image)
+      ? (image as Record<string, unknown>)
+      : null;
+  }
 }

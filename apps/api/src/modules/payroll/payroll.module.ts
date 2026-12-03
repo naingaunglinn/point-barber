@@ -3,6 +3,7 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 import { CommissionModule, CommissionRegistry } from '../commission/index.js';
 import { PeopleModule } from '../people/index.js';
 import { PlatformModule } from '../platform/index.js';
+import { PayrollAssignmentUsage } from './assignment-usage/payroll-assignment-usage.js';
 import { PayrollLock } from './payroll-lock/payroll-lock.js';
 import { ReceivablePresenter } from './receivables/receivable.presenter.js';
 import { ReceivableQueries } from './receivables/receivable-queries.js';
@@ -23,6 +24,7 @@ import { PayrollRunsRepository } from './repositories/payroll-runs.repository.js
   providers: [
     PayrollRunsRepository,
     PayrollLock,
+    PayrollAssignmentUsage,
     ReceivablesRepository,
     ReceivablePresenter,
     ReceivableQueries,
@@ -36,9 +38,11 @@ export class PayrollModule implements OnModuleInit {
   constructor(
     private readonly commission: CommissionRegistry,
     private readonly lock: PayrollLock,
+    private readonly usage: PayrollAssignmentUsage,
   ) {}
 
   onModuleInit(): void {
     this.commission.useLock(this.lock);
+    this.commission.useUsage(this.usage);
   }
 }

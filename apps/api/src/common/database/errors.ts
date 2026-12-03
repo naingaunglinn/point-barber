@@ -168,6 +168,20 @@ export function isShiftOverlap(error: unknown): boolean {
 }
 
 /**
+ * Two PENDING or APPROVED leaves of one employee with a half-day unit in common: the DB EXCLUDE
+ * `leaves_no_overlap` refused the second — SQLSTATE `23P01` (P2-RULE-09 · D-LV-02 · API-IDEM-05 ·
+ * add-leave-requests design D5): answered 409 `leave_overlap`, the transaction rolled back. Only this
+ * constraint counts: another exclusion is a bug and stays a 500.
+ */
+export function isLeaveOverlap(error: unknown): boolean {
+  if (sqlStateOf(error) !== '23P01') return false;
+  const meta = (error as PrismaLikeError).meta as
+    { driverAdapterError?: { cause?: { originalMessage?: unknown } } } | undefined;
+  const message = meta?.driverAdapterError?.cause?.originalMessage;
+  return typeof message === 'string' && message.includes('leaves_no_overlap');
+}
+
+/**
  * A closure that shares a day with another non-archived closure of the branch hit the exclusion
  * constraint branch_closures_no_overlap (SQLSTATE 23P01 — P8-RULE-12 · add-website-management design
  * D6): the pre-check missed a race, and the answer is the same 409 `closure_overlap`.
@@ -207,4 +221,16 @@ export function isDiscountCodeTaken(error: unknown): boolean {
  */
 export function isDiscountRequestPending(error: unknown): boolean {
   return uniqueViolationIndex(error) === 'discount_requests_one_pending';
+}
+
+/**
+ * Two non-archived rows of one assignment key with overlapping days hit the exclusion constraint
+ * `employee_commission_plans_no_overlap` (SQLSTATE 23P01 — P5-RULE-03 · add-commission-plans design D5): a
+ * writer outside the employee lock raced this one; answered 409 `assignment_overlap`.
+ */
+export function isAssignmentOverlap(error: unknown): boolean {
+  if (sqlStateOf(error) === '23P01') return true;
+  const message =
+    typeof error === 'object' && error !== null ? (error as PrismaLikeError).message : null;
+  return typeof message === 'string' && message.includes('employee_commission_plans_no_overlap');
 }

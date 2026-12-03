@@ -22,6 +22,8 @@ import { AuditedInterceptor } from './audit/audited.js';
 import { CodeTables } from './code-tables/code-tables.js';
 import { ChromiumDocumentRenderer } from './documents/chromium-renderer.js';
 import { DocumentRenderer } from './documents/document-renderer.js';
+import { ExportPolicy } from './exports/export-policy.js';
+import { ExportSources } from './exports/export-source.js';
 import { Idempotency } from './idempotency/idempotency.service.js';
 import { IdempotentInterceptor } from './idempotency/idempotent.js';
 import { JobsModule } from './jobs/jobs.module.js';
@@ -158,6 +160,9 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     PublicMediaRules,
     UploaderNames,
     ReceiptFilesLock,
+    // add-data-export design D1 / D2 — the registry of exportable lists and the export policy.
+    ExportSources,
+    ExportPolicy,
     Audit,
     AuditReads,
     AuditedInterceptor,
@@ -238,6 +243,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     },
   ],
   exports: [
+    ExportSources,
+    ExportPolicy,
     // add-salaries-pay-tab task 1.8 — payroll writes `payroll.manual_allocation` through it (D5).
     SettingsWrites,
     ReportRegistry,
@@ -284,6 +291,7 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly fields: SingleImageFields,
     private readonly publicRules: PublicMediaRules,
     private readonly company: CompanyOfSettings,
+    private readonly exportSources: ExportSources,
   ) {}
 
   onModuleInit(): void {
@@ -296,5 +304,7 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     this.policies.freeze();
     this.fields.freeze();
     this.publicRules.freeze();
+    // add-data-export design D1 — the list adapters register in onModuleInit, then the registry closes.
+    this.exportSources.freeze();
   }
 }

@@ -32,6 +32,7 @@ import statusEn from '../messages/en/status.json';
 import stockEn from '../messages/en/stock.json';
 import teamEn from '../messages/en/team.json';
 import todayEn from '../messages/en/today.json';
+import transfersEn from '../messages/en/transfers.json';
 import warningEn from '../messages/en/warning.json';
 import websiteEn from '../messages/en/website.json';
 import attachmentMy from '../messages/my/attachment.json';
@@ -67,6 +68,7 @@ import statusMy from '../messages/my/status.json';
 import stockMy from '../messages/my/stock.json';
 import teamMy from '../messages/my/team.json';
 import todayMy from '../messages/my/today.json';
+import transfersMy from '../messages/my/transfers.json';
 import warningMy from '../messages/my/warning.json';
 import websiteMy from '../messages/my/website.json';
 
@@ -108,6 +110,7 @@ const MESSAGES = {
     stock: stockEn,
     team: teamEn,
     today: todayEn,
+    transfers: transfersEn,
     warning: warningEn,
     website: websiteEn,
   },
@@ -145,6 +148,7 @@ const MESSAGES = {
     stock: stockMy,
     team: teamMy,
     today: todayMy,
+    transfers: transfersMy,
     warning: warningMy,
     website: websiteMy,
   },
