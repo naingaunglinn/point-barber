@@ -32,6 +32,7 @@ import scheduleEn from '../messages/en/schedule.json';
 import searchEn from '../messages/en/search.json';
 import servicesEn from '../messages/en/services.json';
 import settingsEn from '../messages/en/settings.json';
+import siteEn from '../messages/en/site.json';
 import statusEn from '../messages/en/status.json';
 import stockEn from '../messages/en/stock.json';
 import suppliersEn from '../messages/en/suppliers.json';
@@ -73,6 +74,7 @@ import scheduleMy from '../messages/my/schedule.json';
 import searchMy from '../messages/my/search.json';
 import servicesMy from '../messages/my/services.json';
 import settingsMy from '../messages/my/settings.json';
+import siteMy from '../messages/my/site.json';
 import statusMy from '../messages/my/status.json';
 import stockMy from '../messages/my/stock.json';
 import suppliersMy from '../messages/my/suppliers.json';
@@ -120,6 +122,7 @@ const MESSAGES = {
     search: searchEn,
     services: servicesEn,
     settings: settingsEn,
+    site: siteEn,
     status: statusEn,
     stock: stockEn,
     suppliers: suppliersEn,
@@ -163,6 +166,7 @@ const MESSAGES = {
     search: searchMy,
     services: servicesMy,
     settings: settingsMy,
+    site: siteMy,
     status: statusMy,
     stock: stockMy,
     suppliers: suppliersMy,

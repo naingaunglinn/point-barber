@@ -184,6 +184,7 @@ export const commissionPreviewItemSchema = z.strictObject({
 });
 
 export type CommissionPlanCreate = z.infer<typeof commissionPlanCreateSchema>;
+export type CommissionPreviewQuery = z.infer<typeof commissionPreviewQuerySchema>;
 export type CommissionPlansQuery = z.infer<typeof commissionPlansQuerySchema>;
 export type CommissionPlanUpdate = z.infer<typeof commissionPlanUpdateSchema>;
 export type CommissionPlanNewVersion = z.infer<typeof commissionPlanNewVersionSchema>;
