@@ -75,9 +75,12 @@ const statusOf = (nameEn: string): string =>
 
 /** The row of the shared reorder list that holds a reason. */
 const rowOf = (page: Page, id: string): Locator =>
-  page.getByTestId('cancel-reasons-order').locator('li').filter({
-    has: page.getByTestId(`cancel-reason-row-${id}`),
-  });
+  page
+    .getByTestId('cancel-reasons-order')
+    .locator('li')
+    .filter({
+      has: page.getByTestId(`cancel-reason-row-${id}`),
+    });
 
 /** "Save order" — the one button of the list outside its rows. */
 const saveOrderButton = (page: Page): Locator =>
@@ -94,7 +97,9 @@ async function expectNoSideScroll(page: Page): Promise<void> {
 
 async function axeViolations(page: Page, include?: string): Promise<string[]> {
   const builder = new AxeBuilder({ page }).withTags(WCAG_21_AA);
-  const { violations } = await (include === undefined ? builder : builder.include(include)).analyze();
+  const { violations } = await (
+    include === undefined ? builder : builder.include(include)
+  ).analyze();
   return violations.map(
     ({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(' ')).join(' | ')}`,
   );
@@ -153,9 +158,7 @@ test.describe('5.1 U Kyaw Zin adds, orders, switches and archives a cancel reaso
         await page.getByTestId('cancel-reason-inactive').click();
         await saveDialog(page, 'PATCH', 200);
         expect(statusOf(BARBER_OUT)).toBe('0');
-        await expect(
-          rowOf(page, barber).locator('[data-slot="status-badge"]'),
-        ).toBeVisible();
+        await expect(rowOf(page, barber).locator('[data-slot="status-badge"]')).toBeVisible();
         await page.getByTestId(`cancel-reason-edit-${barber}`).click();
         await page.getByTestId('cancel-reason-active').click();
         await saveDialog(page, 'PATCH', 200);
@@ -177,7 +180,9 @@ test.describe('5.1 U Kyaw Zin adds, orders, switches and archives a cancel reaso
         await expect(page.getByTestId(`cancel-reason-row-${added}`)).toHaveCount(0);
         await page.getByTestId('cancel-reasons-archived').click();
         await expect(
-          page.getByTestId('cancel-reasons-archived-list').getByTestId(`cancel-reason-row-${added}`),
+          page
+            .getByTestId('cancel-reasons-archived-list')
+            .getByTestId(`cancel-reason-row-${added}`),
         ).toBeVisible();
         expect(order()).not.toContain(NEW_EN);
       } finally {
