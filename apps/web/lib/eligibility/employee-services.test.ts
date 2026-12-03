@@ -59,7 +59,7 @@ describe('holdsEligibilityForEmployee', () => {
       code: string,
       scope?: { readonly branchId?: string | undefined; readonly level?: 'company' | undefined },
     ) =>
-      scope !== undefined && (held[code] ?? []).includes(scope.branchId);
+      scope?.branchId !== undefined && (held[code] ?? []).includes(scope.branchId);
 
   it('is true for an eligibility code that covers one of the employee branches', () => {
     expect(
