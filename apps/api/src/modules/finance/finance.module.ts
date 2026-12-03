@@ -11,7 +11,7 @@ import {
   SalesRevenueRegistry,
 } from './ports/pnl-ports.js';
 import { PnlExpenseReads } from './pnl/pnl-expense-reads.js';
-import { PnlRepository } from './pnl/pnl.repository.js';
+import { PnlRepository } from './repositories/pnl.repository.js';
 import { PurchaseLabelsRegistry } from './ports/purchase-labels-port.js';
 import { ExpenseCategoriesRepository } from './repositories/expense-categories.repository.js';
 import { ExpensesRepository } from './repositories/expenses.repository.js';

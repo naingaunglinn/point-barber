@@ -3,14 +3,14 @@ import {
   type BusinessDate,
   ExpenseSource,
   ExpenseStatus,
+  type Mmk,
   PnlScopeLevel,
-  moneyFromWire,
 } from '@point/shared';
 
 import { READ_ROW_CEILING, assertWithinCeiling } from '../../../common/limits.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { Prisma } from '../../../generated/prisma/client.js';
-import type { ExpenseGroup, PnlScope, ReversalRow } from './pnl-types.js';
+import type { ExpenseGroup, PnlScope, ReversalRow } from '../pnl/pnl-types.js';
 
 // The expense reads of the P&L (add-pnl design D3 · tasks 3.1 – 3.4 · P7-RULE-15 · P7-RULE-17 · CG-DB-09): grouped
 // statements over `expenses` joined to `expense_categories`, never one statement per category, branch, day or row.
@@ -79,9 +79,9 @@ export class PnlRepository {
         sort_order: row.sort_order,
         system_code: row.system_code,
       },
-      month_amount: moneyFromWire(Number(row.month_amount)),
+      month_amount: row.month_amount as Mmk,
       month_rows: Number(row.month_rows),
-      reversal_amount: moneyFromWire(Number(row.reversal_amount)),
+      reversal_amount: row.reversal_amount as Mmk,
     }));
   }
 
@@ -105,7 +105,7 @@ export class PnlRepository {
       id: row.id,
       category_id: row.category_id,
       expense_date: row.expense_date,
-      amount: moneyFromWire(Number(row.amount)),
+      amount: row.amount as Mmk,
       cash_out_id: row.cash_out_id,
     }));
   }

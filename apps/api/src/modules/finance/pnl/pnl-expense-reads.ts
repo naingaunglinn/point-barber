@@ -4,7 +4,7 @@ import type { BusinessDate } from '@point/shared';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { CurrentCompany } from '../../people/index.js';
 import { CashOutDatesRegistry } from '../ports/cash-out-dates-port.js';
-import { PnlRepository } from './pnl.repository.js';
+import { PnlRepository } from '../repositories/pnl.repository.js';
 import type { CashOutOrigins, ExpenseGroup, PnlScope, ReversalRow } from './pnl-types.js';
 
 // The expense side of one P&L month (add-pnl design D3 · task 3.4): the grouped statement, the bounded reversal-row

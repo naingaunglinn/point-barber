@@ -6,7 +6,7 @@ import { type Tx, TransactionRunner } from '../src/common/database/transaction-r
 import { PnlExpenseReads } from '../src/modules/finance/index.js';
 import { composeExpenseLines } from '../src/modules/finance/pnl/pnl-lines.js';
 import type { PnlScope } from '../src/modules/finance/pnl/pnl-types.js';
-import { PnlRepository } from '../src/modules/finance/pnl/pnl.repository.js';
+import { PnlRepository } from '../src/modules/finance/repositories/pnl.repository.js';
 import { buildCashReturn } from './builders/pnl.js';
 import { insertCashOut } from './builders/cash-closing.js';
 import { buildExpense } from './builders/finance.js';
