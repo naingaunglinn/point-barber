@@ -216,7 +216,10 @@ export class Sales {
     await this.items.setVariant(tx, line.id, {
       service_variant_id: quoted.service_variant_id,
       price_amount: quoted.unit_price,
-      ...lineDescription({ name_mm: quoted.name_mm ?? '', name_en: quoted.name_en }, quoted.option_values ?? []),
+      ...lineDescription(
+        { name_mm: quoted.name_mm ?? '', name_en: quoted.name_en },
+        quoted.option_values ?? [],
+      ),
       at: this.clock.now(),
     });
     await this.recomputeTotals(tx, sale.id);

@@ -123,7 +123,12 @@ export class SalesController {
     const viewer = await this.viewers.current();
     // The schema allows exactly one of the two members; `null` is a variant member (422 `variant_required`).
     if (body.service_variant_id !== undefined) {
-      const changed = await this.lines.changeOption(viewer.actor, id, itemId, body.service_variant_id);
+      const changed = await this.lines.changeOption(
+        viewer.actor,
+        id,
+        itemId,
+        body.service_variant_id,
+      );
       return this.sale(viewer, changed.sale_id, changed.warnings);
     }
     if (body.quantity === undefined)

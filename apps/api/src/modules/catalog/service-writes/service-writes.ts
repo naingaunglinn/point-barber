@@ -264,7 +264,10 @@ export class ServiceWrites {
       changes.public_description_mm = body.public_description_mm;
     if (differs(body.public_description_en, stored.public_description_en))
       changes.public_description_en = body.public_description_en;
-    if (body.pricing_mode === ServicePricingMode.SIMPLE && differs(body.pricing_mode, stored.pricing_mode))
+    if (
+      body.pricing_mode === ServicePricingMode.SIMPLE &&
+      differs(body.pricing_mode, stored.pricing_mode)
+    )
       changes.pricing_mode = body.pricing_mode;
     if (differs(body.buffer_minutes, stored.buffer_minutes))
       changes.buffer_minutes = body.buffer_minutes;

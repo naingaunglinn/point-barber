@@ -181,7 +181,13 @@ export class SaleLines {
         this.audit.skip();
         return { sale_id: sale.id, warnings: [] };
       }
-      const changedTo = await this.sales.changeOption(tx, sale, visit, { ...line, service_id: serviceId }, variantId);
+      const changedTo = await this.sales.changeOption(
+        tx,
+        sale,
+        visit,
+        { ...line, service_id: serviceId },
+        variantId,
+      );
       await this.audit.emit({
         action: SALE_ITEM_UPDATE,
         entity_type: 'sales',
