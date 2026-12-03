@@ -1,9 +1,11 @@
 import { type Mmk } from '@point/shared';
 import { describe, expect, it } from 'vitest';
 
+import type { CommissionResultDraft } from './commission-results.js';
 import {
   type OriginalEarnLine,
   type RefundCandidate,
+  attachReversals,
   reversalCommission,
   reversalLines,
 } from './reversal.js';
@@ -139,5 +141,75 @@ describe('reversalLines', () => {
       reversalLines(input, [haircut], OCTOBER, new Set()).map((l) => l.refund_item_id);
     expect(ids([b, c, a])).toStrictEqual(['z', 'a', 'b']);
     expect(ids([a, b, c])).toStrictEqual(ids([c, a, b]));
+  });
+});
+
+describe('attachReversals', () => {
+  const result = (assignment_id: string, employee_id: string): CommissionResultDraft => ({
+    assignment_id,
+    employee_id,
+    window: OCTOBER,
+    commissionable_amount: 0n,
+    commission_amount: 0n,
+    effective_rate_percent: 0,
+    tier_breakdown: [],
+    earn_lines: [],
+  });
+  const [aung] = reversalLines([refund()], [haircut], OCTOBER, new Set());
+  const [min] = reversalLines(
+    [
+      refund({
+        refund_item_id: 'ri-2',
+        sale_item_id: 'item-min',
+        amount: 3_000n,
+        refunded_at: new Date('2026-10-12T11:00:00+06:30'),
+      }),
+    ],
+    [minHaircut],
+    OCTOBER,
+    new Set(),
+  );
+
+  it("hangs a reversal on the employee's result of the original assignment", () => {
+    const out = attachReversals(
+      [result('assignment-aung', 'ko-aung')],
+      aung ? [aung] : [],
+      OCTOBER,
+    );
+    expect(out.unattached).toStrictEqual([]);
+    expect(out.results).toHaveLength(1);
+    expect(out.results[0]).toMatchObject({ reversal_only: false, commissionable_amount: 0n });
+    expect(out.results[0]?.reversals.map((r) => r.commission_amount)).toStrictEqual([-600n]);
+  });
+
+  it('an employee with no assignment in the period gets a new result keyed by the original assignment, all zero', () => {
+    const out = attachReversals([result('assignment-aung', 'ko-aung')], min ? [min] : [], OCTOBER);
+    expect(out.results).toHaveLength(2);
+    expect(out.results[1]).toMatchObject({
+      assignment_id: 'assignment-min',
+      employee_id: 'ko-min',
+      reversal_only: true,
+      commissionable_amount: 0n,
+      commission_amount: 0n,
+      effective_rate_percent: 0,
+      window: OCTOBER,
+    });
+    expect(out.results[1]?.reversals.map((r) => r.commission_amount)).toStrictEqual([-450n]);
+  });
+
+  it('two reversals of one original assignment share one new result', () => {
+    const out = attachReversals(
+      [],
+      [aung, aung].flatMap((r) => (r ? [r] : [])),
+      OCTOBER,
+    );
+    expect(out.results).toHaveLength(1);
+    expect(out.results[0]?.reversals).toHaveLength(2);
+  });
+
+  it('another assignment in the period but not the original one is left unattached (spec silent)', () => {
+    const out = attachReversals([result('assignment-new', 'ko-aung')], aung ? [aung] : [], OCTOBER);
+    expect(out.unattached).toStrictEqual(aung ? [aung] : []);
+    expect(out.results[0]?.reversals).toStrictEqual([]);
   });
 });

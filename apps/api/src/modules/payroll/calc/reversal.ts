@@ -1,5 +1,7 @@
 import { type BusinessDate, type Mmk, negateMoney } from '@point/shared';
 
+import type { CommissionResultDraft } from './commission-results.js';
+
 // The REVERSAL candidates of a run (P5-RULE-02 · D-COM-04 · owner RN3 = B · add-payroll-runs task 3.8): pure,
 // bigint only. A refund item becomes a REVERSAL line when its sale line has an EARN line in a run of status
 // 3, 4 or 5, the refund was recorded after that run's `calculated_at`, its business date lies in this run's
@@ -103,4 +105,63 @@ export function reversalLines(
         (a.refund_date < b.refund_date ? -1 : a.refund_date > b.refund_date ? 1 : 0) ||
         (a.refund_item_id < b.refund_item_id ? -1 : a.refund_item_id > b.refund_item_id ? 1 : 0),
     );
+}
+
+/** A result of the run with the REVERSAL lines that hang on it. */
+export interface ResultWithReversals extends CommissionResultDraft {
+  /** True for a result made only to hold reversals (no assignment of the employee overlaps the period). */
+  readonly reversal_only: boolean;
+  readonly reversals: readonly ReversalLine[];
+}
+
+/**
+ * Hangs each reversal on the result keyed by the original assignment; when the employee has no result in the
+ * period (no assignment overlaps it) a new result keyed by the original assignment is made, with
+ * `commissionable_amount` 0, `commission_amount` 0 and `effective_rate_percent` 0 (P5-RULE-02, owner RN3 = B).
+ * A reversal of an employee who has another assignment in the period but not the original one is returned in
+ * `unattached`: the spec names neither case, so nothing is guessed (see the report of task 3.8).
+ */
+export function attachReversals(
+  results: readonly CommissionResultDraft[],
+  reversals: readonly ReversalLine[],
+  period: { readonly start: BusinessDate; readonly end: BusinessDate },
+): { results: ResultWithReversals[]; unattached: ReversalLine[] } {
+  const held = new Map<string, ReversalLine[]>();
+  const made = new Map<string, ResultWithReversals>();
+  const unattached: ReversalLine[] = [];
+  const keyed = new Set(results.map((result) => result.assignment_id));
+  const employees = new Set(results.map((result) => result.employee_id));
+  for (const reversal of reversals) {
+    const key = reversal.original_assignment_id;
+    if (keyed.has(key)) {
+      held.set(key, [...(held.get(key) ?? []), reversal]);
+    } else if (employees.has(reversal.employee_id)) {
+      unattached.push(reversal);
+    } else {
+      const existing = made.get(key);
+      made.set(key, {
+        assignment_id: key,
+        employee_id: reversal.employee_id,
+        window: period,
+        commissionable_amount: 0n,
+        commission_amount: 0n,
+        effective_rate_percent: 0,
+        tier_breakdown: [],
+        earn_lines: [],
+        reversal_only: true,
+        reversals: [...(existing?.reversals ?? []), reversal],
+      });
+    }
+  }
+  return {
+    results: [
+      ...results.map((result) => ({
+        ...result,
+        reversal_only: false,
+        reversals: held.get(result.assignment_id) ?? [],
+      })),
+      ...made.values(),
+    ],
+    unattached,
+  };
 }
