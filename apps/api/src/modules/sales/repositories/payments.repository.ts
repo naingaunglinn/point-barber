@@ -81,6 +81,15 @@ export class PaymentsRepository {
     return rows.map(({ payment_methods, ...row }) => ({ ...row, method: payment_methods }));
   }
 
+  /** Σ non-voided payments of the sale by a non-cash method, the stored method (add-refunds D9 · kind 2 limit). */
+  async nonCashTotalOfSale(db: Tx, saleId: string): Promise<bigint> {
+    const sum = await db.payments.aggregate({
+      where: { sale_id: saleId, voided_at: null, payment_methods: { is_cash: false } },
+      _sum: { amount: true },
+    });
+    return sum._sum.amount ?? 0n;
+  }
+
   async insert(
     tx: Tx,
     row: {
