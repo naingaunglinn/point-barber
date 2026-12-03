@@ -39,7 +39,7 @@ function inScope(scope: ReadScope): Prisma.Sql {
 }
 
 @Injectable()
-export class BookingSearch implements BookingSearchPort {
+export class BookingSearchRepository implements BookingSearchPort {
   async find(
     db: Tx,
     query: CustomerQuery,

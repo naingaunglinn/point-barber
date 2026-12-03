@@ -27,7 +27,7 @@ const rowSchema = z.object({
 });
 
 @Injectable()
-export class SaleSearch implements SaleSearchPort {
+export class SaleSearchRepository implements SaleSearchPort {
   async find(db: Tx, prefix: string, branches: ReadScope, limit: number): Promise<SaleSearchHit[]> {
     const scope =
       branches === 'all'

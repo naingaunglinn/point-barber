@@ -35,7 +35,6 @@ import { ReceiptReads } from './receipts/receipt-reads.js';
 import { ReceiptRenderHandler } from './receipts/receipt-render.handler.js';
 import { RECEIPT_RENDER, type ReceiptRenderData } from './receipts/receipt-render.job.js';
 import { ReceiptViews } from './receipts/receipt-views.js';
-import { SaleSearch } from './search/sale-search.js';
 import { ReceiptsController } from './receipts/receipts.controller.js';
 import { VisitsRegistry } from './ports/visits-registry.js';
 import { RefundAccess } from './refunds/refunds.access.js';
@@ -49,6 +48,7 @@ import { SaleAdjustmentsRepository } from './repositories/sale-adjustments.repos
 import { ReceiptListRepository } from './repositories/receipt-list.repository.js';
 import { RefundsRepository } from './repositories/refunds.repository.js';
 import { SaleItemsRepository } from './repositories/sale-items.repository.js';
+import { SaleSearchRepository } from './repositories/sale-search.repository.js';
 import { SalesRepository } from './repositories/sales.repository.js';
 import { DiscountCodes } from './discounts/discount-codes.js';
 import { DiscountCodesController } from './discounts/discount-codes.controller.js';
@@ -129,7 +129,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     Refunds,
     RefundAccess,
     PilotPaymentMethods,
-    SaleSearch,
+    SaleSearchRepository,
   ],
   exports: [
     PaymentMethodSeed,
@@ -165,7 +165,7 @@ export class SalesModule implements OnModuleInit {
     private readonly salesStock: SalesStockRegistry,
     private readonly salesStockAdapter: SalesStockAdapter,
     private readonly searchPorts: SearchPorts,
-    private readonly saleSearch: SaleSearch,
+    private readonly saleSearch: SaleSearchRepository,
   ) {}
 
   onModuleInit(): void {
