@@ -2,6 +2,7 @@
 
 import { EllipsisVertical } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import {
   DropdownMenu,
@@ -29,9 +30,11 @@ export interface ActionMenuProps {
   readonly actions: readonly ActionMenuItem[];
   /** Set on the trigger, for the screen's tests. */
   readonly 'data-testid'?: string;
+  /** The trigger's icon; the kebab when absent (the user menu uses a ▾). */
+  readonly icon?: ReactNode;
 }
 
-export function ActionMenu({ actions, 'data-testid': testId }: ActionMenuProps) {
+export function ActionMenu({ actions, 'data-testid': testId, icon }: ActionMenuProps) {
   const t = useTranslations('common.action');
   const shown = actions.filter((action) => action.allowed !== false);
   if (shown.length === 0) return null;
@@ -41,7 +44,7 @@ export function ActionMenu({ actions, 'data-testid': testId }: ActionMenuProps) 
         <Button
           variant="ghost"
           iconOnly
-          icon={<EllipsisVertical />}
+          icon={icon ?? <EllipsisVertical />}
           aria-label={t('more')}
           data-testid={testId}
         />

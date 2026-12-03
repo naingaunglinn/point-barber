@@ -35,7 +35,11 @@
     "title": "ကိုယ့်အလုပ်ဝင်ချိန်",
     "empty": "ဒီလမှာ မှတ်တမ်း မရှိပါ။",
     "open": "မထွက်ရသေး",
-    "voided": "ပယ်ဖျက်ပြီး"
+    "voided": "ပယ်ဖျက်ပြီး",
+    "exceptions": "ချွင်းချက်များ",
+    "incomplete": "Clock out မလုပ်ခဲ့",
+    "distance": "{meters} m",
+    "position": "တည်နေရာ"
   },
   "qr": {
     "title": "ဆိုင်ခွဲ QR",
@@ -46,6 +50,9 @@
     "revoke": "ပိတ်မယ်",
     "regenerateConfirm": "Code အသစ်ထုတ်ရင် အဟောင်း ချက်ချင်း သုံးမရတော့ပါ။",
     "revokeConfirm": "ဒီ code ကို ပိတ်မလား? Code အသစ် မထုတ်မချင်း {branch} မှာ clock in မရပါ။",
-    "empty": "ဒီဆိုင်ခွဲအတွက် code မထုတ်ရသေးပါ။"
+    "empty": "ဒီဆိုင်ခွဲအတွက် code မထုတ်ရသေးပါ။",
+    "history": "မှတ်တမ်း",
+    "active": "သုံးနေဆဲ",
+    "revoked": "{date} မှာ {name} ပိတ်ခဲ့"
   }
 }

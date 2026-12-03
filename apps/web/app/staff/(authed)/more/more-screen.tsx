@@ -75,9 +75,13 @@ export function MoreScreen() {
       <PageHeader title={tCommon('more')} />
       <section className="grid gap-1">
         <p className="text-sm text-muted-foreground">{t('signedInAs')}</p>
-        <p className="text-xl font-semibold" data-testid="more-name">
+        <Link
+          href="/profile"
+          className="w-fit text-xl font-semibold underline-offset-4 hover:underline"
+          data-testid="more-name"
+        >
           {localized(me.employee, 'name', locale)}
-        </p>
+        </Link>
       </section>
       <nav aria-labelledby={salesHeading} className="grid gap-1" data-testid="more-sales">
         <h2 id={salesHeading} className="text-sm text-muted-foreground">
