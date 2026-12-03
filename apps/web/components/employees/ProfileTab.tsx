@@ -253,6 +253,8 @@ function ProfileForm({
   const codeMessage = (code: string) =>
     code === ErrorCode.ALREADY_EXISTS ? t('employee.field.codeTaken') : undefined;
   const text = (value: string | null) => (value === null || value === '' ? NOTHING : value);
+  const english = (employee.public_specialty_en ?? '').trim();
+  const specialty = locale === 'en' && english !== '' ? english : employee.public_specialty_mm;
   const websiteText = website ? t('branch.list.shown') : t('branch.list.hidden');
 
   return (
@@ -367,20 +369,7 @@ function ProfileForm({
               { label: t('employee.field.showOnWebsite'), value: websiteText },
               {
                 label: t('employee.field.specialty'),
-                value: (
-                  <DataText>
-                    {text(
-                      localized(
-                        {
-                          specialty_mm: employee.public_specialty_mm,
-                          specialty_en: employee.public_specialty_en,
-                        },
-                        'specialty',
-                        locale,
-                      ),
-                    )}
-                  </DataText>
-                ),
+                value: <DataText>{text(specialty)}</DataText>,
               },
             ]}
           />
