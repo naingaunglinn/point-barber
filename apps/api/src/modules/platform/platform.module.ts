@@ -39,6 +39,9 @@ import { ReportScope } from './reports/report-scope.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { ReportsService } from './reports/reports.service.js';
 import { StaffSessions } from './rate-limit/staff-sessions.js';
+import { GlobalSearch } from './search/global-search.js';
+import { SearchController } from './search/search.controller.js';
+import { SearchPorts } from './search/search-ports.js';
 import { AttachmentsRepository } from './repositories/attachments.repository.js';
 import { BranchClosuresRepository } from './repositories/branch-closures.repository.js';
 import { IdempotencyRepository } from './repositories/idempotency.repository.js';
@@ -133,6 +136,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     ReportsController,
     // add-public-website-pages A1 / A2 — the public site API, P8.PUB.01 – 04 (P8.PUB.05 is #17's).
     PublicSiteController,
+    // add-global-search A1 — P1.SYS.04, the search box's endpoint.
+    SearchController,
   ],
   providers: [
     SystemService,
@@ -173,6 +178,9 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     BranchClosures,
     ClosureBookings,
     AffectedBookings,
+    // add-global-search A1 — the ports `booking` and `sales` register their groups with (design D1).
+    SearchPorts,
+    GlobalSearch,
     ClosureViews,
     ClosureReads,
     ClosureEffects,
@@ -251,6 +259,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     WebsitePeople,
     BranchClosures,
     ClosureBookings,
+    SearchPorts,
     BookingOptionsCache,
     WebsiteDirectory,
     WebsiteCatalog,

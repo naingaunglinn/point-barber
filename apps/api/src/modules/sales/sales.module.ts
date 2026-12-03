@@ -8,7 +8,7 @@ import { CatalogModule } from '../catalog/index.js';
 import { InventoryModule, SalesStockRegistry } from '../inventory/index.js';
 import { PayrollModule } from '../payroll/index.js';
 import { BranchUsage, PeopleModule } from '../people/index.js';
-import { CodeTables, Jobs, PlatformModule } from '../platform/index.js';
+import { CodeTables, Jobs, PlatformModule, SearchPorts } from '../platform/index.js';
 import { SchedulingModule } from '../scheduling/index.js';
 import { CollectorList } from './collectors/collector-list.js';
 import { SaleAccess } from './access/sale-access.js';
@@ -35,6 +35,7 @@ import { ReceiptReads } from './receipts/receipt-reads.js';
 import { ReceiptRenderHandler } from './receipts/receipt-render.handler.js';
 import { RECEIPT_RENDER, type ReceiptRenderData } from './receipts/receipt-render.job.js';
 import { ReceiptViews } from './receipts/receipt-views.js';
+import { SaleSearch } from './search/sale-search.js';
 import { ReceiptsController } from './receipts/receipts.controller.js';
 import { VisitsRegistry } from './ports/visits-registry.js';
 import { RefundAccess } from './refunds/refunds.access.js';
@@ -128,6 +129,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     Refunds,
     RefundAccess,
     PilotPaymentMethods,
+    SaleSearch,
   ],
   exports: [
     PaymentMethodSeed,
@@ -162,6 +164,8 @@ export class SalesModule implements OnModuleInit {
     private readonly sales: SalesRepository,
     private readonly salesStock: SalesStockRegistry,
     private readonly salesStockAdapter: SalesStockAdapter,
+    private readonly searchPorts: SearchPorts,
+    private readonly saleSearch: SaleSearch,
   ) {}
 
   onModuleInit(): void {
@@ -184,5 +188,7 @@ export class SalesModule implements OnModuleInit {
     this.usage.register('open_sales', (tx, branchId) => this.sales.openAt(tx, branchId));
     // add-stock-levels-usage design D1 (SL4): `inventory` declares the port, `sales` implements it.
     this.salesStock.use(this.salesStockAdapter);
+    // add-global-search design D1: `platform` declares the ports, `sales` answers the sales group.
+    this.searchPorts.useSales(this.saleSearch);
   }
 }
