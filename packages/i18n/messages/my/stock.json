@@ -12,6 +12,92 @@
     "save": "ပြင်ဆင်မှု သိမ်းမယ်",
     "title": "Stock ပြင်ရန်"
   },
+  "counts": {
+    "title": "Stock ရေတွက်မှု",
+    "detail": {
+      "title": "Stock ရေတွက်မှု"
+    },
+    "start": "Count စမယ်",
+    "empty": "Count မရှိသေးပါ။",
+    "emptySearch": "ရွေးထားတာနဲ့ ကိုက်တဲ့ count မရှိပါ။",
+    "column": {
+      "started": "စတင်ချိန်",
+      "progress": "တိုးတက်မှု",
+      "status": "အခြေအနေ",
+      "differences": "ကွာချက်"
+    },
+    "started": "{time} · {name}",
+    "differences": "{count} မျိုး ကွာ",
+    "noDifferences": "ကွာချက် မရှိ",
+    "progress": "{total} ခုမှာ {counted} ခု ရေပြီး",
+    "startDialog": {
+      "scope": "ရေတွက်မယ့် အပိုင်း",
+      "categories": "Category များ",
+      "notes": "မှတ်ချက်",
+      "confirm": "စမယ်"
+    },
+    "scope": {
+      "whole": "ဆိုင်ခွဲ တစ်ခုလုံး",
+      "categories": "ရွေးထားတဲ့ category များ"
+    },
+    "inProgress": "{branch} မှာ ရေတွက်နေဆဲ count တစ်ခု ရှိပြီးသား။",
+    "inProgressOpen": "ရေတွက်နေဆဲ count ကို ဖွင့်မယ်",
+    "steps": {
+      "count": "ရေတွက်",
+      "review": "စစ်ဆေး",
+      "post": "Post"
+    },
+    "blindHint": "စင်ပေါ်မှာ တကယ်ရှိတာကို ရိုက်ပါ။ System အရေအတွက်ကို Review မှာ ပြပါမယ်။",
+    "addFound": "စင်ပေါ်မှာ တွေ့တဲ့ ပစ္စည်း ထည့်ရန်",
+    "add": {
+      "quantity": "ရေပြီးတဲ့ အရေအတွက် (မဖြည့်လည်း ရ)"
+    },
+    "line": {
+      "addNote": "အကြောင်းရင်း သို့မဟုတ် မှတ်ချက် ထည့်ရန်",
+      "reason": "အကြောင်းရင်း",
+      "reasonSearch": "အကြောင်းရင်း ရှာရန်",
+      "clearReason": "အကြောင်းရင်း ဖယ်ရန်",
+      "note": "မှတ်ချက်",
+      "notCounted": "မရေရသေး"
+    },
+    "reviewNext": "စစ်ဆေးမယ်",
+    "back": "ရေတွက်ဖို့ ပြန်သွားမယ်",
+    "tab": {
+      "all": "အားလုံး",
+      "uncounted": "မရေရသေး",
+      "different": "ကွာတာ"
+    },
+    "review": {
+      "product": "ပစ္စည်း",
+      "expected": "System",
+      "counted": "ရေပြီး",
+      "difference": "ကွာချက်",
+      "empty": "ဒီမှာ ကြည့်စရာ မရှိပါ။"
+    },
+    "summary": {
+      "counted": "ရေပြီး",
+      "uncounted": "မရေရသေး",
+      "different": "ကွာတာ",
+      "short": "လို",
+      "over": "ပို"
+    },
+    "post": {
+      "title": "Count ကို post လုပ်မယ်",
+      "body": "{branch} မှာ ပစ္စည်း {products} မျိုးရဲ့ stock ပြောင်းမယ် — လို {short}၊ ပို {over}။ ပြန်ပြင်လို့ မရပါ။"
+    },
+    "uncountedLeft": "ကျန်နေတဲ့ ပစ္စည်း {count} မျိုးကို အရင် ရေပါ။",
+    "cancel": {
+      "title": "Count ကို cancel လုပ်မယ်",
+      "consequence": "ဘာမှ post မလုပ်ပါ၊ count ကို cancel အဖြစ် သိမ်းထားမယ်။",
+      "keep": "Count ဆက်ထားမယ်",
+      "reason": "အကြောင်းရင်း"
+    },
+    "lock": {
+      "posted": "{name} က post လုပ်ထားတယ် · {time}",
+      "cancelled": "Cancel လုပ်ထားတယ် · {time}"
+    },
+    "posted": "Count post လုပ်ပြီးပြီ။"
+  },
   "levels": {
     "adjust": "ပြင်ရန်",
     "branchThreshold": "ဆိုင်ခွဲ",
@@ -41,7 +127,8 @@
   "nav": {
     "levels": "Stock အခြေအနေ",
     "title": "Stock",
-    "transfers": "ပစ္စည်း လွှဲပြောင်းမှု"
+    "transfers": "ပစ္စည်း လွှဲပြောင်းမှု",
+    "counts": "Stock ရေတွက်မှု"
   },
   "picker": {
     "empty": "ကိုက်ညီတဲ့ ပစ္စည်း မရှိပါ။",

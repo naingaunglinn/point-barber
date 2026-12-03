@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import type { Messages } from '@point/i18n';
 
+import { useCountAccess } from '../../lib/counts/access';
 import { useStockAccess } from '../../lib/stock/access';
 import { useTransferAccess } from '../../lib/transfers/access';
 
@@ -12,7 +13,8 @@ import { useTransferAccess } from '../../lib/transfers/access';
 // More screen (phone). A screen is listed only when it exists and the user may open it (hidden, never
 // disabled); with none shown, Stock itself is hidden. *Stock levels* shows with any `stock.*` code and
 // *Transfers* (add-stock-transfers task 6.1 · AD-NAV-02 — after *Purchases*, before *Stock counts*) with any
-// `transfer.*` code, each on its own, so a user with transfer codes only still has the Stock menu. *Movements*
+// `transfer.*` code, each on its own, so a user with transfer codes only still has the Stock menu. *Stock counts*
+// (add-stock-counts task 6.1 · AD-NAV-02 — after *Transfers*) shows with any `stock.*` code. *Movements*
 // and *Usage* come with part B2, *Products*, *Purchases*, *Stock counts* and *Suppliers* with theirs.
 
 /** The item keys of `stock.nav` — every key but the menu's own title. */
@@ -30,11 +32,13 @@ export function useStockScreens(): readonly StockScreen[] {
   const t = useTranslations('stock.nav');
   const access = useStockAccess();
   const transfers = useTransferAccess();
+  const counts = useCountAccess();
   return [
     ...(access.any ? [{ key: 'levels' as const, label: t('levels'), href: '/stock/levels' }] : []),
     ...(transfers.any
       ? [{ key: 'transfers' as const, label: t('transfers'), href: '/stock/transfers' }]
       : []),
+    ...(counts.any ? [{ key: 'counts' as const, label: t('counts'), href: '/stock/counts' }] : []),
   ];
 }
 
