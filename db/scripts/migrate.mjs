@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 import { PgBoss } from 'pg-boss';
 
+import { QUEUES } from './queues.mjs';
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
 const prismaCli = require.resolve('prisma/build/index.js');
@@ -19,24 +21,6 @@ const prismaCli = require.resolve('prisma/build/index.js');
 // no CREATE right — every queue is created here. A change that adds a queue adds it to QUEUES.
 const PGBOSS_SCHEMA = 'pgboss';
 const APP_ROLE = 'point_app';
-const DAY = 86_400;
-// ADR-002 job table: 3 retries for each of the three; completed jobs kept 30 days (action item 5).
-const QUEUE_OPTIONS = { retryLimit: 3, retryBackoff: true, deleteAfterSeconds: 30 * DAY };
-// add-walkin-visit-checkout design D10: the receipt render, 3 attempts in all (2 retries).
-// add-company-profile design D6: the website refresh (ADR-002 — retry 3); its handler comes with
-// add-public-website-pages, until then the jobs wait.
-// add-schedule-patterns design D5: the shift generation (ADR-002 — retry 3, nightly 00:30); its handler
-// and its cron come with the job part of that change.
-// add-stock-levels-usage design D11: the nightly comparison of the stock levels with the ledger (retry 3, 01:30).
-const QUEUES = {
-  'email.send': QUEUE_OPTIONS,
-  'auth.cleanup': QUEUE_OPTIONS,
-  'sync.code_tables': QUEUE_OPTIONS,
-  'receipt.render': { ...QUEUE_OPTIONS, retryLimit: 2 },
-  'site.revalidate': QUEUE_OPTIONS,
-  'shifts.generate': QUEUE_OPTIONS,
-  'stock.reconcile_levels': QUEUE_OPTIONS,
-};
 
 async function installPgBoss() {
   const boss = new PgBoss({

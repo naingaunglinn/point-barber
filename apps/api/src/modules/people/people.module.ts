@@ -9,6 +9,7 @@ import {
   CodeTables,
   CompanyOfSettings,
   PlatformModule,
+  RealtimeDirectory,
   RegisteredGrantSource,
   SettingBranches,
   UploaderNames,
@@ -27,6 +28,7 @@ import { CurrentCompany } from './company/current-company.js';
 import { Assignments } from './directory/assignments.js';
 import { BranchCodes } from './directory/branch-codes.js';
 import { BranchHeaders } from './directory/branch-headers.js';
+import { BranchLocations } from './directory/branch-locations.js';
 import { DisplayNames } from './directory/display-names.js';
 import { PeopleDirectory } from './directory/people-directory.js';
 import { RecipientDirectory } from './directory/recipient-directory.js';
@@ -47,6 +49,7 @@ import { AssignmentsRepository } from './repositories/assignments.repository.js'
 import { BranchesRepository } from './repositories/branches.repository.js';
 import { BranchCodesRepository } from './repositories/branch-codes.repository.js';
 import { BranchHeaderRepository } from './repositories/branch-header.repository.js';
+import { BranchLocationsRepository } from './repositories/branch-locations.repository.js';
 import { CatalogueRepository } from './repositories/catalogue.repository.js';
 import { CompanyRepository } from './repositories/company.repository.js';
 import { DisplayNameRepository } from './repositories/display-name.repository.js';
@@ -85,6 +88,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     AssignmentsRepository,
     BranchCodesRepository,
     BranchHeaderRepository,
+    BranchLocationsRepository,
     PeopleGrantSource,
     { provide: GrantSource, useExisting: PeopleGrantSource },
     CatalogueRepository,
@@ -99,6 +103,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     Assignments,
     BranchCodes,
     BranchHeaders,
+    BranchLocations,
     CurrentCompany,
     CompanyProfile,
     CompanyAdmin,
@@ -136,6 +141,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     Assignments,
     BranchCodes,
     BranchHeaders,
+    BranchLocations,
     CurrentCompany,
     CompanyProfile,
     CompanyAdmin,
@@ -168,6 +174,7 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly uploaderNames: UploaderNames,
     private readonly settingBranches: SettingBranches,
     private readonly gateGrants: RegisteredGrantSource,
+    private readonly realtimeDirectory: RealtimeDirectory,
     private readonly grantSource: GrantSource,
     private readonly websitePeople: WebsitePeople,
     private readonly displayNames: DisplayNames,
@@ -217,6 +224,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     });
     // The maintenance gate decides on the same grant rows as the access guard (design D9).
     this.gateGrants.use(this.grantSource);
+    // The realtime gateway's rooms for a company-scope reader: every branch (add-realtime-gateway design D1).
+    this.realtimeDirectory.use(() => this.directory.allBranchIds());
     // sync.code_tables (design D10): the catalogue first, then the base seed that reads it.
     this.codeTables.contribute('permission catalogue', 10, async () => {
       await this.runner.run((tx) => this.catalogue.sync(tx, PERMISSIONS));

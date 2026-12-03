@@ -1,11 +1,12 @@
 import { type Room, branchRoom, userRoom } from '@point/shared';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PrismaService } from '../src/common/database/prisma.service.js';
 import { TransactionRunner } from '../src/common/database/transaction-runner.js';
 import { DomainEvents } from '../src/common/events/domain-events.js';
 import { BackgroundTasks } from '../src/common/http/background-tasks.js';
 import { InMemoryRealtimePublisher, RealtimePublisher } from '../src/modules/platform/index.js';
+import { RealtimeBridge } from '../src/modules/platform/realtime/bridge.js';
 import { type TestApp, startTestApp } from './helpers/test-app.js';
 
 // add-realtime-gateway task 2.1 — the bridge from a committed event to the publisher (ADR-002 event rule ·
@@ -69,6 +70,8 @@ afterAll(async () => {
   await t.close();
 });
 beforeEach(() => {
+  // The visit / sale family leaves at most once per second per branch (task 4.2): every test starts afresh.
+  t.app.get(RealtimeBridge).resetCoalescing();
   publisher.clear();
   committedWhenRan.length = 0;
   t.logs.length = 0;
@@ -271,7 +274,11 @@ describe('a failed publish never fails the business action', () => {
     } finally {
       publisher.publish = original;
     }
-    expect(publisher.published()).toStrictEqual(['sale.finished']);
+    // `sale.finished` follows `visit.finished` inside one second of the same branch, so it is held and sent
+    // when the second is over (task 4.2).
+    await vi.waitFor(() => expect(publisher.published()).toStrictEqual(['sale.finished']), {
+      timeout: 3000,
+    });
     expect(errorLines().map((line) => line['msg'])).toStrictEqual(['background task failed']);
   });
 });

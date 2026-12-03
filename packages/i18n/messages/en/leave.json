@@ -1,0 +1,59 @@
+{
+  "list": {
+    "request": "Request leave",
+    "requestFor": "Request leave for someone",
+    "empty": "No leave yet.",
+    "emptyFiltered": "No leave matches this filter."
+  },
+  "field": {
+    "employee": "Employee",
+    "type": "Type",
+    "startDate": "Start date",
+    "endDate": "End date",
+    "portion": "Day portion",
+    "reason": "Reason",
+    "decisionNote": "Note",
+    "dates": "Dates",
+    "status": "Status"
+  },
+  "portion": {
+    "full": "Full day",
+    "morningUntil": "Morning (until {time})",
+    "afternoonFrom": "Afternoon (from {time})",
+    "halfDayHint": "Half days are for a single date."
+  },
+  "form": {
+    "blocksBookings": "Pending leave already blocks bookings.",
+    "submit": "Request",
+    "titleEdit": "Edit leave"
+  },
+  "toast": {
+    "requested": "Leave requested"
+  },
+  "drawer": {
+    "bookings": "Bookings during this leave",
+    "noBookings": "No bookings during this leave.",
+    "bookingsHint": "These bookings are not cancelled. Open one to reschedule it.",
+    "requested": "Requested",
+    "decided": "Decided",
+    "cancelled": "Cancelled"
+  },
+  "action": {
+    "approve": "Approve",
+    "reject": "Reject",
+    "cancel": "Cancel leave",
+    "edit": "Edit"
+  },
+  "reject": {
+    "title": "Reject leave",
+    "consequence": "{name}'s leave on {dates} will be rejected."
+  },
+  "cancel": {
+    "title": "Cancel leave",
+    "consequence": "{name}'s leave on {dates} will be cancelled and the time can be booked again. This can't be undone.",
+    "keep": "Keep leave"
+  },
+  "filter": {
+    "allEmployees": "All employees"
+  }
+}

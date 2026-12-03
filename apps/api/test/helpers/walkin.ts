@@ -15,13 +15,21 @@ const { users, employees, branches } = FIXTURE_IDS;
 const NONE: ActionRights = {
   visit_update: false,
   visit_delete: false,
+  sale_delete: false,
   sale_finish_override: false,
+  sale_refund: false,
+  sale_adjust: false,
 };
 const MANAGER: ActionRights = {
   visit_update: true,
   visit_delete: true,
+  sale_delete: true,
   sale_finish_override: true,
+  sale_refund: false,
+  sale_adjust: false,
 };
+/** The Admin holds sale.refund at company scope (seed). */
+const ADMIN: ActionRights = { ...MANAGER, sale_refund: true };
 
 export interface FixturePerson {
   readonly viewer: SaleViewer;
@@ -49,7 +57,7 @@ export const KO_MIN = person('E005', NONE, [branches.B3]);
 export const KO_HTET = person('E006', NONE, [branches.B1]);
 export const MA_HNIN = person('E002', MANAGER, [branches.B3]);
 export const KO_ZAW = person('E003', MANAGER, [branches.B1]);
-export const U_KYAW_ZIN = person('E001', MANAGER, 'all');
+export const U_KYAW_ZIN = person('E001', ADMIN, 'all');
 
 /** Runs `work` as the person, in a request context of its own. */
 export function as<T>(who: FixturePerson, work: () => Promise<T>): Promise<T> {

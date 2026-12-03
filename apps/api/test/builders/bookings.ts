@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 
-import { BookingStatus, type Mmk, type StatusCode, businessDateOf } from '@point/shared';
+import {
+  BookingCancelActor,
+  BookingChannel,
+  BookingStatus,
+  type Mmk,
+  type StatusCode,
+  businessDateOf,
+} from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import type { PrismaService } from '../../src/common/database/prisma.service.js';
@@ -13,11 +20,14 @@ import type { FixturePerson } from '../helpers/seeded.js';
 const { users, employees, customers } = FIXTURE_IDS;
 
 /** Booking channel 2 STAFF (DB Part 3 bookings_channel_chk). */
-const STAFF_CHANNEL = 2;
+const STAFF_CHANNEL = BookingChannel.STAFF;
 
-/** `cancelled_by_actor` (DB Part 3 bookings_cancel_actor_chk): the link, staff, the no-show timer. */
-export const CancelActor = { CUSTOMER: 1, STAFF: 2, SYSTEM: 3 } as const;
-export type CancelActor = (typeof CancelActor)[keyof typeof CancelActor];
+/**
+ * `cancelled_by_actor` (DB Part 3 bookings_cancel_actor_chk): the link, staff, the no-show timer — the one
+ * constant of `@point/shared` (add-staff-booking task 1.4), kept under the builder's old name.
+ */
+export const CancelActor = BookingCancelActor;
+export type CancelActor = BookingCancelActor;
 
 /** The four reasons of the base seed (DB Part 3 F-BK-17), keyed by their part in the scenarios. */
 export interface CancelReasons {

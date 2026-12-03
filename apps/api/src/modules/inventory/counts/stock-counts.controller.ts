@@ -1,11 +1,11 @@
 import { Controller, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import {
-  type CountCancel,
+  type CountCancel as CountCancelBody,
   type CountCreate,
   type CountItemAdd,
   type CountItemsUpdate,
   type CountListQuery,
-  type CountPost,
+  type CountPost as CountPostBody,
   type CountReview,
   type CountReviewQuery,
   type CursorPage,
@@ -28,27 +28,26 @@ import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
 import { EMPTY_PAGE, outsideScope } from '../stock/empty-page.js';
 import { callerActor } from '../stock/stock-reach.js';
+import { COUNT_CANCEL, CountCancel } from './count-cancel.js';
+import { COUNT_ADD_ITEM, COUNT_UPDATE_ITEMS, CountEntries } from './count-entries.js';
+import { COUNT_POST, CountPost } from './count-post.js';
 import { CountReads } from './count-reads.js';
+import { CountReviews } from './count-reviews.js';
 import { COUNT_START, CountStart } from './count-start.js';
 
 // The eight count routes P6.CNT.01 – 08 (add-stock-counts design D2 · API-PERM-02: one access declaration each).
 // The reads and the start are built; the entry, add, review, post and cancel routes are declared with their
 // access decorators now, so their reach is tested once (task 2.1), and throw until their part lands.
 
-export const COUNT_UPDATE_ITEMS = 'stock_count.update_items';
-export const COUNT_ADD_ITEM = 'stock_count.add_item';
-export const COUNT_POST = 'stock_count.post';
-export const COUNT_CANCEL = 'stock_count.cancel';
-
-export const notBuilt = (task: string): never => {
-  throw new Error(`not built yet: add-stock-counts task ${task}`);
-};
-
 @Controller('v1/stock-counts')
 export class StockCountsController {
   constructor(
     private readonly reads: CountReads,
     private readonly start: CountStart,
+    private readonly entries: CountEntries,
+    private readonly reviews: CountReviews,
+    private readonly posts: CountPost,
+    private readonly cancels: CountCancel,
   ) {}
 
   /** P6.CNT.01 — any `stock.*` code; the counts of the branches in the caller's `stock` scope. */
@@ -77,60 +76,60 @@ export class StockCountsController {
     return this.reads.get(id);
   }
 
-  /** P6.CNT.04 — task 3.2. */
+  /** P6.CNT.04 — blind answer; a POSTED or CANCELLED count is 409 `invalid_transition`. */
   @Patch(':id/items')
   @Can('stock.count', { branch: 'params.id→entity.branch_id' })
   @Audited({ actions: [COUNT_UPDATE_ITEMS] })
   updateItems(
-    @Param('id') _id: string,
-    @ZBody(countItemsUpdateSchema) _body: CountItemsUpdate,
+    @Param('id') id: string,
+    @ZBody(countItemsUpdateSchema) body: CountItemsUpdate,
   ): Promise<StockCount> {
-    return notBuilt('3.2');
+    return this.entries.update(id, body);
   }
 
-  /** P6.CNT.05 — task 3.4. */
+  /** P6.CNT.05 — a product found on the shelf; 200 with the blind count. */
   @Post(':id/items')
   @HttpCode(200)
   @Can('stock.count', { branch: 'params.id→entity.branch_id' })
   @Audited({ actions: [COUNT_ADD_ITEM] })
   addItem(
-    @Param('id') _id: string,
-    @ZBody(countItemAddSchema) _body: CountItemAdd,
+    @Param('id') id: string,
+    @ZBody(countItemAddSchema) body: CountItemAdd,
   ): Promise<StockCount> {
-    return notBuilt('3.4');
+    return this.entries.add(id, body);
   }
 
-  /** P6.CNT.06 — a `GET`, so a count outside the scope is 404 — task 3.6. */
+  /** P6.CNT.06 — a `GET`, so a count outside the scope is 404. */
   @Get(':id/review')
   @Can('stock.count', { branch: 'params.id→entity.branch_id' })
   review(
-    @Param('id') _id: string,
-    @ZQuery(countReviewQuerySchema) _query: CountReviewQuery,
+    @Param('id') id: string,
+    @ZQuery(countReviewQuerySchema) query: CountReviewQuery,
   ): Promise<CountReview> {
-    return notBuilt('3.6');
+    return this.reviews.review(id, query.filter);
   }
 
-  /** P6.CNT.07 — an action: 200 with the count and its warnings — task 4.2. */
+  /** P6.CNT.07 — an action: 200 with the count and its warnings; a POSTED count answers as it is. */
   @Post(':id/post')
   @HttpCode(200)
   @Can('stock.count', { branch: 'params.id→entity.branch_id' })
   @Audited({ actions: [COUNT_POST] })
   post(
-    @Param('id') _id: string,
-    @ZBody(countPostSchema) _body: CountPost,
+    @Param('id') id: string,
+    @ZBody(countPostSchema) body: CountPostBody,
   ): Promise<StockCountWithWarnings> {
-    return notBuilt('4.2');
+    return this.posts.post(id, body, callerActor());
   }
 
-  /** P6.CNT.08 — task 4.3. */
+  /** P6.CNT.08 — IN_PROGRESS → CANCELLED with the reason in the audit row; a repeat answers 200. */
   @Post(':id/cancel')
   @HttpCode(200)
   @Can('stock.count', { branch: 'params.id→entity.branch_id' })
   @Audited({ actions: [COUNT_CANCEL] })
   cancel(
-    @Param('id') _id: string,
-    @ZBody(countCancelSchema) _body: CountCancel,
+    @Param('id') id: string,
+    @ZBody(countCancelSchema) body: CountCancelBody,
   ): Promise<StockCount> {
-    return notBuilt('4.3');
+    return this.cancels.cancel(id, body);
   }
 }

@@ -26,5 +26,30 @@
   "my": {
     "empty": "No shifts yet.",
     "closed": "Closed"
+  },
+  "roster": {
+    "title": "Roster",
+    "manual": "Edited",
+    "addShift": "Add shift",
+    "editShift": "Edit shift",
+    "remove": "Remove",
+    "usePattern": "Use the pattern",
+    "atBranch": "At {branch}",
+    "wholeBranch": "Whole branch",
+    "payrollLocked": "Payroll for {start} – {end} is finalized — shifts of this period are read-only.",
+    "note": "Note"
+  },
+  "conflicts": {
+    "title": "Conflicts to fix",
+    "empty": "Nothing to fix this week.",
+    "reason": {
+      "no_shift": "No shift",
+      "on_leave": "On leave",
+      "branch_closed": "Branch closed",
+      "not_eligible": "Not eligible",
+      "not_assigned": "Not at this branch",
+      "employee_inactive": "Employee inactive",
+      "service_inactive": "Service not available"
+    }
   }
 }

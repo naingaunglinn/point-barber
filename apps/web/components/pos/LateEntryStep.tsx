@@ -13,7 +13,8 @@ import { type LateEntryStepMember, useLateEntryTimes } from './late-entry-times'
 // storage) the step shows that one field, empty and required, first (LE-3 ★). A time entered there is
 // the step's until it is sent or refused: the field shows it wherever it appears again (the checkout after
 // the first part of a split, sent from the sheet), and a refused one is cleared from the field too. A visit
-// that is not a late entry sends nothing extra and shows nothing.
+// that is not a late entry — or a sale without a visit (add-product-lines) — sends nothing extra and shows
+// nothing.
 
 const LABEL: Record<LateEntryStepMember, 'completed' | 'received' | 'finished'> = {
   completed_at: 'completed',
@@ -39,19 +40,19 @@ export interface LateEntryStep {
  * message, so the time can be corrected.
  */
 export function useLateEntryStep(
-  visit: VisitDto,
+  visit: VisitDto | undefined,
   member: LateEntryStepMember,
   refusal?: { readonly code: string } | null,
 ): LateEntryStep {
   const t = useTranslations('pos.lateEntry');
   const tError = useTranslations('error');
-  const { kept, forget } = useLateEntryTimes(visit.id);
+  const { kept, forget } = useLateEntryTimes(visit?.id ?? '');
   const [entered, setEntered] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [refused, setRefused] = useState(false);
   // A new field after a refusal: the refused date and time are not shown again.
   const [generation, setGeneration] = useState(0);
-  const late = visit.is_late_entry;
+  const late = visit?.is_late_entry === true;
   useEffect(() => {
     if (late && refusal?.code === 'late_entry_time') {
       setRefused(true);

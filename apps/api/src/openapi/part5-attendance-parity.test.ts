@@ -104,15 +104,10 @@ describe('add-attendance-clock task 1.5 — the attendance schemas = OpenAPI Par
     ]);
   });
 
-  // The three branch QR paths come with their controller (A2); the four own-clock paths are added by
-  // A3 and A4, which turn their operations into the same assertion.
-  it('the document holds the three QR paths with their operation ids', () => {
+  it('the document holds the seven paths with their operation ids', () => {
     for (const [operation, operationId] of Object.entries(ATTENDANCE_OPERATIONS)) {
       const [method, path] = operation.split(' ') as [string, string];
-      if (!path.startsWith('/branches/')) continue;
       expect(paths[path]?.[method]?.operationId, operation).toBe(operationId);
     }
   });
-
-  it.todo('the document holds the four own-clock paths with their operation ids (A3 · A4)');
 });

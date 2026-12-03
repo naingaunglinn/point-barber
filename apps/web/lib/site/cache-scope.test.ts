@@ -3,8 +3,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// add-public-website-pages task 4.1 (design D6 · R1): `cacheComponents` is on for the whole app, but only the
-// site's loaders cache. The staff tree reads the session on every request, so no staff file — and no loader
+// add-public-website-pages task 4.1 (design D6 · R1): the cache directive is on for the whole app
+// (`experimental.useCache`), but only the site's loaders cache. The staff tree reads the session on every request, so no staff file — and no loader
 // outside lib/site — carries the `'use cache'` directive.
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const SOURCE = /\.tsx?$/;
