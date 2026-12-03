@@ -63,6 +63,7 @@ export {
   type BookingReach,
   type BookingSearchPort,
   type CustomerSearchPort,
+  type EmployeeSearchPort,
   type SaleSearchPort,
   SearchPorts,
 } from './search/search-ports.js';

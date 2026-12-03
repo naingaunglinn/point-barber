@@ -62,7 +62,7 @@ and fails a repository that writes a table its module does not own.
 | `platform`     | `notifications`, `notification_types` — the emit, the bell's reads and the catalogue sync (P8.NTF.01 / 02; the writes and the types screens follow)                                                                              | `add-notifications-inbox`    |
 | `platform`     | `branch_opening_hours`, `branch_closures` — the website's hours and closures (P8.WEB.04 / 06 – 08)                                                                                                                               | `add-website-management`     |
 | `payroll`      | `employee_receivables`, `employee_receivable_repayments` — the cash rows here (`source` "cash"), the payroll rows from row 54                                                                                                    | `add-receivables`            |
-| `commission`   | `commission_plans`, `commission_plan_tiers`, `employee_commission_plans` — P5.COM / P5.CPA (the three writes), the base-seed plan "Point ပုံမှန်"                                                                                | `add-commission-plans`       |
+| `commission`   | `commission_plans`, `commission_plan_tiers`, `employee_commission_plans` — P5.COM / P5.CPA (the three writes), the base-seed plan "Point ပုံမှန်"                                                                                    | `add-commission-plans`       |
 | `payroll`      | nothing new — reads `commission_results`, `payroll_runs` (the `AssignmentUsage` and `PayrollLockPort` implementations)                                                                                                           | `add-commission-plans`       |
 | `sales`        | nothing new — reads `sales`, `sale_items`, `refund_items`, `sale_adjustments` (the `CommissionableSales` implementation, one grouped read)                                                                                       | `add-commission-plans`       |
 | `inventory`    | `product_categories`, `products`, `suppliers`, `stock_adjustment_reasons` · reads `branch_stock_levels`, `stock_transfers`, `stock_transfer_items`, `purchases`, `purchase_items`, `stock_counts`, `stock_count_items`           | `add-product-catalogue`      |
@@ -105,8 +105,8 @@ table no row.
 Global search of `add-global-search` (design D1 · ADR-001 rule 1): `platform/search` owns `GET /v1/search` and
 imports no other module's tables. It reads the caller's grants and calls the ports it declares in `SearchPorts`:
 `CustomerSearchPort` and `BookingSearchPort` (registered by `booking`'s `BookingModule.onModuleInit`) and
-`SaleSearchPort` (registered by `sales`); the employees port joins in part A2 (`people`, after
-`add-employee-management`). The search is a read — it writes no table and takes no advisory lock, so the
+`SaleSearchPort` (registered by `sales`) and `EmployeeSearchPort` (registered by `people`'s
+`PeopleModule.onModuleInit`; it asks `EmployeeListRepository`, the list query of `add-employee-management`). The search is a read — it writes no table and takes no advisory lock, so the
 ownership list gains no write.
 
 Two ports carry the Part 4 history to `booking` without an import of `sales` (walk-in design D1):

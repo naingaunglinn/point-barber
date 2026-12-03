@@ -12,6 +12,7 @@ import {
   RealtimeDirectory,
   RecipientDirectory,
   RegisteredGrantSource,
+  SearchPorts,
   SettingBranches,
   UploaderNames,
   UserNames,
@@ -37,6 +38,7 @@ import { EmployeeAssignments } from './employees/employee-assignments.js';
 import { EmployeeCodes } from './employees/employee-codes.js';
 import { InvitedUsers } from './employees/invited-users.js';
 import { EmployeeDirectory } from './employees/employee-directory.js';
+import { EmployeeSearch } from './employees/employee-search.js';
 import { Employees } from './employees/employees.js';
 import { EmployeesController } from './employees/employees.controller.js';
 import { EligibilityFilter } from './picker/eligibility-filter.js';
@@ -128,6 +130,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     EmployeeDetailRepository,
     EmployeeWriteRepository,
     EmployeeDirectory,
+    EmployeeSearch,
     Employees,
     EmployeeAssignments,
     // add-service-prices (design D1 / D8): the picker and the port `catalog` implements.
@@ -184,6 +187,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly websiteRepository: WebsiteRepository,
     private readonly recipientDirectory: RecipientDirectory,
     private readonly recipients: RecipientsRepository,
+    private readonly searchPorts: SearchPorts,
+    private readonly employeeSearch: EmployeeSearch,
   ) {}
 
   onModuleInit(): void {
@@ -227,6 +232,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     });
     // The recipient queries of the notifications emit (add-notifications-inbox design D1 · D4).
     this.recipientDirectory.use(this.recipients);
+    // add-global-search design D1: `platform` declares the ports, `people` answers the employees group.
+    this.searchPorts.useEmployees(this.employeeSearch);
     // The maintenance gate decides on the same grant rows as the access guard (design D9).
     this.gateGrants.use(this.grantSource);
     // The realtime gateway's rooms for a company-scope reader: every branch (add-realtime-gateway design D1).

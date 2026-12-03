@@ -235,10 +235,83 @@ describe('add-global-search · platform-runtime · A caller gets only the groups
     expect(hnin.sales.map((sale) => sale.receipt_number)).toStrictEqual(['B3-2026-SEP-00006']);
   });
 
-  it('Scenario: Without an employee code the employees group is [] — for the barber and the admin', async () => {
+  it('Scenario: Without an employee code the employees group is [] — Ko Aung, the barber', async () => {
     expect((await search(who.aung, '?q=ko')).employees).toStrictEqual([]);
-    // Part A2 builds the employees group on add-employee-management's search; until then it is empty.
-    expect((await search(who.kyawZin, '?q=ko')).employees).toStrictEqual([]);
+  });
+});
+
+describe('add-global-search · platform-runtime · The employees group finds the employees the caller’s Employees screen shows', () => {
+  const E = FIXTURE_IDS.employees;
+  const titles = async (person: FixturePerson, query: string) =>
+    (await search(person, query)).employees.map((hit) => hit.title);
+
+  it('Scenario: The admin finds every "Ko" — six people, Ko Naing (INACTIVE) included, in name_mm order', async () => {
+    const found = (await search(who.kyawZin, '?q=ko&limit=10')).employees;
+    expect(found.map((hit) => hit.title).sort()).toStrictEqual(
+      ['Ko Zaw', 'Ko Aung', 'Ko Min', 'Ko Htet', 'Ko Thura', 'Ko Naing'].sort(),
+    );
+    const ordered = await s.prisma.employees.findMany({
+      where: { id: { in: found.map((hit) => hit.id) } },
+      orderBy: [{ name_mm: 'asc' }, { id: 'asc' }],
+      select: { id: true },
+    });
+    expect(found.map((hit) => hit.id)).toStrictEqual(ordered.map((row) => row.id));
+  });
+
+  it('Scenario: A branch manager finds her branch’s people — Ko Aung and Ko Min, not Ko Naing whose B3 assignment ended', async () => {
+    expect((await titles(who.hnin, '?q=ko&limit=10')).sort()).toStrictEqual(['Ko Aung', 'Ko Min']);
+  });
+
+  it('Scenario: By the employee code — e004 gives Ko Aung’s hit with the exact shape', async () => {
+    expect((await search(who.kyawZin, '?q=e004')).employees).toStrictEqual([
+      {
+        id: E.E004,
+        type: 'employee',
+        title: 'Ko Aung',
+        subtitle: 'E004',
+        branch_id: null,
+        link_path: `/employees/${E.E004}`,
+      },
+    ]);
+  });
+
+  it('Scenario: A phone finds the employee as the Employees screen does — the typed digits or a leading 0 read as 95', async () => {
+    // The seed stores no employee phone: Ma Hnin gets one, as add-employee-management's search scenario does.
+    await s.prisma.employees.update({ where: { id: E.E002 }, data: { phone: '09 7800 0010' } });
+    const typed = '09 7800 0010';
+    expect(await titles(who.kyawZin, `?q=${encodeURIComponent(typed)}`)).toStrictEqual(['Ma Hnin']);
+    expect(await titles(who.kyawZin, `?q=${encodeURIComponent('+95 9 7800 0010')}`)).toStrictEqual([
+      'Ma Hnin',
+    ]);
+    expect(await titles(who.kyawZin, '?q=7800')).toStrictEqual(['Ma Hnin']);
+  });
+
+  it('Scenario: The text of the Employees list and the group agree — the same people for the same q and scope', async () => {
+    for (const person of [who.kyawZin, who.hnin]) {
+      const list = await s.http
+        .get('/api/v1/employees?q=ko&limit=100&sort=name_mm')
+        .set('Cookie', cookies.get(person) ?? '');
+      const listed = z
+        .object({ items: z.array(z.object({ id: z.string() })) })
+        .parse(list.body)
+        .items.map((item) => item.id);
+      const grouped = (await search(person, '?q=ko&limit=10')).employees.map((hit) => hit.id);
+      expect(grouped).toStrictEqual(listed);
+    }
+  });
+
+  it('Scenario: The limit bounds the group — limit=1 gives one hit', async () => {
+    expect(await search(who.kyawZin, '?q=ko&limit=1').then((r) => r.employees.length)).toBe(1);
+  });
+
+  it('Scenario: Wildcard characters are plain text — %% and __ find no employee', async () => {
+    for (const q of ['%25%25', '__']) {
+      expect((await search(who.kyawZin, `?q=${q}`)).employees).toStrictEqual([]);
+    }
+  });
+
+  it('Scenario: A barber without an employee code — Ko Aung gets []', async () => {
+    expect(await titles(who.aung, '?q=ko')).toStrictEqual([]);
   });
 });
 
