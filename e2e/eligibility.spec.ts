@@ -16,7 +16,7 @@ import {
   walkinViolations,
 } from './helpers/walkin.js';
 
-// add-service-eligibility group 6 (6.1 – 6.3) — Settings › Eligibility end to end on the stack (AD-SVC-03 ·
+// add-service-eligibility group 6 (6.1 – 6.4) — Settings › Eligibility and the employee page's Services tab end to end on the stack (AD-SVC-03 ·
 // AD-PERM-02 · AD-LAY-06 · P2.ELG.02 · D-PLT-15 · CG-TEST-06). Elements by test id or role, never by text; the
 // texts checked are the English ones the spec names. The stack runs on the real clock: "today" is the date the
 // screen's From box shows, and the midnight case moves the screen's clock (`/me` → `system.server_time`) to the
@@ -172,5 +172,51 @@ test.describe('add-service-eligibility · services-pricing · Settings › Eligi
     await expect(page.getByTestId('eligibility-alert')).toBeVisible();
     await expect(eligibleBox(page, 'Ma Thida', 'Haircut')).toBeChecked();
     await context.close();
+  });
+
+  test("6.4 — Ma Hnin opens Ko Aung's employee page: the Services tab lists his three B3 services; after a Home change History shows two Haircut rows (1280 × 800)", async ({
+    browser,
+  }) => {
+    const koAung = sql(`SELECT id FROM employees WHERE employee_code = 'E004';`).trim();
+    const haircut = `(SELECT id FROM services WHERE name_en = 'Haircut')`;
+    const { context, page } = await pageAs(browser, hnin, DESKTOP);
+    try {
+      await page.goto(`/employees/${koAung}?tab=services`);
+      await expect(page.getByTestId('employee-tab-services')).toBeVisible();
+      const rows = page.locator('[data-testid^="eligibility-row-"]');
+      await expect(rows).toHaveCount(3);
+      for (const service of ['Haircut', 'Shave', 'Hair wash']) {
+        await expect(
+          page.getByTestId('employee-services').getByText(service, { exact: true }),
+        ).toHaveCount(1);
+      }
+      await expect(page.locator('[data-testid^="eligibility-home-"]').first()).toHaveText('—');
+
+      // A Home change from today splits Ko Aung's Haircut row in two.
+      await page.goto('/settings/eligibility');
+      await expect(page.getByTestId('eligibility-screen')).toBeVisible();
+      await homeBox(page, 'Ko Aung', 'Haircut').click();
+      const saved = page.waitForResponse(
+        (res) => res.request().method() === 'POST' && res.url().endsWith('/eligibilities/set'),
+      );
+      await page.getByTestId('eligibility-save').click();
+      expect((await saved).status()).toBe(200);
+
+      await page.goto(`/employees/${koAung}?tab=services`);
+      await expect(rows).toHaveCount(3);
+      await page.getByTestId('employee-services-history').click();
+      await expect(rows).toHaveCount(4);
+      await expect(
+        page.getByTestId('employee-services').getByText('Haircut', { exact: true }),
+      ).toHaveCount(2);
+      await expect(page.locator('[data-testid^="eligibility-until-"]')).toHaveCount(1);
+    } finally {
+      // Ko Aung's Haircut row goes back to the one fixture row (open, Home off) for the files that follow.
+      sql(
+        `DELETE FROM employee_service_eligibilities WHERE employee_id = '${koAung}' AND service_id = ${haircut} AND effective_from > '2026-09-01';` + // hard-delete: CG-TEST-09 — test set-up: the row a Home change added
+          `UPDATE employee_service_eligibilities SET effective_to = NULL, home_allowed = false WHERE employee_id = '${koAung}' AND service_id = ${haircut} AND effective_from = '2026-09-01';`,
+      );
+      await context.close();
+    }
   });
 });

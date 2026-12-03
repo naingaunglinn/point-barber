@@ -1,6 +1,7 @@
 'use client';
 
 import { BranchesTab } from '../../components/employees/BranchesTab';
+import '../eligibility/employee-services-tab';
 import { holdsForEmployee } from './access';
 import { registerEmployeeTab } from './registry';
 

@@ -41,7 +41,8 @@
   "tab": {
     "profile": "Profile",
     "branches": "Branches",
-    "access": "Access"
+    "access": "Access",
+    "services": "Services"
   },
   "toast": {
     "created": "Employee added",

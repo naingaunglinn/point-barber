@@ -41,7 +41,8 @@
   "tab": {
     "profile": "Profile",
     "branches": "ဆိုင်ခွဲများ",
-    "access": "ဝင်ခွင့်"
+    "access": "ဝင်ခွင့်",
+    "services": "ဝန်ဆောင်မှုများ"
   },
   "toast": {
     "created": "ဝန်ထမ်း ထည့်ပြီး",
