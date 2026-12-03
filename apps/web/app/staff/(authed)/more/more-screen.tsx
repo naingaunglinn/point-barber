@@ -1,9 +1,9 @@
 'use client';
 
-import { CalendarClock, ChevronRight, Users } from 'lucide-react';
+import { CalendarClock, ChevronRight, Clock, ClipboardCheck, QrCode, Users } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 
 import { isLocale } from '@point/i18n';
 import { localized } from '@point/shared';
@@ -12,6 +12,7 @@ import { Button, LanguageSwitch, PageHeader } from '@point/ui';
 import { useSettingsScreens } from '../../../../components/settings/settings-nav';
 import { useStockScreens } from '../../../../components/stock/stock-nav';
 import { useWebsiteScreens } from '../../../../components/website/website-nav';
+import { useAttendanceQrAccess } from '../../../../lib/attendance/access';
 import { useCustomerAccess } from '../../../../lib/customers/access';
 import { useScheduleAccess } from '../../../../lib/schedule/access';
 import { useSetLanguage, useSignOut } from '../../../../lib/session/session-layer';
@@ -48,6 +49,7 @@ export function MoreScreen() {
   const settings = useSettingsScreens();
   const customers = useCustomerAccess().any;
   const team = useScheduleAccess().any;
+  const attendanceQr = useAttendanceQrAccess().any;
   const website = useWebsiteScreens();
   const stock = useStockScreens();
   const salesHeading = useId();
@@ -99,30 +101,44 @@ export function MoreScreen() {
           </Link>
         </nav>
       ) : null}
-      {team ? (
+      {team || attendanceQr ? (
         <nav aria-label={tTeam('title')} className="grid gap-1" data-testid="more-team-nav">
-          <Link
-            href="/team/schedule"
-            data-testid="more-team-schedule"
-            className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
-          >
-            <span>{[tTeam('title'), tTeam('schedule')].join(BREADCRUMB)}</span>
-            <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-          </Link>
+          {team ? (
+            <MoreLink
+              href="/team/schedule"
+              testId="more-team-schedule"
+              label={[tTeam('title'), tTeam('schedule')].join(BREADCRUMB)}
+            />
+          ) : null}
+          {attendanceQr ? (
+            <MoreLink
+              href="/team/attendance/qr"
+              testId="more-team-attendance-qr"
+              label={[tTeam('title'), tTeam('attendance'), tTeam('attendanceQr')].join(BREADCRUMB)}
+              icon={<QrCode aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+            />
+          ) : null}
         </nav>
       ) : null}
       <nav aria-label={tMe('schedule')} className="grid gap-1" data-testid="more-me-nav">
-        <Link
+        <MoreLink
           href="/me/schedule"
-          data-testid="more-my-schedule"
-          className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
-        >
-          <span className="flex items-center gap-2">
-            <CalendarClock aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-            {tMe('schedule')}
-          </span>
-          <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-        </Link>
+          testId="more-my-schedule"
+          label={tMe('schedule')}
+          icon={<CalendarClock aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+        />
+        <MoreLink
+          href="/me/clock"
+          testId="more-clock"
+          label={tMe('clock')}
+          icon={<Clock aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+        />
+        <MoreLink
+          href="/me/attendance"
+          testId="more-my-attendance"
+          label={tMe('attendance')}
+          icon={<ClipboardCheck aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+        />
       </nav>
       <ScreenList heading={tStock('title')} screens={stock} testId="more-stock" />
       <ScreenList heading={tWebsite('title')} screens={website} testId="more-website" />
@@ -132,6 +148,28 @@ export function MoreScreen() {
         {t('signOut')}
       </Button>
     </div>
+  );
+}
+
+/** One link of the More screen: the label, an optional icon, the chevron. */
+function MoreLink({
+  href,
+  label,
+  testId,
+  icon,
+}: Readonly<{ href: string; label: string; testId: string; icon?: ReactNode }>) {
+  return (
+    <Link
+      href={href}
+      data-testid={testId}
+      className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
+    >
+      <span className="flex items-center gap-2">
+        {icon}
+        {label}
+      </span>
+      <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+    </Link>
   );
 }
 

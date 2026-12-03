@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { todayMmt } from '@point/shared';
 import { DateText, PageHeader, useGuardedRouter, useNow } from '@point/ui';
 
+import { ClockChip } from '../../../../components/attendance/ClockChip';
 import { StaffOfflineBanner } from '../../../../components/pos/OfflineHelp';
 import { TodayList } from '../../../../components/pos/TodayList';
 import { screenProblem } from '../../../../lib/pos/problem';
@@ -31,6 +32,7 @@ export function TodayScreen() {
           primary={{ label: t('nav.start'), onPress: () => router.push('/visits/new') }}
         />
       </div>
+      <ClockChip />
       <TodayList
         visits={visits.data}
         error={visits.isError ? screenProblem(visits.error) : null}

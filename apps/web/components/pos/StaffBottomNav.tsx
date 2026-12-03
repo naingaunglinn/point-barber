@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { BottomNav, type ShellModule, useGuardedRouter } from '@point/ui';
 
+import { useAttendanceQrAccess } from '../../lib/attendance/access';
 import { useCustomerAccess } from '../../lib/customers/access';
 import { useScheduleAccess } from '../../lib/schedule/access';
 import { useOpenVisits } from '../../lib/pos/queries';
@@ -46,7 +47,9 @@ export function useStaffRail(): {
   const pathname = usePathname();
   const count = useOpenVisits().data?.length ?? 0;
   const customers = useCustomerAccess().any;
-  const team = useScheduleAccess().any;
+  const schedule = useScheduleAccess().any;
+  const attendanceQr = useAttendanceQrAccess().any;
+  const team = schedule || attendanceQr;
   const settings = useSettingsScreens();
   const [firstSetting] = settings;
   const setting = settingsScreenOf(settings, pathname);
@@ -89,8 +92,16 @@ export function useStaffRail(): {
               key: 'team',
               label: tTeam('title'),
               icon: <Users />,
-              href: '/team/schedule',
-              items: [{ key: 'schedule', label: tTeam('schedule'), href: '/team/schedule' }],
+              href: schedule ? '/team/schedule' : '/team/attendance/qr',
+              items: [
+                ...(schedule
+                  ? [{ key: 'schedule', label: tTeam('schedule'), href: '/team/schedule' }]
+                  : []),
+                // Team › Attendance › Branch QR (add-attendance-clock design D10 · AD-NAV-02): `attendance_qr.view⁺`.
+                ...(attendanceQr
+                  ? [{ key: 'attendanceQr', label: tTeam('attendanceQr'), href: '/team/attendance/qr' }]
+                  : []),
+              ],
             },
           ]
         : []),
@@ -136,7 +147,9 @@ export function useStaffRail(): {
       : pathname.startsWith('/today')
         ? 'today'
         : pathname.startsWith('/team')
-          ? 'schedule'
+          ? pathname.startsWith('/team/attendance')
+            ? 'attendanceQr'
+            : 'schedule'
           : (stock?.key ?? website?.key ?? setting?.key),
   };
 }
