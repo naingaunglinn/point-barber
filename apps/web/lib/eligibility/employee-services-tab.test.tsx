@@ -13,7 +13,10 @@ const { branches, employees } = FIXTURE_IDS;
 const EMPLOYEE = { id: employees.E004, user_id: 'u', branch_ids: [branches.B3] };
 const holding =
   (...codes: string[]) =>
-  (code: string, scope?: { branchId: string }) =>
+  (
+    code: string,
+    scope?: { readonly branchId?: string | undefined; readonly level?: 'company' | undefined },
+  ) =>
     codes.includes(code) && scope?.branchId === branches.B3;
 const keys = (can: ReturnType<typeof holding>) =>
   useEmployeeTabs({ can, employee: EMPLOYEE }).map((tab) => tab.key);
@@ -40,8 +43,10 @@ describe('the Services tab registration', () => {
   });
 
   it('a code that covers another branch only does not show the tab', () => {
-    const can = (code: string, scope?: { branchId: string }) =>
-      code === 'eligibility.view' && scope?.branchId === branches.B1;
+    const can = (
+      code: string,
+      scope?: { readonly branchId?: string | undefined; readonly level?: 'company' | undefined },
+    ) => code === 'eligibility.view' && scope?.branchId === branches.B1;
     expect(keys(can)).not.toContain('services');
   });
 });
