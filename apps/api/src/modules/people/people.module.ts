@@ -53,6 +53,7 @@ import { BranchLocationsRepository } from './repositories/branch-locations.repos
 import { CatalogueRepository } from './repositories/catalogue.repository.js';
 import { CompanyRepository } from './repositories/company.repository.js';
 import { DisplayNameRepository } from './repositories/display-name.repository.js';
+import { EmployeeDetailRepository } from './repositories/employee-detail.repository.js';
 import { EmployeeListRepository } from './repositories/employee-list.repository.js';
 import { EmployeeRepository } from './repositories/employee.repository.js';
 import { PeopleRepository } from './repositories/people.repository.js';
@@ -125,6 +126,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     // The INVITED users row is written by auth (add-ci-guards design D5, reading 1).
     InvitedUsers,
     EmployeeListRepository,
+    EmployeeDetailRepository,
     EmployeeDirectory,
     Employees,
     EmployeeAssignments,
