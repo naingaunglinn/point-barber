@@ -70,7 +70,7 @@ export function BarberCard({
   return (
     <article
       data-slot="barber-card"
-      className="relative flex flex-col gap-3 overflow-hidden rounded-lg border border-border bg-card p-0 text-card-foreground hover:shadow-raised"
+      className="relative flex flex-col gap-3 overflow-hidden rounded-lg border border-border bg-card p-0 text-card-foreground transition-transform hover:shadow-raised motion-safe:[@media(hover:hover)]:hover:-translate-y-1"
     >
       {barber.photo_url === null ? null : (
         <SiteImage
