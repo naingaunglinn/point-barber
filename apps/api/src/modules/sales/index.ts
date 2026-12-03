@@ -58,13 +58,10 @@ export {
 } from './receipts/receipt-files.js';
 export { type ReceiptSource, ReceiptViews } from './receipts/receipt-views.js';
 export { type ReceiptFile, type ReceiptFormat, ReceiptReads } from './receipts/receipt-reads.js';
-<<<<<<< HEAD
 export { SalesRevenue } from './revenue/sales-revenue.js';
-=======
 export {
   type BarberFigures,
   BarberPerformance,
   type BarberPerformanceInput,
   type BarberPerformanceResult,
 } from './reports/barber-performance.report.js';
->>>>>>> feature/add-pnl/a1
