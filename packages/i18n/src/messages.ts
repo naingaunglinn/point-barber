@@ -23,6 +23,7 @@ import pricesEn from '../messages/en/prices.json';
 import productCategoriesEn from '../messages/en/product_categories.json';
 import productsEn from '../messages/en/products.json';
 import profileEn from '../messages/en/profile.json';
+import purchasesEn from '../messages/en/purchases.json';
 import pwaEn from '../messages/en/pwa.json';
 import reasonEn from '../messages/en/reason.json';
 import receiptEn from '../messages/en/receipt.json';
@@ -63,6 +64,7 @@ import pricesMy from '../messages/my/prices.json';
 import productCategoriesMy from '../messages/my/product_categories.json';
 import productsMy from '../messages/my/products.json';
 import profileMy from '../messages/my/profile.json';
+import purchasesMy from '../messages/my/purchases.json';
 import pwaMy from '../messages/my/pwa.json';
 import reasonMy from '../messages/my/reason.json';
 import receiptMy from '../messages/my/receipt.json';
@@ -109,6 +111,7 @@ const MESSAGES = {
     product_categories: productCategoriesEn,
     products: productsEn,
     profile: profileEn,
+    purchases: purchasesEn,
     pwa: pwaEn,
     reason: reasonEn,
     receipt: receiptEn,
@@ -151,6 +154,7 @@ const MESSAGES = {
     product_categories: productCategoriesMy,
     products: productsMy,
     profile: profileMy,
+    purchases: purchasesMy,
     pwa: pwaMy,
     reason: reasonMy,
     receipt: receiptMy,

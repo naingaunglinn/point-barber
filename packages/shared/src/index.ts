@@ -79,6 +79,7 @@ export * from './schemas/me.js';
 export * from './schemas/notification-catalogue.js';
 export * from './schemas/notifications.js';
 export * from './schemas/options.js';
+export * from './schemas/payroll-run.js';
 export * from './schemas/payment-list.js';
 export * from './schemas/prices.js';
 export * from './schemas/problem.js';
