@@ -1,7 +1,9 @@
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { ReceivableLedger, ReceivableLedgerRegistry } from '../src/modules/cash-closing/index.js';
 import {
+  FakeReceivableLedger,
   buildClosedDay,
   convertMustReturn,
   insertCashOut,
@@ -21,6 +23,10 @@ const cookies = new Map<FixturePerson, string>();
 
 beforeAll(async () => {
   s = await seededApp(new Date(NOW));
+  // A staff advance's read asks the ledger for its receivable (as cash-out-reads.int.test.ts does).
+  s.app
+    .get(ReceivableLedgerRegistry)
+    .use(new FakeReceivableLedger() as unknown as ReceivableLedger);
 }, 60_000);
 afterAll(() => s.close());
 
