@@ -32,9 +32,9 @@ export function configureApp(app: NestExpressApplication): void {
   // Express's automatic "200 + Allow" answer is never reached and the filter answers 404 not_found
   // (guarded by "A preflight is not answered" in test/edge.int.test.ts).
 
-  // Every route is under /api, but the edge also sends /rt* here (add-realtime-gateway, D12). Nest's
-  // not-found handling covers only the /api prefix, so any other path would get Express's HTML page;
-  // it is an unknown route and answers the problem 404 like every other one (API-ERR-02).
+  // Every route is under /api. The edge also sends /rt* here, and Engine.IO answers that path before Express
+  // (add-realtime-gateway D11); Nest's not-found handling covers only the /api prefix, so any other path
+  // would get Express's HTML page — it is an unknown route and answers the problem 404 (API-ERR-02).
   app.use((req: Request, _res: Response, next: NextFunction) => {
     const underApi = req.path === '/api' || req.path.startsWith('/api/');
     next(underApi ? undefined : new ProblemException(ErrorCode.NOT_FOUND, 404));

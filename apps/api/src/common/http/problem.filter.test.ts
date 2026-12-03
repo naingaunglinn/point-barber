@@ -214,3 +214,30 @@ describe('ProblemFilter · shift overlap', () => {
     expect(send(exclusion('23505', 'schedule_shifts_no_overlap')).status).toBe(500);
   });
 });
+
+// add-leave-requests design D5 — 23P01 from `leaves_no_overlap` → 409 `leave_overlap` (P2-RULE-09 · API-IDEM-05).
+describe('ProblemFilter · leave overlap', () => {
+  const exclusion = (originalCode: string, constraint: string) =>
+    Object.assign(new Error('raw query failed'), {
+      code: 'P2010',
+      meta: {
+        driverAdapterError: {
+          cause: {
+            originalCode,
+            originalMessage: `conflicting key value violates exclusion constraint "${constraint}"`,
+          },
+        },
+      },
+    });
+
+  it('answers 409 leave_overlap for the leaves EXCLUDE (23P01)', () => {
+    const sent = send(exclusion('23P01', 'leaves_no_overlap'));
+    expect(sent.status).toBe(409);
+    expect(sent.body).toStrictEqual(base('leave_overlap', 'Leave overlap', 409));
+  });
+
+  it('leaves another exclusion, and another SQLSTATE of that constraint, a defect (500)', () => {
+    expect(send(exclusion('23P01', 'price_no_overlap')).status).toBe(500);
+    expect(send(exclusion('23505', 'leaves_no_overlap')).status).toBe(500);
+  });
+});

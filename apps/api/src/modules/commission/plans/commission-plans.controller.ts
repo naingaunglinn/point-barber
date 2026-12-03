@@ -43,6 +43,13 @@ export class CommissionPlansController {
     return { items: await this.runner.run((tx) => this.reads.list(tx, query)) };
   }
 
+  /** P5.COM.03 — the same access as the list. */
+  @Get(':id')
+  @CanView('commission', { level: 'private' })
+  detail(@Param('id') id: string): Promise<CommissionPlan> {
+    return this.runner.run((tx) => this.reads.detail(tx, id));
+  }
+
   /** P5.COM.02 — `commission.create`. */
   @Post()
   @Can('commission.create', { level: 'private' })

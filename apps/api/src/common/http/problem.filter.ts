@@ -5,7 +5,7 @@ import {
   HttpException,
   Inject,
 } from '@nestjs/common';
-import { ErrorCode, type Problem } from '@point/shared';
+import { ErrorCode } from '@point/shared';
 import type { Request, Response } from 'express';
 import type { Logger } from 'pino';
 
@@ -18,6 +18,7 @@ import {
   isClientRequestIdConflict,
   isFinishedImmutable,
   isInventoryNameTaken,
+  isLeaveOverlap,
   isLeaveTypeNameTaken,
   isOptionNameTaken,
   isPaymentMethodTaken,
@@ -26,18 +27,13 @@ import {
 } from '../database/errors.js';
 import { LOGGER } from '../logging/logger.js';
 import { ErrorReporter, isReported } from '../observability/error-reporter.js';
+import { problemBody } from './problem-body.js';
 import { ProblemException } from './problem.exception.js';
 import { RequestContext } from './request-context.js';
 
 // One filter produces every error body (API-ERR-01 · API-ERR-02 · CG-ERR-02 · design D7):
 // RFC 9457 problem details, Content-Type application/problem+json, the request id in the body. An
 // answer with status ≥ 500 is a defect and goes to the error reporter as well (add-staging-deploy D9).
-
-/** `not_found` → `Not found`. */
-export function titleOf(code: string): string {
-  const words = code.replace(/_/g, ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
-}
 
 interface BodyParserError {
   readonly type: string;
@@ -81,6 +77,8 @@ function toProblem(error: unknown): ProblemException | null {
   if (isPaymentMethodTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // Two writers raced into the shift EXCLUDE (D-SCH-02 · Part 2 §13b): the whole transaction rolled back.
   if (isShiftOverlap(error)) return new ProblemException(ErrorCode.SHIFT_OVERLAP, 409);
+  // Two writers put overlapping leaves of one employee in (P2-RULE-09 · add-leave-requests design D5).
+  if (isLeaveOverlap(error)) return new ProblemException(ErrorCode.LEAVE_OVERLAP, 409);
   // The second wall (add-walkin-visit-checkout design D9): a finished record reached its guard trigger.
   if (isFinishedImmutable(error)) return new ProblemException(ErrorCode.LOCKED, 423);
   // The JSON body could not be read: unparseable or above the 1 MB limit (design D7, reading 5).
@@ -133,18 +131,8 @@ export class ProblemFilter implements ExceptionFilter {
       );
     }
 
-    const { detail, errors, context, extensions, headers } = problem.options;
-    const body: Problem = {
-      type: `${this.config.env.SITE_ORIGIN}/errors/${problem.code}`,
-      title: titleOf(problem.code),
-      status: problem.status,
-      code: problem.code,
-      ...(detail === undefined ? {} : { detail }),
-      ...(errors === undefined ? {} : { errors: [...errors] }),
-      ...(context === undefined ? {} : { context: { ...context } }),
-      ...extensions,
-      request_id: requestId,
-    };
+    const body = problemBody(this.config.env.SITE_ORIGIN, problem, requestId);
+    const { headers } = problem.options;
     for (const [name, value] of Object.entries(headers ?? {})) res.setHeader(name, value);
     res.status(problem.status).type('application/problem+json').send(JSON.stringify(body));
   }

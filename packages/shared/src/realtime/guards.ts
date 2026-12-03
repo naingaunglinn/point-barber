@@ -25,6 +25,15 @@ export const RECEIPT_NUMBER_PATTERN = /^[A-Z0-9]{1,10}-\d{4}-[A-Z]{3}-\d{5,}$/;
 export const GENERATED_FILE_NAME_PATTERN =
   /^point-[a-z0-9._-]+-\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}\.[a-z0-9]{2,5}$/;
 
+/**
+ * The code of a notification type (`booking.new` of definitions/notifications.json) — a catalogue key, never
+ * text (add-notifications-inbox design D11); the one member that may declare it is `type_code`.
+ */
+export const NOTIFICATION_TYPE_CODE_PATTERN = /^[a-z][a-z0-9_]*([.][a-z][a-z0-9_]*)*$/;
+
+/** The member that may declare `NOTIFICATION_TYPE_CODE_PATTERN`. */
+const TYPE_CODE_MEMBER = 'type_code';
+
 /** The one member that may declare `GENERATED_FILE_NAME_PATTERN`. */
 const FILE_NAME_MEMBER = 'file_name';
 
@@ -117,6 +126,12 @@ function closedString(path: string, schema: z.core.$ZodString): boolean {
   const format = schema instanceof z.core.$ZodStringFormat ? schema._zod.def.format : undefined;
   if (format === 'uuid' || format === 'date' || format === 'datetime') return true;
   if (declaresPattern(schema, RECEIPT_NUMBER_PATTERN)) return true;
+  if (
+    memberName(path) === TYPE_CODE_MEMBER &&
+    declaresPattern(schema, NOTIFICATION_TYPE_CODE_PATTERN)
+  ) {
+    return true;
+  }
   return (
     memberName(path) === FILE_NAME_MEMBER && declaresPattern(schema, GENERATED_FILE_NAME_PATTERN)
   );

@@ -9,8 +9,10 @@ import { CodeTables, Jobs, PlatformModule, SettingRefs } from '../platform/index
 import { SchedulingModule } from '../scheduling/index.js';
 import { ProductCategoriesController } from './categories/product-categories.controller.js';
 import { CountAccess } from './counts/count-access.js';
+import { CountCancel } from './counts/count-cancel.js';
 import { CountDto } from './counts/count-dto.js';
 import { CountEntries } from './counts/count-entries.js';
+import { CountPost } from './counts/count-post.js';
 import { CountReads } from './counts/count-reads.js';
 import { CountReviews } from './counts/count-reviews.js';
 import { CountScope } from './counts/count-scope.js';
@@ -179,6 +181,8 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     CountStart,
     CountEntries,
     CountReviews,
+    CountPost,
+    CountCancel,
     CountAccess,
   ],
   exports: [

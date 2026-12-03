@@ -17,6 +17,7 @@ import {
   branchSchema,
   branchStatusSchema,
   branchSummarySchema,
+  bookingSearchHitSchema,
   branchUpdateSchema,
   cancelReasonCreateSchema,
   cancelReasonOrderSchema,
@@ -38,9 +39,14 @@ import {
   commissionPreviewItemSchema,
   companySchema,
   companyUpdateSchema,
+  countCreateSchema,
+  countItemAddSchema,
+  countItemsUpdateSchema,
+  countReviewSchema,
   customerArchiveSchema,
   customerCreateSchema,
   customerListItemSchema,
+  customerSearchHitSchema,
   customerLookupSchema,
   customerSchema,
   customerStatsSchema,
@@ -62,8 +68,15 @@ import {
   employeeSchema,
   employeeStatusSchema,
   employeeUpdateSchema,
+  exportCreateSchema,
+  exportSchema,
   grantSchema,
   healthSchema,
+  importCreateSchema,
+  importJobSchema,
+  importMappingSchema,
+  importOptionsSchema,
+  importRowSchema,
   leaveAffectedBookingSchema,
   leaveCreateSchema,
   leavePageSchema,
@@ -92,8 +105,21 @@ import {
   paymentCollectorChangeSchema,
   paymentMethodUpdateSchema,
   paymentSchema,
+  commissionLineSchema,
+  commissionResultSchema,
+  payrollAttendanceItemSchema,
   payrollCategoryCreateSchema,
   payrollCategoryUpdateSchema,
+  payrollEntryListItemSchema,
+  payrollEntrySchema,
+  payrollItemOverrideSchema,
+  payrollLineCreateSchema,
+  payrollLineSchema,
+  payrollLineUpdateSchema,
+  payrollRunCreateSchema,
+  payrollRunListItemSchema,
+  payrollRunSchema,
+  payrollRunTotalsSchema,
   planAssignmentCreateSchema,
   planAssignmentSchema,
   planAssignmentUpdateSchema,
@@ -142,7 +168,9 @@ import {
   saleDiscountSchema,
   saleItemSchema,
   saleSchema,
+  saleSearchHitSchema,
   salarySetSchema,
+  searchHitSchema,
   serviceBranchSchema,
   serviceCategorySchema,
   referenceCorrectionSchema,
@@ -159,6 +187,9 @@ import {
   settingViewSchema,
   signedUrlSchema,
   socialLinksSchema,
+  stockCountListItemSchema,
+  stockCountSchema,
+  stockCountWithWarningsSchema,
   stockTransferSchema,
   stockTransferWithWarningsSchema,
   supplierPickSchema,
@@ -218,7 +249,7 @@ const ID_PARAMETER = {
 
 // add-reports-sales task 1.12 — P8.RPT.01 – .06 as OpenAPI Part 8 lists them (P8.RPT.07, report ⑥, comes with its
 // part). The query parameters are the ones of §12; the request schemas of each report are in packages/shared.
-const REPORT_PARAMETERS = (extra: readonly string[]) => [
+const REPORT_PARAMETERS = (extra: readonly (string | Record<string, unknown>)[]) => [
   ...['from', 'to'].map((name) => ({
     name,
     in: 'query',
@@ -231,7 +262,9 @@ const REPORT_PARAMETERS = (extra: readonly string[]) => [
     explode: true,
     schema: { type: 'array', items: { type: 'string', format: 'uuid' } },
   },
-  ...extra.map((name) => ({ name, in: 'query', schema: { type: 'string' } })),
+  ...extra.map((param) =>
+    typeof param === 'string' ? { name: param, in: 'query', schema: { type: 'string' } } : param,
+  ),
   { name: 'cursor', in: 'query', schema: { type: 'string' } },
   {
     name: 'limit',
@@ -243,7 +276,7 @@ const reportPath = (
   operationId: string,
   summary: string,
   code: string,
-  extra: readonly string[],
+  extra: readonly (string | Record<string, unknown>)[],
 ) => ({
   get: {
     tags: ['reports'],
@@ -300,7 +333,18 @@ const REPORT_PATHS = {
     'reportBarberPerformance',
     '② Barber performance (P8.RPT.03)',
     'report_barber_performance.view',
-    ['compare', 'detail', 'sort'],
+    [
+      { name: 'compare', in: 'query', schema: { type: 'boolean' } },
+      {
+        name: 'employee_id',
+        in: 'query',
+        style: 'form',
+        explode: true,
+        schema: { type: 'array', items: { type: 'string', format: 'uuid' } },
+      },
+      { name: 'detail', in: 'query', schema: { type: 'string', enum: ['visits'] } },
+      { name: 'sort', in: 'query', schema: { type: 'string' } },
+    ],
   ),
   '/reports/payments': reportPath(
     'reportPayments',
@@ -581,6 +625,148 @@ const TRANSFER_PATHS = {
   },
 };
 
+// add-stock-counts task 4.5 — P6.CNT.01 – 08 as API Part 6 v1.2 and OpenAPI Part 6 1.2.0 write them. The post and
+// cancel bodies are small and inline, as the contract has them; every other body and answer is a component.
+const COUNT_STATUS_QUERY = {
+  name: 'status',
+  in: 'query',
+  description: 'Repeatable',
+  schema: { type: 'array', items: { type: 'integer', enum: [0, 1, 2] } },
+  style: 'form',
+  explode: true,
+};
+const COUNT_PATHS = {
+  '/stock-counts': {
+    get: {
+      tags: ['counts'],
+      operationId: 'countList',
+      summary: 'Stock counts (P6.CNT.01)',
+      'x-permission': 'stock.view+ (branch data — scope-filtered)',
+      parameters: [
+        { name: 'branch_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        COUNT_STATUS_QUERY,
+        { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'cursor', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+        },
+      ],
+      responses: { '200': transferListOk('StockCountListItem', true), default: PROBLEM_RESPONSE },
+    },
+    post: {
+      tags: ['counts'],
+      operationId: 'countStart',
+      summary:
+        'Start a count — whole branch or categories (P6.CNT.02) — D-STK-05, F-P6-07, owner D8',
+      'x-permission': 'stock.count (branch data — the branch)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('CountCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('StockCount') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-counts/{id}': {
+    get: {
+      tags: ['counts'],
+      operationId: 'countGet',
+      summary: 'Count detail — blind while in progress (P6.CNT.03) — owner D8',
+      'x-permission': 'stock.view+ (branch data)',
+      parameters: [ID_PARAMETER],
+      responses: { '200': { description: 'OK', ...json('StockCount') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/stock-counts/{id}/items': {
+    patch: {
+      tags: ['counts'],
+      operationId: 'countItemsUpdate',
+      summary: 'Enter counted quantities (P6.CNT.04)',
+      'x-permission': 'stock.count (branch data)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('CountItemsUpdate') },
+      responses: { '200': { description: 'OK', ...json('StockCount') }, default: PROBLEM_RESPONSE },
+    },
+    post: {
+      tags: ['counts'],
+      operationId: 'countItemAdd',
+      summary: 'Add a product found on the shelf (P6.CNT.05)',
+      'x-permission': 'stock.count (branch data)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('CountItemAdd') },
+      responses: { '200': { description: 'OK', ...json('StockCount') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/stock-counts/{id}/review': {
+    get: {
+      tags: ['counts'],
+      operationId: 'countReview',
+      summary: 'Review differences before posting (P6.CNT.06) — owner D8',
+      'x-permission': 'stock.count (branch data)',
+      parameters: [
+        ID_PARAMETER,
+        {
+          name: 'filter',
+          in: 'query',
+          schema: { type: 'string', enum: ['all', 'uncounted', 'different'], default: 'all' },
+        },
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('CountReview') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-counts/{id}/post': {
+    post: {
+      tags: ['counts'],
+      operationId: 'countPost',
+      summary: 'Post — COUNT_ADJUST per difference (P6.CNT.07) — owner D9',
+      'x-permission': 'stock.count (branch data)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: {
+        required: false,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: { expected_updated_at: { type: 'string', format: 'date-time' } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'OK', ...json('StockCountWithWarnings') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-counts/{id}/cancel': {
+    post: {
+      tags: ['counts'],
+      operationId: 'countCancel',
+      summary: 'Cancel a count (P6.CNT.08)',
+      'x-permission': 'stock.count (branch data)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['reason'],
+              properties: { reason: { type: 'string', minLength: 1, maxLength: 1000 } },
+            },
+          },
+        },
+      },
+      responses: { '200': { description: 'OK', ...json('StockCount') }, default: PROBLEM_RESPONSE },
+    },
+  },
+};
 // add-purchases task 4.8 — P6.PUR.01 – 08 and P6.SUP.02 as API Part 6 v1.2 and OpenAPI Part 6 1.2.0 write them.
 // The cancel body is small and inline, as the contract has it; every other body and answer is a component.
 const PURCHASE_PATHS = {
@@ -1876,6 +2062,60 @@ const LEAVE_PATHS = {
   },
 };
 
+// add-global-search task 2.6 — P1.SYS.04 `globalSearch` as API Part 1 v1.12 writes it (owner GS-A / GS-C /
+// GS-D): four groups, the customers and bookings items of Part 3 section 6, a group the caller may not see `[]`.
+const SEARCH_PATHS = {
+  '/search': {
+    get: {
+      tags: ['system'],
+      operationId: 'globalSearch',
+      summary: 'Global search grouped by type, within scope (P1.SYS.04)',
+      'x-permission': 'any staff (read scope)',
+      parameters: [
+        {
+          name: 'q',
+          in: 'query',
+          required: true,
+          schema: { type: 'string', minLength: 2, maxLength: 100 },
+        },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 10, default: 5 },
+          description: 'Per group',
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'OK — groups the caller may not see are empty arrays',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['customers', 'bookings', 'sales', 'employees'],
+                properties: {
+                  customers: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/CustomerSearchHit' },
+                  },
+                  bookings: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/BookingSearchHit' },
+                  },
+                  sales: { type: 'array', items: { $ref: '#/components/schemas/SaleSearchHit' } },
+                  employees: { type: 'array', items: { $ref: '#/components/schemas/SearchHit' } },
+                },
+              },
+            },
+          },
+        },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 export function buildOpenApiDocument(version: string): JsonSchema {
   return {
     openapi: '3.1.0',
@@ -1967,9 +2207,11 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...CANCEL_REASON_PATHS,
       ...COMMISSION_PATHS,
       ...CUSTOMER_PATHS,
+      ...SEARCH_PATHS,
       ...LEAVE_TYPE_PATHS,
       ...LEAVE_PATHS,
       ...TRANSFER_PATHS,
+      ...COUNT_PATHS,
       ...PURCHASE_PATHS,
       ...REPORT_PATHS,
       ...DISCOUNT_CODE_PATHS,
@@ -1986,6 +2228,12 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         // add-jobs-panel task 2.6 — P1.SYS.05.
         SystemJobs: schema(systemJobsSchema),
         // add-company-profile tasks 1.5 / 2.10 — P1.CO.01 / P1.CO.02.
+        // add-data-import task 1.4 - P8.IMP.03 - 10 (Part 8); the paths come with the controller (PR 3).
+        ImportCreate: schema(importCreateSchema, 'input'),
+        ImportJob: schema(importJobSchema),
+        ImportMapping: schema(importMappingSchema, 'input'),
+        ImportOptions: schema(importOptionsSchema, 'input'),
+        ImportRow: schema(importRowSchema),
         Company: schema(companySchema),
         CompanyUpdate: schema(companyUpdateSchema),
         SocialLinks: schema(socialLinksSchema),
@@ -2007,6 +2255,11 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         Customer: schema(customerSchema),
         CustomerCreate: schema(customerCreateSchema, 'input'),
         CustomerListItem: schema(customerListItemSchema),
+        // add-global-search task 2.6 — the four result items of P1.SYS.04 (API Part 1 v1.12).
+        CustomerSearchHit: schema(customerSearchHitSchema),
+        BookingSearchHit: schema(bookingSearchHitSchema),
+        SaleSearchHit: schema(saleSearchHitSchema),
+        SearchHit: schema(searchHitSchema),
         CustomerStats: schema(customerStatsSchema),
         CustomerUpdate: schema(customerUpdateSchema, 'input'),
         TimelineEntry: schema(timelineEntrySchema),
@@ -2064,6 +2317,9 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         AttachmentUpload: schema(attachmentUploadSchema, 'input'),
         RemoveRequest: schema(removeRequestSchema, 'input'),
         SignedUrl: schema(signedUrlSchema),
+        // add-data-export task 1.3 - P8.EXP.01 - 04 (Part 8); the paths come with the controller (part B).
+        Export: schema(exportSchema),
+        ExportCreate: schema(exportCreateSchema, 'input'),
         // add-booking-cancel-reasons A2 — P3.CRS.01 / 02 (Part 3 §11 `CancelReason`).
         CancelReason: schema(cancelReasonSchema),
         CancelReasonCreate: schema(cancelReasonCreateSchema, 'input'),
@@ -2128,6 +2384,20 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ReceivableUpdate: schema(receivableUpdateSchema, 'input'),
         RepaymentCreate: schema(repaymentCreateSchema, 'input'),
         OutstandingItem: schema(outstandingItemSchema),
+        // add-payroll-runs task 1.11 — P5.RUN.01 – 10, 15 (Part 5 §9); the paths come with the controllers (A2 – A6).
+        PayrollRunCreate: schema(payrollRunCreateSchema, 'input'),
+        PayrollLineCreate: schema(payrollLineCreateSchema, 'input'),
+        PayrollLineUpdate: schema(payrollLineUpdateSchema, 'input'),
+        AttendanceItemOverride: schema(payrollItemOverrideSchema, 'input'),
+        RunTotals: schema(payrollRunTotalsSchema),
+        PayrollRunListItem: schema(payrollRunListItemSchema),
+        PayrollRun: schema(payrollRunSchema),
+        PayrollEntryListItem: schema(payrollEntryListItemSchema),
+        PayrollLine: schema(payrollLineSchema),
+        PayrollAttendanceItem: schema(payrollAttendanceItemSchema),
+        CommissionLine: schema(commissionLineSchema),
+        CommissionResult: schema(commissionResultSchema),
+        PayrollEntry: schema(payrollEntrySchema),
         // add-cash-outs-returns task 2.2 — P7.CSO.01 – 06 · P7.CRT.01 – 03 (Part 7 §3); the paths come with the controllers.
         CashOutCreate: schema(cashOutCreateSchema, 'input'),
         CashOutUpdate: schema(cashOutUpdateSchema, 'input'),
@@ -2184,6 +2454,14 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         TransferUpdate: schema(transferUpdateSchema, 'input'),
         TransferItemsReplace: schema(transferItemsReplaceSchema, 'input'),
         TransferReceive: schema(transferReceiveSchema, 'input'),
+        // add-stock-counts task 4.5 — P6.CNT.01 – 08 (Part 6 §14 · OpenAPI Part 6 1.2.0).
+        StockCount: schema(stockCountSchema),
+        StockCountWithWarnings: schema(stockCountWithWarningsSchema),
+        StockCountListItem: schema(stockCountListItemSchema),
+        CountCreate: schema(countCreateSchema, 'input'),
+        CountItemsUpdate: schema(countItemsUpdateSchema, 'input'),
+        CountItemAdd: schema(countItemAddSchema, 'input'),
+        CountReview: schema(countReviewSchema),
         // add-purchases task 4.8 — P6.PUR.01 – 08 and P6.SUP.02 (Part 6 §14 · OpenAPI Part 6 1.2.0).
         SupplierPick: schema(supplierPickSchema),
         Purchase: schema(purchaseSchema),

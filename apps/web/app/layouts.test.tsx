@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { Suspense, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import fixture from '../test/fixtures/pwa-colours.json';
@@ -15,7 +15,7 @@ vi.mock('next/headers', () => ({
 const { RootLayout } = await import('./root-layout');
 const staffModule = await import('./staff/layout');
 const { default: StaffLayout } = staffModule;
-const siteModule = await import('./site/layout');
+const siteModule = await import('./site/[locale]/layout');
 const { default: SiteLayout } = siteModule;
 
 type HtmlProps = { lang: string; 'data-tree': string };
@@ -53,10 +53,29 @@ describe('the root layouts set <html lang>', () => {
     expect(layout.props.locale).toBe('my');
   });
 
-  it('the site tree stays on the default language until the website change adds [locale]', () => {
-    cookie.value = 'en';
-    const layout = SiteLayout({ children: null }) as ReactElement<{ locale: string }>;
-    expect(layout.props.locale).toBe('my');
+  // add-public-website-pages task 4.4 (FE-IA-02 · FE-IMPL-01): the site's language is its `[locale]` segment, never
+  // the staff cookie.
+  it.each(['my', 'en'])(
+    'the site tree takes the language of its [locale] segment: %s',
+    async (locale) => {
+      cookie.value = locale === 'my' ? 'en' : 'my';
+      const layout = (await SiteLayout({
+        children: null,
+        params: Promise.resolve({ locale }),
+      })) as ReactElement<{ locale: string; tree: string }>;
+      expect(layout.props.tree).toBe('site');
+      expect(layout.props.locale).toBe(locale);
+    },
+  );
+
+  it('the site tree answers 404 for a first segment that is not a language', async () => {
+    await expect(
+      SiteLayout({ children: null, params: Promise.resolve({ locale: 'fr' }) }),
+    ).rejects.toThrow();
+  });
+
+  it('the site tree is prerendered for my and en only', () => {
+    expect(siteModule.generateStaticParams()).toEqual([{ locale: 'my' }, { locale: 'en' }]);
   });
 
   it('RootLayout writes the language and the tree on <html>', () => {
@@ -77,10 +96,15 @@ describe('the root layouts set <html lang>', () => {
 describe('the root layouts mount error reporting in a Suspense boundary', () => {
   type Body = ReactElement<{ children: [unknown, ReactElement] }>;
 
-  it('the site layout reads nothing of the request: a plain function, no connection()', () => {
-    const layout = SiteLayout({ children: null }) as ReactElement<{ locale: string }>;
-    expect(layout).not.toBeInstanceOf(Promise);
-    expect(layout.props.locale).toBe('my');
+  // The frame reads the cached site payload per request, so it sits inside its own Suspense boundary under the
+  // providers: the layout itself reads only its language, and `next build` needs no API (design D6).
+  it('the site layout keeps the page frame in a Suspense boundary', async () => {
+    const layout = (await SiteLayout({
+      children: null,
+      params: Promise.resolve({ locale: 'en' }),
+    })) as ReactElement<{ children: ReactElement<{ children: ReactElement }> }>;
+    const boundary = layout.props.children.props.children;
+    expect(boundary.type).toBe(Suspense);
   });
 
   it('RootLayout puts <RuntimeReporting> after the page, in both trees', () => {

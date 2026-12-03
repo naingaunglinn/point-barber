@@ -99,7 +99,9 @@
   },
   "payroll": {
     "view": "View payroll",
-    "update": "Edit payroll"
+    "update": "Edit payroll",
+    "create": "Create payroll runs",
+    "delete": "Cancel payroll runs"
   },
   "payroll_category": {
     "view": "View payroll categories",
@@ -146,5 +148,8 @@
     "update": "အလုပ်ချိန်ဇယား — ပြင်",
     "create": "အလုပ်ချိန်ဇယား — ထည့်",
     "delete": "အလုပ်ချိန်ဇယား — ဖျက်"
+  },
+  "data": {
+    "export": "စာရင်းနဲ့ အစီရင်ခံစာ ထုတ်ယူခွင့်"
   }
 }

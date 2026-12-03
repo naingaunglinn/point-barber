@@ -57,9 +57,24 @@ export class PeopleDirectory {
     return this.assignments.statusesOf(db, employeeIds);
   }
 
+  /** `employeeIds` in the picker order of P1.EMP.09 (`name_mm`, then id) — the order of availability's `employee_ids`. */
+  pickerOrder(db: Tx, employeeIds: readonly string[]): Promise<string[]> {
+    return this.repository.pickerOrder(db, employeeIds);
+  }
+
+  /** True when a branch with this id exists (availability: an unknown branch id is 404, like one out of scope). */
+  branchExists(db: Tx, branchId: string): Promise<boolean> {
+    return this.repository.branchExists(db, branchId);
+  }
+
   /** `employees.user_id` — the id a `user:<user_id>` room holds (API-RT-01 · #41 design D9); null if none. */
   userIdOfEmployee(db: Tx, employeeId: string): Promise<string | null> {
     return this.assignments.userIdOf(db, employeeId);
+  }
+
+  /** True when the user exists and is ACTIVE — the taker of a must-return cash out (P7-RULE-09 step 4). */
+  userIsActive(db: Tx, userId: string): Promise<boolean> {
+    return this.repository.userIsActive(db, userId);
   }
 
   /**
@@ -74,6 +89,11 @@ export class PeopleDirectory {
   /** The employee of a user with the members `/me` shows; null when none exists. */
   employeeProfile(userId: string) {
     return this.repository.employeeProfile(userId);
+  }
+
+  /** `branches.id` of every branch — the port `RealtimeDirectory` of the realtime gateway (add-realtime-gateway D1). */
+  allBranchIds(): Promise<string[]> {
+    return this.repository.allBranchIds();
   }
 
   /** Branches as `BranchSummary`, ordered by code; every branch when `ids` is undefined. */
