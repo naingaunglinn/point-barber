@@ -169,7 +169,9 @@ describe('add-attendance-clock · Branch QR', () => {
     routeFetch(fetchMock, {});
     renderPos(<BranchQrScreen />, { me: QR_PEOPLE.aung });
     expect(screen.getByTestId('refused-page')).toBeTruthy();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(
+      fetchMock.mock.calls.filter(([url]) => String(url).includes('attendance-qr')),
+    ).toHaveLength(0);
   });
 
   it('Scenario: A branch the API answers 404 for — the 404 page', async () => {

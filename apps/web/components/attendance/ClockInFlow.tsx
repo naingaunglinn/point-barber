@@ -15,7 +15,6 @@ import {
   type ClockPosition,
   PositionError,
   currentPosition,
-  locationStepsKey,
   permissionState,
 } from '../../lib/attendance/position';
 import { useAttendanceStatus, useClockIn, useClockOut } from '../../lib/attendance/queries';
@@ -379,9 +378,13 @@ function StepView({
       return (
         <section role="alert" className="grid gap-3" data-testid="clock-location-denied">
           <p>{t('locationDenied')}</p>
-          <p className="text-sm text-muted-foreground">
-            {t(`locationSteps.${locationStepsKey(navigator.userAgent)}`)}
-          </p>
+          <ul
+            className="grid gap-1 text-sm text-muted-foreground"
+            data-testid="clock-location-steps"
+          >
+            <li>{t('locationSteps.android')}</li>
+            <li>{t('locationSteps.iphone')}</li>
+          </ul>
           <Button variant="primary" fullWidth onClick={() => onRetry(step.retry)}>
             {t('tryAgain')}
           </Button>

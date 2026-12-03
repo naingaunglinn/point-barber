@@ -59,8 +59,3 @@ export function currentPosition(): Promise<ClockPosition> {
     );
   });
 }
-
-/** The steps of `attendance.clock.locationSteps.*` that fit the phone's browser (D11). */
-export function locationStepsKey(userAgent: string): 'iphone' | 'android' {
-  return /iPhone|iPad|iPod/.test(userAgent) ? 'iphone' : 'android';
-}

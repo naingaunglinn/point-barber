@@ -249,7 +249,7 @@ function RecordSheet({
           </dd>
           {inPlace === null ? null : (
             <dd className="text-sm text-muted-foreground" data-testid="my-record-in-position">
-              {t('my.position')}: {inPlace}
+              {`${t('my.position')}: ${inPlace}`}
             </dd>
           )}
         </div>
@@ -263,7 +263,7 @@ function RecordSheet({
           </dd>
           {outPlace === null ? null : (
             <dd className="text-sm text-muted-foreground" data-testid="my-record-out-position">
-              {t('my.position')}: {outPlace}
+              {`${t('my.position')}: ${outPlace}`}
             </dd>
           )}
         </div>

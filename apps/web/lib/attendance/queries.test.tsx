@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type WarningDto } from '@point/shared';
+import { Button } from '@point/ui';
 
 import { B1_TOKEN, B3_TOKEN, recordOf, statusOf } from '../../test/attendance-fixtures';
 import { IDS } from '../../test/pos-fixtures';
@@ -15,7 +16,15 @@ import { useAttendanceStatus, useClockIn, useClockOut } from './queries';
 // add-attendance-clock task 5.2 (spec "Each result has its own message" · AD-ATT-01 · Part 5 §16 · D11): the
 // hooks and the mapping of each `error.<code>` and warning to its text with its `context` / `params` — too
 // far 240 / 100 / Point 3.0, previous record "Point 1.0 closed at 1:00 PM".
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/me/clock',
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 const STATUS = 'GET /api/v1/me/attendance/status';
+const IN = 'in';
+const OUT = 'out';
 const RECORD = '0199a3f2-0000-7000-800b-000000000002';
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
@@ -153,8 +162,12 @@ function Calls({ token }: Readonly<{ token: string }>) {
   return (
     <>
       <p data-testid="open">{status.data?.open_record?.id ?? 'none'}</p>
-      <button onClick={() => clockIn.mutate({ qr_token: token, ...position })}>in</button>
-      <button onClick={() => clockOut.mutate(position)}>out</button>
+      <Button data-testid="in" onClick={() => clockIn.mutate({ qr_token: token, ...position })}>
+        {IN}
+      </Button>
+      <Button data-testid="out" onClick={() => clockOut.mutate(position)}>
+        {OUT}
+      </Button>
     </>
   );
 }
@@ -175,7 +188,7 @@ describe('add-attendance-clock · the clock hooks', () => {
     });
     renderPos(<Calls token={B3_TOKEN} />);
     await waitFor(() => expect(screen.getByTestId('open').textContent).toBe('none'));
-    screen.getByText('in').click();
+    screen.getByTestId('in').click();
     await waitFor(() => expect(screen.getByTestId('open').textContent).not.toBe('none'));
     const posted = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/clock-in'));
     expect(JSON.parse(String(posted?.[1]?.body))).toStrictEqual({
@@ -185,7 +198,7 @@ describe('add-attendance-clock · the clock hooks', () => {
       accuracy_meters: 12,
     });
     expect(posted?.[1]?.headers).toMatchObject({ 'X-Requested-With': 'point-app' });
-    screen.getByText('out').click();
+    screen.getByTestId('out').click();
     await waitFor(() => expect(screen.getByTestId('open').textContent).toBe('none'));
     const left = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/clock-out'));
     expect(JSON.parse(String(left?.[1]?.body))).toStrictEqual({
@@ -202,7 +215,7 @@ describe('add-attendance-clock · the clock hooks', () => {
     });
     renderPos(<Calls token={B1_TOKEN} />);
     await waitFor(() => expect(screen.getByTestId('open').textContent).toBe('none'));
-    screen.getByText('in').click();
+    screen.getByTestId('in').click();
     await waitFor(() =>
       expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/status'))).toHaveLength(
         2,

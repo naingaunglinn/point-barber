@@ -11,30 +11,36 @@ import { json, problem } from '../../test/render';
 // answer, Clock out and the stale open record. The scanner is replaced by buttons that report what a camera
 // would read; the browser's permissions and position are stubbed.
 const scan = vi.hoisted(() => ({
+  token: 'Qm9hcmRCM1Rva2VuLTAxMjM0NTY3ODlBQkNERUZHSEl',
   foreign: 'https://example.com/clock?t=Qm9hcmRCM1Rva2VuLTAxMjM0NTY3ODlBQkNERUZHSEl',
 }));
-vi.mock('./ClockScanner', () => ({
-  ClockScanner: (props: {
-    onResult: (text: string) => void;
-    onError: (kind: 'permission_denied') => void;
-    onClose: () => void;
-  }) => (
-    <div data-testid="scanner">
-      <button
-        onClick={() =>
-          props.onResult(
-            `${window.location.origin}/clock?t=Qm9hcmRCM1Rva2VuLTAxMjM0NTY3ODlBQkNERUZHSEl`,
-          )
-        }
-      >
-        scan-ok
-      </button>
-      <button onClick={() => props.onResult(scan.foreign)}>scan-foreign</button>
-      <button onClick={() => props.onError('permission_denied')}>scan-denied</button>
-      <button onClick={props.onClose}>scan-close</button>
-    </div>
-  ),
-}));
+vi.mock('./ClockScanner', async () => {
+  const { Button } = await import('@point/ui');
+  const labels = ['scan-ok', 'scan-foreign', 'scan-denied', 'scan-close'] as const;
+  return {
+    ClockScanner: (props: {
+      onResult: (text: string) => void;
+      onError: (kind: 'permission_denied') => void;
+      onClose: () => void;
+    }) => {
+      const actions = [
+        () => props.onResult(`${window.location.origin}/clock?t=${scan.token}`),
+        () => props.onResult(scan.foreign),
+        () => props.onError('permission_denied'),
+        props.onClose,
+      ];
+      return (
+        <div data-testid="scanner">
+          {labels.map((label, index) => (
+            <Button key={label} data-testid={label} onClick={actions[index]}>
+              {label}
+            </Button>
+          ))}
+        </div>
+      );
+    },
+  };
+});
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => '/me/clock',
@@ -86,7 +92,7 @@ const clockInClicked = async () => {
   fireEvent.click(await screen.findByTestId('clock-in'));
 };
 const scanned = async () => {
-  fireEvent.click(await screen.findByText('scan-ok'));
+  fireEvent.click(await screen.findByTestId('scan-ok'));
 };
 
 describe('add-attendance-clock · Clock in', () => {
@@ -126,7 +132,7 @@ describe('add-attendance-clock · Clock in', () => {
     routeFetch(fetchMock, { [STATUS]: json(200, statusOf()) });
     renderPos(<ClockInFlow />);
     await clockInClicked();
-    fireEvent.click(await screen.findByText('scan-foreign'));
+    fireEvent.click(await screen.findByTestId('scan-foreign'));
     expect((await screen.findByTestId('clock-refused')).textContent).toContain(
       'This code is not valid.',
     );
@@ -238,10 +244,13 @@ describe('add-attendance-clock · Clock in', () => {
     routeFetch(fetchMock, { [STATUS]: json(200, statusOf()) });
     renderPos(<ClockInFlow />);
     await clockInClicked();
+    // A blocked permission is not "granted": the explanation first, then the scan, then the steps.
+    fireEvent.click(within(await screen.findByTestId('clock-explain')).getByRole('button'));
     await scanned();
     const denied = await screen.findByTestId('clock-location-denied');
     expect(denied.textContent).toContain('Location is blocked for this app.');
     expect(denied.textContent).toContain('Chrome: tap the icon left of the address');
+    expect(denied.textContent).toContain('iPhone: Settings → Privacy & Security');
     expect(getCurrentPosition).not.toHaveBeenCalled();
     expect(posted('/clock-in')).toHaveLength(0);
   });
@@ -271,7 +280,7 @@ describe('add-attendance-clock · Clock in', () => {
     routeFetch(fetchMock, { [STATUS]: json(200, statusOf()) });
     renderPos(<ClockInFlow />);
     await clockInClicked();
-    fireEvent.click(await screen.findByText('scan-denied'));
+    fireEvent.click(await screen.findByTestId('scan-denied'));
     expect((await screen.findByTestId('clock-camera-denied')).textContent).toContain(
       'The camera is blocked for this app.',
     );
