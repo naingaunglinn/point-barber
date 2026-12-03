@@ -58,14 +58,11 @@ const meAs = (
 };
 
 export const PEOPLE: Readonly<Record<'kyawZin' | 'hnin' | 'aung', MeResponse>> = {
-  kyawZin: meAs(
-    EMPLOYEE_IDS.E001,
-    'E001',
-    'ဦးကျော်ဇင်',
-    'U Kyaw Zin',
-    ADMIN_CODES.map(company),
-    [SUMMARIES.B1, SUMMARIES.B2, SUMMARIES.B3],
-  ),
+  kyawZin: meAs(EMPLOYEE_IDS.E001, 'E001', 'ဦးကျော်ဇင်', 'U Kyaw Zin', ADMIN_CODES.map(company), [
+    SUMMARIES.B1,
+    SUMMARIES.B2,
+    SUMMARIES.B3,
+  ]),
   hnin: meAs(
     EMPLOYEE_IDS.E002,
     'E002',
@@ -101,7 +98,12 @@ export function listItemOf(overrides: Partial<EmployeeListItem> = {}): EmployeeL
 }
 
 /** The nine fixture employees in the order of the list (`name_mm`, the API's default sort). */
-export const EMPLOYEES: Readonly<Record<'E001' | 'E002' | 'E003' | 'E004' | 'E005' | 'E006' | 'E007' | 'E008' | 'E009', EmployeeListItem>> = {
+export const EMPLOYEES: Readonly<
+  Record<
+    'E001' | 'E002' | 'E003' | 'E004' | 'E005' | 'E006' | 'E007' | 'E008' | 'E009',
+    EmployeeListItem
+  >
+> = {
   E001: listItemOf({
     id: EMPLOYEE_IDS.E001,
     employee_code: 'E001',

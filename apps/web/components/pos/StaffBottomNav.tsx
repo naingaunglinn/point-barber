@@ -154,8 +154,8 @@ export function useStaffRail(): {
           : pathname.startsWith('/team/leave')
             ? 'leave'
             : pathname.startsWith('/team')
-            ? 'schedule'
-            : (stock?.key ?? website?.key ?? setting?.key),
+              ? 'schedule'
+              : (stock?.key ?? website?.key ?? setting?.key),
   };
 }
 

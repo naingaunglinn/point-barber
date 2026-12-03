@@ -245,7 +245,11 @@ function EmployeeList() {
                   </option>
                 ))}
               </select>
-              <div role="group" className="flex flex-wrap gap-2" data-testid="employee-filter-login">
+              <div
+                role="group"
+                className="flex flex-wrap gap-2"
+                data-testid="employee-filter-login"
+              >
                 {LOGIN_STATUS_CODES.map((code) => (
                   <Button
                     key={code}
