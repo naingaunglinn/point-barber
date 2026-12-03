@@ -26,6 +26,7 @@ import {
   SESSION_UPDATE_REASONS,
   saleFinished,
   saleUpdated,
+  scheduleChanged,
   sessionRevoked,
   sessionUpdatedEvent,
   visitCompleted,
@@ -55,6 +56,7 @@ describe('realtime catalogue — finance entries', () => {
       'sale.cancelled',
       'sale.finished',
       'sale.updated',
+      'schedule.changed',
       'session.revoked',
       'session.updated',
       'visit.completed',
@@ -403,5 +405,57 @@ describe('add-realtime-gateway · the ten entries (task 1.4)', () => {
 
   it('refuses an event name outside the catalogue', () => {
     expect(entryOf('visit.rolled_back')).toBeUndefined();
+  });
+});
+
+// add-schedule-patterns task 5.9 — spec "Pattern changes are announced to the branch and the employee" (Part 2 §13 ·
+// API-RT-02 · API-RT-03 · design D3 step 10): one entry serves the branch copy and the employee copy of 5.3 / 5.4,
+// the single-day copy of add-schedule-roster and the closure copy `{ branch_id, dates }` of Part 8.
+describe('add-schedule-patterns · the schedule.changed catalogue row (task 5.9)', () => {
+  const dates = ['2026-10-12', '2026-10-25'];
+
+  it('is registered once and names the employee as its entity', () => {
+    expect(REALTIME_EVENTS.filter((entry) => entry.name === 'schedule.changed')).toHaveLength(1);
+    expect(scheduleChanged.entity).toStrictEqual({ type: 'employees', id_member: 'employee_id' });
+  });
+
+  it('accepts the branch copy, the one-branch and the several-branch employee copy', () => {
+    for (const payload of [
+      { branch_id: B3, employee_id: ID, dates },
+      { employee_id: ID, dates },
+    ])
+      expect(scheduleChanged.payload.safeParse(payload).success).toBe(true);
+  });
+
+  it('accepts the single-day copy of the roster and the closure copy without an employee', () => {
+    expect(
+      scheduleChanged.payload.safeParse({ branch_id: B3, employee_id: ID, dates: [dates[0], dates[0]] })
+        .success,
+    ).toBe(true);
+    expect(scheduleChanged.payload.safeParse({ branch_id: B3, dates }).success).toBe(true);
+  });
+
+  it('refuses a missing range, a range that is not two dates and a member outside the list', () => {
+    expect(scheduleChanged.payload.safeParse({ branch_id: B3, employee_id: ID }).success).toBe(false);
+    expect(scheduleChanged.payload.safeParse({ employee_id: ID, dates: ['2026-10-12'] }).success).toBe(
+      false,
+    );
+    expect(
+      scheduleChanged.payload.safeParse({ employee_id: ID, dates: [...dates, '2026-10-26'] }).success,
+    ).toBe(false);
+    expect(scheduleChanged.payload.safeParse({ employee_id: ID, dates: ['12/10/2026', '25/10/2026'] }).success).toBe(
+      false,
+    );
+    expect(scheduleChanged.payload.safeParse({ employee_id: ID, dates, name: 'Ko Aung' }).success).toBe(
+      false,
+    );
+    expect(scheduleChanged.payload.safeParse({ employee_id: ID, dates, note: 'late' }).success).toBe(
+      false,
+    );
+  });
+
+  it('has no money member and no free-text member', () => {
+    expect(moneyMembersOf(scheduleChanged.payload)).toStrictEqual([]);
+    expect(openStringMembers(scheduleChanged.payload)).toStrictEqual([]);
   });
 });

@@ -190,6 +190,22 @@ export const saleUpdated = defineRealtimeEvent({
   family: 'visit_sale',
 });
 
+/**
+ * Part 2 §13 · API-RT-03 · add-schedule-patterns task 5.9: a pattern save, a generation, a roster write or a branch
+ * closure changed the shifts of the range `dates = [from, to]` (business dates, both ends counted). Ids and
+ * dates only. `branch_id` is lifted into the envelope (null when the write touched several branches);
+ * `employee_id` is absent in a closure copy.
+ */
+export const scheduleChanged = defineRealtimeEvent({
+  name: 'schedule.changed',
+  payload: z.strictObject({
+    branch_id: z.uuid().optional(),
+    employee_id: z.uuid().optional(),
+    dates: z.array(wireDate).length(2),
+  }),
+  entity: { type: 'employees', id_member: 'employee_id' },
+});
+
 /** Part 1 §11 · D-AUTH-05: the session ended; the sockets of that session are closed after it. */
 export const sessionRevoked = defineRealtimeEvent({
   name: 'session.revoked',
@@ -254,6 +270,7 @@ export const REALTIME_EVENTS = [
   saleCancelled,
   saleFinished,
   saleUpdated,
+  scheduleChanged,
   sessionRevoked,
   sessionUpdatedEvent,
   visitCompleted,
