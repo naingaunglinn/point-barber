@@ -107,14 +107,6 @@ describe('the booked barber is notified of a booking someone else made', () => {
     expect(await countFor(users.E004)).toBe(0);
   });
 
-  it('the same event delivered twice still gives one row (the booking is the occurrence)', async () => {
-    const id = await storedBkSu();
-    await created(id, users.E002);
-    await created(id, users.E002);
-    await settled();
-    expect(await countFor(users.E004)).toBe(1);
-  });
-
   it('the recipient is the booked barber of the event and nobody else — Ko Min', async () => {
     const id = await storedBkSu();
     await created(id, users.E002, employees.E005);

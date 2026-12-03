@@ -64,8 +64,6 @@ export class BookingNotifier {
         payload: { customer_name: booking.customer_name, starts_at: toMmtIso(booking.starts_at) },
         recipients: [barberUserId],
         actor_user_id: data.actor_user_id,
-        // The booking is the occurrence: a second delivery of the same event never makes a second row.
-        occurrence: data.booking_id,
       });
     } catch (error) {
       this.log.error({ err: error, event: event.name }, 'booking.new notification failed');
