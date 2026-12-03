@@ -7,7 +7,7 @@ import { CashClosingModule } from '../cash-closing/index.js';
 import { CatalogModule } from '../catalog/index.js';
 import { CommissionModule, CommissionRegistry } from '../commission/index.js';
 import { InventoryModule, SalesStockRegistry } from '../inventory/index.js';
-import { PayrollModule } from '../payroll/index.js';
+import { PayrollInputRegistry, PayrollModule } from '../payroll/index.js';
 import { BranchUsage, PeopleModule } from '../people/index.js';
 import {
   CodeTables,
@@ -72,6 +72,8 @@ import { SalesStockAdapter } from './stock/sales-stock-adapter.js';
 import { SaleView } from './view/sale-view.js';
 import { SaleViewers } from './view/sale-viewers.js';
 import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
+import { SalesPayrollInputs } from './payroll-inputs/sales-payroll-inputs.js';
+import { PayrollInputsRepository } from './repositories/payroll-inputs.repository.js';
 
 // Bounded context `sales` (ADR-001 · docs/engineering/module-map.md): sales, sale items, receipt
 // counters, payment methods, payments, refunds. It builds on people (the company), platform and
@@ -146,6 +148,8 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     BarberPerformanceRepository,
     BarberPerformance,
     SaleSearchRepository,
+    PayrollInputsRepository,
+    SalesPayrollInputs,
     CommissionableSalesRepository,
     SalesCommissionableSales,
   ],
@@ -189,6 +193,8 @@ export class SalesModule implements OnModuleInit {
     private readonly barberPerformance: BarberPerformance,
     private readonly searchPorts: SearchPorts,
     private readonly saleSearch: SaleSearchRepository,
+    private readonly payrollInputs: PayrollInputRegistry,
+    private readonly salesPayrollInputs: SalesPayrollInputs,
     private readonly commission: CommissionRegistry,
     private readonly commissionable: SalesCommissionableSales,
   ) {}
@@ -217,6 +223,8 @@ export class SalesModule implements OnModuleInit {
     this.barberPerformance.register(this.reportRegistry);
     // add-global-search design D1: `platform` declares the ports, `sales` answers the sales group.
     this.searchPorts.useSales(this.saleSearch);
+    // add-payroll-runs design D1: `payroll` declares `SalesInputs`, `sales` implements and registers it.
+    this.payrollInputs.useSales(this.salesPayrollInputs);
     // add-commission-plans design D1: `commission` declares the port, `sales` answers the preview base (D6).
     this.commission.useSales(this.commissionable);
   }
