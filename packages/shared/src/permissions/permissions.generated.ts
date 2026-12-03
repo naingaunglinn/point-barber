@@ -1419,4 +1419,14 @@ export const PERMISSION_ENTRIES = [
     label_key: 'permission.leave.approve',
     description: 'leave · approve (approve / reject; cancel APPROVED) — P2.LV.06/07/08',
   },
+  {
+    code: 'data.export',
+    module: 'data',
+    action: 'export',
+    kind: 'special',
+    level: 'mixed',
+    label_key: 'permission.data.export',
+    description:
+      "data · export (gates the Export menu; the source screen's own view code still applies) — P8.EXP.01",
+  },
 ] as const;

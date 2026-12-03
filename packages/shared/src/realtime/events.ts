@@ -6,6 +6,7 @@ import {
   EmployeeReceivableStatus,
   ExpenseSource,
   ExpenseStatus,
+  ImportJobStatus,
   ManualIncomeStatus,
   ProxyReason,
   RevokeReason,
@@ -58,6 +59,16 @@ export const expenseUpdated = defineRealtimeEvent({
     change: z.enum(FINANCE_CHANGES),
   }),
   entity: { type: 'expenses', id_member: 'expense_id' },
+});
+
+/** add-data-import task 1.6 · P8-RULE-07: a job changed status or finished a phase (no file name, row or text). */
+export const importUpdated = defineRealtimeEvent({
+  name: 'import.updated',
+  payload: z.strictObject({
+    import_id: z.uuid(),
+    status: codeOf(ImportJobStatus),
+  }),
+  entity: { type: 'import_jobs', id_member: 'import_id' },
 });
 
 /** add-expenses-incomes task 1.8 — every write of a manual income. */
@@ -260,6 +271,7 @@ export const REALTIME_EVENTS = [
   cashReturnCreated,
   eligibilityChanged,
   expenseUpdated,
+  importUpdated,
   incomeUpdated,
   paymentVoided,
   receivableChanged,
