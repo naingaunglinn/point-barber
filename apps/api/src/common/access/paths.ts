@@ -100,7 +100,9 @@ export function parseBranchPath(path: string): BranchPath {
 const member = (value: unknown, key: string): unknown =>
   value !== null && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined;
 
-const isBlank = (value: unknown): boolean => value === undefined || value === null || value === '';
+/** A request member that is absent, null or the empty text. */
+export const isBlank = (value: unknown): boolean =>
+  value === undefined || value === null || value === '';
 
 /**
  * The branch ids a request path names: `empty` when an optional path has no value; otherwise the
@@ -157,6 +159,24 @@ export function targetFieldAt(path: string): string | undefined {
 export function paramAt(parts: RequestParts, name: string): string | undefined {
   const value = member(parts.params, name);
   return typeof value === 'string' ? value : undefined;
+}
+
+/**
+ * `employee:<name>` or `employee:body.<field>?` — the employee a declaration names; a trailing `?` makes it
+ * optional: an absent member then means the caller's own employee (add-leave-requests design D4 · P2.LV.03).
+ */
+export function parseEmployeeTarget(target: string): { name: string; optional: boolean } {
+  const name = target.slice('employee:'.length);
+  return name.endsWith('?')
+    ? { name: name.slice(0, -1), optional: true }
+    : { name, optional: false };
+}
+
+/** An orSelf path with an optional trailing `?`: `body.employee_id?` matches the caller when the member is absent. */
+export function parseOrSelf(path: string): { path: string; optional: boolean } {
+  return path.endsWith('?')
+    ? { path: path.slice(0, -1), optional: true }
+    : { path, optional: false };
 }
 
 /** The id an entity path names in the request: a route parameter, or a body member that is a string. */

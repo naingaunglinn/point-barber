@@ -42,7 +42,8 @@
     "levels": "Stock levels",
     "products": "Products",
     "suppliers": "Suppliers",
-    "title": "Stock"
+    "title": "Stock",
+    "transfers": "Transfers"
   },
   "picker": {
     "empty": "No product matches.",

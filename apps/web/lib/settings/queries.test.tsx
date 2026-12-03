@@ -15,6 +15,7 @@ import {
   useSettingHistory,
   useSettings,
 } from './queries';
+import { stockKeys } from '../stock/stock.keys';
 import { settingsKeys } from './settings.keys';
 
 // add-settings-store task 5.3 — the settings queries and mutations (P1.SET.01 – 05 · P1.SYS.03 · design
@@ -69,7 +70,7 @@ describe('settings queries (task 5.3)', () => {
     expect(result.current.hasNextPage).toBe(false);
   });
 
-  it('a save sends { value, branch_id } and loads the settings and /me again', async () => {
+  it('a save sends { value, branch_id } and loads the settings, /me and the stock reasons again', async () => {
     routeFetch(fetchMock, {
       'PUT /api/v1/settings/home_service.transport_fee_amount': (init) =>
         json(200, { key: 'home_service.transport_fee_amount', body: bodyOf(init) }),
@@ -89,6 +90,8 @@ describe('settings queries (task 5.3)', () => {
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toStrictEqual([
       settingsKeys.all,
       ME_QUERY_KEY,
+      // `used_by_setting` of the adjustment reasons follows the write-off key (add-product-lines D14).
+      stockKeys.reasonsAll,
     ]);
   });
 

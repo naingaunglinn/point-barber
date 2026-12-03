@@ -14,6 +14,8 @@ import {
   AttendanceExceptionType,
   AttendanceMethod,
   AuditSource,
+  BookingCancelActor,
+  BookingChannel,
   BranchStatus,
   CancelReasonStatus,
   CancelReasonSystemCode,
@@ -188,6 +190,9 @@ describe('status constants = the CHECK lists of db/source', () => {
     // add-walkin-visit-checkout task 2.1
     ['VisitStatus', VisitStatus, 'visits', 'status'],
     ['LocationType', LocationType, 'visits', 'location_type'],
+    // add-staff-booking task 1.4 — the channel and the cancel actor of a booking (DB Part 3)
+    ['BookingChannel', BookingChannel, 'bookings', 'channel'],
+    ['BookingCancelActor', BookingCancelActor, 'bookings', 'cancelled_by_actor'],
     ['SaleStatus', SaleStatus, 'sales', 'status'],
     ['SaleItemLineType', SaleItemLineType, 'sale_items', 'line_type'],
     ['PaymentMethodKind', PaymentMethodKind, 'payment_methods', 'kind'],

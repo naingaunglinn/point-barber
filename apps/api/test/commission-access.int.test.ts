@@ -1,6 +1,8 @@
+import { businessDateOf } from '@point/shared';
+import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
-import { buildCommissionPlan } from './builders/commission.js';
+import { buildAssignment, buildCommissionPlan } from './builders/commission.js';
 import { grantCommissionRole } from './helpers/commission-roles.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 
@@ -38,6 +40,8 @@ afterAll(async () => {
   await t.close();
 });
 afterEach(async () => {
+  // hard-delete: CG-TEST-09 — test rows only; audit_events is append-only and is not touched
+  await t.prisma.employee_commission_plans.deleteMany({});
   // hard-delete: CG-TEST-09 — removes the plans this test made (audit_events is append-only and is not touched)
   await t.prisma.commission_plan_tiers.deleteMany({
     where: { commission_plans: { name_mm: { not: POINT } } },
@@ -144,6 +148,60 @@ const MATRIX: readonly Row[] = [
         .send({}),
     expected: WRITE_DENIED('commission.delete'),
   },
+  {
+    name: 'GET /v1/commission-plans/{id} (commission.view+)',
+    call: async (caller, run) =>
+      t.http.get(`/api/v1/commission-plans/${await target(run)}`).set('Cookie', caller.cookie),
+    expected: {
+      kyawZin: OK(200),
+      hnin: FORBIDDEN('commission.view'),
+      aung: FORBIDDEN('commission.view'),
+      zawB1: COMPANY_ONLY,
+      viewer: OK(200),
+      assignOnly: OK(200),
+    },
+  },
+  {
+    name: 'GET /v1/employee-commission-plans (commission.view+)',
+    call: (caller) => t.http.get('/api/v1/employee-commission-plans').set('Cookie', caller.cookie),
+    expected: {
+      kyawZin: OK(200),
+      hnin: FORBIDDEN('commission.view'),
+      aung: FORBIDDEN('commission.view'),
+      zawB1: COMPANY_ONLY,
+      viewer: OK(200),
+      assignOnly: OK(200),
+    },
+  },
+  {
+    name: 'POST /v1/employee-commission-plans (commission.assign)',
+    call: async (caller, run) =>
+      t.http
+        .post('/api/v1/employee-commission-plans')
+        .set('Cookie', caller.cookie)
+        .send({
+          employee_id: FIXTURE_IDS.employees.E008,
+          commission_plan_id: await target(run),
+          // A start date of its own per call: the same date would update the row in place (200).
+          effective_from: businessDateOf(new Date(Date.UTC(2027, 0, 1 + run))),
+        }),
+    expected: { ...WRITE_DENIED('commission.assign'), kyawZin: OK(201), assignOnly: OK(201) },
+  },
+  {
+    name: 'POST /v1/employee-commission-plans/{id}/withdraw (commission.assign)',
+    call: async (caller, run) =>
+      t.http
+        .post(
+          `/api/v1/employee-commission-plans/${await buildAssignment(t.prisma, {
+            employee: 'E008',
+            plan: await target(run),
+            from: '2026-10-01',
+          })}/withdraw`,
+        )
+        .set('Cookie', caller.cookie)
+        .send({ reason: 'Wrong start date' }),
+    expected: { ...WRITE_DENIED('commission.assign'), assignOnly: OK(200) },
+  },
 ];
 
 describe('add-commission-plans · commission · Commission data is private — company scope only', () => {
@@ -163,7 +221,7 @@ describe('add-commission-plans · commission · Commission data is private — c
     });
   }
 
-  it('the matrix holds the rows of the endpoints built so far (six of the twelve)', () => {
+  it('the matrix holds the rows of the endpoints built so far (ten of the twelve)', () => {
     expect(MATRIX.map((row) => row.name.split(' (')[0])).toStrictEqual([
       'GET /v1/commission-plans',
       'POST /v1/commission-plans',
@@ -171,6 +229,10 @@ describe('add-commission-plans · commission · Commission data is private — c
       'POST /v1/commission-plans/{id}/new-version',
       'POST /v1/commission-plans/{id}/archive',
       'POST /v1/commission-plans/{id}/restore',
+      'GET /v1/commission-plans/{id}',
+      'GET /v1/employee-commission-plans',
+      'POST /v1/employee-commission-plans',
+      'POST /v1/employee-commission-plans/{id}/withdraw',
     ]);
   });
 });

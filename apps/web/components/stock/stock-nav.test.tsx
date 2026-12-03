@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderPos } from '../../test/pos-render';
 import { PEOPLE } from '../../test/catalogue-fixtures';
 import { AUNG, HNIN, VIEWER } from '../../test/stock-fixtures';
+import { HNIN_TRANSFERS, ZAW } from '../../test/transfer-fixtures';
 const { stockScreenOf, useStockScreens } = await import('./stock-nav');
 
 vi.mock('next/navigation', () => ({
@@ -44,7 +45,7 @@ describe('the Stock menu', () => {
 
   // add-product-catalogue task 7.1 — spec "The Stock menu and the adjustment-reasons entry follow the grants"
   // (AD-NAV-02 · AD-NAV-03 · AD-PERM-02): *Products* for any `product.*` code and *Suppliers* for any
-  // `supplier.*` code, in the order of AD-NAV-02 (Products, Stock levels, Suppliers); hidden — never
+  // `supplier.*` code, in the order of AD-NAV-02 (Products, Stock levels, Transfers, Suppliers); hidden — never
   // disabled — otherwise.
   it('Scenario: The Manager sees Stock — Products, Stock levels and Suppliers in menu order', () => {
     renderPos(<Screens />, { me: PEOPLE.hnin });
@@ -69,6 +70,26 @@ describe('the Stock menu', () => {
     ]);
   });
 
+  // add-stock-transfers task 6.1 — spec "The transfers screens" (AD-NAV-02 · AD-PERM-02): *Transfers* is listed for a
+  // holder of any `transfer.*` code, after *Stock levels*; a user with transfer codes only still has the Stock menu.
+  it('Scenario: A transfer holder’s Stock menu lists Transfers after Stock levels', () => {
+    renderPos(<Screens />, { me: HNIN_TRANSFERS });
+    expect(screen.getByText('Transfers /stock/transfers')).toBeTruthy();
+    expect(screen.queryByText(/Stock levels/)).toBeNull();
+  });
+
+  it('Scenario: Stock codes and transfer codes together list both, levels first', () => {
+    const me = { ...HNIN, grants: [...HNIN.grants, ...ZAW.grants] };
+    renderPos(<Screens />, { me });
+    const items = screen.getAllByRole('listitem').map((item) => item.textContent);
+    expect(items).toStrictEqual(['Stock levels /stock/levels', 'Transfers /stock/transfers']);
+  });
+
+  it('Scenario: No transfer code — no Transfers item', () => {
+    renderPos(<Screens />, { me: AUNG });
+    expect(screen.queryByText(/Transfers/)).toBeNull();
+  });
+
   it('the screen of a path: the most specific address wins, other paths belong to none', () => {
     const screens = [
       { key: 'products', label: 'Products', href: '/stock/products' },
@@ -78,6 +99,11 @@ describe('the Stock menu', () => {
     expect(stockScreenOf(screens, '/stock/products/new')?.key).toBe('products');
     expect(stockScreenOf(screens, '/stock/levels/anything')?.key).toBe('levels');
     expect(stockScreenOf(screens, '/stock/purchases')).toBeUndefined();
+    const both = [
+      ...screens,
+      { key: 'transfers', label: 'Transfers', href: '/stock/transfers' },
+    ] as const;
+    expect(stockScreenOf(both, '/stock/transfers/new')?.key).toBe('transfers');
     expect(stockScreenOf(screens, '/today')).toBeUndefined();
   });
 });

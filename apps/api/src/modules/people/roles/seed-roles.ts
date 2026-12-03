@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import {
+  BARBER_BOOKING_CODES,
   BARBER_PART3_CUSTOMER_CODES,
   BARBER_PART4_CODES,
   MANAGER_CLOSING_CODES,
   MANAGER_ATTENDANCE_QR_CODES,
+  MANAGER_BOOKING_CODES,
   MANAGER_ELIGIBILITY_CODES,
   MANAGER_LEAVE_CODES,
   BARBER_PART6_STOCK_CODES,
@@ -83,6 +85,9 @@ export const MANAGER_LEAVE_SEED_CODES = MANAGER_LEAVE_CODES;
 /** Part 4 §9 (packages/shared — the fixture module 090 reads the same lists). */
 export const MANAGER_PART4_SEED_CODES = MANAGER_PART4_CODES;
 export const BARBER_SEED_CODES = BARBER_PART4_CODES;
+/** Part 3 §7 — the four `booking.*` codes of the Manager and `booking.view` of the Barber (fixture module 180). */
+export const MANAGER_BOOKING_SEED_CODES = MANAGER_BOOKING_CODES;
+export const BARBER_BOOKING_SEED_CODES = BARBER_BOOKING_CODES;
 /** Part 3 §7 (packages/shared — the fixture module 170 reads the same lists). */
 export const MANAGER_PART3_SEED_CODES = MANAGER_PART3_CUSTOMER_CODES;
 export const BARBER_PART3_SEED_CODES = BARBER_PART3_CUSTOMER_CODES;
@@ -109,6 +114,7 @@ export const SEED_ROLES = [
       ...MANAGER_ATTENDANCE_QR_SEED_CODES,
       ...MANAGER_PART2_SEED_CODES,
       ...MANAGER_PART3_SEED_CODES,
+      ...MANAGER_BOOKING_SEED_CODES,
       ...MANAGER_PART4_SEED_CODES,
       ...MANAGER_PART6_SEED_CODES,
       ...MANAGER_PRICE_SEED_CODES,
@@ -129,7 +135,12 @@ export const SEED_ROLES = [
   {
     name_en: 'Barber',
     name_mm: 'ဘာဘာ',
-    codes: [...BARBER_PART3_SEED_CODES, ...BARBER_SEED_CODES, ...BARBER_PART6_STOCK_SEED_CODES],
+    codes: [
+      ...BARBER_PART3_SEED_CODES,
+      ...BARBER_BOOKING_SEED_CODES,
+      ...BARBER_SEED_CODES,
+      ...BARBER_PART6_STOCK_SEED_CODES,
+    ],
   },
 ] as const;
 

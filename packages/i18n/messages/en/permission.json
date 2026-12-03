@@ -5,6 +5,12 @@
     "update": "Edit customers",
     "delete": "Deactivate and archive customers"
   },
+  "booking": {
+    "view": "View bookings",
+    "create": "Create bookings for other barbers",
+    "update": "Edit and reschedule bookings",
+    "delete": "Cancel bookings"
+  },
   "service": {
     "view": "View services and categories",
     "create": "Add services and categories",
@@ -95,6 +101,12 @@
     "view": "View payroll",
     "update": "Edit payroll"
   },
+  "payroll_category": {
+    "view": "View payroll categories",
+    "create": "Add payroll categories",
+    "update": "Edit payroll categories",
+    "delete": "Archive and restore payroll categories"
+  },
   "receivable": {
     "issue": "Issue and manage advances and loans"
   },
@@ -134,5 +146,8 @@
     "update": "Schedule — update",
     "create": "Schedule — create",
     "delete": "Schedule — delete"
+  },
+  "data": {
+    "export": "Export lists and reports"
   }
 }

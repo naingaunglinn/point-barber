@@ -2,7 +2,7 @@
 # API image (design D13 / D14 · ADR-001 · CG-DEP-03). Build from the repository root:
 #   docker build -f apps/api/Dockerfile --build-arg APP_VERSION=<tag or commit> .
 # Debian-based Node so that the final stage can carry Chromium and its libraries (D14 · ADR-013). The final stage holds the production dependencies, the build output and what the
-# `migrate` service runs (db/migrations, db/schema.prisma, db/scripts/migrate.mjs, prisma.config.ts
+# `migrate` service runs (db/migrations, db/schema.prisma, db/scripts/migrate.mjs, db/scripts/queues.mjs, prisma.config.ts
 # and the Prisma CLI) — no source, no test file, no environment file.
 ARG NODE_IMAGE=node:24.21.0-bookworm-slim
 
@@ -57,6 +57,7 @@ COPY --from=build /out ./
 COPY db/migrations ./db/migrations
 COPY db/schema.prisma ./db/schema.prisma
 COPY db/scripts/migrate.mjs ./db/scripts/migrate.mjs
+COPY db/scripts/queues.mjs ./db/scripts/queues.mjs
 COPY prisma.config.ts ./prisma.config.ts
 USER node
 EXPOSE 3001
