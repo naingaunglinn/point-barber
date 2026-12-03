@@ -40,9 +40,11 @@ describe('useGlobalSearch', () => {
     const { result } = renderHook(() => useGlobalSearch('s'), { wrapper });
     await advance(SEARCH_DEBOUNCE_MS * 3);
     expect(urls()).toStrictEqual([]);
-    expect([result.current.searchable, result.current.loading, result.current.result]).toStrictEqual(
-      [false, false, undefined],
-    );
+    expect([
+      result.current.searchable,
+      result.current.loading,
+      result.current.result,
+    ]).toStrictEqual([false, false, undefined]);
   });
 
   it('spaces do not count: two characters are two trimmed characters', async () => {
@@ -112,7 +114,9 @@ describe('useGlobalSearch', () => {
     // The text changed: the old text's answer is no longer this text's, even before the new request is sent.
     expect(result.current.result).toBeUndefined();
     await advance(SEARCH_DEBOUNCE_MS);
-    await waitFor(() => expect(result.current.result).toStrictEqual({ ...EMPTY, employees: [{ id: 'new' }] }));
+    await waitFor(() =>
+      expect(result.current.result).toStrictEqual({ ...EMPTY, employees: [{ id: 'new' }] }),
+    );
     await act(async () => {
       releaseOld(json(200, { ...EMPTY, sales: [{ id: 'old' }] }));
       await Promise.resolve();

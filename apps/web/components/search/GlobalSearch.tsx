@@ -64,9 +64,7 @@ function SearchBox({ variant, onDone, inputRef }: SearchBoxProps) {
 
   const choose = (option: SearchOption) => {
     if (userId !== undefined) rememberSearch(userId, search.text);
-    router.push(
-      resultAddress(option.kind, option.id, { pathname, search: params.toString() }),
-    );
+    router.push(resultAddress(option.kind, option.id, { pathname, search: params.toString() }));
     setTyped('');
     setActive(-1);
     setOpen(variant === 'sheet');

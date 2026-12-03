@@ -89,9 +89,13 @@ describe('The top-bar search', () => {
     type('ko');
     await screen.findByRole('listbox');
     key('ArrowUp');
-    expect(screen.getByTestId(`search-option-employee-${KO_MIN_HIT.id}`).getAttribute('aria-selected')).toBe('true');
+    expect(
+      screen.getByTestId(`search-option-employee-${KO_MIN_HIT.id}`).getAttribute('aria-selected'),
+    ).toBe('true');
     key('ArrowDown');
-    expect(screen.getByTestId(`search-option-employee-${KO_AUNG_HIT.id}`).getAttribute('aria-selected')).toBe('true');
+    expect(
+      screen.getByTestId(`search-option-employee-${KO_AUNG_HIT.id}`).getAttribute('aria-selected'),
+    ).toBe('true');
   });
 
   it('Scenario: A receipt number opens the sale — /sales/<id>', async () => {
@@ -104,9 +108,9 @@ describe('The top-bar search', () => {
   it('an employee opens /employees/<id> — by click and by the keyboard (part A2 group, task 5.2)', async () => {
     show({ [SEARCH('ko')]: json(200, { ...EMPTY_SEARCH, employees: [KO_AUNG_HIT, KO_MIN_HIT] }) });
     type('ko');
-    expect(
-      (await screen.findByTestId(`search-group-employees`)).textContent,
-    ).toBe('EmployeesKo Aung·E004Ko Min·E005');
+    expect((await screen.findByTestId(`search-group-employees`)).textContent).toBe(
+      'EmployeesKo Aung·E004Ko Min·E005',
+    );
     fireEvent.click(screen.getByTestId(`search-option-employee-${KO_AUNG_HIT.id}`));
     expect(push).toHaveBeenLastCalledWith(`/employees/${KO_AUNG_HIT.id}`);
     type('ko');
@@ -183,9 +187,12 @@ describe('The states and the request rules', () => {
     type('su');
     await waitFor(() => expect(requests()).toStrictEqual([SEARCH('su')]));
     expect(container.querySelector('[data-slot="skeleton-group"]')).not.toBeNull();
-    await waitFor(() => expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0), {
-      timeout: 1500,
-    });
+    await waitFor(
+      () => expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0),
+      {
+        timeout: 1500,
+      },
+    );
   });
 
   it('the placeholder is the shared “Search”, in Myanmar too', () => {
@@ -206,10 +213,11 @@ describe('Recent searches', () => {
     fireEvent.click(await screen.findByTestId(`search-option-sale-${SALE_00006.id}`));
     fireEvent.focus(field());
     const list = await screen.findByTestId('search-recent');
-    expect(within(list).getAllByRole('button').map((button) => button.textContent)).toStrictEqual([
-      'B3-2026-SEP-00006',
-      'su',
-    ]);
+    expect(
+      within(list)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toStrictEqual(['B3-2026-SEP-00006', 'su']);
     fireEvent.click(screen.getByTestId('search-recent-1'));
     expect((field() as HTMLInputElement).value).toBe('su');
     await screen.findByTestId(`search-option-customer-${MA_SU_CUSTOMER.id}`);
@@ -279,7 +287,9 @@ describe('The shortcut and the phone', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Search' });
     await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole('combobox')));
     fireEvent.change(within(dialog).getByRole('combobox'), { target: { value: 'su' } });
-    fireEvent.click(await within(dialog).findByTestId(`search-option-customer-${MA_SU_CUSTOMER.id}`));
+    fireEvent.click(
+      await within(dialog).findByTestId(`search-option-customer-${MA_SU_CUSTOMER.id}`),
+    );
     expect(push).toHaveBeenCalledWith(`/customers/${MA_SU_CUSTOMER.id}`);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });

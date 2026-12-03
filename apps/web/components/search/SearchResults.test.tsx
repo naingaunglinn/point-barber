@@ -75,7 +75,9 @@ describe('SearchResults', () => {
     expect(screen.getByTestId(`search-option-employee-${KO_AUNG_HIT.id}`).textContent).toBe(
       'Ko Aung·E004',
     );
-    expect(screen.getByTestId(`search-option-employee-${KO_MIN_HIT.id}`).textContent).toBe('Ko Min');
+    expect(screen.getByTestId(`search-option-employee-${KO_MIN_HIT.id}`).textContent).toBe(
+      'Ko Min',
+    );
   });
 
   it('a result with no rows has no group at all', () => {
@@ -85,10 +87,14 @@ describe('SearchResults', () => {
   it('is a listbox of options grouped by their heading, the active one selected', () => {
     show(FULL, 2);
     const list = screen.getByRole('listbox');
-    expect(within(list).getAllByRole('option').map((option) => option.getAttribute('aria-selected'))).toStrictEqual(
-      ['false', 'false', 'true', 'false', 'false'],
-    );
-    expect(within(screen.getByRole('group', { name: 'Sales' })).getAllByRole('option')).toHaveLength(1);
+    expect(
+      within(list)
+        .getAllByRole('option')
+        .map((option) => option.getAttribute('aria-selected')),
+    ).toStrictEqual(['false', 'false', 'true', 'false', 'false']);
+    expect(
+      within(screen.getByRole('group', { name: 'Sales' })).getAllByRole('option'),
+    ).toHaveLength(1);
     expect(screen.getAllByRole('option').map((option) => option.id)).toStrictEqual([
       'option-0',
       'option-1',

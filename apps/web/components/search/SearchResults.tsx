@@ -39,75 +39,67 @@ export function searchGroups(result: GlobalSearchResult): readonly SearchGroup[]
   const groups: readonly SearchGroup[] = [
     {
       group: 'customers',
-      options: result.customers.map(
-        (hit): SearchOption => ({
-          kind: 'customer',
-          id: hit.id,
-          node: (
-            <>
-              <span className="font-semibold">{hit.name}</span>
-              <Dot />
-              <span className="font-numeric">{hit.phone}</span>
-            </>
-          ),
-        }),
-      ),
+      options: result.customers.map((hit): SearchOption => ({
+        kind: 'customer',
+        id: hit.id,
+        node: (
+          <>
+            <span className="font-semibold">{hit.name}</span>
+            <Dot />
+            <span className="font-numeric">{hit.phone}</span>
+          </>
+        ),
+      })),
     },
     {
       group: 'bookings',
-      options: result.bookings.map(
-        (hit): SearchOption => ({
-          kind: 'booking',
-          id: hit.id,
-          node: (
-            <>
-              <span className="font-semibold">{hit.customer_name}</span>
-              <Dot />
-              <DateText value={hit.starts_at} mode="datetime" />
-              <Dot />
-              <StatusBadge table="bookings" code={hit.status} />
-            </>
-          ),
-        }),
-      ),
+      options: result.bookings.map((hit): SearchOption => ({
+        kind: 'booking',
+        id: hit.id,
+        node: (
+          <>
+            <span className="font-semibold">{hit.customer_name}</span>
+            <Dot />
+            <DateText value={hit.starts_at} mode="datetime" />
+            <Dot />
+            <StatusBadge table="bookings" code={hit.status} />
+          </>
+        ),
+      })),
     },
     {
       group: 'sales',
-      options: result.sales.map(
-        (hit): SearchOption => ({
-          kind: 'sale',
-          id: hit.id,
-          node: (
-            <>
-              <span className="font-numeric font-semibold">{hit.receipt_number}</span>
-              <Dot />
-              <DateText value={hit.finished_at} />
-              <Dot />
-              <MoneyText amount={moneyFromWire(hit.total_amount)} />
-            </>
-          ),
-        }),
-      ),
+      options: result.sales.map((hit): SearchOption => ({
+        kind: 'sale',
+        id: hit.id,
+        node: (
+          <>
+            <span className="font-numeric font-semibold">{hit.receipt_number}</span>
+            <Dot />
+            <DateText value={hit.finished_at} />
+            <Dot />
+            <MoneyText amount={moneyFromWire(hit.total_amount)} />
+          </>
+        ),
+      })),
     },
     {
       group: 'employees',
-      options: result.employees.map(
-        (hit): SearchOption => ({
-          kind: 'employee',
-          id: hit.id,
-          node: (
-            <>
-              <span className="font-semibold">{hit.title}</span>
-              {hit.subtitle === null || hit.subtitle === undefined ? null : (
-                <>
-                  <Dot />
-                  <span className="font-numeric">{hit.subtitle}</span>
-                </>
-              )}
-            </>
-          ),
-        }),
-      ),
+      options: result.employees.map((hit): SearchOption => ({
+        kind: 'employee',
+        id: hit.id,
+        node: (
+          <>
+            <span className="font-semibold">{hit.title}</span>
+            {hit.subtitle === null || hit.subtitle === undefined ? null : (
+              <>
+                <Dot />
+                <span className="font-numeric">{hit.subtitle}</span>
+              </>
+            )}
+          </>
+        ),
+      })),
     },
   ];
   return groups.filter((entry) => entry.options.length > 0);
