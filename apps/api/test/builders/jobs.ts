@@ -30,6 +30,7 @@ export interface JobRowOptions {
   readonly completedOn?: Date;
   readonly startAfter?: Date;
   readonly data?: object;
+  readonly singletonKey?: string;
   readonly output?: object;
 }
 
@@ -42,9 +43,9 @@ export async function jobRow(
 ): Promise<void> {
   if ((await boss.getQueue(name)) === null) await boss.createQueue(name);
   await boss.getDb().executeSql(
-    `INSERT INTO pgboss.job (id, name, state, data, output, start_after, completed_on)
+    `INSERT INTO pgboss.job (id, name, state, data, output, start_after, completed_on, singleton_key)
      VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3::pgboss.job_state, $4::jsonb, $5::jsonb,
-             COALESCE($6::timestamptz, now()), $7::timestamptz)`,
+             COALESCE($6::timestamptz, now()), $7::timestamptz, $8)`,
     [
       options.id ?? null,
       name,
@@ -53,6 +54,7 @@ export async function jobRow(
       options.output === undefined ? null : JSON.stringify(options.output),
       options.startAfter ?? null,
       options.completedOn ?? null,
+      options.singletonKey ?? null,
     ],
   );
 }

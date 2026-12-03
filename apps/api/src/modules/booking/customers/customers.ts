@@ -7,6 +7,8 @@ import {
   type CustomerCreateBody,
   type CustomerListQuery,
   type CustomerLookupDto,
+  type CustomerQuery,
+  type CustomerSearchHit,
   type CustomerStatusBody,
   CustomerStatus,
   type CustomerTimelineQuery,
@@ -389,6 +391,30 @@ export class Customers {
           : null,
       total: await this.repository.listTotal(db, filter),
     };
+  }
+
+  /**
+   * The customers group of global search (add-global-search D3 · owner GS1): ACTIVE, non-archived customers
+   * the query finds by name or phone, the latest visit in `scope` first — the order and the filter of
+   * P3.CUS.01, cut at `limit`.
+   */
+  async search(
+    db: Tx,
+    query: CustomerQuery,
+    scope: ReadScope,
+    limit: number,
+  ): Promise<CustomerSearchHit[]> {
+    const filter = {
+      companyId: await this.company.id(db),
+      status: [CustomerStatus.ACTIVE],
+      includeArchived: false,
+      query,
+    };
+    const visits = this.port().visitAggregate(scope);
+    const rows = await this.repository.listPage(db, filter, '-last_visit_at', null, limit, visits);
+    return rows
+      .slice(0, limit)
+      .map((row) => ({ id: row.id, name: row.name, phone: row.phone, status: row.status }));
   }
 
   /** P3.CUS.04 — any customer of the company, archived ones included; statistics in the scope. */

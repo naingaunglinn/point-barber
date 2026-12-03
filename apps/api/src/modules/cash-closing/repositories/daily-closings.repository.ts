@@ -53,4 +53,33 @@ export class DailyClosingsRepository {
     }
     return { closed_at: row.closed_at, closed_by_user_id: row.closed_by_user_id };
   }
+
+  /**
+   * The branch-days of the range with a cash out or a cash return that is not cancelled and no CLOSED closing row,
+   * in one statement (provisional body of `DailyClosings.openDays` — design D10; row 44 replaces it).
+   */
+  openDays(
+    db: Tx,
+    branchIds: readonly string[],
+    from: string,
+    to: string,
+  ): Promise<{ branch_id: string; business_date: string }[]> {
+    return db.$queryRaw<{ branch_id: string; business_date: string }[]>`
+      SELECT p.branch_id::text AS branch_id, to_char(p.business_date, 'YYYY-MM-DD') AS business_date
+      FROM (
+        SELECT branch_id, business_date FROM cash_outs
+        WHERE cancelled_at IS NULL AND branch_id = ANY(${[...branchIds]}::uuid[])
+          AND business_date BETWEEN ${from}::date AND ${to}::date
+        UNION
+        SELECT branch_id, business_date FROM cash_returns
+        WHERE cancelled_at IS NULL AND branch_id = ANY(${[...branchIds]}::uuid[])
+          AND business_date BETWEEN ${from}::date AND ${to}::date
+      ) p
+      WHERE NOT EXISTS (
+        SELECT 1 FROM daily_closings d
+        WHERE d.branch_id = p.branch_id AND d.business_date = p.business_date
+          AND d.status = ${DailyClosingStatus.CLOSED}
+      )
+      ORDER BY p.branch_id, p.business_date`;
+  }
 }

@@ -40,8 +40,11 @@
   },
   "nav": {
     "levels": "Stock levels",
+    "products": "Products",
+    "purchases": "Purchases",
+    "suppliers": "Suppliers",
     "title": "Stock",
-    "purchases": "Purchases"
+    "transfers": "Transfers"
   },
   "picker": {
     "empty": "No product matches.",

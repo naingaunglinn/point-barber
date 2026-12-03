@@ -170,5 +170,15 @@
     "ACTIVE": "Active",
     "INACTIVE": "Inactive",
     "ARCHIVED": "Archived"
+  },
+  "products": {
+    "ACTIVE": "Active",
+    "INACTIVE": "Inactive",
+    "ARCHIVED": "Archived"
+  },
+  "suppliers": {
+    "ACTIVE": "Active",
+    "INACTIVE": "Inactive",
+    "ARCHIVED": "Archived"
   }
 }
