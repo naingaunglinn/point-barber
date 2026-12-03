@@ -54,7 +54,7 @@ export class UserRepository {
   async reactivate(tx: Tx, userId: string): Promise<number> {
     const rows = await tx.$queryRaw<{ status: number }[]>`
       UPDATE users
-         SET status = CASE WHEN activated_at IS NULL THEN ${UserStatus.INVITED} ELSE ${UserStatus.ACTIVE} END,
+         SET status = CASE WHEN activated_at IS NULL THEN ${UserStatus.INVITED}::smallint ELSE ${UserStatus.ACTIVE}::smallint END,
              updated_at = now()
        WHERE id = ${userId}::uuid
       RETURNING status`;
