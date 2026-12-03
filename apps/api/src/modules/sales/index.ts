@@ -58,7 +58,13 @@ export {
 } from './receipts/receipt-files.js';
 export { type ReceiptSource, ReceiptViews } from './receipts/receipt-views.js';
 export { type ReceiptFile, type ReceiptFormat, ReceiptReads } from './receipts/receipt-reads.js';
-export { SalesRevenue } from './revenue/sales-revenue.js';
+export {
+  type RevenueBreakdown,
+  type RevenueBreakdownInput,
+  type RevenueBreakdownRow,
+  SalesRevenue,
+} from './revenue/sales-revenue.js';
+export { type SalesReportInput, SalesReport } from './reports/sales.report.js';
 export {
   type BarberFigures,
   BarberPerformance,
