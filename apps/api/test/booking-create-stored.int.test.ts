@@ -38,7 +38,10 @@ const bkSu = (change: Record<string, unknown> = {}) =>
 
 describe('a staff booking is stored as BOOKED, channel STAFF, with its creator', () => {
   it('Scenario: BK-SU — status 1, channel 2, created by Ma Hnin, no cancel fields; 10,000 and 30 minutes', async () => {
+    // The display name is in the caller's language (AD-L10N-03): Ma Hnin reads English here.
+    await w.prisma.users.update({ where: { id: users.E002 }, data: { ui_language: 2 } });
     const res = await w.book(who.hnin, bkSu());
+    await w.prisma.users.update({ where: { id: users.E002 }, data: { ui_language: null } });
     expect(res.status).toBe(201);
     const row = await w.prisma.bookings.findUniqueOrThrow({ where: { id: res.body.id } });
     expect(row).toMatchObject({

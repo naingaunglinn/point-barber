@@ -17,6 +17,7 @@ import {
   toDate,
   toMmtIso,
   userRoom,
+  WarningCode,
 } from '@point/shared';
 
 import { Clock } from '../../../common/clock/clock.js';
@@ -240,7 +241,7 @@ export class BookingCreate {
         ? []
         : [
             {
-              code: ErrorCode.CUSTOMER_HAS_UPCOMING_BOOKING,
+              code: WarningCode.CUSTOMER_HAS_UPCOMING_BOOKING,
               params: { starts_at: toMmtIso(next.starts_at) },
             },
           ]),

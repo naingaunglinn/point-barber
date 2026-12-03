@@ -151,7 +151,7 @@ export class BookingsRepository {
       data: {
         ...booking,
         business_date: new Date(`${booking.business_date}T00:00:00Z`),
-        booking_items: { create: items },
+        booking_items: { create: [...items] },
       },
     });
   }
