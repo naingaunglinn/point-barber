@@ -6,6 +6,13 @@ import { staffColours } from '../lib/pwa/token-file';
 // token file, for the manifest and the page head.
 vi.stubEnv('POINT_PWA_BACKGROUND', staffColours().background);
 
+// No test opens a socket: the page's realtime client is the fake, which the tests drive (add-realtime-gateway
+// design D10). The test of the real client reads `./client` through `vi.importActual`.
+vi.mock('../lib/realtime/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/realtime/client')>();
+  return { ...actual, createRealtimeClient: () => new actual.FakeRealtimeClient() };
+});
+
 // Component tests of the web app run in jsdom (`// @vitest-environment jsdom` at the top of the file); the
 // other tests stay in node. Testing Library unmounts after each test only when `afterEach` is a global —
 // Vitest globals are off — so the cleanup is registered here, where a DOM exists.

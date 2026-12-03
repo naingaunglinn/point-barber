@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-import { DailyClosingStatus, ScopeType } from '@point/shared';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { DailyClosingStatus, type Mmk, ScopeType } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import type { PrismaService } from '../../src/common/database/prisma.service.js';
-import type { Tx } from '../../src/common/database/transaction-runner.js';
+import { TransactionRunner, type Tx } from '../../src/common/database/transaction-runner.js';
+import { Expenses } from '../../src/modules/finance/index.js';
 import { type Assignment, assignRole } from '../helpers/roles.js';
 
 // add-cash-outs-returns task 1.8 (design D15) — the test helpers of the cash-out change: a CLOSED
@@ -246,4 +248,36 @@ export async function insertCashReturn(
     },
   });
   return id;
+}
+
+/**
+ * What the month-end job does to a must-return cash out (the job itself is a later part): the source-5 expense dated
+ * `expenseDate` and `converted_expense_at` set. Returns the conversion expense id.
+ */
+export async function convertMustReturn(
+  app: NestExpressApplication,
+  prisma: PrismaService,
+  cashOutId: string,
+  amount: bigint,
+  expenseDate = '2026-10-31',
+): Promise<string> {
+  const row = await prisma.cash_outs.findUniqueOrThrow({
+    where: { id: cashOutId },
+    include: { cash_out_reasons: true },
+  });
+  const expense = await app.get(TransactionRunner).run((tx) =>
+    app.get(Expenses).postMustReturn(tx, {
+      cash_out_id: cashOutId,
+      branch_id: row.branch_id,
+      category_id: row.cash_out_reasons.expense_category_id as string,
+      amount: amount as Mmk,
+      expense_date: expenseDate as never,
+      recorded_by_user_id: ADMIN_USER,
+    }),
+  );
+  await prisma.cash_outs.update({
+    where: { id: cashOutId },
+    data: { converted_expense_at: new Date(`${expenseDate}T18:00:00Z`) },
+  });
+  return expense.id;
 }
