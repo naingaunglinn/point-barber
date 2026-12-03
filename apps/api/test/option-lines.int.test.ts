@@ -111,7 +111,7 @@ describe('An option line is priced by its variant and snapshotted (task 5.1 · P
     });
     expect(res.body.total_amount).toBe(25_000);
     const [row] = await audits('sale.item_add');
-    expect(row?.after).toMatchObject({ service_variant_id: hc.variants.BLACK_SHORT });
+    expect(row?.after_data).toMatchObject({ service_variant_id: hc.variants.BLACK_SHORT });
   });
 
   it('Scenario: An option service without its variant — 422 variant_required and no line', async () => {
@@ -175,8 +175,8 @@ describe('The option of a line on an OPEN sale (task 5.4 · P4.SAL.05 · P4-RULE
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       branch_id: branches.B3,
-      before: { item_id: itemId, service_variant_id: hc.variants.BLACK_SHORT },
-      after: { item_id: itemId, service_variant_id: hc.variants.BLACK_LONG },
+      before_data: { item_id: itemId, service_variant_id: hc.variants.BLACK_SHORT },
+      after_data: { item_id: itemId, service_variant_id: hc.variants.BLACK_LONG },
     });
   });
 

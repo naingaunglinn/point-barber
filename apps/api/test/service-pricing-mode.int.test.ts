@@ -158,7 +158,7 @@ describe('PATCH /v1/services/{id} pricing_mode (task 4.2 · P2.SVC.04 · P2-RULE
     ).toBe(0);
     const [row] = await audits('service.update');
     expect(row?.entity_id).toBe(perm.id);
-    expect(row?.after).toMatchObject({ pricing_mode: 1 });
+    expect(row?.after_data).toMatchObject({ pricing_mode: 1 });
   });
 
   it('a price row that starts later blocks the switch; a row that ended yesterday does not', async () => {

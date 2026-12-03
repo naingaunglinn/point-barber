@@ -39,7 +39,7 @@ export interface NewServiceLine {
   readonly sale_id: string;
   readonly service_id: string;
   /** The combination of an OPTIONS service's line (P4.SAL.04); null for a simple service. */
-  readonly service_variant_id: string | null;
+  readonly service_variant_id?: string | null;
   readonly performed_by_employee_id: string;
   readonly description_mm: string;
   readonly description_en: string | null;
@@ -152,7 +152,7 @@ export class SaleItemsRepository {
         sort_order: await this.nextSortOrder(tx, line.sale_id),
         line_type: SaleItemLineType.SERVICE,
         service_id: line.service_id,
-        service_variant_id: line.service_variant_id,
+        service_variant_id: line.service_variant_id ?? null,
         performed_by_employee_id: line.performed_by_employee_id,
         description_mm: line.description_mm,
         description_en: line.description_en,
