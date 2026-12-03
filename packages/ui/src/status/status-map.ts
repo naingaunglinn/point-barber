@@ -117,6 +117,9 @@ export const STATUS_MAP = {
   booking_cancel_reasons: { INACTIVE: muted },
   // add-customer-management — AD-CMP-05 master data, as branches: ACTIVE shows no badge (design D11).
   customers: { INACTIVE: muted },
+  // add-product-catalogue — AD-CMP-05 master data, as branches: ACTIVE shows no badge (design D11).
+  products: { INACTIVE: muted },
+  suppliers: { INACTIVE: muted },
 } as const satisfies Record<string, Record<string, StatusStyle>>;
 
 /**
@@ -135,6 +138,9 @@ export const DERIVED_STATES = {
   master: { INACTIVE: muted },
   /** An archived customer (P3-RULE-02): `archived_at` set; its `status` is kept (proposal reading 5). */
   customers: { ARCHIVED: muted },
+  /** An archived product or supplier (P6-RULE-05): `archived_at` set; its `status` is kept. */
+  products: { ARCHIVED: muted },
+  suppliers: { ARCHIVED: muted },
 } as const satisfies Record<string, Record<string, StatusStyle>>;
 
 export interface FlagStyle {

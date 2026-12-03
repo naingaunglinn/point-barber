@@ -134,6 +134,8 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/reports/payments',
       '/reports/sales',
       '/sales/{id}/discount-code',
+      // add-global-search A1 — P1.SYS.04.
+      '/search',
       '/settings',
       '/settings/effective',
       '/settings/{key}',

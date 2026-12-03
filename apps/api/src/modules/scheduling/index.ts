@@ -39,6 +39,7 @@ export type {
   AvailabilityDay,
   AvailabilityDays,
   AvailabilityItem,
+  FixedAvailabilityItem,
   AvailabilityQuery,
   AvailabilitySlots,
   AvailabilityStart,

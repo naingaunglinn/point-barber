@@ -8,6 +8,7 @@ import {
   buildFinalizedRun,
   FLAT_TIERS,
 } from './builders/commission.js';
+import { grantCommissionRole } from './helpers/commission-roles.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 
 // add-commission-plans tasks 3.5 – 3.7 — specs "Set an assignment", "Back-dating stops at the last finalized
@@ -18,12 +19,17 @@ import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 type Caller = { readonly cookie: string };
 let t: SeededApp;
 let kyawZin: Caller;
+// Ko Naing (E006) holds `commission.assign` at company scope for the scenarios whose target is U Kyaw Zin:
+// he may not assign himself (P5-RULE-18 · C11).
+let other: Caller;
 const POINT = 'Point ပုံမှန်';
 const { branches, employees, users } = FIXTURE_IDS;
 
 beforeAll(async () => {
   t = await startSeededApp({ now: new Date('2026-10-05T10:00:00+06:30') });
   kyawZin = await t.signIn('E001');
+  other = await t.signIn('E006');
+  await grantCommissionRole(t.prisma, 'E006', 'assign', 'company');
 });
 afterAll(async () => {
   await t.close();
@@ -42,8 +48,9 @@ afterEach(async () => {
 });
 
 type Body = Record<string, unknown>;
-const set = (body: Body) =>
-  t.http.post('/api/v1/employee-commission-plans').set('Cookie', kyawZin.cookie).send(body);
+const setAs = (caller: Caller, body: Body) =>
+  t.http.post('/api/v1/employee-commission-plans').set('Cookie', caller.cookie).send(body);
+const set = (body: Body) => setAs(kyawZin, body);
 const auditOf = (res: { headers: Record<string, unknown> }) =>
   t.prisma.audit_events.findMany({ where: { request_id: res.headers['x-request-id'] as string } });
 const pointId = async () =>
@@ -317,7 +324,7 @@ describe('add-commission-plans · commission · Scope rules of an assignment', (
       from: '2026-09-01',
       branch: branches.B1,
     });
-    const allBranch = await set({
+    const allBranch = await setAs(other, {
       employee_id: employees.E001,
       commission_plan_id: plan,
       effective_from: '2026-10-01',
@@ -334,7 +341,7 @@ describe('add-commission-plans · commission · Scope rules of an assignment', (
       from: '2026-09-01',
       branch: branches.B1,
     });
-    const res = await set({
+    const res = await setAs(other, {
       employee_id: employees.E001,
       commission_plan_id: plan,
       branch_id: branches.B3,

@@ -80,23 +80,17 @@ describe('The employee list — the table', () => {
     routeFetch(fetchMock, { [LIST]: page([EMPLOYEES.E001, EMPLOYEES.E009]) });
     renderPos(<EmployeesScreen />, { me: PEOPLE.kyawZin });
     await screen.findByTestId('employee-row-E001');
-    expect(rowOf('E001').getAllByRole('cell').map((cell) => cell.textContent)).toStrictEqual([
-      'U Kyaw Zin',
-      'E001',
-      'B1, B2, B3',
-      'Admin',
-      'Active',
-      'Active',
-    ]);
+    expect(
+      rowOf('E001')
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toStrictEqual(['U Kyaw Zin', 'E001', 'B1, B2, B3', 'Admin', 'Active', 'Active']);
     // A person with no assignment and no role shows a dash, never an empty cell.
-    expect(rowOf('E009').getAllByRole('cell').map((cell) => cell.textContent)).toStrictEqual([
-      'Ko Naing',
-      'E009',
-      '–',
-      'Barber',
-      'Disabled',
-      'Inactive',
-    ]);
+    expect(
+      rowOf('E009')
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toStrictEqual(['Ko Naing', 'E009', '–', 'Barber', 'Disabled', 'Inactive']);
   });
 
   it('falls back to the Myanmar name when there is no English name (AD-L10N-03)', async () => {
@@ -141,14 +135,20 @@ describe('The employee list — the table', () => {
     await vi.waitFor(() => expect(screen.queryByTestId('employee-row-E001')).toBeNull());
     const login = within(screen.getByTestId('employee-filter-login'));
     fireEvent.click(login.getByRole('button', { name: 'Disabled' }));
-    await vi.waitFor(() => expect(requests()).toContain('GET /api/v1/employees?status=0&login_status=0&limit=25'));
+    await vi.waitFor(() =>
+      expect(requests()).toContain('GET /api/v1/employees?status=0&login_status=0&limit=25'),
+    );
     fireEvent.click(login.getByRole('button', { name: 'Invited' }));
-    await vi.waitFor(() => expect(requests()).toContain('GET /api/v1/employees?status=0&login_status=2&limit=25'));
-    expect(login.getByRole('button', { name: 'Disabled' }).getAttribute('aria-pressed')).toBe('false');
+    await vi.waitFor(() =>
+      expect(requests()).toContain('GET /api/v1/employees?status=0&login_status=2&limit=25'),
+    );
+    expect(login.getByRole('button', { name: 'Disabled' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
     expect(window.location.search).toBe('?status=0&login_status=2');
   });
 
-  it('the branch select offers the branches of the caller\'s scope and sends branch_id', async () => {
+  it("the branch choice offers All branches and the branches of the caller's scope, sends branch_id and keeps it in the address", async () => {
     const b3 = PEOPLE.kyawZin.branches_in_scope[2];
     routeFetch(fetchMock, {
       [LIST]: page(ALL_EMPLOYEES),
@@ -156,13 +156,22 @@ describe('The employee list — the table', () => {
     });
     renderPos(<EmployeesScreen />, { me: PEOPLE.kyawZin });
     await screen.findByTestId('employee-row-E001');
-    const select = screen.getByTestId('employee-filter-branch');
-    expect(
-      within(select).getAllByRole('option').map((option) => option.textContent),
-    ).toStrictEqual(['All branches', 'Point 1.0', 'Point 2.0', 'Point 3.0']);
-    type(select, b3?.id ?? '');
+    const choice = within(screen.getByTestId('employee-filter-branch'));
+    expect(choice.getAllByRole('button').map((button) => button.textContent)).toStrictEqual([
+      'All branches',
+      'Point 1.0',
+      'Point 2.0',
+      'Point 3.0',
+    ]);
+    expect(choice.getByRole('button', { name: 'All branches' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    fireEvent.click(choice.getByRole('button', { name: 'Point 3.0' }));
     await vi.waitFor(() => expect(screen.queryByTestId('employee-row-E003')).toBeNull());
     expect(window.location.search).toBe(`?branch_id=${b3?.id}`);
+    fireEvent.click(choice.getByRole('button', { name: 'All branches' }));
+    await screen.findByTestId('employee-row-E003');
+    expect(window.location.search).toBe('');
   });
 
   it('opens with the filters of the address', async () => {
@@ -220,7 +229,11 @@ describe('The employee list — cards, who sees New employee, empty, failed, pag
     try {
       let answer: () => Promise<Response> = () =>
         new Promise((resolve) =>
-          setTimeout(() => resolve(json(500, problem(500, 'internal_error', { request_id: 'req-7788-aaaa' }))), 600),
+          setTimeout(
+            () =>
+              resolve(json(500, problem(500, 'internal_error', { request_id: 'req-7788-aaaa' }))),
+            600,
+          ),
         );
       routeFetch(fetchMock, { [LIST]: () => answer() });
       renderPos(<EmployeesScreen />, { me: PEOPLE.kyawZin });
