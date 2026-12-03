@@ -211,6 +211,20 @@ export class Expenses {
     );
   }
 
+  /** The live reversal expense of each cash return that has one, by return id (the `CashReturn` DTO). */
+  async reversalsOf(
+    db: Tx,
+    cashReturnIds: readonly string[],
+  ): Promise<ReadonlyMap<string, string>> {
+    if (cashReturnIds.length === 0) return new Map();
+    const rows = await this.repository.liveForCashReturns(db, cashReturnIds);
+    return new Map(
+      rows.flatMap((row) =>
+        row.cash_return_id === null ? [] : [[row.cash_return_id, row.id] as const],
+      ),
+    );
+  }
+
   /** The month-end conversion: one APPROVED source-5 expense in the reason's current category (P7-RULE-12). */
   async postMustReturn(tx: Tx, input: PostMustReturnInput): Promise<ExpenseRow> {
     const row = await this.insertDrawer(tx, {

@@ -39,6 +39,11 @@ export class DisplayNames {
     return this.pick(await this.repository.namesOfUsers(unique(userIds)), locale);
   }
 
+  /** The ids of the users whose name contains `term`, any case, at most `limit`. */
+  userIdsMatching(term: string, limit: number): Promise<string[]> {
+    return this.repository.userIdsMatching(term, limit);
+  }
+
   /** Display names of employees, keyed by employee id. */
   async ofEmployees(
     employeeIds: readonly string[],

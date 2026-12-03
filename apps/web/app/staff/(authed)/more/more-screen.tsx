@@ -22,6 +22,7 @@ import { useStockScreens } from '../../../../components/stock/stock-nav';
 import { useWebsiteScreens } from '../../../../components/website/website-nav';
 import { useAttendanceQrAccess } from '../../../../lib/attendance/access';
 import { useCustomerAccess } from '../../../../lib/customers/access';
+import { useHasEmployeeCode } from '../../../../lib/employees/access';
 import { useHasLeaveCode } from '../../../../lib/leave/access';
 import { useScheduleAccess } from '../../../../lib/schedule/access';
 import { useSetLanguage, useSignOut } from '../../../../lib/session/session-layer';
@@ -36,7 +37,8 @@ import { useMe } from '../../../../lib/session/use-me';
 // user may open; it is not shown when there is none. The Website list (add-website-management — owner
 // WM1 ★: on a phone Website sits in More) works the same way. Customers (add-customer-management design D11 ·
 // AD-NAV-02) has its entry here for every holder of a `customer.*` code. Team › Leave (add-leave-requests
-// design D10) is there for every holder of a `leave.*` code, and *My leave* for everyone.
+// design D10) is there for every holder of a `leave.*` code, and *My leave* for everyone. Team › Employees
+// (add-employee-management design D12 · AD-NAV-02) is there for every holder of an `employee.*` code.
 /** Between a module and its screen: "Team › Schedule". */
 const BREADCRUMB = ' › ';
 
@@ -61,6 +63,7 @@ export function MoreScreen() {
   const team = useScheduleAccess().any;
   const attendanceQr = useAttendanceQrAccess().any;
   const teamLeave = useHasLeaveCode();
+  const teamEmployees = useHasEmployeeCode();
   const website = useWebsiteScreens();
   const stock = useStockScreens();
   const salesHeading = useId();
@@ -112,7 +115,7 @@ export function MoreScreen() {
           </Link>
         </nav>
       ) : null}
-      {team || teamLeave || attendanceQr ? (
+      {team || teamLeave || teamEmployees || attendanceQr ? (
         <nav aria-label={tTeam('title')} className="grid gap-1" data-testid="more-team-nav">
           {team ? (
             <MoreLink
@@ -135,6 +138,16 @@ export function MoreScreen() {
               label={[tTeam('title'), tTeam('attendance'), tTeam('attendanceQr')].join(BREADCRUMB)}
               icon={<QrCode aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
             />
+          ) : null}
+          {teamEmployees ? (
+            <Link
+              href="/employees"
+              data-testid="more-team-employees"
+              className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
+            >
+              <span>{[tTeam('title'), tTeam('employees')].join(BREADCRUMB)}</span>
+              <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            </Link>
           ) : null}
         </nav>
       ) : null}

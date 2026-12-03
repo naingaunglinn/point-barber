@@ -37,6 +37,11 @@ export class CashOutReasonsRepository {
     return db.cash_out_reasons.findUnique({ where: { id } });
   }
 
+  /** The reasons of several ids, archived rows included, in one statement. */
+  byIds(db: Tx, ids: readonly string[]) {
+    return db.cash_out_reasons.findMany({ where: { id: { in: [...ids] } } });
+  }
+
   /** The reason row locked `FOR SHARE` until commit (a concurrent edit of the reason waits); null when none. */
   async lockShared(tx: Tx, id: string) {
     const locked = await tx.$queryRaw<{ id: string }[]>`
