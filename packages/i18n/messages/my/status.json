@@ -18,7 +18,8 @@
     "transfer_short": "လို {n}",
     "transfer_over": "ပို {n}",
     "reopened": "ပြန်ဖွင့် ×{n}",
-    "no_price": "{name} တွင် စျေးနှုန်းမရှိ"
+    "no_price": "{name} တွင် စျေးနှုန်းမရှိ",
+    "waiting_to_post": "Post ရန် စောင့်နေ"
   },
   "bookings": {
     "CANCELLED": "ပယ်ဖျက်ပြီး",

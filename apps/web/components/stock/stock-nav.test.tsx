@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { renderPos } from '../../test/pos-render';
 import { PEOPLE } from '../../test/catalogue-fixtures';
+import { AUNG as BARBER, HNIN as MANAGER, POSTER } from '../../test/purchase-fixtures';
 import { AUNG, HNIN, VIEWER, WATCHER } from '../../test/stock-fixtures';
 import { HNIN_TRANSFERS, ZAW } from '../../test/transfer-fixtures';
 const { stockScreenOf, useStockScreens } = await import('./stock-nav');
@@ -55,6 +56,28 @@ describe('the Stock menu', () => {
     expect(lines()).toStrictEqual(['Stock levels /stock/levels', 'Movements /stock/movements']);
   });
 
+  // add-purchases task 7.1 — spec "The purchases list screen" (AD-NAV-02 · AD-PERM-02): *Purchases* for a holder
+  // of any `purchase.*` code, after *Movements* and before *Transfers*, and on its own for a user with no stock code.
+  it('Scenario: The manager’s Stock menu lists Purchases after Movements, Usage last', () => {
+    renderPos(<Screens />, { me: { ...HNIN, grants: [...HNIN.grants, ...MANAGER.grants] } });
+    expect(lines()).toStrictEqual([
+      'Stock levels /stock/levels',
+      'Movements /stock/movements',
+      'Purchases /stock/purchases',
+      'Usage /stock/usage',
+    ]);
+  });
+
+  it('Scenario: A poster with no stock code sees Purchases alone', () => {
+    renderPos(<Screens />, { me: POSTER });
+    expect(lines()).toStrictEqual(['Purchases /stock/purchases']);
+  });
+
+  it('Scenario: No Purchases for a barber — Ko Aung has no purchase code', () => {
+    renderPos(<Screens />, { me: BARBER });
+    expect(screen.queryByText(/Purchases/)).toBeNull();
+  });
+
   // add-product-catalogue task 7.1 — *Products* for any `product.*` code and *Suppliers* for any `supplier.*` code;
   // hidden — never disabled — otherwise.
   it('Scenario: The Manager sees Stock — Products, Stock levels, Movements and Suppliers in menu order', () => {
@@ -100,6 +123,18 @@ describe('the Stock menu', () => {
     ]);
   });
 
+  it('Scenario: Stock, purchase and transfer codes together list Purchases before Transfers, Usage last', () => {
+    const me = { ...HNIN, grants: [...HNIN.grants, ...MANAGER.grants, ...ZAW.grants] };
+    renderPos(<Screens />, { me });
+    expect(lines()).toStrictEqual([
+      'Stock levels /stock/levels',
+      'Movements /stock/movements',
+      'Purchases /stock/purchases',
+      'Transfers /stock/transfers',
+      'Usage /stock/usage',
+    ]);
+  });
+
   it('Scenario: No transfer code — no Transfers item', () => {
     renderPos(<Screens />, { me: AUNG });
     expect(screen.queryByText(/Transfers/)).toBeNull();
@@ -121,5 +156,10 @@ describe('the Stock menu', () => {
     expect(stockScreenOf(screens, '/stock/usage')?.key).toBe('usage');
     expect(stockScreenOf(screens, '/stock/purchases')).toBeUndefined();
     expect(stockScreenOf(screens, '/today')).toBeUndefined();
+    const withPurchases = [
+      ...screens,
+      { key: 'purchases', label: 'Purchases', href: '/stock/purchases' },
+    ] as const;
+    expect(stockScreenOf(withPurchases, '/stock/purchases/new')?.key).toBe('purchases');
   });
 });

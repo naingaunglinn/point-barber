@@ -1,0 +1,9 @@
+{
+  "job": {
+    "failed": "Background job {job_name} failed after {attempts} attempts."
+  },
+  "login": {
+    "new_device": "New sign-in on {device_label} on {at_date} at {at_time}."
+  },
+  "unknown": "You have a new notification."
+}

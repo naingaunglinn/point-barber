@@ -77,6 +77,7 @@ export * from './schemas/discount-requests.js';
 export * from './schemas/list-query.js';
 export * from './schemas/me.js';
 export * from './schemas/notification-catalogue.js';
+export * from './schemas/notifications.js';
 export * from './schemas/options.js';
 export * from './schemas/payment-list.js';
 export * from './schemas/prices.js';
