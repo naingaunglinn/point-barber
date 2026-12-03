@@ -343,6 +343,9 @@ export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
  * list grows with each change that returns one; `params` are named in the route's spec.
  */
 export const WarningCode = {
+  // add-cash-outs-returns — Part 7 §12 · P7-RULE-11: a return against a cash out already charged to expense wrote a
+  // reversal; `params { expense_id }` of the reversal.
+  CHARGED_TO_EXPENSE: 'charged_to_expense',
   // add-expenses-incomes — Part 7 §12 (task 1.4): the expense or income date is in an earlier month than
   // today, so that month's P&L changes; `params { date }` (P7-RULE-15, P7-RULE-16).
   PREVIOUS_MONTH_PNL: 'previous_month_pnl',

@@ -8,6 +8,7 @@ import {
   businessDateOf,
   moneyFromWire,
   moneyToWire,
+  sumMoney,
   toDate,
 } from '@point/shared';
 
@@ -202,7 +203,8 @@ export class CashOutWrites {
       const mustReturn = type === CashOutAccountingType.MUST_RETURN;
       const advance = type === CashOutAccountingType.EMPLOYEE_BALANCE;
       // A must-return edit judges the merged row (D6); the other types judge the members the body names.
-      const takerUser = body.taken_by_user_id === undefined ? row.taken_by_user_id : body.taken_by_user_id;
+      const takerUser =
+        body.taken_by_user_id === undefined ? row.taken_by_user_id : body.taken_by_user_id;
       const takerName = body.taken_by_name === undefined ? row.taken_by_name : body.taken_by_name;
       const expected =
         body.expected_return_date === undefined
@@ -217,7 +219,8 @@ export class CashOutWrites {
       const userUsable =
         takerUser == null
           ? false
-          : takerUser === row.taken_by_user_id || (await this.directory.userIsActive(tx, takerUser));
+          : takerUser === row.taken_by_user_id ||
+            (await this.directory.userIsActive(tx, takerUser));
       const verdict = fieldsByType(type, members, userUsable);
       if (!verdict.ok) throw this.refusal(verdict);
       let reasonId = row.reason_id;
@@ -237,7 +240,10 @@ export class CashOutWrites {
       const note = body.note === undefined ? row.note : body.note;
       const at = occurredAt ?? row.occurred_at;
       // An advance keeps its amount, reason and date: `use_cancel` is decided before the ledger is called.
-      if (advance && (amount !== row.amount || reasonId !== row.reason_id || newDate !== storedDate)) {
+      if (
+        advance &&
+        (amount !== row.amount || reasonId !== row.reason_id || newDate !== storedDate)
+      ) {
         throw new ProblemException(ErrorCode.USE_CANCEL, 422);
       }
       const nextUser = mustReturn && userUsable ? takerUser : null;
@@ -247,7 +253,7 @@ export class CashOutWrites {
       if (mustReturn) {
         // The active returns against the new amount (D8): below → refused, equal → settled, above → open again.
         const active = await this.returns.liveReturns(tx, [id]);
-        const returned = active.reduce((sum, ret) => sum + ret.amount, 0n);
+        const returned = sumMoney(active.map((ret) => ret.amount as Mmk));
         if (amount < returned) {
           throw new ProblemException(ErrorCode.AMOUNT_BELOW_RETURNED, 422, {
             context: { returned_amount: moneyToWire(returned as Mmk) },
@@ -398,7 +404,8 @@ export class CashOutWrites {
 
   /** The answer of a refused `fieldsByType` verdict (D6): a foreign member is 400, no taker is 422. */
   private refusal(verdict: Extract<FieldsVerdict, { ok: false }>): ProblemException {
-    if (verdict.error === 'taker_required') return new ProblemException(ErrorCode.TAKER_REQUIRED, 422);
+    if (verdict.error === 'taker_required')
+      return new ProblemException(ErrorCode.TAKER_REQUIRED, 422);
     return new ProblemException(ErrorCode.VALIDATION, 400, {
       errors: [{ field: verdict.field, code: 'invalid_value' }],
     });

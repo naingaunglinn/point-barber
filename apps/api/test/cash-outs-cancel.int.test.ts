@@ -161,7 +161,12 @@ describe('5.5 · a staff advance is cancelled through the ledger', () => {
     expect(res.status).toBe(200);
     expect(res.body.state).toBe('cancelled');
     expect(ledger.calls).toStrictEqual([
-      { method: 'cancelForCashOut', cash_out_id: id, actor_user_id: users.E001, reason: 'Paid twice' },
+      {
+        method: 'cancelForCashOut',
+        cash_out_id: id,
+        actor_user_id: users.E001,
+        reason: 'Paid twice',
+      },
     ]);
   });
 

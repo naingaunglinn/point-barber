@@ -64,7 +64,10 @@ describe('5.7 · the actions of a cash out', () => {
   it('a closed day and a converted cash out: no edit, no cancel; the closed day shows day_status 2', async () => {
     await buildClosedDay(s.prisma, branches.B3, '2026-10-02');
     const closed = await actions('E002', await insertCashOut(s.prisma, { date: '2026-10-02' }));
-    expect(closed).toMatchObject({ day_status: 2, actions: { can_edit: false, can_cancel: false } });
+    expect(closed).toMatchObject({
+      day_status: 2,
+      actions: { can_edit: false, can_cancel: false },
+    });
     const owed = await insertCashOut(s.prisma, { reason: MUST_RETURN, date: '2026-09-20' });
     await convertMustReturn(s.app, s.prisma, owed, 3_500n, '2026-09-30');
     expect((await actions('E002', owed)).actions).toMatchObject({
