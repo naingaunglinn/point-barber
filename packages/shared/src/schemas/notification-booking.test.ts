@@ -44,7 +44,8 @@ describe('add-staff-booking · the booking.new notification row', () => {
   });
 
   it('has its text in my and en, with the same placeholders', () => {
-    const placeholders = (value: string | undefined) => [...(value ?? '').matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+    const placeholders = (value: string | undefined) =>
+      [...(value ?? '').matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
     const en = text('en').booking?.new;
     const my = text('my').booking?.new;
     expect(en).toBeTypeOf('string');
