@@ -24,6 +24,7 @@ import { uuidV7 } from '../../../common/http/uuid-v7.js';
 import { DayLock } from '../../cash-closing/index.js';
 import { Assignments, PeopleDirectory } from '../../people/index.js';
 import { Audit, Idempotency } from '../../platform/index.js';
+import { SaleEventCollector } from '../events/sale-event-collector.js';
 import { assertLateEntryOrder, enteredTime } from '../late-entry/late-entry-times.js';
 import { creatorCollectorOf, defaultCollectorOf } from './default-collector.js';
 import { Sales, assertSaleOpen } from '../lines/sales.js';
@@ -94,6 +95,7 @@ export class Payments {
     private readonly dayLock: DayLock,
     private readonly assignments: Assignments,
     private readonly people: PeopleDirectory,
+    private readonly saleEvents: SaleEventCollector,
     private readonly audit: Audit,
     private readonly clock: Clock,
   ) {}
@@ -238,6 +240,7 @@ export class Payments {
       },
       actor_user_id: actor.user_id,
     });
+    await this.saleEvents.updated(tx, sale, visit, 'payments', actor.user_id);
     return {
       id,
       sale_id: sale.id,
@@ -293,6 +296,7 @@ export class Payments {
         reason: text,
         actor_user_id: viewer.actor.user_id,
       });
+      await this.saleEvents.voided(tx, sale, visit, payment.id, viewer.actor.user_id);
       return sale.id;
     });
     return this.saleOf(viewer, saleId);
