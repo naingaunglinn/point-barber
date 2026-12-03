@@ -45,4 +45,15 @@ export class DisplayNameRepository {
     });
     return new Map(rows.map(({ id, ...name }) => [id, name]));
   }
+
+  /** The names and codes of employees, keyed by employee id (the employee reference of Part 5 lists). */
+  async refsOfEmployees(
+    employeeIds: readonly string[],
+  ): Promise<Map<string, PersonName & { readonly employee_code: string }>> {
+    const rows = await this.db.employees.findMany({
+      where: { id: { in: [...employeeIds] } },
+      select: { id: true, employee_code: true, name_mm: true, name_en: true },
+    });
+    return new Map(rows.map(({ id, ...ref }) => [id, ref]));
+  }
 }

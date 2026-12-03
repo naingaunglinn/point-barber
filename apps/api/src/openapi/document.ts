@@ -1,6 +1,7 @@
 import {
   activeBookingsContextSchema,
   alreadyExistsContextSchema,
+  allocationSharesSchema,
   attachmentSchema,
   attachmentUploadSchema,
   attendanceExceptionSchema,
@@ -65,6 +66,11 @@ import {
   exportSchema,
   grantSchema,
   healthSchema,
+  importCreateSchema,
+  importJobSchema,
+  importMappingSchema,
+  importOptionsSchema,
+  importRowSchema,
   leaveAffectedBookingSchema,
   leaveCreateSchema,
   leavePageSchema,
@@ -93,6 +99,8 @@ import {
   paymentCollectorChangeSchema,
   paymentMethodUpdateSchema,
   paymentSchema,
+  payrollCategoryCreateSchema,
+  payrollCategoryUpdateSchema,
   planAssignmentCreateSchema,
   planAssignmentSchema,
   planAssignmentUpdateSchema,
@@ -106,6 +114,7 @@ import {
   purchaseUpdateSchema,
   quoteItemSchema,
   quoteSchema,
+  salaryReasonBodySchema,
   cashOutCreateSchema,
   cashOutListItemSchema,
   cashOutReducedSchema,
@@ -140,6 +149,7 @@ import {
   saleDiscountSchema,
   saleItemSchema,
   saleSchema,
+  salarySetSchema,
   serviceBranchSchema,
   serviceCategorySchema,
   referenceCorrectionSchema,
@@ -1983,6 +1993,12 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         // add-jobs-panel task 2.6 — P1.SYS.05.
         SystemJobs: schema(systemJobsSchema),
         // add-company-profile tasks 1.5 / 2.10 — P1.CO.01 / P1.CO.02.
+        // add-data-import task 1.4 - P8.IMP.03 - 10 (Part 8); the paths come with the controller (PR 3).
+        ImportCreate: schema(importCreateSchema, 'input'),
+        ImportJob: schema(importJobSchema),
+        ImportMapping: schema(importMappingSchema, 'input'),
+        ImportOptions: schema(importOptionsSchema, 'input'),
+        ImportRow: schema(importRowSchema),
         Company: schema(companySchema),
         CompanyUpdate: schema(companyUpdateSchema),
         SocialLinks: schema(socialLinksSchema),
@@ -2115,6 +2131,13 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         PriceRow: schema(priceRowSchema),
         PriceRowPage: schema(priceRowPageSchema),
         Service: schema(serviceSchema),
+        // add-salaries-pay-tab task 1.5 — P5.EPY.03 – 05 and P5.CAT.02 / 03 (Part 5 §5 · §6); the paths come
+        // with the controllers (A2 – A5). `SalaryEnd` joins after the locked OpenAPI edit (proposal edit 2).
+        SalaryCreate: schema(salarySetSchema, 'input'),
+        ReasonBody: schema(salaryReasonBodySchema, 'input'),
+        AllocationSharesRequest: schema(allocationSharesSchema, 'input'),
+        PayrollCategoryCreate: schema(payrollCategoryCreateSchema, 'input'),
+        PayrollCategoryUpdate: schema(payrollCategoryUpdateSchema, 'input'),
         // add-receivables task 1.6 — P5.RCV.01 – 08 (Part 5 §8); the paths come with the controllers (A2 – A4).
         Receivable: schema(receivableSchema),
         ReceivableCreate: schema(receivableCreateSchema, 'input'),

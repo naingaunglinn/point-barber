@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   type CommissionPlan,
+  ErrorCode,
   type CommissionPlansQuery,
   type PlanAssignment,
   businessDateOf,
@@ -9,6 +10,9 @@ import {
 import { Clock } from '../../../common/clock/clock.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { CurrentCompany } from '../../people/index.js';
+import { ProblemException } from '../../../common/http/problem.exception.js';
+import { isUuid } from '../../../common/http/uuid-v7.js';
+import { CommissionAssignmentReads } from '../assignments/commission-assignment-reads.js';
 import { type PlanUse, toCommissionPlanDto } from '../dto/commission-dto.js';
 import {
   CommissionPlansRepository,
@@ -27,6 +31,7 @@ export class CommissionPlanReads {
     private readonly repository: CommissionPlansRepository,
     private readonly company: CurrentCompany,
     private readonly clock: Clock,
+    private readonly assignments: CommissionAssignmentReads,
   ) {}
 
   /** Today in Myanmar as a `date` value: the day a row must reach to count as current or future. */
@@ -45,6 +50,15 @@ export class CommissionPlanReads {
       includeArchived: query.include_archived,
     });
     return this.present(tx, plans);
+  }
+
+  /** P5.COM.03 — the plan as in the list plus its current and future assignments; 404 for an unknown id. */
+  async detail(tx: Tx, id: string): Promise<CommissionPlan> {
+    const plan = isUuid(id) ? await this.repository.find(tx, await this.company.id(tx), id) : null;
+    if (plan === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+    const [dto] = await this.present(tx, [plan], await this.assignments.ofPlan(tx, id));
+    if (dto === undefined) throw new Error('commission plan DTO missing');
+    return dto;
   }
 
   /** The DTOs of `plans`, with `in_use` and `active_assignment_count` read in two grouped queries. */

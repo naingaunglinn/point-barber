@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { SaleItemLineType } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
+import { READ_ROW_CEILING, assertWithinCeiling } from '../../../common/limits.js';
 
 // The lines of a sale (Part 4 — the sales module owns sale_items). A line is a snapshot: a later price
 // or name change never alters it (D-SVC-08); a removed line keeps its row (D-DAT-05).
@@ -100,6 +101,35 @@ export class SaleItemsRepository {
       orderBy: [{ sale_id: 'asc' }, { sort_order: 'asc' }],
       select: ITEM,
     });
+  }
+
+  /** The active SERVICE lines (line type 1, not removed) of the sales, by sale and position. */
+  async activeServiceLines(
+    db: Tx,
+    saleIds: readonly string[],
+  ): Promise<{ sale_id: string; service_id: string; service_variant_id: string | null }[]> {
+    if (saleIds.length === 0) return [];
+    const rows = await db.sale_items.findMany({
+      where: {
+        sale_id: { in: [...saleIds] },
+        line_type: SaleItemLineType.SERVICE,
+        removed_at: null,
+      },
+      orderBy: [{ sale_id: 'asc' }, { sort_order: 'asc' }],
+      select: { sale_id: true, service_id: true, service_variant_id: true },
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'SaleItemsRepository.activeServiceLines').flatMap((row) =>
+      row.service_id === null
+        ? []
+        : [
+            {
+              sale_id: row.sale_id,
+              service_id: row.service_id,
+              service_variant_id: row.service_variant_id,
+            },
+          ],
+    );
   }
 
   /** The next `sort_order` of the sale: its highest + 1 (removed lines keep theirs). */
