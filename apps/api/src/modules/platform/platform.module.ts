@@ -19,6 +19,9 @@ import { registerUploadPolicies } from './attachments/upload-policies.js';
 import { AuditReads } from './audit/audit-reads.js';
 import { Audit } from './audit/audit.service.js';
 import { AuditedInterceptor } from './audit/audited.js';
+import { BackupRuns } from './backup/backup-runs.js';
+import { BackupRunsRepository } from './repositories/backup-runs.repository.js';
+import { BackupsController } from './backup/backups.controller.js';
 import { CodeTables } from './code-tables/code-tables.js';
 import { ChromiumDocumentRenderer } from './documents/chromium-renderer.js';
 import { DocumentRenderer } from './documents/document-renderer.js';
@@ -128,6 +131,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     StatusController,
     SystemJobsController,
     MaintenanceController,
+    // add-backup-restore A2 — the reads P8.BAK.01 / 02.
+    BackupsController,
     SettingsWriteController,
     AttachmentsController,
     // add-website-management — mounted part by part (website/not-built.ts): A2 the hours, A3 the
@@ -147,6 +152,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     // add-jobs-panel — P1.SYS.05: the job state and the backup summary behind GET /v1/system/jobs.
     BackupStatus,
     SystemJobs,
+    BackupRunsRepository,
+    BackupRuns,
     // add-settings-store — the store's write path beside the audit writer, P1.SET.03 / 04, P1.SYS.03.
     SettingsWrites,
     SettingsCommands,
@@ -255,6 +262,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     ExportPolicy,
     // add-salaries-pay-tab task 1.8 — payroll writes `payroll.manual_allocation` through it (D5).
     SettingsWrites,
+    BackupRuns,
     ReportRegistry,
     Attachments,
     AttachmentPolicies,

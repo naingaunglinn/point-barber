@@ -18,6 +18,7 @@ export {
 export { UploaderNames } from './attachments/uploader-names.js';
 export { type AttachmentVariant, type VariantSource } from './attachments/variant-object.js';
 export { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
+export { BackupRuns } from './backup/backup-runs.js';
 export { AuditReads } from './audit/audit-reads.js';
 export { Audit, type AuditEvent } from './audit/audit.service.js';
 export { Audited, type AuditedOptions } from './audit/audited.js';
