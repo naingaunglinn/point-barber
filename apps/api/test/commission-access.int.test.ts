@@ -202,6 +202,24 @@ const MATRIX: readonly Row[] = [
         .send({ reason: 'Wrong start date' }),
     expected: { ...WRITE_DENIED('commission.assign'), assignOnly: OK(200) },
   },
+  {
+    name: 'PATCH /v1/employee-commission-plans/{id} (commission.assign)',
+    call: async (caller, run) => {
+      const id = await buildAssignment(t.prisma, {
+        employee: 'E008',
+        plan: await target(run),
+        from: '2026-10-01',
+      });
+      const { updated_at: stamp } = await t.prisma.employee_commission_plans.findUniqueOrThrow({
+        where: { id },
+      });
+      return t.http
+        .patch(`/api/v1/employee-commission-plans/${id}`)
+        .set('Cookie', caller.cookie)
+        .send({ note: 'Matrix', expected_updated_at: stamp.toISOString() });
+    },
+    expected: { ...WRITE_DENIED('commission.assign'), assignOnly: OK(200) },
+  },
 ];
 
 describe('add-commission-plans · commission · Commission data is private — company scope only', () => {
@@ -221,7 +239,7 @@ describe('add-commission-plans · commission · Commission data is private — c
     });
   }
 
-  it('the matrix holds the rows of the endpoints built so far (ten of the twelve)', () => {
+  it('the matrix holds the rows of the endpoints built so far (eleven of the twelve)', () => {
     expect(MATRIX.map((row) => row.name.split(' (')[0])).toStrictEqual([
       'GET /v1/commission-plans',
       'POST /v1/commission-plans',
@@ -233,6 +251,7 @@ describe('add-commission-plans · commission · Commission data is private — c
       'GET /v1/employee-commission-plans',
       'POST /v1/employee-commission-plans',
       'POST /v1/employee-commission-plans/{id}/withdraw',
+      'PATCH /v1/employee-commission-plans/{id}',
     ]);
   });
 });

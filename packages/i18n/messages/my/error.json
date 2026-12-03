@@ -139,7 +139,7 @@
   "return_exceeds_outstanding": "The return is more than the {outstanding_amount} still owed.",
   "same_branch": "တခြားဆိုင်ခွဲ ရွေးပါ။ ပစ္စည်းကို ဆိုင်ခွဲတစ်ခုတည်းကို ပို့လို့ မရပါ။",
   "segment_overlap": "အချိန်ချင်း ထပ်နေပါတယ်။",
-  "self_action": "ဒီနေ့ ကိုယ့် shift ကို ကိုယ်တိုင် မပြောင်းရပါ — တခြား manager ကို ပြောပါ။",
+  "self_action": "ကိုယ့်ကိုယ်ကို ကိုယ်တိုင် ပြင်လို့ မရပါ။",
   "self_approval": "You can't approve or reject your own request.",
   "self_issue": "You can't issue an advance or loan to yourself.",
   "service_inactive": "ဒီဝန်ဆောင်မှုကို ပိတ်ထားပါတယ်။",

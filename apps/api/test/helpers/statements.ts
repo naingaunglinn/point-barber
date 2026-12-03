@@ -9,6 +9,13 @@ import { vi } from 'vitest';
 
 interface SqlQuery {
   readonly sql: string;
+  readonly args?: readonly unknown[];
+}
+
+/** A statement with the values bound to its placeholders. */
+export interface SentQuery {
+  readonly sql: string;
+  readonly args: readonly unknown[];
 }
 
 interface Queryable {
@@ -27,16 +34,21 @@ async function queryablePrototype(): Promise<Queryable> {
 
 /** The SQL of every statement sent while `work` runs, in the order sent. */
 export async function statementsOf(work: () => Promise<unknown>): Promise<string[]> {
+  return (await queriesOf(work)).map((query) => query.sql);
+}
+
+/** Every statement with its bound values, in the order sent (the `EXPLAIN` of a performance check re-runs them). */
+export async function queriesOf(work: () => Promise<unknown>): Promise<SentQuery[]> {
   const prototype = await queryablePrototype();
   const { queryRaw, executeRaw } = prototype;
-  const sent: string[] = [];
+  const sent: SentQuery[] = [];
   const spies = [
     vi.spyOn(prototype, 'queryRaw').mockImplementation(function (this: Queryable, query) {
-      sent.push(query.sql);
+      sent.push({ sql: query.sql, args: query.args ?? [] });
       return queryRaw.call(this, query);
     }),
     vi.spyOn(prototype, 'executeRaw').mockImplementation(function (this: Queryable, query) {
-      sent.push(query.sql);
+      sent.push({ sql: query.sql, args: query.args ?? [] });
       return executeRaw.call(this, query);
     }),
   ];
