@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { type GlobalSearchResult, globalSearchResultSchema } from '@point/shared';
+import { type GlobalSearchResult, UiLanguage, globalSearchResultSchema } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -242,6 +242,12 @@ describe('add-global-search · platform-runtime · A caller gets only the groups
 
 describe('add-global-search · platform-runtime · The employees group finds the employees the caller’s Employees screen shows', () => {
   const E = FIXTURE_IDS.employees;
+  // U Kyaw Zin and Ma Hnin read English (the spec's titles); Ko Zaw keeps the default, Myanmar (AD-L10N-03).
+  beforeAll(async () => {
+    for (const user of [FIXTURE_IDS.users.E001, FIXTURE_IDS.users.E002]) {
+      await s.prisma.users.update({ where: { id: user }, data: { ui_language: UiLanguage.EN } });
+    }
+  });
   const titles = async (person: FixturePerson, query: string) =>
     (await search(person, query)).employees.map((hit) => hit.title);
 
@@ -308,6 +314,12 @@ describe('add-global-search · platform-runtime · The employees group finds the
     for (const q of ['%25%25', '__']) {
       expect((await search(who.kyawZin, `?q=${q}`)).employees).toStrictEqual([]);
     }
+  });
+
+  it('Scenario: The title follows the caller’s language — Ko Zaw (Myanmar) gets name_mm, at his own branch only', async () => {
+    expect((await titles(who.zaw, '?q=ko&limit=10')).sort()).toStrictEqual(
+      ['ကိုဇော်', 'ကိုထက်'].sort(),
+    );
   });
 
   it('Scenario: A barber without an employee code — Ko Aung gets []', async () => {
