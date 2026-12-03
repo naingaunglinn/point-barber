@@ -58,3 +58,31 @@ describe('DomainEvents.deliver — an event with rooms and no handler (task 2.4)
     expect(lines).toStrictEqual([]);
   });
 });
+
+// add-notifications-inbox task 1.4 — the events of `visit.*` and `sale.*` have no `rooms` and are delivered
+// as before; an event with rooms reaches the handler with them top-level (design D11).
+describe('DomainEvents.deliver — rooms next to the payload (add-notifications-inbox task 1.4)', () => {
+  it('delivers an event without rooms', async () => {
+    const { events, background } = build();
+    const handler = vi.fn();
+    events.on('visit.created', handler);
+    const event: DomainEvent = { name: 'visit.created', payload: { id: 'v1' } };
+    events.deliver([event]);
+    await background.drain();
+    expect(handler).toHaveBeenCalledWith(event);
+  });
+
+  it('delivers an event with its rooms next to the payload', async () => {
+    const { events, background } = build();
+    const handler = vi.fn();
+    events.on('notification.created', handler);
+    const event: DomainEvent = {
+      name: 'notification.created',
+      rooms: ['user:u1'],
+      payload: { unread_count: 3 },
+    };
+    events.deliver([event]);
+    await background.drain();
+    expect(handler.mock.calls[0]?.[0]).toMatchObject({ rooms: ['user:u1'] });
+  });
+});

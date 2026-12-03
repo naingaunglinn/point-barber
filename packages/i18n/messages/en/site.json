@@ -1,0 +1,60 @@
+{
+  "layout": {
+    "nav_branches": "Branches",
+    "menu": "Menu",
+    "language_label": "Language",
+    "announcement_label": "Announcement",
+    "language": {
+      "my": "မြန်မာ",
+      "en": "EN"
+    },
+    "social": {
+      "facebook": "Facebook",
+      "tiktok": "TikTok",
+      "instagram": "Instagram",
+      "youtube": "YouTube",
+      "viber": "Viber",
+      "website": "Website"
+    },
+    "copyright": "© {year} {company}"
+  },
+  "home": {
+    "book_now": "Book now",
+    "find_branch": "Find a branch",
+    "branches_title": "Branches",
+    "how": {
+      "title": "How booking works",
+      "choose": "Choose service and barber",
+      "time": "Pick a time",
+      "details": "Enter your name and phone. Pay at the shop.",
+      "note": "No account needed. We don't send SMS — you'll get a link to manage your booking."
+    },
+    "services_title": "Services",
+    "prices_by_branch": "Prices by branch",
+    "barbers_title": "Our barbers"
+  },
+  "branch": {
+    "call": "Call",
+    "directions": "Directions",
+    "book": "Book"
+  },
+  "status": {
+    "open_now": "Open now · closes {time}",
+    "closed_now": "Closed now · opens {time} {day}",
+    "closed_today": "Closed today — {notice}",
+    "closed_today_plain": "Closed today",
+    "today": "today",
+    "tomorrow": "tomorrow"
+  },
+  "closure": {
+    "notice": "{branch} is closed {start} – {end} · {notice}"
+  },
+  "barber": {
+    "today_at": "Today at {branches}",
+    "off_today": "Off today · usually at {branches}",
+    "off_today_plain": "Off today",
+    "rating_caption": "Point rating",
+    "rating_label": "Point rating {rating} of 5",
+    "book_with": "Book with {name}"
+  }
+}

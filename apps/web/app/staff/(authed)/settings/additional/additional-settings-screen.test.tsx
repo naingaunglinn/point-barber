@@ -94,7 +94,8 @@ describe('add-settings-store · settings · The Additional settings screen', () 
       'Schedule & leave',
       'Sales & payments',
       'Closing',
-      'Payroll',
+      // AD-SET-01: one Payroll & attendance group — the payroll.* keys (the manual allocation shares of
+      // add-salaries-pay-tab and the rules of add-payroll-runs) share it with the attendance keys.
       'Payroll & attendance',
       // add-product-lines — the write-off reason key (AD-SET-01: Stock follows Payroll & attendance).
       'Stock',

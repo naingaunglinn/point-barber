@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { renderPos } from '../../test/pos-render';
 import { PEOPLE } from '../../test/catalogue-fixtures';
+import { AUNG as BARBER, HNIN as MANAGER, POSTER } from '../../test/purchase-fixtures';
 import { AUNG, HNIN, VIEWER } from '../../test/stock-fixtures';
 import { HNIN_TRANSFERS, ZAW } from '../../test/transfer-fixtures';
 const { stockScreenOf, useStockScreens } = await import('./stock-nav');
@@ -41,6 +42,30 @@ describe('the Stock menu', () => {
   it('Scenario: No stock code — the menu is empty', () => {
     renderPos(<Screens />, { me: VIEWER });
     expect(screen.queryByText(/Stock levels/)).toBeNull();
+  });
+
+  // add-purchases task 7.1 — spec "The purchases list screen" (AD-NAV-02 · AD-PERM-02): *Purchases* for a holder
+  // of any `purchase.*` code, after *Stock levels*, and on its own for a user with no stock code.
+  it('Scenario: The manager’s Stock menu lists Purchases after Stock levels', () => {
+    renderPos(<Screens />, { me: { ...HNIN, grants: [...HNIN.grants, ...MANAGER.grants] } });
+    const items = screen.getAllByRole('listitem').map((item) => item.textContent);
+    expect(items).toEqual([
+      'Stock levels /stock/levels',
+      'Purchases /stock/purchases',
+      'Stock counts /stock/counts',
+    ]);
+  });
+
+  it('Scenario: A poster with no stock code sees Purchases alone', () => {
+    renderPos(<Screens />, { me: POSTER });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Purchases /stock/purchases',
+    ]);
+  });
+
+  it('Scenario: No menu for a barber — Ko Aung has no purchase code', () => {
+    renderPos(<Screens />, { me: BARBER });
+    expect(screen.queryByText(/Purchases/)).toBeNull();
   });
 
   // add-product-catalogue task 7.1 — spec "The Stock menu and the adjustment-reasons entry follow the grants"
@@ -108,6 +133,24 @@ describe('the Stock menu', () => {
     expect(screen.queryByText(/Stock counts/)).toBeNull();
   });
 
+  // add-stock-counts task 6.1 — AD-NAV-02 order, the one list: Products, Stock levels, (Movements,) Purchases,
+  // Transfers, Stock counts, Suppliers, (Usage last — Movements and Usage come with add-stock-levels-usage B2).
+  it('Scenario: A user holding every code sees the Stock menu in the order of AD-NAV-02', () => {
+    const me = {
+      ...PEOPLE.kyawZin,
+      grants: [...PEOPLE.kyawZin.grants, ...MANAGER.grants, ...ZAW.grants],
+    };
+    renderPos(<Screens />, { me });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
+      'Products /stock/products',
+      'Stock levels /stock/levels',
+      'Purchases /stock/purchases',
+      'Transfers /stock/transfers',
+      'Stock counts /stock/counts',
+      'Suppliers /stock/suppliers',
+    ]);
+  });
+
   it('the screen of a path: the most specific address wins, other paths belong to none', () => {
     const screens = [
       { key: 'products', label: 'Products', href: '/stock/products' },
@@ -123,6 +166,11 @@ describe('the Stock menu', () => {
     ] as const;
     expect(stockScreenOf(both, '/stock/transfers/new')?.key).toBe('transfers');
     expect(stockScreenOf(screens, '/today')).toBeUndefined();
+    const withPurchases = [
+      ...screens,
+      { key: 'purchases', label: 'Purchases', href: '/stock/purchases' },
+    ] as const;
+    expect(stockScreenOf(withPurchases, '/stock/purchases/new')?.key).toBe('purchases');
     const withCounts = [
       ...both,
       { key: 'counts', label: 'Stock counts', href: '/stock/counts' },
