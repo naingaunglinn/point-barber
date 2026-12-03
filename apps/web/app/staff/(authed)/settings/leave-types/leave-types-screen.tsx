@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import type { Locale } from '@point/i18n';
-import { type LeaveType, LeaveTypeStatus, localized } from '@point/shared';
+import { type LeaveType, LeaveTypeStatus, type Problem, localized } from '@point/shared';
 import {
   Button,
   DataTable,
@@ -15,14 +15,19 @@ import {
   ErrorState,
   FilterBar,
   type FilterValue,
+  FormAlert,
   PageHeader,
+  Skeleton,
   StatusBadge,
   filterFromSearch,
 } from '@point/ui';
 
+import { ReorderList } from '../../../../../components/settings/ReorderList';
 import { LeaveTypeDialog } from '../../../../../components/leave-types/LeaveTypeDialog';
+import { ApiProblem } from '../../../../../lib/api/client';
 import { useLeaveTypeAccess } from '../../../../../lib/leave-types/access';
-import { useLeaveTypes } from '../../../../../lib/leave-types/queries';
+import { useLeaveTypes, useReorderLeaveTypes } from '../../../../../lib/leave-types/queries';
+import { sortChanges } from '../../../../../lib/leave-types/reorder';
 import { screenProblem } from '../../../../../lib/pos/problem';
 import { MainQueryState, RefusedPage } from '../../../../../lib/session/main-query-state';
 import { useMe } from '../../../../../lib/session/use-me';
@@ -36,6 +41,9 @@ import { useMe } from '../../../../../lib/session/use-me';
 // page. The reorder controls (task 3.3) wait for their texts.
 
 const STATUS_CODES = [LeaveTypeStatus.ACTIVE, LeaveTypeStatus.INACTIVE];
+
+type Refusal = Pick<Problem, 'code' | 'request_id'>;
+const NO_ANSWER: Refusal = { code: 'unknown', request_id: '' };
 
 /** The name in the UI language (AD-L10N-03 fallback), carrying the row's test id. */
 function NameCell({ id, name }: Readonly<{ id: string; name: string }>) {
@@ -58,7 +66,11 @@ export function LeaveTypesScreen() {
   });
   const [archived, setArchived] = useState(false);
   const [open, setOpen] = useState<{ readonly leaveType?: LeaveType } | null>(null);
+  const [alert, setAlert] = useState<Refusal | null>(null);
+  // A save attempt remounts the list, so it shows the stored order after a refusal (LT2).
+  const [attempt, setAttempt] = useState(0);
   const types = useLeaveTypes(archived, access.any);
+  const reorder = useReorderLeaveTypes();
 
   if (!access.any) return <RefusedPage code="forbidden" />;
 
@@ -75,6 +87,36 @@ export function LeaveTypesScreen() {
     ) : type.status === LeaveTypeStatus.INACTIVE ? (
       <StatusBadge table="leave_types" code={type.status} />
     ) : null;
+
+  const live = (types.data ?? []).filter((type) => type.archived_at === null);
+  const shown = rows.filter((type) => type.archived_at === null);
+  const gone = rows.filter((type) => type.archived_at !== null);
+
+  const saveOrder = async (ids: readonly string[]) => {
+    setAlert(null);
+    try {
+      await reorder.mutateAsync(sortChanges(live, ids));
+    } catch (error) {
+      setAlert(error instanceof ApiProblem ? error.problem : NO_ANSWER);
+    } finally {
+      setAttempt((count) => count + 1);
+    }
+  };
+
+  const renderItem = (type: LeaveType) => (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        className="text-start font-semibold"
+        onClick={() => setOpen({ leaveType: type })}
+        data-testid={`leave-type-row-${type.id}`}
+      >
+        <DataText>{name(type)}</DataText>
+      </button>
+      <span className="text-sm text-muted-foreground">{paid(type)}</span>
+      {badge(type)}
+    </div>
+  );
 
   const columns: readonly DataTableColumn<LeaveType>[] = [
     {
@@ -100,6 +142,39 @@ export function LeaveTypesScreen() {
     );
   } else if (types.data !== undefined && rows.length === 0) {
     content = <EmptyState title={t('list.emptyFiltered')} />;
+  } else if (access.update) {
+    content =
+      types.data === undefined ? (
+        <Skeleton shape="row" count={3} />
+      ) : (
+        <div className="grid gap-3">
+          {alert === null ? null : <FormAlert problem={alert} data-testid="leave-types-alert" />}
+          {shown.length === 0 ? null : (
+            <ReorderList
+              key={attempt}
+              items={shown}
+              getId={(type) => type.id}
+              renderItem={renderItem}
+              onSave={saveOrder}
+              saving={reorder.isPending}
+              label={t('list.title')}
+              testId="leave-types-order"
+            />
+          )}
+          {gone.length === 0 ? null : (
+            <ul className="grid gap-2" data-testid="leave-types-archived-list">
+              {gone.map((type) => (
+                <li
+                  key={type.id}
+                  className="rounded-md border border-border p-2 text-muted-foreground"
+                >
+                  {renderItem(type)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      );
   } else {
     content = (
       <DataTable
