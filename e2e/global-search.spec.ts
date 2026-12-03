@@ -118,7 +118,9 @@ function removeBooking(id: string): void {
 test.beforeAll(async ({ playwright }) => {
   // Empties the per-IP code-sign-in limiter before this file's 2 code requests (e2e/README.md).
   await restartApi(playwright);
-  sql(`UPDATE customers SET status = 1, archived_at = NULL WHERE phone_normalized = '${MA_SU_E164}';`);
+  sql(
+    `UPDATE customers SET status = 1, archived_at = NULL WHERE phone_normalized = '${MA_SU_E164}';`,
+  );
   customerId = sql(`SELECT id FROM customers WHERE phone_normalized = '${MA_SU_E164}';`).trim();
   hnin = await sessionOf(playwright, PEOPLE.hnin);
   aung = await sessionOf(playwright, PEOPLE.aung);
@@ -177,7 +179,9 @@ test.describe('4.1 Ma Hnin at 1280 × 800 — Ctrl + K, Ma Su’s booking in the
         await expect(page.getByTestId(`search-option-customer-${customerId}`)).toBeVisible();
         await expect(page.getByTestId(`search-option-booking-${bookingId}`)).toBeVisible();
         await expect(page.getByTestId('search-group-sales')).toHaveCount(0);
-        expect(await panelViolations(page, '[data-testid="global-search-panel"]')).toStrictEqual([]);
+        expect(await panelViolations(page, '[data-testid="global-search-panel"]')).toStrictEqual(
+          [],
+        );
 
         // ArrowDown twice and Enter: the booking opens over the page she was on.
         await barField(page).press('ArrowDown');
@@ -191,7 +195,9 @@ test.describe('4.1 Ma Hnin at 1280 × 800 — Ctrl + K, Ma Su’s booking in the
         const option = page.getByTestId(`search-option-sale-${sale.id}`);
         await expect(option).toBeVisible();
         await expect(page.getByTestId('search-group-customers')).toHaveCount(0);
-        expect(await panelViolations(page, '[data-testid="global-search-panel"]')).toStrictEqual([]);
+        expect(await panelViolations(page, '[data-testid="global-search-panel"]')).toStrictEqual(
+          [],
+        );
         await option.click();
         await expect(page).toHaveURL(new RegExp(`/sales/${sale.id}$`));
 

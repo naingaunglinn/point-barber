@@ -45,7 +45,9 @@ function show(result = FULL, activeIndex = -1, onChoose = vi.fn()) {
 const groupNames = () =>
   screen
     .getAllByRole('group')
-    .map((group) => document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent);
+    .map(
+      (group) => document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent,
+    );
 
 describe('SearchResults', () => {
   it('Scenario: The groups in the order of AD-NAV-05 — Customers, Bookings, Sales, Employees', () => {

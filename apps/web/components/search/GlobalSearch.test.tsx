@@ -65,7 +65,10 @@ describe('The top-bar search', () => {
     expect(
       screen
         .getAllByRole('group')
-        .map((group) => document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent),
+        .map(
+          (group) =>
+            document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent,
+        ),
     ).toStrictEqual(['Customers', 'Bookings']);
     expect(field().getAttribute('aria-expanded')).toBe('true');
     expect(field().getAttribute('aria-controls')).toBe(screen.getByRole('listbox').id);
