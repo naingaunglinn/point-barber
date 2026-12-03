@@ -87,14 +87,14 @@ describe('add-reports-sales · reports-dashboards · Report ② ranks barbers by
     const barbers = byEmployee(body);
     expect([...barbers.keys()].sort()).toStrictEqual([KO_AUNG, KO_MIN].sort());
     expect(barbers.get(KO_AUNG)).toMatchObject({
-      service_visits_count: 2,
-      service_revenue_amount: 24_000,
-      avg_per_visit_amount: 12_000,
+      visits: 2,
+      service_revenue: 24_000,
+      average: 12_000,
     });
     expect(barbers.get(KO_MIN)).toMatchObject({
-      service_visits_count: 1,
-      service_revenue_amount: 3_000,
-      avg_per_visit_amount: 3_000,
+      visits: 1,
+      service_revenue: 3_000,
+      average: 3_000,
     });
     // The summary counts each visit once and sums the barbers: 24,000 + 3,000 = 27,000 over 3 visits → 9,000.
     expect(metric(body, 'service_revenue_amount')).toBe(27_000);
@@ -112,24 +112,24 @@ describe('add-reports-sales · reports-dashboards · Report ② ranks barbers by
     const res = await call('E002', '?from=2026-10-05&to=2026-10-05');
     const barbers = byEmployee(res.body as Result);
     // Ko Min: S3 only (O1 is OPEN); Ko Aung: S2 and S4 (X1 is an incomplete visit with a cancelled sale).
-    expect(barbers.get(KO_MIN)?.service_visits_count).toBe(1);
-    expect(barbers.get(KO_AUNG)?.service_visits_count).toBe(2);
+    expect(barbers.get(KO_MIN)?.visits).toBe(1);
+    expect(barbers.get(KO_AUNG)?.visits).toBe(2);
     expect(rows.o1.saleId).not.toBe('');
   });
 
   it('Scenario: a refund lands on its own date — 04/Oct has Ko Min at 8,000 (S1), 05/Oct nets his 8,000 refund', async () => {
     const day = byEmployee((await call('E002', '?from=2026-10-04&to=2026-10-04')).body as Result);
     expect(day.get(KO_MIN)).toMatchObject({
-      service_visits_count: 1,
-      service_revenue_amount: 8_000,
+      visits: 1,
+      service_revenue: 8_000,
     });
     expect(day.get(KO_AUNG)).toBeUndefined();
     // 04/Oct – 05/Oct: Ko Min 8,000 (S1) + 11,000 (S3) − 8,000 (F1) = 11,000 over 2 visits → 5,500.
     const both = byEmployee((await call('E002', '?from=2026-10-04&to=2026-10-05')).body as Result);
     expect(both.get(KO_MIN)).toMatchObject({
-      service_visits_count: 2,
-      service_revenue_amount: 11_000,
-      avg_per_visit_amount: 5_500,
+      visits: 2,
+      service_revenue: 11_000,
+      average: 5_500,
     });
   });
 
@@ -147,8 +147,8 @@ describe('add-reports-sales · reports-dashboards · Report ② ranks barbers by
     const body = res.body as Result;
     expect(body.scope.level).toBe('company');
     expect(byEmployee(body).get(KO_HTET)).toMatchObject({
-      service_visits_count: 1,
-      service_revenue_amount: 6_000,
+      visits: 1,
+      service_revenue: 6_000,
     });
     expect(metric(body, 'service_revenue_amount')).toBe(33_000);
     expect(metric(body, 'service_visits_count')).toBe(4);
@@ -174,11 +174,11 @@ describe('add-reports-sales · reports-dashboards · Report ② shows phone capt
     const body = (await call('E002', '?from=2026-10-05&to=2026-10-05')).body as Result;
     const barbers = byEmployee(body);
     expect(barbers.get(KO_AUNG)).toMatchObject({
-      identified_visits_count: 2,
+      identified_visits: 2,
       phone_capture_rate_percent: 100,
     });
     expect(barbers.get(KO_MIN)).toMatchObject({
-      identified_visits_count: 0,
+      identified_visits: 0,
       phone_capture_rate_percent: 0,
     });
     expect(metric(body, 'phone_capture_rate_percent')).toBe(66.67);
@@ -234,9 +234,9 @@ describe('add-reports-sales · reports-dashboards · Report ② surfaces late en
     const body = (await call('E002', '?from=2026-10-05&to=2026-10-05')).body as Result;
     const table = body.breakdowns.find((item) => item.key === 'by_employee');
     expect(table?.totals).toMatchObject({
-      service_visits_count: 3,
-      service_revenue_amount: 27_000,
-      identified_visits_count: 2,
+      visits: 3,
+      service_revenue: 27_000,
+      identified_visits: 2,
       phone_capture_rate_percent: 66.67,
       late_entries: 1,
       proxy_recorded: 1,
@@ -248,6 +248,26 @@ describe('add-reports-sales · reports-dashboards · Report ② surfaces late en
       incomplete_visits: 1,
     });
     expect(table?.total_rows).toBe(2);
+    // The column keys are those of the owner text sheet (design D10), so their label keys exist.
+    expect(table?.columns.map((column) => column.key)).toStrictEqual([
+      'employee',
+      'visits',
+      'service_revenue',
+      'average',
+      'identified_visits',
+      'phone_capture_rate_percent',
+      'returning_customers',
+      'late_entries',
+      'proxy_recorded',
+      'recorded_for_others',
+      'proxy_collected',
+      'discount_code_uses',
+      'requests_requested',
+      'requests_approved',
+      'requests_rejected',
+      'price_overrides',
+      'incomplete_visits',
+    ]);
     expect(
       table?.columns.every((column) => column.label_key.startsWith('report.barber_performance.')),
     ).toBe(true);
@@ -479,14 +499,14 @@ describe('add-reports-sales · reports-dashboards · Report ② follows the effe
     const barbers = byEmployee(body);
     // Ko Aung: 15,000 + 9,000 + 3,000 (Shave) = 27,000. Ko Min: Haircut 8,000 − 8,000 refunded (F1) = 0.
     expect(barbers.get(KO_AUNG)).toMatchObject({
-      service_visits_count: 3,
-      service_revenue_amount: 27_000,
-      avg_per_visit_amount: 9_000,
+      visits: 3,
+      service_revenue: 27_000,
+      average: 9_000,
     });
     expect(barbers.get(KO_MIN)).toMatchObject({
-      service_visits_count: 1,
-      service_revenue_amount: 0,
-      avg_per_visit_amount: 0,
+      visits: 1,
+      service_revenue: 0,
+      average: 0,
     });
     expect(metric(body, 'service_revenue_amount')).toBe(27_000);
     expect(metric(body, 'service_visits_count')).toBe(3);
@@ -501,21 +521,21 @@ describe('add-reports-sales · reports-dashboards · Report ② follows the effe
     const barbers = byEmployee(body);
     // Ko Aung: 27,000 − 8,000 (the refund of the line he now performed) = 19,000 over 3 visits → 6,333.33 → 6,333.
     expect(barbers.get(KO_AUNG)).toMatchObject({
-      service_visits_count: 3,
-      service_revenue_amount: 19_000,
-      avg_per_visit_amount: 6_333,
+      visits: 3,
+      service_revenue: 19_000,
+      average: 6_333,
     });
     // Ko Min keeps S3's Haircut 8,000 and loses the refund: 8,000.
     expect(barbers.get(KO_MIN)).toMatchObject({
-      service_visits_count: 1,
-      service_revenue_amount: 8_000,
+      visits: 1,
+      service_revenue: 8_000,
     });
     expect(metric(body, 'service_revenue_amount')).toBe(27_000);
     // 04/Oct: S1's Haircut now counts for Ko Aung.
     const day = byEmployee(await get('?from=2026-10-04&to=2026-10-04'));
     expect(day.get(KO_AUNG)).toMatchObject({
-      service_visits_count: 1,
-      service_revenue_amount: 8_000,
+      visits: 1,
+      service_revenue: 8_000,
     });
     expect(day.has(KO_MIN)).toBe(false);
   });

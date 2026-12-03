@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { DiscountRequestStatus, RefundKind, SaleItemLineType, SaleStatus } from '@point/shared';
+import {
+  DiscountRequestStatus,
+  RefundKind,
+  SaleItemLineType,
+  SaleStatus,
+  VisitStatus,
+} from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { Prisma } from '../../../generated/prisma/client.js';
@@ -223,7 +229,7 @@ export class BarberPerformanceRepository {
       SELECT v.performed_by_employee_id AS employee_id, GROUPING(v.performed_by_employee_id) = 1 AS is_total,
              count(*)::bigint AS n
       FROM visits v
-      WHERE v.status = 0 AND ${inScope('v.branch_id', f.branchIds)}
+      WHERE v.status = ${VisitStatus.INCOMPLETE} AND ${inScope('v.branch_id', f.branchIds)}
         AND v.business_date BETWEEN ${f.from}::date AND ${f.to}::date
         AND ${only('v.performed_by_employee_id', f)}
       GROUP BY GROUPING SETS ((v.performed_by_employee_id), ())`;

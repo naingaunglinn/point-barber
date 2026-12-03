@@ -17,6 +17,7 @@ import {
   type ReportContext,
   type ReportDefinition,
   type ReportRegistry,
+  type ReportScopeValue,
   ReportTables,
 } from '../../platform/index.js';
 import {
@@ -40,10 +41,10 @@ const column = (key: string, type: ReportColumn['type']): ReportColumn => ({
 
 const BY_EMPLOYEE_COLUMNS = [
   column('employee', 'employee'),
-  column('service_visits_count', 'count'),
-  column('service_revenue_amount', 'money'),
-  column('avg_per_visit_amount', 'money'),
-  column('identified_visits_count', 'count'),
+  column('visits', 'count'),
+  column('service_revenue', 'money'),
+  column('average', 'money'),
+  column('identified_visits', 'count'),
   column('phone_capture_rate_percent', 'percent'),
   column('returning_customers', 'count'),
   column('late_entries', 'count'),
@@ -74,10 +75,10 @@ const VISITS_COLUMNS = [
 /** The figures of one barber (or of the total row), before they are shaped for the table. */
 export interface BarberFigures {
   readonly employee: EmployeeName | null;
-  readonly service_visits_count: number;
-  readonly service_revenue_amount: number;
-  readonly avg_per_visit_amount: number | null;
-  readonly identified_visits_count: number;
+  readonly visits: number;
+  readonly service_revenue: number;
+  readonly average: number | null;
+  readonly identified_visits: number;
   readonly phone_capture_rate_percent: number | null;
   readonly returning_customers: number;
   readonly late_entries: number;
@@ -142,10 +143,10 @@ function figures(tally: Tally, employee: EmployeeName | null): BarberFigures {
   const average = divideMoneyHalfUp(revenue, tally.visits); // owner RS-M1 = A
   return {
     employee,
-    service_visits_count: Number(tally.visits),
-    service_revenue_amount: moneyToWire(revenue),
-    avg_per_visit_amount: average === null ? null : moneyToWire(average),
-    identified_visits_count: Number(tally.identified),
+    visits: Number(tally.visits),
+    service_revenue: moneyToWire(revenue),
+    average: average === null ? null : moneyToWire(average),
+    identified_visits: Number(tally.identified),
     phone_capture_rate_percent: ratePercent(tally.identified, tally.visits), // RS4 ★: null without a visit
     returning_customers: Number(tally.returning),
     late_entries: Number(tally.late),
@@ -163,11 +164,11 @@ function figures(tally: Tally, employee: EmployeeName | null): BarberFigures {
 
 /** Revenue first, then visits, then the employee id so the order never depends on the database. */
 function rankBarbers(a: BarberFigures, b: BarberFigures): number {
-  if (a.service_revenue_amount !== b.service_revenue_amount) {
-    return a.service_revenue_amount < b.service_revenue_amount ? 1 : -1;
+  if (a.service_revenue !== b.service_revenue) {
+    return a.service_revenue < b.service_revenue ? 1 : -1;
   }
-  if (a.service_visits_count !== b.service_visits_count) {
-    return a.service_visits_count < b.service_visits_count ? 1 : -1;
+  if (a.visits !== b.visits) {
+    return a.visits < b.visits ? 1 : -1;
   }
   return (a.employee?.id ?? '').localeCompare(b.employee?.id ?? '');
 }
@@ -175,19 +176,19 @@ function rankBarbers(a: BarberFigures, b: BarberFigures): number {
 const summaryOf = (total: BarberFigures): Metric[] => [
   {
     key: 'service_revenue_amount',
-    value: total.service_revenue_amount,
+    value: total.service_revenue,
     unit: 'money',
     comparison: null,
   },
   {
     key: 'service_visits_count',
-    value: total.service_visits_count,
+    value: total.visits,
     unit: 'count',
     comparison: null,
   },
   {
     key: 'avg_per_visit_amount',
-    value: total.avg_per_visit_amount,
+    value: total.average,
     unit: 'money',
     comparison: null,
   },
@@ -199,8 +200,24 @@ const summaryOf = (total: BarberFigures): Metric[] => [
   },
 ];
 
-const filterOf = (ctx: ReportContext<BarberPerformanceQuery>): BarberFilter => ({
-  branchIds: ctx.scope.branch_ids,
+/** What `byEmployee` takes (design Interfaces: `{ scope, from, to }`), plus the report's own employee filter. */
+export interface BarberPerformanceInput {
+  readonly scope: Pick<ReportScopeValue, 'branch_ids'>;
+  /** Business dates `YYYY-MM-DD`, both ends included. */
+  readonly from: string;
+  readonly to: string;
+  readonly employeeIds?: readonly string[] | undefined;
+}
+
+const filterOfInput = (input: BarberPerformanceInput): BarberFilter => ({
+  branchIds: input.scope.branch_ids,
+  from: input.from,
+  to: input.to,
+  employeeIds: input.employeeIds,
+});
+
+const inputOf = (ctx: ReportContext<BarberPerformanceQuery>): BarberPerformanceInput => ({
+  scope: ctx.scope,
   from: ctx.period.from,
   to: ctx.period.to,
   employeeIds: ctx.query.employee_id,
@@ -219,7 +236,8 @@ export class BarberPerformance {
    * The figures per barber and in total for the branches and dates — what ② shows, and what `add-dashboards` (#65,
    * tile `top_barbers_month`) reads. Seven statements, whatever the data; inside the caller's snapshot.
    */
-  async byEmployee(db: Tx, filter: BarberFilter): Promise<BarberPerformanceResult> {
+  async byEmployee(db: Tx, input: BarberPerformanceInput): Promise<BarberPerformanceResult> {
+    const filter = filterOfInput(input);
     const lines = await this.repository.lines(db, filter);
     const refunds = await this.repository.refunds(db, filter);
     const collected = await this.repository.proxyCollected(db, filter);
@@ -284,13 +302,17 @@ export class BarberPerformance {
   private async visits(ctx: ReportContext<BarberPerformanceQuery>): Promise<ReportTable> {
     return ReportTables.page(
       ctx.db,
-      { key: 'visits', columns: VISITS_COLUMNS, ...this.repository.visitsTable(filterOf(ctx)) },
+      {
+        key: 'visits',
+        columns: VISITS_COLUMNS,
+        ...this.repository.visitsTable(filterOfInput(inputOf(ctx))),
+      },
       ctx.query,
     );
   }
 
   private async run(ctx: ReportContext<BarberPerformanceQuery>): Promise<ReportBody> {
-    const { rows, total } = await this.byEmployee(ctx.db, filterOf(ctx));
+    const { rows, total } = await this.byEmployee(ctx.db, inputOf(ctx));
     const table = ReportTables.breakdown(
       'by_employee',
       BY_EMPLOYEE_COLUMNS,
@@ -319,7 +341,7 @@ export class BarberPerformance {
       defaultDetail: null,
       querySchema: barberPerformanceQuerySchema,
       run: (ctx) => this.run(ctx),
-      summary: (ctx) => this.summaryFor(ctx.db, filterOf(ctx)),
+      summary: (ctx) => this.summaryFor(ctx.db, filterOfInput(inputOf(ctx))),
     };
   }
 }

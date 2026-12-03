@@ -59,6 +59,6 @@ export { type ReceiptFile, type ReceiptFormat, ReceiptReads } from './receipts/r
 export {
   type BarberFigures,
   BarberPerformance,
+  type BarberPerformanceInput,
   type BarberPerformanceResult,
 } from './reports/barber-performance.report.js';
-export type { BarberFilter } from './repositories/barber-performance.repository.js';
