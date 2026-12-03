@@ -15,6 +15,8 @@ import { PERMISSIONS } from '../permissions/catalogue.js';
 import {
   REALTIME_EVENT_NAMES,
   REALTIME_EVENTS,
+  bookingCreated,
+  bookingUpdated,
   cashOutCreated,
   cashOutUpdated,
   cashReturnCancelled,
@@ -45,6 +47,8 @@ const ID = '7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f';
 describe('realtime catalogue — finance entries', () => {
   it('holds the finance entries and those of add-realtime-gateway, in alphabetical order', () => {
     expect(REALTIME_EVENT_NAMES).toStrictEqual([
+      'booking.created',
+      'booking.updated',
       'cash_out.created',
       'cash_out.updated',
       'cash_return.cancelled',
@@ -416,5 +420,41 @@ describe('add-realtime-gateway · the ten entries (task 1.4)', () => {
 
   it('refuses an event name outside the catalogue', () => {
     expect(entryOf('visit.rolled_back')).toBeUndefined();
+  });
+});
+
+// add-staff-booking task 4.6 (tests first) — "A created booking is announced after commit" (D-BKG-23 · API-RT-02 ·
+// RT-11 = B · design D7): `booking.created` and `booking.updated` carry ids, instants and codes only, for the entity
+// `bookings` / `booking_id`; the payloads of the create (3.14) and the details edit (4.3) pass.
+describe('realtime catalogue — booking entries', () => {
+  const booking = {
+    booking_id: ID,
+    branch_id: B3,
+    booked_employee_id: ID,
+    starts_at: '2026-10-05T14:00:00+06:30',
+    ends_at: '2026-10-05T14:30:00+06:30',
+    status: 1,
+    channel: 2,
+    location_type: 1,
+    actor_user_id: ID,
+  };
+
+  it('names the entity and accepts the payloads of the create and the edit', () => {
+    for (const entry of [bookingCreated, bookingUpdated]) {
+      expect(entry.entity).toStrictEqual({ type: 'bookings', id_member: 'booking_id' });
+      expect(entry.payload.safeParse(booking).success).toBe(true);
+      expect(entry.payload.safeParse({ ...booking, actor_user_id: null }).success).toBe(true);
+    }
+  });
+
+  it('refuses a money member, a name, a free text and a code outside the lists', () => {
+    for (const entry of [bookingCreated, bookingUpdated]) {
+      expect(entry.payload.safeParse({ ...booking, total_amount: 10000 }).success).toBe(false);
+      expect(entry.payload.safeParse({ ...booking, customer_name: 'Ma Su' }).success).toBe(false);
+      expect(entry.payload.safeParse({ ...booking, status: 7 }).success).toBe(false);
+      expect(entry.payload.safeParse({ ...booking, channel: 3 }).success).toBe(false);
+      expect(moneyMembersOf(entry.payload)).toStrictEqual([]);
+      expect(openStringMembers(entry.payload)).toStrictEqual([]);
+    }
   });
 });
