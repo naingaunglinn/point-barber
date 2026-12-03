@@ -4,6 +4,7 @@ import attendanceEn from '../messages/en/attendance.json';
 import authEn from '../messages/en/auth.json';
 import branchEn from '../messages/en/branch.json';
 import cancelReasonEn from '../messages/en/cancelReason.json';
+import commissionEn from '../messages/en/commission.json';
 import commonEn from '../messages/en/common.json';
 import customerEn from '../messages/en/customer.json';
 import devicesEn from '../messages/en/devices.json';
@@ -16,6 +17,7 @@ import leaveEn from '../messages/en/leave.json';
 import leaveTypeEn from '../messages/en/leaveType.json';
 import maintenanceEn from '../messages/en/maintenance.json';
 import meEn from '../messages/en/me.json';
+import moneyEn from '../messages/en/money.json';
 import notificationEn from '../messages/en/notification.json';
 import permissionEn from '../messages/en/permission.json';
 import posEn from '../messages/en/pos.json';
@@ -44,6 +46,7 @@ import attendanceMy from '../messages/my/attendance.json';
 import authMy from '../messages/my/auth.json';
 import branchMy from '../messages/my/branch.json';
 import cancelReasonMy from '../messages/my/cancelReason.json';
+import commissionMy from '../messages/my/commission.json';
 import commonMy from '../messages/my/common.json';
 import customerMy from '../messages/my/customer.json';
 import devicesMy from '../messages/my/devices.json';
@@ -56,6 +59,7 @@ import leaveMy from '../messages/my/leave.json';
 import leaveTypeMy from '../messages/my/leaveType.json';
 import maintenanceMy from '../messages/my/maintenance.json';
 import meMy from '../messages/my/me.json';
+import moneyMy from '../messages/my/money.json';
 import notificationMy from '../messages/my/notification.json';
 import permissionMy from '../messages/my/permission.json';
 import posMy from '../messages/my/pos.json';
@@ -90,6 +94,7 @@ const MESSAGES = {
     auth: authEn,
     branch: branchEn,
     cancelReason: cancelReasonEn,
+    commission: commissionEn,
     common: commonEn,
     customer: customerEn,
     devices: devicesEn,
@@ -102,6 +107,7 @@ const MESSAGES = {
     leaveType: leaveTypeEn,
     maintenance: maintenanceEn,
     me: meEn,
+    money: moneyEn,
     notification: notificationEn,
     permission: permissionEn,
     pos: posEn,
@@ -132,6 +138,7 @@ const MESSAGES = {
     auth: authMy,
     branch: branchMy,
     cancelReason: cancelReasonMy,
+    commission: commissionMy,
     common: commonMy,
     customer: customerMy,
     devices: devicesMy,
@@ -144,6 +151,7 @@ const MESSAGES = {
     leaveType: leaveTypeMy,
     maintenance: maintenanceMy,
     me: meMy,
+    money: moneyMy,
     notification: notificationMy,
     permission: permissionMy,
     pos: posMy,

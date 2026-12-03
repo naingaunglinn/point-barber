@@ -120,6 +120,8 @@ export const STATUS_MAP = {
   // add-product-catalogue — AD-CMP-05 master data, as branches: ACTIVE shows no badge (design D11).
   products: { INACTIVE: muted },
   suppliers: { INACTIVE: muted },
+  // add-commission-plans — AD-CMP-05 master data, as branches: ACTIVE shows no badge (design D9).
+  commission_plans: { INACTIVE: muted },
 } as const satisfies Record<string, Record<string, StatusStyle>>;
 
 /**

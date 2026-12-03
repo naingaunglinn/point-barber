@@ -9,6 +9,7 @@ import { isLocale } from '@point/i18n';
 import { localized } from '@point/shared';
 import { Button, LanguageSwitch, PageHeader } from '@point/ui';
 
+import { useMoneyScreens } from '../../../../components/commission/money-nav';
 import { useSettingsScreens } from '../../../../components/settings/settings-nav';
 import { useStockScreens } from '../../../../components/stock/stock-nav';
 import { useWebsiteScreens } from '../../../../components/website/website-nav';
@@ -30,6 +31,8 @@ import { useMe } from '../../../../lib/session/use-me';
 // AD-NAV-02) has its entry here for every holder of a `customer.*` code. Team › Leave (add-leave-requests
 // design D10) is there for every holder of a `leave.*` code, and *My leave* for everyone. Team › Employees
 // (add-employee-management design D12 · AD-NAV-02) is there for every holder of an `employee.*` code.
+// The Money list (add-commission-plans design D9 · AD-NAV-02) holds Commission plans for a company-scope holder
+// of a `commission.*` code.
 /** Between a module and its screen: "Team › Schedule". */
 const BREADCRUMB = ' › ';
 
@@ -39,6 +42,7 @@ export function MoreScreen() {
   const tSettings = useTranslations('settings.nav');
   const tWebsite = useTranslations('website.nav');
   const tStock = useTranslations('stock.nav');
+  const tMoney = useTranslations('money.nav');
   const tCustomer = useTranslations('customer.nav');
   const tToday = useTranslations('today.nav');
   const tTeam = useTranslations('team.nav');
@@ -56,6 +60,7 @@ export function MoreScreen() {
   const teamEmployees = useHasEmployeeCode();
   const website = useWebsiteScreens();
   const stock = useStockScreens();
+  const money = useMoneyScreens();
   const salesHeading = useId();
   if (me === undefined) return null;
   return (
@@ -164,6 +169,7 @@ export function MoreScreen() {
         </Link>
       </nav>
       <ScreenList heading={tStock('title')} screens={stock} testId="more-stock" />
+      <ScreenList heading={tMoney('title')} screens={money} testId="more-money" />
       <ScreenList heading={tWebsite('title')} screens={website} testId="more-website" />
       <ScreenList heading={tSettings('title')} screens={settings} testId="more-settings" />
       <LanguageSwitch value={locale} onChange={setLanguage} />

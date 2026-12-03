@@ -175,6 +175,10 @@
     "INACTIVE": "Inactive",
     "ARCHIVED": "Archived"
   },
+  "commission_plans": {
+    "ACTIVE": "Active",
+    "INACTIVE": "Inactive"
+  },
   "suppliers": {
     "ACTIVE": "Active",
     "INACTIVE": "Inactive",
