@@ -2,13 +2,19 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 
 import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
+import { CatalogModule } from '../catalog/index.js';
 import { BranchUsage, PeopleModule } from '../people/index.js';
 import { ClosureBookings, CodeTables, PlatformModule, SearchPorts } from '../platform/index.js';
 import { BookingsOutsideShift, SchedulingModule } from '../scheduling/index.js';
 import { CancelReasonReads } from './cancel-reasons/cancel-reason-reads.js';
 import { CancelReasonSeed } from './cancel-reasons/cancel-reason-seed.js';
 import { CancelReasonWrites } from './cancel-reasons/cancel-reason-writes.js';
+import { BookingCreate } from './bookings/booking-create.js';
 import { BookingItems } from './bookings/booking-items.js';
+import { BookingPricing } from './bookings/booking-pricing.js';
+import { BookingReplayInterceptor } from './bookings/booking-replay.interceptor.js';
+import { BookingTokenLock } from './bookings/booking-token-lock.js';
+import { BookingView } from './bookings/booking-view.js';
 import { BookedBlocks } from './bookings/booked-blocks.js';
 import { BookingAccess } from './bookings/booking-access.js';
 import { BookingsController } from './bookings/bookings.controller.js';
@@ -36,7 +42,7 @@ import { CustomersRepository } from './repositories/customers.repository.js';
 // add-schedule-patterns adds `BookedBlocks`, the implementation of scheduling's `BookedBlocksPort` (design D1).
 // add-staff-booking adds `BookingAccess` (the guard's resolver and loader) and the create route (design D2).
 @Module({
-  imports: [PlatformModule, PeopleModule, SchedulingModule],
+  imports: [PlatformModule, PeopleModule, SchedulingModule, CatalogModule],
   controllers: [CustomersController, CancelReasonsController, BookingsController],
   providers: [
     CustomersRepository,
@@ -57,8 +63,13 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     ManageToken,
     BusyBlocksRepository,
     BookingItems,
+    BookingCreate,
+    BookingPricing,
+    BookingTokenLock,
+    BookingView,
+    BookingReplayInterceptor,
   ],
-  exports: [Customers, BookingReads, CancelReasons, BookingItems],
+  exports: [Customers, BookingReads, CancelReasons, BookingItems, BookingView],
 })
 export class BookingModule implements OnModuleInit {
   constructor(
