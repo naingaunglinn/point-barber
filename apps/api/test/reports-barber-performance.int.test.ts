@@ -39,6 +39,7 @@ interface Result {
   report_key: string;
   period: { from: string; to: string };
   scope: { level: string; branch_ids: string[] };
+  filters: Record<string, unknown>;
   summary: {
     key: string;
     value: number | null;
@@ -118,7 +119,10 @@ describe('add-reports-sales · reports-dashboards · Report ② ranks barbers by
 
   it('Scenario: a refund lands on its own date — 04/Oct has Ko Min at 8,000 (S1), 05/Oct nets his 8,000 refund', async () => {
     const day = byEmployee((await call('E002', '?from=2026-10-04&to=2026-10-04')).body as Result);
-    expect(day.get(KO_MIN)).toMatchObject({ service_visits_count: 1, service_revenue_amount: 8_000 });
+    expect(day.get(KO_MIN)).toMatchObject({
+      service_visits_count: 1,
+      service_revenue_amount: 8_000,
+    });
     expect(day.get(KO_AUNG)).toBeUndefined();
     // 04/Oct – 05/Oct: Ko Min 8,000 (S1) + 11,000 (S3) − 8,000 (F1) = 11,000 over 2 visits → 5,500.
     const both = byEmployee((await call('E002', '?from=2026-10-04&to=2026-10-05')).body as Result);
@@ -220,7 +224,9 @@ describe('add-reports-sales · reports-dashboards · Report ② surfaces late en
   });
 
   it('a discount request counts on the MMT date of requested_at: 05/Oct 1:32 PM is not in 04/Oct', async () => {
-    const before = byEmployee((await call('E002', '?from=2026-10-04&to=2026-10-04')).body as Result);
+    const before = byEmployee(
+      (await call('E002', '?from=2026-10-04&to=2026-10-04')).body as Result,
+    );
     expect(before.get(KO_MIN)?.requests_requested ?? 0).toBe(0);
   });
 
@@ -242,8 +248,9 @@ describe('add-reports-sales · reports-dashboards · Report ② surfaces late en
       incomplete_visits: 1,
     });
     expect(table?.total_rows).toBe(2);
-    expect(table?.columns.every((column) => column.label_key.startsWith('report.barber_performance.')))
-      .toBe(true);
+    expect(
+      table?.columns.every((column) => column.label_key.startsWith('report.barber_performance.')),
+    ).toBe(true);
   });
 });
 
@@ -327,9 +334,15 @@ describe('add-reports-sales · reports-dashboards · Report ② detail=visits', 
     ]);
     expect(second.detail?.next_cursor).toBeNull();
     const top = (
-      await call('E001', '?from=2026-10-05&to=2026-10-05&detail=visits&sort=-service_revenue&limit=1')
+      await call(
+        'E001',
+        '?from=2026-10-05&to=2026-10-05&detail=visits&sort=-service_revenue&limit=1',
+      )
     ).body as Result;
-    expect(top.detail?.rows[0]).toMatchObject({ receipt_number: 'B3-2026-OCT-00002', service_revenue: 15_000 });
+    expect(top.detail?.rows[0]).toMatchObject({
+      receipt_number: 'B3-2026-OCT-00002',
+      service_revenue: 15_000,
+    });
   });
 
   it('refuses an unknown sort key, a limit above 100 and an unknown detail with 400 validation', async () => {
@@ -489,11 +502,17 @@ describe('add-reports-sales · reports-dashboards · Report ② follows the effe
       avg_per_visit_amount: 6_333,
     });
     // Ko Min keeps S3's Haircut 8,000 and loses the refund: 8,000.
-    expect(barbers.get(KO_MIN)).toMatchObject({ service_visits_count: 1, service_revenue_amount: 8_000 });
+    expect(barbers.get(KO_MIN)).toMatchObject({
+      service_visits_count: 1,
+      service_revenue_amount: 8_000,
+    });
     expect(metric(body, 'service_revenue_amount')).toBe(27_000);
     // 04/Oct: S1's Haircut now counts for Ko Aung.
     const day = byEmployee(await get('?from=2026-10-04&to=2026-10-04'));
-    expect(day.get(KO_AUNG)).toMatchObject({ service_visits_count: 1, service_revenue_amount: 8_000 });
+    expect(day.get(KO_AUNG)).toMatchObject({
+      service_visits_count: 1,
+      service_revenue_amount: 8_000,
+    });
     expect(day.has(KO_MIN)).toBe(false);
   });
 });

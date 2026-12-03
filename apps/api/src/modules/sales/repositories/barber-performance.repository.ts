@@ -3,6 +3,7 @@ import { DiscountRequestStatus, RefundKind, SaleItemLineType, SaleStatus } from 
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { Prisma } from '../../../generated/prisma/client.js';
+import type { TableSpec } from '../../platform/index.js';
 import { effectiveSaleCtes } from './effective-sale.repository.js';
 
 // The statements of report ② Barber performance (add-reports-sales part B · design D8 · D9 · P8-RULE-15 ② · P4-RULE-15
@@ -238,7 +239,19 @@ export class BarberPerformanceRepository {
    * performer's lines net of the line discount, newest finish first. The id is derived from the pair so the keyset
    * cursor is unique.
    */
-  visitsSource(f: BarberFilter): Prisma.Sql {
+  visitsTable(f: BarberFilter): Pick<TableSpec, 'source' | 'sorts' | 'allowed' | 'totals'> {
+    return {
+      source: this.visitsSource(f),
+      sorts: {
+        finished_at: { column: 'finished_at', type: 'timestamptz' },
+        service_revenue: { column: 'service_revenue', type: 'bigint' },
+      },
+      allowed: ['-finished_at', 'finished_at', '-service_revenue'],
+      totals: Prisma.sql`SELECT coalesce(sum(service_revenue), 0)::bigint AS service_revenue FROM rows`,
+    };
+  }
+
+  private visitsSource(f: BarberFilter): Prisma.Sql {
     return Prisma.sql`
       WITH ${base(f)}, ${SVC(f)}
       SELECT md5(svc.visit_id::text || svc.performer_id::text)::uuid AS id,

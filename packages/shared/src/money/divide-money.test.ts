@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { divideMoneyHalfUp } from './divide.js';
 import type { Mmk } from './mmk.js';
+import { divideMoneyHalfUp, moneyFromWire } from './money.js';
 
 // add-reports-sales task 3.5 / 4.1 — owner RS-M1 = A: the average per visit is a whole kyat, half up
 // (16,666.67 → 16,667), the rounding of service charge and tax. CG-MONEY-05: no float.
-const mmk = (value: bigint): Mmk => value as Mmk;
+const mmk = (value: bigint): Mmk => moneyFromWire(Number(value));
 
 describe('divideMoneyHalfUp', () => {
   it('an exact quotient stays: 24,000 ÷ 2 = 12,000', () => {

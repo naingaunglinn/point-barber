@@ -258,6 +258,7 @@ describe('generated P8.RPT.03 = OpenAPI Part 8 /reports/barber-performance (task
     const generated = operation.find((parameter) => parameter.name === name)?.schema as Schema;
     expectParity(schema, generated, name);
     for (const bound of ['minimum', 'maximum'])
-      if (schema[bound] !== undefined) expect(generated[bound], `${name} ${bound}`).toBe(schema[bound]);
+      if (schema[bound] !== undefined)
+        expect(generated[bound], `${name} ${bound}`).toBe(schema[bound]);
   });
 });

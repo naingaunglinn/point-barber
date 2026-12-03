@@ -12,7 +12,6 @@ import {
 } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
-import { Prisma } from '../../../generated/prisma/client.js';
 import {
   type ReportBody,
   type ReportContext,
@@ -165,18 +164,33 @@ function figures(tally: Tally, employee: EmployeeName | null): BarberFigures {
 /** Revenue first, then visits, then the employee id so the order never depends on the database. */
 function rankBarbers(a: BarberFigures, b: BarberFigures): number {
   if (a.service_revenue_amount !== b.service_revenue_amount) {
-    return b.service_revenue_amount - a.service_revenue_amount;
+    return a.service_revenue_amount < b.service_revenue_amount ? 1 : -1;
   }
   if (a.service_visits_count !== b.service_visits_count) {
-    return b.service_visits_count - a.service_visits_count;
+    return a.service_visits_count < b.service_visits_count ? 1 : -1;
   }
   return (a.employee?.id ?? '').localeCompare(b.employee?.id ?? '');
 }
 
 const summaryOf = (total: BarberFigures): Metric[] => [
-  { key: 'service_revenue_amount', value: total.service_revenue_amount, unit: 'money', comparison: null },
-  { key: 'service_visits_count', value: total.service_visits_count, unit: 'count', comparison: null },
-  { key: 'avg_per_visit_amount', value: total.avg_per_visit_amount, unit: 'money', comparison: null },
+  {
+    key: 'service_revenue_amount',
+    value: total.service_revenue_amount,
+    unit: 'money',
+    comparison: null,
+  },
+  {
+    key: 'service_visits_count',
+    value: total.service_visits_count,
+    unit: 'count',
+    comparison: null,
+  },
+  {
+    key: 'avg_per_visit_amount',
+    value: total.avg_per_visit_amount,
+    unit: 'money',
+    comparison: null,
+  },
   {
     key: 'phone_capture_rate_percent',
     value: total.phone_capture_rate_percent,
@@ -270,17 +284,7 @@ export class BarberPerformance {
   private async visits(ctx: ReportContext<BarberPerformanceQuery>): Promise<ReportTable> {
     return ReportTables.page(
       ctx.db,
-      {
-        key: 'visits',
-        columns: VISITS_COLUMNS,
-        source: this.repository.visitsSource(filterOf(ctx)),
-        sorts: {
-          finished_at: { column: 'finished_at', type: 'timestamptz' },
-          service_revenue: { column: 'service_revenue', type: 'bigint' },
-        },
-        allowed: ['-finished_at', 'finished_at', '-service_revenue'],
-        totals: Prisma.sql`SELECT coalesce(sum(service_revenue), 0)::bigint AS service_revenue FROM rows`,
-      },
+      { key: 'visits', columns: VISITS_COLUMNS, ...this.repository.visitsTable(filterOf(ctx)) },
       ctx.query,
     );
   }
