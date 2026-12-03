@@ -1,3 +1,4 @@
+import { type Mmk, moneyToWire } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -161,8 +162,10 @@ describe('add-reports-sales · reports-dashboards · Report ① sums sales throu
       revenue.byMonth(tx, { scope: 'all', from_month: '2026-10', to_month: '2026-10' }),
     );
     // The P&L reads `SalesRevenue.byMonth`: one sum of sales (ADR-015 decision 3 · risk R1).
-    expect(Number(october?.sales_net_amount)).toBe(53_000);
-    expect(Number(october?.sales_net_amount)).toBe(metric(body, 'net_sales_amount'));
+    expect(moneyToWire(october?.sales_net_amount ?? (0n as Mmk))).toBe(53_000);
+    expect(moneyToWire(october?.sales_net_amount ?? (0n as Mmk))).toBe(
+      metric(body, 'net_sales_amount'),
+    );
   });
 
   it('Scenario: Barber has no report; a Manager cannot ask for B1', async () => {

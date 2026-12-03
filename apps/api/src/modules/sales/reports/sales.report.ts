@@ -7,6 +7,7 @@ import {
   type SalesReportQuery,
   divideMoneyHalfUp,
   moneyToWire,
+  subtractMoney,
   salesReportQuerySchema,
 } from '@point/shared';
 
@@ -215,7 +216,7 @@ export class SalesReport {
       refunds: figures.refunds_amount,
       sales: figures.finished_sales_count,
       visits: extras.visits,
-      serviceNet: (figures.services_amount - extras.service_refunds) as Mmk,
+      serviceNet: subtractMoney(figures.services_amount, extras.service_refunds as Mmk),
     });
   }
 
