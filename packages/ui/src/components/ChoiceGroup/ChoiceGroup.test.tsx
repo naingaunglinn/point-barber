@@ -357,6 +357,29 @@ describe('ChoiceGroup', () => {
     expect(onChange).toHaveBeenCalledWith('id-kbzpay');
   });
 
+  it('a disabled option of the radio form is dimmed and cannot be chosen (add-leave-requests: half days over two dates)', () => {
+    const onChange = vi.fn();
+    renderIntl(
+      <ChoiceGroup
+        label={REASON}
+        options={[
+          { value: 'full', label: 'Full day' },
+          { value: 'morning', label: 'Morning', disabled: true, testId: 'portion-morning' },
+        ]}
+        value="full"
+        onChange={onChange}
+      />,
+    );
+    const morning = screen.getByTestId('portion-morning');
+    expect(morning.hasAttribute('disabled') || morning.getAttribute('aria-disabled') === 'true').toBe(
+      true,
+    );
+    fireEvent.click(morning);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('radio', { name: 'Full day' }));
+    expect(onChange).toHaveBeenCalledWith('full');
+  });
+
   it('the radio form puts the group test id on its wrapper', () => {
     renderIntl(
       <ChoiceGroup
