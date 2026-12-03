@@ -13,6 +13,15 @@ type Schema = Record<string, unknown>;
 
 const uuid = { type: 'string', format: 'uuid' };
 const dateTime = { type: 'string', format: 'date-time' };
+const IMPORT_ENTITIES = [
+  'customers',
+  'service_categories',
+  'services',
+  'product_categories',
+  'products',
+  'suppliers',
+  'employees',
+];
 const PART8: Record<string, Schema> = {
   AttachmentUpload: {
     required: ['file', 'purpose'],
@@ -72,6 +81,155 @@ const PART8: Record<string, Schema> = {
     required: ['url', 'expires_at'],
     properties: { url: { type: 'string', format: 'uri' }, expires_at: dateTime },
   },
+  // add-data-export task 1.3 - P8.EXP.01 - 04 (`Export` and `ExportCreate` of part8-platform.yaml; the
+  // download link answers `SignedUrl`). `ExportCreate.query` is an open object.
+  ExportCreate: {
+    required: ['kind', 'format'],
+    properties: {
+      kind: {
+        type: 'string',
+        enum: ['report', 'list', 'booking_qr_poster', 'attendance_qr_poster'],
+      },
+      key: { type: 'string' },
+      format: { type: 'string', enum: ['csv', 'xlsx', 'pdf'] },
+      query: { type: 'object' },
+      branch_id: uuid,
+      size: { type: 'string', enum: ['A5', 'A6'] },
+      language: { type: 'integer', enum: [1, 2] },
+    },
+  },
+  Export: {
+    required: ['id', 'kind', 'format', 'status', 'truncated', 'created_at'],
+    properties: {
+      id: uuid,
+      kind: { type: 'string' },
+      key: { type: ['string', 'null'] },
+      format: { type: 'string', enum: ['csv', 'xlsx', 'pdf'] },
+      status: { type: 'string', enum: ['queued', 'running', 'completed', 'failed'] },
+      row_count: { type: ['integer', 'null'] },
+      truncated: { type: 'boolean' },
+      file_name: { type: ['string', 'null'] },
+      size_bytes: { type: ['integer', 'null'] },
+      error_code: { type: ['string', 'null'] },
+      created_at: dateTime,
+      completed_at: { type: ['string', 'null'], format: 'date-time' },
+      expires_at: { type: ['string', 'null'], format: 'date-time' },
+    },
+  },
+  // add-data-import task 1.4 - P8.IMP.03 / 05 / 07 (`ImportOptions`, `ImportCreate`, `ImportMapping`, `ImportJob`
+  // and `ImportRow` of part8-platform.yaml). `Attachment` is the file member of `ImportJob`.
+  ImportOptions: {
+    properties: {
+      sheet_name: { type: ['string', 'null'] },
+      effective_from: { type: ['string', 'null'], format: 'date' },
+      create_missing_categories: { type: 'boolean' },
+    },
+  },
+  ImportCreate: {
+    required: ['source', 'entity_type', 'file_attachment_id'],
+    properties: {
+      source: { type: 'integer', enum: [1, 2] },
+      entity_type: { type: 'string', enum: IMPORT_ENTITIES },
+      file_attachment_id: uuid,
+      options: {
+        properties: {
+          sheet_name: { type: ['string', 'null'] },
+          effective_from: { type: ['string', 'null'], format: 'date' },
+          create_missing_categories: { type: 'boolean' },
+        },
+      },
+    },
+  },
+  ImportMapping: {
+    required: ['mapping'],
+    properties: {
+      mapping: { type: 'object' },
+      options: {
+        properties: {
+          sheet_name: { type: ['string', 'null'] },
+          effective_from: { type: ['string', 'null'], format: 'date' },
+          create_missing_categories: { type: 'boolean' },
+        },
+      },
+    },
+  },
+  ImportJob: {
+    required: [
+      'id',
+      'source',
+      'entity_type',
+      'status',
+      'processing',
+      'file',
+      'headers',
+      'total_rows',
+      'valid_rows',
+      'error_rows',
+      'imported_rows',
+      'skipped_rows',
+      'created_by',
+      'created_at',
+      'updated_at',
+    ],
+    properties: {
+      id: uuid,
+      source: { type: 'integer', enum: [1, 2] },
+      entity_type: { type: 'string', enum: IMPORT_ENTITIES },
+      status: { type: 'integer', enum: [0, 1, 2, 3, 4] },
+      processing: { type: ['string', 'null'], enum: ['validating', 'confirming'] },
+      file: { type: 'object' },
+      headers: { type: 'array', items: { type: 'string' } },
+      mapping: { type: ['object', 'null'] },
+      suggested_mapping: { type: 'object' },
+      options: { type: ['object', 'null'] },
+      total_rows: { type: 'integer' },
+      valid_rows: { type: 'integer' },
+      error_rows: { type: 'integer' },
+      imported_rows: { type: 'integer' },
+      skipped_rows: { type: 'integer' },
+      error_message: { type: ['string', 'null'] },
+      created_by: {
+        required: ['user_id', 'display_name'],
+        properties: { user_id: uuid, display_name: { type: 'string' } },
+      },
+      created_at: dateTime,
+      validated_at: { type: ['string', 'null'], format: 'date-time' },
+      confirmed_at: { type: ['string', 'null'], format: 'date-time' },
+      confirmed_by: {
+        type: ['object', 'null'],
+        required: ['user_id', 'display_name'],
+        properties: { user_id: uuid, display_name: { type: 'string' } },
+      },
+      cancelled_at: { type: ['string', 'null'], format: 'date-time' },
+      updated_at: dateTime,
+    },
+  },
+  ImportRow: {
+    required: ['row_number', 'status', 'raw_data', 'errors'],
+    properties: {
+      row_number: { type: 'integer' },
+      status: { type: 'integer', enum: [1, 2, 3, 4, 5] },
+      raw_data: { type: 'object' },
+      mapped_data: { type: 'object' },
+      errors: {
+        type: 'array',
+        items: {
+          required: ['column', 'message_key'],
+          properties: { column: { type: 'string' }, message_key: { type: 'string' } },
+        },
+      },
+      outcome: {
+        type: ['object', 'null'],
+        required: ['kind'],
+        properties: {
+          kind: { type: 'string', enum: ['create', 'reuse_existing', 'duplicate_in_file'] },
+          entity_id: { type: ['string', 'null'], format: 'uuid' },
+          first_row: { type: ['integer', 'null'] },
+        },
+      },
+      entity_id: { type: ['string', 'null'], format: 'uuid' },
+    },
+  },
   RemoveRequest: { properties: { reason: { type: ['string', 'null'], maxLength: 1000 } } },
 };
 
@@ -118,7 +276,7 @@ function expectParity(contractIn: Schema, generatedIn: Schema, path: string): vo
     expectParity(member, members[name] as Schema, `${path}.${name}`);
 }
 
-describe('generated schemas = OpenAPI Part 8 (add-attachments-upload task 1.5)', () => {
+describe('generated schemas = OpenAPI Part 8 (add-attachments-upload task 1.5 · add-data-export task 1.3 · add-data-import task 1.4)', () => {
   it.each(Object.keys(PART8))('%s', (name) => {
     expect(generated[name], name).toBeDefined();
     expectParity(PART8[name] as Schema, generated[name] as Schema, name);

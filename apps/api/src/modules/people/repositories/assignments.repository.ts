@@ -78,6 +78,31 @@ export class AssignmentsRepository {
   }
 
   /**
+   * The employees assigned to any of the branches on the date (both ends inclusive), any status — each once
+   * (add-leave-requests design D1: the employees a leave list reaches). Bounded by the ceiling.
+   */
+  async assignedToAny(
+    db: Tx,
+    key: { branch_ids: readonly string[]; date: string },
+  ): Promise<string[]> {
+    if (key.branch_ids.length === 0) return [];
+    const day = dayOf(key.date);
+    const rows = await db.employee_branches.findMany({
+      where: {
+        branch_id: { in: [...key.branch_ids] },
+        effective_from: { lte: day },
+        OR: [{ effective_to: null }, { effective_to: { gte: day } }],
+      },
+      select: { employee_id: true },
+      distinct: ['employee_id'],
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'AssignmentsRepository.assignedToAny').map(
+      (row) => row.employee_id,
+    );
+  }
+
+  /**
    * The ids of the ACTIVE employees assigned to a branch on a date (both ends inclusive) — one query,
    * each id once. No source caps a branch's staff, so the read is bounded by the ceiling and fails
    * loudly above it (CG-PERF-02 · kind C).
@@ -131,6 +156,19 @@ export class AssignmentsRepository {
       select: { status: true },
     });
     return row?.status ?? null;
+  }
+
+  /** The names of the employees, by id (a page of leaves names at most `limit` of them). */
+  async namesOf(
+    db: Tx,
+    ids: readonly string[],
+  ): Promise<Map<string, { name_mm: string; name_en: string | null }>> {
+    if (ids.length === 0) return new Map();
+    const rows = await db.employees.findMany({
+      where: { id: { in: [...new Set(ids)] } },
+      select: { id: true, name_mm: true, name_en: true },
+    });
+    return new Map(rows.map((row) => [row.id, { name_mm: row.name_mm, name_en: row.name_en }]));
   }
 
   /** `employees.user_id` of the employee; null when there is no such employee. */

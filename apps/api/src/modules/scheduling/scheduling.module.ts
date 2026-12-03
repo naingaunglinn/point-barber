@@ -1,6 +1,6 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 
-import { TargetResolvers } from '../../common/access/resolvers.js';
+import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { PrismaService } from '../../common/database/prisma.service.js';
 import { CatalogModule } from '../catalog/index.js';
 import { PayrollModule } from '../payroll/index.js';
@@ -23,6 +23,10 @@ import { AvailabilityBusyTime } from './availability/availability-busy.js';
 import { Availability } from './availability/availability.js';
 import { VisitBusyRegistry } from './availability/visit-busy-port.js';
 import { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
+import { LeaveAccess } from './leave/leave-access.js';
+import { LeaveAffected } from './leave/leave-affected.js';
+import { LeavesController, MyLeavesController } from './leave/leaves.controller.js';
+import { Leaves } from './leave/leaves.js';
 import { LeaveTypesController } from './leave-types/leave-types.controller.js';
 import { LeaveTypes } from './leave-types/leave-types.js';
 import { PatternSets } from './patterns/pattern-sets.js';
@@ -63,6 +67,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
 // `ScheduleLock` and the job `shifts.generate` join it part by part (design D11). It reads `people` and
 // `platform` through their index only and never imports `booking` (design D1).
 // add-leave-types (design D1): the leave-type master list — LeaveTypes and its repository.
+// add-leave-requests (design D1): the leave requests — `Leaves`, `LeavesRepository`, `LeaveAccess` and the two controllers.
 // add-payment-collector-picker (D4): `Attendance.openRecordsAt` — the open records of a branch (CL1).
 // add-stock-levels-usage (design D9): the usage branch reads `Attendance.openRecordOf` and
 // `ShiftsRepository.activeShifts`, both exported for it.
@@ -72,6 +77,8 @@ import { TodayShifts } from './shifts/today-shifts.js';
     AvailabilityController,
     BranchAttendanceQrController,
     LeaveTypesController,
+    LeavesController,
+    MyLeavesController,
     MyAttendanceController,
     PatternsController,
     ShiftsController,
@@ -98,6 +105,9 @@ import { TodayShifts } from './shifts/today-shifts.js';
     ConflictsReader,
     LeaveTypes,
     LeaveTypesRepository,
+    Leaves,
+    LeaveAffected,
+    LeaveAccess,
     LeavesRepository,
     AttendanceExceptions,
     AttendanceExceptionsRepository,
@@ -135,7 +145,9 @@ export class SchedulingModule implements OnModuleInit {
     private readonly jobs: Jobs,
     private readonly job: ShiftsGenerateJob,
     private readonly shiftAccess: ShiftAccess,
+    private readonly leaveAccess: LeaveAccess,
     private readonly targets: TargetResolvers,
+    private readonly orSelf: OrSelfResolvers,
     private readonly websiteShifts: WebsiteShifts,
     private readonly todayShifts: TodayShifts,
     private readonly prisma: PrismaService,
@@ -155,5 +167,8 @@ export class SchedulingModule implements OnModuleInit {
     this.jobs.schedule(SHIFTS_GENERATE, SHIFTS_GENERATE_CRON);
     // add-schedule-roster design D2: the loader behind `params.id→entity.branch_id` of P2.SHF.04 / 05.
     this.shiftAccess.register(this.targets);
+    // add-leave-requests design D1: the loader behind `params.id→entity.branch_ids` of P2.LV.04 – 09 and the
+    // orSelf resolver `leave.parties`.
+    this.leaveAccess.register(this.targets, this.orSelf);
   }
 }

@@ -5,6 +5,12 @@
     "update": "Edit customers",
     "delete": "Deactivate and archive customers"
   },
+  "booking": {
+    "view": "View bookings",
+    "create": "Create bookings for other barbers",
+    "update": "Edit and reschedule bookings",
+    "delete": "Cancel bookings"
+  },
   "service": {
     "view": "View services and categories",
     "create": "Add services and categories",
@@ -140,5 +146,8 @@
     "update": "Schedule — update",
     "create": "Schedule — create",
     "delete": "Schedule — delete"
+  },
+  "data": {
+    "export": "Export lists and reports"
   }
 }
