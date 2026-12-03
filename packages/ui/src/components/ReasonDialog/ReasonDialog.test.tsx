@@ -301,4 +301,29 @@ describe('ReasonDialog', () => {
     expect(onConfirm).toHaveBeenLastCalledWith({ note: null });
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
+
+  it('shows the fields an action needs before its reason, between the refusal and the reason (employee status: Last day)', () => {
+    renderIntl(
+      <FormatProvider locale="en" profile="app">
+        <ReasonDialog
+          open
+          title={TITLE}
+          consequence={CONSEQUENCE}
+          source={{ type: 'free' }}
+          note="optional"
+          confirmLabel={TITLE}
+          alert={<p data-testid="refusal">refused</p>}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        >
+          <p data-testid="extra">last day</p>
+        </ReasonDialog>
+      </FormatProvider>,
+    );
+    const refusal = screen.getByTestId('refusal');
+    const extra = screen.getByTestId('extra');
+    const note = screen.getByRole('textbox');
+    expect(refusal.compareDocumentPosition(extra) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(extra.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });
