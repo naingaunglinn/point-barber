@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { type SettingKey, type SettingView, isSettingKey } from '@point/shared';
 import { useFormat } from '@point/ui';
 
+import { useRefNames } from '../../../lib/settings/ref-names';
 import { useCan } from '../../../lib/session/grants';
 import { RowActions } from './RowActions';
 import { SettingForm } from './SettingForm';
@@ -22,6 +23,7 @@ export function SettingRow({ view }: Readonly<{ view: SettingView }>) {
   const tNav = useTranslations('settings.nav');
   const format = useFormat('SettingRow');
   const can = useCan();
+  const refNames = useRefNames(view.key);
   if (!isSettingKey(view.key)) return null; // a key this app does not know yet (a newer API)
   const key: SettingKey = view.key;
   const label = t(view.definition.label_key);
@@ -50,7 +52,11 @@ export function SettingRow({ view }: Readonly<{ view: SettingView }>) {
             <div className="flex flex-col gap-1.5">
               <p className="text-sm font-semibold">{label}</p>
               <p className="break-words" data-testid={`${testId}-value`}>
-                {formatSettingValue(key, view.effective, { t, ...format })}
+                {formatSettingValue(key, view.effective, {
+                  t,
+                  ...format,
+                  ...(refNames === undefined ? {} : { refNames }),
+                })}
               </p>
               {helper === undefined ? null : (
                 <p className="text-sm text-muted-foreground">{helper}</p>

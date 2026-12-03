@@ -49,13 +49,13 @@
     "leave": "အချိန်ဇယားနဲ့ ခွင့်",
     "sales": "ရောင်းချမှုနဲ့ ငွေပေးချေမှု",
     "closing": "နေ့စဉ်စာရင်းပိတ်",
+    "payroll": "လစာ",
     "attendance": "လစာနဲ့ တက်ရောက်မှု",
     "stock": "ပစ္စည်း",
     "website": "Website",
     "dashboard": "Dashboard",
     "system": "စနစ်",
-    "customer": "ဧည့်သည်များ",
-    "payroll": "လစာနဲ့ တက်ရောက်မှု"
+    "customer": "ဧည့်သည်များ"
   },
   "booking": {
     "slot_interval_minutes": {
@@ -148,25 +148,11 @@
       "impact": "[needs text] closing.opening_float_amount impact"
     }
   },
-  "attendance": {
-    "default_radius_meters": {
-      "label": "မူလ Clock-in အကွာအဝေး",
-      "help": "ကိုယ်ပိုင် အကွာအဝေး မထားတဲ့ ဆိုင်ခွဲက clock-in မှာ ဒါကို သုံးပါမယ်။ ဆိုင်ခွဲအသစ်တွေလည်း ဒီအကွာအဝေးနဲ့ စပါမယ် (10–2,000 m)။"
-    },
-    "gps_required": {
-      "label": "Clock in မှာ တည်နေရာ စစ်မယ်",
-      "help": "ပိတ်ရင် အကွာအဝေး နဲ့ တိကျမှုကို မှတ်ပေမဲ့ clock in ကို မတားပါ။"
-    },
-    "max_gps_accuracy_meters": {
-      "label": "တည်နေရာ တိကျမှု ကန့်သတ်",
-      "help": "တည်နေရာ စစ်ထားချိန် ဒီထက် မတိကျတဲ့ ဖုန်း clock in မရပါ (10–2,000 m)။"
-    },
-    "qr_required": {
-      "label": "QR နဲ့ clock in",
-      "help": "ပိတ်ရင် ဝန်ထမ်း ကိုယ်တိုင် clock in မရ၊ manager က မှတ်ပေးရပါမယ်။"
-    }
-  },
   "payroll": {
+    "manual_allocation": {
+      "label": "Manual allocation shares",
+      "help": "Each employee's split of salary over branches. Set on the employee's Pay tab; it cannot be edited here."
+    },
     "late_grace_minutes": {
       "label": "နောက်ကျ ခွင့်ပြုမိနစ်",
       "help": "ဒီမိနစ်အထိ နောက်ကျ / စောထွက်ကို exception မလုပ်ပါ။ 0 = တစ်မိနစ်မှ ရေတွက်။"
@@ -210,6 +196,24 @@
     "unpaid_leave_deduction_enabled": {
       "label": "Deduct unpaid leave",
       "help": "On: approved unpaid leave days are deducted from pay. Off: they are listed but cost nothing."
+    }
+  },
+  "attendance": {
+    "default_radius_meters": {
+      "label": "မူလ Clock-in အကွာအဝေး",
+      "help": "ကိုယ်ပိုင် အကွာအဝေး မထားတဲ့ ဆိုင်ခွဲက clock-in မှာ ဒါကို သုံးပါမယ်။ ဆိုင်ခွဲအသစ်တွေလည်း ဒီအကွာအဝေးနဲ့ စပါမယ် (10–2,000 m)။"
+    },
+    "gps_required": {
+      "label": "Clock in မှာ တည်နေရာ စစ်မယ်",
+      "help": "ပိတ်ရင် အကွာအဝေး နဲ့ တိကျမှုကို မှတ်ပေမဲ့ clock in ကို မတားပါ။"
+    },
+    "max_gps_accuracy_meters": {
+      "label": "တည်နေရာ တိကျမှု ကန့်သတ်",
+      "help": "တည်နေရာ စစ်ထားချိန် ဒီထက် မတိကျတဲ့ ဖုန်း clock in မရပါ (10–2,000 m)။"
+    },
+    "qr_required": {
+      "label": "QR နဲ့ clock in",
+      "help": "ပိတ်ရင် ဝန်ထမ်း ကိုယ်တိုင် clock in မရ၊ manager က မှတ်ပေးရပါမယ်။"
     }
   },
   "stock": {

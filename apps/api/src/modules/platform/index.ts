@@ -37,7 +37,13 @@ export {
   InMemoryRealtimePublisher,
   type SessionMessage,
 } from './realtime/in-memory-publisher.js';
-export { type RealtimeMessage, RealtimePublisher } from './realtime/publisher.js';
+export {
+  type ConnectedUser,
+  type RealtimeMessage,
+  RealtimePublisher,
+  type RefreshResult,
+} from './realtime/publisher.js';
+export { RealtimeDirectory, type SocketSessionState, SocketSessions } from './realtime/ports.js';
 export { PublicLimit, PublicLimitGuard } from './rate-limit/public-limit.js';
 export { StaffSessions } from './rate-limit/staff-sessions.js';
 export { RateLimiter, type RateLimitResult } from './rate-limit/rate-limiter.js';
@@ -74,6 +80,11 @@ export {
   SettingsReader,
   type SettingValues,
 } from './settings/settings-reader.js';
+export {
+  type SettingWriteRequest,
+  type SettingWriteResult,
+  SettingsWrites,
+} from './settings/settings-writes.js';
 export { type RefCheck, SettingRefs } from './settings/setting-refs.js';
 export { TodayBranch, TodayBranchRegistry } from './settings/today-branch.js';
 export { InMemoryStorageService } from './storage/in-memory-storage.service.js';

@@ -230,6 +230,19 @@
     "impact_key": "settings.closing.opening_float_amount.impact"
   },
   {
+    "key": "payroll.manual_allocation",
+    "module": "payroll",
+    "type": "json",
+    "default": {},
+    "scope": "company",
+    "client_readable": false,
+    "read_only": true,
+    "validation": {},
+    "label_key": "settings.payroll.manual_allocation.label",
+    "help_key": "settings.payroll.manual_allocation.help",
+    "impact_key": null
+  },
+  {
     "key": "attendance.gps_required",
     "module": "attendance",
     "type": "boolean",

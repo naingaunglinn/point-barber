@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { plusDays } from '@point/shared';
 
+import type { Tx } from '../../../common/database/transaction-runner.js';
 import { BranchClosuresRepository } from '../repositories/branch-closures.repository.js';
 
 // The closed dates of branches (add-website-management design D1): the read the availability and the
@@ -26,11 +27,14 @@ export class BranchClosures {
 
   /**
    * One entry per closed date of the branches inside `[from, to]` — a non-archived closure over
-   * 12/Oct – 13/Oct gives two entries. Ordered by date, then branch id.
+   * 12/Oct – 13/Oct gives two entries. Ordered by date, then branch id. Without `db` it reads through the
+   * running `TransactionRunner.run` (its `TransactionScope`) or the pool; a caller in another transaction —
+   * a `snapshot`, which sets no scope — passes its own `db` so that it sees what that transaction sees
+   * (add-availability-lookup design D3 step 4).
    */
-  async onDates(query: ClosedDatesQuery): Promise<ClosedDate[]> {
+  async onDates(query: ClosedDatesQuery, db?: Tx): Promise<ClosedDate[]> {
     if (query.branch_ids.length === 0 || query.to < query.from) return [];
-    const rows = await this.repository.touching(query.branch_ids, query.from, query.to);
+    const rows = await this.repository.touching(query.branch_ids, query.from, query.to, db);
     const dates: ClosedDate[] = [];
     for (const row of rows) {
       const last = row.end_date < query.to ? row.end_date : query.to;

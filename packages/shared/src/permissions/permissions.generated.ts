@@ -361,6 +361,46 @@ export const PERMISSION_ENTRIES = [
     description: 'leave_type · delete (archive) — P2.LVT.04',
   },
   {
+    code: 'booking.view',
+    module: 'booking',
+    action: 'view',
+    kind: 'crud',
+    level: 'branch',
+    label_key: 'permission.booking.view',
+    description:
+      "booking · view (bookings list, someone else's booking detail with the phone) — P3.BKG.01 / 05",
+  },
+  {
+    code: 'booking.create',
+    module: 'booking',
+    action: 'create',
+    kind: 'crud',
+    level: 'branch',
+    label_key: 'permission.booking.create',
+    description:
+      'booking · create (for any barber of the branch; a barber books himself without it — owner #9) — P3.BKG.04',
+  },
+  {
+    code: 'booking.update',
+    module: 'booking',
+    action: 'update',
+    kind: 'crud',
+    level: 'branch',
+    label_key: 'permission.booking.update',
+    description:
+      "booking · update (edit the details of someone else's booking, reschedule, no-show alarm and snooze) — P3.BKG.06 / 07 / 08 / 10 / 11 / 12",
+  },
+  {
+    code: 'booking.delete',
+    module: 'booking',
+    action: 'delete',
+    kind: 'crud',
+    level: 'branch',
+    label_key: 'permission.booking.delete',
+    description:
+      'booking · delete (cancel — the row is kept, final; also the no-show reason) — P3.BKG.09',
+  },
+  {
     code: 'booking_cancel_reason.view',
     module: 'booking_cancel_reason',
     action: 'view',
@@ -696,6 +736,43 @@ export const PERMISSION_ENTRIES = [
     level: 'private',
     label_key: 'permission.payroll.delete',
     description: 'payroll · delete (cancel a DRAFT or CALCULATED run) — P5.RUN.15, API Part 5 §14',
+  },
+  {
+    code: 'payroll_category.view',
+    module: 'payroll_category',
+    action: 'view',
+    kind: 'crud',
+    level: 'private',
+    label_key: 'permission.payroll_category.view',
+    description:
+      'payroll_category · view (the payroll line categories, archived ones included) — P5.CAT.01',
+  },
+  {
+    code: 'payroll_category.create',
+    module: 'payroll_category',
+    action: 'create',
+    kind: 'crud',
+    level: 'private',
+    label_key: 'permission.payroll_category.create',
+    description: 'payroll_category · create — P5.CAT.02',
+  },
+  {
+    code: 'payroll_category.update',
+    module: 'payroll_category',
+    action: 'update',
+    kind: 'crud',
+    level: 'private',
+    label_key: 'permission.payroll_category.update',
+    description: 'payroll_category · update (rename, status, order) — P5.CAT.03',
+  },
+  {
+    code: 'payroll_category.delete',
+    module: 'payroll_category',
+    action: 'delete',
+    kind: 'crud',
+    level: 'private',
+    label_key: 'permission.payroll_category.delete',
+    description: 'payroll_category · delete (archive and restore) — P5.CAT.04 / 05',
   },
   {
     code: 'receivable.issue',
@@ -1359,5 +1436,15 @@ export const PERMISSION_ENTRIES = [
     level: 'branch',
     label_key: 'permission.leave.approve',
     description: 'leave · approve (approve / reject; cancel APPROVED) — P2.LV.06/07/08',
+  },
+  {
+    code: 'data.export',
+    module: 'data',
+    action: 'export',
+    kind: 'special',
+    level: 'mixed',
+    label_key: 'permission.data.export',
+    description:
+      "data · export (gates the Export menu; the source screen's own view code still applies) — P8.EXP.01",
   },
 ] as const;

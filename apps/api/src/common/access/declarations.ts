@@ -29,7 +29,9 @@ export type BranchPath = string;
 
 /**
  * `employee:<param>` — the P1-RULE-11 target set of the employee in that route parameter, or in a request
- * member named as `employee:body.<field>` / `employee:query.<field>` (add-schedule-roster P2.SHF.08).
+ * member named as `employee:body.<field>` / `employee:query.<field>` (add-schedule-roster P2.SHF.08). A trailing
+ * `?` (`employee:body.employee_id?`) makes the member optional: absent means the caller's own employee, which
+ * the orSelf path `body.employee_id?` then matches (add-leave-requests design D4 · P2.LV.03).
  */
 export type EmployeeTarget = `employee:${string}`;
 
