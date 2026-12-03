@@ -208,7 +208,9 @@ test.describe('8.1 Flow "send and receive" — T1, B1 to B3', () => {
     await expect(page.getByTestId('transfer-page')).toBeVisible();
     const id = page.url().split('/').at(-1) ?? '';
     await sendOnScreen(page);
-    await expect(page.locator('[data-sonner-toast]')).toContainText('−3');
+    await expect(page.locator('[data-sonner-toast]:not([data-removed="true"])')).toContainText(
+      '−3',
+    );
     await expectNoOverflow(page, DESKTOP.width);
     await desk.context.close();
 
