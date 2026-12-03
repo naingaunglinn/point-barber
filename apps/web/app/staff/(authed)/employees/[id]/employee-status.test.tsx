@@ -125,7 +125,11 @@ describe('The header actions of a status change', () => {
 
   it('Scenario: Re-activation — Ko Naing has a visible Re-activate button; it acts at once, the badge becomes Active and the toast is shown', async () => {
     const toastSuccess = vi.spyOn(toast, 'success');
-    stateful(NAING, EmployeeStatus.ACTIVE, json(200, { ...NAING, status: 1, warnings: [] }));
+    stateful(
+      NAING,
+      EmployeeStatus.ACTIVE,
+      json(200, { ...NAING, status: EmployeeStatus.ACTIVE, warnings: [] }),
+    );
     renderPos(<EmployeeScreen id={NAING.id} />, { me: PEOPLE.kyawZin });
     await screen.findByTestId('employee-header');
     expect(within(screen.getByTestId('employee-status-badge')).getByText('Inactive')).toBeTruthy();
@@ -180,7 +184,7 @@ describe('The leaving dialog', () => {
       EmployeeStatus.RESIGNED,
       json(200, {
         ...AUNG,
-        status: 2,
+        status: EmployeeStatus.RESIGNED,
         warnings: [{ code: 'future_bookings', items: FIVE }],
       }),
     );
@@ -219,7 +223,11 @@ describe('The leaving dialog', () => {
   });
 
   it('with no later booking the dialog closes after the request', async () => {
-    stateful(AUNG, EmployeeStatus.INACTIVE, json(200, { ...AUNG, status: 0, warnings: [] }));
+    stateful(
+      AUNG,
+      EmployeeStatus.INACTIVE,
+      json(200, { ...AUNG, status: EmployeeStatus.INACTIVE, warnings: [] }),
+    );
     renderPos(<EmployeeScreen id={AUNG.id} />, { me: PEOPLE.kyawZin });
     await screen.findByTestId('employee-header');
     menu();

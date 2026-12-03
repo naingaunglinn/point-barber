@@ -37,6 +37,8 @@ const LATE_ENTRY: ReasonSource = {
   ],
 };
 const OPEN = 'Open';
+const REFUSED = 'refused';
+const LAST_DAY = 'last day';
 const TITLE = 'Cancel booking';
 const CONSEQUENCE =
   "Ma Su's booking of 05/Oct/2026 2:30 PM with Ko Aung at Point 3.0 is cancelled.";
@@ -312,11 +314,11 @@ describe('ReasonDialog', () => {
           source={{ type: 'free' }}
           note="optional"
           confirmLabel={TITLE}
-          alert={<p data-testid="refusal">refused</p>}
+          alert={<p data-testid="refusal">{REFUSED}</p>}
           onConfirm={vi.fn()}
           onCancel={vi.fn()}
         >
-          <p data-testid="extra">last day</p>
+          <p data-testid="extra">{LAST_DAY}</p>
         </ReasonDialog>
       </FormatProvider>,
     );
