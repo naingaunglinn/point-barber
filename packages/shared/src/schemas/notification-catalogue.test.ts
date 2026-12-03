@@ -97,3 +97,38 @@ describe('add-cash-outs-returns · the two cash-out notification rows (task 2.3)
     ]);
   });
 });
+
+// add-notifications-inbox task 1.5 — the two first real types (design D9 · D10): both mandatory, category
+// 6 (SECURITY), no toast, no link.
+describe('add-notifications-inbox · the login.new_device and job.failed rows (task 1.5)', () => {
+  const rows = parseCatalogue(file);
+
+  it('are in the file', () => {
+    const codes = rows.map((entry) => entry.code);
+    expect(codes).toContain('login.new_device');
+    expect(codes).toContain('job.failed');
+  });
+
+  it.each(['login.new_device', 'job.failed'])(
+    '%s is mandatory, category 6, no toast, no link',
+    (code) => {
+      expect(rows.find((entry) => entry.code === code)).toMatchObject({
+        mandatory: true,
+        category: 6,
+        toast: false,
+        link_pattern: null,
+      });
+    },
+  );
+
+  it('keeps the actor for login.new_device and sends job.failed to the settings.update holders', () => {
+    expect(rows.find((entry) => entry.code === 'login.new_device')).toMatchObject({
+      recipient_rule: 3,
+      exclude_actor: false,
+    });
+    expect(rows.find((entry) => entry.code === 'job.failed')).toMatchObject({
+      recipient_rule: 1,
+      related_code: 'settings.update',
+    });
+  });
+});
