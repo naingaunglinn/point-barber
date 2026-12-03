@@ -37,7 +37,7 @@ const LATE_ENTRY: ReasonSource = {
   ],
 };
 const OPEN = 'Open';
-const REFUSED = 'refused';
+const REFUSAL_TEXT = 'refused';
 const LAST_DAY = 'last day';
 const TITLE = 'Cancel booking';
 const CONSEQUENCE =
@@ -314,7 +314,7 @@ describe('ReasonDialog', () => {
           source={{ type: 'free' }}
           note="optional"
           confirmLabel={TITLE}
-          alert={<p data-testid="refusal">{REFUSED}</p>}
+          alert={<p data-testid="refusal">{REFUSAL_TEXT}</p>}
           onConfirm={vi.fn()}
           onCancel={vi.fn()}
         >
