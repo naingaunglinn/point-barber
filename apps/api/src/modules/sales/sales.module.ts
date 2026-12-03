@@ -18,6 +18,7 @@ import {
 import { SchedulingModule } from '../scheduling/index.js';
 import { CollectorList } from './collectors/collector-list.js';
 import { SaleAccess } from './access/sale-access.js';
+import { SaleEventCollector } from './events/sale-event-collector.js';
 import { AdjustmentsController } from './adjustments/adjustments.controller.js';
 import { Adjustments } from './adjustments/adjustments.js';
 import { SalesCustomerActivity } from './customer-activity/sales-customer-activity.js';
@@ -117,6 +118,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     SalesCustomerActivity,
     VisitsRegistry,
     Sales,
+    SaleEventCollector,
     SaleLines,
     ProductSales,
     SaleView,
@@ -146,6 +148,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     PaymentMethods,
     VisitsRegistry,
     Sales,
+    SaleEventCollector,
     SaleLines,
     ProductSales,
     SaleView,
