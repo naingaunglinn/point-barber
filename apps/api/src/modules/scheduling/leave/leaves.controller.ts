@@ -37,9 +37,7 @@ import {
 } from './leaves.js';
 
 // The nine leave endpoints of add-leave-requests (P2.LV.01 – 09 · design D2): one access declaration each
-// (API-PERM-02 · CG-API-02), every handler one service call (CG-API-01). The routes whose service methods a
-// later part builds answer 500 until then (A3: create, edit · A4: the decisions, cancel and the reads of one
-// leave). No `Idempotency-Key`: a double create meets the overlap (409) and the state actions are idempotent
+// (API-PERM-02 · CG-API-02), every handler one service call (CG-API-01). No `Idempotency-Key`: a double create meets the overlap (409) and the state actions are idempotent
 // by state (LR1).
 
 const ENTITY = 'params.id→entity.branch_ids';

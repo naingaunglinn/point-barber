@@ -10,6 +10,8 @@ export {
   type QuotePair,
   type QuoteInput,
   type QuoteRefusal,
+  type QuoteSettings,
+  type QuoteSheet,
   type QuotedItem,
   toQuoteDto,
 } from './price-quote/price-quote.js';

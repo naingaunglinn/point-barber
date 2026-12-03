@@ -17,10 +17,10 @@ import { type SeededApp, seededApp } from './helpers/seeded.js';
 
 // add-stock-counts task 2.1 — the reach of the eight routes (P6-RULE-01 · API-PERM-02 / 03 · design D2 · CN7 ·
 // CG-TEST-05): U Kyaw Zin, Ma Hnin, Ko Zaw and Ko Aung against Ma Hnin's count at B3, Ko Zaw's at B1 and the
-// Admin's at B2. An allowed request reaches its handler: entry and add answer with a refusal that writes nothing
-// (an unknown line 400, a product already on the count 409); post and cancel are not built yet and answer 500 until
-// part A4. So what these tests prove is the guard: the allowed pass, the others get the answer the spec names, and
-// nothing is written either way.
+// Admin's at B2. An allowed request reaches a handler that is not built yet (entry, add, review, post, cancel
+// are answered by their handlers with a refusal that writes nothing: an unknown line 400, a product already on the
+// count 409, an uncounted line 422, a blank cancel reason 400), so what these tests prove is the guard: the allowed
+// pass, the others get the answer the spec names, and nothing is written either way.
 let s: SeededApp;
 let c: CountClient;
 let who: Callers;
@@ -60,7 +60,7 @@ const countRoutes: [
   ['add', (id, who_) => c.post(`/stock-counts/${id}/items`, { product_id: products.POMADE }, who_)],
   ['review', (id, who_) => c.get(`/stock-counts/${id}/review`, who_)],
   ['post', (id, who_) => c.post(`/stock-counts/${id}/post`, {}, who_)],
-  ['cancel', (id, who_) => c.post(`/stock-counts/${id}/cancel`, { reason: 'No' }, who_)],
+  ['cancel', (id, who_) => c.post(`/stock-counts/${id}/cancel`, { reason: ' ' }, who_)],
 ];
 
 describe('add-stock-counts · inventory · Count writes need stock.count for the count’s branch; reads need any stock code', () => {
@@ -138,7 +138,7 @@ describe('add-stock-counts · inventory · Count writes need stock.count for the
       c.post(`/stock-counts/${b3}/items`, { product_id: products.POMADE }),
       c.get(`/stock-counts/${b3}/review`),
       c.post(`/stock-counts/${b3}/post`, {}),
-      c.post(`/stock-counts/${b3}/cancel`, { reason: 'No' }),
+      c.post(`/stock-counts/${b3}/cancel`, { reason: ' ' }),
     ]);
     expect(answers.map((res) => res.status)).toStrictEqual(Array(8).fill(401));
   });
