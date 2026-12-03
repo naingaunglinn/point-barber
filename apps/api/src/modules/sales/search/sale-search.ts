@@ -1,5 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { type Mmk, type SaleSearchHit, SaleStatus, escapeLike, moneyToWire, toMmtIso } from '@point/shared';
+import {
+  type Mmk,
+  type SaleSearchHit,
+  SaleStatus,
+  escapeLike,
+  moneyToWire,
+  toMmtIso,
+} from '@point/shared';
 import { z } from 'zod';
 
 import { type ReadScope } from '../../../common/access/read-scope.js';
@@ -23,7 +30,9 @@ const rowSchema = z.object({
 export class SaleSearch implements SaleSearchPort {
   async find(db: Tx, prefix: string, branches: ReadScope, limit: number): Promise<SaleSearchHit[]> {
     const scope =
-      branches === 'all' ? Prisma.empty : Prisma.sql`AND s.branch_id = ANY(${[...branches]}::uuid[])`;
+      branches === 'all'
+        ? Prisma.empty
+        : Prisma.sql`AND s.branch_id = ANY(${[...branches]}::uuid[])`;
     const rows = await db.$queryRaw<unknown[]>`
       SELECT s.id, s.receipt_number, s.finished_at, s.branch_id, s.total_amount
       FROM sales s

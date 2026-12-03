@@ -1,8 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { type BookingSearchHit, BookingStatus, type CustomerQuery, codeOf, toMmtIso } from '@point/shared';
+import {
+  type BookingSearchHit,
+  BookingStatus,
+  type CustomerQuery,
+  codeOf,
+  toMmtIso,
+} from '@point/shared';
 import { z } from 'zod';
 
-import { type ReadScope, } from '../../../common/access/read-scope.js';
+import { type ReadScope } from '../../../common/access/read-scope.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { Prisma } from '../../../generated/prisma/client.js';
 import type { BookingReach, BookingSearchPort } from '../../platform/index.js';
@@ -23,7 +29,8 @@ const rowSchema = z.object({
 });
 
 function reachOf(reach: BookingReach): Prisma.Sql {
-  if ('ownEmployeeId' in reach) return Prisma.sql`b.booked_employee_id = ${reach.ownEmployeeId}::uuid`;
+  if ('ownEmployeeId' in reach)
+    return Prisma.sql`b.booked_employee_id = ${reach.ownEmployeeId}::uuid`;
   return inScope(reach.branches);
 }
 

@@ -36,9 +36,7 @@ beforeAll(async () => {
 afterAll(() => s.close());
 
 async function search(person: FixturePerson, query: string): Promise<GlobalSearchResult> {
-  const res = await s.http
-    .get(`/api/v1/search${query}`)
-    .set('Cookie', cookies.get(person) ?? '');
+  const res = await s.http.get(`/api/v1/search${query}`).set('Cookie', cookies.get(person) ?? '');
   expect(res.status).toBe(200);
   return globalSearchResultSchema.parse(res.body);
 }

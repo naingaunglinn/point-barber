@@ -8,7 +8,13 @@ import { codeOf, wireAmount, wireDateTime } from './wire.js';
 // customers and bookings items are the objects of Part 3 §6 (GS-C), the sales item is `SaleSearchHit`, the
 // employees item the OpenAPI `SearchHit` (part A2).
 
-export const SearchLimits = { Q_MIN: 2, Q_MAX: 100, LIMIT_MIN: 1, LIMIT_MAX: 10, LIMIT_DEFAULT: 5 } as const;
+export const SearchLimits = {
+  Q_MIN: 2,
+  Q_MAX: 100,
+  LIMIT_MIN: 1,
+  LIMIT_MAX: 10,
+  LIMIT_DEFAULT: 5,
+} as const;
 
 /** The query of P1.SYS.04: `q` trimmed, 2 – 100 characters; `limit` 1 – 10 per group, default 5. */
 export const globalSearchQuerySchema = z.object({

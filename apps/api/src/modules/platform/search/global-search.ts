@@ -52,7 +52,8 @@ export class GlobalSearch {
 
   /** A booking code → the branches the codes cover; none → the caller's own bookings (P3-RULE-11). */
   private bookingReach({ grants, employeeId }: SearchCaller): BookingReach | null {
-    if (grants.anyOf('booking')) return { branches: toReadScope(grants.branchesOfModule('booking')) };
+    if (grants.anyOf('booking'))
+      return { branches: toReadScope(grants.branchesOfModule('booking')) };
     return employeeId === undefined ? null : { ownEmployeeId: employeeId };
   }
 }

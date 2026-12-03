@@ -20,9 +20,7 @@ export interface CustomerSearchPort {
 }
 
 /** Whose bookings the bookings group may hold: the branches of a booking code, or one barber's own. */
-export type BookingReach =
-  | { readonly branches: ReadScope }
-  | { readonly ownEmployeeId: string };
+export type BookingReach = { readonly branches: ReadScope } | { readonly ownEmployeeId: string };
 
 /** The bookings group (owner GS2): `business_date` today or later, earliest first. */
 export interface BookingSearchPort {
