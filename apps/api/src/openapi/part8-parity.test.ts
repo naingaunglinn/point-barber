@@ -81,6 +81,41 @@ const PART8: Record<string, Schema> = {
     required: ['url', 'expires_at'],
     properties: { url: { type: 'string', format: 'uri' }, expires_at: dateTime },
   },
+  // add-data-export task 1.3 - P8.EXP.01 - 04 (`Export` and `ExportCreate` of part8-platform.yaml; the
+  // download link answers `SignedUrl`). `ExportCreate.query` is an open object.
+  ExportCreate: {
+    required: ['kind', 'format'],
+    properties: {
+      kind: {
+        type: 'string',
+        enum: ['report', 'list', 'booking_qr_poster', 'attendance_qr_poster'],
+      },
+      key: { type: 'string' },
+      format: { type: 'string', enum: ['csv', 'xlsx', 'pdf'] },
+      query: { type: 'object' },
+      branch_id: uuid,
+      size: { type: 'string', enum: ['A5', 'A6'] },
+      language: { type: 'integer', enum: [1, 2] },
+    },
+  },
+  Export: {
+    required: ['id', 'kind', 'format', 'status', 'truncated', 'created_at'],
+    properties: {
+      id: uuid,
+      kind: { type: 'string' },
+      key: { type: ['string', 'null'] },
+      format: { type: 'string', enum: ['csv', 'xlsx', 'pdf'] },
+      status: { type: 'string', enum: ['queued', 'running', 'completed', 'failed'] },
+      row_count: { type: ['integer', 'null'] },
+      truncated: { type: 'boolean' },
+      file_name: { type: ['string', 'null'] },
+      size_bytes: { type: ['integer', 'null'] },
+      error_code: { type: ['string', 'null'] },
+      created_at: dateTime,
+      completed_at: { type: ['string', 'null'], format: 'date-time' },
+      expires_at: { type: ['string', 'null'], format: 'date-time' },
+    },
+  },
   // add-data-import task 1.4 - P8.IMP.03 / 05 / 07 (`ImportOptions`, `ImportCreate`, `ImportMapping`, `ImportJob`
   // and `ImportRow` of part8-platform.yaml). `Attachment` is the file member of `ImportJob`.
   ImportOptions: {
@@ -241,7 +276,7 @@ function expectParity(contractIn: Schema, generatedIn: Schema, path: string): vo
     expectParity(member, members[name] as Schema, `${path}.${name}`);
 }
 
-describe('generated schemas = OpenAPI Part 8 (add-attachments-upload task 1.5 · add-data-import task 1.4)', () => {
+describe('generated schemas = OpenAPI Part 8 (add-attachments-upload task 1.5 · add-data-export task 1.3 · add-data-import task 1.4)', () => {
   it.each(Object.keys(PART8))('%s', (name) => {
     expect(generated[name], name).toBeDefined();
     expectParity(PART8[name] as Schema, generated[name] as Schema, name);

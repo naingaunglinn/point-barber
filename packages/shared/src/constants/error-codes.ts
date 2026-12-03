@@ -110,6 +110,8 @@ export const ErrorCode = {
   EMPLOYEE_INACTIVE: 'employee_inactive',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · D-SCH-02 (task 2.2)
   END_BEFORE_START: 'end_before_start',
+  // add-data-export — API-ERR-02 · P8.EXP.01 · P8-RULE-08 (task 1.4; 422 with row_count, max_rows)
+  EXPORT_TOO_LARGE: 'export_too_large',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   FILE_TOO_LARGE: 'file_too_large',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
