@@ -1,8 +1,13 @@
-import { Controller, Post, UseInterceptors } from '@nestjs/common';
+import { Controller, Get, Param, Patch, Post, UseInterceptors } from '@nestjs/common';
 import {
   type BookingCreate as BookingCreateBody,
   type BookingCreatedDto,
+  type BookingDetailsUpdate,
+  type BookingDto,
+  type MyBookingsQuery,
   bookingCreateSchema,
+  bookingDetailsUpdateSchema,
+  myBookingsQuerySchema,
 } from '@point/shared';
 
 import { Can, CanView, Self } from '../../../common/access/declarations.js';

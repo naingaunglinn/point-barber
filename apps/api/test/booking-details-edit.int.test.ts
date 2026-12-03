@@ -70,9 +70,16 @@ describe('who edits', () => {
     expect(res.body).toMatchObject({ code: 'forbidden', context: { required: 'booking.update' } });
   });
 
-  it('Scenario: another branch — Ko Htet gets 404', async () => {
+  it('Scenario: another branch — Ko Zaw, a manager of B1 who holds booking.update there, gets 404', async () => {
     const booking = await bookedBooking();
-    expect((await edit(who.htet, booking, { customer_name: 'x' })).status).toBe(404);
+    expect((await edit(who.zaw, booking, { customer_name: 'x' })).status).toBe(404);
+  });
+
+  it('a barber of another branch with the view code only (Ko Htet) is refused 403 with context.required booking.update', async () => {
+    const booking = await bookedBooking();
+    const res = await edit(who.htet, booking, { customer_name: 'x' });
+    expect(res.status).toBe(403);
+    expect(res.body).toMatchObject({ context: { required: 'booking.update' } });
   });
 });
 
