@@ -33,6 +33,7 @@ import { DisplayNames } from './directory/display-names.js';
 import { PeopleDirectory } from './directory/people-directory.js';
 import { RecipientDirectory } from './directory/recipient-directory.js';
 import { PublicPeople } from './directory/public-people.js';
+import { EmployeeCreator } from './employees/employee-creator.js';
 import { EmployeeAssignments } from './employees/employee-assignments.js';
 import { EmployeeCodes } from './employees/employee-codes.js';
 import { InvitedUsers } from './employees/invited-users.js';
@@ -55,6 +56,7 @@ import { CompanyRepository } from './repositories/company.repository.js';
 import { DisplayNameRepository } from './repositories/display-name.repository.js';
 import { EmployeeDetailRepository } from './repositories/employee-detail.repository.js';
 import { EmployeeListRepository } from './repositories/employee-list.repository.js';
+import { EmployeeCreateRepository } from './repositories/employee-create.repository.js';
 import { EmployeeRepository } from './repositories/employee.repository.js';
 import { PeopleRepository } from './repositories/people.repository.js';
 import { RecipientsRepository } from './repositories/recipients.repository.js';
@@ -130,6 +132,8 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     EmployeeDirectory,
     Employees,
     EmployeeAssignments,
+    EmployeeCreateRepository,
+    EmployeeCreator,
     // add-service-prices (design D1 / D8): the picker and the port `catalog` implements.
     EmployeePickerRepository,
     EligibilityFilter,
