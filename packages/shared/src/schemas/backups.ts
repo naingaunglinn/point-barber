@@ -107,3 +107,39 @@ export type RestoreAuthorizeBody = z.infer<typeof restoreAuthorizeSchema>;
 export type BackupCancelBody = z.infer<typeof backupCancelSchema>;
 export type BackupRunStartBody = z.infer<typeof backupRunStartSchema>;
 export type BackupRunFinishBody = z.infer<typeof backupRunFinishSchema>;
+
+/** Why a run cannot be restored, checked in this order (P8-RULE-10 · P8.BAK.02). */
+export type BackupRestorableReason = 'kind' | 'not_success' | 'retention_expired';
+
+/** `BackupRun` of OpenAPI Part 8 (P8.BAK.01 / 02): times in `+06:30`, no key, password or bucket member. */
+export interface BackupRunView {
+  readonly id: string;
+  readonly kind: number;
+  readonly status: number;
+  readonly started_at: string;
+  readonly finished_at: string | null;
+  readonly size_bytes: number | null;
+  readonly location: string | null;
+  readonly checksum: string | null;
+  readonly error_message: string | null;
+  readonly performed_by: { readonly user_id: string; readonly display_name: string } | null;
+  readonly reason: string | null;
+  readonly notified_at: string | null;
+  readonly restorable: boolean;
+  readonly restorable_reason: BackupRestorableReason | null;
+}
+
+/** The `summary` of the list: independent of the filters and the page (P8.BAK.01). */
+export interface BackupListSummary {
+  readonly last_daily_success_at: string | null;
+  readonly last_weekly_success_at: string | null;
+  readonly last_restore_test: { readonly at: string; readonly status: number } | null;
+  readonly pending_restore_id: string | null;
+}
+
+export interface BackupListPage {
+  readonly items: readonly BackupRunView[];
+  readonly next_cursor: string | null;
+  readonly total: null;
+  readonly summary: BackupListSummary;
+}
