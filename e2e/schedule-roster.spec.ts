@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { expect, test } from './fixtures.js';
 import { meClock, readJson } from './helpers/json.js';
+import { APP_HEADERS } from './helpers/sign-in.js';
 import { restartApi, sql } from './helpers/stack.js';
 import { utcDateOf } from './helpers/utc-date.js';
 import {
@@ -166,6 +167,7 @@ test.describe('add-schedule-roster · scheduling · the roster end to end', () =
     // The fixture seeds patterns, not shifts: "Generate" (P2.SHF.06, a queued job) writes Ko Aung's from his
     // Monday … Saturday pattern, and the roster read shows his Friday once the job ran.
     const queued = await hninApi.post('/api/v1/schedule/generate', {
+      headers: APP_HEADERS,
       data: { branch_id: B3, employee_id: KO_AUNG },
     });
     expect(queued.status()).toBe(202);
