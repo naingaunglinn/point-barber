@@ -1,4 +1,4 @@
-import { branchRoom } from '@point/shared';
+import { PurchaseStatus, branchRoom } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -160,7 +160,8 @@ describe('add-purchases · notifications · post tells the drafter and the branc
   });
 
   it('Scenario: The Admin posts his own purchase — no notification, the event goes to B1, B2 and B3', async () => {
-    at('2026-10-05T10:00:00+06:30');
+    // P2's purchase date is 10:30 AM: never in the future when it is made.
+    at('2026-10-05T10:35:00+06:30');
     const p2 = await draft(p2Body(), who.kyawZin);
     const before = (await rowsOf(POSTED)).length;
     at('2026-10-05T10:45:00+06:30');
@@ -205,7 +206,7 @@ describe('add-purchases · notifications · post tells the drafter and the branc
     vi.spyOn(s.app.get(Notifications), 'emit').mockRejectedValue(new Error('inbox is down'));
     const posted = await total(p1.id, p1.updated_at, 85_000);
     expect(posted.status).toBe(200);
-    expect((posted.body as { status: number }).status).toBe(1);
+    expect((posted.body as { status: number }).status).toBe(PurchaseStatus.POSTED);
     await background.drain();
     expect((await c.get(`/purchases/${p1.id}`, who.kyawZin)).status).toBe(200);
   });
