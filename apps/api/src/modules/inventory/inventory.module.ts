@@ -55,6 +55,7 @@ import { PurchaseChecks } from './purchases/purchase-checks.js';
 import { PurchaseDtos } from './purchases/purchase-dtos.js';
 import { PurchaseCosts } from './purchases/purchase-costs.js';
 import { PurchaseLabelsAdapter } from './purchases/purchase-labels-adapter.js';
+import { PurchaseNotifier } from './purchases/purchase-notifier.js';
 import { PurchasePost } from './purchases/purchase-post.js';
 import { PurchaseReads } from './purchases/purchase-reads.js';
 import { PurchaseWrites } from './purchases/purchase-writes.js';
@@ -173,6 +174,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     PurchaseCosts,
     SupplierPicker,
     PurchaseLabelsAdapter,
+    PurchaseNotifier,
     PurchaseAccess,
     TransfersRepository,
     TransferDtos,
@@ -219,6 +221,7 @@ export class InventoryModule implements OnModuleInit {
     private readonly reasons: AdjustmentReasons,
     private readonly purchaseAccess: PurchaseAccess,
     private readonly purchaseLabels: PurchaseLabelsAdapter,
+    private readonly purchaseNotifier: PurchaseNotifier,
     private readonly labelsRegistry: PurchaseLabelsRegistry,
     private readonly orSelf: OrSelfResolvers,
     private readonly jobs: Jobs,
@@ -229,6 +232,8 @@ export class InventoryModule implements OnModuleInit {
 
   onModuleInit(): void {
     this.access.register(this.targets);
+    // add-purchases design D10: the two notifications, after the commit of a send to admin and of a post.
+    this.purchaseNotifier.register();
     // add-stock-levels-usage design D11: the nightly comparison of the cache with the ledger, 01:30 Myanmar time.
     this.jobs.register<unknown>(STOCK_RECONCILE_LEVELS, () =>
       this.reconcileJob.run().then(() => undefined),
