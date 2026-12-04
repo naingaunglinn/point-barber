@@ -10,7 +10,8 @@
     "prices": "ဈေးနှုန်း",
     "leaveTypes": "ခွင့်အမျိုးအစားများ",
     "cancelReasons": "Cancel အကြောင်းပြချက်များ",
-    "discountCodes": "လျှော့ငွေ ကုဒ်များ"
+    "discountCodes": "လျှော့ငွေ ကုဒ်များ",
+    "stock_adjustment_reasons": "Stock ချိန်ညှိ အကြောင်းပြချက်များ"
   },
   "company": {
     "title": "ကုမ္ပဏီ",
