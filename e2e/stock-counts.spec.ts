@@ -182,7 +182,11 @@ async function expectNoOverflow(page: Page, width: number): Promise<void> {
   );
 }
 
+/** Axe reads the colours at the moment it runs, so a button still fading in (a pressed tab) would read as low contrast. */
 async function expectNoViolations(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((animation) => animation.finished)),
+  );
   expect((await new AxeBuilder({ page }).analyze()).violations).toStrictEqual([]);
 }
 
