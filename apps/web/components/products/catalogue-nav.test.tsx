@@ -41,7 +41,7 @@ const railLinks = () =>
   [...document.querySelectorAll('[data-slot="rail"] a')].map((a) => a.getAttribute('href'));
 
 describe('the Stock rail module and the More list', () => {
-  it('Scenario: The Manager sees Stock — Products, Stock levels and Suppliers', async () => {
+  it('Scenario: The Manager sees Stock — Products, Stock levels, Movements and Suppliers', async () => {
     render(PEOPLE.hnin, <MoreScreen />);
     const list = await screen.findByTestId('more-stock');
     expect(within(list).getByRole('heading', { name: 'Stock' })).toBeTruthy();
@@ -49,7 +49,7 @@ describe('the Stock rail module and the More list', () => {
       within(list)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
-    ).toStrictEqual(['/stock/products', '/stock/levels', '/stock/suppliers']);
+    ).toStrictEqual(['/stock/products', '/stock/levels', '/stock/movements', '/stock/suppliers']);
     // The module opens its first screen, and its screens are the sub-navigation.
     expect(railLinks()).toContain('/stock/products');
     const module = document.querySelector('[data-slot="rail"] a[href="/stock/products"]');
@@ -59,7 +59,7 @@ describe('the Stock rail module and the More list', () => {
       within(subNav)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toStrictEqual(['Products', 'Stock levels', 'Suppliers']);
+    ).toStrictEqual(['Products', 'Stock levels', 'Movements', 'Suppliers']);
     // The manager has no stock-adjustment-reason code: Settings lists no such entry.
     expect(screen.queryByTestId('more-settings-stock_adjustment_reasons')).toBeNull();
   });
@@ -71,7 +71,7 @@ describe('the Stock rail module and the More list', () => {
       within(list)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
-    ).toStrictEqual(['/stock/levels']);
+    ).toStrictEqual(['/stock/levels', '/stock/movements', '/stock/usage']);
     unmount();
     render(PEOPLE.aung, <ProductsScreen />);
     await screen.findByTestId('refused-page');

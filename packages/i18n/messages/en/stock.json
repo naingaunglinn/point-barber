@@ -38,13 +38,54 @@
     "setThreshold": "Set threshold",
     "title": "Stock levels"
   },
+  "movements": {
+    "title": "Movements",
+    "empty": "No movements to show yet.",
+    "emptySearch": "No movement matches these filters.",
+    "newAdjustment": "New adjustment",
+    "column": {
+      "balance": "Balance after",
+      "by": "By",
+      "date": "Date and time",
+      "note": "Note",
+      "quantity": "Quantity",
+      "reason": "Reason",
+      "reference": "Reference",
+      "type": "Type"
+    },
+    "filter": {
+      "allProducts": "All products",
+      "from": "From",
+      "product": "Product",
+      "recordedBy": "Recorded by",
+      "to": "To",
+      "type": "Type",
+      "clearProduct": "All products",
+      "chooseProduct": "Choose a product",
+      "everyone": "Everyone"
+    },
+    "drawer": {
+      "title": "Movement",
+      "branch": "Branch",
+      "product": "Product"
+    },
+    "reference": {
+      "count": "Stock count",
+      "purchase": "Purchase",
+      "refund": "Refund",
+      "sale": "Sale",
+      "transfer": "Transfer"
+    }
+  },
   "nav": {
     "levels": "Stock levels",
+    "movements": "Movements",
     "products": "Products",
     "purchases": "Purchases",
     "suppliers": "Suppliers",
     "title": "Stock",
-    "transfers": "Transfers"
+    "transfers": "Transfers",
+    "usage": "Usage"
   },
   "picker": {
     "empty": "No product matches.",
@@ -53,6 +94,11 @@
     "searchPlaceholder": "Name or SKU",
     "title": "Choose a product"
   },
+  "recompute": {
+    "action": "Recompute",
+    "confirm": "Recount the cached quantities from the movement ledger? No movement is added.",
+    "result": "Checked {checked} · fixed {fixed}"
+  },
   "threshold": {
     "conflict": "This row was changed by someone else. Reload to see the new value.",
     "label": "Low-stock threshold",
@@ -60,5 +106,27 @@
     "save": "Save threshold",
     "title": "Set threshold",
     "useDefault": "Use product default"
+  },
+  "usage": {
+    "title": "Used up a bottle/box",
+    "noUndo": "A wrong entry is corrected by your manager.",
+    "chooseBranch": "Which branch are you working at today?",
+    "quantity": "Quantity",
+    "decrease": "Fewer",
+    "increase": "More",
+    "addDetails": "Add reason or note",
+    "reason": "Reason",
+    "reasonSearch": "Search reasons",
+    "note": "Note",
+    "save": "Save",
+    "saved": "Saved",
+    "recent": {
+      "title": "My recent usage",
+      "empty": "Nothing recorded in the last 30 days."
+    }
+  },
+  "warning": {
+    "negative": "Stock of {product} at {branch} is now {quantity}.",
+    "low": "Low stock: {product} {quantity} left at {branch}."
   }
 }
