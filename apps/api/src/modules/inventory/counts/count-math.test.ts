@@ -137,7 +137,10 @@ describe('approxCostOf', () => {
 
   it('leaves out a line that is not counted and a line with no known cost', () => {
     expect(
-      approxCostOf([priced('colour', 7, 8), priced('shampoo', null, 11), priced('pomade', 4, 5)], costs),
+      approxCostOf(
+        [priced('colour', 7, 8), priced('shampoo', null, 11), priced('pomade', 4, 5)],
+        costs,
+      ),
     ).toBe(9_000n);
   });
 

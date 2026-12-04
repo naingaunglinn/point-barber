@@ -67,7 +67,10 @@ const at = (instant: string) => s.clock?.set(new Date(instant));
 /** P1 made by Ma Hnin and posted by the Admin: B3 Hair colour black 8 (3 + 5), Shampoo 11 (3 + 8). */
 async function postP1(): Promise<void> {
   at('2026-10-05T09:00:00+06:30');
-  const p1 = (await c.post('/purchases', p1Body(), who.hnin)).body as { id: string; updated_at: string };
+  const p1 = (await c.post('/purchases', p1Body(), who.hnin)).body as {
+    id: string;
+    updated_at: string;
+  };
   at('2026-10-05T10:00:00+06:30');
   const posted = await c.post(
     `/purchases/${p1.id}/post`,
@@ -81,7 +84,10 @@ async function postP1(): Promise<void> {
 async function countWith(entered: Record<string, number>): Promise<string> {
   const started = await c.post('/stock-counts', { branch_id: branches.B3 }, who.hnin);
   expect(started.status).toBe(201);
-  const { id, items } = started.body as { id: string; items: { id: string; product: { id: string } }[] };
+  const { id, items } = started.body as {
+    id: string;
+    items: { id: string; product: { id: string } }[];
+  };
   const lines = items.flatMap((line) => {
     const quantity = entered[line.product.id];
     return quantity === undefined ? [] : [{ item_id: line.id, counted_quantity: quantity }];
