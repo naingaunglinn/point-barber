@@ -1,4 +1,4 @@
-import { type Leave, LeaveStatus, leaveSchema } from '@point/shared';
+import { type Leave, LeaveStatus, businessDateOf, leaveSchema } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -68,7 +68,7 @@ describe('add-leave-requests · leave · A finalized payroll period freezes its 
     expect(res.status).toBe(423);
     expect(problemOf(res)).toMatchObject(frozen);
     const row = await t.prisma.leaves.findUniqueOrThrow({ where: { id } });
-    expect(row.start_date.toISOString().slice(0, 10)).toBe('2026-10-01');
+    expect(businessDateOf(row.start_date)).toBe('2026-10-01');
   });
 
   it('an edit of a leave that already lies in the period is refused too (the old range counts)', async () => {
