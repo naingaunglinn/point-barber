@@ -13,6 +13,7 @@ import {
   purchaseClient,
   signInPeople,
 } from './builders/purchases.js';
+import { cancelDirect } from './builders/counts.js';
 import { clearShifts, scenarioOpeningStock } from './builders/stock.js';
 import { assignRole } from './helpers/roles.js';
 import { type SeededApp, seededApp } from './helpers/seeded.js';
@@ -110,7 +111,7 @@ describe('add-purchases · inventory · The count review shows the cost of the d
       body.items.map(() => null),
     );
     expect(body.summary.approx_cost_amount).toBeNull();
-    expect((await c.post(`/stock-counts/${id}/cancel`, {}, who.hnin)).status).toBe(200);
+    await cancelDirect(s.prisma, branches.B3, NOW);
   });
 
   it('Scenario: Ma Hnin reviews a B3 count after P1 — 9,000 and 5,000, approximately 14,000', async () => {
@@ -144,7 +145,7 @@ describe('add-purchases · inventory · The count review shows the cost of the d
 
   it('Scenario: a line with no known cost is left out of the sum; no known cost at all gives null', async () => {
     // One count in progress per branch: the one of the scenarios above is cancelled first.
-    expect((await c.post(`/stock-counts/${reviewedCount}/cancel`, {}, who.hnin)).status).toBe(200);
+    await cancelDirect(s.prisma, branches.B3, NOW);
     // Pomade (no cost) counted 4 against 5: the 1 short is left out, the sum stays 14,000.
     const withPomade = await countWith({
       [products.HAIR_COLOUR_BLACK]: 7,
@@ -153,7 +154,7 @@ describe('add-purchases · inventory · The count review shows the cost of the d
     });
     const mixed = (await review(withPomade, who.hnin)).body as Review;
     expect(mixed.summary.approx_cost_amount).toBe(14_000);
-    expect((await c.post(`/stock-counts/${withPomade}/cancel`, {}, who.hnin)).status).toBe(200);
+    await cancelDirect(s.prisma, branches.B3, NOW);
     // Only Pomade counted: no line with a known cost is counted — null, not 0.
     const pomadeOnly = await countWith({ [products.POMADE]: 4 });
     const none = (await review(pomadeOnly, who.hnin)).body as Review;
