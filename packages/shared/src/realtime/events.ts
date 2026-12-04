@@ -259,6 +259,17 @@ export const sessionUpdatedEvent = defineRealtimeEvent({
   entity: null,
 });
 
+/**
+ * Part 6 §11 · API-RT-02 · ADR-008 (add-purchases task 5.2): a purchase was posted — the screens of every branch of
+ * its lines refetch the purchase, the waiting list and the product page. Ids only: no amount, supplier, product or
+ * person (RT-11 = B). The rooms are `branch:<id>` of each line branch (`rooms` of the DomainEvent).
+ */
+export const stockPurchasePosted = defineRealtimeEvent({
+  name: 'stock.purchase_posted',
+  payload: z.strictObject({ purchase_id: z.uuid(), branch_ids: z.array(z.uuid()) }),
+  entity: { type: 'purchases', id_member: 'purchase_id' },
+});
+
 const visitStatusEvent = (name: string, status: number) =>
   defineRealtimeEvent({
     name,
@@ -316,6 +327,7 @@ export const REALTIME_EVENTS = [
   saleUpdated,
   sessionRevoked,
   sessionUpdatedEvent,
+  stockPurchasePosted,
   visitCompleted,
   visitFinished,
   visitIncomplete,

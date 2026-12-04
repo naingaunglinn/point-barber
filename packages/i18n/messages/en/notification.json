@@ -5,5 +5,9 @@
   "login": {
     "new_device": "New sign-in on {device_label} on {at_date} at {at_time}."
   },
+  "stock": {
+    "purchase_post_requested": "A purchase is waiting to post — {line_count} line(s).",
+    "purchase_posted": "Your purchase was posted — {line_count} line(s) are in stock."
+  },
   "unknown": "You have a new notification."
 }
