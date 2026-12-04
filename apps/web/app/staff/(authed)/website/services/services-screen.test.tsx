@@ -54,7 +54,7 @@ describe('Website › Services on the website', () => {
     const haircut = await screen.findByTestId(`website-service-${SERVICES.haircut.id}`);
     expect(within(haircut).getByTestId('website-service-state').textContent).toBe('On the website');
     expect(within(haircut).getByRole('link', { name: 'Haircut' }).getAttribute('href')).toBe(
-      `/settings/services/${SERVICES.haircut.id}?tab=website`,
+      `/settings/services/${SERVICES.haircut.id}/website`,
     );
     const wash = screen.getByTestId(`website-service-${HIDDEN.id}`);
     expect(within(wash).getByTestId('website-service-state').textContent).toBe('Not shown');

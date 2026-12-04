@@ -16,7 +16,7 @@ import { MainQueryState, RefusedPage } from '../../../../../lib/session/main-que
 // /website/services — Website › Services on the website (spec "Team, services, company info and booking QR screens
 // reuse their owners' forms" · AD-WEB-02 · P2.SVC.01 / 04 · design D15 · task 8.2): every service of the catalogue
 // with its *On the website* state, each linking to the Website tab of its service page (AD-SVC-02 — the page of
-// `add-service-catalogue`; its tab is in the address as `?tab=website`, as the employee page keeps its tab). The
+// `add-service-catalogue`; its tabs are routes `/settings/services/<id>/details`, `/branches` and `/website` (design D11)). The
 // list is the services list of Settings, read page by page. A holder of a service code (`service.view⁺`) opens it;
 // anyone else gets the 403 page and no request is made.
 export function WebsiteServicesScreen() {
@@ -66,7 +66,7 @@ function ServicesOnWebsite() {
           >
             <Link
               className="font-semibold underline"
-              href={`/settings/services/${service.id}?tab=website`}
+              href={`/settings/services/${service.id}/website`}
             >
               {localized(service, 'name', locale)}
             </Link>
