@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { APIRequestContext, Page, Response } from '@playwright/test';
+import { z } from 'zod';
 
 import { expect, test } from './fixtures.js';
 import { meClock, readJson } from './helpers/json.js';
@@ -29,6 +30,9 @@ const EMAIL = { hnin: 'hnin@point.test', aung: 'aung@point.test' } as const;
 const B3 = '0199a3f2-0000-7000-8001-0000000000b3';
 const KO_AUNG = '0199a3f2-0000-7000-8003-00000000e004';
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** `GET /schedule/shifts`, as far as the spec reads it: the shifts of the range. */
+const shiftList = z.object({ items: z.array(z.object({ id: z.string() })) });
 
 let hnin: Session;
 let aung: Session;
@@ -159,14 +163,26 @@ test.describe('add-schedule-roster · scheduling · the roster end to end', () =
     const { context, page } = await pageAs(browser, hnin, DESKTOP);
     await openRoster(page, friday);
 
-    // The Friday exists as a shift (the generator ran) or is brought in from the fixture pattern first.
+    // The fixture seeds patterns, not shifts: "Generate" (P2.SHF.06, a queued job) writes Ko Aung's from his
+    // Monday … Saturday pattern, and the roster read shows his Friday once the job ran.
+    const queued = await hninApi.post('/api/v1/schedule/generate', {
+      data: { branch_id: B3, employee_id: KO_AUNG },
+    });
+    expect(queued.status()).toBe(202);
+    await expect
+      .poll(
+        async () => {
+          const read = await hninApi.get(
+            `/api/v1/schedule/shifts?branch_id=${B3}&employee_id=${KO_AUNG}&from=${friday}&to=${friday}`,
+          );
+          return (await readJson(shiftList, read)).items.length;
+        },
+        { timeout: 60_000, intervals: [1000, 2000, 3000] },
+      )
+      .toBe(1);
+    await page.reload();
+    await expect(page.getByTestId('roster-grid')).toBeVisible();
     const shiftChip = cellOf(page, friday).locator('[data-testid^="roster-shift-"]');
-    if ((await shiftChip.count()) === 0) {
-      await page.getByTestId(`roster-add-E004-${friday}`).click();
-      const first = shiftWrite(page);
-      await page.getByTestId('shift-use-pattern').click();
-      expect((await first).status()).toBe(200);
-    }
     await expect(shiftChip).toHaveCount(1);
 
     // A test-builder booking of Ko Aung at Point 3.0 on that Friday, 4:00 PM – 4:30 PM, inside his shift.
