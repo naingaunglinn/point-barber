@@ -34,14 +34,16 @@ import { type LeaveDetailRow, LeavesRepository } from '../repositories/leaves.re
 import { sameMillisecond } from '../leave-types/leave-type-rules.js';
 import { LeaveTypes } from '../leave-types/leave-types.js';
 import { LeaveAffected } from './leave-affected.js';
+import { LEAVE_EVENT, LeaveEvents } from './leave-events.js';
+import { LeaveNotifier } from './leave-notifier.js';
 import { type LeaveRange, redetectDates, unionDates } from './leave-dates.js';
 import { toLeave } from './leave-mapper.js';
 
 // The leave service (add-leave-requests design D1): the two lists (P2.LV.01 / 02), the create and the edit
 // (P2.LV.03 / 05), the cancel and the two decisions (P2.LV.06 – 08) and the reads of one leave (P2.LV.04 / 09).
 // Every write is one `TransactionRunner.run` whose steps follow the order of design D5: the payroll lock (3.14),
-// the row locks and the re-evaluation after them (3.13), the re-detection (3.15), the audit row; the events and the
-// notifications (4.1 / 4.2) are inserted in that order by A6.
+// the row locks and the re-evaluation after them (3.13), the re-detection (3.15), the audit row; the events (4.1)
+// follow the audit row, and the notifications (4.2) are sent after the commit, best effort.
 
 /** The audit actions of the five writes (P2-RULE-12). */
 export const LEAVE_REQUEST = 'leave.request';
@@ -112,6 +114,8 @@ export class Leaves {
     private readonly affected: LeaveAffected,
     private readonly payrollLock: PayrollLock,
     private readonly detector: AttendanceDetector,
+    private readonly leaveEvents: LeaveEvents,
+    private readonly notifier: LeaveNotifier,
   ) {}
 
   /**
@@ -219,12 +223,12 @@ export class Leaves {
    * locked `FOR SHARE` (404), the INSERT (409 under the EXCLUDE), the affected bookings, the audit row.
    * `opts.earliestStart` defaults to today − 7 (`add-attendance-records` passes its own bound).
    */
-  create(
+  async create(
     body: LeaveCreateBody,
     actor: LeaveActor,
     opts: { readonly earliestStart?: string } = {},
   ): Promise<Leave> {
-    return this.runner.run(async (tx) => {
+    const leave = await this.runner.run(async (tx) => {
       const now = this.clock.now();
       assertHalfDay(body.day_portion, body.start_date, body.end_date);
       assertStartBound(body.start_date, opts.earliestStart ?? leaveEarliestStart(todayMmt(now)));
@@ -271,8 +275,17 @@ export class Leaves {
           reason,
         },
       });
+      await this.leaveEvents.collect(tx, LEAVE_EVENT.requested, {
+        id,
+        employee_id: employeeId,
+        status: LeaveStatus.PENDING,
+        start_date: body.start_date,
+        end_date: body.end_date,
+      });
       return this.view(tx, id, true);
     });
+    await this.notifier.requested(leave, actor);
+    return leave;
   }
 
   /**
@@ -328,6 +341,13 @@ export class Leaves {
         before: Object.fromEntries(changed.map((member) => [member, locked[member]])),
         after: Object.fromEntries(changed.map((member) => [member, merged[member]])),
       });
+      await this.leaveEvents.collect(tx, LEAVE_EVENT.requested, {
+        id,
+        employee_id: locked.employee_id,
+        status: LeaveStatus.PENDING,
+        start_date: merged.start_date,
+        end_date: merged.end_date,
+      });
       return this.view(tx, id, false);
     });
   }
@@ -348,13 +368,15 @@ export class Leaves {
    * repeat (200, no audit row), a REJECTED one is 422, else the row is locked, the status is read again and the
    * leave is CANCELLED. `note` goes to the audit row only.
    */
-  cancel(
+  async cancel(
     id: string,
     body: LeaveCancelBody,
     actor: LeaveActor,
     recheckApproved: () => Promise<void> = () => Promise.resolve(),
   ): Promise<Leave> {
-    return this.runner.run(async (tx) => {
+    let written = false;
+    const leave = await this.runner.run(async (tx) => {
+      written = false;
       const now = this.clock.now();
       const found = await this.rows.findById(tx, id);
       if (found === null) throw notFound();
@@ -381,8 +403,18 @@ export class Leaves {
         after: { status: LeaveStatus.CANCELLED },
         reason: body.note ?? null,
       });
+      await this.leaveEvents.collect(tx, LEAVE_EVENT.cancelled, {
+        id,
+        employee_id: locked.employee_id,
+        status: LeaveStatus.CANCELLED,
+        start_date: current.start,
+        end_date: current.end,
+      });
+      written = true;
       return this.view(tx, id, false);
     });
+    if (written) await this.notifier.cancelled(leave, actor);
+    return leave;
   }
 
   /** P2.LV.07 — a PENDING leave is APPROVED; the 200 carries its affected bookings (P2-RULE-09). */
@@ -400,7 +432,7 @@ export class Leaves {
    * target state → 200 unchanged with no audit row (LR1 = A), any other state but PENDING → 422, the row
    * locked and the state read again, the UPDATE, the audit row (`reason` = the note).
    */
-  private decide(
+  private async decide(
     id: string,
     target: typeof LeaveStatus.APPROVED | typeof LeaveStatus.REJECTED,
     action: string,
@@ -408,7 +440,9 @@ export class Leaves {
     actor: LeaveActor,
   ): Promise<Leave> {
     const withBookings = target === LeaveStatus.APPROVED;
-    return this.runner.run(async (tx) => {
+    let written = false;
+    const leave = await this.runner.run(async (tx) => {
+      written = false;
       const now = this.clock.now();
       const found = await this.rows.findById(tx, id);
       if (found === null) throw notFound();
@@ -440,8 +474,18 @@ export class Leaves {
         after: { status: target },
         reason: note,
       });
+      await this.leaveEvents.collect(tx, LEAVE_EVENT.decided, {
+        id,
+        employee_id: locked.employee_id,
+        status: target,
+        start_date: current.start,
+        end_date: current.end,
+      });
+      written = true;
       return this.view(tx, id, withBookings);
     });
+    if (written) await this.notifier.decided(leave, actor);
+    return leave;
   }
 
   /** A repeat answered 200 with the row unchanged: no audit row, no event (LR1 = A). */

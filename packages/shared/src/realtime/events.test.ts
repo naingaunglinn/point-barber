@@ -23,6 +23,9 @@ import {
   expenseUpdated,
   importUpdated,
   incomeUpdated,
+  leaveCancelled,
+  leaveDecided,
+  leaveRequested,
   notificationCreated,
   notificationReadAll,
   notificationUpdated,
@@ -57,6 +60,9 @@ describe('realtime catalogue — finance entries', () => {
       'expense.updated',
       'import.updated',
       'income.updated',
+      'leave.cancelled',
+      'leave.decided',
+      'leave.requested',
       'notification.created',
       'notification.read_all',
       'notification.updated',
@@ -503,5 +509,45 @@ describe('add-service-eligibility · the eligibility.changed catalogue row (task
     expect(
       eligibilityChanged.payload.safeParse({ branch_id: BRANCH, employee_ids: ['x'] }).success,
     ).toBe(false);
+  });
+});
+
+describe('add-leave-requests · the leave events (task 4.5 · design D9)', () => {
+  const leave = {
+    leave_id: '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5e90',
+    employee_id: '0199a3f2-0000-7000-8000-000000000004',
+    status: 1,
+    start_date: '2026-10-08',
+    end_date: '2026-10-08',
+  };
+  const entries = [leaveRequested, leaveDecided, leaveCancelled];
+
+  it('are registered once each, for the leaves entity', () => {
+    for (const entry of entries) {
+      expect(REALTIME_EVENTS.filter((candidate) => candidate.name === entry.name)).toHaveLength(1);
+      expect(entry.entity).toStrictEqual({ type: 'leaves', id_member: 'leave_id' });
+    }
+    expect(entries.map((entry) => entry.name)).toStrictEqual([
+      'leave.requested',
+      'leave.decided',
+      'leave.cancelled',
+    ]);
+  });
+
+  it('accept { leave_id, employee_id, status, start_date, end_date } for each leave status', () => {
+    for (const entry of entries) {
+      for (const status of [0, 1, 2, 3]) {
+        expect(entry.payload.safeParse({ ...leave, status }).success).toBe(true);
+      }
+    }
+  });
+
+  it('refuse a status outside the leave codes, a decision note, a reason, a branch and an actor', () => {
+    for (const entry of entries) {
+      expect(entry.payload.safeParse({ ...leave, status: 4 }).success).toBe(false);
+      for (const extra of ['decision_note', 'reason', 'branch_id', 'actor_user_id', 'amount']) {
+        expect(entry.payload.safeParse({ ...leave, [extra]: 'x' }).success, extra).toBe(false);
+      }
+    }
   });
 });
