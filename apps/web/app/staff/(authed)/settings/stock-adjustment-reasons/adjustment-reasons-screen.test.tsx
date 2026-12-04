@@ -152,7 +152,7 @@ describe('Settings › Stock adjustment reasons — Disable and Enable (task 8.2
     fireEvent.click(within(itemOf(lost)).getByRole('button', { name: 'Disable' }));
     await waitFor(() => expect(saved).toHaveBeenCalledWith('Reason disabled'));
     expect(sent('POST', `/api/v1/stock-adjustment-reasons/${lost.id}/status`)).toStrictEqual({
-      status: 0,
+      status: AdjustmentReasonStatus.INACTIVE,
     });
     await waitFor(() => expect(within(itemOf(lost)).getByText('Disabled')).toBeTruthy());
   });
@@ -167,7 +167,7 @@ describe('Settings › Stock adjustment reasons — Disable and Enable (task 8.2
     fireEvent.click(within(itemOf(lost)).getByRole('button', { name: 'Enable' }));
     await waitFor(() => expect(saved).toHaveBeenCalledWith('Reason enabled'));
     expect(sent('POST', `/api/v1/stock-adjustment-reasons/${lost.id}/status`)).toStrictEqual({
-      status: 1,
+      status: AdjustmentReasonStatus.ACTIVE,
     });
   });
 
