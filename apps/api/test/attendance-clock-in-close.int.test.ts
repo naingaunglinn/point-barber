@@ -74,7 +74,11 @@ describe('add-attendance-clock · attendance · The auto switch to another branc
     expect(body.warnings).toStrictEqual([
       {
         code: 'previous_record_closed',
-        params: { record_id: b1?.id, clock_out_at: '2026-10-05T13:00:00+06:30' },
+        params: {
+          record_id: b1?.id,
+          branch_id: b1?.branch_id,
+          clock_out_at: '2026-10-05T13:00:00+06:30',
+        },
       },
     ]);
     expect(await exceptionsOf('E001')).toHaveLength(0);

@@ -34,6 +34,8 @@ export const ErrorCode = {
   ATTENDANCE_OVERLAP: 'attendance_overlap',
   // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
   AUTO_LINE: 'auto_line',
+  // add-backup-restore — API-ERR-02 · P8-RULE-10 · P8.BAK.03
+  BACKUP_NOT_RESTORABLE: 'backup_not_restorable',
   // add-discount-codes — API-ERR-02
   BRANCHES_REQUIRED: 'branches_required',
   // add-branch-management — API-ERR-02 · Part 1 §11b · P1.BR.02 · P1-RULE-09 (task 1.1)
@@ -74,6 +76,8 @@ export const ErrorCode = {
   CODE_IN_USE: 'code_in_use',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
   COMPANY_SCOPE_REQUIRED: 'company_scope_required',
+  // add-backup-restore — API-ERR-02 · P8-RULE-10 · P8.BAK.03
+  CONFIRM_MISMATCH: 'confirm_mismatch',
   // add-company-profile — API-ERR-02 · Part 1 v1.7 §11b · API-IDEM-04 · API-SHAPE-05 (design D10)
   CONFLICT: 'conflict',
   // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
@@ -286,6 +290,8 @@ export const ErrorCode = {
   REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
   // add-reports-sales — Part 8 §16 · API-ERR-02 (task 1.6): a report statement over 15 s → 422.
   REPORT_TIMEOUT: 'report_timeout',
+  // add-backup-restore — API-ERR-02 · P8-RULE-10 · P8.BAK.03
+  RESTORE_PENDING: 'restore_pending',
   // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
   RETURN_EXCEEDS_OUTSTANDING: 'return_exceeds_outstanding',
   // add-stock-transfers — API-ERR-02 · Part 6 §12 · P6-RULE-09 (task 1.3)

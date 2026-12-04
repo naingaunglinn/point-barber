@@ -10,3 +10,5 @@ export type {
 } from './ports/commission-ports.js';
 export { PAYROLL_LOCK_PORT } from './ports/commission-ports.js';
 export { CommissionRegistry } from './ports/commission-registry.js';
+export { type ActiveAssignment } from './plans/active-assignment.js';
+export { CommissionPlanReads } from './plans/commission-plan-reads.js';
