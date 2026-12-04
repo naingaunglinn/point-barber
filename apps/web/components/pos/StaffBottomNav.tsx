@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { BottomNav, type ShellModule, useGuardedRouter } from '@point/ui';
 
+import { useAttendanceQrAccess } from '../../lib/attendance/access';
 import { useCustomerAccess } from '../../lib/customers/access';
 import { useHasEmployeeCode } from '../../lib/employees/access';
 import { useHasLeaveCode } from '../../lib/leave/access';
@@ -53,12 +54,17 @@ export function useStaffRail(): {
   const count = useOpenVisits().data?.length ?? 0;
   const customers = useCustomerAccess().any;
   const schedules = useScheduleAccess().any;
+  const attendanceQr = useAttendanceQrAccess().any;
   const leaves = useHasLeaveCode();
   const employees = useHasEmployeeCode();
   const teamItems = [
     ...(schedules ? [{ key: 'schedule', label: tTeam('schedule'), href: '/team/schedule' }] : []),
     ...(leaves ? [{ key: 'leave', label: tTeam('leave'), href: '/team/leave' }] : []),
     ...(employees ? [{ key: 'employees', label: tTeam('employees'), href: '/employees' }] : []),
+    // Team › Attendance › Branch QR (add-attendance-clock design D10 · AD-NAV-02): `attendance_qr.view⁺`.
+    ...(attendanceQr
+      ? [{ key: 'attendanceQr', label: tTeam('attendanceQr'), href: '/team/attendance/qr' }]
+      : []),
   ];
   const [firstTeam] = teamItems;
   const settings = useSettingsScreens();
@@ -153,9 +159,11 @@ export function useStaffRail(): {
           ? 'employees'
           : pathname.startsWith('/team/leave')
             ? 'leave'
-            : pathname.startsWith('/team')
-              ? 'schedule'
-              : (stock?.key ?? website?.key ?? setting?.key),
+            : pathname.startsWith('/team/attendance')
+              ? 'attendanceQr'
+              : pathname.startsWith('/team')
+                ? 'schedule'
+                : (stock?.key ?? website?.key ?? setting?.key),
   };
 }
 

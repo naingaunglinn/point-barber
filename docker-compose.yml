@@ -128,6 +128,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POINT_APP_DB_PASSWORD: ${POINT_APP_DB_PASSWORD}
+      POINT_BACKUP_DB_PASSWORD: ${POINT_BACKUP_DB_PASSWORD}
       ROLES_SQL: /docker-entrypoint-roles/00-roles.sql
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -160,6 +161,8 @@ services:
     command: ['node', 'db/scripts/migrate.mjs']
     environment:
       MIGRATE_DATABASE_URL: ${MIGRATE_DATABASE_URL}
+      # The role of the backup container (add-backup-restore D3): created and its password set on every deploy.
+      POINT_BACKUP_DB_PASSWORD: ${POINT_BACKUP_DB_PASSWORD}
     depends_on:
       postgres:
         condition: service_healthy

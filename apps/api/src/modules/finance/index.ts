@@ -14,5 +14,24 @@ export {
   CashOutDatesRegistry,
   type CashOutOrigin,
 } from './ports/cash-out-dates-port.js';
+export {
+  type CashClosingPnlReads,
+  CashClosingPnlRegistry,
+  type MonthRevenueFigures,
+  type PayrollCoverage,
+  PayrollCoverageRegistry,
+  type RevenueFigures,
+  type SalesRevenueReads,
+  SalesRevenueRegistry,
+} from './ports/pnl-ports.js';
 export { type PurchaseLabels, PurchaseLabelsRegistry } from './ports/purchase-labels-port.js';
 export { type StarterCategoryIds, StarterCategories } from './seed/starter-categories.js';
+export type {
+  CashOutOrigins,
+  CategoryColumns,
+  ExpenseGroup,
+  IncomeGroup,
+  PnlCompleteness,
+  PnlScope,
+  ReversalRow,
+} from './pnl/pnl-types.js';
