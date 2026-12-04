@@ -94,13 +94,15 @@ export function AdjustmentReasonsScreen() {
         <DataText>{name(reason)}</DataText>
       </span>
       {reason.used_by_setting === null ? null : (
-        <Lock
+        <span
           role="img"
           aria-label={t('usedBySetting')}
           title={t('usedBySetting')}
-          className="size-4 shrink-0 text-muted-foreground"
+          className="shrink-0 text-muted-foreground"
           data-testid={`adjustment-reason-lock-${reason.id}`}
-        />
+        >
+          <Lock aria-hidden className="size-4" />
+        </span>
       )}
       {reason.status === AdjustmentReasonStatus.INACTIVE ? (
         <StatusBadge table="stock_adjustment_reasons" code={reason.status} />
