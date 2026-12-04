@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { adjustmentsOf, differenceOf, matchesFilter, summarise } from './count-math.js';
+import {
+  adjustmentsOf,
+  approxCostOf,
+  differenceOf,
+  matchesFilter,
+  summarise,
+} from './count-math.js';
 
 // add-stock-counts tasks 3.5 / 4.1 — the arithmetic of the review and of the post (design D7 · D8 · R2-19): the
 // difference is counted − expected, the summary counts every line whatever the filter, and a post writes one
@@ -105,5 +111,43 @@ describe('adjustmentsOf', () => {
     expect(
       adjustmentsOf([lines[1], lines[3]].flatMap((one) => (one === undefined ? [] : [one]))),
     ).toStrictEqual([]);
+  });
+});
+
+// add-purchases task 6.1 — spec "The count review shows the cost of the differences to purchase viewers" (P6.CNT.06 ·
+// owner CN-R1 = A · design D9): the approximate cost is the sum of |difference| × last unit cost over the counted lines
+// with a known cost, in whole MMK; a line with no known cost is left out; none known — or no costs at all — is null.
+describe('approxCostOf', () => {
+  const priced = (product_id: string, counted: number | null, expected: number) => ({
+    product_id,
+    ...line(counted, expected),
+  });
+  const costs = new Map([
+    ['colour', 9_000n],
+    ['shampoo', 5_000n],
+  ]);
+
+  it('is the sum of |difference| × cost: 1 × 9,000 + 1 × 5,000 = 14,000', () => {
+    expect(approxCostOf([priced('colour', 7, 8), priced('shampoo', 12, 11)], costs)).toBe(14_000n);
+  });
+
+  it('counts a shortage and an excess alike, and a larger difference at its cost', () => {
+    expect(approxCostOf([priced('colour', 5, 8), priced('shampoo', 13, 11)], costs)).toBe(37_000n);
+  });
+
+  it('leaves out a line that is not counted and a line with no known cost', () => {
+    expect(
+      approxCostOf([priced('colour', 7, 8), priced('shampoo', null, 11), priced('pomade', 4, 5)], costs),
+    ).toBe(9_000n);
+  });
+
+  it('is 0 when the lines with a known cost do not differ, and null when no counted line has one', () => {
+    expect(approxCostOf([priced('colour', 8, 8)], costs)).toBe(0n);
+    expect(approxCostOf([priced('pomade', 4, 5), priced('shampoo', null, 11)], costs)).toBeNull();
+  });
+
+  it('is null for a caller without costs (no purchase view for the branch)', () => {
+    expect(approxCostOf([priced('colour', 7, 8)], null)).toBeNull();
+    expect(approxCostOf([priced('colour', 7, 8)], new Map())).toBeNull();
   });
 });
