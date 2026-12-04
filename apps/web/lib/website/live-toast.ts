@@ -15,12 +15,17 @@ export function siteUrl(siteOrigin: string, path = '/'): string {
   return `${siteOrigin.replace(/\/+$/, '')}${path === '/' ? '' : path}`;
 }
 
-/** Shows the toast; `path` is `/` (home) or `/branches/<code>`. */
-export function useLiveToast(): (siteOrigin: string, path?: string) => void {
+/**
+ * Shows the toast; `path` is `/` (home) or `/branches/<code>`. Without a site address (a company editor with no
+ * website code cannot read the overview) the sentence is shown alone.
+ */
+export function useLiveToast(): (siteOrigin: string | undefined, path?: string) => void {
   const t = useTranslations('website');
   return (siteOrigin, path = '/') =>
-    toast.success(t('toast.live'), {
-      label: t('action.view_on_website'),
-      onPress: () => navigation.open(siteUrl(siteOrigin, path)),
-    });
+    siteOrigin === undefined
+      ? toast.success(t('toast.live'))
+      : toast.success(t('toast.live'), {
+          label: t('action.view_on_website'),
+          onPress: () => navigation.open(siteUrl(siteOrigin, path)),
+        });
 }

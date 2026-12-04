@@ -2,10 +2,11 @@
 import { screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { MeResponse } from '@point/shared';
+import { type MeResponse, ScopeType } from '@point/shared';
 
 import { routeFetch } from '../../test/pos-render';
 import { json, renderStaff } from '../../test/render';
+import { BRANCH_IDS } from '../../test/branch-fixtures';
 import { koAung, kyawZin, maHnin, overviewOf, reader } from '../../test/website-fixtures';
 
 // add-website-management task 7.1 — spec "The Website menu shows each section to whoever may open it"
@@ -62,6 +63,12 @@ describe('the Website rail module and the More list', () => {
       expect(within(list).getByTestId('more-website-branches').getAttribute('href')).toBe(
         '/website/branches',
       );
+      expect(within(list).getByTestId('more-website-team').getAttribute('href')).toBe(
+        '/website/team',
+      );
+      expect(within(list).getByTestId('more-website-qr').getAttribute('href')).toBe('/website/qr');
+      expect(within(list).queryByTestId('more-website-services')).toBeNull();
+      expect(within(list).queryByTestId('more-website-company')).toBeNull();
       expect(railLinks()).toStrictEqual(rail);
       const module = document.querySelector('[data-slot="rail"] a[href="/website"]');
       expect(module?.getAttribute('aria-current')).toBe('page');
@@ -71,7 +78,7 @@ describe('the Website rail module and the More list', () => {
         within(subNav)
           .getAllByRole('link')
           .map((link) => link.textContent),
-      ).toStrictEqual(['Overview', 'Branches']);
+      ).toStrictEqual(['Overview', 'Branches', 'Team public profiles', 'Booking QR codes']);
     },
   );
 
@@ -99,5 +106,69 @@ describe('the Website rail module and the More list', () => {
     render(koAung(), <OverviewScreen />);
     await screen.findByTestId('refused-page');
     expect(fetchMock.mock.calls.map(([url]) => String(url))).not.toContain('/api/v1/website');
+  });
+});
+
+describe("Company info and Services on the website follow their owners' codes", () => {
+  const at = (code: string) => ({
+    code,
+    scope_type: ScopeType.BRANCHES,
+    branch_ids: [BRANCH_IDS.B3],
+  });
+  const links = () => {
+    const subNav = document.querySelector('[data-slot="sub-nav"]') as HTMLElement;
+    return within(subNav)
+      .getAllByRole('link')
+      .map((link) => link.textContent);
+  };
+
+  it('Scenario: company.view alone — Website appears with Company info only', async () => {
+    path.current = '/website/company';
+    render({ ...koAung(), grants: [at('company.view')] }, <MoreScreen />);
+    await screen.findByTestId('more-website');
+    expect(links()).toStrictEqual(['Company info']);
+    expect(screen.queryByTestId('more-website-overview')).toBeNull();
+  });
+
+  it('service.view alone — Website appears with Services on the website only', async () => {
+    path.current = '/website/services';
+    render({ ...koAung(), grants: [at('service.view')] }, <MoreScreen />);
+    await screen.findByTestId('more-website');
+    expect(links()).toStrictEqual(['Services on the website']);
+  });
+
+  it('the admin with every code sees the six sections in the order of AD-WEB-02', async () => {
+    render(
+      {
+        ...kyawZin(),
+        grants: [
+          ...kyawZin().grants,
+          { code: 'company.view', scope_type: ScopeType.COMPANY, branch_ids: [] },
+          { code: 'service.view', scope_type: ScopeType.COMPANY, branch_ids: [] },
+        ],
+      },
+      <MoreScreen />,
+    );
+    await screen.findByTestId('more-website');
+    expect(links()).toStrictEqual([
+      'Overview',
+      'Branches',
+      'Team public profiles',
+      'Services on the website',
+      'Company info',
+      'Booking QR codes',
+    ]);
+  });
+
+  it('a path below /website/team marks the Team section', async () => {
+    path.current = '/website/team';
+    render(kyawZin(), <MoreScreen />);
+    await screen.findByTestId('more-website');
+    const subNav = document.querySelector('[data-slot="sub-nav"]') as HTMLElement;
+    expect(
+      within(subNav)
+        .getByRole('link', { name: 'Team public profiles' })
+        .getAttribute('aria-current'),
+    ).toBe('page');
   });
 });
