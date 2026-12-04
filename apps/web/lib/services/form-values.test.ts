@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { ServiceStatus } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import { BRANCH_LIST, CATEGORY, serviceDetail } from '../../test/service-fixtures';
@@ -103,7 +104,7 @@ describe('the Details body', () => {
     const values = { ...was, description_en: '', status: STATE.INACTIVE };
     expect(detailsBody(values, was, TOKEN)).toStrictEqual({
       description_en: null,
-      status: 0,
+      status: ServiceStatus.INACTIVE,
       expected_updated_at: TOKEN,
     });
   });

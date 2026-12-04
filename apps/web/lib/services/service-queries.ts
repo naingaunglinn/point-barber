@@ -24,7 +24,7 @@ export const serviceDetailKeys = {
 };
 
 /** P2.SVC.03 — one service; a refusal (403 / 404) is the page's state, so it is not retried. */
-export function useService(id: string) {
+export function useService(id: string, enabled = true) {
   return useQuery({
     queryKey: serviceDetailKeys.detail(id),
     queryFn: () => api<ServiceDto>(`/services/${id}`),
@@ -32,6 +32,7 @@ export function useService(id: string) {
     refetchOnMount: 'always',
     refetchOnWindowFocus: true,
     retry: false,
+    enabled,
   });
 }
 

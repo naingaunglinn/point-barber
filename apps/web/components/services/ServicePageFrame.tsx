@@ -127,7 +127,8 @@ function Loaded({
 
 export function ServicePageFrame({ id, children }: Readonly<{ id: string; children: ReactNode }>) {
   const access = useServiceAccess();
-  const service = useService(id);
+  // The service is read only for a holder of a service code: nothing is asked for anyone else.
+  const service = useService(id, access.any);
   if (!access.any) return <RefusedPage code="forbidden" />;
   if (service.data === undefined && service.isError) {
     const { code, request_id } = screenProblem(service.error);
