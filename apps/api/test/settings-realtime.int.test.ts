@@ -19,8 +19,14 @@ const cookies = new Map<FixturePerson, string>();
 beforeAll(async () => {
   s = await seededApp(new Date('2026-10-05T09:00:00+06:30'), { poolSize: 6 });
   // Ko Min's own flag is set (false); Ko Aung's is unset (null) — the effective flag follows the switch for him.
-  await s.prisma.employees.update({ where: { id: employees.E005 }, data: { show_own_earnings: false } });
-  await s.prisma.employees.update({ where: { id: employees.E004 }, data: { show_own_earnings: null } });
+  await s.prisma.employees.update({
+    where: { id: employees.E005 },
+    data: { show_own_earnings: false },
+  });
+  await s.prisma.employees.update({
+    where: { id: employees.E004 },
+    data: { show_own_earnings: null },
+  });
 });
 afterAll(() => s.close());
 
@@ -92,7 +98,10 @@ describe('settings.changed reaches the company room (task 3.13 · Part 1 §11)',
 
 describe('a change of the company earnings switch tells the users it governs (task 3.14 · P1-RULE-06)', () => {
   const heard = () =>
-    sent('session.updated').map((message) => ({ rooms: message.rooms, data: message.envelope.data }));
+    sent('session.updated').map((message) => ({
+      rooms: message.rooms,
+      data: message.envelope.data,
+    }));
 
   it('Scenario: U Kyaw Zin sets it to true — Ko Aung (unset) gets one session.updated, Ko Min (false) none', async () => {
     publisher().clear();
@@ -109,7 +118,9 @@ describe('a change of the company earnings switch tells the users it governs (ta
 
   it('the same value again, and another key, tell no one', async () => {
     publisher().clear();
-    expect((await put('E001', 'dashboard.show_own_earnings_all', { value: true })).status).toBe(200);
+    expect((await put('E001', 'dashboard.show_own_earnings_all', { value: true })).status).toBe(
+      200,
+    );
     expect((await put('E001', 'booking.slot_interval_minutes', { value: 30 })).status).toBe(200);
     expect(heard()).toStrictEqual([]);
   });
