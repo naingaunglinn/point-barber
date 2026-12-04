@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { plusDays } from '@point/shared';
 
+import { FakeRealtimeClient } from '../../../../../lib/realtime/client';
+import { RealtimeProvider } from '../../../../../lib/realtime/provider';
 import { renderPos, routeFetch } from '../../../../../test/pos-render';
 import { json, problem } from '../../../../../test/render';
 import { B3, SCHEDULE_PEOPLE, rosterOf } from '../../../../../test/schedule-fixtures';
@@ -70,5 +72,41 @@ describe('add-schedule-patterns · scheduling · My schedule', () => {
     routeFetch(fetchMock, { [`GET ${URL}`]: json(500, problem(500, 'internal_error')) });
     renderPos(<MyScheduleScreen />, { me: SCHEDULE_PEOPLE.aung });
     await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
+  });
+});
+
+describe('add-schedule-roster · scheduling · My schedule follows schedule.changed (task 5.8)', () => {
+  const copy = (branchId: string | null) => ({
+    event: 'schedule.changed',
+    at: '2026-10-05T10:05:00+06:30',
+    branch_id: branchId,
+    entity_type: 'employees',
+    entity_id: '0199a3f2-0000-7000-8003-00000000e004',
+    actor_user_id: null,
+    data: {
+      employee_id: '0199a3f2-0000-7000-8003-00000000e004',
+      dates: ['2026-10-09', '2026-10-09'],
+    },
+  });
+  const reads = () => fetchMock.mock.calls.filter(([url]) => String(url) === URL).length;
+
+  it('Scenario: The user-room copy loads Ko Aung’s own read once; the branch copy and an unmounted page load nothing', async () => {
+    const fake = new FakeRealtimeClient();
+    routeFetch(fetchMock, { [`GET ${URL}`]: json(200, rosterOf(WORKING)) });
+    const view = renderPos(
+      <RealtimeProvider createClient={() => fake}>
+        <MyScheduleScreen />
+      </RealtimeProvider>,
+      { me: SCHEDULE_PEOPLE.aung },
+    );
+    await screen.findByTestId('my-schedule-list');
+    expect(reads()).toBe(1);
+    act(() => fake.emit('schedule.changed', copy('0199a3f2-0000-7000-8001-0000000000b3')));
+    expect(reads()).toBe(1);
+    act(() => fake.emit('schedule.changed', copy(null)));
+    await waitFor(() => expect(reads()).toBe(2));
+    view.unmount();
+    act(() => fake.emit('schedule.changed', copy(null)));
+    expect(reads()).toBe(2);
   });
 });

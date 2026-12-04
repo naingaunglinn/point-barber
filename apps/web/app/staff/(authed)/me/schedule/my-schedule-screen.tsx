@@ -15,7 +15,9 @@ import {
 import { DataText, EmptyState, ErrorState, PageHeader, Skeleton, useNow } from '@point/ui';
 
 import { screenProblem } from '../../../../../lib/pos/problem';
+import { useRealtime } from '../../../../../lib/realtime/use-realtime';
 import { useMyShifts } from '../../../../../lib/schedule/queries';
+import { MY_SCHEDULE_REALTIME_MAP } from '../../../../../lib/schedule/schedule-map';
 import { MainQueryState } from '../../../../../lib/session/main-query-state';
 import { useMe } from '../../../../../lib/session/use-me';
 
@@ -30,6 +32,7 @@ const DEFAULT_WINDOW_DAYS = 14;
 const TO = ' – ';
 
 export function MyScheduleScreen() {
+  useRealtime(MY_SCHEDULE_REALTIME_MAP);
   const t = useTranslations('schedule');
   const tMe = useTranslations('me.nav');
   const locale = useLocale() as Locale;
