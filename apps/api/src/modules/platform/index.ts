@@ -92,6 +92,7 @@ export {
 export { MaintenanceGate } from './settings/maintenance-gate.js';
 export {
   CompanyOfSettings,
+  EarningsFlagUsers,
   RegisteredGrantSource,
   SettingBranches,
   UserNames,

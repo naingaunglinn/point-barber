@@ -1,7 +1,13 @@
 import { Module } from '@nestjs/common';
 
 import { SettingsRepository } from '../repositories/settings.repository.js';
-import { CompanyOfSettings, RegisteredGrantSource, SettingBranches, UserNames } from './ports.js';
+import {
+  CompanyOfSettings,
+  EarningsFlagUsers,
+  RegisteredGrantSource,
+  SettingBranches,
+  UserNames,
+} from './ports.js';
 import { SettingRefs } from './setting-refs.js';
 import { SettingsController } from './settings.controller.js';
 import { SettingsReader } from './settings-reader.js';
@@ -20,6 +26,7 @@ import { UnknownSettingKeys } from './unknown-keys.js';
     CompanyOfSettings,
     UserNames,
     SettingBranches,
+    EarningsFlagUsers,
     RegisteredGrantSource,
     StoreSettingsReader,
     { provide: SettingsReader, useExisting: StoreSettingsReader },
@@ -33,6 +40,7 @@ import { UnknownSettingKeys } from './unknown-keys.js';
     CompanyOfSettings,
     UserNames,
     SettingBranches,
+    EarningsFlagUsers,
     RegisteredGrantSource,
     SettingsStore,
     SettingRefs,
