@@ -66,6 +66,9 @@ import { DiscountCodesController } from './discounts/discount-codes.controller.j
 import { DiscountCodesRepository } from './repositories/discount-codes.repository.js';
 import { SalesRevenueRepository } from './repositories/sales-revenue.repository.js';
 import { BarberPerformance } from './reports/barber-performance.report.js';
+import { SalesReport } from './reports/sales.report.js';
+import { SalesReportRepository } from './repositories/sales-report.repository.js';
+import { SalesRevenueBreakdownRepository } from './repositories/sales-revenue-breakdown.repository.js';
 import { BarberPerformanceRepository } from './repositories/barber-performance.repository.js';
 import { SalesStockRepository } from './repositories/sales-stock.repository.js';
 import { SalesRevenue } from './revenue/sales-revenue.js';
@@ -149,6 +152,9 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     PilotPaymentMethods,
     BarberPerformanceRepository,
     BarberPerformance,
+    SalesReportRepository,
+    SalesRevenueBreakdownRepository,
+    SalesReport,
     SaleSearchRepository,
     SalesRevenue,
     SalesRevenueRepository,
@@ -173,6 +179,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     SalesRevenue,
     PilotPaymentMethods,
     BarberPerformance,
+    SalesReport,
   ],
 })
 export class SalesModule implements OnModuleInit {
@@ -194,6 +201,7 @@ export class SalesModule implements OnModuleInit {
     private readonly salesStockAdapter: SalesStockAdapter,
     private readonly reportRegistry: ReportRegistry,
     private readonly barberPerformance: BarberPerformance,
+    private readonly salesReport: SalesReport,
     private readonly searchPorts: SearchPorts,
     private readonly saleSearch: SaleSearchRepository,
     private readonly revenue: SalesRevenue,
@@ -223,6 +231,7 @@ export class SalesModule implements OnModuleInit {
     // add-stock-levels-usage design D1 (SL4): `inventory` declares the port, `sales` implements it.
     this.salesStock.use(this.salesStockAdapter);
     // add-reports-sales design D1: a report is registered at module start by the module that owns its data.
+    this.salesReport.register(this.reportRegistry);
     this.barberPerformance.register(this.reportRegistry);
     // add-global-search design D1: `platform` declares the ports, `sales` answers the sales group.
     this.searchPorts.useSales(this.saleSearch);

@@ -55,7 +55,10 @@ const probe: ReportDefinition<ReportCommonQuery> = {
 
 beforeAll(async () => {
   t = await seededApp(now);
-  t.app.get(ReportRegistry).register(probe);
+  const registry = t.app.get(ReportRegistry);
+  // The application registers the real ① at module start (part B); the shell is tested on a probe in its place.
+  Reflect.get(registry, 'reports').delete('sales');
+  registry.register(probe);
 }, 60_000);
 afterAll(() => t.close());
 
