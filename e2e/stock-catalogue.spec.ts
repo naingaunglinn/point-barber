@@ -71,7 +71,9 @@ const idOfCategory = (nameEn: string) =>
 const idOfProduct = (sku: string) => one(`SELECT id FROM products WHERE sku = '${sku}';`);
 const idOfSupplier = (name: string) => one(`SELECT id FROM suppliers WHERE name = '${name}';`);
 const idOfReason = (nameEn: string) =>
-  one(`SELECT id FROM stock_adjustment_reasons WHERE name_en = '${nameEn}' AND archived_at IS NULL;`);
+  one(
+    `SELECT id FROM stock_adjustment_reasons WHERE name_en = '${nameEn}' AND archived_at IS NULL;`,
+  );
 const categoryOrder = () =>
   one(
     `SELECT name_en FROM product_categories WHERE archived_at IS NULL ORDER BY sort_order, id;`,
@@ -150,7 +152,11 @@ test.describe('9.1 U Kyaw Zin works the product catalogue (1280 × 800)', () => 
         await expect(page.getByTestId(`category-row-${shaving}`)).toBeVisible();
         expect(categoryOrder().at(-1)).toBe(SHAVING.en);
 
-        const careRow = rowOf(page, 'categories-order', `category-row-${idOfCategory('Hair care')}`);
+        const careRow = rowOf(
+          page,
+          'categories-order',
+          `category-row-${idOfCategory('Hair care')}`,
+        );
         for (let step = 0; step < 2; step += 1) await moveUp(careRow).click();
         const reordered = answered(page, 'PUT', '/product-categories/order');
         await saveOrderButton(page, 'categories-order').click();
@@ -190,7 +196,9 @@ test.describe('9.1 U Kyaw Zin works the product catalogue (1280 × 800)', () => 
         await page.getByTestId('product-save').click();
         expect((await shopUse).status()).toBe(200);
         expect(
-          one(`SELECT is_sellable || ':' || coalesce(sell_price_amount::text, '-') FROM products WHERE id = '${wax}';`),
+          one(
+            `SELECT is_sellable || ':' || coalesce(sell_price_amount::text, '-') FROM products WHERE id = '${wax}';`,
+          ),
         ).toBe('f:-');
 
         // Archive it, find it under "Show archived", restore it.
@@ -383,7 +391,9 @@ test.describe('9.3 read-only for the Manager, nothing for the barber (360 × 800
     }
   });
 
-  test('Ko Aung — no Stock in More; /stock/products is the "no access" page', async ({ browser }) => {
+  test('Ko Aung — no Stock in More; /stock/products is the "no access" page', async ({
+    browser,
+  }) => {
     setLanguage(PEOPLE.aung, 'en');
     const { context, page } = await pageAs(browser, aung, MOBILE);
     try {
