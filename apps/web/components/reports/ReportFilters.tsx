@@ -10,8 +10,10 @@ import { type FilterDef } from '../../lib/reports/config';
 import { ChipToggle } from '../stock/ChipToggle';
 import {
   type FilterOption,
+  useCategoryOptions,
   useDiscountCodeOptions,
   useEmployeeOptions,
+  useProductOptions,
 } from '../../lib/reports/options';
 
 // The report's own filters, in a drawer (add-reports-sales spec "The report screen follows one layout" · AD-RPT-01 ·
@@ -62,25 +64,46 @@ export function ReportFilters({
   const tAction = useTranslations('common.action');
   const employees = useEmployeeOptions(defs.some((def) => def.source === 'employees'));
   const codes = useDiscountCodeOptions(defs.some((def) => def.source === 'discount_codes'));
-  const toggle = (param: string, id: string) => {
+  const products = useProductOptions(defs.some((def) => def.source === 'products'));
+  const categories = useCategoryOptions(defs.some((def) => def.source === 'categories'));
+  const tChoice = useTranslations('reports.choice');
+  const toggle = (def: FilterDef, id: string) => {
+    const param = def.param;
     const current = values[param] ?? [];
-    const next = current.includes(id) ? current.filter((value) => value !== id) : [...current, id];
+    const next = current.includes(id)
+      ? current.filter((value) => value !== id)
+      : def.single === true
+        ? [id]
+        : [...current, id];
     const rest = Object.fromEntries(Object.entries(values).filter(([key]) => key !== param));
     onChange(next.length === 0 ? rest : { ...rest, [param]: next });
   };
   return (
     <div className="grid gap-4" data-testid="report-filter-drawer">
       {defs.map((def) => {
-        const query = def.source === 'employees' ? employees : codes;
-        return query.data === undefined ? (
+        const fixed = (def.choices ?? []).map((choice) => ({
+          id: choice.value,
+          name_mm: (tChoice as unknown as (key: string) => string)(choice.labelKey),
+          name_en: (tChoice as unknown as (key: string) => string)(choice.labelKey),
+        }));
+        const query =
+          def.source === 'employees'
+            ? employees
+            : def.source === 'discount_codes'
+              ? codes
+              : def.source === 'products'
+                ? products
+                : categories;
+        const options = def.source === 'choices' ? fixed : query.data;
+        return options === undefined ? (
           <Skeleton key={def.param} shape="card" />
         ) : (
           <Group
             key={def.param}
             def={def}
-            options={query.data}
+            options={options}
             chosen={values[def.param] ?? []}
-            onToggle={(id) => toggle(def.param, id)}
+            onToggle={(id) => toggle(def, id)}
           />
         );
       })}
