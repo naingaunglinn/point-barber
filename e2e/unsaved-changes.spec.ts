@@ -127,7 +127,9 @@ test.describe('5.1 laptop at 1280 × 800', () => {
     await expect(phoneOf(page)).toHaveValue(TYPED);
 
     await page.locator('[data-slot="language-switch"] button[aria-pressed="false"]').click();
-    await expect(page.locator('[data-slot="language-switch"] button[aria-pressed="true"]')).toBeVisible();
+    await expect(
+      page.locator('[data-slot="language-switch"] button[aria-pressed="true"]'),
+    ).toBeVisible();
     await expect(question(page)).toHaveCount(0);
     await expect(phoneOf(page)).toHaveValue(TYPED);
 
@@ -173,7 +175,9 @@ test.describe('5.2 phone at 360 × 800', () => {
     await expect(question(page)).toBeVisible();
     await expect(page).toHaveURL(/\/settings\/company$/);
     expect(
-      (await new AxeBuilder({ page }).withTags(WCAG_21_AA).analyze()).violations.map(({ id }) => id),
+      (await new AxeBuilder({ page }).withTags(WCAG_21_AA).analyze()).violations.map(
+        ({ id }) => id,
+      ),
     ).toStrictEqual([]);
     await page.getByTestId('unsaved-keep-editing').click();
     await expect(phoneOf(page)).toHaveValue(TYPED);
