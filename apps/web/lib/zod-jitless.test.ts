@@ -21,6 +21,11 @@ describe('lib/zod-jitless.ts', () => {
     expect(imports[0]).toBe("import '../../lib/zod-jitless';");
   });
 
+  it('is declared a side effect of the app, so the bundler keeps its bare import', () => {
+    const manifest = readFileSync(resolve(WEB, 'package.json'), 'utf8');
+    expect(manifest).toContain('"./lib/zod-jitless.ts"');
+  });
+
   it('there is no instrumentation-client file, which would load Zod on every page of both trees', () => {
     expect(existsSync(resolve(WEB, 'instrumentation-client.ts'))).toBe(false);
   });

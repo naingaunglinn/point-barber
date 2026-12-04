@@ -2,17 +2,17 @@
 // reports of one page (mobile profile, a few runs) and the page's own HTML,
 //   - LCP     ≤ 2.5 s   (median of the runs),
 //   - CLS     ≤ 0.1     (median of the runs),
-//   - first-load JavaScript ≤ 90 KB gzip — the scripts the document itself names (`<script src>` and the script
+//   - first-load JavaScript ≤ 180 KB gzip (owner, 03/Dec/2026: FE-PERF-01 re-based from 90 KB, measured after Zod left the client first load) — the scripts the document itself names (`<script src>` and the script
 //     preloads), which is what a visitor downloads before anything runs. The animation chunks are `next/dynamic`
 //     imports that load after hydration, so they are not in the document and are not counted ("before the animation
 //     libraries"). The size is the gzip size of each file's bytes, level 9, whatever the server sent.
-// Usage: node tools/ci/lighthouse-budget.mjs [--report-js] <page url> <report.json>...   (the page is fetched with the
+// Usage: node tools/ci/lighthouse-budget.mjs <page url> <report.json>...   (the page is fetched with the
 // certificate check off — the stack's local CA, like Lighthouse's own run.)
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
-export const BUDGET = { lcpMs: 2500, cls: 0.1, firstLoadGzipBytes: 90 * 1024 };
+export const BUDGET = { lcpMs: 2500, cls: 0.1, firstLoadGzipBytes: 180 * 1024 };
 
 /** The script addresses a document names: `<script src>` and `<link rel="preload|modulepreload" as="script">`. */
 export function scriptsOf(html) {
@@ -22,6 +22,8 @@ export function scriptsOf(html) {
       new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag);
     const value = (match) => match?.[1] ?? match?.[2] ?? match?.[3];
     if (/^<script/i.test(tag)) {
+      // `nomodule` scripts (Next.js's polyfills) are skipped by every browser that runs the site's modules.
+      if (/\snomodule(?=[\s=>/])/i.test(tag)) continue;
       const src = value(attribute('src'));
       if (src !== undefined) found.add(src);
     } else {
@@ -47,15 +49,12 @@ export function median(values) {
   return sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-/**
- * The problems of one page: [] when it is inside every budget. `reportJs` turns the first-load JavaScript check into
- * a report only (a departure of B5 — FE-PERF-01: 680 KB measured against 90 KB; the barrel-trim part turns it on).
- */
-export function problemsOf({ lcpMs, cls, firstLoadGzipBytes }, { reportJs = false } = {}) {
+/** The problems of one page: [] when it is inside every budget. */
+export function problemsOf({ lcpMs, cls, firstLoadGzipBytes }) {
   const problems = [];
   if (lcpMs > BUDGET.lcpMs) problems.push(`LCP ${Math.round(lcpMs)} ms > ${BUDGET.lcpMs} ms`);
   if (cls > BUDGET.cls) problems.push(`CLS ${cls.toFixed(3)} > ${BUDGET.cls}`);
-  if (!reportJs && firstLoadGzipBytes > BUDGET.firstLoadGzipBytes) {
+  if (firstLoadGzipBytes > BUDGET.firstLoadGzipBytes) {
     problems.push(
       `first-load JavaScript ${(firstLoadGzipBytes / 1024).toFixed(1)} KB gzip > ${BUDGET.firstLoadGzipBytes / 1024} KB`,
     );
@@ -91,9 +90,7 @@ async function firstLoadGzipBytes(pageUrl) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const args = process.argv.slice(2);
-  const reportJs = args.includes('--report-js'); // the first-load size is printed, not enforced
-  const [pageUrl, ...reports] = args.filter((arg) => arg !== '--report-js');
+  const [pageUrl, ...reports] = process.argv.slice(2);
   if (pageUrl === undefined || reports.length === 0) {
     console.error('usage: lighthouse-budget.mjs <page url> <report.json>...');
     process.exit(2);
@@ -104,7 +101,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     cls: median(runs.map((run) => run.cls)),
     firstLoadGzipBytes: await firstLoadGzipBytes(pageUrl),
   };
-  const problems = problemsOf(metrics, { reportJs });
+  const problems = problemsOf(metrics);
   console.log(
     `${pageUrl}: LCP ${Math.round(metrics.lcpMs)} ms · CLS ${metrics.cls.toFixed(3)} · first-load JS ${(metrics.firstLoadGzipBytes / 1024).toFixed(1)} KB gzip (${runs.length} runs)`,
   );
