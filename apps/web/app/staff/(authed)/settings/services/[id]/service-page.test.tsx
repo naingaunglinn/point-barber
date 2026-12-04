@@ -376,12 +376,13 @@ describe('The Branches tab', () => {
     expect(sent('PUT')).toBe(0);
   });
 
-  it('an unchanged form sends an empty list of rows (nothing changes)', async () => {
+  it('an unchanged form sends nothing', async () => {
     serve([HAIRCUT], { [`PUT ${SERVICE}/branches`]: json(200, HAIRCUT) });
     await open(<BranchesTab />, 'branches');
     await screen.findByTestId('service-branches-form');
     await save();
-    expect(bodyOf('PUT')).toStrictEqual({ items: [] });
+    expect(sent('PUT')).toBe(0);
+    expect(screen.queryByTestId('service-alert')).toBeNull();
   });
 
   it('403 out_of_scope from the API names the refused row', async () => {

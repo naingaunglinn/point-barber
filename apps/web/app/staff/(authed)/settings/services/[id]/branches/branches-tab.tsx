@@ -59,7 +59,10 @@ function BranchesForm({
     <ServiceFormFrame
       form={form}
       testId="service-branches-form"
-      save={(body) => update.mutateAsync(body)}
+      // No row changed: nothing is sent (an empty list would reach the guard with no branch to cover).
+      save={(body) =>
+        body.items.length === 0 ? Promise.resolve(service) : update.mutateAsync(body)
+      }
       onSaved={onSaved}
       onReload={onReload}
       onDirtyChange={onDirtyChange}
