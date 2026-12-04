@@ -4,6 +4,12 @@ import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { PeopleModule } from '../people/index.js';
 import { CodeTables, PlatformModule } from '../platform/index.js';
 import { Expenses } from './expenses/expenses.js';
+import { CashOutDatesRegistry } from './ports/cash-out-dates-port.js';
+import {
+  CashClosingPnlRegistry,
+  PayrollCoverageRegistry,
+  SalesRevenueRegistry,
+} from './ports/pnl-ports.js';
 import { PurchaseLabelsRegistry } from './ports/purchase-labels-port.js';
 import { ExpenseCategoriesRepository } from './repositories/expense-categories.repository.js';
 import { ExpensesRepository } from './repositories/expenses.repository.js';
@@ -18,15 +24,27 @@ import { SystemCategorySeed } from './seed/system-category-seed.js';
 @Module({
   imports: [PlatformModule, PeopleModule],
   providers: [
+    CashClosingPnlRegistry,
+    CashOutDatesRegistry,
     ExpenseCategoriesRepository,
     ExpensesRepository,
     Expenses,
     IncomeCategoriesRepository,
+    PayrollCoverageRegistry,
     PurchaseLabelsRegistry,
+    SalesRevenueRegistry,
     StarterCategories,
     SystemCategorySeed,
   ],
-  exports: [Expenses, PurchaseLabelsRegistry, StarterCategories],
+  exports: [
+    CashClosingPnlRegistry,
+    CashOutDatesRegistry,
+    Expenses,
+    PayrollCoverageRegistry,
+    PurchaseLabelsRegistry,
+    SalesRevenueRegistry,
+    StarterCategories,
+  ],
 })
 export class FinanceModule implements OnModuleInit {
   constructor(

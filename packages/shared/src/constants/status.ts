@@ -95,6 +95,8 @@ export const ImportJobRowStatus = {
 } as const;
 /** part8. */
 export const BackupRunStatus = { RUNNING: 1, SUCCESS: 2, FAILED: 3 } as const;
+/** part8 — `backup_runs.kind` (`backup_runs_kind_chk`; add-backup-restore D-DB-03). */
+export const BackupRunKind = { DAILY: 1, WEEKLY: 2, RESTORE_TEST: 3, RESTORE: 4 } as const;
 /**
  * part1 — branches.status. The status chips of the branch list and the INACTIVE badge of the list and
  * the detail (add-branch-management design D9 · AD-CMP-05 master data: ACTIVE shows no badge), so it has
@@ -141,6 +143,17 @@ export type CancelReasonStatus = (typeof CancelReasonStatus)[keyof typeof Cancel
 export const CustomerStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type CustomerStatus = (typeof CustomerStatus)[keyof typeof CustomerStatus];
 
+/**
+ * part6 — products.status. The product list's status chips and INACTIVE badge (add-product-catalogue design
+ * D11 · AD-CMP-05 master data: ACTIVE shows no badge), so it has its table in STATUS_BY_TABLE.
+ */
+export const ProductStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type ProductStatus = (typeof ProductStatus)[keyof typeof ProductStatus];
+
+/** part6 — suppliers.status; the supplier list's chips and badge, as `ProductStatus` (design D11). */
+export const SupplierStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type SupplierStatus = (typeof SupplierStatus)[keyof typeof SupplierStatus];
+
 /** The constants by table name — the key the status map and the language keys use. */
 export const STATUS_BY_TABLE = {
   bookings: BookingStatus,
@@ -172,6 +185,9 @@ export const STATUS_BY_TABLE = {
   booking_cancel_reasons: CancelReasonStatus,
   // add-customer-management — the customer list's status chips and badge (design D11).
   customers: CustomerStatus,
+  // add-product-catalogue — the product and supplier lists' status chips and INACTIVE badge (design D11).
+  products: ProductStatus,
+  suppliers: SupplierStatus,
 } as const;
 
 export type StatusTable = keyof typeof STATUS_BY_TABLE;
@@ -330,23 +346,16 @@ export type CancelReasonSystemCode =
 export const ReceiverType = { EMPLOYEE: 1, BRANCH_STAFF: 2 } as const;
 export type ReceiverType = (typeof ReceiverType)[keyof typeof ReceiverType];
 
-// add-product-catalogue — DB Part 6 v1.2 (task 1.4 · design D3 · D-DB-03). Not in STATUS_BY_TABLE (the web
-// groups of this change add their chips there); each set equals the CHECK list of its column in db/source
-// (status.test.ts). The purchase, transfer and count constants (`PurchaseStatus`, `StockTransferStatus`,
+// add-product-catalogue — DB Part 6 v1.2 (task 1.4 · design D3 · D-DB-03). `ProductStatus` and
+// `SupplierStatus` are above, in STATUS_BY_TABLE (the web screens' chips); the category and reason sets are
+// not (the category badge is the `master` state, the reasons screen comes later); each set equals the CHECK
+// list of its column in db/source (status.test.ts). The purchase, transfer and count constants (`PurchaseStatus`, `StockTransferStatus`,
 // `StockCountStatus`) are already above.
 
 /** part6 — product_categories.status; INACTIVE = not offered for a new product, existing products stay. */
 export const ProductCategoryStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type ProductCategoryStatus =
   (typeof ProductCategoryStatus)[keyof typeof ProductCategoryStatus];
-
-/** part6 — products.status. */
-export const ProductStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type ProductStatus = (typeof ProductStatus)[keyof typeof ProductStatus];
-
-/** part6 — suppliers.status. */
-export const SupplierStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type SupplierStatus = (typeof SupplierStatus)[keyof typeof SupplierStatus];
 
 /** part6 — stock_adjustment_reasons.status; INACTIVE = disabled, never deleted (D-STK-05). */
 export const AdjustmentReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
@@ -471,6 +480,79 @@ export type MovementType = (typeof MovementType)[keyof typeof MovementType];
 export const StockState = { NEGATIVE: 'negative', LOW: 'low', OK: 'ok' } as const;
 export type StockState = (typeof StockState)[keyof typeof StockState];
 
+// add-payroll-runs — DB Part 5 v1.2 (task 1.3 · design D9 · D-DB-03). Not in STATUS_BY_TABLE (the run
+// status badge already is); each set equals the CHECK list of its column in db/source (status.test.ts).
+
+/** part5 — payroll_runs.period_type (D-PAYR-01). */
+export const PayrollPeriodType = { MONTHLY: 1, WEEKLY: 2, BIWEEKLY: 3, CUSTOM: 4 } as const;
+export type PayrollPeriodType = (typeof PayrollPeriodType)[keyof typeof PayrollPeriodType];
+
+/** part5 — payroll_lines.kind and payroll_line_categories.kind; = the category's kind. */
+export const PayrollLineKind = { EARNING: 1, DEDUCTION: 2 } as const;
+export type PayrollLineKind = (typeof PayrollLineKind)[keyof typeof PayrollLineKind];
+
+/** part5 — payroll_lines.source; a MANUAL line is added by the admin (D-PAYR-03). */
+export const PayrollLineSource = { AUTO: 1, MANUAL: 2 } as const;
+export type PayrollLineSource = (typeof PayrollLineSource)[keyof typeof PayrollLineSource];
+
+/** part5 — payroll_attendance_items.item_type; LATE_TO_ABSENT = N counted lates make one day (D-PAYR-05). */
+export const PayrollAttendanceItemType = {
+  LATE: 1,
+  EARLY_LEAVE: 2,
+  ABSENT: 3,
+  UNPAID_LEAVE: 4,
+  LATE_TO_ABSENT: 5,
+} as const;
+export type PayrollAttendanceItemType =
+  (typeof PayrollAttendanceItemType)[keyof typeof PayrollAttendanceItemType];
+
+/** part5 — payroll_line_categories.system_code (1 – 2 EARNING, 3 – 8 DEDUCTION); NULL = admin-made. */
+export const PayrollSystemCode = {
+  BASIC: 1,
+  COMMISSION: 2,
+  COMMISSION_REVERSAL: 3,
+  LATE: 4,
+  ABSENT: 5,
+  UNPAID_LEAVE: 6,
+  ADVANCE_REPAYMENT: 7,
+  LOAN_REPAYMENT: 8,
+} as const;
+export type PayrollSystemCode = (typeof PayrollSystemCode)[keyof typeof PayrollSystemCode];
+
+/** part5 — commission_result_lines.kind; REVERSAL = a refund after finalize (D-COM-04). */
+export const CommissionResultLineKind = { EARN: 1, REVERSAL: 2 } as const;
+export type CommissionResultLineKind =
+  (typeof CommissionResultLineKind)[keyof typeof CommissionResultLineKind];
+
+/** part5 — payroll_entry_branch_allocations.basis; PRIMARY_BRANCH = the fallback when no hours exist. */
+export const AllocationBasis = {
+  ATTENDANCE_HOURS: 1,
+  SCHEDULED_HOURS: 2,
+  MANUAL_PERCENT: 3,
+  PRIMARY_BRANCH: 4,
+} as const;
+export type AllocationBasis = (typeof AllocationBasis)[keyof typeof AllocationBasis];
+
+/**
+ * The `code` of a run or entry warning (P5-RULE-06 #7 · P5.RUN.03): an API value, no column. The run
+ * carries any of them; an entry only `open_exceptions`, `capped`, `no_salary`, `override_stale`, `resigned`.
+ */
+export const PayrollWarningCode = {
+  CAPPED: 'capped',
+  CLOSINGS_OPEN: 'closings_open',
+  EMPLOYEES_LEFT: 'employees_left',
+  NO_SALARY: 'no_salary',
+  OPEN_EXCEPTIONS: 'open_exceptions',
+  OVERRIDE_DROPPED: 'override_dropped',
+  OVERRIDE_STALE: 'override_stale',
+  PENDING_LEAVES: 'pending_leaves',
+  PERIOD_GAP: 'period_gap',
+  PERIOD_NOT_ENDED: 'period_not_ended',
+  REOPENED_NOT_RECALCULATED: 'reopened_not_recalculated',
+  RESIGNED: 'resigned',
+  STALE: 'stale',
+} as const;
+export type PayrollWarningCode = (typeof PayrollWarningCode)[keyof typeof PayrollWarningCode];
 // add-cash-outs-returns — DB Part 7 v1.2 (task 1.3 · design D3 · D-DB-03). `ExpenseSource` is above
 // (add-expenses-incomes, #125).
 

@@ -1,6 +1,9 @@
 // Limits fixed in code that the API and the app both read (API-LIM-03 "fixed limits" · CG-ARCH-09):
 // code, not a setting and not an environment variable.
 
+/** Export files are kept this long, then `exports.purge` removes them (D-DAT-02 · P8-RULE-08 · add-jobs-panel D5). */
+export const EXPORT_FILE_RETENTION_HOURS = 24;
+
 /** Staff API requests one session may make in SESSION_REQUEST_WINDOW_SECONDS (API-LIM-03). */
 export const SESSION_REQUEST_LIMIT = 600;
 export const SESSION_REQUEST_WINDOW_SECONDS = 60;
@@ -51,3 +54,12 @@ export const RT_RECONNECT_RANDOMIZATION = 0.5;
 export const RT_COALESCE_MS = 1_000;
 /** The refetch safety net runs this often while the page is visible, milliseconds (ADR-008 · API-RT-02). */
 export const RT_SAFETY_NET_MS = 300_000;
+
+// add-pnl task 1.3 — the P&L's fixed numbers (ADR-015 item 2 · API Part 7 P7.PNL.02 · CG-ARCH-09). The 15 s
+// statement limit is `REPORT_STATEMENT_TIMEOUT_MS` of `reports/constants.ts` (ADR-015 item 1 · Part 8 §17), which the P&L
+// reuses as it is.
+
+/** The trend covers at most this many whole months, `from_month` included (422 `range_too_long` above — ADR-015 item 2). */
+export const PNL_TREND_MAX_MONTHS = 12;
+/** `branch_id` of a P&L request holds at most this many ids: a defence bound, not a business limit (design D7). */
+export const PNL_BRANCH_IDS_MAX = 50;

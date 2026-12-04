@@ -41,3 +41,16 @@ export {
   type VisitBusyPort,
   VisitBusyRegistry,
 } from './availability/visit-busy-port.js';
+// add-availability-lookup (design D3 · D11 part A4): the function every booking path calls, and what it answers.
+export { Availability } from './availability/availability.js';
+export type {
+  AvailabilityDay,
+  AvailabilityDays,
+  AvailabilityItem,
+  FixedAvailabilityItem,
+  AvailabilityQuery,
+  AvailabilitySlots,
+  AvailabilityStart,
+  NextAvailable,
+  Unqualified,
+} from './availability/availability-types.js';

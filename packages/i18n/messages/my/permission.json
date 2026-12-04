@@ -103,9 +103,15 @@
     "update": "Cancel အကြောင်းပြချက် ပြင်ခွင့်၊ အစဉ်ပြောင်းခွင့်",
     "delete": "Cancel အကြောင်းပြချက် archive လုပ်ခွင့်"
   },
+  "backup": {
+    "view": "Backup ကြည့်ခွင့်",
+    "restore": "Data restore ခွင့်ပြုခွင့်"
+  },
   "payroll": {
     "view": "View payroll",
-    "update": "Edit payroll"
+    "update": "Edit payroll",
+    "create": "Create payroll runs",
+    "delete": "Cancel payroll runs"
   },
   "payroll_category": {
     "view": "View payroll categories",
@@ -147,10 +153,25 @@
   "report_closing_cash": {
     "view": "နေ့စဉ် စာရင်းပိတ် နဲ့ ငွေသား report ကြည့်ခွင့်"
   },
+  "report_commission_payroll": {
+    "view": "ကော်မရှင် နဲ့ လစာ report ကြည့်ခွင့်"
+  },
+  "report_attendance_leave": {
+    "view": "အလုပ်ဆင်း နဲ့ ခွင့် report ကြည့်ခွင့်"
+  },
+  "report_bookings_customers": {
+    "view": "ကြိုတင်ချိန်းဆိုမှု နဲ့ ဧည့်သည် report ကြည့်ခွင့်"
+  },
+  "report_stock": {
+    "view": "Stock report ကြည့်ခွင့်"
+  },
   "schedule": {
     "view": "အလုပ်ချိန်ဇယား — ကြည့်",
     "update": "အလုပ်ချိန်ဇယား — ပြင်",
     "create": "အလုပ်ချိန်ဇယား — ထည့်",
     "delete": "အလုပ်ချိန်ဇယား — ဖျက်"
+  },
+  "data": {
+    "export": "စာရင်းနဲ့ အစီရင်ခံစာ ထုတ်ယူခွင့်"
   }
 }

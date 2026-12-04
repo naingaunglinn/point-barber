@@ -32,6 +32,10 @@ export const ErrorCode = {
   ATTACHMENT_IN_USE: 'attachment_in_use',
   // add-attendance-records — Part 5 §16 · P5.ATR.03 / 04 / 05 (task 1.4; text: design D11, S18)
   ATTENDANCE_OVERLAP: 'attendance_overlap',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  AUTO_LINE: 'auto_line',
+  // add-backup-restore — API-ERR-02 · P8-RULE-10 · P8.BAK.03
+  BACKUP_NOT_RESTORABLE: 'backup_not_restorable',
   // add-discount-codes — API-ERR-02
   BRANCHES_REQUIRED: 'branches_required',
   // add-branch-management — API-ERR-02 · Part 1 §11b · P1.BR.02 · P1-RULE-09 (task 1.1)
@@ -52,6 +56,8 @@ export const ErrorCode = {
   CATEGORY_INACTIVE: 'category_inactive',
   // add-service-catalogue — Part 2 §13b · API-ERR-02 · P2.CAT.04 · P2-RULE-02 (task 2.2)
   CATEGORY_IN_USE: 'category_in_use',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  CATEGORY_NOT_ALLOWED: 'category_not_allowed',
   // add-walkin-visit-checkout — API Part 4 v1.4 §11 · owner WR1 (change above 10,000 Ks)
   CHANGE_TOO_LARGE: 'change_too_large',
   // add-attendance-records — Part 5 §16 · P5.ATR.03 / 04 / 05 (task 1.4; text: design D11, S18)
@@ -70,6 +76,8 @@ export const ErrorCode = {
   CODE_IN_USE: 'code_in_use',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
   COMPANY_SCOPE_REQUIRED: 'company_scope_required',
+  // add-backup-restore — API-ERR-02 · P8-RULE-10 · P8.BAK.03
+  CONFIRM_MISMATCH: 'confirm_mismatch',
   // add-company-profile — API-ERR-02 · Part 1 v1.7 §11b · API-IDEM-04 · API-SHAPE-05 (design D10)
   CONFLICT: 'conflict',
   // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
@@ -106,6 +114,8 @@ export const ErrorCode = {
   DUPLICATE_LINE: 'duplicate_line',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   DUPLICATE_REFERENCE: 'duplicate_reference',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  EARLIER_RUN_OPEN: 'earlier_run_open',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · P2-RULE-04 (A3; text a ★ proposal, owner standing rule 01/Nov/2026)
   EFFECTIVE_DATE_PAST: 'effective_date_past',
   // add-foundation-auth-access — API-ERR-03 v1.6 · Part 1 v1.6 §11b · D4 (catalogue field code)
@@ -114,6 +124,8 @@ export const ErrorCode = {
   EMPLOYEE_INACTIVE: 'employee_inactive',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · D-SCH-02 (task 2.2)
   END_BEFORE_START: 'end_before_start',
+  // add-data-export — API-ERR-02 · P8.EXP.01 · P8-RULE-08 (task 1.4; 422 with row_count, max_rows)
+  EXPORT_TOO_LARGE: 'export_too_large',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   FILE_TOO_LARGE: 'file_too_large',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
@@ -136,6 +148,14 @@ export const ErrorCode = {
   IDEMPOTENCY_KEY_REQUIRED: 'idempotency_key_required',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
   IDEMPOTENCY_MISMATCH: 'idempotency_mismatch',
+  // add-data-import — API-ERR-02 · Part 8 §16 · P8.IMP.03 - 09 (task 1.2; texts: needs text)
+  IMPORT_FILE_UNREADABLE: 'import_file_unreadable',
+  // add-data-import — API-ERR-02 · Part 8 §16 · P8.IMP.03 - 09 (task 1.2; texts: needs text)
+  IMPORT_MAPPING_INCOMPLETE: 'import_mapping_incomplete',
+  // add-data-import — API-ERR-02 · Part 8 §16 · P8.IMP.03 - 09 (task 1.2; texts: needs text)
+  IMPORT_NO_VALID_ROWS: 'import_no_valid_rows',
+  // add-data-import — API-ERR-02 · Part 8 §16 · P8.IMP.03 - 09 (task 1.2; texts: needs text)
+  IMPORT_TOO_MANY_ROWS: 'import_too_many_rows',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   INTERNAL_ERROR: 'internal_error',
   // add-payment-methods-admin — API-ERR-02 · Part 4 §11 · P4.PMT.02 / 03 · design D5 (task 1.2)
@@ -164,6 +184,8 @@ export const ErrorCode = {
   MANUAL_ONLY_MODE: 'manual_only_mode',
   // add-walkin-visit-checkout — Part 7 §12 · P4.PAY.02 (a payment method that is not ACTIVE)
   METHOD_INACTIVE: 'method_inactive',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  NET_NEGATIVE: 'net_negative',
   // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
   NOTHING_TO_COUNT: 'nothing_to_count',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
@@ -206,6 +228,10 @@ export const ErrorCode = {
   PAYMENTS_EXIST: 'payments_exist',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   PAYROLL_FINALIZED: 'payroll_finalized',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  PERIOD_INVALID: 'period_invalid',
+  // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
+  PERIOD_OVERLAP: 'period_overlap',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   PHONE_INVALID: 'phone_invalid',
   // add-commission-plans — API-ERR-02 (A1, #153; main carries no spec cite for these codes)
@@ -264,6 +290,8 @@ export const ErrorCode = {
   REPAYMENT_EXCEEDS_BALANCE: 'repayment_exceeds_balance',
   // add-reports-sales — Part 8 §16 · API-ERR-02 (task 1.6): a report statement over 15 s → 422.
   REPORT_TIMEOUT: 'report_timeout',
+  // add-backup-restore — API-ERR-02 · P8-RULE-10 · P8.BAK.03
+  RESTORE_PENDING: 'restore_pending',
   // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
   RETURN_EXCEEDS_OUTSTANDING: 'return_exceeds_outstanding',
   // add-stock-transfers — API-ERR-02 · Part 6 §12 · P6-RULE-09 (task 1.3)
@@ -341,6 +369,9 @@ export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
  * list grows with each change that returns one; `params` are named in the route's spec.
  */
 export const WarningCode = {
+  // add-cash-outs-returns — Part 7 §12 · P7-RULE-11: a return against a cash out already charged to expense wrote a
+  // reversal; `params { expense_id }` of the reversal.
+  CHARGED_TO_EXPENSE: 'charged_to_expense',
   // add-expenses-incomes — Part 7 §12 (task 1.4): the expense or income date is in an earlier month than
   // today, so that month's P&L changes; `params { date }` (P7-RULE-15, P7-RULE-16).
   PREVIOUS_MONTH_PNL: 'previous_month_pnl',

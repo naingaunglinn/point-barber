@@ -12,7 +12,9 @@
     "endDate": "End date",
     "portion": "Day portion",
     "reason": "Reason",
-    "decisionNote": "Note"
+    "decisionNote": "Note",
+    "dates": "Dates",
+    "status": "Status"
   },
   "portion": {
     "full": "Full day",
@@ -22,7 +24,8 @@
   },
   "form": {
     "blocksBookings": "Pending leave already blocks bookings.",
-    "submit": "Request"
+    "submit": "Request",
+    "titleEdit": "Edit leave"
   },
   "toast": {
     "requested": "Leave requested"
@@ -30,7 +33,10 @@
   "drawer": {
     "bookings": "Bookings during this leave",
     "noBookings": "No bookings during this leave.",
-    "bookingsHint": "These bookings are not cancelled. Open one to reschedule it."
+    "bookingsHint": "These bookings are not cancelled. Open one to reschedule it.",
+    "requested": "Requested",
+    "decided": "Decided",
+    "cancelled": "Cancelled"
   },
   "action": {
     "approve": "Approve",
@@ -39,11 +45,15 @@
     "edit": "Edit"
   },
   "reject": {
-    "title": "Reject leave"
+    "title": "Reject leave",
+    "consequence": "{name}'s leave on {dates} will be rejected."
   },
   "cancel": {
     "title": "Cancel leave",
     "consequence": "{name}'s leave on {dates} will be cancelled and the time can be booked again. This can't be undone.",
     "keep": "Keep leave"
+  },
+  "filter": {
+    "allEmployees": "All employees"
   }
 }

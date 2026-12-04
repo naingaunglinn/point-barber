@@ -18,10 +18,24 @@ export {
 export { UploaderNames } from './attachments/uploader-names.js';
 export { type AttachmentVariant, type VariantSource } from './attachments/variant-object.js';
 export { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
+export { BackupRuns } from './backup/backup-runs.js';
 export { AuditReads } from './audit/audit-reads.js';
 export { Audit, type AuditEvent } from './audit/audit.service.js';
 export { Audited, type AuditedOptions } from './audit/audited.js';
 export { CodeTables, SYNC_CODE_TABLES } from './code-tables/code-tables.js';
+export {
+  type EmitInput,
+  type EmitResult,
+  type JsonValue,
+  Notifications,
+} from './notifications/notifications.js';
+export { NotificationCatalogue } from './notifications/notification-catalogue.js';
+export {
+  InvalidEmit,
+  NotificationsInTransaction,
+  UnknownNotificationType,
+} from './notifications/notification-errors.js';
+export { RecipientDirectory, type RecipientReads } from './notifications/recipient-directory.js';
 export { DocumentRenderer, type PdfPage } from './documents/document-renderer.js';
 export { InMemoryDocumentRenderer } from './documents/in-memory-renderer.js';
 export { type PaperWidthMm, PRINTER_WIDTH_PX } from './documents/paper.js';
@@ -37,9 +51,22 @@ export {
   InMemoryRealtimePublisher,
   type SessionMessage,
 } from './realtime/in-memory-publisher.js';
-export { type RealtimeMessage, RealtimePublisher } from './realtime/publisher.js';
+export {
+  type ConnectedUser,
+  type RealtimeMessage,
+  RealtimePublisher,
+  type RefreshResult,
+} from './realtime/publisher.js';
+export { RealtimeDirectory, type SocketSessionState, SocketSessions } from './realtime/ports.js';
 export { PublicLimit, PublicLimitGuard } from './rate-limit/public-limit.js';
 export { StaffSessions } from './rate-limit/staff-sessions.js';
+export {
+  type BookingReach,
+  type BookingSearchPort,
+  type CustomerSearchPort,
+  type SaleSearchPort,
+  SearchPorts,
+} from './search/search-ports.js';
 export { RateLimiter, type RateLimitResult } from './rate-limit/rate-limiter.js';
 export { Comparison, type PreviousPeriod } from './reports/comparison.js';
 export {
@@ -51,6 +78,7 @@ export {
   type ReportNote,
   type ReportScopeValue,
 } from './reports/report-definition.js';
+export { PrivateScope } from './reports/report-private-scope.js';
 export { ReportRegistry } from './reports/report-registry.js';
 export { ReportRunner } from './reports/report-runner.js';
 export { ReportScope } from './reports/report-scope.js';

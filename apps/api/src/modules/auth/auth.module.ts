@@ -1,7 +1,9 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 
+import { RegisteredUserAccounts } from '../../common/identity/index.js';
 import { InvitedUsers, PeopleModule } from '../people/index.js';
-import { Jobs, PlatformModule, StaffSessions } from '../platform/index.js';
+import { Jobs, PlatformModule, SocketSessions, StaffSessions } from '../platform/index.js';
+import { AuthUserAccounts } from './accounts/auth-user-accounts.js';
 import { AuthController } from './auth.controller.js';
 import { GoogleStateStore } from './google/google-state.js';
 import { GoogleController } from './google/google.controller.js';
@@ -15,6 +17,7 @@ import { SessionRepository } from './repositories/session.repository.js';
 import { UserRepository } from './repositories/user.repository.js';
 import { SessionGuard } from './session/session.guard.js';
 import { SESSION_COOKIE, readCookie } from './session/session-cookie.js';
+import { resolveSocketSession } from './session/socket-sessions.js';
 import { SessionService, sessionState } from './session/session.service.js';
 import { SignInService } from './sign-in/sign-in.service.js';
 
@@ -28,6 +31,7 @@ import { SignInService } from './sign-in/sign-in.service.js';
     SessionRepository,
     LoginRepository,
     UserRepository,
+    AuthUserAccounts,
     SessionService,
     SessionGuard,
     SignInService,
@@ -44,9 +48,12 @@ export class AuthModule implements OnModuleInit {
     private readonly jobs: Jobs,
     private readonly cleanup: AuthCleanup,
     private readonly staffSessions: StaffSessions,
+    private readonly socketSessions: SocketSessions,
     private readonly sessions: SessionService,
     private readonly users: UserRepository,
     private readonly invited: InvitedUsers,
+    private readonly accounts: AuthUserAccounts,
+    private readonly identity: RegisteredUserAccounts,
   ) {}
 
   onModuleInit(): void {
@@ -55,6 +62,8 @@ export class AuthModule implements OnModuleInit {
       createInvited: (tx, row) => this.users.createInvited(tx, row),
       emailExists: (tx, email) => this.users.emailExists(tx, email),
     });
+    // The port `UserAccounts` of the employee flows (add-employee-management design D1).
+    this.identity.use(this.accounts);
     this.jobs.register(AUTH_CLEANUP, async () => {
       await this.cleanup.run();
     });
@@ -66,5 +75,9 @@ export class AuthModule implements OnModuleInit {
         token !== undefined && sessionState(await this.sessions.resolve(token)).kind === 'valid'
       );
     });
+    // The realtime handshake (API-RT-01): the same cookie reader and the same P1-RULE-04 steps.
+    this.socketSessions.use((cookieHeader) =>
+      resolveSocketSession((token) => this.sessions.resolve(token), cookieHeader),
+    );
   }
 }

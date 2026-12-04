@@ -18,6 +18,7 @@ import {
 import { VisitsRepository } from './repositories/visits.repository.js';
 import { DeliveryVisitsPort } from './visits/delivery-visits-port.js';
 import { VisitAccess } from './visits/visit-access.js';
+import { VisitEventCollector } from './visits/visit-event-collector.js';
 import { VisitList } from './visits/visit-list.js';
 import { VisitBusy } from './visits/visit-busy.js';
 import { VisitView } from './visits/visit-view.js';
@@ -45,6 +46,7 @@ import { Visits } from './visits/visits.js';
     VisitsRepository,
     VisitView,
     VisitList,
+    VisitEventCollector,
     Visits,
     DeliveryVisitsPort,
     VisitAccess,

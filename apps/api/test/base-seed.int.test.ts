@@ -90,6 +90,8 @@ const MANAGER = [
   'income.view',
   'income.create',
   'income.update',
+  // Part 7 §10 (add-pnl task 1.2).
+  'pnl.view',
   // Part 6 §10 (add-stock-levels-usage task 1.3).
   'stock.view',
   'stock.update',
@@ -109,6 +111,10 @@ const MANAGER = [
   'report_payments.view',
   'report_discounts_refunds.view',
   'report_closing_cash.view',
+  // Part 8 §14 (add-reports-operations task 1.2): ⑧ ⑨ ⑩ — never ⑦, which is private.
+  'report_attendance_leave.view',
+  'report_bookings_customers.view',
+  'report_stock.view',
   // Part 6 §10 (add-stock-transfers task 1.2).
   'transfer.view',
   'transfer.create',
@@ -333,7 +339,13 @@ describe('add-receivables · payroll · The catalogue gains receivable.issue, he
       (roles[role]?.codes ?? []).filter(
         (code) => code.startsWith('payroll.') || code.startsWith('receivable.'),
       );
-    expect(pay('Admin')).toStrictEqual(['payroll.update', 'payroll.view', 'receivable.issue']);
+    expect(pay('Admin')).toStrictEqual([
+      'payroll.create',
+      'payroll.delete',
+      'payroll.update',
+      'payroll.view',
+      'receivable.issue',
+    ]);
     expect(pay('Manager')).toStrictEqual([]);
     expect(pay('Barber')).toStrictEqual([]);
   });
@@ -348,7 +360,11 @@ describe('add-salaries-pay-tab · payroll · The catalogue gains six private cod
     const roles = await roleCodes();
     const pay = (role: string) =>
       (roles[role]?.codes ?? []).filter((code) => code.startsWith('payroll'));
+    // add-payroll-runs task 1.2: the sync also gives the Admin `payroll.create` and `payroll.delete`
+    // (spec "held by the Admin only"), so the filter on `payroll` lists them with the six of this change.
     expect(pay('Admin')).toStrictEqual([
+      'payroll.create',
+      'payroll.delete',
       'payroll.update',
       'payroll.view',
       'payroll_category.create',
@@ -358,6 +374,21 @@ describe('add-salaries-pay-tab · payroll · The catalogue gains six private cod
     ]);
     expect(pay('Manager')).toStrictEqual([]);
     expect(pay('Barber')).toStrictEqual([]);
+  });
+});
+
+// add-backup-restore task 1.2 — spec "The codes backup.view and backup.restore exist…" (Part 8 §14 ·
+// P8-RULE-01 · D-ROLE-03 · D-ROLE-08): the sync gives the company-admin role both codes; the seed Manager
+// and Barber hold neither.
+describe('add-backup-restore · data-management · The codes backup.view and backup.restore are held by the Admin only', () => {
+  it('Scenario: Admin holds both, Manager and Barber neither', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const backup = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('backup.'));
+    expect(backup('Admin')).toStrictEqual(['backup.restore', 'backup.view']);
+    expect(backup('Manager')).toStrictEqual([]);
+    expect(backup('Barber')).toStrictEqual([]);
   });
 });
 
@@ -696,6 +727,18 @@ describe('add-expenses-incomes · finance-closing · Ten expense and income perm
   });
 });
 
+// add-pnl task 1.2 — finance-closing "The code pnl.view exists at mixed level and the Manager holds it" (Part 7 §10 ·
+// D-ROLE-09 · ADR-011): the Admin holds it (the catalogue sync), the Manager holds it, the Barber does not.
+describe('add-pnl · finance-closing · The code pnl.view and the seed roles', () => {
+  it('Scenario: Admin and Manager hold pnl.view, Barber does not — a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(roles.Admin?.codes).toContain('pnl.view');
+    expect(roles.Manager?.codes).toContain('pnl.view');
+    expect(roles.Barber?.codes).not.toContain('pnl.view');
+  });
+});
+
 // add-stock-levels-usage task 1.3 — inventory "Stock has four permission codes of this change" (Part 6 §10 ·
 // API-PERM-06 · D-ROLE-09 · D-STK-04): the Admin holds all four (the catalogue sync), the Manager all four
 // for its branches, the Barber `stock.usage` only.
@@ -764,6 +807,21 @@ describe('add-stock-transfers · inventory · Transfers have six permission code
     const roles = await roleCodes();
     expect(transferCodes(roles.Admin?.codes)).toStrictEqual(SIX);
     expect(transferCodes(roles.Manager?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-data-export task 1.2 — spec "The code `data.export` is a special, mixed code held by Admin only"
+// (Part 8 §16 · P8-RULE-01 · D-ROLE-09): the catalogue sync gives it to the company-admin role; the seed
+// Manager and Barber get nothing that starts with `data.`.
+describe('add-data-export · data-management · The code data.export is held by Admin only', () => {
+  it('Scenario: The seed matrix', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    const data = (role: string) =>
+      (roles[role]?.codes ?? []).filter((code) => code.startsWith('data.'));
+    expect(data('Admin')).toStrictEqual(['data.export']);
+    expect(data('Manager')).toStrictEqual([]);
+    expect(data('Barber')).toStrictEqual([]);
   });
 });
 

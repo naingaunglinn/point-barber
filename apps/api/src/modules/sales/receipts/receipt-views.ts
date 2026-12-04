@@ -25,6 +25,7 @@ import { type SaleRow, SalesRepository } from '../repositories/sales.repository.
 import { openingHoursLine } from './opening-hours-line.js';
 import { type ReceiptDocument, type ReceiptFileSet, ReceiptFiles } from './receipt-files.js';
 import { ReceiptLogo } from './receipt-logo.js';
+import { refundReceiptLines } from './refund-receipt-lines.js';
 import type { ReceiptRenderData } from './receipt-render.job.js';
 
 // `ReceiptView` (P4.RCP.01 / .02 `format=json` · AD-RCPT-01 · OPEN-32 · add-walkin-visit-checkout design
@@ -163,15 +164,18 @@ export class ReceiptViews {
 
   /**
    * The receipt of a refund; null when there is none. Same template: the RF number, the original
-   * receipt number, the method and the amount; an automatic change return has no lines (the only
-   * refund this change writes).
+   * receipt number, the method and the amount; a kind 1 refund lists its items, a kind 2 return (the
+   * automatic change included) has no lines.
    */
   async ofRefund(db: Tx, refundId: string): Promise<ReceiptSource | null> {
     const refund = await this.refunds.find(db, refundId);
     if (refund === null) return null;
     const sale = await this.sales.find(db, refund.sale_id);
     if (sale === null) throw new Error(`refund ${refund.id} has no sale`);
-    const [header, footer, stored] = await Promise.all([
+    const [items, header, footer, stored] = await Promise.all([
+      refund.kind === RefundKind.SALE_REFUND
+        ? this.refunds.itemsOfRefund(db, refund.id)
+        : Promise.resolve([]),
       this.branches.englishOf(db, refund.branch_id),
       this.footer(refund.branch_id),
       this.files.stored({ entity_type: 'refunds', entity_id: refund.id }),
@@ -192,7 +196,7 @@ export class ReceiptViews {
         barbers: [],
         customer_name: null,
         customer_phone_masked: null,
-        lines: [],
+        lines: refundReceiptLines(items),
         subtotal_amount: amount,
         discount_label: null,
         discount_amount: 0,
