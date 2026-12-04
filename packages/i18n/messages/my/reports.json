@@ -1,0 +1,38 @@
+{
+  "catalog": {
+    "title": "Report များ"
+  },
+  "compare": {
+    "toggle": "ယခင်ကာလနဲ့ နှိုင်းယှဉ်",
+    "vs": "ယခင်ကာလ ({value}) နဲ့"
+  },
+  "desc": {
+    "barber_performance": "Barber တစ်ယောက်ချင်း visit၊ ဝင်ငွေ၊ ဖုန်းယူနှုန်း",
+    "closing_cash": "နေ့တိုင်း ရေတွက်ငွေ နဲ့ ကွာချက်၊ ငွေထုတ်၊ ပြန်ထည့်ရန် ကျန်ငွေ",
+    "discounts_refunds": "Code သုံးမှု၊ လျှော့ခွင့်တောင်းမှု၊ ပြန်အမ်းငွေ၊ ပြင်ဆင်ချက်",
+    "expenses_pnl": "လစဉ် အရှုံးအမြတ်၊ စရိတ်၊ အခြား ဝင်ငွေ",
+    "payments": "ငွေပေးနည်း / ငွေယူသူ အလိုက်၊ KBZPay စစ်ပြီး / မစစ်ရသေး",
+    "sales": "ရက် / ဆိုင်ခွဲ / အမျိုးအစား / ဝန်ဆောင်မှု အလိုက် ဝင်ငွေ၊ အရောင်း နဲ့ visit"
+  },
+  "detail": "အသေးစိတ်",
+  "empty": "ဒီကာလမှာ မရှိပါ။ ရက် ဒါမှမဟုတ် ဆိုင်ခွဲ ပြောင်းကြည့်ပါ။",
+  "filter": {
+    "discount_code_id": "Discount code",
+    "employee_id": "Barber"
+  },
+  "filters": "Filter",
+  "generated": "ထုတ်ချိန် {date} {time}",
+  "name": {
+    "barber_performance": "Barber စွမ်းဆောင်ရည်",
+    "closing_cash": "နေ့စဉ် စာရင်းပိတ် နဲ့ ငွေသား",
+    "discounts_refunds": "လျှော့ငွေ နဲ့ ပြန်အမ်းငွေ",
+    "expenses_pnl": "စရိတ် နဲ့ အရှုံးအမြတ်",
+    "payments": "ငွေလက်ခံ နဲ့ KBZPay",
+    "sales": "ရောင်းအား အနှစ်ချုပ်"
+  },
+  "nav": {
+    "title": "Report များ"
+  },
+  "summary": "အနှစ်ချုပ်",
+  "totals": "စုစုပေါင်း"
+}
