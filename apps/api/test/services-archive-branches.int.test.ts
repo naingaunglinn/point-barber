@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { ErrorCode, ScopeType } from '@point/shared';
+import { type Mmk, ErrorCode, ScopeType, businessDateOf, moneyToWire } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -89,7 +89,7 @@ const newAudits = async (action: string) =>
   );
 const newJobs = async () => (await revalidateJobs(t.prisma)).slice(jobsBefore);
 const detail = async (id: string) => (await get(ADMIN, `/services/${id}`)).body;
-const day = (value: Date | null) => (value === null ? null : value.toISOString().slice(0, 10));
+const day = (value: Date | null) => (value === null ? null : businessDateOf(value));
 const priceRows = async (serviceId: string, branchId: string) =>
   (
     await t.prisma.service_prices.findMany({
@@ -98,7 +98,7 @@ const priceRows = async (serviceId: string, branchId: string) =>
     })
   ).map((row) => ({
     id: row.id,
-    amount: Number(row.price_amount),
+    amount: moneyToWire(row.price_amount as Mmk),
     employee: row.employee_id,
     from: day(row.effective_from),
     to: day(row.effective_to),
