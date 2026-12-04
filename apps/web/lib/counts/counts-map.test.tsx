@@ -3,6 +3,8 @@ import { QueryClient } from '@tanstack/react-query';
 import { act, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { StockCountStatus } from '@point/shared';
+
 import { renderStaff } from '../../test/render';
 import { FakeRealtimeClient } from '../realtime/client';
 import { RealtimeProvider } from '../realtime/provider';
@@ -59,7 +61,7 @@ describe('The stock counts map', () => {
     act(() =>
       fake.emit(
         'stock.count_updated',
-        envelope({ count_id: COUNT, status: 1, counted: 2, total: 3 }),
+        envelope({ count_id: COUNT, status: StockCountStatus.IN_PROGRESS, counted: 2, total: 3 }),
       ),
     );
     expect(invalidated).toStrictEqual([
