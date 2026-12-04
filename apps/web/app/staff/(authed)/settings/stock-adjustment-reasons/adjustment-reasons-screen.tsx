@@ -1,5 +1,6 @@
 'use client';
 
+import { Lock } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
@@ -40,7 +41,9 @@ import { MainQueryState, RefusedPage } from '../../../../../lib/session/main-que
 // the muted badge on a disabled one (none on an ACTIVE one), Rename and Disable / Enable — never Delete or
 // Archive — and one "Save order" that sends every id, the disabled ones too. Add, Rename, Disable / Enable and
 // the order controls only with their code at company scope (AD-PERM-02); a read-only holder sees the list;
-// without a reason code the forbidden page.
+// without a reason code the forbidden page. The reason the write-off setting points at (`used_by_setting`) shows a
+// lock icon with its note (add-product-lines task 7.6 · AD-SET-04) and offers Rename only: a Disable would be
+// refused (`reason_in_use_by_setting`), so the control is not shown.
 
 type Refusal = Pick<Problem, 'code' | 'request_id'>;
 const NO_ANSWER: Refusal = { code: 'unknown', request_id: '' };
@@ -90,6 +93,15 @@ export function AdjustmentReasonsScreen() {
       <span className="font-semibold" data-testid={`adjustment-reason-row-${reason.id}`}>
         <DataText>{name(reason)}</DataText>
       </span>
+      {reason.used_by_setting === null ? null : (
+        <Lock
+          role="img"
+          aria-label={t('usedBySetting')}
+          title={t('usedBySetting')}
+          className="size-4 shrink-0 text-muted-foreground"
+          data-testid={`adjustment-reason-lock-${reason.id}`}
+        />
+      )}
       {reason.status === AdjustmentReasonStatus.INACTIVE ? (
         <StatusBadge table="stock_adjustment_reasons" code={reason.status} />
       ) : null}
@@ -102,7 +114,7 @@ export function AdjustmentReasonsScreen() {
             {t('rename')}
           </Button>
         ) : null}
-        {access.toggle ? (
+        {access.toggle && reason.used_by_setting === null ? (
           <Button
             onClick={() => void toggle(reason)}
             data-testid={`adjustment-reason-toggle-${reason.id}`}
