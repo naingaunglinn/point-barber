@@ -26,6 +26,7 @@ import { PayrollLock } from '../../payroll/index.js';
 import { StockMovements } from '../../inventory/index.js';
 import { Assignments } from '../../people/index.js';
 import { Audit, Idempotency } from '../../platform/index.js';
+import type { EvidenceVisit, EvidenceVisitsQuery } from '../../scheduling/index.js';
 import {
   Payments,
   RefundsRepository,
@@ -42,6 +43,13 @@ import { VisitView, visitForSale } from './visit-view.js';
 // The visit endpoints of the walk-in (P4.VIS.02 – .06 · P4-RULE-02 / 11 · design D4 / D7). Who may call
 // them is decided by the guards (design D2); START's read-scope check is here because the branch is in
 // the body. Each write is one transaction at READ COMMITTED, locks first, checks after the locks.
+
+/**
+ * The most visits of one employee on one date the evidence panel reads (add-attendance-records design D8 ·
+ * CG-PERF-02 — a barber does not finish a hundred visits in a day); the read asks for one more, so the caller can
+ * tell the cap was hit.
+ */
+export const EVIDENCE_VISITS_MAX = 100;
 
 /** The audit actions of the visit endpoints (their @Audited lists name the same constants). */
 export const VISIT_START = 'visit.start';
@@ -70,6 +78,30 @@ export class Visits {
     private readonly saleEvents: SaleEventCollector,
     private readonly clock: Clock,
   ) {}
+
+  /**
+   * P5.ATR.07 (add-attendance-records design D1): the visits of `date` at the branches of `branch_ids` that the
+   * employee performed (`role = performer`) or whose START the employee's user recorded (`recorder`), by start
+   * time. At most `EVIDENCE_VISITS_MAX + 1` rows.
+   */
+  async evidenceOf(db: Tx, query: EvidenceVisitsQuery): Promise<EvidenceVisit[]> {
+    const rows = await this.visits.evidenceOf(db, {
+      employee_id: query.employee_id,
+      user_id: query.user_id,
+      date: query.date,
+      scope: query.branch_ids,
+      take: EVIDENCE_VISITS_MAX + 1,
+    });
+    return rows.map((row) => ({
+      visit_id: row.id,
+      branch_id: row.branch_id,
+      status: row.status,
+      started_at: row.started_at,
+      completed_at: row.completed_at,
+      finished_at: row.finished_at,
+      role: row.performed_by_employee_id === query.employee_id ? 'performer' : 'recorder',
+    }));
+  }
 
   /**
    * P4.VIS.03 START (walk-in): the location is the branch; the performer is the caller's own employee
