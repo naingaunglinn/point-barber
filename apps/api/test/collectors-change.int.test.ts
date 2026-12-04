@@ -5,6 +5,9 @@ import {
   DailyClosingStatus,
   ErrorCode,
   SaleStatus,
+  branchRoom,
+  firstMoneyMember,
+  userRoom,
   UiLanguage,
   saleSchema,
 } from '@point/shared';
@@ -12,6 +15,8 @@ import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { PrismaService } from '../src/common/database/prisma.service.js';
+import { BackgroundTasks } from '../src/common/http/background-tasks.js';
+import { InMemoryRealtimePublisher, RealtimePublisher } from '../src/modules/platform/index.js';
 import { type SeededApp, seededApp } from './helpers/seeded.js';
 import { type WalkinHttp, walkinHttp } from './helpers/walkin-http.js';
 
@@ -202,6 +207,59 @@ describe('the two routes over HTTP (API-PERM-02 · API-AUTH-02)', () => {
       .send(body);
     expect([raw.status, raw.body.code]).toStrictEqual([403, 'csrf']);
     expect(await collectorOf(paymentId)).toBe(employees.E004);
+  });
+});
+
+describe('a collector change tells the branch (task 3.4 · P4-RULE-21 · API-RT-02)', () => {
+  const publisher = () => {
+    const bound = s.app.get(RealtimePublisher);
+    if (!(bound instanceof InMemoryRealtimePublisher)) throw new Error('expected the in-memory fake');
+    return bound;
+  };
+  const sent = async () => {
+    await s.app.get(BackgroundTasks).drain();
+    return publisher().messages.filter((message) => message.envelope.event === 'sale.updated');
+  };
+
+  it('Scenario: Ko Aung hands the cash to Ko Min — one sale.updated `payments` to the branch and the performer, ids only', async () => {
+    const { saleId, visitId, paymentId } = await paidSale();
+    await sent();
+    publisher().clear();
+    expect((await change(AUNG, paymentId, employees.E005)).status).toBe(200);
+    const messages = await sent();
+    expect(messages).toHaveLength(1);
+    expect(messages[0]?.rooms).toStrictEqual([branchRoom(branches.B3), userRoom(users.E004)]);
+    expect(messages[0]?.envelope).toMatchObject({
+      event: 'sale.updated',
+      branch_id: branches.B3,
+      actor_user_id: users.E004,
+      data: { sale_id: saleId, visit_id: visitId, change: 'payments' },
+    });
+    expect(firstMoneyMember(messages[0]?.envelope.data ?? {})).toBeUndefined();
+  });
+
+  it('Scenario: Ma Hnin changes it — the actor of the event is Ma Hnin', async () => {
+    const { paymentId } = await paidSale();
+    await sent();
+    publisher().clear();
+    expect((await change(HNIN, paymentId, employees.E005)).status).toBe(200);
+    const [message] = await sent();
+    expect(message?.envelope.actor_user_id).toBe(users.E002);
+  });
+
+  it('a repeat, a voided payment and a refused change publish nothing', async () => {
+    const { paymentId } = await paidSale();
+    await change(AUNG, paymentId, employees.E005);
+    await sent();
+    publisher().clear();
+    expect((await change(AUNG, paymentId, employees.E005)).status).toBe(200);
+    expect((await change(AUNG, paymentId, employees.E006)).status).toBe(422);
+    const voided = await paidSale();
+    await api.post(AUNG, `/payments/${voided.paymentId}/void`, { reason: 'Wrong amount' });
+    await sent();
+    publisher().clear();
+    expect((await change(AUNG, voided.paymentId, employees.E005)).status).toBe(200);
+    expect(await sent()).toStrictEqual([]);
   });
 });
 
