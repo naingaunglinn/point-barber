@@ -361,9 +361,9 @@ describe('The report screen — ④ and the cases of the whole screen', () => {
     );
   });
 
-  it('a report with no screen yet (③ in this build) is the not-found page', async () => {
+  it('a report with no screen yet (⑦ in this build) is the not-found page', async () => {
     routeFetch(fetchMock, { [CATALOGUE]: json(200, catalogueOf()) });
-    renderPos(<ReportScreen reportKey="stock" />, { me: REPORT_PEOPLE.hnin });
+    renderPos(<ReportScreen reportKey="commission_payroll" />, { me: REPORT_PEOPLE.hnin });
     expect(await screen.findByTestId('refused-page')).toBeTruthy();
   });
 
