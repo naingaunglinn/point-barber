@@ -25,8 +25,8 @@ import {
 // Today is open and the page connects again and loads the list again; U Kyaw Zin signs Ko Min out of every device
 // and Ko Min's open page goes to the login screen with the reason. The page's socket is seen from outside: the
 // browser's own `websocket` event (the upgrade follows the connect, so an open WebSocket on `/rt/` is a connected
-// page). Elements by test id or role, never by text. Code requests in this file: 4 (Ko Aung twice, with a restart
-// between, Ko Min, U Kyaw Zin), verifies: 4 (≤ 8 each — e2e/README.md).
+// page). Elements by test id or role, never by text. Code requests in this file: 2 (Ko Aung twice, with a restart
+// between), and 2 more (Ko Min, U Kyaw Zin) once 7.3 runs, verifies: the same (≤ 8 each — e2e/README.md).
 
 test.describe.configure({ mode: 'serial' });
 
@@ -36,10 +36,7 @@ const SHOWN_WITHIN_MS = 3_000;
 
 let phoneSession: Session;
 let laptopSession: Session;
-let minSession: Session;
-let adminSession: Session;
 let phoneApi: APIRequestContext;
-let adminApi: APIRequestContext;
 
 const walkIn = z.object({ items: z.array(z.object({ id: z.string() })) });
 
@@ -64,10 +61,7 @@ test.beforeAll(async ({ playwright }) => {
   // One code request per address per 60 seconds: the second session of Ko Aung needs a restart first.
   await restartApi(playwright);
   laptopSession = await sessionOf(playwright, EMAIL.aung);
-  minSession = await sessionOf(playwright, EMAIL.min);
-  adminSession = await sessionOf(playwright, EMAIL.kyawZin);
   phoneApi = await apiAs(playwright, phoneSession);
-  adminApi = await apiAs(playwright, adminSession);
 });
 test.beforeEach(async () => {
   walkinViolations.length = 0;
@@ -83,7 +77,6 @@ test.afterEach(async () => {
 });
 test.afterAll(async () => {
   await phoneApi.dispose();
-  await adminApi.dispose();
 });
 
 test.describe('7.1 Ko Aung starts a walk-in on his phone and his laptop’s Today shows it without a reload', () => {
@@ -166,10 +159,15 @@ test.describe('7.2 The API restarts while Today is open — the page connects ag
 });
 
 test.describe('7.3 Signed out from another device', () => {
-  test('Scenario: U Kyaw Zin signs Ko Min out of every device — his open page goes to the login screen with the reason', async ({
+  // `POST /v1/employees/{id}/sessions/revoke-all` (P1.EMP.16) answers 501 on `main` until add-employee-management
+  // PR 14 (#271, "log out all") merges; with it this case runs. No other action ends another person's sessions
+  // and sends `session.revoked`, and a test-only trigger is not allowed. Remove `fixme` with #271.
+  test.fixme('Scenario: U Kyaw Zin signs Ko Min out of every device — his open page goes to the login screen with the reason', async ({
     browser,
+    playwright,
   }) => {
-    const min = await pageAs(browser, minSession, DESKTOP);
+    const adminApi = await apiAs(playwright, await sessionOf(playwright, EMAIL.kyawZin));
+    const min = await pageAs(browser, await sessionOf(playwright, EMAIL.min), DESKTOP);
     try {
       const opened = socketOpened(min.page);
       await min.page.goto('/today');
@@ -188,6 +186,7 @@ test.describe('7.3 Signed out from another device', () => {
       await expect(min.page.getByTestId('login-reason')).toBeVisible();
     } finally {
       await min.context.close();
+      await adminApi.dispose();
     }
   });
 });
