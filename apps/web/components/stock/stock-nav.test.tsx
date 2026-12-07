@@ -179,7 +179,6 @@ describe('the Stock menu', () => {
       'Transfers /stock/transfers',
       'Stock counts /stock/counts',
       'Suppliers /stock/suppliers',
-      'Usage /stock/usage',
     ]);
   });
 
