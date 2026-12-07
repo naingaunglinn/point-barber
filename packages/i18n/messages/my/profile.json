@@ -1,4 +1,11 @@
 {
   "title": "ကျွန်ုပ်၏ profile",
-  "devicesLink": "ကျွန်ုပ်၏ စက်များ"
+  "devicesLink": "ကျွန်ုပ်၏ စက်များ",
+  "field": {
+    "language": "ဘာသာစကား"
+  },
+  "scope": {
+    "company": "ကုမ္ပဏီ",
+    "branches": "ဆိုင်ခွဲ [{codes}]"
+  }
 }

@@ -8,6 +8,7 @@ import {
   BARBER_SEED_CODES,
   MANAGER_CLOSING_SEED_CODES,
   MANAGER_ATTENDANCE_QR_SEED_CODES,
+  MANAGER_ATTENDANCE_SEED_CODES,
   MANAGER_BOOKING_SEED_CODES,
   MANAGER_ELIGIBILITY_SEED_CODES,
   MANAGER_LEAVE_SEED_CODES,
@@ -17,6 +18,7 @@ import {
   MANAGER_PART6_COUNT_SEED_CODES,
   MANAGER_PART6_SEED_CODES,
   MANAGER_PRICE_SEED_CODES,
+  MANAGER_PART7_PNL_SEED_CODES,
   MANAGER_PART7_SEED_CODES,
   MANAGER_PART6_PURCHASE_SEED_CODES,
   MANAGER_PART6_STOCK_SEED_CODES,
@@ -90,6 +92,7 @@ describe('seed roles — Part 4 codes', () => {
       ...MANAGER_PART6_PURCHASE_SEED_CODES,
       ...MANAGER_BOOKING_SEED_CODES,
       ...MANAGER_LEAVE_SEED_CODES,
+      ...MANAGER_ATTENDANCE_SEED_CODES,
       ...MANAGER_SCHEDULE_SEED_CODES,
       ...MANAGER_WEBSITE_SEED_CODES,
       ...BARBER_SEED_CODES,
@@ -245,6 +248,20 @@ describe('seed roles — Part 7 expense and income codes', () => {
   });
 });
 
+// add-pnl task 1.2 — "The code pnl.view exists at mixed level and the Manager holds it" (Part 7 §10 · D-ROLE-09):
+// the Manager seed holds `pnl.view` (branch scope), the Barber seed none. The roles on an empty database:
+// base-seed.int.test.ts.
+describe('seed roles — Part 7 pnl.view', () => {
+  it('Manager: pnl.view', () => {
+    expect([...MANAGER_PART7_PNL_SEED_CODES]).toStrictEqual(['pnl.view']);
+  });
+
+  it('Barber: no pnl code', () => {
+    const barber = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
+    expect(barber.filter((code) => code.startsWith('pnl.'))).toStrictEqual([]);
+  });
+});
+
 // add-service-eligibility task 1.2 — spec "Two eligibility codes exist and the Manager seed holds both"
 // (Part 2 §12 · D-ROLE-09 · API-PERM-06): the Manager seed holds both, the Barber seed neither. The
 // roles on an empty database: base-seed.int.test.ts.
@@ -371,14 +388,18 @@ describe('seed roles — Part 2 price codes', () => {
 // add-reports-sales task 1.2 — spec "Reports ① – ⑤ have one view code each" (Part 8 §14 · D-ROLE-09): the Manager seed
 // holds the five codes, the Barber none. The roles on an empty database: base-seed.int.test.ts.
 describe('seed roles — Part 8 report codes', () => {
-  it('Manager: the five report codes, no code for report ⑥', () => {
+  it('Manager: the codes of reports ① – ⑤ and ⑧ ⑨ ⑩, none for report ⑥ or the private ⑦', () => {
     expect([...MANAGER_REPORT_SEED_CODES]).toStrictEqual([
       'report_sales.view',
       'report_barber_performance.view',
       'report_payments.view',
       'report_discounts_refunds.view',
       'report_closing_cash.view',
+      'report_attendance_leave.view',
+      'report_bookings_customers.view',
+      'report_stock.view',
     ]);
+    expect([...MANAGER_REPORT_SEED_CODES]).not.toContain('report_commission_payroll.view');
   });
 
   it('Barber: none', () => {
@@ -449,6 +470,29 @@ describe('seed roles — Part 5 branch QR codes', () => {
   it('Barber: no branch QR code', () => {
     const barber = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
     expect(barber.filter((code) => code.startsWith('attendance_qr.'))).toStrictEqual([]);
+  });
+});
+
+// add-attendance-records task 1.2 — attendance "The attendance module has four permission codes" (Part 5 §14 ·
+// D-ROLE-09): the Manager seed holds all four, `attendance.resolve` among them; the Barber none. The roles on an
+// empty database: base-seed.int.test.ts.
+describe('seed roles — Part 5 attendance codes', () => {
+  it('Manager: the four attendance codes', () => {
+    expect([...MANAGER_ATTENDANCE_SEED_CODES]).toStrictEqual([
+      'attendance.view',
+      'attendance.create',
+      'attendance.update',
+      'attendance.resolve',
+    ]);
+  });
+
+  it('the seed roles list them for the Manager and for no Barber', () => {
+    const codes = (name: string) =>
+      SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
+        role.codes === 'all' ? [] : [...role.codes],
+      );
+    expect(codes('Manager').filter((code) => code.startsWith('attendance.'))).toHaveLength(4);
+    expect(codes('Barber').filter((code) => code.startsWith('attendance.'))).toStrictEqual([]);
   });
 });
 

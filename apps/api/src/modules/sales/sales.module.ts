@@ -5,6 +5,7 @@ import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { BookingModule, Customers } from '../booking/index.js';
 import { CashClosingModule } from '../cash-closing/index.js';
 import { CatalogModule } from '../catalog/index.js';
+import { FinanceModule, SalesRevenueRegistry } from '../finance/index.js';
 import { CommissionModule, CommissionRegistry } from '../commission/index.js';
 import { InventoryModule, SalesStockRegistry } from '../inventory/index.js';
 import { PayrollInputRegistry, PayrollModule } from '../payroll/index.js';
@@ -63,9 +64,11 @@ import { SalesRepository } from './repositories/sales.repository.js';
 import { DiscountCodes } from './discounts/discount-codes.js';
 import { DiscountCodesController } from './discounts/discount-codes.controller.js';
 import { DiscountCodesRepository } from './repositories/discount-codes.repository.js';
+import { SalesRevenueRepository } from './repositories/sales-revenue.repository.js';
 import { BarberPerformance } from './reports/barber-performance.report.js';
 import { BarberPerformanceRepository } from './repositories/barber-performance.repository.js';
 import { SalesStockRepository } from './repositories/sales-stock.repository.js';
+import { SalesRevenue } from './revenue/sales-revenue.js';
 import { SalesController } from './sales.controller.js';
 import { PaymentMethodSeed } from './seed/payment-method-seed.js';
 import { SalesStockAdapter } from './stock/sales-stock-adapter.js';
@@ -88,6 +91,7 @@ import { PayrollInputsRepository } from './repositories/payroll-inputs.repositor
     BookingModule,
     CatalogModule,
     CashClosingModule,
+    FinanceModule,
     CommissionModule,
     PayrollModule,
     SchedulingModule,
@@ -150,6 +154,8 @@ import { PayrollInputsRepository } from './repositories/payroll-inputs.repositor
     SaleSearchRepository,
     PayrollInputsRepository,
     SalesPayrollInputs,
+    SalesRevenue,
+    SalesRevenueRepository,
     CommissionableSalesRepository,
     SalesCommissionableSales,
   ],
@@ -168,6 +174,7 @@ import { PayrollInputsRepository } from './repositories/payroll-inputs.repositor
     Payments,
     RefundsRepository,
     SalesFinish,
+    SalesRevenue,
     PilotPaymentMethods,
     BarberPerformance,
   ],
@@ -195,6 +202,8 @@ export class SalesModule implements OnModuleInit {
     private readonly saleSearch: SaleSearchRepository,
     private readonly payrollInputs: PayrollInputRegistry,
     private readonly salesPayrollInputs: SalesPayrollInputs,
+    private readonly revenue: SalesRevenue,
+    private readonly revenueRegistry: SalesRevenueRegistry,
     private readonly commission: CommissionRegistry,
     private readonly commissionable: SalesCommissionableSales,
   ) {}
@@ -225,6 +234,8 @@ export class SalesModule implements OnModuleInit {
     this.searchPorts.useSales(this.saleSearch);
     // add-payroll-runs design D1: `payroll` declares `SalesInputs`, `sales` implements and registers it.
     this.payrollInputs.useSales(this.salesPayrollInputs);
+    // add-pnl design D1 · D2: `finance` declares the port `SalesRevenueReads`, `sales` implements it.
+    this.revenueRegistry.use(this.revenue);
     // add-commission-plans design D1: `commission` declares the port, `sales` answers the preview base (D6).
     this.commission.useSales(this.commissionable);
   }

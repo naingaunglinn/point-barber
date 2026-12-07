@@ -38,6 +38,8 @@ export interface NewServiceLine {
   readonly id: string;
   readonly sale_id: string;
   readonly service_id: string;
+  /** The combination of an OPTIONS service's line (P4.SAL.04); null for a simple service. */
+  readonly service_variant_id?: string | null;
   readonly performed_by_employee_id: string;
   readonly description_mm: string;
   readonly description_en: string | null;
@@ -150,6 +152,7 @@ export class SaleItemsRepository {
         sort_order: await this.nextSortOrder(tx, line.sale_id),
         line_type: SaleItemLineType.SERVICE,
         service_id: line.service_id,
+        service_variant_id: line.service_variant_id ?? null,
         performed_by_employee_id: line.performed_by_employee_id,
         description_mm: line.description_mm,
         description_en: line.description_en,
@@ -190,6 +193,31 @@ export class SaleItemsRepository {
   /** The quantity of a PRODUCT line; the stored prices stay (P4.SAL.05). */
   async setQuantity(tx: Tx, id: string, quantity: number, at: Date): Promise<void> {
     await tx.sale_items.update({ where: { id }, data: { quantity, updated_at: at } });
+  }
+
+  /** The option change of a SERVICE line (P4.SAL.05): the variant, both prices and the snapshot text together. */
+  async setVariant(
+    tx: Tx,
+    id: string,
+    change: {
+      readonly service_variant_id: string;
+      readonly price_amount: bigint;
+      readonly description_mm: string;
+      readonly description_en: string;
+      readonly at: Date;
+    },
+  ): Promise<void> {
+    await tx.sale_items.update({
+      where: { id },
+      data: {
+        service_variant_id: change.service_variant_id,
+        list_price_amount: change.price_amount,
+        unit_price_amount: change.price_amount,
+        description_mm: change.description_mm,
+        description_en: change.description_en,
+        updated_at: change.at,
+      },
+    });
   }
 
   async markRemoved(

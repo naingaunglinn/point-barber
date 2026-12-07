@@ -7,6 +7,7 @@ import { PayrollInputRegistry, PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
 import { Jobs, PlatformModule, TodayBranchRegistry, WebsiteShifts } from '../platform/index.js';
 import { AttendanceDetector } from './attendance/attendance-detector.js';
+import { AttendanceEvents } from './attendance/attendance-events.js';
 import { AttendanceExceptions } from './attendance/attendance-exceptions.js';
 import { AttendanceLock } from './attendance/attendance-lock.js';
 import { AttendanceRecordView } from './attendance/attendance-record-view.js';
@@ -119,6 +120,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     AttendanceRepository,
     AttendanceTodayBranch,
     ClockService,
+    AttendanceEvents,
     MyAttendance,
     ShiftWritesRepository,
     ManualDay,

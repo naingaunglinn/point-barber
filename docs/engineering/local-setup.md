@@ -70,6 +70,8 @@ Before the first start, change these:
     `POINT_APP_DB_PASSWORD` again in `DATABASE_URL`. Change both places.
   - They take effect on the **first** start of the database volume. Later changes follow
     `docs/ops/secrets-rotation.md`.
+- **`POINT_BACKUP_DB_PASSWORD`:** required by `pnpm db:migrate` and `pnpm test:int`. The migrate step
+  sets it on the read-only `point_backup` role on every run. `openssl rand -hex 16`.
 
 Leave the rest as it is for local work: the origins, `API_UPSTREAM` / `WEB_UPSTREAM`, `CADDY_*`, the
 mail block (codes go to Mailpit, `http://localhost:8025`), the `change-me` Google values (Google
