@@ -266,8 +266,9 @@ test.describe('8.2 Sell products only — Ko Aung, a sale without a visit', () =
       await expect(page.getByTestId('success-number')).toHaveText(expected);
       expect(text).toContain(expected);
       expect(text).toContain('Pomade');
-      // A sale of products has no performer: the receipt has no "Barber" line (AD-RCPT-01).
-      expect(text).not.toContain('Barber');
+      // A sale of products has no performer: the receipt has no "Barber" line (AD-RCPT-01). The company's own
+      // name on the receipt, "Point Barbershop", is not that line, so "Barbershop" is left out of the match.
+      expect(text).not.toMatch(/Barber(?!shop)/);
 
       // A second product sale: cancelled with a reason, then shown read-only; the shelf is untouched.
       await startProductSale(page);
