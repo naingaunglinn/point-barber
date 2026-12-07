@@ -150,16 +150,16 @@ export function BookingDetail({ booking, onReload }: BookingDetailProps) {
             </p>
           )}
           {booking.transport_fee_amount !== null && (
-            <p className="text-sm">
-              {`${t('home.fee')}: `}
+            <p className="flex gap-2 text-sm">
+              <span>{t('home.fee')}</span>
               <MoneyText amount={moneyFromWire(booking.transport_fee_amount)} />
             </p>
           )}
         </section>
       )}
 
-      <p className="font-semibold" data-testid="booking-total">
-        {`${t('total')}: `}
+      <p className="flex gap-2 font-semibold" data-testid="booking-total">
+        <span>{t('total')}</span>
         <MoneyText amount={moneyFromWire(booking.total_amount)} />
       </p>
 
