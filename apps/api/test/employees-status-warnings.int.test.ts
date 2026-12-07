@@ -1,6 +1,6 @@
-import { BookingStatus } from '@point/shared';
+import { BookingStatus, moneyFromWire } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { bookingAt } from './builders/bookings.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
@@ -22,6 +22,12 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await t.close();
+});
+afterEach(async () => {
+  // hard-delete: CG-TEST-09 — every scenario builds the bookings it reads (items first: they reference bookings)
+  await t.prisma.booking_items.deleteMany({});
+  // hard-delete: CG-TEST-09 — each scenario starts with no bookings (bookings_no_overlap is per barber)
+  await t.prisma.bookings.deleteMany({});
 });
 
 const at = (iso: string) => new Date(iso);
@@ -89,7 +95,14 @@ describe('add-employee-management · organization · Leaving lists the barber fu
   });
 
   it('Scenario: The boundary is the moment of the request — 5:00 PM is out, 5:01 PM is in', async () => {
-    await book('E007', '2026-10-05T17:00:00+06:30');
+    // The 5:00 PM booking lasts one minute, so the 5:01 PM one only touches it (bookings_no_overlap is '[)').
+    await bookingAt(t.prisma, {
+      branch: B3,
+      status: BookingStatus.BOOKED,
+      startsAt: at('2026-10-05T17:00:00+06:30'),
+      employee: 'E007',
+      items: [{ service: FIXTURE_IDS.services.HAIRCUT, price: moneyFromWire(10000), minutes: 1 }],
+    });
     const later = await book('E007', '2026-10-05T17:01:00+06:30');
     const res = await setStatus(E.E007, { status: 3 });
     expect(res.body.warnings).toStrictEqual([
@@ -110,9 +123,10 @@ describe('add-employee-management · organization · Leaving lists the barber fu
 
   it('Scenario: The query ends in LIMIT WARNING_ITEMS_MAX — 1,001 rows give 1,000 and a warn line', async () => {
     const start = at('2026-11-01T10:00:00+06:30').getTime();
+    // One 30-minute booking after the other: the same barber's blocks may touch, never overlap.
     await Promise.all(
       Array.from({ length: 1_001 }, (_, index) =>
-        book('E004', new Date(start + index * 60_000).toISOString()),
+        book('E004', new Date(start + index * 30 * 60_000).toISOString()),
       ),
     );
     await setStatus(E.E004, { status: 1 });
