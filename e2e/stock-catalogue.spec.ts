@@ -207,6 +207,8 @@ test.describe('9.1 U Kyaw Zin works the product catalogue (1280 × 800)', () => 
         ).toBe('false:-');
 
         // Archive it, find it under "Show archived", restore it.
+        // Archive is destructive, so it sits in the "More" menu of the page header (AD-LAY-04), not beside the title.
+        await page.locator('[data-slot="page-actions"] [aria-haspopup="menu"]').click();
         await page.getByTestId('product-archive').click();
         const archived = answered(page, 'POST', `/products/${wax}/archive`);
         await confirm(page);
