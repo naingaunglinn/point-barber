@@ -8,6 +8,7 @@ import {
   ExpenseStatus,
   ImportJobStatus,
   ManualIncomeStatus,
+  PayrollRunStatus,
   ProxyReason,
   RevokeReason,
   VisitStatus,
@@ -136,6 +137,21 @@ export const eligibilityChanged = defineRealtimeEvent({
   name: 'eligibility.changed',
   payload: z.strictObject({ branch_id: z.uuid(), employee_ids: z.array(z.uuid()) }),
   entity: null,
+});
+
+/**
+ * Part 5 §15 · P5-RULE-19 (add-payroll-runs D8): a payroll run was created, calculated or cancelled. Ids,
+ * status and the period only — no amount: the client refetches the authorised resource.
+ */
+export const payrollRunUpdated = defineRealtimeEvent({
+  name: 'payroll.run_updated',
+  payload: z.strictObject({
+    run_id: z.uuid(),
+    status: codeOf(PayrollRunStatus),
+    period_start: wireDate,
+    period_end: wireDate,
+  }),
+  entity: { type: 'payroll_runs', id_member: 'run_id' },
 });
 
 /**
@@ -310,6 +326,7 @@ export const REALTIME_EVENTS = [
   notificationReadAll,
   notificationUpdated,
   paymentVoided,
+  payrollRunUpdated,
   receivableChanged,
   saleCancelled,
   saleFinished,

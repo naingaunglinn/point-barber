@@ -1,16 +1,47 @@
 import { Injectable } from '@nestjs/common';
-import { PayrollRunStatus } from '@point/shared';
+import { PayrollRunStatus, PayrollSystemCode } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
 
-// The payroll runs (Part 5 — the payroll module owns payroll_runs). This change only reads them;
-// finalize and reopen come with the payroll changes.
+// The payroll runs (Part 5 — the payroll module owns payroll_runs and the five tables below it). Create, the
+// reads and cancel are here (add-payroll-runs A2b); Calculate and the review writes come with later parts;
+// finalize and reopen come with add-payroll-finalize-pay.
 
 export interface FinalizedRun {
   readonly id: string;
   readonly period_start: Date;
   readonly period_end: Date;
   readonly status: number;
+}
+
+/** A stored run (`payroll_runs`, every column). */
+export type RunModel = NonNullable<Awaited<ReturnType<Tx['payroll_runs']['findFirst']>>>;
+
+/** The sums of one run's entries; the commission part is the sum of its COMMISSION-category lines. */
+export interface RunTotals {
+  readonly employees: number;
+  readonly basic_amount: bigint;
+  readonly commission_amount: bigint;
+  readonly gross_amount: bigint;
+  readonly deduction_amount: bigint;
+  readonly net_amount: bigint;
+}
+
+export interface RunPageQuery {
+  readonly statuses?: readonly number[];
+  readonly from?: string;
+  readonly to?: string;
+  readonly after?: string;
+  readonly take: number;
+}
+
+/** The full before-image of a run's derived rows, as the audit row of a cancel holds it (owner RN6 = A). */
+export interface DerivedRows {
+  readonly entries: unknown;
+  readonly lines: unknown;
+  readonly attendance_items: unknown;
+  readonly commission_results: unknown;
+  readonly commission_result_lines: unknown;
 }
 
 /** The statuses that freeze a period: FINALIZED, PUBLISHED, PAID (P5-RULE-10). */
@@ -24,6 +55,14 @@ export class PayrollRunsRepository {
    */
   async lockPayrollShared(tx: Tx, companyId: string): Promise<void> {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtextextended(${`payroll:${companyId}`}, 0))`;
+  }
+
+  /**
+   * The exclusive payroll lock (P5-RULE-10): the same key as the shared one, taken by finalize and reopen of
+   * add-payroll-finalize-pay; it waits for every shared holder and blocks new ones until commit.
+   */
+  async lockPayrollExclusive(tx: Tx, companyId: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`payroll:${companyId}`}, 0))`;
   }
 
   /** The frozen run with the latest period end: the frozen period of the company (P5-RULE-10). */
@@ -70,6 +109,188 @@ export class PayrollRunsRepository {
       take: FROZEN_RUNS_CEILING,
       select: { id: true, period_start: true, period_end: true, status: true },
     });
+  }
+
+  /** The run `FOR UPDATE` (the first row lock of cancel, P5-RULE-05); false when it is not the company's. */
+  async lockRun(tx: Tx, companyId: string, runId: string): Promise<boolean> {
+    const rows = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM payroll_runs
+      WHERE id = ${runId}::uuid AND company_id = ${companyId}::uuid FOR UPDATE`;
+    return rows.length > 0;
+  }
+
+  async findRun(db: Tx, companyId: string, runId: string): Promise<RunModel | null> {
+    return db.payroll_runs.findFirst({ where: { id: runId, company_id: companyId } });
+  }
+
+  /** The non-cancelled run whose days overlap `start` … `end` (the oldest first), or null. */
+  async overlappingRun(
+    db: Tx,
+    companyId: string,
+    range: { readonly start: string; readonly end: string },
+  ): Promise<{ id: string } | null> {
+    return db.payroll_runs.findFirst({
+      where: {
+        company_id: companyId,
+        status: { not: PayrollRunStatus.CANCELLED },
+        period_start: { lte: new Date(`${range.end}T00:00:00Z`) },
+        period_end: { gte: new Date(`${range.start}T00:00:00Z`) },
+      },
+      orderBy: { period_start: 'asc' },
+      select: { id: true },
+    });
+  }
+
+  /** The greatest `period_end` among the non-cancelled runs (the gap warning reads it), or null. */
+  async latestPeriodEnd(db: Tx, companyId: string): Promise<Date | null> {
+    const run = await db.payroll_runs.findFirst({
+      where: { company_id: companyId, status: { not: PayrollRunStatus.CANCELLED } },
+      orderBy: { period_end: 'desc' },
+      select: { period_end: true },
+    });
+    return run?.period_end ?? null;
+  }
+
+  /**
+   * A DRAFT run. Raw SQL, so that a refusal of the EXCLUDE `payroll_runs_no_overlap` (23P01) reaches the
+   * service in a shape it can read (API-IDEM-05).
+   */
+  async insertRun(
+    tx: Tx,
+    run: {
+      readonly id: string;
+      readonly company_id: string;
+      readonly period_type: number;
+      readonly period_start: string;
+      readonly period_end: string;
+      readonly created_by_user_id: string;
+      readonly now: Date;
+    },
+  ): Promise<void> {
+    await tx.$executeRaw`
+      INSERT INTO payroll_runs (id, company_id, period_type, period_start, period_end, status,
+                                created_by_user_id, created_at, updated_at)
+      VALUES (${run.id}::uuid, ${run.company_id}::uuid, ${run.period_type}::smallint,
+              ${run.period_start}::date, ${run.period_end}::date, ${PayrollRunStatus.DRAFT}::smallint,
+              ${run.created_by_user_id}::uuid, ${run.now}::timestamptz, ${run.now}::timestamptz)`;
+  }
+
+  /** Status 0 and `cancelled_at` (payroll_runs_status_fields_chk wants both). */
+  async markCancelled(tx: Tx, runId: string, now: Date): Promise<void> {
+    await tx.$executeRaw`
+      UPDATE payroll_runs
+      SET status = ${PayrollRunStatus.CANCELLED}::smallint, cancelled_at = ${now}::timestamptz,
+          updated_at = ${now}::timestamptz
+      WHERE id = ${runId}::uuid`;
+  }
+
+  /** One page, `period_start` descending then `id`; `after` is the id of the last row of the page before. */
+  async runPage(db: Tx, companyId: string, query: RunPageQuery): Promise<RunModel[]> {
+    return db.payroll_runs.findMany({
+      where: {
+        company_id: companyId,
+        ...(query.statuses === undefined || query.statuses.length === 0
+          ? {}
+          : { status: { in: [...query.statuses] } }),
+        ...(query.from === undefined
+          ? {}
+          : { period_end: { gte: new Date(`${query.from}T00:00:00Z`) } }),
+        ...(query.to === undefined
+          ? {}
+          : { period_start: { lte: new Date(`${query.to}T00:00:00Z`) } }),
+      },
+      orderBy: [{ period_start: 'desc' }, { id: 'asc' }],
+      ...(query.after === undefined ? {} : { cursor: { id: query.after }, skip: 1 }),
+      take: query.take,
+    });
+  }
+
+  /** The totals of each run: two set-based statements however many runs (CG-DB-09). A run without entries is absent. */
+  async totalsOf(db: Tx, runIds: readonly string[]): Promise<Map<string, RunTotals>> {
+    if (runIds.length === 0) return new Map();
+    const ids = [...runIds];
+    const sums = await db.$queryRaw<
+      {
+        run_id: string;
+        employees: number;
+        basic_amount: bigint;
+        gross_amount: bigint;
+        deduction_amount: bigint;
+        net_amount: bigint;
+      }[]
+    >`
+      SELECT payroll_run_id AS run_id, count(*)::int AS employees,
+             sum(basic_salary_amount)::bigint AS basic_amount, sum(gross_amount)::bigint AS gross_amount,
+             sum(deduction_amount)::bigint AS deduction_amount, sum(net_amount)::bigint AS net_amount
+      FROM payroll_entries WHERE payroll_run_id = ANY(${ids}::uuid[])
+      GROUP BY payroll_run_id`;
+    const commission = await db.$queryRaw<{ run_id: string; amount: bigint }[]>`
+      SELECT e.payroll_run_id AS run_id, sum(l.amount)::bigint AS amount
+      FROM payroll_lines l
+      JOIN payroll_entries e ON e.id = l.payroll_entry_id
+      JOIN payroll_line_categories c ON c.id = l.category_id
+      WHERE e.payroll_run_id = ANY(${ids}::uuid[]) AND c.system_code = ${PayrollSystemCode.COMMISSION}::smallint
+      GROUP BY e.payroll_run_id`;
+    const commissionOf = new Map(commission.map((row) => [row.run_id, row.amount]));
+    return new Map(
+      sums.map((row) => [
+        row.run_id,
+        {
+          employees: row.employees,
+          basic_amount: row.basic_amount,
+          commission_amount: commissionOf.get(row.run_id) ?? 0n,
+          gross_amount: row.gross_amount,
+          deduction_amount: row.deduction_amount,
+          net_amount: row.net_amount,
+        },
+      ]),
+    );
+  }
+
+  /** Every derived row of the run as JSON, one statement per table — the before-image of a cancel (RN6 = A). */
+  async derivedRows(tx: Tx, runId: string): Promise<DerivedRows> {
+    const one = async (rows: PromiseLike<{ rows: unknown }[]>): Promise<unknown> =>
+      (await rows)[0]?.rows ?? [];
+    return {
+      entries: await one(tx.$queryRaw<{ rows: unknown }[]>`
+        SELECT coalesce(jsonb_agg(to_jsonb(e) ORDER BY e.id), '[]'::jsonb) AS rows
+        FROM payroll_entries e WHERE e.payroll_run_id = ${runId}::uuid`),
+      lines: await one(tx.$queryRaw<{ rows: unknown }[]>`
+        SELECT coalesce(jsonb_agg(to_jsonb(l) ORDER BY l.id), '[]'::jsonb) AS rows
+        FROM payroll_lines l JOIN payroll_entries e ON e.id = l.payroll_entry_id
+        WHERE e.payroll_run_id = ${runId}::uuid`),
+      attendance_items: await one(tx.$queryRaw<{ rows: unknown }[]>`
+        SELECT coalesce(jsonb_agg(to_jsonb(i) ORDER BY i.id), '[]'::jsonb) AS rows
+        FROM payroll_attendance_items i JOIN payroll_entries e ON e.id = i.payroll_entry_id
+        WHERE e.payroll_run_id = ${runId}::uuid`),
+      commission_results: await one(tx.$queryRaw<{ rows: unknown }[]>`
+        SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY r.id), '[]'::jsonb) AS rows
+        FROM commission_results r WHERE r.payroll_run_id = ${runId}::uuid`),
+      commission_result_lines: await one(tx.$queryRaw<{ rows: unknown }[]>`
+        SELECT coalesce(jsonb_agg(to_jsonb(l) ORDER BY l.id), '[]'::jsonb) AS rows
+        FROM commission_result_lines l JOIN commission_results r ON r.id = l.commission_result_id
+        WHERE r.payroll_run_id = ${runId}::uuid`),
+    };
+  }
+
+  /**
+   * The ordered deletes of a run's derived rows (owner RN6 = A, design D4): lines, items, result lines,
+   * results, entries. The caller holds the run row lock and has written the before-image.
+   */
+  async deleteDerivedRows(tx: Tx, runId: string): Promise<void> {
+    // hard-delete: owner RN6 = A (add-payroll-runs D4) — working rows of a run that is not FINALIZED
+    await tx.$executeRaw`DELETE FROM payroll_lines WHERE payroll_entry_id IN (
+      SELECT id FROM payroll_entries WHERE payroll_run_id = ${runId}::uuid)`;
+    // hard-delete: owner RN6 = A (add-payroll-runs D4) — working rows of a run that is not FINALIZED
+    await tx.$executeRaw`DELETE FROM payroll_attendance_items WHERE payroll_entry_id IN (
+      SELECT id FROM payroll_entries WHERE payroll_run_id = ${runId}::uuid)`;
+    // hard-delete: owner RN6 = A (add-payroll-runs D4) — working rows of a run that is not FINALIZED
+    await tx.$executeRaw`DELETE FROM commission_result_lines WHERE commission_result_id IN (
+      SELECT id FROM commission_results WHERE payroll_run_id = ${runId}::uuid)`;
+    // hard-delete: owner RN6 = A (add-payroll-runs D4) — working rows of a run that is not FINALIZED
+    await tx.$executeRaw`DELETE FROM commission_results WHERE payroll_run_id = ${runId}::uuid`;
+    // hard-delete: owner RN6 = A (add-payroll-runs D4) — working rows of a run that is not FINALIZED
+    await tx.$executeRaw`DELETE FROM payroll_entries WHERE payroll_run_id = ${runId}::uuid`;
   }
 
   /**

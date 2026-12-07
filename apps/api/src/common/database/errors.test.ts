@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { isDiscountCodeTaken, isDiscountRequestPending, isLeaveTypeNameTaken } from './errors.js';
+import {
+  isDiscountCodeTaken,
+  isDiscountRequestPending,
+  isLeaveTypeNameTaken,
+  isPayrollRunOverlap,
+} from './errors.js';
 
 // add-leave-types design D5 — the matcher behind 409 already_exists on a leave type's name.
 const violation = (index: string, code = 'P2002') => ({
@@ -40,5 +45,27 @@ describe('isDiscountRequestPending', () => {
     );
     expect(isDiscountRequestPending(violation('payments_reference_unique'))).toBe(false);
     expect(isDiscountRequestPending(new Error('boom'))).toBe(false);
+  });
+});
+
+// add-payroll-runs task 2.3 — the matcher behind 409 `period_overlap` (P5-RULE-05 · API-IDEM-05).
+describe('isPayrollRunOverlap', () => {
+  const exclusion = (originalCode: string, constraint: string) => ({
+    code: 'P2010',
+    meta: {
+      driverAdapterError: {
+        cause: {
+          originalCode,
+          originalMessage: `conflicting key value violates exclusion constraint "${constraint}"`,
+        },
+      },
+    },
+  });
+
+  it('matches the 23P01 of payroll_runs_no_overlap only', () => {
+    expect(isPayrollRunOverlap(exclusion('23P01', 'payroll_runs_no_overlap'))).toBe(true);
+    expect(isPayrollRunOverlap(exclusion('23P01', 'leaves_no_overlap'))).toBe(false);
+    expect(isPayrollRunOverlap(exclusion('23505', 'payroll_runs_no_overlap'))).toBe(false);
+    expect(isPayrollRunOverlap(new Error('boom'))).toBe(false);
   });
 });

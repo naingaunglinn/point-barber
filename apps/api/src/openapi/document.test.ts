@@ -118,6 +118,10 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/me/leaves',
       // add-stock-transfers task 4.6 — P6.TRF.02.
       '/me/stock-transfers',
+      // add-payroll-runs A2b — P5.RUN.01 – 03 and 15.
+      '/payroll-runs',
+      '/payroll-runs/{id}',
+      '/payroll-runs/{id}/cancel',
       // add-purchases task 4.8 — P6.PUR.01 – 08.
       '/purchases',
       '/purchases/{id}',
