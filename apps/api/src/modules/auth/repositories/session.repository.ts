@@ -122,7 +122,7 @@ export class SessionRepository {
   /** The user's unrevoked sessions, most recently seen first; no token hash, no user agent (D10). */
   listActive(userId: string): Promise<ListedSession[]> {
     return this.db.$queryRaw<ListedSession[]>`
-      SELECT id, device_label, login_method, ip_address::text AS ip_address, created_at, last_seen_at
+      SELECT id, device_label, login_method, host(ip_address) AS ip_address, created_at, last_seen_at
       FROM user_sessions
       WHERE user_id = ${userId}::uuid AND revoked_at IS NULL
       ORDER BY last_seen_at DESC, id`;

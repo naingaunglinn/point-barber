@@ -155,7 +155,7 @@ export class EmployeesController {
 
   /** P1.EMP.15 */
   @Get(':id/sessions')
-  @Can('employee.access_update', { target: 'employee:id' })
+  @Can('employee.access_update', { target: 'employee:id', scopeError: 'forbidden' })
   sessions(@Param('id') id: string): Promise<{ items: SessionDto[] }> {
     return this.employees.sessions(id);
   }

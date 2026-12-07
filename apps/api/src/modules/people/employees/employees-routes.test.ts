@@ -72,7 +72,10 @@ describe('add-employee-management · the employee routes (design D2)', () => {
       }),
       'POST /v1/employees/:id/invite/resend': can('employee.access_update', target),
       'POST /v1/employees/:id/invite/cancel': can('employee.access_update', target),
-      'GET /v1/employees/:id/sessions': can('employee.access_update', target),
+      'GET /v1/employees/:id/sessions': can('employee.access_update', {
+        ...target,
+        scopeError: 'forbidden',
+      }),
       'POST /v1/employees/:id/sessions/revoke-all': can('employee.access_update', target),
     });
   });

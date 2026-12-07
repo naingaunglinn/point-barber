@@ -537,4 +537,14 @@ describe('decide() (task 4.6 · design D11)', () => {
       forbidden('employee.rating_update'),
     );
   });
+
+  it("a GET that names scopeError 'forbidden' is refused as a write outside the scope (devices list)", () => {
+    const declaration = can('employee.rating_update', {
+      target: 'employee:id',
+      scopeError: 'forbidden',
+    });
+    expect(decide(declaration, people.manager, at([B1], 'any'), 'GET')).toStrictEqual(
+      forbidden('employee.rating_update'),
+    );
+  });
 });

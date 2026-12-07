@@ -126,8 +126,10 @@ export function decide(
             ? branchIds.every(reach)
             : branchIds.some(reach);
       if (covered) return ALLOW;
-      // Rows 8–9.
-      if (READS.has(method.toUpperCase())) {
+      // Rows 8–9. A management read that names `scopeError: 'forbidden'` is refused like a write
+      // (add-employee-management auth spec "An admin reads an employee's devices" · "Another branch": 403).
+      const refuseAsWrite = !view && declaration.scopeError === 'forbidden';
+      if (READS.has(method.toUpperCase()) && !refuseAsWrite) {
         return { allow: false, status: 404, code: ErrorCode.NOT_FOUND };
       }
       // Row 9: `forbidden` names the code, as for a caller without it (API-PERM-03 v1.6: "403
