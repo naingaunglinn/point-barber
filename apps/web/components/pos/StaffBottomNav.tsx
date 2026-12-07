@@ -252,7 +252,13 @@ export function StaffBottomNav() {
     href: '/customers',
   };
   const more = { key: 'more', label: tAction('more'), icon: <Menu />, href: '/more' };
-  const items = [today, ...(creates ? [] : [bookings]), ...(customers ? [customer] : []), more];
+  const items = creates
+    ? customers
+      ? ([today, customer, more] as const)
+      : ([today, more] as const)
+    : customers
+      ? ([today, bookings, customer, more] as const)
+      : ([today, bookings, more] as const);
   return (
     <>
       <BottomNav
@@ -267,7 +273,7 @@ export function StaffBottomNav() {
                   ? 'more'
                   : undefined
         }
-        items={items as [typeof today, ...(typeof today)[]]}
+        items={items}
         centre={{
           label: t('nav.start'),
           icon: <Plus />,

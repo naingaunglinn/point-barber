@@ -70,7 +70,7 @@ export function BookingsScreen() {
       ) : bookings.data !== undefined && groups.length === 0 ? (
         <EmptyState title={t('empty.title')} body={t('empty.body')} />
       ) : bookings.data === undefined ? (
-        <CardList rows={[]} loading rowKey={() => ''} card={() => ({ fields: [] })} />
+        <CardList rows={[]} loading rowKey={() => ''} card={() => ({ fields: [null] })} />
       ) : (
         groups.map(([date, rows]) => (
           <section
