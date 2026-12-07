@@ -43,7 +43,7 @@ beforeAll(async () => {
       lines,
       payments: open
         ? []
-        : [{ method: 'CASH', amount: lines.reduce((n, l) => n + l.price, 0), by: 'E005' }],
+        : [{ method: 'CASH', amount: lines.reduce((n, l) => n + (l.removed === true ? 0 : l.price), 0), by: 'E005' }],
       ...(open ? { open: true } : {}),
     });
   // 30/Sep 23:59 and 01/Oct 00:00 (MMT): the first is September, the second October.
@@ -64,17 +64,11 @@ beforeAll(async () => {
     [{ service: 'HAIRCUT', name: 'Open', price: 7_000, by: 'E004' }],
     true,
   );
-  const removed = await sale('OCT', mmt('2026-10-04', '10:00'), [
-    { service: 'HAIRCUT', name: 'Removed', price: 6_000, by: 'E004' },
+  // A line removed while the sale is OPEN (D-VIS-05); the finished guard refuses the update afterwards.
+  await sale('OCT', mmt('2026-10-04', '10:00'), [
+    { service: 'HAIRCUT', name: 'Removed', price: 6_000, by: 'E004', removed: true },
+    { product: 'POMADE', name: 'Pomade', price: 4_000 },
   ]);
-  await s.prisma.sale_items.update({
-    where: { id: removed.items[0] ?? '' },
-    data: {
-      removed_at: mmt('2026-10-04', '11:00'),
-      removed_by_user_id: E001,
-      removed_reason: 'Entered by mistake',
-    },
-  });
   // The performer of the 01/Oct Haircut becomes Ko Min (E005) by two ledger rows: the later one wins.
   const adjust = (to: string, at: Date) =>
     s.prisma.sale_adjustments.create({

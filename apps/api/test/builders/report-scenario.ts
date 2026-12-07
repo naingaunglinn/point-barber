@@ -46,6 +46,8 @@ interface Line {
   /** A TRANSPORT_FEE line: no service, product or performer, no discount (D-SVC-06). */
   readonly transport?: boolean;
   readonly discount?: number;
+  /** Removed while the sale is OPEN (D-VIS-05): kept as a row, left out of the totals. */
+  readonly removed?: boolean;
 }
 
 interface PaymentSpec {
@@ -99,8 +101,9 @@ export interface BuiltSale {
 
 /** One sale: visit, OPEN sale with lines, then FINISHED with its receipt, then its payments. */
 export async function reportSale(prisma: PrismaService, row: Row): Promise<BuiltSale> {
-  const subtotal = row.lines.reduce((sum, line) => sum + line.price, 0);
-  const discount = row.lines.reduce((sum, line) => sum + (line.discount ?? 0), 0);
+  const live = row.lines.filter((line) => line.removed !== true);
+  const subtotal = live.reduce((sum, line) => sum + line.price, 0);
+  const discount = live.reduce((sum, line) => sum + (line.discount ?? 0), 0);
   const total = subtotal - discount;
   const recorder = users[row.visit?.recordedBy ?? row.visit?.performer ?? 'E001'];
   let visitId: string | null = null;
@@ -161,6 +164,13 @@ export async function reportSale(prisma: PrismaService, row: Row): Promise<Built
         list_price_amount: BigInt(line.price),
         unit_price_amount: BigInt(line.price),
         line_discount_amount: BigInt(line.discount ?? 0),
+        ...(line.removed === true
+          ? {
+              removed_at: row.at,
+              removed_by_user_id: recorder,
+              removed_reason: 'Removed before FINISH',
+            }
+          : {}),
       },
     });
   }
