@@ -90,6 +90,8 @@ const MANAGER = [
   'income.view',
   'income.create',
   'income.update',
+  // Part 7 §10 (add-pnl task 1.2).
+  'pnl.view',
   // Part 6 §10 (add-stock-levels-usage task 1.3).
   'stock.view',
   'stock.update',
@@ -109,6 +111,10 @@ const MANAGER = [
   'report_payments.view',
   'report_discounts_refunds.view',
   'report_closing_cash.view',
+  // Part 8 §14 (add-reports-operations task 1.2): ⑧ ⑨ ⑩ — never ⑦, which is private.
+  'report_attendance_leave.view',
+  'report_bookings_customers.view',
+  'report_stock.view',
   // Part 6 §10 (add-stock-transfers task 1.2).
   'transfer.view',
   'transfer.create',
@@ -127,6 +133,11 @@ const MANAGER = [
   'leave.update',
   'leave.delete',
   'leave.approve',
+  // Part 5 §14 (add-attendance-records task 1.2).
+  'attendance.view',
+  'attendance.create',
+  'attendance.update',
+  'attendance.resolve',
 ];
 // Part 3 §7 (add-customer-management task 1.3) and Part 4 §9, sorted as roleCodes() reads them.
 // add-stock-levels-usage task 1.3 adds `stock.usage` (D-STK-04); add-staff-booking task 1.3 `booking.view`.
@@ -482,6 +493,36 @@ describe('add-leave-requests · leave · The leave module has five permission co
   });
 });
 
+// add-attendance-records task 1.2 — attendance "The attendance module has four permission codes" (Part 5 §14 ·
+// ADR-011 · ADR-012 · API-PERM-06 · D-ROLE-09): the Admin holds all four (the catalogue sync), the Manager all four
+// for its branches, the Barber none.
+describe('add-attendance-records · attendance · The attendance module has four permission codes', () => {
+  const FOUR = ['attendance.create', 'attendance.resolve', 'attendance.update', 'attendance.view'];
+  const attendanceCodes = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code.startsWith('attendance.'));
+
+  it('Scenario: The seed roles on a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(attendanceCodes(roles.Admin?.codes)).toStrictEqual(FOUR);
+    expect(attendanceCodes(roles.Manager?.codes)).toStrictEqual(FOUR);
+    expect(attendanceCodes(roles.Barber?.codes)).toStrictEqual([]);
+  });
+
+  it('the catalogue sync gives the four codes to a company-admin role created before them', async () => {
+    await firstStart();
+    // hard-delete: CG-TEST-09 — the links of a database as a deploy before this change left it
+    await prisma.role_permissions.deleteMany({ where: { permissions: { code: { in: FOUR } } } });
+    // hard-delete: CG-TEST-09 — the same database: the attendance codes are not there yet
+    await prisma.permissions.deleteMany({ where: { code: { in: FOUR } } });
+    expect(attendanceCodes((await roleCodes()).Admin?.codes)).toStrictEqual([]);
+    await runner.run((tx) => t.app.get(PermissionCatalogue).sync(tx, PERMISSIONS));
+    const roles = await roleCodes();
+    expect(attendanceCodes(roles.Admin?.codes)).toStrictEqual(FOUR);
+    expect(attendanceCodes(roles.Manager?.codes)).toStrictEqual([]);
+  });
+});
+
 // add-booking-cancel-reasons task 1.2 — spec "Four cancel-reason permission codes exist at company
 // level" (Part 3 §7 · ADR-011 · ADR-012 · D-ROLE-09 · P1-RULE-12): the sync gives all four to the
 // company-admin role; the Manager and Barber seed sets hold none. GET /v1/me: me.int.test.ts.
@@ -683,6 +724,18 @@ describe('add-expenses-incomes · finance-closing · Ten expense and income perm
       ].sort(),
     );
     expect(ledger(roles.Barber?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-pnl task 1.2 — finance-closing "The code pnl.view exists at mixed level and the Manager holds it" (Part 7 §10 ·
+// D-ROLE-09 · ADR-011): the Admin holds it (the catalogue sync), the Manager holds it, the Barber does not.
+describe('add-pnl · finance-closing · The code pnl.view and the seed roles', () => {
+  it('Scenario: Admin and Manager hold pnl.view, Barber does not — a database without roles', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(roles.Admin?.codes).toContain('pnl.view');
+    expect(roles.Manager?.codes).toContain('pnl.view');
+    expect(roles.Barber?.codes).not.toContain('pnl.view');
   });
 });
 

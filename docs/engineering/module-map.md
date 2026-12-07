@@ -57,6 +57,7 @@ and fails a repository that writes a table its module does not own.
 | `scheduling`   | `leave_types` — P2.LVT.02 – 04 (reads `leaves` for the archive's PENDING check)                                                                                                                                                                                              | `add-leave-types`            |
 | `scheduling`   | `schedule_shifts` — the single-day writes P2.SHF.03 / 04 / 05 / 08 (reads `leaves`, `bookings` through its port)                                                                                                                                                             | `add-schedule-roster`        |
 | `scheduling`   | `branch_attendance_qr_tokens`, `attendance_records`, `attendance_exceptions` — the branch QR (P5.QR.01 – 03), the own clock-in / clock-out and the clock-time exceptions; the folder `scheduling/attendance/`                                                                | `add-attendance-clock`       |
+| `scheduling`   | `attendance_records` (manual entry, close, correction, void) and `attendance_exceptions` (statuses) — P5.ATR.03 – 06 and P5.EXC.02, the job `attendance.detect_exceptions` (queue in `db/scripts/migrate.mjs`); the folder `scheduling/attendance/`                          | `add-attendance-records`     |
 | `scheduling`   | `leaves` — P2.LV.03 / 05 – 08 (the leave requests; reads `bookings` through `BookedBlocksPort`); the folder `scheduling/leave/`                                                                                                                                              | `add-leave-requests`         |
 | `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                                                                                    | `add-booking-cancel-reasons` |
 | `platform`     | `notifications`, `notification_types` — the emit, the bell's reads and the catalogue sync (P8.NTF.01 / 02; the writes and the types screens follow)                                                                                                                          | `add-notifications-inbox`    |
@@ -94,6 +95,14 @@ and run in one `REPEATABLE READ READ ONLY` snapshot (`TransactionRunner.snapshot
 and `customers` (`booking`) inside `sales` repositories, and the shell reads `branches` (`people`) for the company
 scope. These are the standing read-only cross-module exception of CG-ARCH-02 ("the report queries of ADR-015"); no
 report writes a table, so the ownership list gains no write.
+
+`add-reports-operations` (design D1 · task 1.1) adds the four report definitions of ⑦ – ⑩ to that layer, each registered
+at module start by the module that owns its data: `payroll/reports` (⑦), `scheduling/attendance/reports` (⑧),
+`booking/reports` (⑨) and `inventory/reports` (⑩). They write no table, so the ownership list gains no row. ⑨'s
+read-only joins of `visits`, `sales` (`delivery`, `sales`) and `audit_events` (`platform`) inside `booking`
+repositories are the same standing read-only exception of CG-ARCH-02 (the report queries of ADR-015). ⑦'s `PrivateScope`
+(`platform/reports`) resolves the company-scope-only read of a private code (P5-RULE-01); the exports of the four
+reports are `<module>/reports/<key>.export.ts` (part F).
 
 The availability function of `add-availability-lookup` (design D1 · ADR-001 rule 1) is `scheduling/availability`. It
 reads `catalog`, `people` and `platform` through their public surfaces and reaches `booking` and `delivery`
@@ -185,16 +194,25 @@ declares in `finance/index.ts`, and the other module registers its implementatio
 imports nothing from `cash-closing` or `sales` (a test pins it). A port with no implementation answers an empty
 map; the three that a tested path needs throw at start.
 
-| Port (declared in `finance`)   | Implemented by                                     | Purpose                                                  | Change                 |
-| ------------------------------ | -------------------------------------------------- | -------------------------------------------------------- | ---------------------- |
-| `CashIncomeDayGate.assertOpen` | `cash-closing` (a wrapper of `DayLock.assertOpen`) | the day lock of a cash income (P7-RULE-16)               | `add-expenses-incomes` |
-| `PurchaseLabels.describe`      | `inventory` (`add-purchases`)                      | the description of the purchase expense (P7-RULE-15)     | `add-expenses-incomes` |
-| `PayrollRunLinks.runIds`       | `payroll` (`add-payroll-finalize-pay`)             | `links.payroll_run_id` of a source 3 row                 | `add-expenses-incomes` |
-| `CashOutDates.origins`         | `cash-closing` (`add-cash-outs-returns`)           | `links.original_expense.cash_out_date` of a source 6 row | `add-expenses-incomes` |
-| `PaymentMethodLookup.find`     | `sales` (a wrapper of `PaymentMethods.find`)       | the method check of an income create or edit             | `add-expenses-incomes` |
+| Port (declared in `finance`)   | Implemented by                                                                                   | Purpose                                                  | Change                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | ---------------------- |
+| `CashIncomeDayGate.assertOpen` | `cash-closing` (a wrapper of `DayLock.assertOpen`)                                               | the day lock of a cash income (P7-RULE-16)               | `add-expenses-incomes` |
+| `PurchaseLabels.describe`      | `inventory` (`add-purchases`)                                                                    | the description of the purchase expense (P7-RULE-15)     | `add-expenses-incomes` |
+| `PayrollRunLinks.runIds`       | `payroll` (`add-payroll-finalize-pay`)                                                           | `links.payroll_run_id` of a source 3 row                 | `add-expenses-incomes` |
+| `CashOutDates.origins`         | `cash-closing` (`add-cash-outs-returns`)                                                         | `links.original_expense.cash_out_date` of a source 6 row | `add-expenses-incomes` |
+| `PaymentMethodLookup.find`     | `sales` (a wrapper of `PaymentMethods.find`)                                                     | the method check of an income create or edit             | `add-expenses-incomes` |
+| `SalesRevenueReads`            | `sales` (`SalesRevenue`)                                                                         | the sales figures of the P&L and report ① (P7-RULE-17)   | `add-pnl`              |
+| `CashClosingPnlReads`          | `cash-closing` (a thin class over `DailyClosings.openDays` and the outstanding must-return read) | `days_not_closed` and the outstanding note of the P&L    | `add-pnl`              |
+| `PayrollCoverage.monthCovered` | `payroll` (an adapter over `PayrollLock.finalizedRunFor`)                                        | `payroll_finalized` of the P&L; absent = `false`         | `add-pnl`              |
 
 The change adds no advisory lock key: the day lock is `day:<branch_id>:<business_date>` above, and a cash income
 takes it through `CashIncomeDayGate`.
+
+The P&L of `add-pnl` (design D1) lives in `finance/pnl/`. It writes nothing new: no table, no advisory lock key, no audit
+row, no event. `finance` reads `sales` and `refunds` only through `SalesRevenueReads`, `cash_outs` and `daily_closings`
+only through `CashClosingPnlReads` and `CashOutDates`, and `payroll_runs` only through `PayrollCoverage`; each of the three
+is implemented by the module named in the table above and registered in its `onModuleInit`. `SalesRevenueReads` and
+`CashClosingPnlReads` throw on first use when nothing is registered; `PayrollCoverage` answers `false`.
 
 ## Advisory lock keys
 

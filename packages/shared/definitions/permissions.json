@@ -315,6 +315,42 @@
     "description": "attendance_qr · delete (revoke without replacement) — P5.QR.03"
   },
   {
+    "code": "attendance.view",
+    "module": "attendance",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.attendance.view",
+    "description": "attendance · view (records, today, exceptions, summary, evidence) — P5.ATR.01 / 02 / 07 / 08 / 09 · P5.EXC.01"
+  },
+  {
+    "code": "attendance.create",
+    "module": "attendance",
+    "action": "create",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.attendance.create",
+    "description": "attendance · create (manual entry, manual clock-out) — P5.ATR.03 / 04"
+  },
+  {
+    "code": "attendance.update",
+    "module": "attendance",
+    "action": "update",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.attendance.update",
+    "description": "attendance · update (correct times, void a record; raw coordinates) — P5.ATR.05 / 06"
+  },
+  {
+    "code": "attendance.resolve",
+    "module": "attendance",
+    "action": "resolve",
+    "kind": "special",
+    "level": "branch",
+    "label_key": "permission.attendance.resolve",
+    "description": "attendance · resolve (excuse, confirm, void, link to leave, undo an exception) — P5.EXC.02"
+  },
+  {
     "code": "leave_type.view",
     "module": "leave_type",
     "action": "view",
@@ -1188,6 +1224,15 @@
     "description": "income · approve — P7.INC.05 / 06"
   },
   {
+    "code": "pnl.view",
+    "module": "pnl",
+    "action": "view",
+    "kind": "crud",
+    "level": "mixed",
+    "label_key": "permission.pnl.view",
+    "description": "pnl · view (the monthly P&L and its trend — branch P&L = branch data, company P&L = company scope) — P7.PNL.01 / 02, P7-RULE-17"
+  },
+  {
     "code": "eligibility.view",
     "module": "eligibility",
     "action": "view",
@@ -1294,6 +1339,42 @@
     "level": "branch",
     "label_key": "permission.report_closing_cash.view",
     "description": "report_closing_cash · view — ⑤ Daily closing and cash — P8.RPT.06"
+  },
+  {
+    "code": "report_commission_payroll.view",
+    "module": "report_commission_payroll",
+    "action": "view",
+    "kind": "crud",
+    "level": "private",
+    "label_key": "permission.report_commission_payroll.view",
+    "description": "report_commission_payroll · view — ⑦ Commission & payroll (company scope only) — P8.RPT.08"
+  },
+  {
+    "code": "report_attendance_leave.view",
+    "module": "report_attendance_leave",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.report_attendance_leave.view",
+    "description": "report_attendance_leave · view — ⑧ Attendance & leave — P8.RPT.09"
+  },
+  {
+    "code": "report_bookings_customers.view",
+    "module": "report_bookings_customers",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.report_bookings_customers.view",
+    "description": "report_bookings_customers · view — ⑨ Bookings & customers — P8.RPT.10"
+  },
+  {
+    "code": "report_stock.view",
+    "module": "report_stock",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.report_stock.view",
+    "description": "report_stock · view — ⑩ Stock — P8.RPT.11"
   },
   {
     "code": "transfer.view",
