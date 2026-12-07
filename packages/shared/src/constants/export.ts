@@ -18,27 +18,41 @@ export const EXPORT_LIST_MAX = 100;
 /** pg-boss keeps an `export.run` job this long, so a retry finds its state (ADR-002 · design D4). */
 export const EXPORT_JOB_KEEP_HOURS = 48;
 
-export const EXPORT_KINDS = [
-  'report',
-  'list',
-  'booking_qr_poster',
-  'attendance_qr_poster',
-] as const;
-export type ExportKind = (typeof EXPORT_KINDS)[number];
+// The codes of `exports.kind` / `format` / `size` (DB Part 8 v1.3 CHECKs · API Part 8 v1.5 P8-RULE-08
+// `x-enum-varnames` · owner answer of 03/Dec/2026: numbers on the wire as the DB stores them, D-DB-03 ·
+// API-DATA-04; append-only). Code compares with these names, never with a bare number; the screens take
+// the labels from the language files.
+
+/** `exports.kind`. */
+export const ExportKind = {
+  REPORT: 1,
+  LIST: 2,
+  BOOKING_QR_POSTER: 3,
+  ATTENDANCE_QR_POSTER: 4,
+} as const;
+export type ExportKind = (typeof ExportKind)[keyof typeof ExportKind];
 
 /** The kinds that are a poster: no `key`, a `branch_id` and a `size`, PDF only. */
-export const EXPORT_POSTER_KINDS = ['booking_qr_poster', 'attendance_qr_poster'] as const;
+export const EXPORT_POSTER_KINDS: readonly ExportKind[] = [
+  ExportKind.BOOKING_QR_POSTER,
+  ExportKind.ATTENDANCE_QR_POSTER,
+];
 
-export const EXPORT_FORMATS = ['csv', 'xlsx', 'pdf'] as const;
-export type ExportFormat = (typeof EXPORT_FORMATS)[number];
+export const isPosterKind = (kind: ExportKind): boolean => EXPORT_POSTER_KINDS.includes(kind);
 
-export const EXPORT_POSTER_SIZES = ['A5', 'A6'] as const;
+/** `exports.format`. */
+export const ExportFormat = { CSV: 1, XLSX: 2, PDF: 3 } as const;
+export type ExportFormat = (typeof ExportFormat)[keyof typeof ExportFormat];
 
-/** The file name extension of each format (P8-RULE-08). */
-export const EXPORT_EXTENSIONS: Record<ExportFormat, string> = {
-  csv: 'csv',
-  xlsx: 'xlsx',
-  pdf: 'pdf',
+/** `exports.size`: the page of a poster. */
+export const ExportSize = { A5: 1, A6: 2 } as const;
+export type ExportSize = (typeof ExportSize)[keyof typeof ExportSize];
+
+/** The file name extension of each format: the text stays `csv`, `xlsx`, `pdf` (P8-RULE-08 · design D8). */
+export const EXPORT_EXTENSIONS: Readonly<Record<ExportFormat, string>> = {
+  [ExportFormat.CSV]: 'csv',
+  [ExportFormat.XLSX]: 'xlsx',
+  [ExportFormat.PDF]: 'pdf',
 };
 
 /** The statuses `export.ready` announces (the job ended). */

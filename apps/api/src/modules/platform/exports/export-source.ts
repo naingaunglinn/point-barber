@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { ExportFormat } from '@point/shared';
+import type { ExportFormat, ExportKind } from '@point/shared';
 
 import type { Scope } from '../../../common/access/grant-set.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
@@ -23,8 +23,11 @@ export type ExportRow = TabularRow;
 
 export type ExportLanguage = 1 | 2;
 
+/** The kinds a source serves: 1 REPORT or 2 LIST (`ExportKind`); a poster has no source. */
+export type ExportSourceKind = typeof ExportKind.REPORT | typeof ExportKind.LIST;
+
 export interface ExportSource<Q = unknown> {
-  readonly kind: 'list' | 'report';
+  readonly kind: ExportSourceKind;
   /** The key of the P8-RULE-08 table, e.g. `customers`. */
   readonly key: string;
   /**
@@ -63,7 +66,7 @@ export class ExportSources {
     this.entries.set(identity(source.kind, source.key), source as ExportSource);
   }
 
-  find(kind: 'list' | 'report', key: string): ExportSource | undefined {
+  find(kind: ExportSourceKind, key: string): ExportSource | undefined {
     return this.entries.get(identity(kind, key));
   }
 
@@ -73,4 +76,4 @@ export class ExportSources {
   }
 }
 
-const identity = (kind: string, key: string): string => `${kind}:${key}`;
+const identity = (kind: ExportSourceKind, key: string): string => `${kind}:${key}`;

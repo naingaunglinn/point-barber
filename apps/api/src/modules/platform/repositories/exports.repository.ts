@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { type ExportFormat, type ExportKind, businessDateOf } from '@point/shared';
+import { type ExportFormat, type ExportKind, type ExportSize, businessDateOf } from '@point/shared';
 
 import type { Prisma } from '../../../generated/prisma/client.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 
-// The table `exports` (add-data-export task 1.6 · design D5 / D6): one row per accepted background export.
+// The table `exports` (add-data-export task 1.6 · design D5 / D6 · DB Part 8 v1.3): one row per accepted
+// background export. `kind`, `format` and `size` are the smallint codes of `ExportKind`, `ExportFormat` and
+// `ExportSize` (CHECKs `exports_kind_chk`, `exports_format_chk`, `exports_size_chk`).
 // The write repository of the module; the 24-hour clock of the reads is applied by `ExportJobs` (part B).
 
 export interface ExportRow {
@@ -16,7 +18,8 @@ export interface ExportRow {
   /** What the user typed in the screen's filters. */
   readonly query: Readonly<Record<string, unknown>>;
   readonly branch_id: string | null;
-  readonly size: string | null;
+  /** A poster's page; null for a list or a report. */
+  readonly size: ExportSize | null;
   readonly language: 1 | 2;
   /** The count of the request; null for a poster. */
   readonly row_count: number | null;
@@ -41,7 +44,7 @@ function toRow(row: Stored): ExportRow {
     format: row.format as ExportFormat,
     query: row.query as Record<string, unknown>,
     branch_id: row.branch_id,
-    size: row.size,
+    size: row.size as ExportSize | null,
     language: row.language as 1 | 2,
     row_count: row.row_count,
     error_params: row.error_params as Record<string, number> | null,

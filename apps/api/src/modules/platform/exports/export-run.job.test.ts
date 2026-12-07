@@ -1,4 +1,4 @@
-import { ErrorCode, ScopeType } from '@point/shared';
+import { ErrorCode, ExportFormat, ExportKind, ScopeType } from '@point/shared';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -51,9 +51,9 @@ const grant = (code: string, branches: string[] | null): AssignmentRow => ({
 const ENTRY: ExportEntry = {
   id: ID,
   requested_by_user_id: USER,
-  kind: 'list',
+  kind: ExportKind.LIST,
   key: 'bookings',
-  format: 'csv',
+  format: ExportFormat.CSV,
   query: {},
   branch_id: null,
   size: null,
@@ -94,7 +94,7 @@ function setup(options: Options = {}) {
   };
   const total = options.total ?? 2;
   const source: ExportSource = {
-    kind: 'list',
+    kind: ExportKind.LIST,
     key: 'bookings',
     module: 'booking',
     parseQuery: (raw) => raw,

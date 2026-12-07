@@ -394,6 +394,7 @@ model branches {
   employee_role_branches                                   employee_role_branches[]
   employee_service_eligibilities                           employee_service_eligibilities[]
   expenses                                                 expenses[]
+  exports                                                  exports[]
   manual_incomes                                           manual_incomes[]
   notifications                                            notifications[]
   payroll_entry_branch_allocations                         payroll_entry_branch_allocations[]
@@ -410,7 +411,6 @@ model branches {
   stock_transfers_stock_transfers_from_branch_idTobranches stock_transfers[]                  @relation("stock_transfers_from_branch_idTobranches")
   stock_transfers_stock_transfers_to_branch_idTobranches   stock_transfers[]                  @relation("stock_transfers_to_branch_idTobranches")
   visits                                                   visits[]
-  exports exports[]
 
   @@unique([company_id, code], map: "branches_company_id_code_idx")
 }
@@ -1072,16 +1072,18 @@ model expenses {
   @@index([company_id, expense_date, branch_id], map: "expenses_pnl", where: raw("((status = 2) AND (deleted_at IS NULL))"))
 }
 
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
 model exports {
   id                   String    @id @db.Uuid
   requested_by_user_id String    @db.Uuid
-  kind                 String    @db.VarChar(30)
-  key                  String?   @db.VarChar(64)
-  format               String    @db.VarChar(10)
+  kind                 Int       @db.SmallInt
+  key                  String?   @db.VarChar(60)
+  format               Int       @db.SmallInt
   query                Json
   branch_id            String?   @db.Uuid
-  size                 String?   @db.VarChar(10)
+  size                 Int?      @db.SmallInt
   language             Int       @db.SmallInt
   row_count            Int?
   error_params         Json?
@@ -2358,6 +2360,7 @@ model users {
   expenses_expenses_approved_by_user_idTousers                                      expenses[]                       @relation("expenses_approved_by_user_idTousers")
   expenses_expenses_deleted_by_user_idTousers                                       expenses[]                       @relation("expenses_deleted_by_user_idTousers")
   expenses_expenses_requested_by_user_idTousers                                     expenses[]                       @relation("expenses_requested_by_user_idTousers")
+  exports                                                                           exports[]
   import_jobs_import_jobs_confirmed_by_user_idTousers                               import_jobs[]                    @relation("import_jobs_confirmed_by_user_idTousers")
   import_jobs_import_jobs_created_by_user_idTousers                                 import_jobs[]                    @relation("import_jobs_created_by_user_idTousers")
   leaves_leaves_cancelled_by_user_idTousers                                         leaves[]                         @relation("leaves_cancelled_by_user_idTousers")
@@ -2401,7 +2404,6 @@ model users {
   visits_visits_completed_by_user_idTousers                                         visits[]                         @relation("visits_completed_by_user_idTousers")
   visits_visits_incomplete_by_user_idTousers                                        visits[]                         @relation("visits_incomplete_by_user_idTousers")
   visits_visits_started_by_user_idTousers                                           visits[]                         @relation("visits_started_by_user_idTousers")
-  exports exports[]
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.

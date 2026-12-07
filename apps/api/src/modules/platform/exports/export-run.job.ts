@@ -6,6 +6,8 @@ import {
   type ExportCreate,
   ErrorCode,
   EmployeeStatus,
+  ExportFormat,
+  ExportKind,
   UserStatus,
   todayMmt,
   userRoom,
@@ -24,7 +26,7 @@ import { StorageService } from '../storage/storage.service.js';
 import { EXPORT_MEDIA_TYPES, buildTable, readRows } from './export-files.js';
 import { exportFileName } from './export-file-name.js';
 import { ExportPolicy } from './export-policy.js';
-import { ExportSources } from './export-source.js';
+import { type ExportSourceKind, ExportSources } from './export-source.js';
 import { EXPORT_RUN } from './exports.service.js';
 
 // The job `export.run` (ADR-002 · add-data-export design D4 / D5 / D9): one file for one `exports` row. The
@@ -60,7 +62,7 @@ function bodyOf(row: ExportRow): ExportCreate {
     ...(row.key === null ? {} : { key: row.key }),
     query: { ...row.query },
     ...(row.branch_id === null ? {} : { branch_id: row.branch_id }),
-    ...(row.size === null ? {} : { size: row.size as 'A5' | 'A6' }),
+    ...(row.size === null ? {} : { size: row.size }),
     language: row.language,
   };
 }
@@ -113,7 +115,7 @@ export class ExportRunJob implements OnModuleInit {
     }
     const requester = await this.requesterRights(row);
     const access = this.policy.check(bodyOf(row), requester.grants);
-    if (access.kind === 'poster' || row.format === 'pdf') {
+    if (access.kind === 'poster' || row.format === ExportFormat.PDF) {
       throw new Error('export.run: the PDF and poster branch comes with part C of add-data-export');
     }
     const query = access.source.parseQuery(row.query);
@@ -244,5 +246,5 @@ export class ExportRunJob implements OnModuleInit {
   }
 }
 
-const listOrReport = (row: ExportRow): 'list' | 'report' =>
-  row.kind === 'report' ? 'report' : 'list';
+const listOrReport = (row: ExportRow): ExportSourceKind =>
+  row.kind === ExportKind.REPORT ? ExportKind.REPORT : ExportKind.LIST;

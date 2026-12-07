@@ -1,4 +1,4 @@
-import { EXPORT_PAGE_ROWS, type ExportFormat } from '@point/shared';
+import { EXPORT_PAGE_ROWS, ExportFormat } from '@point/shared';
 
 import type { Scope } from '../../../common/access/grant-set.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
@@ -8,10 +8,10 @@ import type { ExportColumn, ExportLanguage, ExportRow, ExportSource } from './ex
 // What the request path and the job share: the media type of each format, the rows of a source read in
 // pages inside one snapshot, and the file built from them (add-data-export design D3 · D7).
 
-export const EXPORT_MEDIA_TYPES: Record<ExportFormat, string> = {
-  csv: 'text/csv; charset=utf-8',
-  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  pdf: 'application/pdf',
+export const EXPORT_MEDIA_TYPES: Readonly<Record<ExportFormat, string>> = {
+  [ExportFormat.CSV]: 'text/csv; charset=utf-8',
+  [ExportFormat.XLSX]: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  [ExportFormat.PDF]: 'application/pdf',
 };
 
 /** All rows of the source in the screen's order, one query per page of `EXPORT_PAGE_ROWS` (CG-PERF-02). */
@@ -40,6 +40,6 @@ export function buildTable(
   columns: readonly ExportColumn[],
   rows: readonly ExportRow[],
 ): Buffer {
-  if (format === 'csv') return TabularWriter.toCsv(columns, rows);
+  if (format === ExportFormat.CSV) return TabularWriter.toCsv(columns, rows);
   throw new Error(`export format ${format} has no writer yet`);
 }

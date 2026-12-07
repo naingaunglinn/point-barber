@@ -1,4 +1,4 @@
-import { ErrorCode, ScopeType } from '@point/shared';
+import { ErrorCode, ExportFormat, ExportKind, ExportSize, ScopeType } from '@point/shared';
 import { describe, expect, it } from 'vitest';
 
 import { type AssignmentRow, GrantSet } from '../../../common/access/grant-set.js';
@@ -58,7 +58,7 @@ interface Calls {
 
 function sourceOf(total: number, calls: Calls): ExportSource<{ branch_id?: string }> {
   return {
-    kind: 'list',
+    kind: ExportKind.LIST,
     key: 'bookings',
     module: 'booking',
     parseQuery: (raw) => raw as { branch_id?: string },
@@ -132,7 +132,7 @@ function setup(total = 2, options: { auditFails?: boolean; ui_language?: number 
   return { service, calls, audits, inserted, sent };
 }
 
-const csv = { kind: 'list', key: 'bookings', format: 'csv' } as const;
+const csv = { kind: ExportKind.LIST, key: 'bookings', format: ExportFormat.CSV } as const;
 const caller = { user_id: USER, grants: admin };
 
 describe('POST /v1/exports - the size rules (P8-RULE-08, spec "Rows are counted first")', () => {
@@ -162,7 +162,7 @@ describe('POST /v1/exports - the size rules (P8-RULE-08, spec "Rows are counted 
   });
 
   it('a PDF of 50,001 rows is 422 too, and a PDF of 2 rows is 202 with its full count', async () => {
-    const pdf = { kind: 'list', key: 'bookings', format: 'pdf' } as const;
+    const pdf = { kind: ExportKind.LIST, key: 'bookings', format: ExportFormat.PDF } as const;
     const big = setup(50_001);
     await expect(big.service.create(pdf, caller)).rejects.toMatchObject({ status: 422 });
     const small = setup(2);
@@ -215,9 +215,9 @@ describe('POST /v1/exports - the 202 path', () => {
     expect(stored).toMatchObject({
       id: outcome.export.id,
       requested_by_user_id: USER,
-      kind: 'list',
+      kind: ExportKind.LIST,
       key: 'bookings',
-      format: 'csv',
+      format: ExportFormat.CSV,
       query: { branch_id: B3 },
       language: 1,
       row_count: 5001,
@@ -231,6 +231,8 @@ describe('POST /v1/exports - the 202 path', () => {
       },
     ]);
     expect(outcome.export).toMatchObject({
+      kind: ExportKind.LIST,
+      format: ExportFormat.CSV,
       status: 'queued',
       row_count: 5001,
       truncated: false,
@@ -271,7 +273,13 @@ describe('POST /v1/exports - the audit row (P8-RULE-20)', () => {
       action: 'export.run',
       entity_type: 'exports',
       branch_id: null,
-      after: { kind: 'list', key: 'bookings', format: 'csv', query: { q: '***456' }, row_count: 2 },
+      after: {
+        kind: ExportKind.LIST,
+        key: 'bookings',
+        format: ExportFormat.CSV,
+        query: { q: '***456' },
+        row_count: 2,
+      },
     });
     expect(JSON.stringify(audits)).not.toContain('7712');
   });
@@ -279,10 +287,10 @@ describe('POST /v1/exports - the audit row (P8-RULE-20)', () => {
   it('takes the branch of a poster, and omits the row count', async () => {
     const { service, audits } = setup(2);
     const poster = {
-      kind: 'booking_qr_poster',
-      format: 'pdf',
+      kind: ExportKind.BOOKING_QR_POSTER,
+      format: ExportFormat.PDF,
       branch_id: B3,
-      size: 'A5',
+      size: ExportSize.A5,
     } as const;
     const outcome = await service.create(poster, caller);
     expect(outcome).toMatchObject({ status: 202, export: { row_count: null } });

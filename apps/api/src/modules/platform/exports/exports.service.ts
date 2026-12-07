@@ -5,6 +5,7 @@ import {
   type ExportCreate,
   type ExportDto,
   ErrorCode,
+  ExportFormat,
   FieldIssueCode,
   UiLanguage,
   businessDateOf,
@@ -115,7 +116,7 @@ export class ExportsService {
 
     const parsed = this.parse(access.source, body);
     const language = await this.languageOf(body, caller.user_id);
-    const sync = body.format !== 'pdf';
+    const sync = body.format !== ExportFormat.PDF;
     // One snapshot: the count, and the rows when the file is answered at once.
     const { count, rows } = await this.runner.snapshot(async (tx) => {
       const total = await access.source.count(tx, parsed, access.scope);
