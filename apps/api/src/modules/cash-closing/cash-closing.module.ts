@@ -12,6 +12,7 @@ import { CashOutPresenter } from './cash-outs/cash-out-presenter.js';
 import { CashOutReads } from './cash-outs/cash-out-reads.js';
 import { CashOutWrites } from './cash-outs/cash-out-writes.js';
 import { CashOutsController } from './cash-outs/cash-outs.controller.js';
+import { CashReturnWrites } from './cash-outs/cash-return-writes.js';
 import { CashReturnReads } from './cash-outs/cash-return-reads.js';
 import { DayLock } from './day-lock/day-lock.js';
 import { ReceivableLedgerRegistry } from './ports/receivable-ledger.js';
@@ -40,6 +41,7 @@ import { DailyClosingsRepository } from './repositories/daily-closings.repositor
     CashOutsRepository,
     CashOutWrites,
     CashReturnReads,
+    CashReturnWrites,
     CashReturnsRepository,
     DailyClosings,
     DailyClosingsRepository,

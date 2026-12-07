@@ -107,7 +107,10 @@ export class SalesController {
     return this.sale(viewer, sale_id, warnings);
   }
 
-  /** P4.SAL.05 — the quantity of a product line on the open sale; 200 Sale, the warning after a raise. */
+  /**
+   * P4.SAL.05 — the quantity of a product line (200 Sale, the warning after a raise) or the option of a service
+   * line (add-option-services design D8), on the open sale.
+   */
   @Patch('sales/:id/items/:item_id')
   @HttpCode(200)
   @Can('visit.update', { branch: SALE_BRANCH, orSelf: 'visit.lineActors' })
@@ -117,13 +120,21 @@ export class SalesController {
     @Param('item_id') itemId: string,
     @ZBody(saleItemUpdateSchema) body: SaleItemUpdate,
   ): Promise<SaleDto> {
-    // `service_variant_id` is add-option-services' member of this route (its part merges its handler); until
-    // then a body without `quantity` has nothing to change here.
+    const viewer = await this.viewers.current();
+    // The schema allows exactly one of the two members; `null` is a variant member (422 `variant_required`).
+    if (body.service_variant_id !== undefined) {
+      const changed = await this.lines.changeOption(
+        viewer.actor,
+        id,
+        itemId,
+        body.service_variant_id,
+      );
+      return this.sale(viewer, changed.sale_id, changed.warnings);
+    }
     if (body.quantity === undefined)
       throw new ProblemException(ErrorCode.VALIDATION, 400, {
         errors: [{ field: 'quantity', code: 'invalid_type' }],
       });
-    const viewer = await this.viewers.current();
     const { sale_id, warnings } = await this.lines.setQuantity(
       viewer.actor,
       id,

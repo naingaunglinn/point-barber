@@ -9,7 +9,7 @@ import {
   ServiceStatus,
 } from '../constants/status.js';
 import { listQuerySchema } from './list-query.js';
-import { optionsViewSchema } from './options.js';
+import { optionsSetSchema, optionsViewSchema } from './options.js';
 import { codeOf, repeated, wireAmount, wireDate, wireDateTime } from './wire.js';
 
 // The service list and price quote DTOs of add-walkin-visit-checkout (tasks 2.4, 2.6), one per schema
@@ -169,11 +169,11 @@ export const quoteRequestSchema = z.object({
 
 // add-service-catalogue task 2.1 — the request bodies of P2.CAT.02 – 05 and P2.SVC.02 / 04 / 06 / 07
 // (API Part 2 v1.6 · OpenAPI part2 1.6.0 · API-ERR-03 · design D8). Request schemas are plain z.object,
-// so an unknown member is stripped (CG-API-03): `options` (add-option-services) and
-// `image_attachment_id` (task group 9) have no effect until their code exists (design D13). An
+// so an unknown member is stripped (CG-API-03): `image_attachment_id` (task group 9) has no effect until its
+// code exists (design D13). An
 // optional text blank after trimming is null (D-DB-04 — `name_en` null shows the Myanmar name).
-// `pricing_mode` accepts 1 and 2: the service answers 2 with 422 `options_required` /
-// `use_options_endpoint` (P2-RULE-02).
+// `pricing_mode` accepts 1 and 2: a create with 2 needs `options` (422 `options_required`) and an update to 2 of
+// a SIMPLE service answers 422 `use_options_endpoint` (P2-RULE-02 · add-option-services design D5).
 
 /** The bounds of OpenAPI Part 2 v1.6 and DB Part 2 v1.3 (`services_buffer_chk`). */
 export const CatalogueLimits = {
@@ -235,7 +235,10 @@ const serviceMembers = {
   public_description_en: optionalText(),
 };
 
-/** P2.SVC.02 body — `ServiceCreate` without `options` / `image_attachment_id` (design D13). */
+/**
+ * P2.SVC.02 body — `ServiceCreate` without `image_attachment_id` (design D13). `options` is required when
+ * `pricing_mode` is 2 (the service answers 422 `options_required` — add-option-services design D5).
+ */
 export const serviceCreateSchema = z.object({
   category_id: z.uuid(),
   name_mm: serviceName,
@@ -244,6 +247,7 @@ export const serviceCreateSchema = z.object({
   buffer_minutes: bufferMinutes.default(0),
   show_on_website: z.boolean().default(true),
   branches: branchItems.optional(),
+  options: optionsSetSchema.optional(),
 });
 
 /** P2.SVC.04 body — `ServiceUpdate` without `image_attachment_id`; every member but the token optional. */

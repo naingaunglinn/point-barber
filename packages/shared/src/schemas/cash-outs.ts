@@ -204,6 +204,7 @@ export const toBeReturnedSchema = z.strictObject({
 
 export type CashOutCreate = z.infer<typeof cashOutCreateSchema>;
 export type CashOutUpdate = z.infer<typeof cashOutUpdateSchema>;
+export type CashCancel = z.infer<typeof cashCancelSchema>;
 export type CashReturnCreate = z.infer<typeof cashReturnCreateSchema>;
 export type CashOut = z.infer<typeof cashOutSchema>;
 export type CashOutListItem = z.infer<typeof cashOutListItemSchema>;

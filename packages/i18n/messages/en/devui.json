@@ -106,6 +106,7 @@
     "textInput": "Multi-line note (Zawgyi is converted)",
     "choiceSeven": "Seven options — radio group",
     "choiceEight": "Eight options — searchable list",
+    "checkboxThree": "Three options — check boxes",
     "languageSwitch": "Language switch (keeps what the demos hold)",
     "switch": "Print receipts automatically",
     "moneyInput": "Price in whole kyats",

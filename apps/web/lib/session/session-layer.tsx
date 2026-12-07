@@ -7,12 +7,11 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { LOCALE_COOKIE, localeCookieUpdate, resolveLocale, type Locale } from '@point/i18n';
-import { type MeResponse, ScopeType, localized } from '@point/shared';
+import { type MeResponse, ScopeType } from '@point/shared';
 import {
   ALL_BRANCHES,
   AppShell,
   BranchSwitcher,
-  Button,
   ClockProvider,
   LanguageSwitch,
   Skeleton,
@@ -21,9 +20,11 @@ import {
 } from '@point/ui';
 
 import { WithOfflineHelp } from '../../components/pos/OfflineHelp';
+import { UserMenu } from '../../components/employees/UserMenu';
 import { StaffBottomNav, useStaffRail } from '../../components/pos/StaffBottomNav';
 import { api, setApiHandlers } from '../api/client';
 import { useInstallListener } from '../pwa/use-install-capability';
+import { RealtimeProvider } from '../realtime/provider';
 import { BranchProvider, initialBranchId, startBranchOf } from './branch';
 import { GrantsProvider } from './grants';
 import {
@@ -101,16 +102,23 @@ export function useSignOut(): () => void {
 
 export function SessionLayer({
   locale,
+  statusUrl,
   children,
-}: Readonly<{ locale: Locale; children: ReactNode }>) {
+}: Readonly<{ locale: Locale; statusUrl?: string; children: ReactNode }>) {
   return (
     <UnsavedChangesProvider>
-      <SessionBoundary locale={locale}>{children}</SessionBoundary>
+      <SessionBoundary locale={locale} statusUrl={statusUrl}>
+        {children}
+      </SessionBoundary>
     </UnsavedChangesProvider>
   );
 }
 
-function SessionBoundary({ locale, children }: Readonly<{ locale: Locale; children: ReactNode }>) {
+function SessionBoundary({
+  locale,
+  statusUrl,
+  children,
+}: Readonly<{ locale: Locale; statusUrl?: string; children: ReactNode }>) {
   const me = useMe();
   const client = useQueryClient();
   const router = useRouter();
@@ -160,6 +168,7 @@ function SessionBoundary({ locale, children }: Readonly<{ locale: Locale; childr
     return (
       <MaintenanceNotice
         state={maintenance}
+        statusUrl={statusUrl}
         onRetry={async () => {
           const result = await me.refetch();
           if (result.isSuccess) setMaintenance(null);
@@ -177,9 +186,12 @@ function SessionBoundary({ locale, children }: Readonly<{ locale: Locale; childr
   return (
     <ClockProvider now={data.system.server_time}>
       <GrantsProvider me={data}>
-        <StaffShell me={data} locale={locale}>
-          {children}
-        </StaffShell>
+        {/* One socket for the signed-in page (ADR-008 · add-realtime-gateway design D10). */}
+        <RealtimeProvider>
+          <StaffShell me={data} locale={locale}>
+            {children}
+          </StaffShell>
+        </RealtimeProvider>
       </GrantsProvider>
     </ClockProvider>
   );
@@ -194,7 +206,6 @@ function StaffShell({
   locale,
   children,
 }: Readonly<{ me: MeResponse; locale: Locale; children: ReactNode }>) {
-  const t = useTranslations('auth.landing');
   const tMe = useTranslations('me.nav');
   const company = me.grants.some((grant) => grant.scope_type === ScopeType.COMPANY);
   const [branch, setBranch] = useState<string>(() => initialBranchId(me));
@@ -223,11 +234,7 @@ function StaffShell({
         }
         language={<LanguageSwitch value={locale} onChange={setLanguage} />}
         userMenu={
-          <div className="flex items-center gap-2">
-            {/* No profile page exists yet (AD-NAV-07 v1.8): the name is text until one does. */}
-            <span className="text-sm font-semibold" data-testid="user-menu-name">
-              {localized(me.employee, 'name', locale)}
-            </span>
+          <UserMenu me={me} onSignOut={signOutNow}>
             {/* Me › My schedule (add-schedule-patterns design D9 · AD-NAV-02): every signed-in employee. */}
             <Link
               href="/me/schedule"
@@ -235,6 +242,21 @@ function StaffShell({
               data-testid="user-menu-my-schedule"
             >
               {tMe('schedule')}
+            </Link>
+            {/* Me › Clock in/out and My attendance (add-attendance-clock design D10 · AD-NAV-02): every signed-in employee. */}
+            <Link
+              href="/me/clock"
+              className="text-sm font-semibold text-primary underline"
+              data-testid="user-menu-clock"
+            >
+              {tMe('clock')}
+            </Link>
+            <Link
+              href="/me/attendance"
+              className="text-sm font-semibold text-primary underline"
+              data-testid="user-menu-my-attendance"
+            >
+              {tMe('attendance')}
             </Link>
             {/* Me › My leave (add-leave-requests design D10 · AD-NAV-02): every signed-in employee. */}
             <Link
@@ -244,10 +266,7 @@ function StaffShell({
             >
               {tMe('leave')}
             </Link>
-            <Button variant="ghost" data-testid="user-menu-sign-out" onClick={signOutNow}>
-              {t('signOut')}
-            </Button>
-          </div>
+          </UserMenu>
         }
       >
         {me.system.maintenance ? <MaintenanceBanner /> : null}

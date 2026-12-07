@@ -1,0 +1,102 @@
+{
+  "layout": {
+    "nav_branches": "ဆိုင်ခွဲများ",
+    "menu": "မီနူး",
+    "language_label": "ဘာသာစကား",
+    "announcement_label": "ကြေညာချက်",
+    "language": {
+      "my": "မြန်မာ",
+      "en": "EN"
+    },
+    "social": {
+      "facebook": "Facebook",
+      "tiktok": "TikTok",
+      "instagram": "Instagram",
+      "youtube": "YouTube",
+      "viber": "Viber",
+      "website": "ဝက်ဘ်ဆိုက်"
+    },
+    "copyright": "© {year} {company}"
+  },
+  "home": {
+    "book_now": "အချိန်ချိန်းမည်",
+    "find_branch": "ဆိုင်ခွဲ ရှာမည်",
+    "branches_title": "ဆိုင်ခွဲများ",
+    "how": {
+      "title": "ချိန်းဆိုပုံ အဆင့်များ",
+      "choose": "ဝန်ဆောင်မှုနဲ့ ဆရာ ရွေးပါ",
+      "time": "အချိန် ရွေးပါ",
+      "details": "နာမည်နဲ့ ဖုန်း ထည့်ပါ။ ဆိုင်ရောက်မှ ငွေချေပါ။",
+      "note": "Account မလိုပါ။ SMS မပို့ပါ — ချိန်းဆိုမှု ပြင်ဖို့ link ရပါမယ်။"
+    },
+    "services_title": "ဝန်ဆောင်မှုများ",
+    "prices_by_branch": "ဆိုင်ခွဲ အလိုက် ဈေး",
+    "barbers_title": "ကျွန်တော်တို့ရဲ့ ဆရာများ"
+  },
+  "branch": {
+    "call": "ဖုန်းခေါ်မည်",
+    "directions": "လမ်းညွှန်",
+    "book": "ချိန်းမည်",
+    "book_here": "ဒီဆိုင်ခွဲမှာ ချိန်းမည်",
+    "hours_title": "ဖွင့်ချိန်များ",
+    "hours_closed": "ပိတ်",
+    "hours_not_set": "ဖွင့်ချိန် မသတ်မှတ်ရသေးပါ",
+    "services_title": "ဝန်ဆောင်မှုများ",
+    "barbers_title": "ဒီဆိုင်ခွဲက ဆရာများ",
+    "prices_vary": "ဆရာ အလိုက် ဈေး ကွာနိုင်ပါတယ်",
+    "home_service": "အိမ်အရောက် ဝန်ဆောင်မှု ရပါတယ် · အိမ်အရောက် ဈေးနဲ့ ခရီးစရိတ် ပါဝင်ပါမယ်",
+    "home_price": "အိမ်အရောက် ဈေး {amount}",
+    "transport_fee": "ခရီးစရိတ် {amount}",
+    "options_toggle": "ရွေးချယ်စရာနှင့် ဈေးများ",
+    "col_price": "ဈေး",
+    "col_duration": "ကြာချိန်",
+    "book_service": "{name} ကို ချိန်းမည်",
+    "weekday": {
+      "1": "တနင်္လာနေ့",
+      "2": "အင်္ဂါနေ့",
+      "3": "ဗုဒ္ဓဟူးနေ့",
+      "4": "ကြာသပတေးနေ့",
+      "5": "သောကြာနေ့",
+      "6": "စနေနေ့",
+      "7": "တနင်္ဂနွေနေ့"
+    }
+  },
+  "status": {
+    "open_now": "ယခု ဖွင့်ထားပါတယ် · {time} ပိတ်မည်",
+    "closed_now": "ယခု ပိတ်ထားပါတယ် · {day} {time} ဖွင့်မည်",
+    "closed_today": "ဒီနေ့ ပိတ်ပါတယ် — {notice}",
+    "closed_today_plain": "ဒီနေ့ ပိတ်ပါတယ်",
+    "today": "ဒီနေ့",
+    "tomorrow": "မနက်ဖြန်"
+  },
+  "closure": {
+    "notice": "{branch} ကို {start} – {end} ပိတ်ပါမယ် · {notice}"
+  },
+  "barber": {
+    "today_at": "ဒီနေ့ {branches} မှာ",
+    "off_today": "ဒီနေ့ နားရက် · ပုံမှန် {branches} မှာ",
+    "off_today_plain": "ဒီနေ့ နားရက်",
+    "rating_caption": "Point ရဲ့ သတ်မှတ်ချက်",
+    "rating_label": "Point ရဲ့ သတ်မှတ်ချက် {rating} (5 ပွင့်အနက်)",
+    "book_with": "{name}နဲ့ ချိန်းမည်",
+    "today_here": "ဒီနေ့ ဒီမှာ",
+    "not_here_today": "ဒီနေ့ ဒီမှာ မရှိပါ"
+  },
+  "system": {
+    "booking_unavailable": "အွန်လိုင်း ချိန်းဆိုမှု ယာယီ မရနိုင်ပါ။ ဆိုင်ခွဲကို ဖုန်းခေါ်ပေးပါ။",
+    "not_found_title": "ဒီစာမျက်နှာကို မတွေ့ပါ",
+    "not_found_body": "လိပ်စာ မှားနေနိုင်ပါတယ်၊ ဒါမှမဟုတ် စာမျက်နှာ ရွှေ့သွားပါပြီ။",
+    "home": "ပင်မစာမျက်နှာ",
+    "error_title": "ကျွန်ုပ်တို့ဘက်မှာ တစ်ခုခု မှားသွားပါတယ်",
+    "error_body": "ထပ်ကြိုးစားကြည့်ပါ။ ဆိုင်ခွဲကိုလည်း ဖုန်းခေါ်နိုင်ပါတယ်။",
+    "status_title": "ဝန်ဆောင်မှု အခြေအနေ",
+    "maintenance_on": "ပြုပြင်ထိန်းသိမ်းနေပါတယ်",
+    "maintenance_off": "ပြုပြင်ထိန်းသိမ်းမှု မရှိပါ — ပုံမှန် အလုပ်လုပ်နေပါတယ်",
+    "until": "{datetime} အထိ",
+    "version": "ဗားရှင်း {version}",
+    "server_time": "ဆာဗာ အချိန် {datetime}"
+  },
+  "seo": {
+    "book_title": "ဆံပင်ညှပ်ရန် ချိန်းဆိုပါ — {company}"
+  }
+}

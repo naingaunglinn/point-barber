@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { LOCALE_COOKIE, resolveLocale } from '@point/i18n';
 
+import { getEnv } from '../../../env';
 import { SessionLayer } from '../../../lib/session/session-layer';
 
 // The signed-in area of the staff tree (design D17): every page below needs a session. proxy.ts has
@@ -10,5 +11,9 @@ import { SessionLayer } from '../../../lib/session/session-layer';
 // is valid, and the session layer follows its answer.
 export default async function AuthedLayout({ children }: Readonly<{ children: ReactNode }>) {
   const locale = resolveLocale({ cookie: (await cookies()).get(LOCALE_COOKIE)?.value });
-  return <SessionLayer locale={locale}>{children}</SessionLayer>;
+  return (
+    <SessionLayer locale={locale} statusUrl={`${getEnv().SITE_ORIGIN}/status`}>
+      {children}
+    </SessionLayer>
+  );
 }

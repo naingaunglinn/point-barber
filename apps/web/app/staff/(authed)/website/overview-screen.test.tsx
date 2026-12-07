@@ -84,7 +84,7 @@ describe('the overview', () => {
       within(links)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
-    ).toStrictEqual(['/website/branches']);
+    ).toStrictEqual(['/website/branches', '/website/team', '/website/qr']);
   });
 
   it("Scenario: A branch manager's overview — B3 only and no refresh button", async () => {
