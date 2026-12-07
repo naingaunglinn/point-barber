@@ -1,4 +1,5 @@
 import type { Locale } from './config';
+import adjustmentReasonsEn from '../messages/en/adjustment_reasons.json';
 import attachmentEn from '../messages/en/attachment.json';
 import attendanceEn from '../messages/en/attendance.json';
 import authEn from '../messages/en/auth.json';
@@ -43,6 +44,7 @@ import todayEn from '../messages/en/today.json';
 import transfersEn from '../messages/en/transfers.json';
 import warningEn from '../messages/en/warning.json';
 import websiteEn from '../messages/en/website.json';
+import adjustmentReasonsMy from '../messages/my/adjustment_reasons.json';
 import attachmentMy from '../messages/my/attachment.json';
 import attendanceMy from '../messages/my/attendance.json';
 import authMy from '../messages/my/auth.json';
@@ -93,6 +95,7 @@ import websiteMy from '../messages/my/website.json';
 // above). The English files define the key set; `pnpm i18n:check` keeps Myanmar equal to it.
 const MESSAGES = {
   en: {
+    adjustment_reasons: adjustmentReasonsEn,
     attachment: attachmentEn,
     attendance: attendanceEn,
     auth: authEn,
@@ -139,6 +142,7 @@ const MESSAGES = {
     website: websiteEn,
   },
   my: {
+    adjustment_reasons: adjustmentReasonsMy,
     attachment: attachmentMy,
     attendance: attendanceMy,
     auth: authMy,

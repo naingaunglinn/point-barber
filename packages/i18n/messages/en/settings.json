@@ -10,7 +10,8 @@
     "prices": "Prices",
     "leaveTypes": "Leave types",
     "cancelReasons": "Cancel reasons",
-    "discountCodes": "Discount codes"
+    "discountCodes": "Discount codes",
+    "stock_adjustment_reasons": "Stock adjustment reasons"
   },
   "company": {
     "title": "Company",

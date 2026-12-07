@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { Messages } from '@point/i18n';
 
 import { BRANCH_CODES } from '../../lib/branches/access';
+import { ADJUSTMENT_REASON_CODES } from '../../lib/adjustment-reasons/access';
 import { CANCEL_REASON_CODES } from '../../lib/cancel-reasons/access';
 import { ELIGIBILITY_CODES } from '../../lib/eligibility/access';
 import { LEAVE_TYPE_CODES } from '../../lib/leave-types/access';
@@ -84,6 +85,13 @@ const SCREENS: readonly SettingsScreenEntry[] = [
     key: 'cancelReasons',
     href: '/settings/cancel-reasons',
     visible: (can) => CANCEL_REASON_CODES.some((code) => can(code)),
+  },
+  // add-product-catalogue — Settings › Stock adjustment reasons for a holder of any stock_adjustment_reason.*
+  // code (stock_adjustment_reason.view⁺ — AD-NAV-02 · AD-PERM-03 · design D11).
+  {
+    key: 'stock_adjustment_reasons',
+    href: '/settings/stock-adjustment-reasons',
+    visible: (can) => ADJUSTMENT_REASON_CODES.some((code) => can(code)),
   },
   {
     key: 'maintenance',
