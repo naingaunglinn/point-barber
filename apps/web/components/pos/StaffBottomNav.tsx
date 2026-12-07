@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Banknote,
   CalendarCheck,
   ChartColumn,
   Globe,
@@ -22,6 +23,7 @@ import { useHasLeaveCode } from '../../lib/leave/access';
 import { useHasReports } from '../../lib/reports/access';
 import { useScheduleAccess } from '../../lib/schedule/access';
 import { useOpenVisits } from '../../lib/pos/queries';
+import { moneyScreenOf, useMoneyScreens } from '../commission/money-nav';
 import { settingsScreenOf, useSettingsScreens } from '../settings/settings-nav';
 import { stockScreenOf, useStockScreens } from '../stock/stock-nav';
 import { useWebsiteScreens, websiteScreenOf } from '../website/website-nav';
@@ -46,6 +48,9 @@ import { useWebsiteScreens, websiteScreenOf } from '../website/website-nav';
 // leave code and no schedule code opens Team on Leave. *My leave* is in the user menu and More. Employees
 // (add-employee-management design D12 · AD-NAV-02) is its item for every holder of an `employee.*` code; its
 // screens live at `/employees`, outside `/team`, and keep the module highlighted.
+// Money (add-commission-plans design D9 · AD-NAV-02 · "Shared pieces" — the first Money change to merge
+// creates it) sits before Website, shown when any of its items is: Commission plans needs a `commission.*`
+// code at company scope (P5-RULE-01).
 
 /** The rail of the signed-in area, its active module and the active screen of that module. */
 export function useStaffRail(): {
@@ -58,6 +63,7 @@ export function useStaffRail(): {
   const tSettings = useTranslations('settings.nav');
   const tCustomer = useTranslations('customer.nav');
   const tTeam = useTranslations('team.nav');
+  const tMoney = useTranslations('money.nav');
   const tWebsite = useTranslations('website.nav');
   const tStock = useTranslations('stock.nav');
   const tReports = useTranslations('reports.nav');
@@ -85,6 +91,9 @@ export function useStaffRail(): {
   const stocks = useStockScreens();
   const [firstStock] = stocks;
   const stock = stockScreenOf(stocks, pathname);
+  const moneys = useMoneyScreens();
+  const [firstMoney] = moneys;
+  const money = moneyScreenOf(moneys, pathname);
   const websites = useWebsiteScreens();
   const [firstWebsite] = websites;
   const website = websiteScreenOf(websites, pathname);
@@ -104,17 +113,6 @@ export function useStaffRail(): {
       ...(customers
         ? [{ key: 'customers', label: tCustomer('title'), icon: <Users />, href: '/customers' }]
         : []),
-      ...(firstStock === undefined
-        ? []
-        : [
-            {
-              key: 'stock',
-              label: tStock('title'),
-              icon: <Package />,
-              href: firstStock.href,
-              items: stocks,
-            },
-          ]),
       ...(firstTeam === undefined
         ? []
         : [
@@ -126,8 +124,30 @@ export function useStaffRail(): {
               items: teamItems,
             },
           ]),
-      // Reports (add-reports-sales design D14 · AD-NAV-02 · RS1 ★): shown when P8.RPT.01 returns a report with a
-      // screen. AD-NAV-02 puts it after Finance, which has no screens yet, so it sits after Team.
+      ...(firstMoney === undefined
+        ? []
+        : [
+            {
+              key: 'money',
+              label: tMoney('title'),
+              icon: <Banknote />,
+              href: firstMoney.href,
+              items: moneys,
+            },
+          ]),
+      ...(firstStock === undefined
+        ? []
+        : [
+            {
+              key: 'stock',
+              label: tStock('title'),
+              icon: <Package />,
+              href: firstStock.href,
+              items: stocks,
+            },
+          ]),
+      // Reports (add-reports-sales design D14 · AD-NAV-02 · RS1): shown when P8.RPT.01 returns a report with a
+      // screen. AD-NAV-02 order: Customers, Team, Money, Stock, Reports, Website, Settings.
       ...(reports
         ? [{ key: 'reports', label: tReports('title'), icon: <ChartColumn />, href: '/reports' }]
         : []),
@@ -165,11 +185,13 @@ export function useStaffRail(): {
               ? 'team'
               : pathname.startsWith('/reports')
                 ? 'reports'
-                : website !== undefined
-                  ? 'website'
-                  : setting !== undefined
-                    ? 'settings'
-                    : undefined,
+                : money !== undefined
+                  ? 'money'
+                  : website !== undefined
+                    ? 'website'
+                    : setting !== undefined
+                      ? 'settings'
+                      : undefined,
     activeItemKey: pathname.startsWith('/receipts')
       ? 'receipts'
       : pathname.startsWith('/today')
@@ -182,7 +204,7 @@ export function useStaffRail(): {
               ? 'attendanceQr'
               : pathname.startsWith('/team')
                 ? 'schedule'
-                : (stock?.key ?? website?.key ?? setting?.key),
+                : (stock?.key ?? money?.key ?? website?.key ?? setting?.key),
   };
 }
 
