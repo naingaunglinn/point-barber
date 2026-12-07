@@ -1,5 +1,6 @@
-import type { CalendarBookingDto } from '@point/shared';
 import { describe, expect, it } from 'vitest';
+
+import { type CalendarBookingDto, BookingStatus } from '@point/shared';
 
 import {
   type BookingCan,
@@ -39,7 +40,7 @@ const item = (change: Partial<CalendarBookingDto> = {}): CalendarBookingDto => (
   ends_at: '2026-10-05T13:15:00+06:30',
   block_starts_at: '2026-10-05T13:00:00+06:30',
   block_ends_at: '2026-10-05T13:15:00+06:30',
-  status: 1,
+  status: BookingStatus.BOOKED,
   channel: 2,
   location_type: 1,
   services_label_mm: 'မုတ်ဆိတ်ရိတ်',

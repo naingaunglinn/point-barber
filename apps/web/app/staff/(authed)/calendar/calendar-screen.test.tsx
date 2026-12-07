@@ -18,6 +18,7 @@ import {
   PAID_LEAVE,
   PICKER,
   THIDA_ME,
+  TUESDAY_ROSTER,
   urls,
 } from '../../../../test/calendar-fixtures';
 import { renderPos, routeFetch } from '../../../../test/pos-render';
@@ -103,7 +104,7 @@ describe('The Day view — Ma Hnin on Monday 05/Oct/2026 at Point 3.0', () => {
     // Redacted: text, never a control.
     expect(away.tagName).not.toBe('BUTTON');
     // The home booking carries its two flags and the lighter hatched extension.
-    const home = screen.getByRole('group', { name: /Ko Phyo/ });
+    const home = document.querySelector(`[data-booking="${BOOKINGS.phyoHome.id}"]`) as HTMLElement;
     expect(within(home).getByRole('img', { name: 'Home service' })).toBeTruthy();
     expect(within(home).getByRole('img', { name: 'Online booking' })).toBeTruthy();
   });
@@ -119,7 +120,7 @@ describe('The Day view — Ma Hnin on Monday 05/Oct/2026 at Point 3.0', () => {
     const u = urls('2026-10-06');
     routeFetch(fetchMock, {
       [u.feed]: json(200, { items: [] }),
-      [u.roster]: json(200, MONDAY_ROSTER),
+      [u.roster]: json(200, TUESDAY_ROSTER),
       [u.names]: json(200, { items: PICKER }),
       [LEAVE_TYPES_URL]: json(200, { items: [PAID_LEAVE] }),
       [BRANCHES_URL]: json(200, { items: [BRANCHES.B3] }),

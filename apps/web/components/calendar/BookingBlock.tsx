@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import type { Locale } from '@point/i18n';
 import { BookingChannel, BookingStatus, LocationType, formatTime } from '@point/shared';
-import { DataText, TONE_BORDER_CLASS, toneOfStatus } from '@point/ui';
+import { Button, DataText, TONE_BORDER_CLASS, toneOfStatus } from '@point/ui';
 
 import type { WholeItem } from '../../lib/calendar/day-model';
 
@@ -75,14 +75,14 @@ export function BookingBlock({
           {core}
         </div>
       ) : (
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           aria-label={name}
           onClick={onOpen}
-          className={`${coreClass} hover:bg-muted`}
+          className={`${coreClass} h-full min-h-0 w-full items-stretch justify-start font-normal hover:bg-muted`}
         >
           {core}
-        </button>
+        </Button>
       )}
       {after > 0 ? (
         <div

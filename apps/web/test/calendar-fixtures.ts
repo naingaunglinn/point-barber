@@ -5,6 +5,8 @@ import {
   type MeResponse,
   type Roster,
   type Grant,
+  BookingStatus,
+  LeaveTypeStatus,
   ScopeType,
   calendarBookingSchema,
   employeePickSchema,
@@ -75,6 +77,13 @@ export const MONDAY_SHIFTS = [
   shift(4, CAL_PEOPLE.zin, B3, '12:00', '18:00'),
 ];
 
+/** The same people on Tuesday 06/Oct/2026: Ko Aung 9:00 AM – 6:00 PM at Point 3.0, nothing booked. */
+export const TUESDAY_ROSTER: Roster = rosterSchema.parse({
+  items: [shift(5, CAL_PEOPLE.aung, B3, '09:00', '18:00', '2026-10-06')],
+  leaves: [],
+  closures: [],
+});
+
 export const MONDAY_ROSTER: Roster = rosterSchema.parse({
   items: MONDAY_SHIFTS.filter((s) => s.branch_id === B3),
   leaves: [],
@@ -87,7 +96,7 @@ export const PAID_LEAVE: LeaveType = leaveTypeSchema.parse({
   name_en: 'Paid leave',
   is_paid: true,
   sort_order: 1,
-  status: 1,
+  status: LeaveTypeStatus.ACTIVE,
   archived_at: null,
   updated_at: '2026-10-01T00:00:00+06:30',
 });
@@ -97,7 +106,7 @@ const whole = (change: Record<string, unknown>): CalendarBookingDto =>
   calendarBookingSchema.parse({
     branch_id: B3,
     customer_name: 'Ma Su',
-    status: 1,
+    status: BookingStatus.BOOKED,
     channel: 2,
     location_type: 1,
     services_label_mm: 'ဆံပင်ညှပ်',
@@ -168,7 +177,7 @@ export const BOOKINGS = {
     ends_at: at('10:30'),
     block_starts_at: at('10:00'),
     block_ends_at: at('10:30'),
-    status: 3,
+    status: BookingStatus.COMPLETED,
   }),
 };
 

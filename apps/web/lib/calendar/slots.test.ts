@@ -1,5 +1,12 @@
-import type { CalendarBookingDto, LeaveBlock, Shift } from '@point/shared';
 import { describe, expect, it } from 'vitest';
+
+import {
+  type CalendarBookingDto,
+  type LeaveBlock,
+  type Shift,
+  BookingStatus,
+  LeaveStatus,
+} from '@point/shared';
 
 import { type SlotInput, slotMinutes, slotStartOf, slotState } from './slots';
 
@@ -38,7 +45,7 @@ const LEAVES: LeaveBlock[] = [
     employee_id: MIN,
     start_at: '2026-10-06T13:00:00+06:30',
     end_at: '2026-10-07T00:00:00+06:30',
-    status: 1,
+    status: LeaveStatus.PENDING,
     leave_type_id: 'paid',
   },
 ];
@@ -59,7 +66,7 @@ const booking = (change: Partial<CalendarBookingDto> = {}): CalendarBookingDto =
   ends_at: '2026-10-05T14:30:00+06:30',
   block_starts_at: '2026-10-05T13:30:00+06:30',
   block_ends_at: '2026-10-05T15:00:00+06:30',
-  status: 1,
+  status: BookingStatus.BOOKED,
   channel: 1,
   location_type: 2,
   services_label_mm: 'ဆံပင်ညှပ်',
@@ -145,9 +152,9 @@ describe('add-booking-calendar · slotState — each reason', () => {
     expect(
       state(MIN, '2026-10-06', '12:00', { items: [booking({ booked_employee_id: AUNG })] }),
     ).toBe('bookable');
-    expect(state(AUNG, '2026-10-05', '14:15', { items: [booking({ status: 0 })] })).toBe(
-      'bookable',
-    );
+    expect(
+      state(AUNG, '2026-10-05', '14:15', { items: [booking({ status: BookingStatus.CANCELLED })] }),
+    ).toBe('bookable');
   });
 
   it('a redacted block of the employee at another branch is busy', () => {

@@ -1,5 +1,14 @@
-import type { CalendarBookingDto, LeaveBlock, LeaveType, Shift } from '@point/shared';
 import { describe, expect, it } from 'vitest';
+
+import {
+  type CalendarBookingDto,
+  type LeaveBlock,
+  type LeaveType,
+  type Shift,
+  BookingStatus,
+  LeaveStatus,
+  LeaveTypeStatus,
+} from '@point/shared';
 
 import { dayModelOf } from './day-model';
 
@@ -54,7 +63,7 @@ const whole = (
     ends_at: at(to),
     block_starts_at: at(from),
     block_ends_at: at(to),
-    status: 1,
+    status: BookingStatus.BOOKED,
     channel: 2,
     location_type: 1,
     services_label_mm: 'ဆံပင်ညှပ်',
@@ -88,7 +97,7 @@ const PAID: LeaveType = {
   name_en: 'Paid leave',
   is_paid: true,
   sort_order: 1,
-  status: 1,
+  status: LeaveTypeStatus.ACTIVE,
   archived_at: null,
   updated_at: at('00:00', '2026-10-01'),
 };
@@ -193,7 +202,7 @@ describe('add-booking-calendar · dayModelOf', () => {
           employee_id: 'min',
           start_at: at('13:00', '2026-10-06'),
           end_at: at('00:00', '2026-10-07'),
-          status: 1,
+          status: LeaveStatus.PENDING,
           leave_type_id: 'paid',
         },
       ],
@@ -216,7 +225,7 @@ describe('add-booking-calendar · dayModelOf', () => {
           employee_id: 'aung',
           start_at: at('00:00', '2026-10-07'),
           end_at: at('00:00', '2026-10-08'),
-          status: 2,
+          status: LeaveStatus.APPROVED,
           leave_type_id: 'paid',
         },
       ],
@@ -236,7 +245,7 @@ describe('add-booking-calendar · dayModelOf', () => {
           employee_id: 'aung',
           start_at: at('13:00'),
           end_at: at('15:00'),
-          status: 2,
+          status: LeaveStatus.APPROVED,
           leave_type_id: 'gone',
         },
       ],
