@@ -33,6 +33,7 @@ export interface ServiceChanges {
   description_en?: string | null;
   public_description_mm?: string | null;
   public_description_en?: string | null;
+  pricing_mode?: number;
   buffer_minutes?: number;
   show_on_website?: boolean;
   status?: number;

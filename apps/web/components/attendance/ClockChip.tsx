@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { todayMmt } from '@point/shared';
 import { Button, useGuardedRouter, useNow } from '@point/ui';
 
+import { useAttendanceRealtime } from '../../lib/attendance/attendance-map';
 import { useClockMessages } from '../../lib/attendance/clock-messages';
 import { useAttendanceStatus } from '../../lib/attendance/queries';
 
@@ -19,6 +20,7 @@ export function ClockChip() {
   const now = useNow();
   const messages = useClockMessages();
   const status = useAttendanceStatus().data;
+  useAttendanceRealtime();
   if (status === undefined || status.mode.manual_only) return null;
   const open = status.open_record;
   if (open !== null && open.business_date === todayMmt(now)) {
