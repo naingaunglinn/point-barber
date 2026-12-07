@@ -122,6 +122,48 @@ describe('RoleAssignments.assign', () => {
     expect((await refusal(company.result)).status).toBe(403);
   });
 
+  // P1.EMP.11 · P1-RULE-13: the assigned branches must lie inside the caller's `role.assign` scope,
+  // and a company assignment needs `role.assign` at company scope — for every role, codes or not.
+  it('a role without codes at a branch outside her role.assign scope is 403, nothing written', async () => {
+    const { result, written } = run(MA_HNIN, [
+      { role_id: BARBER, scope_type: 2, branch_ids: [B1] },
+    ]);
+    const problem = await refusal(result);
+    expect([problem.code, problem.status]).toStrictEqual(['forbidden', 403]);
+    expect(written).toStrictEqual([]);
+  });
+
+  it('a role without codes at company scope from a branch-scope caller is 403', async () => {
+    const { result, written } = run(MA_HNIN, [{ role_id: BARBER, scope_type: 1 }]);
+    const problem = await refusal(result);
+    expect([problem.code, problem.status]).toStrictEqual(['forbidden', 403]);
+    expect(written).toStrictEqual([]);
+  });
+
+  it('a role without codes inside her role.assign scope is given', async () => {
+    const { result, written } = run(MA_HNIN, [
+      { role_id: BARBER, scope_type: 2, branch_ids: [B3] },
+    ]);
+    expect(await result).toMatchObject([{ role_id: BARBER, scope_type: 2, branch_ids: [B3] }]);
+    expect(written).toHaveLength(1);
+  });
+
+  it('a role whose codes she holds at a branch her role.assign does not reach is 403', async () => {
+    const wider = GrantSet.build(
+      {
+        assignments: [
+          row('role.assign', ScopeType.BRANCHES, [B3]),
+          row('employee.update', ScopeType.BRANCHES, [B1, B3]),
+        ],
+        branches: [],
+      },
+      '2026-10-05',
+    );
+    const { result, written } = run(wider, [{ role_id: EDITOR, scope_type: 2, branch_ids: [B1] }]);
+    expect((await refusal(result)).status).toBe(403);
+    expect(written).toStrictEqual([]);
+  });
+
   it('without role.assign: 403 with context.required, even for a role without codes', async () => {
     const { result, written } = run(NO_ASSIGN, [{ role_id: BARBER, scope_type: 1 }]);
     const problem = await refusal(result);

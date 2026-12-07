@@ -31,7 +31,8 @@ export interface AssignedRole {
 // Role assignments for one employee (P1.EMP.02 · P1.EMP.11 · P1-RULE-12 · D-ROLE-05 · API-PERM-06), in
 // the caller's transaction. The no-escalation rule: a company admin gives any role; anyone else gives
 // only a role whose codes they all hold, at company scope for a company assignment and over branches
-// their own grant of each code reaches for a branch assignment. Nothing is written on a refusal.
+// their own grant of each code reaches for a branch assignment; their `role.assign` grant must reach
+// the assignment the same way, whatever codes the role has. Nothing is written on a refusal.
 @Injectable()
 export class RoleAssignments {
   constructor(
@@ -93,13 +94,16 @@ export class RoleAssignments {
     return assigned;
   }
 
+  // The scope part applies to every role, one without codes too (P1.EMP.11 · P1-RULE-13): the caller's
+  // `role.assign` must reach the assignment — company scope for a company one, each listed branch
+  // otherwise. Then each code of the role must reach it as well (P1-RULE-12).
   private mayGive(
     grants: GrantSet,
     role: RoleWithCodes,
     scopeType: number,
     branchIds: readonly string[],
   ): boolean {
-    return role.codes.every((code) =>
+    return [ROLE_ASSIGN, ...role.codes].every((code) =>
       scopeType === ScopeType.COMPANY
         ? grants.isCompany(code)
         : branchIds.every((branchId) => grants.covers(code, branchId)),
