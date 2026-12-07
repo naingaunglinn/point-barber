@@ -1,4 +1,6 @@
 // Public surface of the `payroll` module (CG-ARCH-01 · ADR-001 rule 1).
+export { PayrollCategories } from './categories/payroll-categories.js';
+export type { PayrollCategoryRow } from './repositories/payroll-categories.repository.js';
 export * from './inputs/payroll-input-ports.js';
 export * from './inputs/payroll-input-limits.js';
 export { PayrollInputRegistry } from './inputs/payroll-input-registry.js';
