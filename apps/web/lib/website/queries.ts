@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type {
   ArchiveRequestBody,
+  BookingQr,
   BranchClosure,
   BranchHoursWeek,
   BranchHoursWriteBody,
@@ -11,6 +12,7 @@ import type {
   ClosureResult,
   ClosureUpdateBody,
   CursorPage,
+  TeamProfile,
   WebsiteOverview,
 } from '@point/shared';
 
@@ -120,5 +122,26 @@ export function useRevalidate() {
   return useMutation({
     mutationFn: () =>
       api<{ queued_tags: string[] }>('/website/revalidate', { method: 'POST', body: {} }),
+  });
+}
+
+/** P8.WEB.09 — every active employee's public profile; `enabled` is false for a user with no website code. */
+export function useTeam(enabled = true) {
+  return useQuery({
+    queryKey: websiteKeys.team,
+    queryFn: async () => (await api<{ items: TeamProfile[] }>('/website/team')).items,
+    enabled,
+    ...LIVE,
+    retry: false,
+  });
+}
+
+/** P8.WEB.11 — a branch's booking link; the code itself is drawn in the browser from `url`. */
+export function useBookingQr(branchId: string) {
+  return useQuery({
+    queryKey: websiteKeys.qr(branchId),
+    queryFn: () => api<BookingQr>(`/website/booking-qr/${branchId}`),
+    ...LIVE,
+    retry: false,
   });
 }

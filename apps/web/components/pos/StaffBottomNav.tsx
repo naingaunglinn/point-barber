@@ -1,6 +1,15 @@
 'use client';
 
-import { CalendarCheck, Globe, Menu, Package, Plus, Settings, Users } from 'lucide-react';
+import {
+  CalendarCheck,
+  ChartColumn,
+  Globe,
+  Menu,
+  Package,
+  Plus,
+  Settings,
+  Users,
+} from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
@@ -10,6 +19,7 @@ import { useAttendanceQrAccess } from '../../lib/attendance/access';
 import { useCustomerAccess } from '../../lib/customers/access';
 import { useHasEmployeeCode } from '../../lib/employees/access';
 import { useHasLeaveCode } from '../../lib/leave/access';
+import { useHasReports } from '../../lib/reports/access';
 import { useScheduleAccess } from '../../lib/schedule/access';
 import { useOpenVisits } from '../../lib/pos/queries';
 import { settingsScreenOf, useSettingsScreens } from '../settings/settings-nav';
@@ -50,6 +60,7 @@ export function useStaffRail(): {
   const tTeam = useTranslations('team.nav');
   const tWebsite = useTranslations('website.nav');
   const tStock = useTranslations('stock.nav');
+  const tReports = useTranslations('reports.nav');
   const pathname = usePathname();
   const count = useOpenVisits().data?.length ?? 0;
   const customers = useCustomerAccess().any;
@@ -57,6 +68,7 @@ export function useStaffRail(): {
   const attendanceQr = useAttendanceQrAccess().any;
   const leaves = useHasLeaveCode();
   const employees = useHasEmployeeCode();
+  const reports = useHasReports();
   const teamItems = [
     ...(schedules ? [{ key: 'schedule', label: tTeam('schedule'), href: '/team/schedule' }] : []),
     ...(leaves ? [{ key: 'leave', label: tTeam('leave'), href: '/team/leave' }] : []),
@@ -114,6 +126,11 @@ export function useStaffRail(): {
               items: teamItems,
             },
           ]),
+      // Reports (add-reports-sales design D14 · AD-NAV-02 · RS1 ★): shown when P8.RPT.01 returns a report with a
+      // screen. AD-NAV-02 puts it after Finance, which has no screens yet, so it sits after Team.
+      ...(reports
+        ? [{ key: 'reports', label: tReports('title'), icon: <ChartColumn />, href: '/reports' }]
+        : []),
       ...(firstWebsite === undefined
         ? []
         : [
@@ -146,11 +163,13 @@ export function useStaffRail(): {
             ? 'stock'
             : pathname.startsWith('/team') || pathname.startsWith('/employees')
               ? 'team'
-              : website !== undefined
-                ? 'website'
-                : setting !== undefined
-                  ? 'settings'
-                  : undefined,
+              : pathname.startsWith('/reports')
+                ? 'reports'
+                : website !== undefined
+                  ? 'website'
+                  : setting !== undefined
+                    ? 'settings'
+                    : undefined,
     activeItemKey: pathname.startsWith('/receipts')
       ? 'receipts'
       : pathname.startsWith('/today')
