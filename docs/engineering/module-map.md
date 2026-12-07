@@ -86,6 +86,7 @@ and fails a repository that writes a table its module does not own.
 | `scheduling`   | nothing — `Availability` (P2.AVL.01 – 03) reads `schedule_shifts`, `leaves`, and the other tables through ports and reads; no write, no advisory lock                                                                                                                        | `add-availability-lookup`    |
 | `payroll`      | `employee_salaries` (insert, update, archive — never delete), `payroll_line_categories` (insert, update, archive) (the setting `payroll.manual_allocation` stays in `platform`'s `settings`, written through `SettingsWrites`)                                               | `add-salaries-pay-tab`       |
 | `platform`     | `backup_runs` — the run rows of the backups (the sidecar's reports, the restore authorisation and cancel; P8.BAK / P8.INT); `settings` for `system.maintenance` only through `SettingsWrites`; the owner-role step `backup role` in `db/scripts/migrate.mjs` writes no table | `add-backup-restore`         |
+| `booking`      | `bookings` — only `status` and `updated_at` for Part 4, through `BookingLifecycle` (P3-RULE-09); the Part 3 writes come with their changes                                                                                                                                   | `add-booking-visit-start`    |
 
 The report layer of `add-reports-sales` (design D1 · ADR-015 action item 1 · ADR-001 rule 1): the shell — registry,
 period, scope, runner, comparison, tables, catalogue and the one controller of P8.RPT.01 – .07 — is `platform/reports`
@@ -130,6 +131,9 @@ Two ports carry the Part 4 history to `booking` without an import of `sales` (wa
 figures of a customer; `VisitsPort`, declared by `sales` and implemented by `delivery`, answers the
 visit fields. `add-customer-management` extends both (its design D1): `CustomerActivity` gains the visit
 aggregate, the totals, the recent visits and the timeline entries; `VisitsPort` gains `readMany`.
+`add-booking-visit-start` (design D1) makes `delivery` import `booking` (`Bookings`, `BookingLifecycle`,
+`BookingItemsForVisit`) and adds the port `BookingVisitLookup`, declared by `booking` and implemented by
+`delivery` (the visit id of a booking); `booking` imports neither `delivery` nor `sales`.
 
 The receivables of `add-receivables` (design D1, D6) cross three module lines. `ReceivableLedger` is the
 port declared by `cash-closing` and implemented by `payroll` (`PayrollReceivableLedger`, registered in
@@ -241,6 +245,7 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 | `notif:<code>:<occurrence>`       | `NotificationOnceLock.acquire`      | `platform`     | exclusive — one emit with an `occurrence`                                                                 | `add-notifications-inbox`    |
 | `bktoken:<sha256 hex>`            | `BookingTokenLock.acquire`          | `booking`      | exclusive, waits — every create of one manage token (before any row lock; API-IDEM-06)                    | `add-staff-booking`          |
 | `closure:<branch_id>`             | `lockClosures` (closures repo)      | `platform`     | exclusive — every create or edit of one branch's closures, before the overlap check                       | `fix-exclude-race-500`       |
+| `backup:restore`                  | `RestoreLock.acquire`               | `platform`     | exclusive — every restore authorisation and cancel, before the maintenance row and the run row            | `add-backup-restore`         |
 | `leave:<employee_id>`             | `LeavesRepository`                  | `scheduling`   | exclusive — every write that runs the EXCLUDE `leaves_no_overlap` (insert, date edit, decision)           | `fix-exclude-race-500`       |
 
 Receivable writes (`add-receivables` design D1) take **only the receivable row lock**

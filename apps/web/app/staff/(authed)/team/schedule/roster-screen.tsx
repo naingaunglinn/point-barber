@@ -40,6 +40,8 @@ import { useBranches } from '../../../../../lib/branches/queries';
 import { screenProblem } from '../../../../../lib/pos/problem';
 import { useScheduleAccess } from '../../../../../lib/schedule/access';
 import { cellRights } from '../../../../../lib/schedule/cell-rights';
+import { useRealtime } from '../../../../../lib/realtime/use-realtime';
+import { ROSTER_REALTIME_MAP } from '../../../../../lib/schedule/schedule-map';
 import { useBranchEmployees, useConflicts, useRoster } from '../../../../../lib/schedule/queries';
 import { mondayOf, weekDates, weekOfAddress } from '../../../../../lib/schedule/week';
 import { useBranch } from '../../../../../lib/session/branch';
@@ -62,6 +64,7 @@ type DialogState =
   | { readonly kind: 'edit'; readonly shift: Shift };
 
 export function RosterScreen() {
+  useRealtime(ROSTER_REALTIME_MAP);
   const t = useTranslations('schedule');
   const tTeam = useTranslations('team.nav');
   const tCommon = useTranslations('common');

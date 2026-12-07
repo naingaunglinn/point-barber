@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import {
+  BookingStatus,
   type CompleteRequest,
   ErrorCode,
+  FieldIssueCode,
   type LateEntry,
   LateEntryReason,
+  LocationType,
   ProxyReason,
   type RequestLookupDto,
   type StartVisitRequest,
@@ -21,6 +24,12 @@ import { PrismaService } from '../../../common/database/prisma.service.js';
 import { type Tx, TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { uuidV7 } from '../../../common/http/uuid-v7.js';
+import {
+  type BookingPeek,
+  type BookingRow,
+  BookingLifecycle,
+  Bookings,
+} from '../../booking/index.js';
 import { DayLock } from '../../cash-closing/index.js';
 import { PayrollLock } from '../../payroll/index.js';
 import { StockMovements } from '../../inventory/index.js';
@@ -58,6 +67,19 @@ export const VISIT_INCOMPLETE = 'visit.incomplete';
 
 const blank = (text: string | null | undefined): boolean => (text ?? '').trim() === '';
 
+/** `performer_change_reason` is 1 – 1,000 characters after trimming (API-DATA-11 · P4-RULE-02 #6). */
+const REASON_MAX = 1000;
+
+/**
+ * START as the service takes it: the HTTP request plus the two members of a booking START. The request
+ * schema does not carry them yet (add-booking-visit-start task 1.4 switches them on at the end of part A3),
+ * so over HTTP they are dropped and no booking is started without its prices.
+ */
+export type StartVisitInput = StartVisitRequest & {
+  readonly booking_id?: string | null | undefined;
+  readonly performer_change_reason?: string | null | undefined;
+};
+
 @Injectable()
 export class Visits {
   constructor(
@@ -73,6 +95,8 @@ export class Visits {
     private readonly dayLock: DayLock,
     private readonly payrollLock: PayrollLock,
     private readonly assignments: Assignments,
+    private readonly bookings: Bookings,
+    private readonly lifecycle: BookingLifecycle,
     private readonly audit: Audit,
     private readonly visitEvents: VisitEventCollector,
     private readonly saleEvents: SaleEventCollector,
@@ -118,33 +142,56 @@ export class Visits {
    * paper walk-in: its checks run before the transaction, the visit date is the business date of the
    * entered start, the day lock and the payroll lock are taken on that date, and the unpaid block is
    * skipped — a late entry neither waits for nor blocks the barber's live visits.
+   *
+   * With `booking_id` (add-booking-visit-start design D2) the checks run in one order: 403 for the branch,
+   * 404 for no such booking (an unlocked read), the 400 checks (the performer defaults to the booked
+   * barber; another performer needs `performer_change_reason`), then in the key's transaction the day
+   * lock, the payroll lock, the assignment and the unpaid block, and only then the booking row lock with
+   * its status (409), branch (422) and date (422) checks. The visit, its sale (the booking's customer) and
+   * the booking's STARTED status are written together; the booked lines come with part A2.
    */
   async start(
     viewer: SaleViewer,
     scope: ReadScope,
-    body: StartVisitRequest,
+    body: StartVisitInput,
     key: string,
   ): Promise<{ replayed: boolean; visit: VisitDto }> {
     const { actor } = viewer;
     if (!inReadScope(scope, body.branch_id))
       throw new ProblemException(ErrorCode.OUT_OF_SCOPE, 403);
+    const bookingId = body.booking_id ?? null;
+    const peek = bookingId === null ? null : await this.bookings.peek(this.prisma, bookingId);
+    if (bookingId !== null && peek === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
     const late = body.late_entry ?? null;
-    const performer = body.performed_by_employee_id ?? actor.employee_id;
+    const defaulted = peek !== null && (body.performed_by_employee_id ?? null) === null;
+    const performer =
+      body.performed_by_employee_id ?? peek?.booked_employee_id ?? actor.employee_id;
     const reason = body.proxy_reason ?? null;
     this.assertProxyReason(performer === actor.employee_id, reason);
+    if (peek !== null) this.changeReason(body.performer_change_reason, performer, peek);
     if (late !== null) this.assertLateEntry(viewer, body.branch_id, late);
     let warnings: WarningDto[] = [];
-    const { replayed, row } = await this.runner.run((tx) =>
-      this.idempotency.run(tx, {
+    const { replayed, row } = await this.runner.run((tx) => {
+      // A replay of a defaulted performer compares the booked barber of the stored visit's booking.
+      let storedBooked: string | null = null;
+      return this.idempotency.run(tx, {
         key,
-        find: () => this.visits.findByClientRequestId(tx, key),
+        find: async () => {
+          const stored = await this.visits.findByClientRequestId(tx, key);
+          const storedBooking = stored?.booking_id ?? null;
+          if (defaulted && storedBooking !== null)
+            storedBooked =
+              (await this.bookings.peek(tx, storedBooking))?.booked_employee_id ?? null;
+          return stored;
+        },
         same: (visit) =>
           visit.started_by_user_id === actor.user_id &&
           visit.branch_id === body.branch_id &&
-          visit.booking_id === null &&
-          // late_entry and proxy_reason are not identifying members (add-late-entry recorded reading 5 ·
-          // add-proxy-recording recorded reading 3); the performer is the resolved one.
-          visit.performed_by_employee_id === performer,
+          visit.booking_id === bookingId &&
+          // late_entry, proxy_reason and performer_change_reason are not identifying members
+          // (add-late-entry recorded reading 5 · add-proxy-recording recorded reading 3); the performer
+          // is the resolved one.
+          visit.performed_by_employee_id === (defaulted ? (storedBooked ?? performer) : performer),
         create: async () => {
           const now = this.clock.now();
           const startedAt = late === null ? now : new Date(late.started_at);
@@ -163,45 +210,124 @@ export class Visits {
             throw new ProblemException(ErrorCode.UNPAID_VISIT_OPEN, 422, {
               context: { visit_id: unpaid.id },
             });
-          const visit = await this.visits.insertWalkIn(tx, {
+          const booking =
+            peek === null
+              ? null
+              : await this.lockBookedRow(tx, peek, body, performer, date, defaulted);
+          const visit = await this.visits.insertVisit(tx, {
             id: uuidV7(now.getTime()),
             client_request_id: key,
             branch_id: body.branch_id,
+            booking_id: booking === null ? null : booking.id,
             performed_by_employee_id: performer,
+            performer_change_reason:
+              booking === null || performer === booking.booked_employee_id
+                ? null
+                : (body.performer_change_reason ?? '').trim(),
             started_by_user_id: actor.user_id,
             proxy_reason: reason,
+            location_type: booking === null ? LocationType.BRANCH : booking.location_type,
+            home_address: booking === null ? null : booking.home_address,
             started_at: startedAt,
             recorded_at: now,
             business_date: date,
             late_entry:
               late === null ? null : { reason: late.reason, note: late.note?.trim() || null },
           });
-          const sale = await this.sales.createOpenForVisit(tx, visit, key);
-          warnings = await this.sales.addServiceLines(
+          const sale = await this.sales.createOpenForVisit(
             tx,
-            sale,
-            visitForSale(visit),
-            body.items ?? [],
-            null,
+            visit,
+            key,
+            booking === null ? null : booking.customer_id,
           );
+          if (booking === null)
+            warnings = await this.sales.addServiceLines(
+              tx,
+              sale,
+              visitForSale(visit),
+              body.items ?? [],
+              null,
+            );
+          else await this.lifecycle.markStarted(tx, booking.id, now);
           await this.audit.emit({
             action: VISIT_START,
             entity_type: 'visits',
             entity_id: visit.id,
             branch_id: visit.branch_id,
-            after: {
-              sale_id: sale.id,
-              business_date: date,
-              service_ids: (body.items ?? []).map((item) => item.service_id),
-            },
+            after:
+              booking === null
+                ? {
+                    sale_id: sale.id,
+                    business_date: date,
+                    service_ids: (body.items ?? []).map((item) => item.service_id),
+                  }
+                : {
+                    sale_id: sale.id,
+                    business_date: date,
+                    booking_id: booking.id,
+                    booking_status: BookingStatus.STARTED,
+                  },
             actor_user_id: actor.user_id,
           });
           await this.visitEvents.started(tx, visit, sale.id, actor.user_id);
           return visit;
         },
-      }),
-    );
+      });
+    });
     return { replayed, visit: await this.view.of(this.prisma, row, viewer, warnings) };
+  }
+
+  /**
+   * The 400 checks of `performer_change_reason` before any lock (design D2 step 4): a performer who is
+   * not the booked barber needs 1 – 1,000 characters after trimming (400 `reason_required` when blank, 400
+   * `validation` when longer); for the booked barber a sent one is ignored (owner SQ-2).
+   */
+  private changeReason(
+    reason: string | null | undefined,
+    performer: string,
+    booking: Pick<BookingPeek, 'booked_employee_id'>,
+  ): void {
+    if (performer === booking.booked_employee_id) return;
+    const text = (reason ?? '').trim();
+    if (text === '') throw new ProblemException(ErrorCode.REASON_REQUIRED, 400);
+    if (text.length > REASON_MAX)
+      throw new ProblemException(ErrorCode.VALIDATION, 400, {
+        errors: [{ field: 'performer_change_reason', code: FieldIssueCode.TOO_BIG }],
+      });
+  }
+
+  /**
+   * D2 step 6: the booking row `FOR UPDATE`, then under the lock its status (409, with the visit that
+   * started it), branch (422), date (422), the re-check of the pre-read (409 `conflict` when the booked
+   * barber moved while a defaulted START was running) and the reason against the locked booked barber.
+   */
+  private async lockBookedRow(
+    tx: Tx,
+    peek: BookingPeek,
+    body: StartVisitInput,
+    performer: string,
+    date: string,
+    defaulted: boolean,
+  ): Promise<BookingRow> {
+    const booking = await this.bookings.lockRow(tx, peek.id);
+    if (booking === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+    if (booking.status !== BookingStatus.BOOKED) {
+      const existing = await this.visits.findByBookingId(tx, booking.id);
+      throw new ProblemException(ErrorCode.INVALID_TRANSITION, 409, {
+        context: {
+          status: booking.status,
+          ...(existing === null ? {} : { visit_id: existing.id }),
+        },
+      });
+    }
+    if (booking.branch_id !== body.branch_id)
+      throw new ProblemException(ErrorCode.BOOKING_OTHER_BRANCH, 422);
+    if (booking.business_date !== date)
+      throw new ProblemException(ErrorCode.BOOKING_NOT_TODAY, 422);
+    if (defaulted && booking.booked_employee_id !== peek.booked_employee_id)
+      throw new ProblemException(ErrorCode.CONFLICT, 409);
+    this.changeReason(body.performer_change_reason, performer, booking);
+    return booking;
   }
 
   /**
