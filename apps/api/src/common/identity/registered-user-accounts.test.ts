@@ -31,6 +31,14 @@ function fake(calls: string[]): UserAccounts {
     cancelInvite: async (_tx, id) => {
       calls.push(`cancelInvite ${id}`);
     },
+    sessionsOf: async (id, current) => {
+      calls.push(`sessionsOf ${id} ${String(current)}`);
+      return [];
+    },
+    revokeAllSessions: async (_tx, id, reason, by) => {
+      calls.push(`revokeAllSessions ${id} ${String(reason)} ${String(by)}`);
+      return 2;
+    },
   };
 }
 
@@ -41,7 +49,7 @@ describe('RegisteredUserAccounts', () => {
     expect(() => registry.statusOf(tx, 'u')).toThrow('nothing registered');
   });
 
-  it('delegates each of the six methods', async () => {
+  it('delegates each of the eight methods', async () => {
     const calls: string[] = [];
     const registry = new RegisteredUserAccounts();
     registry.use(fake(calls));
@@ -54,6 +62,8 @@ describe('RegisteredUserAccounts', () => {
     expect(await registry.reactivate(tx, 'u')).toBe(1);
     await registry.markInviteSent(tx, 'u', NOW);
     await registry.cancelInvite(tx, 'u');
+    expect(await registry.sessionsOf('u', 's')).toStrictEqual([]);
+    expect(await registry.revokeAllSessions(tx, 'u', 3, 'admin')).toBe(2);
     expect(calls).toStrictEqual([
       'createInvited aung@point.test',
       'statusOf u',
@@ -61,6 +71,8 @@ describe('RegisteredUserAccounts', () => {
       'reactivate u',
       'markInviteSent u',
       'cancelInvite u',
+      'sessionsOf u s',
+      'revokeAllSessions u 3 admin',
     ]);
   });
 
