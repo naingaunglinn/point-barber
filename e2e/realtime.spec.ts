@@ -26,7 +26,7 @@ import {
 // and Ko Min's open page goes to the login screen with the reason. The page's socket is seen from outside: the
 // browser's own `websocket` event (the upgrade follows the connect, so an open WebSocket on `/rt/` is a connected
 // page). Elements by test id or role, never by text. Code requests in this file: 2 (Ko Aung twice, with a restart
-// between), and 2 more (Ko Min, U Kyaw Zin) once 7.3 runs, verifies: the same (≤ 8 each — e2e/README.md).
+// between), and 2 more (Ko Min, U Kyaw Zin) for 7.3, verifies: the same (≤ 8 each — e2e/README.md).
 
 test.describe.configure({ mode: 'serial' });
 
@@ -159,10 +159,10 @@ test.describe('7.2 The API restarts while Today is open — the page connects ag
 });
 
 test.describe('7.3 Signed out from another device', () => {
-  // `POST /v1/employees/{id}/sessions/revoke-all` (P1.EMP.16) answers 501 on `main` until add-employee-management
-  // PR 14 (#271, "log out all") merges; with it this case runs. No other action ends another person's sessions
-  // and sends `session.revoked`, and a test-only trigger is not allowed. Remove `fixme` with #271.
-  test.fixme('Scenario: U Kyaw Zin signs Ko Min out of every device — his open page goes to the login screen with the reason', async ({
+  // `POST /v1/employees/{id}/sessions/revoke-all` (P1.EMP.16, add-employee-management PR 14, #271) ends every
+  // session of the person and sends `session.revoked`; no device-list screen exists yet, so the case calls the
+  // endpoint the screen will call.
+  test('Scenario: U Kyaw Zin signs Ko Min out of every device — his open page goes to the login screen with the reason', async ({
     browser,
     playwright,
   }) => {
