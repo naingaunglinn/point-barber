@@ -6,7 +6,6 @@ import {
   BookingStatus,
   ErrorCode,
   LocationType,
-  branchRoom,
   businessDateOf,
   moneyFromWire,
   moneyToWire,
@@ -15,7 +14,6 @@ import {
   todayMmt,
   toDate,
   toMmtIso,
-  userRoom,
   WarningCode,
 } from '@point/shared';
 
@@ -35,6 +33,7 @@ import { Customers } from '../customers/customers.js';
 import { CustomerBookingsRepository } from '../repositories/customer-bookings.repository.js';
 import { BookingsRepository, type TokenBooking } from '../repositories/bookings.repository.js';
 import { BookingBlock } from './booking-block.js';
+import { BOOKING_CREATED, bookingEvent } from './booking-events.js';
 import { type BookingSnapshot, BookingPricing } from './booking-pricing.js';
 import { BookingTokenLock } from './booking-token-lock.js';
 import { BookingView } from './booking-view.js';
@@ -46,7 +45,6 @@ import { NextFree } from './next-free.js';
 // customer row → bookings insert. The public booking (#63) will extend it with its own steps 2 and 7.
 
 export const BOOKING_CREATE = 'booking.create';
-export const BOOKING_CREATED = 'booking.created';
 
 /** The answer of a create: the booking, whether it is a replay, the warnings, and the link built from the token. */
 export interface BookingCreated {
@@ -306,24 +304,23 @@ export class BookingCreate {
     actorUserId: string,
   ): Promise<void> {
     const barberUserId = await this.directory.userIdOfEmployee(tx, body.booked_employee_id);
-    this.events.collect({
-      name: BOOKING_CREATED,
-      payload: {
-        booking_id: id,
-        branch_id: body.branch_id,
-        booked_employee_id: body.booked_employee_id,
-        starts_at: toMmtIso(times.starts_at),
-        ends_at: toMmtIso(times.ends_at),
-        status: BookingStatus.BOOKED,
-        channel: BookingChannel.STAFF,
-        location_type: body.location_type,
-        actor_user_id: actorUserId,
-      },
-      rooms: [
-        branchRoom(body.branch_id),
-        ...(barberUserId === null ? [] : [userRoom(barberUserId)]),
-      ],
-    });
+    this.events.collect(
+      bookingEvent(
+        BOOKING_CREATED,
+        {
+          id,
+          branch_id: body.branch_id,
+          booked_employee_id: body.booked_employee_id,
+          starts_at: times.starts_at,
+          ends_at: times.ends_at,
+          status: BookingStatus.BOOKED,
+          channel: BookingChannel.STAFF,
+          location_type: body.location_type,
+        },
+        actorUserId,
+        barberUserId,
+      ),
+    );
     await this.audit.emit({
       action: BOOKING_CREATE,
       entity_type: 'bookings',

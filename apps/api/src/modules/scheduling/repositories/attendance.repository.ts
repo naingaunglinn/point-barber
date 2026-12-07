@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { businessDateOf } from '@point/shared';
+import { ErrorCode, businessDateOf } from '@point/shared';
 import { z } from 'zod';
 
+import type { ReadScope } from '../../../common/access/read-scope.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
+import { ProblemException } from '../../../common/http/problem.exception.js';
 
 // The attendance records (Part 5 — the scheduling module owns `attendance_records`): the reads of
 // `add-payment-collector-picker` and `add-stock-levels-usage`, and the writes of the own clock
@@ -57,6 +59,38 @@ export interface AttendanceRecordRow {
   readonly created_at: Date;
   readonly updated_at: Date;
 }
+
+/** The four raw-coordinate members of a record: selected only for the employee and `attendance.update` (P5-RULE-13). */
+type CoordinateMember =
+  'clock_in_latitude' | 'clock_in_longitude' | 'clock_out_latitude' | 'clock_out_longitude';
+
+/** A stored record without its coordinates — what no list reads (CG-SEC-07 · design D8). */
+export type AttendanceRecordListRow = Omit<AttendanceRecordRow, CoordinateMember>;
+
+const NO_COORDINATES = {
+  clock_in_latitude: true,
+  clock_in_longitude: true,
+  clock_out_latitude: true,
+  clock_out_longitude: true,
+} as const;
+
+/** The filter of P5.ATR.01 (P5.ATR.07 reuses `employee_id`, `from` = `to` and the scope). */
+export interface RecordPageFilter {
+  readonly scope: ReadScope;
+  readonly branch_id?: string;
+  readonly employee_id?: string;
+  readonly from: string;
+  readonly to: string;
+  readonly method?: number;
+  readonly open?: boolean;
+  readonly include_voided: boolean;
+  /** The id of the last record of the previous page (the cursor). */
+  readonly after?: string;
+  /** The page size plus one. */
+  readonly take: number;
+}
+
+const dayOf = (date: string): Date => new Date(`${date}T00:00:00Z`);
 
 /** What a self clock-in stores (D3 step 10); the DB fills the rest. */
 export interface NewClockIn {
@@ -282,5 +316,108 @@ export class AttendanceRepository {
       take: key.take,
     });
     return rows.map((row) => ({ ...row, ...toRow(row) }));
+  }
+
+  /**
+   * P5.ATR.01 — records of the scope dated `from` … `to`, by `business_date` desc, `clock_in_at` desc, then id,
+   * `take` rows after the cursor row. No coordinate column is selected (design D8).
+   */
+  async page(db: Tx, filter: RecordPageFilter): Promise<AttendanceRecordListRow[]> {
+    const where: Record<string, unknown> = {
+      business_date: { gte: dayOf(filter.from), lte: dayOf(filter.to) },
+      ...(filter.scope === 'all' ? {} : { branch_id: { in: [...filter.scope] } }),
+      ...(filter.branch_id === undefined ? {} : { branch_id: filter.branch_id }),
+      ...(filter.employee_id === undefined ? {} : { employee_id: filter.employee_id }),
+      ...(filter.method === undefined ? {} : { method: filter.method }),
+      ...(filter.open === true ? { clock_out_at: null } : {}),
+      ...(filter.open === false ? { clock_out_at: { not: null } } : {}),
+      ...(filter.include_voided ? {} : { voided_at: null }),
+    };
+    const cursor = filter.after === undefined ? null : await this.cursorRow(db, filter.after);
+    const rows = await db.attendance_records.findMany({
+      where: {
+        AND: [
+          where,
+          cursor === null
+            ? {}
+            : {
+                OR: [
+                  { business_date: { lt: cursor.business_date } },
+                  { business_date: cursor.business_date, clock_in_at: { lt: cursor.clock_in_at } },
+                  {
+                    business_date: cursor.business_date,
+                    clock_in_at: cursor.clock_in_at,
+                    id: { gt: cursor.id },
+                  },
+                ],
+              },
+        ],
+      },
+      orderBy: [{ business_date: 'desc' }, { clock_in_at: 'desc' }, { id: 'asc' }],
+      omit: NO_COORDINATES,
+      take: filter.take,
+    });
+    return rows.map((row) => ({ ...row, business_date: businessDateOf(row.business_date) }));
+  }
+
+  /** The sort keys of the cursor's row; a cursor that names no record is 400 `validation` on `cursor`. */
+  private async cursorRow(
+    db: Tx,
+    id: string,
+  ): Promise<{ id: string; business_date: Date; clock_in_at: Date }> {
+    const row = await db.attendance_records.findUnique({
+      where: { id },
+      select: { id: true, business_date: true, clock_in_at: true },
+    });
+    if (row === null) {
+      throw new ProblemException(ErrorCode.VALIDATION, 400, {
+        errors: [{ field: 'cursor', code: 'invalid_type' }],
+      });
+    }
+    return row;
+  }
+
+  /** One record for P5.ATR.02: the coordinates are selected only when `withCoordinates` (P5-RULE-13 · D8). */
+  async detail(db: Tx, id: string, withCoordinates: boolean): Promise<AttendanceRecordRow | null> {
+    const row = await db.attendance_records.findUnique({
+      where: { id },
+      ...(withCoordinates ? {} : { omit: NO_COORDINATES }),
+    });
+    if (row === null) return null;
+    return {
+      ...row,
+      business_date: businessDateOf(row.business_date),
+      clock_in_latitude:
+        'clock_in_latitude' in row ? (row.clock_in_latitude?.toNumber() ?? null) : null,
+      clock_in_longitude:
+        'clock_in_longitude' in row ? (row.clock_in_longitude?.toNumber() ?? null) : null,
+      clock_out_latitude:
+        'clock_out_latitude' in row ? (row.clock_out_latitude?.toNumber() ?? null) : null,
+      clock_out_longitude:
+        'clock_out_longitude' in row ? (row.clock_out_longitude?.toNumber() ?? null) : null,
+    };
+  }
+
+  /** The employee and the branch of a record — the access loader and the coordinate rule read them first. */
+  keysOf(db: Tx, id: string): Promise<{ employee_id: string; branch_id: string } | null> {
+    return db.attendance_records.findUnique({
+      where: { id },
+      select: { employee_id: true, branch_id: true },
+    });
+  }
+
+  /** The non-voided records of one employee on one date at the branches of the scope, at most `take`. */
+  async ofEmployeeOn(
+    db: Tx,
+    key: { employee_id: string; date: string; scope: ReadScope; take: number },
+  ): Promise<AttendanceRecordListRow[]> {
+    return this.page(db, {
+      scope: key.scope,
+      employee_id: key.employee_id,
+      from: key.date,
+      to: key.date,
+      include_voided: false,
+      take: key.take,
+    });
   }
 }
