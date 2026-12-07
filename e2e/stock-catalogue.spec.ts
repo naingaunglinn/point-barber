@@ -32,8 +32,24 @@ const HNIN = 'hnin@point.test';
 const WCAG_21_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 const SHAVING = { mm: 'မုတ်ဆိတ်ရိတ်', en: 'Shaving' };
-const WAX = { mm: 'ဆံပင်ဖယောင်း', en: 'Hair wax', sku: 'WAX-001' };
-const GOLDEN = 'Golden Comb Supplies';
+// Each run adds its own rows (a name of its own per language and per viewport), so no two runs of a database
+// ever hold the same SKU or name and a lookup finds exactly one row.
+const WAXES = {
+  en: { mm: 'ဆံပင်ဖယောင်း', en: 'Hair wax', sku: 'WAX-001' },
+  my: { mm: 'ဆံပင်ဖယောင်း ၂', en: 'Hair wax 2', sku: 'WAX-002' },
+} as const;
+const GOLDENS = { desktop: 'Golden Comb Supplies', phone: 'Golden Comb Supplies 360' } as const;
+const archiveAdded = (): string =>
+  [
+    ...Object.values(WAXES).map(
+      ({ sku }) =>
+        `UPDATE products SET archived_at = now() WHERE sku = '${sku}' AND archived_at IS NULL;`,
+    ),
+    ...Object.values(GOLDENS).map(
+      (name) =>
+        `UPDATE suppliers SET archived_at = now() WHERE name = '${name}' AND archived_at IS NULL;`,
+    ),
+  ].join('\n');
 const SHWE_HLA = 'Shwe Hla Trading';
 const EXPIRED = { mm: 'သက်တမ်းကုန်', en: 'Expired' };
 
@@ -53,8 +69,7 @@ test.beforeEach(() => {
   // and Lost are active. (Names are unique among the non-archived rows only.)
   sql(
     `UPDATE product_categories SET archived_at = now() WHERE name_en = '${SHAVING.en}' AND archived_at IS NULL;
-     UPDATE products SET archived_at = now() WHERE sku = '${WAX.sku}' AND archived_at IS NULL;
-     UPDATE suppliers SET archived_at = now() WHERE name = '${GOLDEN}' AND archived_at IS NULL;
+     ${archiveAdded()}
      UPDATE suppliers SET archived_at = NULL WHERE name = '${SHWE_HLA}';
      UPDATE stock_adjustment_reasons SET status = 1 WHERE name_en = 'Lost';
      UPDATE products SET sell_price_amount = 12000 WHERE sku = 'PMD-001' AND is_sellable;`,
@@ -77,12 +92,19 @@ function removeAddedReason(): void {
 }
 const idOfCategory = (nameEn: string) =>
   one(`SELECT id FROM product_categories WHERE name_en = '${nameEn}' AND archived_at IS NULL;`);
-// A flow's added rows end archived and a second flow adds them again (the SKU and the name are unique among the
-// non-archived rows only), so the newest row of that SKU or name is the one this flow made.
+/** The one active row a statement finds; two rows (or none) is a failure of the test's own set-up. */
+function theOne(statement: string): string {
+  const rows = sql(statement)
+    .trim()
+    .split('\n')
+    .filter((row) => row !== '');
+  expect(rows, statement).toHaveLength(1);
+  return rows[0] ?? '';
+}
 const idOfProduct = (sku: string) =>
-  one(`SELECT id FROM products WHERE sku = '${sku}' ORDER BY created_at DESC, id DESC LIMIT 1;`);
+  theOne(`SELECT id FROM products WHERE sku = '${sku}' AND archived_at IS NULL;`);
 const idOfSupplier = (name: string) =>
-  one(`SELECT id FROM suppliers WHERE name = '${name}' ORDER BY created_at DESC, id DESC LIMIT 1;`);
+  theOne(`SELECT id FROM suppliers WHERE name = '${name}' AND archived_at IS NULL;`);
 const idOfReason = (nameEn: string) =>
   one(`SELECT id FROM stock_adjustment_reasons WHERE name_en = '${nameEn}';`);
 const categoryOrder = () =>
@@ -139,7 +161,8 @@ const priceInput = (page: Page): Locator =>
 
 test.describe('9.1 U Kyaw Zin works the product catalogue (1280 × 800)', () => {
   for (const language of ['en', 'my'] as const) {
-    test(`${language.toUpperCase()} — add the category "${SHAVING.en}", move Hair care first, add ${WAX.en}, change Pomade's price, switch ${WAX.en} to Shop use, archive and restore it`, async ({
+    const waxRow = WAXES[language];
+    test(`${language.toUpperCase()} — add the category "${SHAVING.en}", move Hair care first, add ${waxRow.en}, change Pomade's price, switch ${waxRow.en} to Shop use, archive and restore it`, async ({
       browser,
     }) => {
       setLanguage(KYAW_ZIN, language);
@@ -176,16 +199,16 @@ test.describe('9.1 U Kyaw Zin works the product catalogue (1280 × 800)', () => 
         await page.getByTestId('product-new').click();
         await expect(page.getByTestId('product-new-screen')).toBeVisible();
         await page.getByTestId(`product-category-${idOfCategory('Styling')}`).click();
-        await page.getByTestId('product-name-mm').fill(WAX.mm);
-        await page.getByTestId('product-name-en').fill(WAX.en);
-        await page.getByTestId('product-sku').fill(WAX.sku);
+        await page.getByTestId('product-name-mm').fill(waxRow.mm);
+        await page.getByTestId('product-name-en').fill(waxRow.en);
+        await page.getByTestId('product-sku').fill(waxRow.sku);
         await priceInput(page).fill('10000');
         await page.getByTestId('product-threshold').fill('2');
         const added = answered(page, 'POST', '/products');
         await page.getByTestId('product-save').click();
         expect((await added).status()).toBe(201);
         await expect(page).toHaveURL(/\/stock\/products\/[0-9a-f-]{36}$/);
-        const wax = idOfProduct(WAX.sku);
+        const wax = idOfProduct(waxRow.sku);
         expect(one(`SELECT sell_price_amount FROM products WHERE id = '${wax}';`)).toBe('10000');
 
         // Pomade's price: 12,000 → 13,000.
@@ -230,7 +253,7 @@ test.describe('9.1 U Kyaw Zin works the product catalogue (1280 × 800)', () => 
       } finally {
         // Put the catalogue back: the added rows archived, Pomade's price and the category order as they were.
         sql(
-          `UPDATE products SET archived_at = now() WHERE sku = '${WAX.sku}' AND archived_at IS NULL;
+          `UPDATE products SET archived_at = now() WHERE sku = '${waxRow.sku}' AND archived_at IS NULL;
            UPDATE products SET sell_price_amount = 12000 WHERE sku = 'PMD-001';
            UPDATE product_categories SET archived_at = now() WHERE name_en = '${SHAVING.en}' AND archived_at IS NULL;
            ${before
@@ -247,11 +270,11 @@ test.describe('9.1 U Kyaw Zin works the product catalogue (1280 × 800)', () => 
 });
 
 test.describe('9.2 U Kyaw Zin works suppliers and stock adjustment reasons (1280 × 800 and 360 × 800)', () => {
-  for (const [viewport, name] of [
-    [DESKTOP, '1280 × 800'],
-    [MOBILE, '360 × 800'],
+  for (const [viewport, name, golden] of [
+    [DESKTOP, '1280 × 800', GOLDENS.desktop],
+    [MOBILE, '360 × 800', GOLDENS.phone],
   ] as const) {
-    test(`${name} — add ${GOLDEN}, archive and restore ${SHWE_HLA}; add ${EXPIRED.en}, disable and enable Lost, move Entry error first`, async ({
+    test(`${name} — add ${golden}, archive and restore ${SHWE_HLA}; add ${EXPIRED.en}, disable and enable Lost, move Entry error first`, async ({
       browser,
     }) => {
       setLanguage(KYAW_ZIN, 'en');
@@ -264,12 +287,12 @@ test.describe('9.2 U Kyaw Zin works suppliers and stock adjustment reasons (1280
         await page.goto('/stock/suppliers');
         await expect(page.getByTestId('suppliers-list')).toBeVisible();
         await page.getByTestId('supplier-new').click();
-        await page.getByTestId('supplier-name').fill(GOLDEN);
+        await page.getByTestId('supplier-name').fill(golden);
         await page.getByTestId('supplier-phone').fill('09 400 000 111');
         const created = answered(page, 'POST', '/suppliers');
         await page.getByTestId('supplier-save').click();
         expect((await created).status()).toBe(201);
-        await expect(page.getByTestId(`supplier-row-${idOfSupplier(GOLDEN)}`)).toBeVisible();
+        await expect(page.getByTestId(`supplier-row-${idOfSupplier(golden)}`)).toBeVisible();
 
         const shwe = idOfSupplier(SHWE_HLA);
         await page.getByTestId(`supplier-row-${shwe}`).click();
@@ -330,7 +353,7 @@ test.describe('9.2 U Kyaw Zin works suppliers and stock adjustment reasons (1280
         removeAddedReason();
         sql(
           `UPDATE stock_adjustment_reasons SET status = 1 WHERE name_en = 'Lost';
-           UPDATE suppliers SET archived_at = now() WHERE name = '${GOLDEN}' AND archived_at IS NULL;
+           UPDATE suppliers SET archived_at = now() WHERE name = '${golden}' AND archived_at IS NULL;
            ${before
              .map((pair) => {
                const [id, order] = pair.split(':');
