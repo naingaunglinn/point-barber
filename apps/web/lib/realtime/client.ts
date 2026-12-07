@@ -1,4 +1,4 @@
-import { io } from 'socket.io-client';
+import { type ManagerOptions, type SocketOptions, io } from 'socket.io-client';
 
 import {
   RT_RECONNECT_DELAY_MAX_MS,
@@ -33,9 +33,15 @@ export interface RealtimeClient {
  * The options of the socket (RT-4 ★, design D10): Engine.IO path `/rt` on the page's own origin (the cookie
  * goes with it), the `auth.client` the handshake checks, and exponential back-off with no limit of attempts —
  * the numbers are the named constants of `packages/shared`.
+ *
+ * WebSocket only (owner 07/Dec/2026; departs from design D6, polling first): a browser sends no `Origin` on a
+ * same-origin polling GET, so the handshake guard's Origin check (API-RT-01) refused every polling handshake and
+ * the socket never opened. The WebSocket handshake always carries `Origin`. A failed upgrade is still a
+ * `connect_error`, so the provider's `/me` check on it is unchanged.
  */
 export const REALTIME_SOCKET_OPTIONS = {
   path: '/rt',
+  transports: ['websocket'],
   auth: { client: 'point-app' },
   autoConnect: false,
   reconnection: true,
@@ -43,7 +49,7 @@ export const REALTIME_SOCKET_OPTIONS = {
   reconnectionDelay: RT_RECONNECT_DELAY_MS,
   reconnectionDelayMax: RT_RECONNECT_DELAY_MAX_MS,
   randomizationFactor: RT_RECONNECT_RANDOMIZATION,
-} as const;
+} satisfies Partial<ManagerOptions & SocketOptions>;
 
 /** The Socket.IO implementation. The server emits each envelope under its event name (A3 departure). */
 export function createRealtimeClient(): RealtimeClient {

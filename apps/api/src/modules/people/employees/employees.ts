@@ -8,17 +8,22 @@ import {
   type FieldError,
   type PublicRatingBody,
   type RevokeAllBody,
+  RevokeReason,
   type SessionDto,
+  UserStatus,
   type WarningDto,
   isZawgyi,
   normalizeEmployeeMembers,
+  toMmtIso,
 } from '@point/shared';
 
 import { Clock } from '../../../common/clock/clock.js';
 import { isEmployeeCodeTaken } from '../../../common/database/errors.js';
 import { type Tx, TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
+import { RequestContext } from '../../../common/http/request-context.js';
 import { isUuid } from '../../../common/http/uuid-v7.js';
+import { UserAccounts } from '../../../common/identity/user-accounts.js';
 import { Audit, SiteContent } from '../../platform/index.js';
 import {
   type EmployeeRow,
@@ -32,10 +37,17 @@ import {
   sameMillisecond,
 } from './changed-members.js';
 import { EmployeeDirectory } from './employee-directory.js';
+import { SessionAdminEvents } from './session-admin-events.js';
 import { EmployeeEvents } from './employee-events.js';
 
 export const EMPLOYEE_UPDATE = 'employee.update';
 export const EMPLOYEE_RATING_SET = 'employee.rating_set';
+export const EMPLOYEE_INVITE_RESEND = 'employee.invite_resend';
+export const EMPLOYEE_INVITE_CANCEL = 'employee.invite_cancel';
+export const SESSION_REVOKED = 'session.revoked';
+
+/** API-LIM-02: an invite is resent at most once every 60 seconds. */
+const INVITE_COOLDOWN_MS = 60_000;
 
 const ENTITY = 'employees';
 /** The members the public website shows (API-PUB-03): a change of one queues the refresh of the barbers. */
@@ -57,6 +69,17 @@ const ZAWGYI_MEMBERS = [
 ] as const;
 
 const notFound = () => new ProblemException(ErrorCode.NOT_FOUND, 404);
+
+/** 409 `invalid_transition` with the user's current status (P1.EMP.13 / 14). */
+const invalidTransition = (status: number) =>
+  new ProblemException(ErrorCode.INVALID_TRANSITION, 409, { context: { status } });
+
+/** 429 with `retry_after` and the same `Retry-After` header (API-LIM-02). */
+const rateLimited = (retryAfter: number) =>
+  new ProblemException(ErrorCode.RATE_LIMITED, 429, {
+    extensions: { retry_after: retryAfter },
+    headers: { 'Retry-After': String(retryAfter) },
+  });
 
 /** The members of an update body as they are written: normalised text, `photo_attachment_id` not yet. */
 function writeOf(body: EmployeeUpdateBody): EmployeeWrite {
@@ -98,6 +121,8 @@ export class Employees {
     private readonly site: SiteContent,
     private readonly clock: Clock,
     private readonly directory: EmployeeDirectory,
+    private readonly accounts: UserAccounts,
+    private readonly sessionEvents: SessionAdminEvents,
     private readonly events: EmployeeEvents,
   ) {}
 
@@ -143,24 +168,96 @@ export class Employees {
     });
   }
 
-  /** P1.EMP.13 — tasks 7.x. */
-  resendInvite(_id: string): Promise<void> {
-    return notBuilt('7');
+  /**
+   * P1.EMP.13 — design D3 step 5: employee row locked, the user must be INVITED (409), at least 60
+   * seconds since the last send (429), then the send time is stored and the audit row written.
+   * The `auth.invite` e-mail is queued by task 3.7 (PR 9); no token is ever created.
+   */
+  resendInvite(id: string): Promise<{ invite_last_sent_at: string }> {
+    return this.runner.run(async (tx) => {
+      await this.lock(tx, id);
+      const user = await this.repository.userOf(tx, id);
+      if (user.status !== UserStatus.INVITED) throw invalidTransition(user.status);
+      const now = this.clock.now();
+      if (user.invite_last_sent_at !== null) {
+        const left = INVITE_COOLDOWN_MS - (now.getTime() - user.invite_last_sent_at.getTime());
+        if (left > 0) throw rateLimited(Math.ceil(left / 1000));
+      }
+      await this.accounts.markInviteSent(tx, user.id, now);
+      await this.audit.emit({
+        action: EMPLOYEE_INVITE_RESEND,
+        entity_type: 'users',
+        entity_id: user.id,
+        employee_id: id,
+      });
+      return { invite_last_sent_at: toMmtIso(now) };
+    });
   }
 
-  /** P1.EMP.14 — tasks 7.x. */
-  cancelInvite(_id: string): Promise<EmployeeDto> {
-    return notBuilt('7');
+  /** P1.EMP.14 — the INVITED user becomes DISABLED; the employee and the assignments stay. */
+  cancelInvite(id: string): Promise<EmployeeDto> {
+    return this.runner.run(async (tx) => {
+      await this.lock(tx, id);
+      const user = await this.repository.userOf(tx, id);
+      if (user.status !== UserStatus.INVITED) throw invalidTransition(user.status);
+      await this.accounts.cancelInvite(tx, user.id);
+      await this.audit.emit({
+        action: EMPLOYEE_INVITE_CANCEL,
+        entity_type: 'users',
+        entity_id: user.id,
+        employee_id: id,
+        before: { status: UserStatus.INVITED },
+        after: { status: UserStatus.DISABLED },
+      });
+      return this.directory.detail(id);
+    });
   }
 
-  /** P1.EMP.15 — tasks 7.x. */
-  sessions(_id: string): Promise<SessionDto[]> {
-    return notBuilt('7');
+  /** P1.EMP.15 — `{ items }` of the user's unrevoked sessions (D10). */
+  async sessions(id: string): Promise<{ items: SessionDto[] }> {
+    const employee = isUuid(id) ? await this.repository.userIdOfUnlocked(id) : null;
+    if (employee === null) throw notFound();
+    const items = await this.accounts.sessionsOf(
+      employee,
+      RequestContext.current()?.session_id ?? null,
+    );
+    return { items };
   }
 
-  /** P1.EMP.16 — tasks 7.x. */
-  revokeAllSessions(_id: string, _body: RevokeAllBody): Promise<void> {
-    return notBuilt('7');
+  /**
+   * P1.EMP.16 — every unrevoked session of the employee's user gets `revoke_reason = 3` in one
+   * transaction, one audit row for the whole request, and the events after the commit. Nothing to
+   * revoke writes nothing. The user's status does not change.
+   */
+  revokeAllSessions(id: string, body: RevokeAllBody): Promise<void> {
+    return this.runner.run(async (tx) => {
+      await this.lock(tx, id);
+      const user = await this.repository.userOf(tx, id);
+      const byUserId = RequestContext.current()?.user_id ?? null;
+      const count = await this.accounts.revokeAllSessions(
+        tx,
+        user.id,
+        RevokeReason.ADMIN_REVOKE_ALL,
+        byUserId,
+      );
+      if (count === 0) {
+        this.audit.skip();
+        return;
+      }
+      await this.audit.emit({
+        action: SESSION_REVOKED,
+        entity_type: 'users',
+        entity_id: user.id,
+        employee_id: id,
+        after: { count, revoke_reason: RevokeReason.ADMIN_REVOKE_ALL },
+        reason: body.reason ?? null,
+      });
+      this.sessionEvents.sessionsRevokedByAdmin({
+        user_id: user.id,
+        count,
+        by_user_id: byUserId,
+      });
+    });
   }
 
   /** The employee row locked first (design D3); 404 for an id that is no employee. */
