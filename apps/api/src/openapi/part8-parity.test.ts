@@ -82,19 +82,17 @@ const PART8: Record<string, Schema> = {
     properties: { url: { type: 'string', format: 'uri' }, expires_at: dateTime },
   },
   // add-data-export task 1.3 - P8.EXP.01 - 04 (`Export` and `ExportCreate` of part8-platform.yaml; the
-  // download link answers `SignedUrl`). `ExportCreate.query` is an open object.
+  // download link answers `SignedUrl`). `ExportCreate.query` is an open object. v1.5: `kind`, `format` and
+  // `size` are the numeric codes (owner answer of 03/Dec/2026).
   ExportCreate: {
     required: ['kind', 'format'],
     properties: {
-      kind: {
-        type: 'string',
-        enum: ['report', 'list', 'booking_qr_poster', 'attendance_qr_poster'],
-      },
+      kind: { type: 'integer', enum: [1, 2, 3, 4] },
       key: { type: 'string' },
-      format: { type: 'string', enum: ['csv', 'xlsx', 'pdf'] },
+      format: { type: 'integer', enum: [1, 2, 3] },
       query: { type: 'object' },
       branch_id: uuid,
-      size: { type: 'string', enum: ['A5', 'A6'] },
+      size: { type: 'integer', enum: [1, 2] },
       language: { type: 'integer', enum: [1, 2] },
     },
   },
@@ -102,9 +100,9 @@ const PART8: Record<string, Schema> = {
     required: ['id', 'kind', 'format', 'status', 'truncated', 'created_at'],
     properties: {
       id: uuid,
-      kind: { type: 'string' },
+      kind: { type: 'integer', enum: [1, 2, 3, 4] },
       key: { type: ['string', 'null'] },
-      format: { type: 'string', enum: ['csv', 'xlsx', 'pdf'] },
+      format: { type: 'integer', enum: [1, 2, 3] },
       status: { type: 'string', enum: ['queued', 'running', 'completed', 'failed'] },
       row_count: { type: ['integer', 'null'] },
       truncated: { type: 'boolean' },
