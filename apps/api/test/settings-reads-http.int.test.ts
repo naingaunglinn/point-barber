@@ -91,6 +91,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'attendance.max_gps_accuracy_meters': 100,
       'attendance.qr_required': true,
       'payroll.late_grace_minutes': 0,
+      // add-attendance-records task 1.3 — D-ATT-04 ★: the automatic clock-out is off.
+      'attendance.auto_clock_out_after_shift_minutes': 0,
       'payroll.manual_allocation': {}, // add-salaries-pay-tab task 1.6 — Part 5 §17
       // add-product-lines task 1.3 — the base-seeded write-off reason.
       'stock.refund_damaged_reason_id': REFUND_DAMAGED_REASON_ID,
@@ -111,6 +113,17 @@ describe('add-settings-store · settings · The settings of this change and thei
       // customers "The preferred-barber settings…" — Scenario: The defaults (add-customer-management).
       'customer.preferred_barber_min_visits': 3,
       'customer.preferred_barber_window': 5,
+      // add-payroll-runs task 1.4 — Part 5 §17 defaults (spec "Defaults").
+      'payroll.absent_daily_rate_basis': 1,
+      'payroll.absent_deduction_enabled': false,
+      'payroll.branch_allocation_basis': 1,
+      'payroll.early_leave_deduction_amount': 0,
+      'payroll.early_leave_deduction_mode': 0,
+      'payroll.late_count_to_absent': 0,
+      'payroll.late_deduction_amount': 0,
+      'payroll.late_deduction_mode': 0,
+      'payroll.period_type': 1,
+      'payroll.unpaid_leave_deduction_enabled': false,
     });
   });
 

@@ -71,6 +71,23 @@ export class PeopleRepository {
     return assertWithinCeiling(rows, 'PeopleRepository.pickerOrder').map((row) => row.id);
   }
 
+  /**
+   * The users whose employee has no own earnings flag (`show_own_earnings` null): their effective flag follows
+   * the company switch `dashboard.show_own_earnings_all` (P1-RULE-06), so a change of the switch tells them
+   * (add-settings-store task 3.14). In the caller's transaction, by user id.
+   */
+  async userIdsWithoutEarningsFlag(db: Tx): Promise<string[]> {
+    const rows = await db.employees.findMany({
+      where: { show_own_earnings: null },
+      orderBy: { user_id: 'asc' },
+      select: { user_id: true },
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'PeopleRepository.userIdsWithoutEarningsFlag').map(
+      (row) => row.user_id,
+    );
+  }
+
   /** The employee of a user with the members `/me` shows (P1.ME.01). */
   employeeProfile(userId: string) {
     return this.db.employees.findUnique({
@@ -104,6 +121,15 @@ export class PeopleRepository {
       select: BRANCH_SUMMARY,
     });
     return rows.map(toBranchSummary);
+  }
+
+  /** The id of every branch of the company, inactive ones too — what a company-scope read reaches (API-RT-01). */
+  async allBranchIds(): Promise<string[]> {
+    const rows = await this.db.branches.findMany({
+      orderBy: { code: 'asc' },
+      select: { id: true },
+    });
+    return rows.map((row) => row.id);
   }
 
   /**
@@ -160,6 +186,13 @@ export class PeopleRepository {
       select: { branch_id: true },
     });
     return row?.branch_id ?? null;
+  }
+
+  /** True when a branch with this id exists, whatever its status — read in the caller's transaction. */
+  async branchExists(db: Tx, branchId: string): Promise<boolean> {
+    return (
+      (await db.branches.findUnique({ where: { id: branchId }, select: { id: true } })) !== null
+    );
   }
 
   /** True when the user exists and is ACTIVE (`users.status` 1) — read in the caller's transaction. */

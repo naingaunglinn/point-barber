@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type LeaveType, LeaveTypeStatus } from '@point/shared';
@@ -30,6 +30,9 @@ beforeEach(() => {
   mockViewport(1280);
 });
 afterEach(() => {
+  // Unmount first: `useMinWidth` calls `window.matchMedia` in every passive effect, and a render still pending here
+  // must not meet the stub already removed (CI: "matchMedia is not a function").
+  cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -53,9 +56,9 @@ const open = async (type: LeaveType) => {
 };
 
 describe('add-leave-types · leave · The leave-type list shows every type in its order', () => {
-  it("Scenario: The admin's list — Paid · Unpaid, no badge on an Active type, New leave type", async () => {
+  it("Scenario: A viewer's list — a table: Paid · Unpaid, no badge on an Active type, no New leave type", async () => {
     listOf([TYPES.paid, TYPES.sick, TYPES.unpaid]);
-    renderPos(<LeaveTypesScreen />, { me: LEAVE_PEOPLE.kyawZin });
+    renderPos(<LeaveTypesScreen />, { me: LEAVE_PEOPLE.viewer });
     await screen.findByTestId(`leave-type-row-${TYPES.paid.id}`);
     expect(names()).toStrictEqual(['Paid leave', 'Sick leave', 'Unpaid leave']);
     const rows = screen.getAllByRole('row').slice(1);
@@ -67,13 +70,29 @@ describe('add-leave-types · leave · The leave-type list shows every type in it
     expect(
       screen.getByTestId('leave-types-list').querySelector('[data-slot="status-badge"]'),
     ).toBeNull();
+    expect(screen.queryByTestId('leave-type-new')).toBeNull();
+    expect(screen.queryByTestId('reorder-handle')).toBeNull();
+  });
+
+  it("Scenario: The admin's list — the types in their order, Paid · Unpaid, New leave type", async () => {
+    listOf([TYPES.paid, TYPES.sick, TYPES.unpaid]);
+    renderPos(<LeaveTypesScreen />, { me: LEAVE_PEOPLE.kyawZin });
+    await screen.findByTestId(`leave-type-row-${TYPES.paid.id}`);
+    expect(names()).toStrictEqual(['Paid leave', 'Sick leave', 'Unpaid leave']);
+    const list = screen.getByTestId('leave-types-order');
+    expect(
+      within(list)
+        .getAllByText(/^(Paid|Unpaid)$/)
+        .map((cell) => cell.textContent),
+    ).toStrictEqual(['Paid', 'Unpaid', 'Unpaid']);
+    expect(list.querySelector('[data-slot="status-badge"]')).toBeNull();
     expect(screen.getByTestId('leave-type-new').textContent).toBe('New leave type');
   });
 
   it('Scenario: The Myanmar screen on a phone — three cards in order', async () => {
     mockViewport(360);
     listOf([TYPES.paid, TYPES.sick, TYPES.unpaid]);
-    renderPos(<LeaveTypesScreen />, { me: LEAVE_PEOPLE.kyawZin, locale: 'my' });
+    renderPos(<LeaveTypesScreen />, { me: LEAVE_PEOPLE.viewer, locale: 'my' });
     await screen.findByTestId(`leave-type-row-${TYPES.paid.id}`);
     expect(names()).toStrictEqual(['လစာရခွင့်', 'ဆေးခွင့်', 'လစာမဲ့ခွင့်']);
     expect(
@@ -85,7 +104,7 @@ describe('add-leave-types · leave · The leave-type list shows every type in it
     const sickOff = { ...TYPES.sick, status: LeaveTypeStatus.INACTIVE };
     const archived = { ...TYPES.training, archived_at: '2026-10-05T10:00:00+06:30' };
     listOf([TYPES.paid, sickOff, TYPES.unpaid, archived]);
-    renderPos(<LeaveTypesScreen />, { me: LEAVE_PEOPLE.kyawZin });
+    renderPos(<LeaveTypesScreen />, { me: LEAVE_PEOPLE.viewer });
     await screen.findByTestId(`leave-type-row-${TYPES.paid.id}`);
     expect(names()).toStrictEqual(['Paid leave', 'Unpaid leave']);
     fireEvent.click(screen.getByRole('button', { name: 'Inactive' }));
@@ -244,5 +263,105 @@ describe('add-leave-types · leave · The leave-type form creates and edits a ty
       ),
     ).toBeTruthy();
     expect(screen.getByTestId('leave-type-form')).toBeTruthy();
+  });
+});
+
+// add-leave-types task 3.3 — "Reordering the list saves each moved position" (LT2 ★ · AD-SET-04 · P2.LVT.03 ·
+// AD-PERM-02 · design D9): one PATCH per row whose stored position differs, one after another, each with the
+// row's `expected_updated_at`; the first failure stops the loop, the list is loaded again and `error.conflict`
+// shows.
+describe('add-leave-types · leave · Reordering the list saves each moved position', () => {
+  const PATH = (type: LeaveType) => `/api/v1/leave-types/${type.id}`;
+  const up = (index: number) =>
+    fireEvent.click(screen.getAllByRole('button', { name: 'Move up' })[index] as HTMLElement);
+  const patches = () =>
+    fetchMock.mock.calls
+      .filter(([, init]) => init?.method === 'PATCH')
+      .map(([url, init]) => [String(url), JSON.parse(String(init?.body))] as const);
+
+  it('Scenario: Unpaid leave moves to the top — three requests, 1 / 2 / 3, then the list is loaded again', async () => {
+    const done = (type: LeaveType) => json(200, type);
+    listOf([TYPES.paid, TYPES.sick, TYPES.unpaid], {
+      [`PATCH ${PATH(TYPES.unpaid)}`]: done(TYPES.unpaid),
+      [`PATCH ${PATH(TYPES.paid)}`]: done(TYPES.paid),
+      [`PATCH ${PATH(TYPES.sick)}`]: done(TYPES.sick),
+    });
+    renderPos(<LeaveTypesScreen />, { me: LEAVE_PEOPLE.kyawZin });
+    await screen.findByTestId(`leave-type-row-${TYPES.paid.id}`);
+    expect(screen.queryByRole('button', { name: 'Save order' })).toBeNull();
+    up(2);
+    up(1);
+    expect(names()).toStrictEqual(['Unpaid leave', 'Paid leave', 'Sick leave']);
+    const lists = fetchMock.mock.calls.filter(([url]) => String(url) === LIST).length;
+    fireEvent.click(screen.getByRole('button', { name: 'Save order' }));
+    await waitFor(() => expect(patches()).toHaveLength(3));
+    expect(patches()).toStrictEqual([
+      [PATH(TYPES.unpaid), { sort_order: 1, expected_updated_at: TYPES.unpaid.updated_at }],
+      [PATH(TYPES.paid), { sort_order: 2, expected_updated_at: TYPES.paid.updated_at }],
+      [PATH(TYPES.sick), { sort_order: 3, expected_updated_at: TYPES.sick.updated_at }],
+    ]);
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([url]) => String(url) === LIST).length).toBeGreaterThan(
+        lists,
+      ),
+    );
+  });
+
+  it('Scenario: A move of one place — two requests, Unpaid leave keeps 3 without one', async () => {
+    listOf([TYPES.paid, TYPES.sick, TYPES.unpaid], {
+      [`PATCH ${PATH(TYPES.sick)}`]: json(200, TYPES.sick),
+      [`PATCH ${PATH(TYPES.paid)}`]: json(200, TYPES.paid),
+    });
+    renderPos(<LeaveTypesScreen />, { me: LEAVE_PEOPLE.kyawZin });
+    await screen.findByTestId(`leave-type-row-${TYPES.paid.id}`);
+    up(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Save order' }));
+    await waitFor(() => expect(patches()).toHaveLength(2));
+    expect(
+      patches().map(([url, body]) => [url, (body as { sort_order: number }).sort_order]),
+    ).toStrictEqual([
+      [PATH(TYPES.sick), 1],
+      [PATH(TYPES.paid), 2],
+    ]);
+  });
+
+  it('Scenario: Someone changed a row meanwhile — the second request answers 409, the loop stops, error.conflict shows', async () => {
+    listOf([TYPES.paid, TYPES.sick, TYPES.unpaid], {
+      [`PATCH ${PATH(TYPES.unpaid)}`]: json(200, TYPES.unpaid),
+      [`PATCH ${PATH(TYPES.paid)}`]: json(409, problem(409, 'conflict')),
+    });
+    renderPos(<LeaveTypesScreen />, { me: LEAVE_PEOPLE.kyawZin });
+    await screen.findByTestId(`leave-type-row-${TYPES.paid.id}`);
+    up(2);
+    up(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Save order' }));
+    const alert = await screen.findByTestId('leave-types-alert');
+    expect(alert.textContent).toContain('Someone saved this just now');
+    expect(patches()).toHaveLength(2);
+    // The stored order is shown again, not the moved one.
+    await waitFor(() =>
+      expect(names()).toStrictEqual(['Paid leave', 'Sick leave', 'Unpaid leave']),
+    );
+  });
+
+  it('without company-scope leave_type.update there are no handles, no move buttons and no Save order', async () => {
+    listOf([TYPES.paid, TYPES.sick, TYPES.unpaid]);
+    renderPos(<LeaveTypesScreen />, { me: LEAVE_PEOPLE.viewer });
+    await screen.findByTestId(`leave-type-row-${TYPES.paid.id}`);
+    expect(screen.queryByTestId('reorder-handle')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Move up' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save order' })).toBeNull();
+  });
+
+  it('an archived type is listed without a handle and is not in the numbering', async () => {
+    const archived = { ...TYPES.training, archived_at: '2026-10-05T10:00:00+06:30' };
+    listOf([TYPES.paid, TYPES.sick, TYPES.unpaid, archived]);
+    renderPos(<LeaveTypesScreen />, { me: LEAVE_PEOPLE.kyawZin });
+    await screen.findByTestId(`leave-type-row-${TYPES.paid.id}`);
+    fireEvent.click(screen.getByTestId('leave-types-archived'));
+    const gone = await screen.findByTestId('leave-types-archived-list');
+    expect(within(gone).getByText('Training')).toBeTruthy();
+    expect(within(gone).getByText('Archived')).toBeTruthy();
+    expect(screen.getAllByTestId('reorder-handle')).toHaveLength(3);
   });
 });

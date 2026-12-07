@@ -1,4 +1,11 @@
 {
   "title": "My profile",
-  "devicesLink": "My devices"
+  "devicesLink": "My devices",
+  "field": {
+    "language": "Language"
+  },
+  "scope": {
+    "company": "Company",
+    "branches": "Branches [{codes}]"
+  }
 }

@@ -20,6 +20,12 @@ export class CashOutReasons {
     return this.repository.byId(db, id);
   }
 
+  /** The reasons of several ids by id (one read — the batched presenter). */
+  async findMany(db: Tx, ids: readonly string[]): Promise<ReadonlyMap<string, CashOutReasonRow>> {
+    if (ids.length === 0) return new Map();
+    return new Map((await this.repository.byIds(db, ids)).map((row) => [row.id, row]));
+  }
+
   /**
    * The reason row locked `FOR SHARE`: an inactive or archived reason is 422 `reason_inactive`; an unknown id is
    * null (the caller answers 400 `validation` on `reason_id`).

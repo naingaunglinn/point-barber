@@ -3,13 +3,15 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { PrismaService } from '../../common/database/prisma.service.js';
 import { CatalogModule } from '../catalog/index.js';
-import { PayrollModule } from '../payroll/index.js';
+import { PayrollInputRegistry, PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
 import { Jobs, PlatformModule, TodayBranchRegistry, WebsiteShifts } from '../platform/index.js';
 import { AttendanceDetector } from './attendance/attendance-detector.js';
+import { AttendanceEvents } from './attendance/attendance-events.js';
 import { AttendanceExceptions } from './attendance/attendance-exceptions.js';
 import { AttendanceLock } from './attendance/attendance-lock.js';
 import { AttendanceRecordView } from './attendance/attendance-record-view.js';
+import { AttendancePayrollInputs } from './attendance/attendance-inputs.js';
 import { AttendanceTodayBranch } from './attendance/attendance-today-branch.js';
 import { Attendance } from './attendance/attendance.js';
 import { BranchAttendanceQr } from './attendance/branch-attendance-qr.js';
@@ -18,10 +20,13 @@ import { ClockService } from './attendance/clock-service.js';
 import { MyAttendance } from './attendance/my-attendance.js';
 import { MyAttendanceController } from './attendance/my-attendance.controller.js';
 import { QrTokens } from './attendance/qr-tokens.js';
+import { AvailabilityController } from './availability/availability.controller.js';
 import { AvailabilityBusyTime } from './availability/availability-busy.js';
 import { Availability } from './availability/availability.js';
 import { VisitBusyRegistry } from './availability/visit-busy-port.js';
 import { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
+import { SchedulingPayrollInputs } from './payroll-inputs/scheduling-payroll-inputs.js';
+import { PayrollInputsRepository } from './repositories/payroll-inputs.repository.js';
 import { LeaveAccess } from './leave/leave-access.js';
 import { LeaveAffected } from './leave/leave-affected.js';
 import { LeavesController, MyLeavesController } from './leave/leaves.controller.js';
@@ -73,6 +78,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
 @Module({
   imports: [PlatformModule, PeopleModule, PayrollModule, CatalogModule],
   controllers: [
+    AvailabilityController,
     BranchAttendanceQrController,
     LeaveTypesController,
     LeavesController,
@@ -114,6 +120,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     AttendanceRepository,
     AttendanceTodayBranch,
     ClockService,
+    AttendanceEvents,
     MyAttendance,
     ShiftWritesRepository,
     ManualDay,
@@ -126,6 +133,9 @@ import { TodayShifts } from './shifts/today-shifts.js';
     VisitBusyRegistry,
     AvailabilityBusyTime,
     Availability,
+    PayrollInputsRepository,
+    SchedulingPayrollInputs,
+    AttendancePayrollInputs,
   ],
   exports: [
     LeaveTypes,
@@ -151,6 +161,9 @@ export class SchedulingModule implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly todayBranch: TodayBranchRegistry,
     private readonly attendanceTodayBranch: AttendanceTodayBranch,
+    private readonly payrollInputs: PayrollInputRegistry,
+    private readonly schedulingPayrollInputs: SchedulingPayrollInputs,
+    private readonly attendancePayrollInputs: AttendancePayrollInputs,
   ) {}
 
   onModuleInit(): void {
@@ -168,5 +181,9 @@ export class SchedulingModule implements OnModuleInit {
     // add-leave-requests design D1: the loader behind `params.id→entity.branch_ids` of P2.LV.04 – 09 and the
     // orSelf resolver `leave.parties`.
     this.leaveAccess.register(this.targets, this.orSelf);
+    // add-payroll-runs design D1: `payroll` declares the ports, `scheduling` implements and registers three.
+    this.payrollInputs.useSchedule(this.schedulingPayrollInputs);
+    this.payrollInputs.useLeave(this.schedulingPayrollInputs);
+    this.payrollInputs.useAttendance(this.attendancePayrollInputs);
   }
 }

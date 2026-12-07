@@ -97,3 +97,62 @@ describe('add-cash-outs-returns · the two cash-out notification rows (task 2.3)
     ]);
   });
 });
+
+// add-notifications-inbox task 1.5 — the two first real types (design D9 · D10): both mandatory, category
+// 6 (SECURITY), no toast, no link.
+describe('add-notifications-inbox · the login.new_device and job.failed rows (task 1.5)', () => {
+  const rows = parseCatalogue(file);
+
+  it('are in the file', () => {
+    const codes = rows.map((entry) => entry.code);
+    expect(codes).toContain('login.new_device');
+    expect(codes).toContain('job.failed');
+  });
+
+  it.each(['login.new_device', 'job.failed'])(
+    '%s is mandatory, category 6, no toast, no link',
+    (code) => {
+      expect(rows.find((entry) => entry.code === code)).toMatchObject({
+        mandatory: true,
+        category: 6,
+        toast: false,
+        link_pattern: null,
+      });
+    },
+  );
+
+  it('keeps the actor for login.new_device and sends job.failed to the settings.update holders', () => {
+    expect(rows.find((entry) => entry.code === 'login.new_device')).toMatchObject({
+      recipient_rule: 3,
+      exclude_actor: false,
+    });
+    expect(rows.find((entry) => entry.code === 'job.failed')).toMatchObject({
+      recipient_rule: 1,
+      related_code: 'settings.update',
+    });
+  });
+});
+
+// add-stock-counts task 5.1 — the `stock.count_posted` row (design D12 · Part 6 §11 · owner D9 / F12): category 4
+// (STOCK), rule 1 on the company-scope holders of `stock.count`, not mandatory, the actor left out, a link to the
+// count, no toast.
+describe('add-stock-counts · the stock.count_posted notification row (task 5.1)', () => {
+  const rows = parseCatalogue(file);
+
+  it('is in notifications.json exactly as the design gives it, once', () => {
+    expect(rows.filter((entry) => entry.code === 'stock.count_posted')).toStrictEqual([
+      {
+        code: 'stock.count_posted',
+        category: 4,
+        mandatory: false,
+        recipient_rule: 1,
+        related_code: 'stock.count',
+        exclude_actor: true,
+        template_key: 'notification.stock.count_posted',
+        link_pattern: '/stock/counts/{count_id}',
+        toast: false,
+        emitted_by: 'Part 6 · P6.CNT.07',
+      },
+    ]);
+  });
+});

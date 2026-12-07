@@ -1,0 +1,12 @@
+{
+  "job": {
+    "failed": "နောက်ကွယ်အလုပ် {job_name} ကို {attempts} ကြိမ် ကြိုးစားပေမယ့် မအောင်မြင်ပါ။"
+  },
+  "login": {
+    "new_device": "{at_date} {at_time} မှာ {device_label} ကနေ အကောင့်ထဲ ဝင်ထားပါတယ်။"
+  },
+  "stock": {
+    "count_posted": "Stock count တစ်ခု post လုပ်ပြီး — ပစ္စည်း {different} မျိုး ကွာ (လို {short_quantity}၊ ပို {over_quantity})။"
+  },
+  "unknown": "အသိပေးချက် အသစ် ရှိပါတယ်။"
+}

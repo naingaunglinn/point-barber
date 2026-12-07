@@ -10,12 +10,19 @@ import {
   ManualIncomeStatus,
   ProxyReason,
   RevokeReason,
+  StockCountStatus,
   VisitStatus,
 } from '../constants/status.js';
 import { EXPORT_READY_STATUSES } from '../constants/export.js';
 import { ErrorCode } from '../constants/error-codes.js';
+import { NotificationCategory } from '../shapes.js';
 import { codeOf, wireDate, wireDateTime } from '../schemas/wire.js';
-import { GENERATED_FILE_NAME_PATTERN, RECEIPT_NUMBER_PATTERN } from './guards.js';
+import { SETTING_KEYS } from '../settings/catalogue.js';
+import {
+  GENERATED_FILE_NAME_PATTERN,
+  NOTIFICATION_TYPE_CODE_PATTERN,
+  RECEIPT_NUMBER_PATTERN,
+} from './guards.js';
 
 // The realtime event catalogue (API-RT-02 · add-realtime-gateway design D3). Created by add-receivables
 // task 1.5 with `defineRealtimeEvent` and the one row of this change as add-realtime-gateway defines
@@ -46,6 +53,54 @@ export function defineRealtimeEvent<Shape extends z.ZodRawShape>(entry: {
 }): RealtimeEventEntry<Shape> {
   return entry;
 }
+
+/** `entity` of `catalogue.changed` (Part 2 §13) — the closed list, never a name. */
+export const CATALOGUE_ENTITIES = ['category', 'service', 'options', 'prices'] as const;
+
+/**
+ * Part 2 §13 · API-RT-03 (add-service-prices task 4.9): the catalogue changed — every PWA of the branch
+ * refetches its reference data (AD-PERF-03). Ids only; `branch_id` is the affected branch of a price write and
+ * is absent for a company-wide entity. The envelope lifts `branch_id` and names no entity.
+ */
+export const catalogueChanged = defineRealtimeEvent({
+  name: 'catalogue.changed',
+  payload: z.strictObject({
+    entity: z.enum(CATALOGUE_ENTITIES),
+    id: z.uuid(),
+    branch_id: z.uuid().optional(),
+  }),
+  entity: null,
+});
+
+/** `action` of `attendance.clocked` (Part 5 §15): a self clock-in / out, an automatic close, a manager's entry, a correction, a void. */
+export const ATTENDANCE_CLOCK_ACTIONS = [
+  'in',
+  'out',
+  'auto_out',
+  'manual',
+  'corrected',
+  'voided',
+] as const;
+
+/**
+ * Part 5 §15 · P5-RULE-19 · add-attendance-clock design D7a: an attendance record was clocked in or out,
+ * closed by the rule, entered, corrected or voided. Ids, the action and the time only (owner RT-11 = B): no
+ * name, note, amount or coordinate. The envelope lifts `branch_id` and `actor_user_id`, so the socket
+ * `data` is `{ record_id, employee_id, action, at }`. Rooms: the employee's `user:` room and the `user:`
+ * rooms of the `attendance.view` holders of the branch — never `branch:` or `company`.
+ */
+export const attendanceClocked = defineRealtimeEvent({
+  name: 'attendance.clocked',
+  payload: z.strictObject({
+    record_id: z.uuid(),
+    employee_id: z.uuid(),
+    branch_id: z.uuid(),
+    action: z.enum(ATTENDANCE_CLOCK_ACTIONS),
+    at: wireDateTime,
+    actor_user_id: z.uuid().nullable(),
+  }),
+  entity: { type: 'attendance_records', id_member: 'record_id' },
+});
 
 /** `change` of `expense.updated` and `income.updated` (P7 §11; an attachment add is `edited`). */
 export const FINANCE_CHANGES = ['created', 'edited', 'approved', 'rejected', 'deleted'] as const;
@@ -144,6 +199,17 @@ export const cashReturnCancelled = defineRealtimeEvent({
 });
 
 /**
+ * Part 2 §13 · API-RT-03 (add-service-eligibility task 3.15): an eligibility set changed at a branch — the
+ * staff app refetches the matrix and the employee's rows. Ids only: the branch (the envelope lifts it) and the
+ * employees whose rows changed; no service, name or date. The room is `branch:<branch_id>`.
+ */
+export const eligibilityChanged = defineRealtimeEvent({
+  name: 'eligibility.changed',
+  payload: z.strictObject({ branch_id: z.uuid(), employee_ids: z.array(z.uuid()) }),
+  entity: null,
+});
+
+/**
  * Part 5 §15 · P5-RULE-19: a receivable was issued, changed, repaid or cancelled. Ids and status only —
  * no amount, no reason: the client refetches the authorised resource.
  */
@@ -155,6 +221,38 @@ export const receivableChanged = defineRealtimeEvent({
     status: codeOf(EmployeeReceivableStatus),
   }),
   entity: { type: 'employee_receivables', id_member: 'receivable_id' },
+});
+
+/**
+ * Part 8 §15 · add-notifications-inbox D11: the bell of one user changed. One event per user, to the room
+ * `user:<id>` (`rooms` of the DomainEvent, never in the payload); counts and ids only, no text.
+ */
+export const notificationCreated = defineRealtimeEvent({
+  name: 'notification.created',
+  payload: z.strictObject({
+    notification_id: z.uuid(),
+    type_code: z.string().regex(NOTIFICATION_TYPE_CODE_PATTERN),
+    category: codeOf(NotificationCategory),
+    unread_count: z.int().min(0),
+    toast: z.boolean(),
+  }),
+  entity: null,
+});
+
+export const notificationUpdated = defineRealtimeEvent({
+  name: 'notification.updated',
+  payload: z.strictObject({
+    notification_id: z.uuid(),
+    action: z.enum(['read', 'deleted']),
+    unread_count: z.int().min(0),
+  }),
+  entity: null,
+});
+
+export const notificationReadAll = defineRealtimeEvent({
+  name: 'notification.read_all',
+  payload: z.strictObject({ unread_count: z.int().min(0) }),
+  entity: null,
 });
 
 /** `reason` of `session.updated` (Part 1 §11). */
@@ -218,6 +316,22 @@ export const saleUpdated = defineRealtimeEvent({
   family: 'visit_sale',
 });
 
+/**
+ * Part 2 §13 · API-RT-03 · add-schedule-patterns task 5.9: a pattern save, a generation, a roster write or a branch
+ * closure changed the shifts of the range `dates = [from, to]` (business dates, both ends counted). Ids and
+ * dates only. `branch_id` is lifted into the envelope (null when the write touched several branches);
+ * `employee_id` is absent in a closure copy.
+ */
+export const scheduleChanged = defineRealtimeEvent({
+  name: 'schedule.changed',
+  payload: z.strictObject({
+    branch_id: z.uuid().optional(),
+    employee_id: z.uuid().optional(),
+    dates: z.array(wireDate).length(2),
+  }),
+  entity: { type: 'employees', id_member: 'employee_id' },
+});
+
 /** Part 1 §11 · D-AUTH-05: the session ended; the sockets of that session are closed after it. */
 export const sessionRevoked = defineRealtimeEvent({
   name: 'session.revoked',
@@ -229,6 +343,20 @@ export const sessionRevoked = defineRealtimeEvent({
 export const sessionUpdatedEvent = defineRealtimeEvent({
   name: 'session.updated',
   payload: z.strictObject({ reason: z.enum(SESSION_UPDATE_REASONS) }),
+  entity: null,
+});
+
+/**
+ * Part 1 §11 · API-RT-03 (add-settings-store task 3.13): a setting changed — the staff app reads its settings
+ * again. `key` is a key of `settings.json` (a closed list, never a value), `branch_id` the branch of an
+ * override and null for the company value; the envelope lifts `branch_id`. No entity. The room is `company`.
+ */
+export const settingsChanged = defineRealtimeEvent({
+  name: 'settings.changed',
+  payload: z.strictObject({
+    key: z.enum(SETTING_KEYS),
+    branch_id: z.uuid().nullable(),
+  }),
   entity: null,
 });
 
@@ -269,23 +397,48 @@ export const visitStarted = defineRealtimeEvent({
   family: 'visit_sale',
 });
 
+/**
+ * add-stock-counts task 5.2 · Part 6 §11 · API-RT-02 / 03 (design D12): a count was started, entered, added to,
+ * posted or cancelled — the phones counting together refetch it. Ids, the status and the two progress numbers
+ * only: no expected quantity, no name, no note (owner RT-11 = B). The room is `branch:<the count's branch>`.
+ */
+export const stockCountUpdated = defineRealtimeEvent({
+  name: 'stock.count_updated',
+  payload: z.strictObject({
+    count_id: z.uuid(),
+    status: codeOf(StockCountStatus),
+    counted: z.int().min(0),
+    total: z.int().min(0),
+  }),
+  entity: { type: 'stock_counts', id_member: 'count_id' },
+});
+
 /** The catalogue, in alphabetical order of the event names. */
 export const REALTIME_EVENTS = [
+  attendanceClocked,
   cashOutCreated,
   cashOutUpdated,
   cashReturnCancelled,
   cashReturnCreated,
+  catalogueChanged,
+  eligibilityChanged,
   expenseUpdated,
   exportReady,
   importUpdated,
   incomeUpdated,
+  notificationCreated,
+  notificationReadAll,
+  notificationUpdated,
   paymentVoided,
   receivableChanged,
   saleCancelled,
   saleFinished,
   saleUpdated,
+  scheduleChanged,
   sessionRevoked,
   sessionUpdatedEvent,
+  settingsChanged,
+  stockCountUpdated,
   visitCompleted,
   visitFinished,
   visitIncomplete,

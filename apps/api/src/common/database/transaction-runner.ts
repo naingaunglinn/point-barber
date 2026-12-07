@@ -82,6 +82,26 @@ export class TransactionRunner {
   }
 
   /**
+   * A READ ONLY, REPEATABLE READ transaction for one long consistent read (add-jobs-panel design D7 — the
+   * weekly integrity check): every statement sees the same snapshot and none can write. `statementTimeoutMs`
+   * bounds each statement; a timeout throws.
+   */
+  runSnapshot<T>(work: (tx: Tx) => Promise<T>, statementTimeoutMs: number): Promise<T> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SET LOCAL transaction_read_only = on`;
+        await tx.$queryRaw`SELECT set_config('statement_timeout', ${`${statementTimeoutMs}ms`}, true)`;
+        return work(tx);
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+        maxWait: TX_MAX_WAIT_MS,
+        timeout: statementTimeoutMs + TX_TIMEOUT_MS,
+      },
+    );
+  }
+
+  /**
    * A read-only snapshot for a report (add-reports-sales design D3 · ADR-015 decision 1 · API-IDEM-06): one
    * `REPEATABLE READ READ ONLY` transaction in which every statement sees the same data, with
    * `statement_timeout` set for it alone. A statement the timeout cancels (SQLSTATE 57014) answers 422

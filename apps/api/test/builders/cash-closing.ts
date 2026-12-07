@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-import { DailyClosingStatus, ScopeType } from '@point/shared';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { DailyClosingStatus, type Mmk, ScopeType } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import type { PrismaService } from '../../src/common/database/prisma.service.js';
+import { TransactionRunner, type Tx } from '../../src/common/database/transaction-runner.js';
+import { Expenses } from '../../src/modules/finance/index.js';
 import { type Assignment, assignRole } from '../helpers/roles.js';
 
 // add-cash-outs-returns task 1.8 (design D15) — the test helpers of the cash-out change: a CLOSED
@@ -19,7 +22,7 @@ const CLOSED_AT_HOUR = 'T21:05:00+06:30';
  * default U Kyaw Zin. Drives the day lock and the month-end gate before `add-daily-closing` can close a day.
  */
 export async function buildClosedDay(
-  prisma: PrismaService,
+  prisma: Tx,
   branchId: string,
   businessDate: string,
   closer: string = ADMIN_USER,
@@ -157,7 +160,7 @@ export function grantPayDataViewer(
 }
 
 /** The id of a seeded cash-out reason by its English name (e.g. "Staff meal", "Electricity", "Bank deposit"). */
-export async function reasonId(prisma: PrismaService, nameEn: string): Promise<string> {
+export async function reasonId(prisma: Tx, nameEn: string): Promise<string> {
   const row = await prisma.cash_out_reasons.findFirstOrThrow({
     where: { name_en: nameEn },
     select: { id: true },
@@ -177,10 +180,7 @@ export interface CashOutSpec {
 }
 
 /** One `cash_outs` row that meets the DB checks (type fields, business date, cancel columns); returns its id. */
-export async function insertCashOut(
-  prisma: PrismaService,
-  spec: CashOutSpec = {},
-): Promise<string> {
+export async function insertCashOut(prisma: Tx, spec: CashOutSpec = {}): Promise<string> {
   const reason = await prisma.cash_out_reasons.findFirstOrThrow({
     where: { name_en: spec.reason ?? 'Staff meal' },
   });
@@ -210,4 +210,74 @@ export async function insertCashOut(
     },
   });
   return id;
+}
+
+export interface CashReturnSpec {
+  readonly cashOutId: string;
+  readonly branch?: string;
+  readonly amount?: bigint;
+  /** `YYYY-MM-DD`; the time is 10:00 AM in Myanmar. */
+  readonly date?: string;
+  readonly cancelled?: boolean;
+}
+
+/** One `cash_returns` row that meets the DB checks; returns its id. The cash out's own columns are not touched. */
+export async function insertCashReturn(
+  prisma: PrismaService,
+  spec: CashReturnSpec,
+): Promise<string> {
+  const id = randomUUID();
+  const date = spec.date ?? '2026-10-05';
+  await prisma.cash_returns.create({
+    data: {
+      id,
+      client_request_id: randomUUID(),
+      cash_out_id: spec.cashOutId,
+      branch_id: spec.branch ?? FIXTURE_IDS.branches.B3,
+      amount: spec.amount ?? 20_000n,
+      returned_at: new Date(`${date}T10:00:00+06:30`),
+      business_date: new Date(`${date}T00:00:00Z`),
+      received_by_user_id: ADMIN_USER,
+      ...(spec.cancelled === true
+        ? {
+            cancelled_at: new Date(`${date}T11:00:00+06:30`),
+            cancelled_by_user_id: ADMIN_USER,
+            cancel_reason: 'Counted twice',
+          }
+        : {}),
+    },
+  });
+  return id;
+}
+
+/**
+ * What the month-end job does to a must-return cash out (the job itself is a later part): the source-5 expense dated
+ * `expenseDate` and `converted_expense_at` set. Returns the conversion expense id.
+ */
+export async function convertMustReturn(
+  app: NestExpressApplication,
+  prisma: PrismaService,
+  cashOutId: string,
+  amount: bigint,
+  expenseDate = '2026-10-31',
+): Promise<string> {
+  const row = await prisma.cash_outs.findUniqueOrThrow({
+    where: { id: cashOutId },
+    include: { cash_out_reasons: true },
+  });
+  const expense = await app.get(TransactionRunner).run((tx) =>
+    app.get(Expenses).postMustReturn(tx, {
+      cash_out_id: cashOutId,
+      branch_id: row.branch_id,
+      category_id: row.cash_out_reasons.expense_category_id as string,
+      amount: amount as Mmk,
+      expense_date: expenseDate as never,
+      recorded_by_user_id: ADMIN_USER,
+    }),
+  );
+  await prisma.cash_outs.update({
+    where: { id: cashOutId },
+    data: { converted_expense_at: new Date(`${expenseDate}T18:00:00Z`) },
+  });
+  return expense.id;
 }

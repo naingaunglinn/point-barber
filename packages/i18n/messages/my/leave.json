@@ -12,7 +12,9 @@
     "endDate": "ပြီးမယ့်ရက်",
     "portion": "တစ်ရက်လုံး / နေ့တစ်ဝက်",
     "reason": "အကြောင်းပြချက်",
-    "decisionNote": "မှတ်ချက်"
+    "decisionNote": "မှတ်ချက်",
+    "dates": "ရက်စွဲ",
+    "status": "အခြေအနေ"
   },
   "portion": {
     "full": "တစ်ရက်လုံး",
@@ -22,7 +24,8 @@
   },
   "form": {
     "blocksBookings": "စောင့်ဆိုင်းဆဲ ခွင့်ကလည်း booking ကို ပိတ်ထားပါပြီ။",
-    "submit": "တင်မယ်"
+    "submit": "တင်မယ်",
+    "titleEdit": "ခွင့် ပြင်မယ်"
   },
   "toast": {
     "requested": "ခွင့် တင်ပြီးပါပြီ"
@@ -30,7 +33,10 @@
   "drawer": {
     "bookings": "ဒီခွင့်အတွင်း booking များ",
     "noBookings": "ဒီခွင့်အတွင်း booking မရှိပါ။",
-    "bookingsHint": "ဒီ booking တွေကို auto မဖျက်ပါ။ ရက်ရွှေ့ဖို့ booking ကို ဖွင့်ပါ။"
+    "bookingsHint": "ဒီ booking တွေကို auto မဖျက်ပါ။ ရက်ရွှေ့ဖို့ booking ကို ဖွင့်ပါ။",
+    "requested": "တင်ထားတဲ့အချိန်",
+    "decided": "ဆုံးဖြတ်တဲ့အချိန်",
+    "cancelled": "Cancel လုပ်တဲ့အချိန်"
   },
   "action": {
     "approve": "ခွင့်ပြုမယ်",
@@ -39,11 +45,15 @@
     "edit": "ပြင်မယ်"
   },
   "reject": {
-    "title": "ခွင့် ငြင်းမယ်"
+    "title": "ခွင့် ငြင်းမယ်",
+    "consequence": "{name} ရဲ့ {dates} ခွင့်ကို ငြင်းပယ်ပါမယ်။"
   },
   "cancel": {
     "title": "ခွင့် Cancel လုပ်မယ်",
     "consequence": "{name} ရဲ့ {dates} ခွင့်ကို cancel လုပ်ပြီး အဲ့အချိန်ကို booking ပြန်ယူလို့ ရပါမယ်။ ပြန်ဖွင့်လို့ မရပါ။",
     "keep": "ခွင့် ဆက်ထားမယ်"
+  },
+  "filter": {
+    "allEmployees": "ဝန်ထမ်း အားလုံး"
   }
 }

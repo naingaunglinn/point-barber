@@ -1,9 +1,18 @@
 'use client';
 
-import { CalendarClock, ChevronRight, Users } from 'lucide-react';
+import {
+  CalendarClock,
+  CalendarOff,
+  ChartColumn,
+  ChevronRight,
+  ClipboardCheck,
+  Clock,
+  QrCode,
+  Users,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 
 import { isLocale } from '@point/i18n';
 import { localized } from '@point/shared';
@@ -11,8 +20,12 @@ import { Button, LanguageSwitch, PageHeader } from '@point/ui';
 
 import { useSettingsScreens } from '../../../../components/settings/settings-nav';
 import { useStockScreens } from '../../../../components/stock/stock-nav';
+import { useHasReports } from '../../../../lib/reports/access';
 import { useWebsiteScreens } from '../../../../components/website/website-nav';
+import { useAttendanceQrAccess } from '../../../../lib/attendance/access';
 import { useCustomerAccess } from '../../../../lib/customers/access';
+import { useHasEmployeeCode } from '../../../../lib/employees/access';
+import { useHasLeaveCode } from '../../../../lib/leave/access';
 import { useScheduleAccess } from '../../../../lib/schedule/access';
 import { useSetLanguage, useSignOut } from '../../../../lib/session/session-layer';
 import { useMe } from '../../../../lib/session/use-me';
@@ -25,7 +38,9 @@ import { useMe } from '../../../../lib/session/use-me';
 // Settings list (AD-NAV-02 · add-company-profile design D8 · proposal reading 13) holds the Settings screens the
 // user may open; it is not shown when there is none. The Website list (add-website-management — owner
 // WM1 ★: on a phone Website sits in More) works the same way. Customers (add-customer-management design D11 ·
-// AD-NAV-02) has its entry here for every holder of a `customer.*` code.
+// AD-NAV-02) has its entry here for every holder of a `customer.*` code. Team › Leave (add-leave-requests
+// design D10) is there for every holder of a `leave.*` code, and *My leave* for everyone. Team › Employees
+// (add-employee-management design D12 · AD-NAV-02) is there for every holder of an `employee.*` code.
 /** Between a module and its screen: "Team › Schedule". */
 const BREADCRUMB = ' › ';
 
@@ -35,6 +50,7 @@ export function MoreScreen() {
   const tSettings = useTranslations('settings.nav');
   const tWebsite = useTranslations('website.nav');
   const tStock = useTranslations('stock.nav');
+  const tReports = useTranslations('reports.nav');
   const tCustomer = useTranslations('customer.nav');
   const tToday = useTranslations('today.nav');
   const tTeam = useTranslations('team.nav');
@@ -48,8 +64,12 @@ export function MoreScreen() {
   const settings = useSettingsScreens();
   const customers = useCustomerAccess().any;
   const team = useScheduleAccess().any;
+  const attendanceQr = useAttendanceQrAccess().any;
+  const teamLeave = useHasLeaveCode();
+  const teamEmployees = useHasEmployeeCode();
   const website = useWebsiteScreens();
   const stock = useStockScreens();
+  const reports = useHasReports();
   const salesHeading = useId();
   if (me === undefined) return null;
   return (
@@ -59,9 +79,13 @@ export function MoreScreen() {
       <PageHeader title={tCommon('more')} />
       <section className="grid gap-1">
         <p className="text-sm text-muted-foreground">{t('signedInAs')}</p>
-        <p className="text-xl font-semibold" data-testid="more-name">
+        <Link
+          href="/profile"
+          className="w-fit text-xl font-semibold underline-offset-4 hover:underline"
+          data-testid="more-name"
+        >
           {localized(me.employee, 'name', locale)}
-        </p>
+        </Link>
       </section>
       <nav aria-labelledby={salesHeading} className="grid gap-1" data-testid="more-sales">
         <h2 id={salesHeading} className="text-sm text-muted-foreground">
@@ -99,32 +123,79 @@ export function MoreScreen() {
           </Link>
         </nav>
       ) : null}
-      {team ? (
+      {team || teamLeave || teamEmployees || attendanceQr ? (
         <nav aria-label={tTeam('title')} className="grid gap-1" data-testid="more-team-nav">
-          <Link
-            href="/team/schedule"
-            data-testid="more-team-schedule"
-            className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
-          >
-            <span>{[tTeam('title'), tTeam('schedule')].join(BREADCRUMB)}</span>
-            <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-          </Link>
+          {team ? (
+            <MoreLink
+              href="/team/schedule"
+              testId="more-team-schedule"
+              label={[tTeam('title'), tTeam('schedule')].join(BREADCRUMB)}
+            />
+          ) : null}
+          {teamLeave ? (
+            <MoreLink
+              href="/team/leave"
+              testId="nav-team-leave"
+              label={[tTeam('title'), tTeam('leave')].join(BREADCRUMB)}
+            />
+          ) : null}
+          {attendanceQr ? (
+            <MoreLink
+              href="/team/attendance/qr"
+              testId="more-team-attendance-qr"
+              label={[tTeam('title'), tTeam('attendance'), tTeam('attendanceQr')].join(BREADCRUMB)}
+              icon={<QrCode aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+            />
+          ) : null}
+          {teamEmployees ? (
+            <Link
+              href="/employees"
+              data-testid="more-team-employees"
+              className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
+            >
+              <span>{[tTeam('title'), tTeam('employees')].join(BREADCRUMB)}</span>
+              <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            </Link>
+          ) : null}
         </nav>
       ) : null}
       <nav aria-label={tMe('schedule')} className="grid gap-1" data-testid="more-me-nav">
-        <Link
+        <MoreLink
           href="/me/schedule"
-          data-testid="more-my-schedule"
-          className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
-        >
-          <span className="flex items-center gap-2">
-            <CalendarClock aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-            {tMe('schedule')}
-          </span>
-          <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-        </Link>
+          testId="more-my-schedule"
+          label={tMe('schedule')}
+          icon={<CalendarClock aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+        />
+        <MoreLink
+          href="/me/leave"
+          testId="nav-me-leave"
+          label={tMe('leave')}
+          icon={<CalendarOff aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+        />
+        <MoreLink
+          href="/me/clock"
+          testId="more-clock"
+          label={tMe('clock')}
+          icon={<Clock aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+        />
+        <MoreLink
+          href="/me/attendance"
+          testId="more-my-attendance"
+          label={tMe('attendance')}
+          icon={<ClipboardCheck aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+        />
       </nav>
       <ScreenList heading={tStock('title')} screens={stock} testId="more-stock" />
+      {reports ? (
+        <nav aria-label={tReports('title')} className="grid gap-1" data-testid="more-reports-nav">
+          <MoreLink
+            href="/reports"
+            testId="more-reports"
+            label={tReports('title')}
+            icon={<ChartColumn aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+          />
+        </nav>
+      ) : null}
       <ScreenList heading={tWebsite('title')} screens={website} testId="more-website" />
       <ScreenList heading={tSettings('title')} screens={settings} testId="more-settings" />
       <LanguageSwitch value={locale} onChange={setLanguage} />
@@ -132,6 +203,28 @@ export function MoreScreen() {
         {t('signOut')}
       </Button>
     </div>
+  );
+}
+
+/** One link of the More screen: the label, an optional icon, the chevron. */
+function MoreLink({
+  href,
+  label,
+  testId,
+  icon,
+}: Readonly<{ href: string; label: string; testId: string; icon?: ReactNode }>) {
+  return (
+    <Link
+      href={href}
+      data-testid={testId}
+      className="flex min-h-12 items-center justify-between gap-2 rounded-md border border-border px-3 font-semibold break-words hover:bg-muted"
+    >
+      <span className="flex items-center gap-2">
+        {icon}
+        {label}
+      </span>
+      <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+    </Link>
   );
 }
 

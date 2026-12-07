@@ -4,6 +4,7 @@ import {
   EmployeeStatus,
   ErrorCode,
   LocationType,
+  businessDateOf,
   plusDays,
   todayMmt,
 } from '@point/shared';
@@ -65,8 +66,13 @@ interface Ctx {
   readonly last: BusinessDate;
   readonly interval: number;
   readonly cutoff: string;
+  /** The booking's own travel, else the branch setting at HOME (design D3 step 1). */
   readonly travel: number;
   readonly sheet: QuoteSheet;
+  /** The request position of each quoted item, in the order the sheet and its quotes hold them. */
+  readonly quoted_at: readonly number[];
+  /** The summed snapshot lengths of the fixed items (P3-RULE-06): added to every candidate and to the branch. */
+  readonly fixed: { readonly duration: number; readonly buffer: number };
 }
 
 @Injectable()
@@ -94,7 +100,7 @@ export class Availability {
       throw new ProblemException(ErrorCode.OUTSIDE_WINDOW, 422);
     const evals = await this.evaluate(db, ctx, from);
     const requested = evals.filter((day) => day.date >= from && day.date <= to);
-    this.assertPriced(requested);
+    this.assertPriced(ctx, requested);
     return {
       branch_id: query.branch_id,
       window: { from: ctx.today, to: ctx.last },
@@ -110,14 +116,9 @@ export class Availability {
     query: AvailabilityQuery & { readonly date: BusinessDate },
   ): Promise<AvailabilitySlots> {
     const ctx = await this.prepare(db, query);
-    if (query.date < ctx.today || query.date > ctx.last) {
-      throw new ProblemException(ErrorCode.OUTSIDE_WINDOW, 422);
-    }
+    this.assertInWindow(ctx, query.date);
     const evals = await this.evaluate(db, ctx, query.date);
-    const day = evals.find((candidate) => candidate.date === query.date);
-    if (day === undefined) throw new Error('Availability: the date is missing from its own range');
-    if (day.closure !== null) throw new ProblemException(ErrorCode.DATE_CLOSED, 422);
-    this.assertPriced([day]);
+    const day = this.openDay(ctx, evals, query.date);
     const answer = this.dayOf(ctx, day);
     return {
       ...answer,
@@ -125,6 +126,29 @@ export class Availability {
       next_available_at:
         answer.starts.length === 0 ? this.nextAt(evals, plusDays(query.date, 1)) : null,
     };
+  }
+
+  /**
+   * The in-process check of booking create and reschedule (P3-RULE-04 step 6): true exactly when `slots` lists
+   * `starts_at` for the one employee on its Myanmar date. Same 422s as `slots`; it loads the date only.
+   */
+  async offers(
+    db: Tx,
+    query: AvailabilityQuery & {
+      readonly employee_ids: readonly [string];
+      readonly starts_at: Date;
+    },
+  ): Promise<boolean> {
+    const ctx = await this.prepare(db, query);
+    const date = businessDateOf(query.starts_at);
+    this.assertInWindow(ctx, date);
+    const evals = await this.evaluate(db, ctx, date, date);
+    const day = this.openDay(ctx, evals, date);
+    const [employee] = query.employee_ids;
+    const at = query.starts_at.getTime();
+    return this.dayOf(ctx, day).starts.some(
+      (start) => start.starts_at.getTime() === at && start.employee_ids.includes(employee),
+    );
   }
 
   /** P2.AVL.03: each barber's earliest start from now to the window's last date, closed dates skipped. */
@@ -151,8 +175,26 @@ export class Availability {
     });
   }
 
+  private assertInWindow(ctx: Ctx, date: BusinessDate): void {
+    if (date < ctx.today || date > ctx.last)
+      throw new ProblemException(ErrorCode.OUTSIDE_WINDOW, 422);
+  }
+
+  /** The day of `date` for a slot list or an offer: the window, the closure and the pricing answer here, in that order. */
+  private openDay(ctx: Ctx, evals: readonly DayEval[], date: BusinessDate): DayEval {
+    const day = evals.find((candidate) => candidate.date === date);
+    if (day === undefined) throw new Error('Availability: the date is missing from its own range');
+    if (day.closure !== null) throw new ProblemException(ErrorCode.DATE_CLOSED, 422);
+    this.assertPriced(ctx, [day]);
+    return day;
+  }
+
   /** Steps 1 – 2: the clock, the settings and the item checks (a refusal answers 422 before anything else). */
   private async prepare(db: Tx, query: AvailabilityQuery): Promise<Ctx> {
+    // An unknown branch id is 404 `not_found` for every caller — the body of a branch out of the read scope.
+    if (!(await this.directory.branchExists(db, query.branch_id))) {
+      throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+    }
     const now = this.clock.now();
     const today = todayMmt(now);
     const settings = await this.settings.effective(
@@ -165,17 +207,20 @@ export class Availability {
       ],
       query.branch_id,
     );
+    // A fixed item skips the checks and the quote (P3-RULE-06); the refusals name the request's positions.
+    const quoted = query.items.flatMap((item, index) => ('fixed' in item ? [] : [{ item, index }]));
     const sheet = await this.quotes.sheet(db, {
       branch_id: query.branch_id,
       location_type: query.location_type,
-      items: query.items,
+      items: quoted.map((entry) => entry.item),
       settings,
     });
+    const quotedAt = quoted.map((entry) => entry.index);
     const [first] = sheet.refusals;
     if (first !== undefined) {
       throw new ProblemException(first.code, 422, {
         errors: sheet.refusals.map((refusal) => ({
-          field: `item[${refusal.index}]`,
+          field: `item[${quotedAt[refusal.index] ?? refusal.index}]`,
           code: refusal.code,
         })),
       });
@@ -188,8 +233,20 @@ export class Availability {
       interval: settings['booking.slot_interval_minutes'],
       cutoff: settings['leave.half_day_cutoff_time'],
       travel:
-        query.location_type === LocationType.HOME ? settings['home_service.travel_minutes'] : 0,
+        query.travel_minutes ??
+        (query.location_type === LocationType.HOME ? settings['home_service.travel_minutes'] : 0),
       sheet,
+      quoted_at: quotedAt,
+      fixed: query.items.reduce(
+        (sum, item) =>
+          'fixed' in item
+            ? {
+                duration: sum.duration + item.fixed.duration_minutes,
+                buffer: sum.buffer + item.fixed.buffer_minutes,
+              }
+            : sum,
+        { duration: 0, buffer: 0 },
+      ),
     };
   }
 
@@ -198,14 +255,19 @@ export class Availability {
    * candidate) and (date, no barber) pair, the busy time and the rule. The dates after the ones asked for are
    * loaded too, only to find the next free start (design D4 "the loaded range").
    */
-  private async evaluate(db: Tx, ctx: Ctx, from: BusinessDate): Promise<DayEval[]> {
+  private async evaluate(
+    db: Tx,
+    ctx: Ctx,
+    from: BusinessDate,
+    to: BusinessDate = ctx.last,
+  ): Promise<DayEval[]> {
     const { query } = ctx;
     const asked = query.employee_ids ?? undefined;
-    const dates = businessDaysBetween(from, ctx.last);
-    const range = { branch_id: query.branch_id, from, to: ctx.last };
+    const dates = businessDaysBetween(from, to);
+    const range = { branch_id: query.branch_id, from, to };
     const narrowed = asked === undefined ? {} : { employee_ids: asked };
     const closed = new Map(
-      (await this.closures.onDates({ branch_ids: [query.branch_id], from, to: ctx.last }, db)).map(
+      (await this.closures.onDates({ branch_ids: [query.branch_id], from, to }, db)).map(
         (closure) => [closure.date, closure],
       ),
     );
@@ -238,7 +300,7 @@ export class Availability {
       employee_ids: order,
       branch_id: query.branch_id,
       from,
-      to: ctx.last,
+      to,
       now: ctx.now,
       today: ctx.today,
       interval: ctx.interval,
@@ -260,7 +322,7 @@ export class Availability {
           : candidates.flatMap((employee_id) => {
               const quote = quoted.get(`${date}|${employee_id}`);
               if (quote === undefined || !quote.complete) return [];
-              const lengths = lengthsOf(quote, ctx.travel);
+              const lengths = lengthsOf(quote, ctx);
               return [
                 {
                   employee_id,
@@ -334,14 +396,16 @@ export class Availability {
    * without a barber does not sell. A date is unsold when no candidate is priced and the quote without a
    * barber is incomplete; a closed date never is (the check runs after the closure check — proposal reading 14).
    */
-  private assertPriced(requested: readonly DayEval[]): void {
+  private assertPriced(ctx: Ctx, requested: readonly DayEval[]): void {
     const unsold = (day: DayEval): boolean =>
       day.closure === null && day.priced.length === 0 && day.branch_quote?.complete !== true;
     const [first] = requested;
     if (first === undefined || !requested.every(unsold)) return;
     throw new ProblemException(ErrorCode.NOT_SOLD_HERE, 422, {
       errors: (first.branch_quote?.items ?? []).flatMap((item, index) =>
-        item.sold ? [] : [{ field: `item[${index}]`, code: ErrorCode.NOT_SOLD_HERE }],
+        item.sold
+          ? []
+          : [{ field: `item[${ctx.quoted_at[index] ?? index}]`, code: ErrorCode.NOT_SOLD_HERE }],
       ),
     });
   }
@@ -368,7 +432,7 @@ export class Availability {
             sum.buffer + (sold ? (item.buffer_minutes ?? 0) : (fallback?.buffer_minutes ?? 0)),
         };
       },
-      { travel: ctx.travel, duration: 0, buffer: 0 },
+      { travel: ctx.travel, duration: ctx.fixed.duration, buffer: ctx.fixed.buffer },
     );
   }
 
@@ -427,11 +491,11 @@ function dayStarts(day: DayEval, starts: readonly number[]): DayStarts {
   return { date: day.date, closed: day.closure !== null, starts };
 }
 
-/** The lengths of a complete quote: durations and buffers summed over its items, travel from the setting. */
-function lengthsOf(quote: Quote, travel: number): Lengths {
+/** The lengths of a complete quote: its durations and buffers plus the fixed items', and the request's travel. */
+function lengthsOf(quote: Quote, ctx: Ctx): Lengths {
   return {
-    travel,
-    duration: quote.duration_minutes,
-    buffer: quote.items.reduce((sum, item) => sum + (item.buffer_minutes ?? 0), 0),
+    travel: ctx.travel,
+    duration: quote.duration_minutes + ctx.fixed.duration,
+    buffer: quote.items.reduce((sum, item) => sum + (item.buffer_minutes ?? 0), ctx.fixed.buffer),
   };
 }

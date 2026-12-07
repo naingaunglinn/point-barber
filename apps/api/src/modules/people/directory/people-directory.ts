@@ -57,9 +57,26 @@ export class PeopleDirectory {
     return this.assignments.statusesOf(db, employeeIds);
   }
 
+  /**
+   * `{ id, employee_code, status }` of each of `employeeIds` that exists, ordered by id, in one query — the
+   * employee status an entry carries for the `resigned` warning and the leaver rule (add-payroll-runs
+   * design D1 · P5-RULE-11 Leavers). An id with no employee is left out.
+   */
+  employeeStates(
+    db: Tx,
+    employeeIds: readonly string[],
+  ): Promise<{ id: string; employee_code: string; status: number }[]> {
+    return this.assignments.statesOf(db, employeeIds);
+  }
+
   /** `employeeIds` in the picker order of P1.EMP.09 (`name_mm`, then id) — the order of availability's `employee_ids`. */
   pickerOrder(db: Tx, employeeIds: readonly string[]): Promise<string[]> {
     return this.repository.pickerOrder(db, employeeIds);
+  }
+
+  /** True when a branch with this id exists (availability: an unknown branch id is 404, like one out of scope). */
+  branchExists(db: Tx, branchId: string): Promise<boolean> {
+    return this.repository.branchExists(db, branchId);
   }
 
   /** `employees.user_id` — the id a `user:<user_id>` room holds (API-RT-01 · #41 design D9); null if none. */
@@ -84,6 +101,11 @@ export class PeopleDirectory {
   /** The employee of a user with the members `/me` shows; null when none exists. */
   employeeProfile(userId: string) {
     return this.repository.employeeProfile(userId);
+  }
+
+  /** `branches.id` of every branch — the port `RealtimeDirectory` of the realtime gateway (add-realtime-gateway D1). */
+  allBranchIds(): Promise<string[]> {
+    return this.repository.allBranchIds();
   }
 
   /** Branches as `BranchSummary`, ordered by code; every branch when `ids` is undefined. */

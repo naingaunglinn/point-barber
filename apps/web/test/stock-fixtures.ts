@@ -3,12 +3,15 @@ import {
   type MeResponse,
   type ProductPick,
   type StockLevel,
+  type StockMovement,
   AdjustmentReasonStatus,
   ProductCategoryStatus,
+  MovementType,
   ProductStatus,
   ScopeType,
   productPickSchema,
   stockLevelSchema,
+  stockMovementSchema,
 } from '@point/shared';
 import { vi } from 'vitest';
 
@@ -104,6 +107,43 @@ export function pickOf(
   });
 }
 
+export const USERS = {
+  AUNG: '0199a3f2-0000-7000-8003-0000000000a1',
+  HNIN: '0199a3f2-0000-7000-8003-0000000000a2',
+} as const;
+
+/** One movement as the API answers it (P6.STK.03): a usage of 1 by Ko Aung unless overridden. */
+export function movementOf(
+  id: string,
+  product: keyof typeof PRODUCTS,
+  overrides: Partial<StockMovement> = {},
+): StockMovement {
+  const p = PRODUCTS[product];
+  return stockMovementSchema.parse({
+    id,
+    branch_id: STOCK_IDS.B3,
+    product: {
+      id: STOCK_IDS[product],
+      name_mm: p.name_mm,
+      name_en: p.name_en,
+      sku: p.sku,
+      is_sellable: p.sellable,
+      category_id: p.category,
+    },
+    movement_type: MovementType.USAGE_OUT,
+    quantity_delta: -1,
+    balance_after: 4,
+    reference: null,
+    adjustment_reason: null,
+    note: null,
+    occurred_at: '2026-10-05T10:00:00.000+06:30',
+    business_date: '2026-10-05',
+    recorded_by: { user_id: USERS.AUNG, display_name: 'Ko Aung' },
+    created_at: '2026-10-05T10:00:00.000+06:30',
+    ...overrides,
+  });
+}
+
 export const CATEGORIES = {
   items: [
     { id: STOCK_IDS.STYLING, name_mm: 'ဆံပင်ပုံသွင်း', name_en: 'Styling' },
@@ -148,6 +188,8 @@ export const HNIN: MeResponse = meOf({
 });
 /** Ko Aung, a barber of B3: `stock.usage` only (read-only levels). */
 export const AUNG: MeResponse = meOf({ grants: [grant('stock.usage', STOCK_IDS.B3)] });
+/** Ko Zaw with the test role "Stock watcher": `stock.view` at B3 only. */
+export const WATCHER: MeResponse = meOf({ grants: [grant('stock.view', STOCK_IDS.B3)] });
 /** A user with only `product.view`: no stock code. */
 export const VIEWER: MeResponse = meOf({ grants: [grant('product.view', STOCK_IDS.B3)] });
 

@@ -27,10 +27,23 @@ import { AccessContext } from '../../../common/access/access-context.js';
 import { Can, CanFields, CanView } from '../../../common/access/declarations.js';
 import { toReadScope } from '../../../common/access/read-scope.js';
 import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
-import { EmployeeAssignments } from './employee-assignments.js';
+import { Audited } from '../../platform/index.js';
+import {
+  EMPLOYEE_BRANCH_ASSIGN,
+  EMPLOYEE_BRANCH_END,
+  EmployeeAssignments,
+} from './employee-assignments.js';
+import { EMPLOYEE_CREATE, EmployeeCreator } from './employee-creator.js';
 import { EmployeeDirectory, type EmployeePage } from './employee-directory.js';
 import { EMPLOYEE_UPDATE_FIELDS } from './employee-fields.js';
-import { Employees } from './employees.js';
+import {
+  EMPLOYEE_INVITE_CANCEL,
+  EMPLOYEE_INVITE_RESEND,
+  EMPLOYEE_RATING_SET,
+  EMPLOYEE_UPDATE,
+  Employees,
+  SESSION_REVOKED,
+} from './employees.js';
 
 // The 12 employee routes of add-employee-management (design D2 · API-PERM-02): one access declaration
 // each (CG-API-02), one service call per handler (CG-API-01). A handler whose service method is not
@@ -41,6 +54,7 @@ export class EmployeesController {
     private readonly employees: Employees,
     private readonly directory: EmployeeDirectory,
     private readonly assignments: EmployeeAssignments,
+    private readonly creator: EmployeeCreator,
   ) {}
 
   /** P1.EMP.01 — a management read; the guard hands over the scope to filter by. */
@@ -53,11 +67,12 @@ export class EmployeesController {
   /** P1.EMP.02 — 201 + Location (API-DATA-10). */
   @Post()
   @Can('employee.create', { branch: 'body.branch_ids[]' })
+  @Audited({ actions: [EMPLOYEE_CREATE] })
   async create(
     @ZBody(employeeCreateSchema) body: EmployeeCreateBody,
     @Res({ passthrough: true }) res: Response,
   ): Promise<EmployeeDto> {
-    const employee = await this.employees.create(body);
+    const employee = await this.creator.create(body);
     res.location(`/api/v1/employees/${employee.id}`);
     return employee;
   }
@@ -72,6 +87,7 @@ export class EmployeesController {
   /** P1.EMP.04 — the code of each field group the body touches. */
   @Patch(':id')
   @CanFields(EMPLOYEE_UPDATE_FIELDS, { target: 'employee:id' })
+  @Audited({ actions: [EMPLOYEE_UPDATE, EMPLOYEE_RATING_SET], target: 'employee' })
   update(
     @Param('id') id: string,
     @ZBody(employeeUpdateSchema) body: EmployeeUpdateBody,
@@ -93,27 +109,33 @@ export class EmployeesController {
   /** P1.EMP.12 */
   @Put(':id/public-rating')
   @Can('employee.rating_update', { target: 'employee:id' })
+  @Audited({ actions: [EMPLOYEE_RATING_SET], target: 'employee' })
   setRating(
     @Param('id') id: string,
     @ZBody(publicRatingSchema) body: PublicRatingBody,
-  ): Promise<EmployeeDto> {
+  ): Promise<{ public_rating: number | null }> {
     return this.employees.setRating(id, body);
   }
 
   /** P1.EMP.07 — the scope covers the target branch and the employee's branches (P1-RULE-11). */
   @Post(':id/branches')
   @Can('employee.branch_assign', { branch: 'body.branch_id', target: 'employee:id' })
-  assign(
+  @Audited({ actions: [EMPLOYEE_BRANCH_ASSIGN], target: 'employee' })
+  async assign(
     @Param('id') id: string,
     @ZBody(branchAssignSchema) body: BranchAssignBody,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<BranchAssignment> {
-    return this.assignments.assign(id, body);
+    const assignment = await this.assignments.assign(id, body);
+    res.location(`/api/v1/employees/${id}/branches/${assignment.id}`);
+    return assignment;
   }
 
   /** P1.EMP.08 — the branch is the one of the assignment (an assignment of another employee: 404). */
   @Post(':id/branches/:assignment_id/end')
   @HttpCode(200)
   @Can('employee.branch_assign', { branch: 'params.assignment_id→entity.branch_id' })
+  @Audited({ actions: [EMPLOYEE_BRANCH_END], target: 'employee' })
   endAssignment(
     @Param('id') id: string,
     @Param('assignment_id') assignmentId: string,
@@ -126,7 +148,8 @@ export class EmployeesController {
   @Post(':id/invite/resend')
   @HttpCode(202)
   @Can('employee.access_update', { target: 'employee:id' })
-  resendInvite(@Param('id') id: string): Promise<void> {
+  @Audited({ actions: [EMPLOYEE_INVITE_RESEND], target: 'employee' })
+  resendInvite(@Param('id') id: string): Promise<{ invite_last_sent_at: string }> {
     return this.employees.resendInvite(id);
   }
 
@@ -134,6 +157,7 @@ export class EmployeesController {
   @Post(':id/invite/cancel')
   @HttpCode(200)
   @Can('employee.access_update', { target: 'employee:id' })
+  @Audited({ actions: [EMPLOYEE_INVITE_CANCEL], target: 'employee' })
   cancelInvite(@Param('id') id: string): Promise<EmployeeDto> {
     return this.employees.cancelInvite(id);
   }
@@ -141,7 +165,7 @@ export class EmployeesController {
   /** P1.EMP.15 */
   @Get(':id/sessions')
   @Can('employee.access_update', { target: 'employee:id' })
-  sessions(@Param('id') id: string): Promise<SessionDto[]> {
+  sessions(@Param('id') id: string): Promise<{ items: SessionDto[] }> {
     return this.employees.sessions(id);
   }
 
@@ -149,6 +173,7 @@ export class EmployeesController {
   @Post(':id/sessions/revoke-all')
   @HttpCode(204)
   @Can('employee.access_update', { target: 'employee:id' })
+  @Audited({ actions: [SESSION_REVOKED], target: 'employee' })
   revokeAllSessions(
     @Param('id') id: string,
     @ZBody(revokeAllSchema) body: RevokeAllBody,

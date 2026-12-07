@@ -8,7 +8,10 @@ import {
   Audit,
   CodeTables,
   CompanyOfSettings,
+  EarningsFlagUsers,
   PlatformModule,
+  RealtimeDirectory,
+  RecipientDirectory,
   RegisteredGrantSource,
   SettingBranches,
   UploaderNames,
@@ -30,13 +33,16 @@ import { BranchHeaders } from './directory/branch-headers.js';
 import { BranchLocations } from './directory/branch-locations.js';
 import { DisplayNames } from './directory/display-names.js';
 import { PeopleDirectory } from './directory/people-directory.js';
-import { RecipientDirectory } from './directory/recipient-directory.js';
 import { PublicPeople } from './directory/public-people.js';
+import { EmployeeCreator } from './employees/employee-creator.js';
 import { EmployeeAssignments } from './employees/employee-assignments.js';
+import { EmployeeEvents } from './employees/employee-events.js';
+import { StatusWarnings } from './employees/status-warnings.js';
 import { EmployeeCodes } from './employees/employee-codes.js';
 import { InvitedUsers } from './employees/invited-users.js';
 import { EmployeeDirectory } from './employees/employee-directory.js';
 import { Employees } from './employees/employees.js';
+import { SessionAdminEvents } from './employees/session-admin-events.js';
 import { EmployeesController } from './employees/employees.controller.js';
 import { EligibilityFilter } from './picker/eligibility-filter.js';
 import { EmployeePicker } from './picker/employee-picker.js';
@@ -52,7 +58,11 @@ import { BranchLocationsRepository } from './repositories/branch-locations.repos
 import { CatalogueRepository } from './repositories/catalogue.repository.js';
 import { CompanyRepository } from './repositories/company.repository.js';
 import { DisplayNameRepository } from './repositories/display-name.repository.js';
+import { EmployeeDetailRepository } from './repositories/employee-detail.repository.js';
+import { EmployeeAssignmentsRepository } from './repositories/employee-assignments.repository.js';
+import { EmployeeWriteRepository } from './repositories/employee-write.repository.js';
 import { EmployeeListRepository } from './repositories/employee-list.repository.js';
+import { EmployeeCreateRepository } from './repositories/employee-create.repository.js';
 import { EmployeeRepository } from './repositories/employee.repository.js';
 import { PeopleRepository } from './repositories/people.repository.js';
 import { RecipientsRepository } from './repositories/recipients.repository.js';
@@ -96,6 +106,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     EmployeeRepository,
     RoleRepository,
     WebsiteRepository,
+    RecipientsRepository,
     PeopleDirectory,
     PublicPeople,
     DisplayNames,
@@ -118,15 +129,20 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     Branches,
     // add-employee-management (design D1 / D5).
     EmployeeCodes,
-    // add-receivables (design D1 / D9): who holds a code.
-    RecipientsRepository,
-    RecipientDirectory,
     // The INVITED users row is written by auth (add-ci-guards design D5, reading 1).
     InvitedUsers,
     EmployeeListRepository,
+    EmployeeDetailRepository,
+    EmployeeWriteRepository,
     EmployeeDirectory,
     Employees,
+    SessionAdminEvents,
     EmployeeAssignments,
+    EmployeeAssignmentsRepository,
+    EmployeeEvents,
+    StatusWarnings,
+    EmployeeCreateRepository,
+    EmployeeCreator,
     // add-service-prices (design D1 / D8): the picker and the port `catalog` implements.
     EmployeePickerRepository,
     EligibilityFilter,
@@ -150,9 +166,9 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     PeopleSeedLock,
     PilotPeople,
     BranchUsage,
-    RecipientDirectory,
     InvitedUsers,
     EligibilityFilter,
+    StatusWarnings,
   ],
 })
 export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
@@ -172,13 +188,18 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly userNames: UserNames,
     private readonly uploaderNames: UploaderNames,
     private readonly settingBranches: SettingBranches,
+    private readonly earningsFlagUsers: EarningsFlagUsers,
+    private readonly peopleRepository: PeopleRepository,
     private readonly gateGrants: RegisteredGrantSource,
+    private readonly realtimeDirectory: RealtimeDirectory,
     private readonly grantSource: GrantSource,
     private readonly websitePeople: WebsitePeople,
     private readonly displayNames: DisplayNames,
     private readonly websiteDirectory: WebsiteDirectory,
     private readonly publicPeople: PublicPeople,
     private readonly websiteRepository: WebsiteRepository,
+    private readonly recipientDirectory: RecipientDirectory,
+    private readonly recipients: RecipientsRepository,
   ) {}
 
   onModuleInit(): void {
@@ -198,6 +219,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     this.settingBranches.use(
       async (branchId) => (await this.directory.branchSummaries([branchId])).length === 1,
     );
+    // The users whose own earnings flag is unset follow the company switch (add-settings-store task 3.14).
+    this.earningsFlagUsers.use((tx) => this.peopleRepository.userIdsWithoutEarningsFlag(tx));
     // The website management: a branch's code and the names behind a change (add-website-management
     // design D1).
     this.websitePeople.use({
@@ -220,8 +243,12 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
       activeProfiles: () => this.publicPeople.activeProfiles(),
       countPublicProfiles: () => this.publicPeople.countPublicProfiles(),
     });
+    // The recipient queries of the notifications emit (add-notifications-inbox design D1 · D4).
+    this.recipientDirectory.use(this.recipients);
     // The maintenance gate decides on the same grant rows as the access guard (design D9).
     this.gateGrants.use(this.grantSource);
+    // The realtime gateway's rooms for a company-scope reader: every branch (add-realtime-gateway design D1).
+    this.realtimeDirectory.use(() => this.directory.allBranchIds());
     // sync.code_tables (design D10): the catalogue first, then the base seed that reads it.
     this.codeTables.contribute('permission catalogue', 10, async () => {
       await this.runner.run((tx) => this.catalogue.sync(tx, PERMISSIONS));

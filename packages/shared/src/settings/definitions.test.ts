@@ -165,7 +165,24 @@ describe('add-settings-store · settings · Setting definitions live in one file
  * The entries of this change and its note: every module but the later changes' (website, stock — each
  * has its own block below).
  */
-const STORE = SETTINGS.filter((entry) => entry.module !== 'website' && entry.module !== 'stock');
+// The ten payroll rules of add-payroll-runs (their own block below); payroll.manual_allocation stays here.
+const PAYROLL_RUN_KEYS: readonly string[] = [
+  'payroll.absent_daily_rate_basis',
+  'payroll.absent_deduction_enabled',
+  'payroll.branch_allocation_basis',
+  'payroll.early_leave_deduction_amount',
+  'payroll.early_leave_deduction_mode',
+  'payroll.late_count_to_absent',
+  'payroll.late_deduction_amount',
+  'payroll.late_deduction_mode',
+  'payroll.period_type',
+  'payroll.unpaid_leave_deduction_enabled',
+];
+
+const STORE = SETTINGS.filter(
+  (entry) =>
+    entry.module !== 'website' && entry.module !== 'stock' && !PAYROLL_RUN_KEYS.includes(entry.key),
+);
 
 // Design D3 — the fourteen entries, and attendance.default_radius_meters of add-branch-management,
 // which merged after this change (design D3 note · add-branch-management design D5), and
@@ -199,6 +216,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'attendance attendance.max_gps_accuracy_meters',
       'attendance attendance.qr_required',
       'attendance payroll.late_grace_minutes',
+      // add-attendance-records task 1.3 — Part 5 §17 (AR1 ★): the automatic clock-out, off by default.
+      'attendance attendance.auto_clock_out_after_shift_minutes',
       'attendance attendance.default_radius_meters',
       'dashboard dashboard.show_own_earnings_all',
       'system system.default_language',
@@ -240,6 +259,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'attendance.max_gps_accuracy_meters': 100,
       'attendance.qr_required': true,
       'payroll.late_grace_minutes': 0,
+      // add-attendance-records task 1.3 — D-ATT-04 ★ (0 = off).
+      'attendance.auto_clock_out_after_shift_minutes': 0,
       'payroll.manual_allocation': {}, // add-salaries-pay-tab — no shares stored yet
       // add-customer-management design D9 — 3 of the last 5 (D-CUS-08 · owner #6).
       'customer.preferred_barber_min_visits': 3,
@@ -327,6 +348,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'attendance.max_gps_accuracy_meters': { unit: 'meters', min: 10, max: 2000 },
       'attendance.qr_required': {},
       'payroll.late_grace_minutes': { unit: 'minutes', min: 0 },
+      'attendance.auto_clock_out_after_shift_minutes': { unit: 'minutes', min: 0 },
       'payroll.manual_allocation': {},
       'dashboard.show_own_earnings_all': {},
       'system.default_language': { choices: [1, 2] },
@@ -449,6 +471,30 @@ describe('add-website-management · website · The nine site.* keys', () => {
 // add-attendance-clock task 1.4 — spec "Four company settings control the clock" (Part 5 §17 · Part 1 §8 ·
 // P1-RULE-08 · D-PLT-16 · owner AC2 ★ · AC-S2 = A): company scope only (a branch override is refused as
 // `setting_scope`), none client-readable (the clock screen gets its mode from P5.ATT.01).
+// add-attendance-records task 1.3 — spec "The automatic clock-out is a company setting, off by default" (Part 5 §17
+// · P5-RULE-14 · D-ATT-04 ★ · AR1 ★): company scope, not client-readable, default 0 (off), minutes from 0 with
+// no maximum; the values are in values.test.ts.
+describe('add-attendance-records · attendance · The automatic clock-out is a company setting, off by default', () => {
+  const entry = SETTINGS.find(
+    (candidate) => candidate.key === 'attendance.auto_clock_out_after_shift_minutes',
+  );
+
+  it('is a company-only number in the Payroll & attendance group, default 0, not client-readable', () => {
+    expect(entry).toMatchObject({
+      module: 'attendance',
+      type: 'number',
+      default: 0,
+      scope: 'company',
+      client_readable: false,
+      validation: { unit: 'minutes', min: 0 },
+      label_key: 'settings.attendance.auto_clock_out_after_shift_minutes.label',
+      help_key: 'settings.attendance.auto_clock_out_after_shift_minutes.help',
+      impact_key: null,
+    });
+    expect(entry !== undefined && 'max' in entry.validation).toBe(false);
+  });
+});
+
 describe('add-attendance-clock · attendance · Four company settings control the clock', () => {
   const clock = SETTINGS.filter((entry) =>
     [
@@ -554,5 +600,68 @@ describe('add-product-lines · settings · stock.refund_damaged_reason_id', () =
     expect(
       SETTINGS.filter((candidate) => candidate.client_readable).map((candidate) => candidate.key),
     ).not.toContain('stock.refund_damaged_reason_id');
+  });
+});
+
+// add-payroll-runs task 1.4 — settings spec "Ten payroll rules are company settings with the defaults of
+// Part 5" (API Part 5 §17 · D-PAYR-01 · D-PAYR-05 · D-PAYR-08): module payroll, company scope only (a branch
+// write is 400 `setting_scope`), not client-readable, label and help keys of their own key.
+describe('add-payroll-runs · settings · Ten payroll rules are company settings', () => {
+  const PAYROLL = SETTINGS.filter((entry) => PAYROLL_RUN_KEYS.includes(entry.key));
+  const valueOf = (key: SettingKey) => valueSchema(settingEntry(key), {});
+
+  it('Scenario: Defaults — the ten keys and their values', () => {
+    expect(Object.fromEntries(PAYROLL.map((entry) => [entry.key, entry.default]))).toStrictEqual({
+      'payroll.absent_daily_rate_basis': 1,
+      'payroll.absent_deduction_enabled': false,
+      'payroll.branch_allocation_basis': 1,
+      'payroll.early_leave_deduction_amount': 0,
+      'payroll.early_leave_deduction_mode': 0,
+      'payroll.late_count_to_absent': 0,
+      'payroll.late_deduction_amount': 0,
+      'payroll.late_deduction_mode': 0,
+      'payroll.period_type': 1,
+      'payroll.unpaid_leave_deduction_enabled': false,
+    });
+  });
+
+  it('Scenario: No branch override — company scope, server-side only, texts of the key', () => {
+    for (const entry of PAYROLL) {
+      expect(entry).toMatchObject({
+        scope: 'company',
+        client_readable: false,
+        label_key: `settings.${entry.key}.label`,
+        help_key: `settings.${entry.key}.help`,
+        impact_key: null,
+      });
+      expect(entry).not.toHaveProperty('read_only');
+    }
+  });
+
+  it('the choice sets and the amount limits of Part 5 §17', () => {
+    expect(Object.fromEntries(PAYROLL.map((entry) => [entry.key, entry.validation]))).toStrictEqual(
+      {
+        'payroll.absent_daily_rate_basis': { choices: [1, 2, 3] },
+        'payroll.absent_deduction_enabled': {},
+        'payroll.branch_allocation_basis': { choices: [1, 2, 3] },
+        'payroll.early_leave_deduction_amount': { unit: 'MMK', min: 0 },
+        'payroll.early_leave_deduction_mode': { choices: [0, 1, 2] },
+        'payroll.late_count_to_absent': { min: 0 },
+        'payroll.late_deduction_amount': { unit: 'MMK', min: 0 },
+        'payroll.late_deduction_mode': { choices: [0, 1, 2] },
+        'payroll.period_type': { choices: [1, 2, 3, 4] },
+        'payroll.unpaid_leave_deduction_enabled': {},
+      },
+    );
+  });
+
+  it('Scenario: Invalid values — 5, -1 and 1.5 are refused, the valid ones pass', () => {
+    expect(valueOf('payroll.period_type').safeParse(5).success).toBe(false);
+    expect(valueOf('payroll.late_deduction_amount').safeParse(-1).success).toBe(false);
+    expect(valueOf('payroll.late_count_to_absent').safeParse(1.5).success).toBe(false);
+    expect(valueOf('payroll.late_deduction_mode').safeParse(3).success).toBe(false);
+    expect(valueOf('payroll.period_type').safeParse(2).success).toBe(true);
+    expect(valueOf('payroll.late_deduction_amount').safeParse(100).success).toBe(true);
+    expect(valueOf('payroll.late_count_to_absent').safeParse(3).success).toBe(true);
   });
 });

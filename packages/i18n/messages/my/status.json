@@ -18,7 +18,8 @@
     "transfer_short": "လို {n}",
     "transfer_over": "ပို {n}",
     "reopened": "ပြန်ဖွင့် ×{n}",
-    "no_price": "{name} တွင် စျေးနှုန်းမရှိ"
+    "no_price": "{name} တွင် စျေးနှုန်းမရှိ",
+    "waiting_to_post": "Post ရန် စောင့်နေ"
   },
   "bookings": {
     "CANCELLED": "ပယ်ဖျက်ပြီး",
@@ -169,5 +170,29 @@
     "ACTIVE": "အသုံးပြုဆဲ",
     "INACTIVE": "ပိတ်ထား",
     "ARCHIVED": "Archive လုပ်ထား"
+  },
+  "movementType": {
+    "1": "ဝယ်ယူ",
+    "2": "လွှဲပို့",
+    "3": "လွှဲလက်ခံ",
+    "4": "ရောင်းချ",
+    "5": "ရောင်းပြန်လက်ခံ",
+    "6": "သုံးစွဲ",
+    "7": "စစ်ဆေးမှု ပြင်ဆင်",
+    "8": "လက်ဖြင့် ပြင်ဆင်"
+  },
+  "products": {
+    "ACTIVE": "အသုံးပြုဆဲ",
+    "INACTIVE": "ပိတ်ထား",
+    "ARCHIVED": "Archive လုပ်ထား"
+  },
+  "suppliers": {
+    "ACTIVE": "အသုံးပြုဆဲ",
+    "INACTIVE": "ပိတ်ထား",
+    "ARCHIVED": "Archive လုပ်ထား"
+  },
+  "stock_adjustment_reasons": {
+    "ACTIVE": "အသုံးပြုဆဲ",
+    "INACTIVE": "ပိတ်ထား"
   }
 }
