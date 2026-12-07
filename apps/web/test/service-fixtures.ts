@@ -59,6 +59,27 @@ export const CATEGORY: ServiceCategoryDto = serviceCategorySchema.parse({
   updated_at: '2026-10-05T09:00:00.000+06:30',
 });
 
+/** The Kids category of the scenarios (`service_count` as the panel's `include_counts` answers it). */
+export const categoryOf = (
+  overrides: Partial<ServiceCategoryDto> & Pick<ServiceCategoryDto, 'id' | 'name_mm'>,
+): ServiceCategoryDto =>
+  serviceCategorySchema.parse({
+    name_en: null,
+    sort_order: 1,
+    status: ServiceStatus.ACTIVE,
+    archived_at: null,
+    updated_at: '2026-10-05T09:00:00.000+06:30',
+    ...overrides,
+  });
+
+export const CATEGORY_KIDS = categoryOf({
+  id: '0199a3f2-0000-7000-8010-0000000000b2',
+  name_mm: 'ကလေး',
+  name_en: 'Kids',
+  sort_order: 2,
+  service_count: 0,
+});
+
 export const service = (
   id: string,
   members: Pick<ServiceListItemDto, 'name_mm' | 'name_en' | 'sort_order'> &

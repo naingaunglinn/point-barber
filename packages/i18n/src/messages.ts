@@ -29,6 +29,8 @@ import pwaEn from '../messages/en/pwa.json';
 import reasonEn from '../messages/en/reason.json';
 import receiptEn from '../messages/en/receipt.json';
 import receiptsEn from '../messages/en/receipts.json';
+import reportEn from '../messages/en/report.json';
+import reportsEn from '../messages/en/reports.json';
 import scheduleEn from '../messages/en/schedule.json';
 import searchEn from '../messages/en/search.json';
 import servicesEn from '../messages/en/services.json';
@@ -72,6 +74,8 @@ import pwaMy from '../messages/my/pwa.json';
 import reasonMy from '../messages/my/reason.json';
 import receiptMy from '../messages/my/receipt.json';
 import receiptsMy from '../messages/my/receipts.json';
+import reportMy from '../messages/my/report.json';
+import reportsMy from '../messages/my/reports.json';
 import scheduleMy from '../messages/my/schedule.json';
 import searchMy from '../messages/my/search.json';
 import servicesMy from '../messages/my/services.json';
@@ -121,6 +125,8 @@ const MESSAGES = {
     reason: reasonEn,
     receipt: receiptEn,
     receipts: receiptsEn,
+    report: reportEn,
+    reports: reportsEn,
     schedule: scheduleEn,
     search: searchEn,
     services: servicesEn,
@@ -166,6 +172,8 @@ const MESSAGES = {
     reason: reasonMy,
     receipt: receiptMy,
     receipts: receiptsMy,
+    report: reportMy,
+    reports: reportsMy,
     schedule: scheduleMy,
     search: searchMy,
     services: servicesMy,

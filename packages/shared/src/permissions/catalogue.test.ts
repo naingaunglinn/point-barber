@@ -76,6 +76,8 @@ const PART8_REPORT_MODULES = new Set([
 const PART6_TRANSFER_MODULES = new Set(['transfer']);
 /** The `leave` module of add-leave-requests (below); `leave_type` is the master list of add-leave-types. */
 const PART2_LEAVE_MODULES = new Set(['leave']);
+/** The `attendance` module of add-attendance-records (below); `attendance_qr` is the branch QR of add-attendance-clock. */
+const PART5_ATTENDANCE_MODULES = new Set(['attendance']);
 /** The `purchase` module of add-purchases (below). */
 const PART6_PURCHASE_MODULES = new Set(['purchase']);
 
@@ -158,6 +160,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART3_MODULES,
       ...PART4_MODULES,
       ...PART5_ATTENDANCE_QR_MODULES,
+      ...PART5_ATTENDANCE_MODULES,
       ...PART5_MODULES,
       ...PART5_CATEGORY_MODULES,
       ...PART5_COMMISSION_MODULES,
@@ -690,6 +693,28 @@ describe('add-leave-requests · leave · The leave module has five permission co
 
   it('types a leave code', () => {
     const code: PermissionCode = 'leave.approve';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-attendance-records task 1.2 — spec "The attendance module has four permission codes" (Part 5 §14 ·
+// ADR-011 · ADR-012 · API-PERM-06 · D-ROLE-09): three crud codes and the special `attendance.resolve`, all at
+// branch level, each with its label key. The seed roles: base-seed.int.test.ts.
+describe('add-attendance-records · attendance · The attendance module has four permission codes', () => {
+  it('holds the four codes, each branch level with its label key', () => {
+    const attendance = PERMISSIONS.filter((entry) => PART5_ATTENDANCE_MODULES.has(entry.module));
+    expect(
+      attendance.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['attendance.view', 'crud · branch', 'permission.attendance.view'],
+      ['attendance.create', 'crud · branch', 'permission.attendance.create'],
+      ['attendance.update', 'crud · branch', 'permission.attendance.update'],
+      ['attendance.resolve', 'special · branch', 'permission.attendance.resolve'],
+    ]);
+  });
+
+  it('types an attendance code', () => {
+    const code: PermissionCode = 'attendance.resolve';
     expect(permissionLevel(code)).toBe('branch');
   });
 });

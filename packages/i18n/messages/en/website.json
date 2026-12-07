@@ -2,7 +2,11 @@
   "nav": {
     "title": "Website",
     "overview": "Overview",
-    "branches": "Branches"
+    "branches": "Branches",
+    "team": "Team public profiles",
+    "services": "Services on the website",
+    "company": "Company info",
+    "qr": "Booking QR codes"
   },
   "toast": {
     "live": "Saved — live on the website within a few seconds",
@@ -78,5 +82,27 @@
     "affected": "Saved. {count} bookings fall on these dates — call the customers to move or cancel them.",
     "truncated": "Showing the first {shown} of {total} bookings.",
     "booking": "{time} · {barber}"
+  },
+  "team": {
+    "on_website": "On the website",
+    "not_shown": "Not shown",
+    "rating_caption": "Point rating",
+    "no_rating": "No rating yet",
+    "today_at": "Today at {branches}",
+    "not_today": "Not at a branch today",
+    "empty": "There are no active employees.",
+    "edit_profile": "Edit profile",
+    "rate": "Rate"
+  },
+  "services": {
+    "on_website": "On the website",
+    "not_shown": "Not shown",
+    "empty": "There are no services."
+  },
+  "qr": {
+    "copy_link": "Copy link",
+    "copied": "Copied",
+    "hidden_note": "Hidden from the website — the link still works",
+    "code_label": "QR code of the booking link of {branch}"
   }
 }

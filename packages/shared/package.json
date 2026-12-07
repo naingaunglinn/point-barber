@@ -2,6 +2,7 @@
   "name": "@point/shared",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "files": [
     "dist",
     "definitions"
