@@ -42,6 +42,7 @@
   "tab": {
     "profile": "Profile",
     "branches": "ဆိုင်ခွဲများ",
+    "schedule": "အလုပ်ချိန်ဇယား",
     "access": "ဝင်ခွင့်",
     "services": "ဝန်ဆောင်မှုများ"
   },
@@ -76,7 +77,9 @@
     "lastSent": "ဖိတ်စာ နောက်ဆုံးပို့ချိန်",
     "activatedAt": "စတင်သုံးချိန်",
     "lastLogin": "နောက်ဆုံးဝင်ချိန်",
-    "lockedUntil": "ပိတ်ထားချိန်"
+    "lockedUntil": "ပိတ်ထားချိန်",
+    "devices": "စက်များ",
+    "noDevices": "စက် မရှိပါ"
   },
   "invite": {
     "resend": "ဖိတ်စာ ပြန်ပို့မယ်",
