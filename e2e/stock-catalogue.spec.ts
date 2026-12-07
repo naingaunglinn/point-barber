@@ -204,7 +204,7 @@ test.describe('9.1 U Kyaw Zin works the product catalogue (1280 × 800)', () => 
           one(
             `SELECT is_sellable || ':' || coalesce(sell_price_amount::text, '-') FROM products WHERE id = '${wax}';`,
           ),
-        ).toBe('f:-');
+        ).toBe('false:-');
 
         // Archive it, find it under "Show archived", restore it.
         await page.getByTestId('product-archive').click();
