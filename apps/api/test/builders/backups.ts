@@ -43,3 +43,41 @@ export function grantBackupRestorer(
 ): Promise<Assignment> {
   return grant(prisma, 'Backup restorer', 'backup.restore', scope, employeeId);
 }
+
+export interface BackupRunSpec {
+  readonly kind: 1 | 2 | 3 | 4;
+  readonly status: 1 | 2 | 3;
+  readonly startedAt: string;
+  readonly finishedAt?: string;
+  readonly sizeBytes?: number;
+  readonly location?: string;
+  readonly performedBy?: string;
+  readonly reason?: string;
+}
+
+/**
+ * One `backup_runs` row with the members a read scenario names. The CHECKs are met by default: a FAILED run
+ * has a message, a RESTORE has its authoriser (U Kyaw Zin) and reason. Returns the id.
+ */
+export async function insertBackupRun(prisma: PrismaService, spec: BackupRunSpec): Promise<string> {
+  const id = crypto.randomUUID();
+  await prisma.backup_runs.create({
+    data: {
+      id,
+      kind: spec.kind,
+      status: spec.status,
+      started_at: new Date(spec.startedAt),
+      finished_at: spec.finishedAt === undefined ? null : new Date(spec.finishedAt),
+      size_bytes: spec.sizeBytes ?? null,
+      location: spec.location ?? null,
+      ...(spec.status === 3 ? { error_message: 'scenario failure' } : {}),
+      ...(spec.kind === 4
+        ? {
+            performed_by_user_id: spec.performedBy ?? FIXTURE_IDS.users.E001,
+            reason: spec.reason ?? 'scenario restore',
+          }
+        : {}),
+    },
+  });
+  return id;
+}

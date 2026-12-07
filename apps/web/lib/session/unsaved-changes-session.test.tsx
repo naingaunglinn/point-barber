@@ -164,6 +164,17 @@ describe('The staff shell asks before it leaves a page with unsaved edits (tasks
   });
 });
 
+/** Presses a control; the item of the user menu is inside the ▾ menu, which opens first. */
+async function press(testId: string) {
+  if (testId === 'user-menu-sign-out') {
+    fireEvent.pointerDown(await screen.findByTestId('user-menu-toggle'), {
+      button: 0,
+      pointerType: 'mouse',
+    });
+  }
+  fireEvent.click(await screen.findByTestId(testId));
+}
+
 describe('Sign out asks first and leaves without a second question (tasks 3.1, 3.2)', () => {
   const unload = () => {
     const event = new Event('beforeunload', { cancelable: true });
@@ -182,7 +193,7 @@ describe('Sign out asks first and leaves without a second question (tasks 3.1, 3
       </>,
     );
     type(field, '09 400 000 112');
-    fireEvent.click(await screen.findByTestId(testId));
+    await press(testId);
     const dialog = await question();
     expect(logouts()).toBe(0);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
@@ -195,7 +206,7 @@ describe('Sign out asks first and leaves without a second question (tasks 3.1, 3
     const field = await openPage();
     type(field, '09 400 000 112');
     expect(unload()).toBe(true);
-    fireEvent.click(await screen.findByTestId('user-menu-sign-out'));
+    await press('user-menu-sign-out');
     fireEvent.click(within(await question()).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/login?reason=1'));
     expect(logouts()).toBe(1);
@@ -204,7 +215,7 @@ describe('Sign out asks first and leaves without a second question (tasks 3.1, 3
 
   it('without edits Sign out goes at once', async () => {
     await openPage();
-    fireEvent.click(await screen.findByTestId('user-menu-sign-out'));
+    await press('user-menu-sign-out');
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/login?reason=1'));
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
