@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { SessionDto } from '@point/shared';
 
 import type { Tx } from '../database/transaction-runner.js';
 import { type InvitedUserInput, type UserAccountStatus, UserAccounts } from './user-accounts.js';
@@ -44,6 +45,19 @@ export class RegisteredUserAccounts extends UserAccounts {
 
   override cancelInvite(tx: Tx, userId: string): Promise<void> {
     return this.current().cancelInvite(tx, userId);
+  }
+
+  override sessionsOf(userId: string, currentSessionId: string | null): Promise<SessionDto[]> {
+    return this.current().sessionsOf(userId, currentSessionId);
+  }
+
+  override revokeAllSessions(
+    tx: Tx,
+    userId: string,
+    reason: number,
+    byUserId: string | null,
+  ): Promise<number> {
+    return this.current().revokeAllSessions(tx, userId, reason, byUserId);
   }
 
   private current(): UserAccounts {
