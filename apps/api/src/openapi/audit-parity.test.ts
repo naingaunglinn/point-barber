@@ -39,12 +39,14 @@ const LIST_ITEM_PROPERTIES: Record<string, Schema> = {
   link_path: nullableString,
 };
 
+const LIST_ITEM: Schema = {
+  type: 'object',
+  required: ['id', 'occurred_at', 'source', 'action', 'entity_type', 'has_changes'],
+  properties: LIST_ITEM_PROPERTIES,
+};
+
 const PART8: Record<string, Schema> = {
-  AuditEventListItem: {
-    type: 'object',
-    required: ['id', 'occurred_at', 'source', 'action', 'entity_type', 'has_changes'],
-    properties: LIST_ITEM_PROPERTIES,
-  },
+  AuditEventListItem: LIST_ITEM,
   AuditEvent: {
     type: 'object',
     required: [
@@ -74,7 +76,8 @@ const PART8: Record<string, Schema> = {
       },
       before_data: { type: ['object', 'null'] },
       after_data: { type: ['object', 'null'] },
-      related: { type: 'array', items: { $ref: '#/components/schemas/AuditEventListItem' } },
+      // The YAML writes a $ref to AuditEventListItem; the parity reads the shape it points at.
+      related: { type: 'array', items: LIST_ITEM },
     },
   },
 };
