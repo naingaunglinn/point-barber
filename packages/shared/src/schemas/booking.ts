@@ -7,9 +7,6 @@ import {
   CustomerStatus,
   LocationType,
 } from '../constants/status.js';
-import { ErrorCode } from '../constants/error-codes.js';
-import { AVAILABILITY_ITEM_PATTERN } from './availability.js';
-import { CATALOGUE_CODE_PREFIX } from './catalogue-code.js';
 import { customerNameSchema, customerPhoneSchema } from './customers.js';
 import { warningSchema } from './sales.js';
 import {
@@ -200,7 +197,7 @@ export type BookingCancelInfoDto = z.infer<typeof bookingCancelInfoSchema>;
 export type BookingDto = z.infer<typeof bookingSchema>;
 export type BookingCreatedDto = z.infer<typeof bookingCreatedSchema>;
 
-// add-booking-reschedule-cancel — P3.BKG.07 · 08 · 09 · 11 · 12 (OpenAPI Part 3 `RescheduleRequest`, `RescheduleItem`,
+// add-booking-reschedule-cancel — P3.BKG.07 · 08 · 09 (OpenAPI Part 3 `RescheduleRequest`, `RescheduleItem`,
 // `ReschedulePreview`, `CancelRequest` · design D3 · D5 · RC-1 ★ · API-ERR-03). Request objects are plain z.object: the
 // branch, the customer and the phone are not members, so a request that sends one has it stripped.
 
@@ -254,49 +251,6 @@ export const cancelRequestSchema = z.object({
   note: z.string().max(1_000).nullable().optional(),
 });
 
-/** A repeatable query member: none → an empty list, one value → a list of one. */
-const listOf = (value: unknown): unknown[] => {
-  if (value === undefined) return [];
-  const list: unknown[] = Array.isArray(value) ? value : [value];
-  return list;
-};
-
-/**
- * The shared members of P3.BKG.11 / 12: `keep` (a booking item id, repeatable) and `item` (`service` or
- * `service:variant`, repeatable); none of the two = every current item is kept. `employee_id` and `location_type`
- * default to the booking's, so neither has a default here.
- */
-const rescheduleAvailabilityMembers = {
-  keep: z.preprocess(listOf, z.array(z.uuid())),
-  item: z.preprocess(listOf, z.array(z.string().regex(AVAILABILITY_ITEM_PATTERN))),
-  employee_id: z.uuid().optional(),
-  location_type: z.coerce
-    .number()
-    .pipe(z.literal([LocationType.BRANCH, LocationType.HOME]))
-    .optional(),
-};
-
-/** P3.BKG.11 query — the date strip; `from … to` default to the advance window. */
-export const rescheduleDatesQuerySchema = z
-  .object({ ...rescheduleAvailabilityMembers, from: wireDate.optional(), to: wireDate.optional() })
-  .check((ctx) => {
-    const { from, to } = ctx.value;
-    if (from !== undefined && to !== undefined && to < from) {
-      ctx.issues.push({
-        code: 'custom',
-        message: `${CATALOGUE_CODE_PREFIX}${ErrorCode.END_BEFORE_START}`,
-        path: ['to'],
-        input: to,
-      });
-    }
-  });
-
-/** P3.BKG.12 query — the slots of one date. */
-export const rescheduleSlotsQuerySchema = z.object({
-  ...rescheduleAvailabilityMembers,
-  date: wireDate,
-});
-
 /** OpenAPI `ProposedItem` — `reason` says why the row has its price (RC-1 ★ · design D3). */
 export const proposedItemSchema = z.strictObject({
   booking_item_id: z.uuid().nullable(),
@@ -346,6 +300,4 @@ export const reschedulePreviewSchema = z.strictObject({
 export type RescheduleItem = z.infer<typeof rescheduleItemSchema>;
 export type RescheduleRequest = z.infer<typeof rescheduleRequestSchema>;
 export type CancelRequest = z.infer<typeof cancelRequestSchema>;
-export type RescheduleDatesQuery = z.infer<typeof rescheduleDatesQuerySchema>;
-export type RescheduleSlotsQuery = z.infer<typeof rescheduleSlotsQuerySchema>;
 export type ReschedulePreviewDto = z.infer<typeof reschedulePreviewSchema>;

@@ -19,7 +19,6 @@ import { BookingCreate } from './bookings/booking-create.js';
 import { BookingChangesController } from './changes/booking-changes.controller.js';
 import { ReschedulePlanner } from './changes/reschedule-planner.js';
 import { ReschedulePreview } from './changes/reschedule-preview.js';
-import { RescheduleReads } from './changes/reschedule-reads.js';
 import { BookingDetails } from './bookings/booking-details.js';
 import { MyBookings } from './bookings/my-bookings.js';
 import { BookingItems } from './bookings/booking-items.js';
@@ -102,7 +101,6 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingChangesRepository,
     ReschedulePlanner,
     ReschedulePreview,
-    RescheduleReads,
     BookingDetails,
     MyBookings,
     BookingPricing,
