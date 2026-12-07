@@ -190,3 +190,63 @@ test.describe('7.3 Signed out from another device', () => {
     }
   });
 });
+
+test.describe('7.3 A role change reaches the open app', () => {
+  // The producer on `main` is P1.EMP.07 / 08 (branch assignment and its end), which publishes
+  // `session.updated { reason: 'scope_changed' }` to the person (add-employee-management PR 13). The assignment
+  // starts on a day far ahead, so it changes nothing Ko Aung can do today, and it ends the same day in the
+  // cleanup; the day moves on with the clock so a stack that has run before has no overlapping row.
+  test('Scenario: An admin changes Ko Aung’s branches — his open Today asks GET /v1/me once, with no reload', async ({
+    browser,
+    playwright,
+  }) => {
+    const adminApi = await apiAs(playwright, await sessionOf(playwright, EMAIL.kyawZin));
+    const aung = await pageAs(browser, laptopSession, DESKTOP);
+    const meCalls: string[] = [];
+    aung.page.on('request', (request) => {
+      if (request.method() === 'GET' && new URL(request.url()).pathname === '/api/v1/me') {
+        meCalls.push(request.url());
+      }
+    });
+    const day = new Date(
+      Date.now() + (400 + (Math.floor(Date.now() / 60_000) % 3_000)) * 86_400_000,
+    )
+      .toISOString()
+      .slice(0, 10);
+    let assignmentId: string | undefined;
+    const employeeId = sql(`SELECT id FROM employees WHERE employee_code = 'E004';`).trim();
+    try {
+      const opened = socketOpened(aung.page);
+      await aung.page.goto('/today');
+      await expect(aung.page.getByTestId('today')).toBeVisible();
+      await opened;
+      // Marks this document: a reload or a navigation would lose it.
+      await aung.page.evaluate('window.__openDocument = true');
+      const before = meCalls.length;
+
+      const assigned = await adminApi.post(`/api/v1/employees/${employeeId}/branches`, {
+        headers: APP_HEADERS,
+        data: {
+          branch_id: sql(`SELECT id FROM branches WHERE code = 'B1';`).trim(),
+          effective_from: day,
+        },
+      });
+      expect(assigned.status()).toBe(201);
+      assignmentId = z.object({ id: z.string() }).parse(await assigned.json()).id;
+
+      await expect.poll(() => meCalls.length - before, { timeout: 10_000 }).toBeGreaterThan(0);
+      expect(meCalls.length - before).toBe(1);
+      expect(await aung.page.evaluate('window.__openDocument')).toBe(true);
+    } finally {
+      if (assignmentId !== undefined) {
+        const ended = await adminApi.post(
+          `/api/v1/employees/${employeeId}/branches/${assignmentId}/end`,
+          { headers: APP_HEADERS, data: { effective_to: day } },
+        );
+        expect(ended.status()).toBe(200);
+      }
+      await aung.context.close();
+      await adminApi.dispose();
+    }
+  });
+});
