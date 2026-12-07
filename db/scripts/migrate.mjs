@@ -65,6 +65,58 @@ async function installPgBoss() {
   }
 }
 
+// add-backup-restore design D3 · P8-RULE-09 · CG-OBS-03: the login role of the backup container. It reads
+// everything (`pg_read_all_data`: every table of every schema, `pgboss` included) and writes nothing. The
+// step runs on every deploy, is idempotent and sets the password every time, so rotating the password is a
+// deploy. The statements that carry the password never reach the server log.
+const BACKUP_ROLE = 'point_backup';
+
+async function installBackupRole() {
+  const password = process.env.POINT_BACKUP_DB_PASSWORD;
+  if (password === undefined || password === '') {
+    throw new Error(`POINT_BACKUP_DB_PASSWORD is required (the password of role ${BACKUP_ROLE})`);
+  }
+  const boss = new PgBoss({
+    connectionString: process.env.MIGRATE_DATABASE_URL,
+    schema: PGBOSS_SCHEMA,
+    max: 1,
+    migrate: false,
+    createSchema: false,
+    supervise: false,
+    schedule: false,
+  });
+  boss.on('error', (error) => console.error(`migrate: backup role: ${error.message}`));
+  await boss.start();
+  try {
+    // One connection (max: 1), so the SETs hold for every statement below.
+    const db = boss.getDb();
+    for (const sql of [
+      `SET log_statement = 'none'`,
+      `SET log_min_error_statement = 'panic'`,
+      `SET log_min_duration_statement = -1`,
+      `SELECT format('CREATE ROLE %I', '${BACKUP_ROLE}') AS statement
+       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${BACKUP_ROLE}')`,
+    ]) {
+      const { rows } = await db.executeSql(sql);
+      if (rows[0]?.statement !== undefined) await db.executeSql(rows[0].statement);
+    }
+    const alter = await db.executeSql(
+      `SELECT format('ALTER ROLE %I WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD %L',
+                     '${BACKUP_ROLE}', $1::text) AS statement`,
+      [password],
+    );
+    await db.executeSql(alter.rows[0].statement);
+    await db.executeSql(`GRANT pg_read_all_data TO ${BACKUP_ROLE}`);
+    const connect = await db.executeSql(
+      `SELECT format('GRANT CONNECT ON DATABASE %I TO %I', current_database(), '${BACKUP_ROLE}') AS statement`,
+    );
+    await db.executeSql(connect.rows[0].statement);
+    console.log(`migrate: role ${BACKUP_ROLE} ready (read-only, pg_read_all_data)`);
+  } finally {
+    await boss.stop({ graceful: false });
+  }
+}
+
 const steps = [
   {
     name: 'prisma migrate deploy',
@@ -79,6 +131,19 @@ const steps = [
     run: async () => {
       try {
         await installPgBoss();
+        return 0;
+      } catch (error) {
+        // The message only: a connection error can carry the connection string.
+        console.error(`migrate: ${error instanceof Error ? error.message : String(error)}`);
+        return 1;
+      }
+    },
+  },
+  {
+    name: 'backup role',
+    run: async () => {
+      try {
+        await installBackupRole();
         return 0;
       } catch (error) {
         // The message only: a connection error can carry the connection string.

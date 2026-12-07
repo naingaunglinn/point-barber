@@ -52,6 +52,23 @@ describe('access — any staff member with the branch in read scope, no code', (
     );
   });
 
+  it('Scenario: an unknown branch id is 404 not_found for a company-scope caller too, with the same body on all three routes', async () => {
+    const unknown = randomUUID();
+    const strip = ({ request_id: _id, instance: _at, ...rest }: Record<string, unknown>) => rest;
+    const outside = await get('E006', 'dates', base(B3));
+    for (const [route, query] of [
+      ['dates', base(unknown)],
+      ['slots', `${base(unknown)}&date=2026-10-06`],
+      ['next', base(unknown)],
+    ] as const) {
+      const res = await get('E001', route, query);
+      expect(res.status).toBe(404);
+      expect(strip(res.body as Record<string, unknown>)).toStrictEqual(
+        strip(outside.body as Record<string, unknown>),
+      );
+    }
+  });
+
   it('Scenario: the other two lookups answer 404 for the same branch', async () => {
     const slots = await get('E006', 'slots', `${base(B3)}&date=2026-10-06`);
     const next = await get('E006', 'next', base(B3));

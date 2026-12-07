@@ -11,6 +11,10 @@ export interface ClosedRow {
   readonly closed_by_user_id: string;
 }
 
+/** The key of a branch-day in a set of days (`closedKeys`). */
+export const dayKeyOf = (branchId: string, businessDate: string): string =>
+  `${branchId}:${businessDate}`;
+
 const dayKey = (branchId: string, businessDate: string): string =>
   `day:${branchId}:${businessDate}`;
 
@@ -52,6 +56,22 @@ export class DailyClosingsRepository {
       throw new Error('A CLOSED daily_closings row without closed_at / closed_by_user_id');
     }
     return { closed_at: row.closed_at, closed_by_user_id: row.closed_by_user_id };
+  }
+
+  /** The CLOSED ones of the branch-days, as `<branch_id>:<business_date>` keys, in one statement. */
+  async closedKeys(
+    db: Tx,
+    days: readonly { readonly branch_id: string; readonly business_date: string }[],
+  ): Promise<ReadonlySet<string>> {
+    if (days.length === 0) return new Set();
+    const rows = await db.$queryRaw<{ branch_id: string; business_date: string }[]>`
+      SELECT d.branch_id::text AS branch_id, to_char(d.business_date, 'YYYY-MM-DD') AS business_date
+      FROM daily_closings d
+      JOIN unnest(${days.map((day) => day.branch_id)}::uuid[], ${days.map((day) => day.business_date)}::date[])
+        AS p(branch_id, business_date)
+        ON p.branch_id = d.branch_id AND p.business_date = d.business_date
+      WHERE d.status = ${DailyClosingStatus.CLOSED}`;
+    return new Set(rows.map((row) => dayKeyOf(row.branch_id, row.business_date)));
   }
 
   /**
