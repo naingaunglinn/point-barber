@@ -55,7 +55,4 @@ export const EXPORT_EXTENSIONS: Readonly<Record<ExportFormat, string>> = {
   [ExportFormat.PDF]: 'pdf',
 };
 
-/** The statuses `export.ready` announces (the job ended). */
-export const EXPORT_READY_STATUSES = ['completed', 'failed'] as const;
-
 export const EXPORT_STATUSES = ['queued', 'running', 'completed', 'failed'] as const;

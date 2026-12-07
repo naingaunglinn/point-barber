@@ -32,16 +32,6 @@ describe('Attachments.newGeneratedKey', () => {
     expect(storage_key).toBe(`att/2026/10/${id}/original.pdf`);
   });
 
-  it('the prefix of an export file is exports (add-data-export task 3.9)', () => {
-    const attachments = new Attachments(
-      {} as AttachmentsRepository,
-      new FixedClock(new Date('2026-09-30T18:00:00Z')),
-      CONFIG,
-    );
-    const { id, storage_key } = attachments.newGeneratedKey('csv', 'exports');
-    expect(storage_key).toBe(`exports/2026/10/${id}/original.csv`);
-  });
-
   it('a new id on every call', () => {
     const attachments = new Attachments(
       {} as AttachmentsRepository,

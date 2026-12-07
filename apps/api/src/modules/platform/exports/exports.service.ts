@@ -33,7 +33,7 @@ import type { ExportLanguage, ExportRow, ExportSource } from './export-source.js
 // `REPEATABLE READ READ ONLY` snapshot that counts (422 above 50,000) and, for a CSV or XLSX of 5,000 rows or
 // fewer, reads the rows. 200 = the file, nothing stored; 202 = the `exports` row, the audit row and the job
 // `export.run` in one transaction. Every accepted export writes the audit row `export.run` with its
-// transaction (P8-RULE-20); a refused one writes none.
+// transaction (P8-RULE-20); a refused one writes none. The handler of `export.run` comes with part B.
 
 export const EXPORT_RUN = 'export.run';
 export const EXPORT_AUDIT_ACTION = 'export.run';

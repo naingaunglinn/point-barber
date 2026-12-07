@@ -29,7 +29,6 @@ import { CodeTables } from './code-tables/code-tables.js';
 import { ChromiumDocumentRenderer } from './documents/chromium-renderer.js';
 import { DocumentRenderer } from './documents/document-renderer.js';
 import { ExportPolicy } from './exports/export-policy.js';
-import { ExportRunJob } from './exports/export-run.job.js';
 import { ExportSources } from './exports/export-source.js';
 import { ExportsController } from './exports/exports.controller.js';
 import { ExportsService } from './exports/exports.service.js';
@@ -161,7 +160,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     BackupsController,
     SettingsWriteController,
     AttachmentsController,
-    // add-data-export part B — P8.EXP.01 (the other three routes come with ExportJobs).
+    // add-data-export task 2.4 — P8.EXP.01 (the other three routes come with ExportJobs, part B).
     ExportsController,
     // add-notifications-inbox A2 — the bell's reads (P8.NTF.01 / 02).
     NotificationsController,
@@ -211,7 +210,6 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     ExportPolicy,
     ExportsRepository,
     ExportsService,
-    ExportRunJob,
     Audit,
     AuditReads,
     AuditedInterceptor,
