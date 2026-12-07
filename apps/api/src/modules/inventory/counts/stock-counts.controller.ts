@@ -106,7 +106,7 @@ export class StockCountsController {
     @Param('id') id: string,
     @ZQuery(countReviewQuerySchema) query: CountReviewQuery,
   ): Promise<CountReview> {
-    return this.reviews.review(id, query.filter);
+    return this.reviews.review(id, query.filter, AccessContext.viewScope('purchase'));
   }
 
   /** P6.CNT.07 — an action: 200 with the count and its warnings; a POSTED count answers as it is. */

@@ -21,5 +21,32 @@
     },
     "none": "—",
     "emptyFiltered": "ဤစစ်ထုတ်မှုနှင့် ကိုက်ညီသော ဝန်ဆောင်မှု မရှိပါ။"
+  },
+  "category": {
+    "title": "Category များ",
+    "label": "Category များ အစဉ်လိုက်",
+    "new": "Category ထည့်မယ်",
+    "empty": "Category မရှိသေးပါ။",
+    "rename": "အမည်ပြင်မယ်",
+    "form": {
+      "titleNew": "Category ထည့်မယ်",
+      "titleEdit": "Category အမည်ပြင်မယ်"
+    },
+    "field": {
+      "name": "အမည်",
+      "status": "အခြေအနေ",
+      "active": "အသုံးပြုဆဲ",
+      "inactive": "ပိတ်ထား"
+    },
+    "toast": {
+      "saved": "Category သိမ်းပြီးပါပြီ",
+      "archived": "Category ကို archive လုပ်ပြီးပါပြီ",
+      "reordered": "အစဉ် သိမ်းပြီးပါပြီ"
+    },
+    "archive": {
+      "title": "Category Archive လုပ်မယ်",
+      "confirm": "“{name}” ကို archive လုပ်မလား။ ဝန်ဆောင်မှုအသစ်အတွက် နောက်ထပ် မပြတော့ပါ။ ပြန်ပြင်၍ မရပါ။",
+      "action": "Archive လုပ်မယ်"
+    }
   }
 }
