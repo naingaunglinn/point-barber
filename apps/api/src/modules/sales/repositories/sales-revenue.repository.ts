@@ -52,7 +52,7 @@ interface RefundRow {
 }
 
 /** `branch_id` of `alias` inside the scope. `'all'` keeps the leading column of `(branch_id, business_date)` usable. */
-function scopeOf(alias: string, scope: ScopeFilter): Prisma.Sql {
+export function scopeOf(alias: string, scope: ScopeFilter): Prisma.Sql {
   const column = Prisma.raw(`${alias}.branch_id`);
   return scope.branchIds === 'all'
     ? Prisma.sql`${column} IN (SELECT id FROM branches WHERE company_id = ${scope.companyId}::uuid)`

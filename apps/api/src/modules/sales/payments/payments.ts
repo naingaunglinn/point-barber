@@ -353,6 +353,9 @@ export class Payments {
         after: { payment_id: payment.id, collected_by_employee_id: collectorId },
         actor_user_id: viewer.actor.user_id,
       });
+      // The last write: `sale.updated` `payments`, ids only (P4-RULE-21 · Part 4 §10); none on a repeat, a voided
+      // payment or a refusal, which return or throw above.
+      await this.saleEvents.updated(tx, sale, visit, 'payments', viewer.actor.user_id);
       return sale.id;
     });
     return this.saleOf(viewer, saleId);

@@ -58,7 +58,7 @@ async function axeViolations(page: Page): Promise<string[]> {
 }
 
 test.describe('add-employee-management · organization · Team › Employees end to end', () => {
-  test('14.4 — Ma Hnin opens Ko Aung: two tabs, the name as text, the rating saved as 4.5 (1280 × 800)', async ({
+  test('14.4 — Ma Hnin opens Ko Aung: three tabs, the name as text, the rating saved as 4.5 (1280 × 800)', async ({
     browser,
   }) => {
     const { context, page } = await pageAs(browser, hnin, DESKTOP);
@@ -68,9 +68,11 @@ test.describe('add-employee-management · organization · Team › Employees end
     await page.getByTestId('employee-row-E004').click();
     await expect(page).toHaveURL(/\/employees\/[0-9a-f-]{36}$/);
     await expect(page.getByTestId('employee-header')).toContainText('E004');
-    await expect(page.getByRole('tab')).toHaveCount(2);
+    // Profile, Branches and — she holds `schedule.*` for B3, Ko Aung's branch — the Schedule tab of add-schedule-patterns.
+    await expect(page.getByRole('tab')).toHaveCount(3);
     await expect(page.getByTestId('employee-tab-profile')).toBeVisible();
     await expect(page.getByTestId('employee-tab-branches')).toBeVisible();
+    await expect(page.getByTestId('employee-tab-schedule')).toBeVisible();
     await expect(page.getByTestId('employee-tab-access')).toHaveCount(0);
 
     // The name is text, not an input; the rating is the one control she may change.
