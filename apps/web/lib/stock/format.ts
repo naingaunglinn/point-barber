@@ -5,3 +5,8 @@ const MINUS = '−';
 export function quantityText(quantity: number): string {
   return quantity < 0 ? `${MINUS}${-quantity}` : String(quantity);
 }
+
+/** A movement's signed quantity ("+5", "−1"): an addition carries its plus (spec "The Movements screen"). */
+export function signedQuantityText(quantity: number): string {
+  return quantity > 0 ? `+${quantity}` : quantityText(quantity);
+}

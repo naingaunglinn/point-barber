@@ -356,3 +356,111 @@ describe('generated P8.RPT.03 = OpenAPI Part 8 /reports/barber-performance (task
         expect(generated[bound], `${name} ${bound}`).toBe(schema[bound]);
   });
 });
+
+// add-reports-sales tasks 5.2 and 5.5 — P8.RPT.04 (③ Payments) and P8.RPT.05 (④ Discounts & refunds): the query
+// parameters of point-sdd docs/api/openapi/part8-platform.yaml `/reports/payments` and `/reports/discounts-refunds`
+// (copied: CI does not check out point-sdd).
+describe.each([
+  [
+    '/reports/payments',
+    'P8.RPT.04',
+    {
+      compare: { type: 'boolean' },
+      payment_method_id: { type: 'array', items: { type: 'string', format: 'uuid' } },
+      verified: { type: 'boolean' },
+      collected_by_employee_id: { type: 'array', items: { type: 'string', format: 'uuid' } },
+      detail: { type: 'string', enum: ['payments'] },
+    },
+  ],
+  [
+    '/reports/discounts-refunds',
+    'P8.RPT.05',
+    {
+      compare: { type: 'boolean' },
+      discount_code_id: { type: 'array', items: { type: 'string', format: 'uuid' } },
+      employee_id: { type: 'array', items: { type: 'string', format: 'uuid' } },
+      detail: { type: 'string', enum: ['refunds', 'requests', 'adjustments'] },
+    },
+  ],
+] as const)('generated %s (%s) = OpenAPI Part 8 query parameters', (path, _id, own) => {
+  type Parameter = { name: string; in: string; schema: Schema };
+  const parameters = (doc.paths[path]?.get as unknown as { parameters: Parameter[] }).parameters;
+  const uuids = { type: 'array', items: { type: 'string', format: 'uuid' } };
+  const CONTRACT: Record<string, Schema> = {
+    from: date,
+    to: date,
+    branch_id: uuids,
+    ...own,
+    sort: { type: 'string' },
+    cursor: { type: 'string' },
+    limit: { type: 'integer', minimum: 1, maximum: 100 },
+  };
+
+  it('takes exactly the contract query parameters', () => {
+    expect(parameters.map((parameter) => parameter.name).sort()).toStrictEqual(
+      Object.keys(CONTRACT).sort(),
+    );
+    expect(parameters.every((parameter) => parameter.in === 'query')).toBe(true);
+  });
+
+  it.each(Object.entries(CONTRACT))('parameter %s has the contract type', (name, schema) => {
+    const generated = parameters.find((parameter) => parameter.name === name)?.schema as Schema;
+    expectParity(schema, generated, name);
+    for (const bound of ['minimum', 'maximum'])
+      if (schema[bound] !== undefined)
+        expect(generated[bound], `${name} ${bound}`).toBe(schema[bound]);
+  });
+});
+
+// add-reports-sales task 3.8 — P8.RPT.02 (① Sales summary): the query parameters of point-sdd docs/api/openapi/
+// part8-platform.yaml `/reports/sales` (copied: CI does not check out point-sdd). `cursor` and `limit` are the shared
+// `Cursor` / `Limit` parameters of the contract.
+describe('generated P8.RPT.02 = OpenAPI Part 8 /reports/sales (task 3.8)', () => {
+  type Parameter = { name: string; in: string; schema: Schema };
+  const operation = (
+    doc.paths['/reports/sales']?.get as unknown as {
+      parameters: Parameter[];
+      responses: Record<string, unknown>;
+    }
+  ).parameters;
+  const uuids = { type: 'array', items: { type: 'string', format: 'uuid' } };
+  const CONTRACT: Record<string, Schema> = {
+    from: date,
+    to: date,
+    branch_id: uuids,
+    compare: { type: 'boolean' },
+    category_id: uuids,
+    service_id: uuids,
+    product_id: uuids,
+    line_type: { type: 'array', items: { type: 'integer', enum: [1, 2, 3] } },
+    group_by: {
+      type: 'string',
+      enum: ['day', 'week', 'month', 'branch', 'category', 'service', 'product'],
+    },
+    detail: { type: 'string', enum: ['sales'] },
+    sort: { type: 'string' },
+    cursor: { type: 'string' },
+    limit: { type: 'integer', minimum: 1, maximum: 100 },
+  };
+
+  it('takes exactly the contract query parameters', () => {
+    expect(operation.map((parameter) => parameter.name).sort()).toStrictEqual(
+      Object.keys(CONTRACT).sort(),
+    );
+    expect(operation.every((parameter) => parameter.in === 'query')).toBe(true);
+  });
+
+  it.each(Object.entries(CONTRACT))('parameter %s has the contract type', (name, schema) => {
+    const generated = operation.find((parameter) => parameter.name === name)?.schema as Schema;
+    expectParity(schema, generated, name);
+    for (const bound of ['minimum', 'maximum'])
+      if (schema[bound] !== undefined)
+        expect(generated[bound], `${name} ${bound}`).toBe(schema[bound]);
+  });
+
+  it('answers 200 ReportResult', () => {
+    expect(JSON.stringify(doc.paths['/reports/sales']?.get?.responses['200'])).toContain(
+      '#/components/schemas/ReportResult',
+    );
+  });
+});

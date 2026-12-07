@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { type SettingKey, settingDefault } from '@point/shared';
+import { COMPANY_ROOM, type SettingKey, sessionUpdated, settingDefault } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { DomainEvents } from '../../../common/events/domain-events.js';
@@ -7,7 +7,7 @@ import { uuidV7 } from '../../../common/http/uuid-v7.js';
 import { Clock } from '../../../common/clock/clock.js';
 import { Audit } from '../audit/audit.service.js';
 import { SettingsRepository } from '../repositories/settings.repository.js';
-import { CompanyOfSettings } from './ports.js';
+import { CompanyOfSettings, EarningsFlagUsers } from './ports.js';
 import { sameValue } from './resolve.js';
 import { SettingsReader } from './settings-reader.js';
 
@@ -20,6 +20,9 @@ import { SettingsReader } from './settings-reader.js';
 // an existing row to its parent value — the company effective value for a branch row, the default for
 // the company row — and never inserts or deletes one. It lives beside the audit writer in
 // PlatformModule, whose instance carries the people module's rules.
+
+/** The company value that every unset `employees.show_own_earnings` follows (D-DSH-03 · D-ROLE-06). */
+const EARNINGS_SWITCH: SettingKey = 'dashboard.show_own_earnings_all';
 
 export interface SettingWriteRequest {
   readonly key: SettingKey;
@@ -49,6 +52,7 @@ export class SettingsWrites {
     private readonly audit: Audit,
     private readonly events: DomainEvents,
     private readonly clock: Clock,
+    private readonly flagUsers: EarningsFlagUsers,
   ) {}
 
   async write(tx: Tx, request: SettingWriteRequest): Promise<SettingWriteResult> {
@@ -74,7 +78,7 @@ export class SettingsWrites {
       this.audit.skip();
       return { changed: false };
     }
-    await this.changed(request, written.id, stored === null ? null : stored.value, value);
+    await this.changed(tx, request, written.id, stored === null ? null : stored.value, value);
     return { changed: true };
   }
 
@@ -105,7 +109,7 @@ export class SettingsWrites {
       this.audit.skip();
       return { changed: false };
     }
-    await this.changed(request, updated.id, stored.value, parent);
+    await this.changed(tx, request, updated.id, stored.value, parent);
     return { changed: true };
   }
 
@@ -118,6 +122,7 @@ export class SettingsWrites {
 
   /** One audit row `{ key, branch_id, value }` before and after, and `settings.changed` after commit. */
   private async changed(
+    tx: Tx,
     request: SettingResetRequest,
     rowId: string,
     before: unknown,
@@ -132,6 +137,18 @@ export class SettingsWrites {
       after: { key, branch_id: branchId, value: after },
       branch_id: branchId,
     });
-    this.events.collect({ name: 'settings.changed', payload: { key, branch_id: branchId } });
+    // To the `company` room (Part 1 §11): the key and the branch only, never the value.
+    this.events.collect({
+      name: 'settings.changed',
+      payload: { key, branch_id: branchId },
+      rooms: [COMPANY_ROOM],
+    });
+    // The company earnings switch changes the effective flag of every user whose own flag is unset (P1-RULE-06):
+    // one `session.updated` each, so their app reads `/me` again.
+    if (key === EARNINGS_SWITCH && branchId === null) {
+      for (const userId of await this.flagUsers.userIds(tx)) {
+        this.events.collect(sessionUpdated(userId, 'settings_changed'));
+      }
+    }
   }
 }

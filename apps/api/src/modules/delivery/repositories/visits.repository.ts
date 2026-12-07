@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { type CustomerQuery, LocationType, VisitStatus } from '@point/shared';
+import { type CustomerQuery, ErrorCode, LocationType, VisitStatus } from '@point/shared';
 import { z } from 'zod';
 
 import type { ReadScope } from '../../../common/access/read-scope.js';
+import { isVisitOnePerBooking } from '../../../common/database/errors.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
+import { ProblemException } from '../../../common/http/problem.exception.js';
 import { READ_ROW_CEILING, assertWithinCeiling } from '../../../common/limits.js';
 import { Prisma } from '../../../generated/prisma/client.js';
 
@@ -216,45 +218,78 @@ export class VisitsRepository {
   }
 
   /**
-   * A walk-in visit at the branch, recorded by the caller (the performer, or a colleague with `proxy_reason`) (status 1 STARTED, location 1 BRANCH). A late entry
-   * (D-VIS-13) carries its reason and note, `started_at` from paper and `recorded_at` = now, which is
-   * the row's created_at (the Visit DTO's `recorded_at`).
+   * A visit at the branch (status 1 STARTED), recorded by the caller (the performer, or a colleague with
+   * `proxy_reason`). A walk-in passes `booking_id` null, `performer_change_reason` null, location 1 BRANCH and
+   * no address; a booking visit takes the booking's id, location and address (add-booking-visit-start design
+   * D2 step 7). A late entry (D-VIS-13) carries its reason and note, `started_at` from paper and `recorded_at`
+   * = now, which is the row's created_at (the Visit DTO's `recorded_at`). A second visit for one booking hits
+   * `visits_one_per_booking` and answers 409 `invalid_transition` (design D4).
    */
-  insertWalkIn(
+  async insertVisit(
     tx: Tx,
     row: {
       id: string;
       client_request_id: string;
       branch_id: string;
+      booking_id: string | null;
       performed_by_employee_id: string;
+      performer_change_reason: string | null;
       started_by_user_id: string;
       proxy_reason: number | null;
+      location_type: number;
+      home_address: string | null;
       started_at: Date;
       recorded_at: Date;
       business_date: string;
       late_entry: { reason: number; note: string | null } | null;
     },
   ): Promise<VisitRow> {
-    return tx.visits.create({
-      data: {
-        id: row.id,
-        client_request_id: row.client_request_id,
-        branch_id: row.branch_id,
-        performed_by_employee_id: row.performed_by_employee_id,
-        proxy_reason: row.proxy_reason,
-        location_type: LocationType.BRANCH,
-        status: VisitStatus.STARTED,
-        started_at: row.started_at,
-        started_by_user_id: row.started_by_user_id,
-        business_date: day(row.business_date),
-        is_late_entry: row.late_entry !== null,
-        late_entry_reason: row.late_entry?.reason ?? null,
-        late_entry_note: row.late_entry?.note ?? null,
-        created_at: row.recorded_at,
-        updated_at: row.recorded_at,
-      },
-      select: VISIT,
+    try {
+      return await tx.visits.create({
+        data: {
+          id: row.id,
+          client_request_id: row.client_request_id,
+          branch_id: row.branch_id,
+          booking_id: row.booking_id,
+          performed_by_employee_id: row.performed_by_employee_id,
+          performer_change_reason: row.performer_change_reason,
+          proxy_reason: row.proxy_reason,
+          location_type: row.location_type,
+          home_address: row.home_address,
+          status: VisitStatus.STARTED,
+          started_at: row.started_at,
+          started_by_user_id: row.started_by_user_id,
+          business_date: day(row.business_date),
+          is_late_entry: row.late_entry !== null,
+          late_entry_reason: row.late_entry?.reason ?? null,
+          late_entry_note: row.late_entry?.note ?? null,
+          created_at: row.recorded_at,
+          updated_at: row.recorded_at,
+        },
+        select: VISIT,
+      });
+    } catch (error) {
+      if (isVisitOnePerBooking(error))
+        throw new ProblemException(ErrorCode.INVALID_TRANSITION, 409);
+      throw error;
+    }
+  }
+
+  /** The one visit of a booking (`visits_one_per_booking`), or null. */
+  findByBookingId(db: Tx, bookingId: string): Promise<VisitRow | null> {
+    return db.visits.findUnique({ where: { booking_id: bookingId }, select: VISIT });
+  }
+
+  /** The visit ids of the bookings (one query, `ANY`), for `Booking.visit_id` (add-booking-visit-start design D6). */
+  async idsByBookingIds(db: Tx, bookingIds: readonly string[]): Promise<Map<string, string>> {
+    const rows = await db.visits.findMany({
+      where: { booking_id: { in: [...bookingIds] } },
+      select: { id: true, booking_id: true },
+      take: bookingIds.length,
     });
+    const ids = new Map<string, string>();
+    for (const row of rows) if (row.booking_id !== null) ids.set(row.booking_id, row.id);
+    return ids;
   }
 
   find(db: Tx, id: string): Promise<VisitRow | null> {
@@ -425,5 +460,34 @@ export class VisitsRepository {
     const rows = await db.$queryRaw<unknown[]>`
       SELECT count(*)::int AS total ${FROM_VISITS} ${whereOf(filter)}`;
     return z.object({ total: z.number().int() }).parse(rows[0]).total;
+  }
+
+  /**
+   * The visits of one business date at the branches of the scope that the employee performed or whose START the
+   * employee's user recorded (P5.ATR.07 · D-ATT-06), by start time, then id; `take` rows.
+   */
+  async evidenceOf(
+    db: Tx,
+    key: {
+      readonly employee_id: string;
+      readonly user_id: string | null;
+      readonly date: string;
+      readonly scope: ReadScope;
+      readonly take: number;
+    },
+  ): Promise<VisitRow[]> {
+    return db.visits.findMany({
+      where: {
+        business_date: day(key.date),
+        ...(key.scope === 'all' ? {} : { branch_id: { in: [...key.scope] } }),
+        OR: [
+          { performed_by_employee_id: key.employee_id },
+          ...(key.user_id === null ? [] : [{ started_by_user_id: key.user_id }]),
+        ],
+      },
+      orderBy: [{ started_at: 'asc' }, { id: 'asc' }],
+      take: key.take,
+      select: VISIT,
+    });
   }
 }

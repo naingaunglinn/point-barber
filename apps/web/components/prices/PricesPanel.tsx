@@ -42,6 +42,7 @@ import {
 } from '../../lib/prices/queries';
 import { useBranch } from '../../lib/session/branch';
 import { MainQueryState } from '../../lib/session/main-query-state';
+import { useMe } from '../../lib/session/use-me';
 import { PriceGridEdit, type PriceEditResult } from './PriceGridEdit';
 import { PriceGridSchedule } from './PriceGridSchedule';
 import { type HistoryKey, PriceHistoryDrawer } from './PriceHistoryDrawer';
@@ -65,6 +66,7 @@ export function PricesPanel({ serviceId, initialBranchId }: PricesPanelProps) {
   const grid = useTranslations('common.grid');
   const { locale, profile } = useFormat('PricesPanel');
   const access = usePriceAccess();
+  const me = useMe().data;
   const today = todayMmt(useNow());
   const service = useServiceDetail(serviceId);
 
@@ -186,6 +188,7 @@ export function PricesPanel({ serviceId, initialBranchId }: PricesPanelProps) {
         today={today}
         serviceName={serviceName}
         labelOf={label}
+        userId={me?.user.id ?? ''}
         onClose={(result?: PriceEditResult) => {
           setEditing(false);
           setWarnings(result?.warnings ?? []);

@@ -36,6 +36,7 @@ export interface PickerRow {
   readonly name_en: string | null;
   readonly sku: string | null;
   readonly is_sellable: boolean;
+  readonly sell_price_amount: bigint | null;
   readonly status: number;
   readonly quantity_on_hand: number;
   readonly effective_threshold: number | null;
@@ -49,6 +50,7 @@ const rowSchema = z.object({
   name_en: z.string().nullable(),
   sku: z.string().nullable(),
   is_sellable: z.boolean(),
+  sell_price_amount: z.bigint().nullable(),
   status: z.int(),
   quantity_on_hand: z.int(),
   effective_threshold: z.int().nullable(),
@@ -71,7 +73,7 @@ export class ProductPickerRepository {
           LIMIT ${RECENT_USAGE_PRODUCTS}) r ON r.product_id = p.id`
       : Prisma.empty;
     const rows = await db.$queryRaw<unknown[]>`
-      SELECT p.id, p.category_id, p.name_mm, p.name_en, p.sku, p.is_sellable, p.status,
+      SELECT p.id, p.category_id, p.name_mm, p.name_en, p.sku, p.is_sellable, p.sell_price_amount, p.status,
         coalesce(l.quantity_on_hand, 0)::int AS quantity_on_hand,
         coalesce(l.low_stock_threshold, p.default_low_stock_threshold) AS effective_threshold,
         ${usage ? Prisma.sql`(r.rank IS NOT NULL)` : Prisma.sql`FALSE`} AS recent

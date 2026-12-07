@@ -37,4 +37,55 @@ describe('SearchInput', () => {
     expect(onSearch).toHaveBeenCalledTimes(2);
     expect(document.activeElement).not.toBe(field);
   });
+
+  it('as a combobox it names its list, passes the keys on and keeps the focus on Enter', () => {
+    const onSearch = vi.fn();
+    const onKeyDown = vi.fn();
+    renderIntl(
+      <SearchInput
+        value="su"
+        onChange={vi.fn()}
+        onSearch={onSearch}
+        placeholder={PLACEHOLDER}
+        combobox={{ expanded: true, controls: 'list-1', activeDescendant: 'option-2', onKeyDown }}
+      />,
+    );
+    const field = screen.getByRole('combobox', { name: PLACEHOLDER });
+    expect(field.getAttribute('aria-expanded')).toBe('true');
+    expect(field.getAttribute('aria-controls')).toBe('list-1');
+    expect(field.getAttribute('aria-activedescendant')).toBe('option-2');
+    field.focus();
+    fireEvent.keyDown(field, { key: 'ArrowDown' });
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onSearch).toHaveBeenCalledWith('su');
+    expect(document.activeElement).toBe(field);
+  });
+
+  it('a combobox key handler that calls preventDefault keeps the field from searching', () => {
+    const onSearch = vi.fn();
+    renderIntl(
+      <SearchInput
+        value="su"
+        onChange={vi.fn()}
+        onSearch={onSearch}
+        placeholder={PLACEHOLDER}
+        combobox={{ expanded: true, controls: 'list-1', onKeyDown: (e) => e.preventDefault() }}
+      />,
+    );
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+    expect(onSearch).not.toHaveBeenCalled();
+  });
+
+  it('a collapsed combobox does not point at a list that is not there', () => {
+    renderIntl(
+      <SearchInput
+        value=""
+        onChange={vi.fn()}
+        placeholder={PLACEHOLDER}
+        combobox={{ expanded: false, controls: 'list-1', onKeyDown: vi.fn() }}
+      />,
+    );
+    expect(screen.getByRole('combobox').getAttribute('aria-controls')).toBeNull();
+  });
 });

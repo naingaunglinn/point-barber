@@ -42,7 +42,9 @@
   "tab": {
     "profile": "Profile",
     "branches": "Branches",
-    "access": "Access"
+    "schedule": "Schedule",
+    "access": "Access",
+    "services": "Services"
   },
   "toast": {
     "created": "Employee added",
@@ -75,7 +77,9 @@
     "lastSent": "Invite last sent",
     "activatedAt": "Activated",
     "lastLogin": "Last sign-in",
-    "lockedUntil": "Locked until"
+    "lockedUntil": "Locked until",
+    "devices": "Devices",
+    "noDevices": "No devices"
   },
   "invite": {
     "resend": "Resend invite",
