@@ -11,6 +11,7 @@ import {
   ManualIncomeStatus,
   ProxyReason,
   RevokeReason,
+  StockCountStatus,
   VisitStatus,
 } from '../constants/status.js';
 import { NotificationCategory } from '../shapes.js';
@@ -374,6 +375,22 @@ export const leaveRequested = defineRealtimeEvent({
   entity: { type: 'leaves', id_member: 'leave_id' },
 });
 
+/**
+ * add-stock-counts task 5.2 · Part 6 §11 · API-RT-02 / 03 (design D12): a count was started, entered, added to,
+ * posted or cancelled — the phones counting together refetch it. Ids, the status and the two progress numbers
+ * only: no expected quantity, no name, no note (owner RT-11 = B). The room is `branch:<the count's branch>`.
+ */
+export const stockCountUpdated = defineRealtimeEvent({
+  name: 'stock.count_updated',
+  payload: z.strictObject({
+    count_id: z.uuid(),
+    status: codeOf(StockCountStatus),
+    counted: z.int().min(0),
+    total: z.int().min(0),
+  }),
+  entity: { type: 'stock_counts', id_member: 'count_id' },
+});
+
 /** The catalogue, in alphabetical order of the event names. */
 export const REALTIME_EVENTS = [
   attendanceClocked,
@@ -399,6 +416,7 @@ export const REALTIME_EVENTS = [
   scheduleChanged,
   sessionRevoked,
   sessionUpdatedEvent,
+  stockCountUpdated,
   visitCompleted,
   visitFinished,
   visitIncomplete,
