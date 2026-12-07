@@ -21,12 +21,10 @@ import {
 
 import { UserMenu } from '../../components/employees/UserMenu';
 import { WithOfflineHelp } from '../../components/pos/OfflineHelp';
-import { GlobalSearch, GlobalSearchButton } from '../../components/search/GlobalSearch';
 import { StaffBottomNav, useStaffRail } from '../../components/pos/StaffBottomNav';
 import { GlobalSearch, GlobalSearchButton } from '../../components/search/GlobalSearch';
 import { api, setApiHandlers } from '../api/client';
 import { useInstallListener } from '../pwa/use-install-capability';
-import { clearRecentSearches } from '../search/recent';
 import { RealtimeProvider } from '../realtime/provider';
 import { clearRecentSearches } from '../search/recent';
 import { BranchProvider, initialBranchId, startBranchOf } from './branch';
