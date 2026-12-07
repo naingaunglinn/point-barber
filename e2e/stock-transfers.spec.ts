@@ -224,6 +224,8 @@ test.describe('8.1 Flow "send and receive" — T1, B1 to B3', () => {
     const phone = await pageAs(browser, aung, MOBILE);
     await phone.page.goto('/today');
     await phone.page.getByTestId(`today-transfer-${id}`).click();
+    // The tap navigates: scan the receive page, not the page being left (no title or heading yet).
+    await expect(phone.page.getByTestId('receive-form')).toBeVisible();
     await expectNoViolations(phone.page);
     await expectNoOverflow(phone.page, MOBILE.width);
     await receiveOnScreen(phone.page, 4, 'One jar cracked on the way');
