@@ -344,6 +344,8 @@ export class Customers {
     if (row === null) return { customer: null };
     if (row.archived_at !== null) return { customer: null, archived: true };
     const lastVisit = await this.port().lastVisitAt(db, row.id, scope);
+    // P3-RULE-03 · add-staff-booking task 5.1: the BOOKED bookings from now on at a branch in the read scope.
+    const upcoming = await this.bookings.upcoming(db, row.id, scope, this.clock.now());
     return {
       customer: {
         id: row.id,
@@ -352,7 +354,11 @@ export class Customers {
         status: row.status as CustomerLookupDto['status'],
         notes: row.notes,
         last_visit_at: lastVisit === null ? null : toMmtIso(lastVisit),
-        upcoming_bookings: [],
+        upcoming_bookings: upcoming.map((booking) => ({
+          id: booking.id,
+          starts_at: toMmtIso(booking.starts_at),
+          branch_id: booking.branch_id,
+        })),
       },
     };
   }

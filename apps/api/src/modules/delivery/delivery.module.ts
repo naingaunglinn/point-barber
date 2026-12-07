@@ -9,8 +9,12 @@ import { InventoryModule } from '../inventory/index.js';
 import { PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
 import { PlatformModule } from '../platform/index.js';
-import { SchedulingModule, VisitBusyRegistry } from '../scheduling/index.js';
 import { SalesModule, VisitsRegistry } from '../sales/index.js';
+import {
+  EvidenceVisitsRegistry,
+  SchedulingModule,
+  VisitBusyRegistry,
+} from '../scheduling/index.js';
 import { VisitsRepository } from './repositories/visits.repository.js';
 import { DeliveryBookingVisits } from './visits/delivery-booking-visits.js';
 import { DeliveryVisitsPort } from './visits/delivery-visits-port.js';
@@ -56,6 +60,8 @@ import { Visits } from './visits/visits.js';
 export class DeliveryModule implements OnModuleInit {
   constructor(
     private readonly registry: VisitsRegistry,
+    private readonly evidence: EvidenceVisitsRegistry,
+    private readonly visits: Visits,
     private readonly port: DeliveryVisitsPort,
     private readonly bookingLookup: BookingVisitLookup,
     private readonly bookingVisits: DeliveryBookingVisits,
@@ -68,6 +74,8 @@ export class DeliveryModule implements OnModuleInit {
 
   onModuleInit(): void {
     this.registry.use(this.port);
+    // add-attendance-records design D1: the evidence panel's visits (P5.ATR.07) — scheduling declares the port.
+    this.evidence.use({ evidenceOf: (db, query) => this.visits.evidenceOf(db, query) });
     // add-booking-visit-start design D1: `booking` declares the port, `delivery` answers it.
     this.bookingLookup.use(this.bookingVisits);
     // add-availability-lookup design D1: `scheduling` declares the port, `delivery` implements it.
