@@ -98,6 +98,13 @@ and `customers` (`booking`) inside `sales` repositories, ① also reads `service
 scope. These are the standing read-only cross-module exception of CG-ARCH-02 ("the report queries of ADR-015"); no
 report writes a table, so the ownership list gains no write.
 
+The audit log of `add-audit-log-screen` (design D1 · P8.AUD.01 / 02) lives in `platform/audit`. `AuditReadRepository`
+reads `audit_events` (which `platform` owns) and, read-only, `user_sessions` (the device of a row), `attachments` (is a
+row's attachment a staff document), `cash_outs` (is the cash out of a `cash_out.*` row a staff advance) and
+`expense_categories` (the SALARY system category) for the private-row classes of P8-RULE-06 — the same standing
+read-only exception of CG-ARCH-02. It writes no table and no `audit_events` row; the actors' names come through the
+`UploaderNames` port that `people` registers.
+
 `add-reports-operations` (design D1 · task 1.1) adds the four report definitions of ⑦ – ⑩ to that layer, each registered
 at module start by the module that owns its data: `payroll/reports` (⑦), `scheduling/attendance/reports` (⑧),
 `booking/reports` (⑨) and `inventory/reports` (⑩). They write no table, so the ownership list gains no row. ⑨'s

@@ -18,6 +18,8 @@ import {
   attendanceSummaryItemSchema,
   attendanceSummarySchema,
   attendanceTodaySchema,
+  auditEventListItemSchema,
+  auditEventSchema,
   branchAssignSchema,
   branchAssignmentSchema,
   branchCreateSchema,
@@ -3011,6 +3013,108 @@ const SEARCH_PATHS = {
   },
 };
 
+// add-audit-log-screen task 3.2 — P8.AUD.01 / 02 as OpenAPI Part 8 1.6.0 writes them (`auditList`, `auditGet`): a read-only
+// log (no write route — D-AUD-02); a hidden row is left out of the list and answers 404 on a single read (P8-RULE-06).
+const AUDIT_PATHS = {
+  '/audit-events': {
+    get: {
+      tags: ['audit'],
+      operationId: 'auditList',
+      summary: 'Audit log (P8.AUD.01) — newest first, keyset cursor',
+      'x-permission':
+        'audit.view (branch — rows of the grant’s branches and the caller’s own rows; other branch-less rows company scope; private rows also their private key at company scope — owner AL-A = A)',
+      parameters: [
+        { name: 'entity_type', in: 'query', schema: { type: 'string' } },
+        { name: 'entity_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        { name: 'actor_user_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        {
+          name: 'branch_id',
+          in: 'query',
+          style: 'form',
+          explode: true,
+          schema: { type: 'array', items: { type: 'string', format: 'uuid' } },
+          description:
+            'Repeatable; a branch outside the grant narrows the result to the caller’s own rows of it (API-PERM-03)',
+        },
+        {
+          name: 'source',
+          in: 'query',
+          style: 'form',
+          explode: true,
+          schema: { type: 'array', items: { type: 'integer', enum: [1, 2, 3] } },
+          description: '1 APP · 2 DB_TRIGGER · 3 SYSTEM_JOB (D-AUD-02); repeatable',
+        },
+        {
+          name: 'action',
+          in: 'query',
+          schema: { type: 'string' },
+          description: 'Prefix match, e.g. sale.',
+        },
+        { name: 'request_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        {
+          name: 'from',
+          in: 'query',
+          schema: { type: 'string', format: 'date' },
+          description: 'MMT date on occurred_at; default today − 6',
+        },
+        {
+          name: 'to',
+          in: 'query',
+          schema: { type: 'string', format: 'date' },
+          description: 'Default today; at most 366 days (422 range_too_long)',
+        },
+        { name: 'cursor', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['items', 'next_cursor'],
+                properties: {
+                  items: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/AuditEventListItem' },
+                  },
+                  next_cursor: { type: ['string', 'null'] },
+                  total: { type: ['integer', 'null'] },
+                },
+              },
+            },
+          },
+        },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '422': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/audit-events/{id}': {
+    get: {
+      tags: ['audit'],
+      operationId: 'auditGet',
+      summary: 'Audit event detail (P8.AUD.02)',
+      'x-permission': 'audit.view (as P8.AUD.01 — a hidden row answers 404)',
+      parameters: [ID_PARAMETER],
+      responses: {
+        '200': { description: 'OK', ...json('AuditEvent') },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 export function buildOpenApiDocument(version: string): JsonSchema {
   return {
     openapi: '3.1.0',
@@ -3104,6 +3208,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...COMMISSION_PATHS,
       ...CUSTOMER_PATHS,
       ...SEARCH_PATHS,
+      ...AUDIT_PATHS,
       ...LEAVE_TYPE_PATHS,
       ...LEAVE_PATHS,
       ...TRANSFER_PATHS,
@@ -3157,6 +3262,9 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         BookingSearchHit: schema(bookingSearchHitSchema),
         SaleSearchHit: schema(saleSearchHitSchema),
         SearchHit: schema(searchHitSchema),
+        // add-audit-log-screen task 3.2 — the two DTOs of P8.AUD.01 / 02 (OpenAPI Part 8 1.6.0).
+        AuditEventListItem: schema(auditEventListItemSchema),
+        AuditEvent: schema(auditEventSchema),
         CustomerStats: schema(customerStatsSchema),
         CustomerUpdate: schema(customerUpdateSchema, 'input'),
         TimelineEntry: schema(timelineEntrySchema),
