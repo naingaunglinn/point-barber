@@ -44,6 +44,7 @@ import {
 import { EmployeeDirectory } from './employee-directory.js';
 import { SessionAdminEvents } from './session-admin-events.js';
 import { EmployeeEvents } from './employee-events.js';
+import { StatusWarnings } from './status-warnings.js';
 
 export const EMPLOYEE_UPDATE = 'employee.update';
 export const EMPLOYEE_RATING_SET = 'employee.rating_set';
@@ -133,6 +134,7 @@ export class Employees {
     private readonly company: CurrentCompany,
     private readonly admins: CompanyAdmin,
     private readonly assignments: EmployeeAssignmentsRepository,
+    private readonly warnings: StatusWarnings,
   ) {}
 
   /** P1.EMP.02 — tasks 3.x. */
@@ -165,7 +167,7 @@ export class Employees {
    * row, then the sessions and the assignments, all in one transaction. The same status writes nothing.
    * Leaving (0, 2, 3) refuses the last company admin, then ends the open assignments, signs the person out
    * (reason 4) and disables the login; 1 enables the login again and restores nothing else (task 5.4).
-   * `warnings` stays empty until the providers of PR 12 (task 5.5).
+   * Leaving then asks `StatusWarnings` (after the writes, design D7); re-activation answers `[]`.
    */
   setStatus(
     id: string,
@@ -211,6 +213,14 @@ export class Employees {
       } else {
         await this.accounts.reactivate(tx, user.id);
       }
+      const warnings = leaving
+        ? await this.warnings.collect(tx, {
+            employee_id: id,
+            status: body.status,
+            effective_date: date,
+            now,
+          })
+        : [];
       await this.audit.emit({
         action: EMPLOYEE_STATUS,
         entity_type: ENTITY,
@@ -222,7 +232,7 @@ export class Employees {
       });
       if (open.length > 0) await this.site.touch(tx, ['barbers']);
       if (leaving) this.events.deactivated(id, user.id);
-      return { ...(await this.directory.detail(id)), warnings: [] };
+      return { ...(await this.directory.detail(id)), warnings };
     });
   }
 
