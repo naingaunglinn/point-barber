@@ -18,6 +18,7 @@ import { isUuid, uuidV7 } from '../../../common/http/uuid-v7.js';
 import { Audit } from '../../platform/index.js';
 import { CurrentCompany } from '../../people/index.js';
 import { CatalogueOrder } from '../catalogue-order.js';
+import { ServiceOptions } from '../options/service-options.js';
 import { ServiceListRepository } from '../repositories/service-list.repository.js';
 import {
   type ServiceChanges,
@@ -81,6 +82,7 @@ export class ServiceWrites {
     private readonly listRepository: ServiceListRepository,
     private readonly detail: ServiceDetail,
     private readonly order: CatalogueOrder,
+    private readonly options: ServiceOptions,
     private readonly audit: Audit,
     private readonly company: CurrentCompany,
     private readonly clock: Clock,
@@ -90,7 +92,8 @@ export class ServiceWrites {
   create(body: ServiceCreateBody): Promise<ServiceDto> {
     return this.runner.run(async (tx) => {
       assertNoZawgyi(texts(body));
-      if (body.pricing_mode === ServicePricingMode.OPTIONS)
+      // An OPTIONS service brings its options (P2-RULE-02 · design D5); refused before any lock or insert.
+      if (body.pricing_mode === ServicePricingMode.OPTIONS && body.options === undefined)
         throw new ProblemException(ErrorCode.OPTIONS_REQUIRED, 422);
       const now = this.clock.now();
       // The category is read under `FOR SHARE`: an archive racing this create waits, so no row is orphaned.
@@ -126,6 +129,12 @@ export class ServiceWrites {
         })),
         now,
       );
+      // The rules of the options write apply to `options`; no simple price exists yet, so no warning. A SIMPLE
+      // service has no groups (P2-RULE-02): an `options` member sent with `pricing_mode` 1 is not read.
+      const options =
+        body.pricing_mode === ServicePricingMode.OPTIONS && body.options !== undefined
+          ? (await this.options.set(tx, id, body.options)).view.groups
+          : undefined;
       const row = await this.stored(tx, id);
       await this.audit.emit({
         action: SERVICE_CREATE,
@@ -133,7 +142,7 @@ export class ServiceWrites {
         entity_id: id,
         branch_id: null,
         before: null,
-        after: { ...members(row), branches },
+        after: { ...members(row), branches, ...(options === undefined ? {} : { options }) },
       });
       return this.detail.get(tx, id, VIEWER);
     });
@@ -150,7 +159,12 @@ export class ServiceWrites {
       const stored = await this.lockLive(tx, id);
       assertFresh(stored.updated_at, body.expected_updated_at);
       assertNoZawgyi(texts(body));
-      if (body.pricing_mode === ServicePricingMode.OPTIONS)
+      // SIMPLE → OPTIONS goes through `PUT …/options` only (P2-RULE-02 · D5); 2 on a service that is already
+      // OPTIONS changes nothing (a form that sends its whole body keeps working).
+      if (
+        body.pricing_mode === ServicePricingMode.OPTIONS &&
+        stored.pricing_mode === ServicePricingMode.SIMPLE
+      )
         throw new ProblemException(ErrorCode.USE_OPTIONS_ENDPOINT, 422);
       const moved = body.category_id !== undefined && body.category_id !== stored.category_id;
       if (moved && (target === null || target.archived_at !== null)) throw categoryInactive();
@@ -170,6 +184,8 @@ export class ServiceWrites {
       ) {
         throw alreadyExists();
       }
+      // OPTIONS → SIMPLE: refused while a combination is priced, else the groups, values and variants are archived.
+      if (changes.pricing_mode === ServicePricingMode.SIMPLE) await this.options.toSimple(tx, id);
       await this.repository.update(tx, id, changes, this.clock.now());
       const row = await this.stored(tx, id);
       const shown = members(row);
@@ -248,6 +264,11 @@ export class ServiceWrites {
       changes.public_description_mm = body.public_description_mm;
     if (differs(body.public_description_en, stored.public_description_en))
       changes.public_description_en = body.public_description_en;
+    if (
+      body.pricing_mode === ServicePricingMode.SIMPLE &&
+      differs(body.pricing_mode, stored.pricing_mode)
+    )
+      changes.pricing_mode = body.pricing_mode;
     if (differs(body.buffer_minutes, stored.buffer_minutes))
       changes.buffer_minutes = body.buffer_minutes;
     if (differs(body.show_on_website, stored.show_on_website))
