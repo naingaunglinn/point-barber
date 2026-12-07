@@ -4,11 +4,18 @@ import {
   allocationSharesSchema,
   attachmentSchema,
   attachmentUploadSchema,
+  attendanceEvidenceSchema,
+  attendanceExceptionPageSchema,
   attendanceExceptionSchema,
   attendanceQrRevokeSchema,
   attendanceQrSchema,
+  attendanceRecordListItemSchema,
+  attendanceRecordPageSchema,
   attendanceRecordSchema,
   attendanceStatusSchema,
+  attendanceSummaryItemSchema,
+  attendanceSummarySchema,
+  attendanceTodaySchema,
   branchAssignSchema,
   branchAssignmentSchema,
   branchCreateSchema,
@@ -30,7 +37,13 @@ import {
   closingDraftSchema,
   closingListItemSchema,
   clockInSchema,
+  correctionSchema,
   clockOutSchema,
+  manualAttendanceSchema,
+  manualClockOutSchema,
+  resolveSchema,
+  todayAttendanceItemSchema,
+  voidSchema,
   commissionEstimateSchema,
   commissionPlanCreateSchema,
   commissionPlanNewVersionSchema,
@@ -1947,6 +1960,254 @@ const CUSTOMER_PATHS = {
   },
 };
 
+// add-attendance-records task 1.5 — P5.ATR.01 – 09 and P5.EXC.01 – 02 as OpenAPI Part 5 (1.2.0) writes them: the
+// managers' side of attendance, `attendance.view⁺` / `create` / `update` / `resolve` (branch data). The routes come
+// with A2 (the reads) and A3 – A5 (the writes and the resolution).
+const ATTENDANCE_RECORD_PROBLEMS = {
+  '400': PROBLEM_RESPONSE,
+  '401': PROBLEM_RESPONSE,
+  '403': PROBLEM_RESPONSE,
+  '404': PROBLEM_RESPONSE,
+  '409': PROBLEM_RESPONSE,
+  '422': PROBLEM_RESPONSE,
+  '423': PROBLEM_RESPONSE,
+};
+const ATTENDANCE_READ_PROBLEMS = {
+  '400': PROBLEM_RESPONSE,
+  '401': PROBLEM_RESPONSE,
+  '403': PROBLEM_RESPONSE,
+};
+const ATTENDANCE_UUID_QUERY = (name: string, required = false) => ({
+  name,
+  in: 'query',
+  ...(required ? { required: true } : {}),
+  schema: { type: 'string', format: 'uuid' },
+});
+const ATTENDANCE_DATE_QUERY = (name: string, description?: string, required = false) => ({
+  name,
+  in: 'query',
+  ...(required ? { required: true } : {}),
+  schema: { type: 'string', format: 'date' },
+  ...(description === undefined ? {} : { description }),
+});
+const ATTENDANCE_CODES_QUERY = (name: string, values: number[], description: string) => ({
+  name,
+  in: 'query',
+  schema: { type: 'array', items: { type: 'integer', enum: values } },
+  description,
+  style: 'form',
+  explode: true,
+});
+const ATTENDANCE_MANAGER_PATHS = {
+  '/attendance/records': {
+    get: {
+      tags: ['attendance'],
+      operationId: 'attendanceRecordList',
+      summary: 'Attendance records (P5.ATR.01)',
+      'x-permission': 'attendance.view+ (branch data — scope-filtered)',
+      parameters: [
+        ATTENDANCE_UUID_QUERY('branch_id'),
+        ATTENDANCE_UUID_QUERY('employee_id'),
+        ATTENDANCE_DATE_QUERY('from', 'Business date; default today'),
+        ATTENDANCE_DATE_QUERY('to'),
+        { name: 'method', in: 'query', schema: { type: 'integer', enum: [1, 2] } },
+        {
+          name: 'open',
+          in: 'query',
+          schema: { type: 'boolean' },
+          description: 'true = still clocked in',
+        },
+        { name: 'include_voided', in: 'query', schema: { type: 'boolean' } },
+        CURSOR_PARAMETER,
+        LIMIT_PARAMETER,
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceRecordPage') },
+        ...ATTENDANCE_READ_PROBLEMS,
+      },
+    },
+    post: {
+      tags: ['attendance'],
+      operationId: 'attendanceManualCreate',
+      summary: 'Manual attendance (P5.ATR.03) — D-ATT-06, AD-ATT-02',
+      'x-permission': 'attendance.create (branch data — body.branch_id)',
+      description:
+        '422 self_action (owner C11) / not_assigned_to_branch / clock_time_invalid · 409 attendance_overlap / already_clocked_in · 423 payroll_finalized. Covered ABSENT exceptions → VOID (warning absent_voided).',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ManualAttendanceCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('AttendanceRecord') },
+        ...ATTENDANCE_RECORD_PROBLEMS,
+      },
+    },
+  },
+  '/attendance/records/{id}': {
+    parameters: [ID_PARAMETER],
+    get: {
+      tags: ['attendance'],
+      operationId: 'attendanceRecordGet',
+      summary: 'Attendance record detail (P5.ATR.02)',
+      'x-permission': 'attendance.view+ (branch data)',
+      description:
+        'Coordinates only for the employee and for attendance.update holders covering the branch (P5-RULE-13 privacy).',
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceRecord') },
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+      },
+    },
+    patch: {
+      tags: ['attendance'],
+      operationId: 'attendanceRecordCorrect',
+      summary: 'Correct times (P5.ATR.05) — D-ATT-05, AD-ATT-04',
+      'x-permission': 'attendance.update (branch data)',
+      description:
+        'Times only (wrong employee / branch = void + manual entry). 422 self_action / record_voided / clock_time_invalid · 423 payroll_finalized · 409 conflict / attendance_overlap / invalid_transition.',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('AttendanceCorrection') },
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceRecord') },
+        ...ATTENDANCE_RECORD_PROBLEMS,
+      },
+    },
+  },
+  '/attendance/records/{id}/clock-out': {
+    parameters: [ID_PARAMETER],
+    post: {
+      tags: ['attendance'],
+      operationId: 'attendanceManualClockOut',
+      summary: 'Manual clock-out of an open record (P5.ATR.04) — D-ATT-04/06',
+      'x-permission': 'attendance.create (branch data)',
+      description:
+        'clock_out_source 2 MANUAL; 409 not_clocked_in (already closed — use the correction); 422 self_action / clock_time_invalid / record_voided; 423 payroll_finalized.',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ManualClockOut') },
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceRecord') },
+        ...ATTENDANCE_RECORD_PROBLEMS,
+      },
+    },
+  },
+  '/attendance/records/{id}/void': {
+    parameters: [ID_PARAMETER],
+    post: {
+      tags: ['attendance'],
+      operationId: 'attendanceRecordVoid',
+      summary: 'Void a wrong record (P5.ATR.06) — DB Part 5 v1.1, owner G (a)',
+      'x-permission': 'attendance.update (branch data)',
+      description:
+        'voided_at / voided_by_user_id / void_reason; its exceptions → VOID, ABSENT re-detected. 422 self_action · 423 payroll_finalized.',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('VoidRequest') },
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceRecord') },
+        ...ATTENDANCE_RECORD_PROBLEMS,
+      },
+    },
+  },
+  '/attendance/evidence': {
+    get: {
+      tags: ['attendance'],
+      operationId: 'attendanceEvidence',
+      summary: "Evidence panel — that day's visits (P5.ATR.07) — D-ATT-06",
+      'x-permission': "attendance.view+ (branch data — the employee's branches in scope)",
+      parameters: [
+        ATTENDANCE_UUID_QUERY('employee_id', true),
+        ATTENDANCE_DATE_QUERY('date', undefined, true),
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceEvidence') },
+        ...ATTENDANCE_READ_PROBLEMS,
+        '404': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/attendance/summary': {
+    get: {
+      tags: ['attendance'],
+      operationId: 'attendanceSummary',
+      summary: 'Monthly per-employee counts (P5.ATR.08) — AD-ATT-02/03',
+      'x-permission': 'attendance.view+ (branch data — scope-filtered)',
+      parameters: [
+        ATTENDANCE_UUID_QUERY('branch_id'),
+        {
+          name: 'month',
+          in: 'query',
+          description: 'YYYY-MM (MMT); default the current month',
+          schema: { type: 'string', pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' },
+        },
+        ATTENDANCE_UUID_QUERY('employee_id'),
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceSummary') },
+        ...ATTENDANCE_READ_PROBLEMS,
+      },
+    },
+  },
+  '/attendance/today': {
+    get: {
+      tags: ['attendance'],
+      operationId: 'attendanceToday',
+      summary: '"Who is in" today (P5.ATR.09)',
+      'x-permission': 'attendance.view+ (branch data)',
+      parameters: [ATTENDANCE_UUID_QUERY('branch_id', true)],
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceToday') },
+        ...ATTENDANCE_READ_PROBLEMS,
+      },
+    },
+  },
+  '/attendance/exceptions': {
+    get: {
+      tags: ['attendance'],
+      operationId: 'attendanceExceptionList',
+      summary: 'Exceptions board (P5.EXC.01) — AD-ATT-03',
+      'x-permission': 'attendance.view+ (branch data — scope-filtered)',
+      parameters: [
+        ATTENDANCE_UUID_QUERY('branch_id'),
+        ATTENDANCE_UUID_QUERY('employee_id'),
+        ATTENDANCE_DATE_QUERY('from', 'Business date; default today'),
+        ATTENDANCE_DATE_QUERY('to'),
+        ATTENDANCE_CODES_QUERY(
+          'type',
+          [1, 2, 3, 4],
+          'Repeatable · 1 LATE · 2 EARLY_LEAVE · 3 ABSENT · 4 INCOMPLETE (D-ATT-03)',
+        ),
+        ATTENDANCE_CODES_QUERY(
+          'status',
+          [0, 1, 2, 3, 4],
+          'Repeatable; default 1 OPEN · 0 VOID · 1 OPEN · 2 EXCUSED · 3 CONFIRMED · 4 LEAVE (F-P5-05) — OPEN + CONFIRMED are deducted',
+        ),
+        CURSOR_PARAMETER,
+        LIMIT_PARAMETER,
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceExceptionPage') },
+        ...ATTENDANCE_READ_PROBLEMS,
+      },
+    },
+  },
+  '/attendance/exceptions/{id}/resolve': {
+    parameters: [ID_PARAMETER],
+    post: {
+      tags: ['attendance'],
+      operationId: 'attendanceExceptionResolve',
+      summary: 'Resolve an exception (P5.EXC.02) — F-P5-05, owner C11',
+      'x-permission':
+        'attendance.resolve (branch data — the exception branch) (+ leave.create for create_leave)',
+      description:
+        '400 reason_required (VOID / EXCUSED) · 422 self_action / leave_not_covering · 423 payroll_finalized · 409 already_exists (undo) · Part 2 leave errors for create_leave. status 1 = undo.',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ExceptionResolveRequest') },
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceException') },
+        ...ATTENDANCE_RECORD_PROBLEMS,
+      },
+    },
+  },
+};
+
 // add-leave-requests task 5.1 — P2.LV.01 – 09 as API Part 2 v1.6 and OpenAPI Part 2 1.6.0 write them (owner
 // LR1 – LR6). Cancel, approve and reject carry their small bodies inline, and the affected-bookings answer is
 // `{ items }`, as the contract does; every other body and answer is a component. The routes come with A2 – A4.
@@ -2223,6 +2484,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...BRANCH_PATHS,
       ...ATTENDANCE_OWN_PATHS,
       ...ATTENDANCE_QR_PATHS,
+      ...ATTENDANCE_MANAGER_PATHS,
       // add-company-profile task 2.10 — P1.CO.01 / P1.CO.02 as Part 1 v1.7 lists them.
       '/company': {
         get: {
@@ -2470,6 +2732,21 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         AttendanceStatus: schema(attendanceStatusSchema),
         ClockInRequest: schema(clockInSchema, 'input'),
         ClockOutRequest: schema(clockOutSchema, 'input'),
+        // add-attendance-records task 1.5 — P5.ATR.01 – 09 and P5.EXC.01 – 02 (Part 5 §10 / §11); the routes
+        // come with A2 (the reads) and A3 – A5.
+        AttendanceCorrection: schema(correctionSchema, 'input'),
+        AttendanceEvidence: schema(attendanceEvidenceSchema),
+        AttendanceExceptionPage: schema(attendanceExceptionPageSchema),
+        AttendanceRecordListItem: schema(attendanceRecordListItemSchema),
+        AttendanceRecordPage: schema(attendanceRecordPageSchema),
+        AttendanceSummary: schema(attendanceSummarySchema),
+        AttendanceSummaryItem: schema(attendanceSummaryItemSchema),
+        AttendanceToday: schema(attendanceTodaySchema),
+        ExceptionResolveRequest: schema(resolveSchema, 'input'),
+        ManualAttendanceCreate: schema(manualAttendanceSchema, 'input'),
+        ManualClockOut: schema(manualClockOutSchema, 'input'),
+        TodayAttendanceItem: schema(todayAttendanceItemSchema),
+        VoidRequest: schema(voidSchema, 'input'),
         // add-reports-sales task 1.3 / 1.12 — P8.RPT.01 – .07 (Part 8 §12): the result shapes.
         Metric: schema(metricSchema),
         ReportCatalogItem: schema(reportCatalogItemSchema),
