@@ -24,7 +24,7 @@ const sources = z
   .superRefine((values, ctx) => {
     for (const value of values) {
       if (typeof value !== 'string' || !SOURCES.some((code) => String(code) === value)) {
-        ctx.addIssue({ code: 'invalid_value', values: SOURCES, input: value });
+        ctx.addIssue({ code: 'invalid_value', values: [...SOURCES], input: value });
       }
     }
   })
