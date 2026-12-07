@@ -18,6 +18,11 @@ const totalsRowSchema = z.object({
   sales_total: z.bigint(),
   refunded_total: z.bigint(),
 });
+const visitCountsSchema = z.object({
+  served: z.number().int(),
+  returning: z.number().int(),
+  unidentified: z.number().int(),
+});
 const recentRowSchema = z.object({ visit_id: z.uuid(), finished_at: z.date() });
 
 const timelineSaleSchema = z.object({
@@ -58,6 +63,35 @@ export class CustomerActivityRepository {
       WHERE s.status = ${SaleStatus.FINISHED} AND s.visit_id IS NOT NULL
         AND s.customer_id IS NOT NULL ${inScope(Prisma.sql`s.branch_id`, scope)}
       GROUP BY s.customer_id`;
+  }
+
+  /**
+   * The customer members of report ⑨ (design D5 · OP6 ★): FINISHED sales with a visit and a business date in the
+   * period at the branches read. A customer is returning when one of their visits in the period has an earlier
+   * FINISHED visit of theirs at any branch — the reading of report ② — and a visit counts unidentified when its
+   * sale has no customer (a product-only sale has no visit and counts nowhere).
+   */
+  async visitCustomerCounts(
+    db: Tx,
+    input: { readonly branchIds: readonly string[]; readonly from: string; readonly to: string },
+  ): Promise<z.infer<typeof visitCountsSchema>> {
+    const rows = await db.$queryRaw<unknown[]>`
+      WITH period_visits AS (
+        SELECT s.customer_id,
+          (s.customer_id IS NOT NULL AND EXISTS (
+            SELECT 1 FROM sales earlier
+            WHERE earlier.customer_id = s.customer_id AND earlier.status = ${SaleStatus.FINISHED}
+              AND earlier.visit_id IS NOT NULL AND earlier.finished_at < s.finished_at)) AS is_returning
+        FROM sales s
+        WHERE s.status = ${SaleStatus.FINISHED} AND s.visit_id IS NOT NULL
+          AND s.branch_id = ANY(${[...input.branchIds]}::uuid[])
+          AND s.business_date BETWEEN ${input.from}::date AND ${input.to}::date
+      )
+      SELECT count(DISTINCT customer_id)::int AS served,
+        (count(DISTINCT customer_id) FILTER (WHERE is_returning))::int AS returning,
+        (count(*) FILTER (WHERE customer_id IS NULL))::int AS unidentified
+      FROM period_visits`;
+    return visitCountsSchema.parse(rows[0]);
   }
 
   /** The piece of one customer: their visit count and last visit, or null without a visit. */
