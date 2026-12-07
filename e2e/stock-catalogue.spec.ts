@@ -77,8 +77,12 @@ function removeAddedReason(): void {
 }
 const idOfCategory = (nameEn: string) =>
   one(`SELECT id FROM product_categories WHERE name_en = '${nameEn}' AND archived_at IS NULL;`);
-const idOfProduct = (sku: string) => one(`SELECT id FROM products WHERE sku = '${sku}';`);
-const idOfSupplier = (name: string) => one(`SELECT id FROM suppliers WHERE name = '${name}';`);
+// A flow's added rows end archived and a second flow adds them again (the SKU and the name are unique among the
+// non-archived rows only), so the newest row of that SKU or name is the one this flow made.
+const idOfProduct = (sku: string) =>
+  one(`SELECT id FROM products WHERE sku = '${sku}' ORDER BY created_at DESC, id DESC LIMIT 1;`);
+const idOfSupplier = (name: string) =>
+  one(`SELECT id FROM suppliers WHERE name = '${name}' ORDER BY created_at DESC, id DESC LIMIT 1;`);
 const idOfReason = (nameEn: string) =>
   one(`SELECT id FROM stock_adjustment_reasons WHERE name_en = '${nameEn}';`);
 const categoryOrder = () =>
