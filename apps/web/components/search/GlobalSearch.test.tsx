@@ -62,10 +62,14 @@ describe('The top-bar search', () => {
     show({ [SEARCH('su')]: json(200, SU_RESULT) });
     type('su');
     await screen.findByTestId(`search-option-customer-${MA_SU_CUSTOMER.id}`);
-    expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toStrictEqual([
-      'Customers',
-      'Bookings',
-    ]);
+    expect(
+      screen
+        .getAllByRole('group')
+        .map(
+          (group) =>
+            document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent,
+        ),
+    ).toStrictEqual(['Customers', 'Bookings']);
     expect(field().getAttribute('aria-expanded')).toBe('true');
     expect(field().getAttribute('aria-controls')).toBe(screen.getByRole('listbox').id);
   });
