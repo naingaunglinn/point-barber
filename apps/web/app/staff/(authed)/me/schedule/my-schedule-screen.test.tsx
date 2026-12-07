@@ -76,21 +76,21 @@ describe('add-schedule-patterns · scheduling · My schedule', () => {
 });
 
 describe('add-schedule-roster · scheduling · My schedule follows schedule.changed (task 5.8)', () => {
-  const copy = (branchId: string | null) => ({
+  const AUNG = '0199a3f2-0000-7000-8003-00000000e004';
+  const MIN = '0199a3f2-0000-7000-8003-00000000e005';
+  const B3_ID = '0199a3f2-0000-7000-8001-0000000000b3';
+  const copy = (branchId: string | null, employeeId: string) => ({
     event: 'schedule.changed',
     at: '2026-10-05T10:05:00+06:30',
     branch_id: branchId,
     entity_type: 'employees',
-    entity_id: '0199a3f2-0000-7000-8003-00000000e004',
+    entity_id: employeeId,
     actor_user_id: null,
-    data: {
-      employee_id: '0199a3f2-0000-7000-8003-00000000e004',
-      dates: ['2026-10-09', '2026-10-09'],
-    },
+    data: { employee_id: employeeId, dates: ['2026-10-09', '2026-10-09'] },
   });
   const reads = () => fetchMock.mock.calls.filter(([url]) => String(url) === URL).length;
 
-  it('Scenario: The user-room copy loads Ko Aung’s own read once; the branch copy and an unmounted page load nothing', async () => {
+  it('Scenario: An event naming Ko Aung — carrying branch_id or not — loads his own read once; another employee’s event and an unmounted page load nothing', async () => {
     const fake = new FakeRealtimeClient();
     routeFetch(fetchMock, { [`GET ${URL}`]: json(200, rosterOf(WORKING)) });
     const view = renderPos(
@@ -101,12 +101,14 @@ describe('add-schedule-roster · scheduling · My schedule follows schedule.chan
     );
     await screen.findByTestId('my-schedule-list');
     expect(reads()).toBe(1);
-    act(() => fake.emit('schedule.changed', copy('0199a3f2-0000-7000-8001-0000000000b3')));
+    act(() => fake.emit('schedule.changed', copy(B3_ID, MIN)));
     expect(reads()).toBe(1);
-    act(() => fake.emit('schedule.changed', copy(null)));
+    act(() => fake.emit('schedule.changed', copy(B3_ID, AUNG)));
     await waitFor(() => expect(reads()).toBe(2));
+    act(() => fake.emit('schedule.changed', copy(null, AUNG)));
+    await waitFor(() => expect(reads()).toBe(3));
     view.unmount();
-    act(() => fake.emit('schedule.changed', copy(null)));
-    expect(reads()).toBe(2);
+    act(() => fake.emit('schedule.changed', copy(B3_ID, AUNG)));
+    expect(reads()).toBe(3);
   });
 });

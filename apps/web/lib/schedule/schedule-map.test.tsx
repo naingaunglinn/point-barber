@@ -8,7 +8,7 @@ import { FakeRealtimeClient } from '../realtime/client';
 import { RealtimeProvider } from '../realtime/provider';
 import type { RealtimeMap } from '../realtime/hub';
 import { useRealtime } from '../realtime/use-realtime';
-import { MY_SCHEDULE_REALTIME_MAP, ROSTER_REALTIME_MAP } from './schedule-map';
+import { ROSTER_REALTIME_MAP, myScheduleRealtimeMap } from './schedule-map';
 import { scheduleKeys } from './schedule.keys';
 
 // add-schedule-roster task 5.8 (part B2) — the `schedule.changed` maps of *Team › Schedule* and *My schedule*
@@ -56,7 +56,7 @@ function setup(map: RealtimeMap) {
 }
 
 describe('add-schedule-roster · scheduling · The roster map of schedule.changed', () => {
-  it('Scenario: The branch copy loads the week read and the conflicts panel once each', () => {
+  it('Scenario: A copy that names a branch loads the week read and the conflicts panel once each', () => {
     const { fake, invalidated } = setup(ROSTER_REALTIME_MAP);
     act(() => fake.emit('schedule.changed', envelope('schedule.changed', B3)));
     expect(invalidated).toStrictEqual([
@@ -65,7 +65,7 @@ describe('add-schedule-roster · scheduling · The roster map of schedule.change
     ]);
   });
 
-  it('Scenario: The user-room copy (branch null) loads the roster read, not the panel', () => {
+  it('Scenario: A copy of several branches (no branch_id) loads the roster read, not the panel', () => {
     const { fake, invalidated } = setup(ROSTER_REALTIME_MAP);
     act(() => fake.emit('schedule.changed', envelope('schedule.changed', null)));
     expect(invalidated).toStrictEqual([[...scheduleKeys.rosterAll]]);
@@ -93,23 +93,43 @@ describe('add-schedule-roster · scheduling · The roster map of schedule.change
 });
 
 describe('add-schedule-roster · scheduling · The My schedule map of schedule.changed', () => {
-  it('Scenario: The user-room copy (branch null) loads the caller’s own read once', () => {
-    const { fake, invalidated } = setup(MY_SCHEDULE_REALTIME_MAP);
+  const OTHER = '0199a3f2-0000-7000-8003-00000000e005';
+
+  it('Scenario: A user-room copy that carries branch_id loads the caller’s own read once', () => {
+    const { fake, invalidated } = setup(myScheduleRealtimeMap(KO_AUNG));
+    act(() => fake.emit('schedule.changed', envelope('schedule.changed', B3)));
+    expect(invalidated).toStrictEqual([[...scheduleKeys.mineAll]]);
+  });
+
+  it('Scenario: A user-room copy of several branches (no branch_id) loads it too', () => {
+    const { fake, invalidated } = setup(myScheduleRealtimeMap(KO_AUNG));
     act(() => fake.emit('schedule.changed', envelope('schedule.changed', null)));
     expect(invalidated).toStrictEqual([[...scheduleKeys.mineAll]]);
   });
 
-  it('Scenario: The branch copy is another person’s change — nothing is loaded', () => {
-    const { fake, invalidated } = setup(MY_SCHEDULE_REALTIME_MAP);
+  it('Scenario: Another employee’s change (a branch copy) loads nothing', () => {
+    const { fake, invalidated } = setup(myScheduleRealtimeMap(KO_AUNG));
+    act(() =>
+      fake.emit('schedule.changed', envelope('schedule.changed', B3, { employee_id: OTHER })),
+    );
+    act(() =>
+      fake.emit('schedule.changed', envelope('schedule.changed', B3, { employee_id: undefined })),
+    );
+    expect(invalidated).toStrictEqual([]);
+  });
+
+  it('Scenario: Before /me is loaded nothing is loaded', () => {
+    const { fake, invalidated } = setup(myScheduleRealtimeMap(undefined));
     act(() => fake.emit('schedule.changed', envelope('schedule.changed', B3)));
     expect(invalidated).toStrictEqual([]);
   });
 
   it('Scenario: After unmount an event loads nothing; the safety net names the own read', () => {
-    const { fake, invalidated, view } = setup(MY_SCHEDULE_REALTIME_MAP);
+    const map = myScheduleRealtimeMap(KO_AUNG);
+    const { fake, invalidated, view } = setup(map);
     view.unmount();
-    act(() => fake.emit('schedule.changed', envelope('schedule.changed', null)));
+    act(() => fake.emit('schedule.changed', envelope('schedule.changed', B3)));
     expect(invalidated).toStrictEqual([]);
-    expect(MY_SCHEDULE_REALTIME_MAP.safetyNet).toStrictEqual([scheduleKeys.mineAll]);
+    expect(map.safetyNet).toStrictEqual([scheduleKeys.mineAll]);
   });
 });
