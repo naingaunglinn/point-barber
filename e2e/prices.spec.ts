@@ -146,10 +146,21 @@ test.describe('add-service-prices · Settings › Prices end to end', () => {
     expect((await saved).status()).toBe(200);
     await expect(scheduled.getByText('9,000 Ks')).toBeVisible();
 
-    // Put the fixture prices back: withdraw the scheduled grid.
+    // Withdraw the scheduled grid (P2.PRC.05). It archives the rows that start tomorrow — Shop 7,000 and
+    // Ko Min 9,000 — and re-opens the Shop row. Ko Aung's 10,000 row only ENDS today (the copy stopped it): "a
+    // key that only ends on effective_from − 1 day is left as it is", so the page keeps one scheduled grid
+    // from tomorrow with the Shop 8,000 alone, and only a new write brings Ko Aung's price back.
     await scheduled.getByRole('button', { name: 'Withdraw' }).click();
+    const withdrawn = page.waitForResponse(
+      (res) => res.request().method() === 'POST' && res.url().endsWith('/prices/withdraw'),
+    );
     await page.getByRole('button', { name: 'Withdraw prices' }).click();
-    await expect(page.locator('[data-testid^="price-grid-2"]')).toHaveCount(0);
+    expect((await withdrawn).status()).toBe(200);
+    await expect(scheduled.getByText('9,000 Ks')).toHaveCount(0);
+    await expect(scheduled.getByText('7,000 Ks')).toHaveCount(0);
+    await expect(scheduled.getByText('Ko Min')).toHaveCount(0);
+    await expect(scheduled.getByText('Ko Aung')).toHaveCount(0);
+    await expect(scheduled.getByText('8,000 Ks')).toBeVisible();
     await context.close();
   });
 
