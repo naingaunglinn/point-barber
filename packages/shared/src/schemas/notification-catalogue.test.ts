@@ -132,3 +132,27 @@ describe('add-notifications-inbox · the login.new_device and job.failed rows (t
     });
   });
 });
+
+// add-stock-counts task 5.1 — the `stock.count_posted` row (design D12 · Part 6 §11 · owner D9 / F12): category 4
+// (STOCK), rule 1 on the company-scope holders of `stock.count`, not mandatory, the actor left out, a link to the
+// count, no toast.
+describe('add-stock-counts · the stock.count_posted notification row (task 5.1)', () => {
+  const rows = parseCatalogue(file);
+
+  it('is in notifications.json exactly as the design gives it, once', () => {
+    expect(rows.filter((entry) => entry.code === 'stock.count_posted')).toStrictEqual([
+      {
+        code: 'stock.count_posted',
+        category: 4,
+        mandatory: false,
+        recipient_rule: 1,
+        related_code: 'stock.count',
+        exclude_actor: true,
+        template_key: 'notification.stock.count_posted',
+        link_pattern: '/stock/counts/{count_id}',
+        toast: false,
+        emitted_by: 'Part 6 · P6.CNT.07',
+      },
+    ]);
+  });
+});

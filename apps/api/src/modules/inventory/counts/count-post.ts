@@ -17,6 +17,7 @@ import { StockLedger } from '../stock/stock-ledger.js';
 import { assertFresh } from '../transfers/transfer-checks.js';
 import { invalidTransition, notFound } from './count-checks.js';
 import { CountDto } from './count-dto.js';
+import { CountEvents } from './count-events.js';
 import { adjustmentsOf, summarise } from './count-math.js';
 
 // P6.CNT.07 — post (add-stock-counts design D4 · D8 · P6-RULE-02 · P6-RULE-10 · P6-RULE-12 · F-P6-07 · R2-19 ·
@@ -35,6 +36,7 @@ export class CountPost {
     private readonly ledger: StockLedger,
     private readonly dto: CountDto,
     private readonly audit: Audit,
+    private readonly events: CountEvents,
     private readonly clock: Clock,
   ) {}
 
@@ -90,7 +92,20 @@ export class CountPost {
       });
       const row = await this.repository.find(tx, id);
       if (row === null) throw new Error('stock count vanished inside its own transaction');
-      return { ...(await this.dto.detail(tx, row)), warnings: posted.warnings };
+      const detail = await this.dto.detail(tx, row);
+      this.events.updated(detail);
+      // Only a post that moved stock tells the admins (owner D9 / F12); a repeat or a no-difference post says nothing.
+      if (posted.movements.length > 0) {
+        this.events.posted({
+          count_id: id,
+          branch_id: count.branch_id,
+          different: summary.different,
+          short_quantity: summary.short_quantity,
+          over_quantity: summary.over_quantity,
+          actor_user_id: actor.user_id,
+        });
+      }
+      return { ...detail, warnings: posted.warnings };
     });
   }
 }
