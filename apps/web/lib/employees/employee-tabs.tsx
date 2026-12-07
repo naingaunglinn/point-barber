@@ -3,6 +3,8 @@
 import { AccessTab } from '../../components/employees/AccessTab';
 import { BranchesTab } from '../../components/employees/BranchesTab';
 import { ProfileTab } from '../../components/employees/ProfileTab';
+import { EmployeeScheduleTab } from '../../components/schedule/EmployeeScheduleTab';
+import { holdsScheduleAt } from '../schedule/access';
 import { holdsForEmployee } from './access';
 import { registerEmployeeTab } from './registry';
 
@@ -25,6 +27,20 @@ registerEmployeeTab({
   order: 2,
   visible: () => true,
   content: BranchesTab,
+});
+
+/**
+ * Schedule — the weekly pattern editor of add-schedule-patterns (spec "The weekly pattern editor" · AD-EMP-02 ·
+ * task 7.2): shown with a `schedule.*` code over one of the employee's active branches. The page itself stays a
+ * 403 for a Barber, who sees his own shifts under *My schedule*.
+ */
+registerEmployeeTab({
+  key: 'schedule',
+  labelKey: 'employee.tab.schedule',
+  order: 5,
+  visible: ({ can, employee }) =>
+    employee.branch_ids.some((branchId) => holdsScheduleAt(can, branchId)),
+  content: EmployeeScheduleTab,
 });
 
 registerEmployeeTab({
