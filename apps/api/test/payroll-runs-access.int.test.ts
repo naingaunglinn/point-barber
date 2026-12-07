@@ -20,27 +20,35 @@ let api: PayrollRunsHttp;
 beforeAll(async () => {
   s = await seededApp(new Date('2026-10-05T10:00:00+06:30'));
   api = payrollRunsHttp(s);
-  const roles: [string, string, readonly string[], ScopeType, readonly string[]?][] = [
-    [
-      'Payroll editor',
-      E003,
-      ['payroll.view', 'payroll.create', 'payroll.update', 'payroll.delete'],
-      ScopeType.BRANCHES,
-      [B1],
-    ],
-    ['Payroll viewer', E006, ['payroll.view'], ScopeType.COMPANY],
-    ['Payroll updater', E005, ['payroll.view', 'payroll.update'], ScopeType.COMPANY],
-    ['Payroll deleter', E007, ['payroll.delete'], ScopeType.COMPANY],
+  const roles: {
+    name: string;
+    employeeId: string;
+    codes: string[];
+    scope: ScopeType;
+    branchIds?: string[];
+  }[] = [
+    {
+      name: 'Payroll editor',
+      employeeId: E003,
+      codes: ['payroll.view', 'payroll.create', 'payroll.update', 'payroll.delete'],
+      scope: ScopeType.BRANCHES,
+      branchIds: [B1],
+    },
+    { name: 'Payroll viewer', employeeId: E006, codes: ['payroll.view'], scope: ScopeType.COMPANY },
+    {
+      name: 'Payroll updater',
+      employeeId: E005,
+      codes: ['payroll.view', 'payroll.update'],
+      scope: ScopeType.COMPANY,
+    },
+    {
+      name: 'Payroll deleter',
+      employeeId: E007,
+      codes: ['payroll.delete'],
+      scope: ScopeType.COMPANY,
+    },
   ];
-  for (const [name, employeeId, codes, scope, branchIds] of roles) {
-    await assignRole(s.prisma, {
-      name,
-      employeeId,
-      codes,
-      scope,
-      ...(branchIds === undefined ? {} : { branchIds }),
-    });
-  }
+  for (const role of roles) await assignRole(s.prisma, role);
 });
 afterAll(() => s.close());
 

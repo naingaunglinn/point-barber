@@ -2,7 +2,11 @@
   "nav": {
     "title": "Website",
     "overview": "အနှစ်ချုပ်",
-    "branches": "ဆိုင်ခွဲများ"
+    "branches": "ဆိုင်ခွဲများ",
+    "team": "ဝန်ထမ်း ပြသမည့် ပရိုဖိုင်များ",
+    "services": "Website မှာ ပြတဲ့ ဝန်ဆောင်မှုများ",
+    "company": "ကုမ္ပဏီ အချက်အလက်",
+    "qr": "ချိန်းဆို QR code များ"
   },
   "toast": {
     "live": "သိမ်းပြီးပါပြီ — website မှာ စက္ကန့်ပိုင်းအတွင်း ပေါ်ပါမယ်",
@@ -78,5 +82,27 @@
     "affected": "သိမ်းပြီးပါပြီ။ ဒီရက်တွေမှာ booking {count} ခု ရှိပါတယ် — ဧည့်သည်တွေကို ဖုန်းဆက်ပြီး ရွှေ့ / ပယ်ဖျက်ပေးပါ။",
     "truncated": "Booking {total} ခုထဲက အစောဆုံး {shown} ခုကို ပြထားပါတယ်။",
     "booking": "{time} · {barber}"
+  },
+  "team": {
+    "on_website": "Website မှာ ပြထားသည်",
+    "not_shown": "မပြပါ",
+    "rating_caption": "Point ရဲ့ သတ်မှတ်ချက်",
+    "no_rating": "သတ်မှတ်ချက် မရှိသေးပါ",
+    "today_at": "ဒီနေ့ {branches} မှာ",
+    "not_today": "ဒီနေ့ ဆိုင်ခွဲမှာ မရှိပါ",
+    "empty": "လက်ရှိ ဝန်ထမ်း မရှိပါ။",
+    "edit_profile": "ပရိုဖိုင် ပြင်မည်",
+    "rate": "သတ်မှတ်ချက် ပေးမည်"
+  },
+  "services": {
+    "on_website": "Website မှာ ပြထားသည်",
+    "not_shown": "မပြပါ",
+    "empty": "ဝန်ဆောင်မှု မရှိပါ။"
+  },
+  "qr": {
+    "copy_link": "Link ကူးမည်",
+    "copied": "ကူးပြီးပါပြီ",
+    "hidden_note": "Website မှာ မပြထားပါ — link ကတော့ ဆက်သုံးလို့ရပါတယ်",
+    "code_label": "{branch} ရဲ့ ချိန်းဆို link QR code"
   }
 }

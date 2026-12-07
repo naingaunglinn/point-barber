@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   isDiscountCodeTaken,
   isDiscountRequestPending,
+  isEmployeeCodeTaken,
   isLeaveTypeNameTaken,
   isPayrollRunOverlap,
+  isUserEmailTaken,
 } from './errors.js';
 
 // add-leave-types design D5 — the matcher behind 409 already_exists on a leave type's name.
@@ -67,5 +69,16 @@ describe('isPayrollRunOverlap', () => {
     expect(isPayrollRunOverlap(exclusion('23P01', 'leaves_no_overlap'))).toBe(false);
     expect(isPayrollRunOverlap(exclusion('23505', 'payroll_runs_no_overlap'))).toBe(false);
     expect(isPayrollRunOverlap(new Error('boom'))).toBe(false);
+  });
+});
+
+describe('isUserEmailTaken and isEmployeeCodeTaken (add-employee-management design D3)', () => {
+  it('match their own unique constraint only, from a model call or a raw query', () => {
+    expect(isUserEmailTaken(violation('users_email_key'))).toBe(true);
+    expect(isUserEmailTaken(violation('users_email_key', 'P2010'))).toBe(true);
+    expect(isUserEmailTaken(violation('employees_company_id_employee_code_idx'))).toBe(false);
+    expect(isEmployeeCodeTaken(violation('employees_company_id_employee_code_idx'))).toBe(true);
+    expect(isEmployeeCodeTaken(violation('users_email_key'))).toBe(false);
+    expect(isUserEmailTaken(new Error('boom'))).toBe(false);
   });
 });

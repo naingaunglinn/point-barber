@@ -278,7 +278,7 @@ describe('cancel (spec "A DRAFT or CALCULATED run is cancelled with a reason…"
         before.attendance_items,
         before.commission_results,
         before.commission_result_lines,
-      ].map((rows) => rows.length),
+      ].map((rows) => rows?.length),
     ).toStrictEqual([1, 2, 1, 1, 1]);
   });
 

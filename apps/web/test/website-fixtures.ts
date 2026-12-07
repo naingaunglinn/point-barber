@@ -4,11 +4,15 @@ import {
   type Grant,
   type MeResponse,
   ScopeType,
+  type BookingQr,
   type SiteContent,
+  type TeamProfile,
   type WebsiteOverview,
+  bookingQrSchema,
   branchClosureSchema,
   branchHoursWeekSchema,
   siteContentSchema,
+  teamProfileSchema,
   websiteOverviewSchema,
 } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
@@ -182,3 +186,60 @@ export const CLOSURES = {
     state: 'ended',
   }),
 } as const;
+
+const B3_NAMES = { code: 'B3', name_mm: 'ပွိုင့် ၃.၀', name_en: 'Point 3.0' };
+
+/** One row of `GET /v1/website/team`: Ko Aung, shown, rated 4.5, at B3 today 9:00 AM – 9:00 PM. */
+export const teamProfile = (overrides: Partial<TeamProfile> = {}): TeamProfile =>
+  teamProfileSchema.parse({
+    employee_id: FIXTURE_IDS.employees.E003,
+    employee_code: 'E003',
+    name_mm: 'ကိုအောင်',
+    name_en: 'Ko Aung',
+    photo_url: null,
+    public_profile: true,
+    public_specialty_mm: 'ဆံပင်ညှပ်',
+    public_specialty_en: 'Haircuts',
+    public_rating: 4.5,
+    branches: [B3_NAMES],
+    today_branches: [
+      {
+        ...B3_NAMES,
+        starts_at: '2026-10-05T09:00:00.000+06:30',
+        ends_at: '2026-10-05T21:00:00.000+06:30',
+      },
+    ],
+    shown_on_site: true,
+    actions: { can_edit_profile: true, can_rate: true },
+    ...overrides,
+  });
+
+/** Ko Min: no public profile, no rating, no shift today. */
+export const koMin = (overrides: Partial<TeamProfile> = {}): TeamProfile =>
+  teamProfile({
+    employee_id: FIXTURE_IDS.employees.E004,
+    employee_code: 'E004',
+    name_mm: 'ကိုမင်း',
+    name_en: 'Ko Min',
+    public_profile: false,
+    public_specialty_mm: null,
+    public_specialty_en: null,
+    public_rating: null,
+    today_branches: [],
+    shown_on_site: false,
+    ...overrides,
+  });
+
+/** `GET /v1/website/booking-qr/<branch>`. */
+export const qrOf = (code: 'B1' | 'B2' | 'B3', overrides: Partial<BookingQr> = {}): BookingQr =>
+  bookingQrSchema.parse({
+    branch_id: BRANCH_IDS[code],
+    code,
+    name_mm: `ပွိုင့် ${{ B1: '၁', B2: '၂', B3: '၃' }[code]}.၀`,
+    name_en: `Point ${code.slice(1)}.0`,
+    url: `${SITE_ORIGIN}/book?branch=${code}`,
+    display_url: `point.test/book?branch=${code}`,
+    logo_url: null,
+    is_public: true,
+    ...overrides,
+  });

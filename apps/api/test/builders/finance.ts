@@ -10,6 +10,7 @@ import {
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import type { PrismaService } from '../../src/common/database/prisma.service.js';
+import type { Tx } from '../../src/common/database/transaction-runner.js';
 import { assignRole, type Assignment } from '../helpers/roles.js';
 
 // add-expenses-incomes task 1.9 (design D12 · brief "Fixture additions") — the Part 7 rows and test roles
@@ -25,12 +26,12 @@ const NOON = new Date('2026-10-05T11:05:00+06:30');
 /** The MMT `date` column of a business date `YYYY-MM-DD`. */
 const dateColumn = (date: string): Date => new Date(`${date}T00:00:00Z`);
 
-const company = async (prisma: PrismaService): Promise<string> =>
+const company = async (prisma: Tx): Promise<string> =>
   (await prisma.companies.findFirstOrThrow({ select: { id: true } })).id;
 
 /** An expense category of the company, made once per name (`system_code` only when given). */
 export async function expenseCategory(
-  prisma: PrismaService,
+  prisma: Tx,
   spec: { readonly name?: string; readonly systemCode?: number } = {},
 ): Promise<string> {
   const companyId = await company(prisma);
@@ -54,10 +55,7 @@ export async function expenseCategory(
 }
 
 /** An income category of the company, made once per name. */
-export async function incomeCategory(
-  prisma: PrismaService,
-  name = 'Other income',
-): Promise<string> {
+export async function incomeCategory(prisma: Tx, name = 'Other income'): Promise<string> {
   const companyId = await company(prisma);
   const found = await prisma.income_categories.findFirst({
     where: { company_id: companyId, name_mm: name, archived_at: null },
@@ -103,7 +101,7 @@ export interface ExpenseSpec {
 }
 
 /** One `expenses` row of any source, status, branch, category and date; returns its id. */
-export async function buildExpense(prisma: PrismaService, spec: ExpenseSpec = {}): Promise<string> {
+export async function buildExpense(prisma: Tx, spec: ExpenseSpec = {}): Promise<string> {
   const source = spec.source ?? ExpenseSource.MANUAL;
   const status = spec.status ?? ExpenseStatus.APPROVED;
   const decided = status !== ExpenseStatus.PENDING;
@@ -175,7 +173,7 @@ export interface ManualIncomeSpec {
 }
 
 /** The id of a payment method by its seed code. */
-export async function methodId(prisma: PrismaService, code: 'CASH' | 'KBZPAY'): Promise<string> {
+export async function methodId(prisma: Tx, code: 'CASH' | 'KBZPAY'): Promise<string> {
   const row = await prisma.payment_methods.findFirstOrThrow({
     where: { code },
     select: { id: true },
@@ -184,10 +182,7 @@ export async function methodId(prisma: PrismaService, code: 'CASH' | 'KBZPAY'): 
 }
 
 /** One `manual_incomes` row; returns its id. */
-export async function buildManualIncome(
-  prisma: PrismaService,
-  spec: ManualIncomeSpec = {},
-): Promise<string> {
+export async function buildManualIncome(prisma: Tx, spec: ManualIncomeSpec = {}): Promise<string> {
   const status = spec.status ?? ManualIncomeStatus.PENDING;
   const decided = status !== ManualIncomeStatus.PENDING;
   const id = randomUUID();
@@ -228,7 +223,7 @@ export async function buildManualIncome(
  * meets `daily_closings_expected_chk` and `daily_closings_status_fields_chk`.
  */
 export async function buildClosedDay(
-  prisma: PrismaService,
+  prisma: Tx,
   spec: {
     readonly branch?: string;
     readonly date?: string;

@@ -36,7 +36,30 @@
   "branch": {
     "call": "Call",
     "directions": "Directions",
-    "book": "Book"
+    "book": "Book",
+    "book_here": "Book at this branch",
+    "hours_title": "Opening hours",
+    "hours_closed": "Closed",
+    "hours_not_set": "Hours not set",
+    "services_title": "Services",
+    "barbers_title": "Barbers at this branch",
+    "prices_vary": "Prices vary by barber",
+    "home_service": "Home service available · home prices + transport fee apply",
+    "home_price": "Home price {amount}",
+    "transport_fee": "Transport fee {amount}",
+    "options_toggle": "Options and prices",
+    "col_price": "Price",
+    "col_duration": "Time",
+    "book_service": "Book {name}",
+    "weekday": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday",
+      "7": "Sunday"
+    }
   },
   "status": {
     "open_now": "Open now · closes {time}",
@@ -55,6 +78,25 @@
     "off_today_plain": "Off today",
     "rating_caption": "Point rating",
     "rating_label": "Point rating {rating} of 5",
-    "book_with": "Book with {name}"
+    "book_with": "Book with {name}",
+    "today_here": "Today here",
+    "not_here_today": "Not here today"
+  },
+  "system": {
+    "booking_unavailable": "Online booking is temporarily unavailable. Please call the branch.",
+    "not_found_title": "We can't find that page",
+    "not_found_body": "The address may be wrong, or the page has moved.",
+    "home": "Home",
+    "error_title": "Something went wrong on our side",
+    "error_body": "Please try again. You can also call a branch.",
+    "status_title": "Service status",
+    "maintenance_on": "Maintenance is on",
+    "maintenance_off": "No maintenance — everything is running",
+    "until": "Until {datetime}",
+    "version": "Version {version}",
+    "server_time": "Server time {datetime}"
+  },
+  "seo": {
+    "book_title": "Book a haircut — {company}"
   }
 }
