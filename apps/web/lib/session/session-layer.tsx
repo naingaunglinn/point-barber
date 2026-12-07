@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 
 import { LOCALE_COOKIE, localeCookieUpdate, resolveLocale, type Locale } from '@point/i18n';
 import { type MeResponse, ScopeType } from '@point/shared';
@@ -22,6 +22,7 @@ import {
 import { UserMenu } from '../../components/employees/UserMenu';
 import { WithOfflineHelp } from '../../components/pos/OfflineHelp';
 import { StaffBottomNav, useStaffRail } from '../../components/pos/StaffBottomNav';
+import { BookingDrawerHost } from '../../components/booking/BookingDrawerHost';
 import { GlobalSearch, GlobalSearchButton } from '../../components/search/GlobalSearch';
 import { api, setApiHandlers } from '../api/client';
 import { useInstallListener } from '../pwa/use-install-capability';
@@ -277,6 +278,10 @@ function StaffShell({
       >
         {me.system.maintenance ? <MaintenanceBanner /> : null}
         <WithOfflineHelp>{children}</WithOfflineHelp>
+        {/* The booking drawer, opened by `?drawer=booking:new` on any page (add-staff-booking design D12). */}
+        <Suspense fallback={null}>
+          <BookingDrawerHost />
+        </Suspense>
       </AppShell>
     </BranchProvider>
   );
