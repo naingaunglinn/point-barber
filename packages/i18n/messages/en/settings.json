@@ -10,7 +10,8 @@
     "prices": "Prices",
     "leaveTypes": "Leave types",
     "cancelReasons": "Cancel reasons",
-    "discountCodes": "Discount codes"
+    "discountCodes": "Discount codes",
+    "stock_adjustment_reasons": "Stock adjustment reasons"
   },
   "company": {
     "title": "Company",
@@ -199,6 +200,10 @@
     }
   },
   "attendance": {
+    "auto_clock_out_after_shift_minutes": {
+      "label": "Automatic clock-out",
+      "help": "Minutes after a shift ends before an open record is closed at the shift's end and flagged. 0 = off."
+    },
     "default_radius_meters": {
       "label": "Default attendance radius",
       "help": "Used at clock-in by a branch with no radius of its own, and given to each new branch (10–2,000 m)."

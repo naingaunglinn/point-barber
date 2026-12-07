@@ -106,6 +106,46 @@ const attendanceRecord = {
   },
 };
 
+const employeeCard = {
+  type: 'object',
+  required: ['id', 'display_name'],
+  properties: {
+    id: uuid,
+    display_name: { type: 'string' },
+    employee_code: nullable({ type: 'string' }),
+  },
+};
+const attendanceRecordListItem = {
+  type: 'object',
+  required: [
+    'id',
+    'employee',
+    'branch_id',
+    'business_date',
+    'clock_in_at',
+    'method',
+    'late_minutes',
+    'corrected',
+    'voided',
+  ],
+  properties: {
+    id: uuid,
+    employee: employeeCard,
+    branch_id: uuid,
+    business_date: date,
+    clock_in_at: dateTime,
+    clock_out_at: nullable(dateTime),
+    method: { type: 'integer', enum: [1, 2] },
+    clock_out_source: { type: ['integer', 'null'], enum: [1, 2, 3] },
+    late_minutes: integer,
+    early_leave_minutes: integer,
+    worked_minutes: nullable(integer),
+    clock_in_distance_meters: nullable(integer),
+    corrected: { type: 'boolean' },
+    voided: { type: 'boolean' },
+  },
+};
+
 export const ATTENDANCE_SCHEMAS: Record<string, Record<string, unknown>> = {
   AttendanceRecord: attendanceRecord,
   AttendanceStatus: {
@@ -232,6 +272,163 @@ export const ATTENDANCE_SCHEMAS: Record<string, Record<string, unknown>> = {
       updated_at: dateTime,
     },
   },
+  // add-attendance-records task 1.5 — copied on 02/Dec/2026 from the same file (OpenAPI 1.2.0).
+  AttendanceRecordListItem: attendanceRecordListItem,
+  ManualAttendanceCreate: {
+    type: 'object',
+    required: ['employee_id', 'branch_id', 'clock_in_at', 'manual_reason'],
+    properties: {
+      employee_id: uuid,
+      branch_id: uuid,
+      clock_in_at: dateTime,
+      clock_out_at: nullable(dateTime),
+      manual_reason: { type: 'integer', enum: [1, 9] },
+      manual_note: nullable({ type: 'string' }),
+    },
+  },
+  ManualClockOut: {
+    type: 'object',
+    required: ['clock_out_at', 'reason'],
+    properties: { clock_out_at: dateTime, reason: { type: 'string' } },
+  },
+  AttendanceCorrection: {
+    type: 'object',
+    required: ['correction_reason', 'expected_updated_at'],
+    properties: {
+      clock_in_at: dateTime,
+      clock_out_at: dateTime,
+      correction_reason: { type: 'string' },
+      expected_updated_at: dateTime,
+    },
+  },
+  VoidRequest: {
+    type: 'object',
+    required: ['void_reason'],
+    properties: { void_reason: { type: 'string' } },
+  },
+  ExceptionResolveRequest: {
+    type: 'object',
+    required: ['status'],
+    properties: {
+      status: { type: 'integer', enum: [0, 1, 2, 3, 4] },
+      reason: nullable({ type: 'string' }),
+      leave_id: nullable(uuid),
+      create_leave: {
+        oneOf: [
+          {
+            type: 'object',
+            required: ['leave_type_id', 'day_portion'],
+            properties: {
+              leave_type_id: uuid,
+              day_portion: { type: 'integer', enum: [1, 2, 3] },
+            },
+          },
+          { type: 'null' },
+        ],
+      },
+    },
+  },
+  AttendanceEvidence: {
+    type: 'object',
+    required: ['employee', 'date', 'visits', 'shifts', 'records'],
+    properties: {
+      employee: employeeCard,
+      date,
+      visits: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['visit_id', 'branch_id', 'status', 'started_at', 'role'],
+          properties: {
+            visit_id: uuid,
+            branch_id: uuid,
+            status: integer,
+            started_at: dateTime,
+            completed_at: nullable(dateTime),
+            finished_at: nullable(dateTime),
+            role: { type: 'string', enum: ['performer', 'recorder'] },
+          },
+        },
+      },
+      shifts: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['id', 'branch_id', 'starts_at', 'ends_at'],
+          properties: { id: uuid, branch_id: uuid, starts_at: dateTime, ends_at: dateTime },
+        },
+      },
+      records: { type: 'array', items: attendanceRecordListItem },
+    },
+  },
+  AttendanceSummaryItem: {
+    type: 'object',
+    required: [
+      'employee',
+      'scheduled_days',
+      'present_days',
+      'worked_minutes',
+      'late_count',
+      'late_minutes',
+      'early_leave_count',
+      'absent_days',
+      'incomplete_count',
+      'manual_count',
+      'exceptions_by_status',
+    ],
+    properties: {
+      employee: employeeCard,
+      scheduled_days: { type: 'number' },
+      present_days: { type: 'number' },
+      worked_minutes: integer,
+      late_count: integer,
+      late_minutes: integer,
+      early_leave_count: integer,
+      absent_days: { type: 'number' },
+      incomplete_count: integer,
+      manual_count: integer,
+      exceptions_by_status: {
+        type: 'object',
+        required: ['open', 'excused', 'confirmed', 'leave', 'void'],
+        properties: {
+          open: integer,
+          excused: integer,
+          confirmed: integer,
+          leave: integer,
+          void: integer,
+        },
+      },
+    },
+  },
+  TodayAttendanceItem: {
+    type: 'object',
+    required: ['employee', 'state', 'blocks', 'record', 'open_exceptions'],
+    properties: {
+      employee: employeeCard,
+      state: {
+        type: 'string',
+        enum: [
+          'clocked_in',
+          'clocked_out',
+          'not_yet',
+          'late',
+          'absent',
+          'on_leave',
+          'unscheduled_in',
+        ],
+      },
+      blocks: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['starts_at', 'ends_at'],
+          properties: { starts_at: dateTime, ends_at: dateTime },
+        },
+      },
+      record: { oneOf: [attendanceRecordListItem, { type: 'null' }] },
+      open_exceptions: { type: 'array', items: exceptionBrief },
+    },
+  },
   ClockInRequest: {
     type: 'object',
     required: ['qr_token', 'latitude', 'longitude', 'accuracy_meters'],
@@ -245,9 +442,9 @@ export const ATTENDANCE_SCHEMAS: Record<string, Record<string, unknown>> = {
 };
 
 /**
- * The seven operations of P5.ATT.01 – 04 and P5.QR.01 – 03 (OpenAPI Part 5): `<method> <path>` →
- * operationId. The three QR paths come with their controller (A2); the four own-clock paths with A3
- * and A4.
+ * The eighteen operations of P5.ATT.01 – 04, P5.QR.01 – 03, P5.ATR.01 – 09 and P5.EXC.01 – 02 (OpenAPI Part 5):
+ * `<method> <path>` → operationId. The three QR paths come with their controller (A2), the four own-clock paths
+ * with A3 and A4 of add-attendance-clock, the eleven of add-attendance-records with task 1.5.
  */
 export const ATTENDANCE_OPERATIONS: Record<string, string> = {
   'get /me/attendance/status': 'myAttendanceStatus',
@@ -257,4 +454,15 @@ export const ATTENDANCE_OPERATIONS: Record<string, string> = {
   'get /branches/{id}/attendance-qr': 'attendanceQrGet',
   'post /branches/{id}/attendance-qr': 'attendanceQrIssue',
   'post /branches/{id}/attendance-qr/revoke': 'attendanceQrRevoke',
+  'get /attendance/records': 'attendanceRecordList',
+  'post /attendance/records': 'attendanceManualCreate',
+  'get /attendance/records/{id}': 'attendanceRecordGet',
+  'patch /attendance/records/{id}': 'attendanceRecordCorrect',
+  'post /attendance/records/{id}/clock-out': 'attendanceManualClockOut',
+  'post /attendance/records/{id}/void': 'attendanceRecordVoid',
+  'get /attendance/evidence': 'attendanceEvidence',
+  'get /attendance/summary': 'attendanceSummary',
+  'get /attendance/today': 'attendanceToday',
+  'get /attendance/exceptions': 'attendanceExceptionList',
+  'post /attendance/exceptions/{id}/resolve': 'attendanceExceptionResolve',
 };

@@ -12,10 +12,13 @@ import {
   EmployeeReceivableStatus,
 } from '../constants/status.js';
 import { PERMISSIONS } from '../permissions/catalogue.js';
+import { buildEnvelope } from './envelope.js';
 import {
   CATALOGUE_ENTITIES,
+  ATTENDANCE_CLOCK_ACTIONS,
   REALTIME_EVENT_NAMES,
   REALTIME_EVENTS,
+  attendanceClocked,
   cashOutCreated,
   cashOutUpdated,
   cashReturnCancelled,
@@ -33,6 +36,7 @@ import {
   SESSION_UPDATE_REASONS,
   saleFinished,
   saleUpdated,
+  scheduleChanged,
   sessionRevoked,
   sessionUpdatedEvent,
   visitCompleted,
@@ -51,6 +55,7 @@ const ID = '7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f';
 describe('realtime catalogue — finance entries', () => {
   it('holds the finance entries and those of add-realtime-gateway, in alphabetical order', () => {
     expect(REALTIME_EVENT_NAMES).toStrictEqual([
+      'attendance.clocked',
       'cash_out.created',
       'cash_out.updated',
       'cash_return.cancelled',
@@ -68,6 +73,7 @@ describe('realtime catalogue — finance entries', () => {
       'sale.cancelled',
       'sale.finished',
       'sale.updated',
+      'schedule.changed',
       'session.revoked',
       'session.updated',
       'visit.completed',
@@ -499,6 +505,65 @@ describe('add-service-prices · catalogue.changed (task 4.9)', () => {
   });
 });
 
+// add-schedule-patterns task 5.9 — spec "Pattern changes are announced to the branch and the employee" (Part 2 §13 ·
+// API-RT-02 · API-RT-03 · design D3 step 10): one entry serves the branch copy and the employee copy of 5.3 / 5.4,
+// the single-day copy of add-schedule-roster and the closure copy `{ branch_id, dates }` of Part 8.
+describe('add-schedule-patterns · the schedule.changed catalogue row (task 5.9)', () => {
+  const dates = ['2026-10-12', '2026-10-25'];
+
+  it('is registered once and names the employee as its entity', () => {
+    expect(REALTIME_EVENTS.filter((entry) => entry.name === 'schedule.changed')).toHaveLength(1);
+    expect(scheduleChanged.entity).toStrictEqual({ type: 'employees', id_member: 'employee_id' });
+  });
+
+  it('accepts the branch copy, the one-branch and the several-branch employee copy', () => {
+    for (const payload of [
+      { branch_id: B3, employee_id: ID, dates },
+      { employee_id: ID, dates },
+    ])
+      expect(scheduleChanged.payload.safeParse(payload).success).toBe(true);
+  });
+
+  it('accepts the single-day copy of the roster and the closure copy without an employee', () => {
+    expect(
+      scheduleChanged.payload.safeParse({
+        branch_id: B3,
+        employee_id: ID,
+        dates: [dates[0], dates[0]],
+      }).success,
+    ).toBe(true);
+    expect(scheduleChanged.payload.safeParse({ branch_id: B3, dates }).success).toBe(true);
+  });
+
+  it('refuses a missing range, a range that is not two dates and a member outside the list', () => {
+    expect(scheduleChanged.payload.safeParse({ branch_id: B3, employee_id: ID }).success).toBe(
+      false,
+    );
+    expect(
+      scheduleChanged.payload.safeParse({ employee_id: ID, dates: ['2026-10-12'] }).success,
+    ).toBe(false);
+    expect(
+      scheduleChanged.payload.safeParse({ employee_id: ID, dates: [...dates, '2026-10-26'] })
+        .success,
+    ).toBe(false);
+    expect(
+      scheduleChanged.payload.safeParse({ employee_id: ID, dates: ['12/10/2026', '25/10/2026'] })
+        .success,
+    ).toBe(false);
+    expect(
+      scheduleChanged.payload.safeParse({ employee_id: ID, dates, name: 'Ko Aung' }).success,
+    ).toBe(false);
+    expect(
+      scheduleChanged.payload.safeParse({ employee_id: ID, dates, note: 'late' }).success,
+    ).toBe(false);
+  });
+
+  it('has no money member and no free-text member', () => {
+    expect(moneyMembersOf(scheduleChanged.payload)).toStrictEqual([]);
+    expect(openStringMembers(scheduleChanged.payload)).toStrictEqual([]);
+  });
+});
+
 // add-service-eligibility task 3.15 — spec "Eligibility changes are announced to the branch" (Part 2 §13 ·
 // API-RT-02 / 03): one entry, ids only, the branch lifted by the envelope, no entity.
 describe('add-service-eligibility · the eligibility.changed catalogue row (task 3.15)', () => {
@@ -531,5 +596,90 @@ describe('add-service-eligibility · the eligibility.changed catalogue row (task
     expect(
       eligibilityChanged.payload.safeParse({ branch_id: BRANCH, employee_ids: ['x'] }).success,
     ).toBe(false);
+  });
+});
+
+// add-attendance-clock task 8.1 — "Clock events reach the employee and the attendance viewers only" (Part 5 §15 ·
+// P5-RULE-19 · API-RT-02 · owner RT-11 = B): the catalogue entry `attendance.clocked` — strict, entity-named,
+// and ids, the action and the time only.
+describe('realtime catalogue — attendance.clocked', () => {
+  const RECORD = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a21';
+  const EMPLOYEE = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a22';
+  const BRANCH = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a23';
+  const ACTOR = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a24';
+  const payload = {
+    record_id: RECORD,
+    employee_id: EMPLOYEE,
+    branch_id: BRANCH,
+    action: 'in',
+    at: '2026-10-05T10:12:00+06:30',
+    actor_user_id: ACTOR,
+  };
+
+  it('is registered once, for the entity attendance_records', () => {
+    expect(REALTIME_EVENTS.filter((entry) => entry.name === 'attendance.clocked')).toHaveLength(1);
+    expect(attendanceClocked.entity).toStrictEqual({
+      type: 'attendance_records',
+      id_member: 'record_id',
+    });
+  });
+
+  it('carries six members, strictly, and the six actions of Part 5 §15', () => {
+    expect(Object.keys(attendanceClocked.payload.shape)).toStrictEqual([
+      'record_id',
+      'employee_id',
+      'branch_id',
+      'action',
+      'at',
+      'actor_user_id',
+    ]);
+    expect(ATTENDANCE_CLOCK_ACTIONS).toStrictEqual([
+      'in',
+      'out',
+      'auto_out',
+      'manual',
+      'corrected',
+      'voided',
+    ]);
+    for (const action of ATTENDANCE_CLOCK_ACTIONS) {
+      expect(attendanceClocked.payload.safeParse({ ...payload, action }).success).toBe(true);
+    }
+    expect(attendanceClocked.payload.safeParse({ ...payload, actor_user_id: null }).success).toBe(
+      true,
+    );
+    for (const bad of [
+      { action: 'later' },
+      { at: '2026-10-05' },
+      { employee_name: 'Ko Min' },
+      { note: 'late bus' },
+      { latitude: 16.8 },
+      { amount: 1 },
+    ]) {
+      expect(attendanceClocked.payload.safeParse({ ...payload, ...bad }).success).toBe(false);
+    }
+  });
+
+  it('has no member that is a name, a note, an amount or a coordinate (RT-11 = B)', () => {
+    const members = Object.keys(attendanceClocked.payload.shape);
+    expect(
+      members.filter((member) => /name|note|reason|amount|latitude|longitude/.test(member)),
+    ).toStrictEqual([]);
+  });
+
+  it('the envelope lifts the branch and the actor; data is { record_id, employee_id, action, at }', () => {
+    expect(buildEnvelope(attendanceClocked, payload, '2026-10-05T10:12:01+06:30')).toStrictEqual({
+      event: 'attendance.clocked',
+      at: '2026-10-05T10:12:01+06:30',
+      branch_id: BRANCH,
+      entity_type: 'attendance_records',
+      entity_id: RECORD,
+      actor_user_id: ACTOR,
+      data: {
+        record_id: RECORD,
+        employee_id: EMPLOYEE,
+        action: 'in',
+        at: '2026-10-05T10:12:00+06:30',
+      },
+    });
   });
 });

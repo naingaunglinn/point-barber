@@ -5,7 +5,7 @@ import { DailyClosingStatus, type Mmk, ScopeType } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import type { PrismaService } from '../../src/common/database/prisma.service.js';
-import { TransactionRunner } from '../../src/common/database/transaction-runner.js';
+import { TransactionRunner, type Tx } from '../../src/common/database/transaction-runner.js';
 import { Expenses } from '../../src/modules/finance/index.js';
 import { type Assignment, assignRole } from '../helpers/roles.js';
 
@@ -22,7 +22,7 @@ const CLOSED_AT_HOUR = 'T21:05:00+06:30';
  * default U Kyaw Zin. Drives the day lock and the month-end gate before `add-daily-closing` can close a day.
  */
 export async function buildClosedDay(
-  prisma: PrismaService,
+  prisma: Tx,
   branchId: string,
   businessDate: string,
   closer: string = ADMIN_USER,
@@ -160,7 +160,7 @@ export function grantPayDataViewer(
 }
 
 /** The id of a seeded cash-out reason by its English name (e.g. "Staff meal", "Electricity", "Bank deposit"). */
-export async function reasonId(prisma: PrismaService, nameEn: string): Promise<string> {
+export async function reasonId(prisma: Tx, nameEn: string): Promise<string> {
   const row = await prisma.cash_out_reasons.findFirstOrThrow({
     where: { name_en: nameEn },
     select: { id: true },
@@ -180,10 +180,7 @@ export interface CashOutSpec {
 }
 
 /** One `cash_outs` row that meets the DB checks (type fields, business date, cancel columns); returns its id. */
-export async function insertCashOut(
-  prisma: PrismaService,
-  spec: CashOutSpec = {},
-): Promise<string> {
+export async function insertCashOut(prisma: Tx, spec: CashOutSpec = {}): Promise<string> {
   const reason = await prisma.cash_out_reasons.findFirstOrThrow({
     where: { name_en: spec.reason ?? 'Staff meal' },
   });

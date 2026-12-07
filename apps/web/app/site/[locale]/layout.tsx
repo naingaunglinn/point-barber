@@ -26,6 +26,8 @@ export default async function SiteLocaleLayout({
         <Suspense fallback={null}>
           <SiteChrome locale={locale}>{children}</SiteChrome>
         </Suspense>
+        {/* The one slot for add-public-booking-modal's <BookingModalHost /> (#63 — design D12): it opens while `book=1` is
+            in the address or the path is /[locale]/book. Nothing here until #63 adds its one line. */}
       </SiteProviders>
     </RootLayout>
   );

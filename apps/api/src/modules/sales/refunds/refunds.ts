@@ -28,8 +28,9 @@ import { ProblemException } from '../../../common/http/problem.exception.js';
 import { uuidV7 } from '../../../common/http/uuid-v7.js';
 import { DayLock } from '../../cash-closing/index.js';
 import { DisplayNames } from '../../people/index.js';
-import { Audit, Idempotency } from '../../platform/index.js';
+import { Audit, Idempotency, Jobs } from '../../platform/index.js';
 import { ReceiptNumbers } from '../finish/receipt-numbers.js';
+import { RECEIPT_RENDER, type ReceiptRenderData } from '../receipts/receipt-render.job.js';
 import { Sales } from '../lines/sales.js';
 import { PaymentMethodsRepository } from '../repositories/payment-methods.repository.js';
 import { PaymentsRepository } from '../repositories/payments.repository.js';
@@ -81,6 +82,7 @@ export class Refunds {
     private readonly numbers: ReceiptNumbers,
     private readonly dayLock: DayLock,
     private readonly audit: Audit,
+    private readonly jobs: Jobs,
     private readonly clock: Clock,
     private readonly names: DisplayNames,
   ) {}
@@ -221,7 +223,12 @@ export class Refunds {
         amount: item.amount,
       })),
     );
-    // 9. The audit row (D7); the receipt job and the stock leg come with the next parts.
+    // 9. The receipt job and the audit row (D7), inside the transaction: a rollback leaves neither.
+    // The stock leg (step 8) comes with its own part.
+    await this.jobs.send<ReceiptRenderData>(tx, RECEIPT_RENDER, {
+      entity_type: 'refunds',
+      entity_id: id,
+    });
     await this.audit.emit({
       action: REFUND_CREATE,
       entity_type: 'refunds',

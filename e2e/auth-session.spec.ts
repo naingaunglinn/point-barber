@@ -30,6 +30,7 @@ test.describe('add-foundation-auth-access · auth · A lost session leads to the
     const context = await signInAs(browser, app, 'aung@point.test');
     const page = await context.newPage();
     await page.goto('/');
+    await page.getByTestId('user-menu-toggle').click();
     await page.getByTestId('user-menu-sign-out').click();
     await expect(page).toHaveURL(/\/login\?reason=1$/);
     await expect(page.getByTestId('login-reason')).toHaveText('You signed out');
@@ -79,6 +80,7 @@ test.describe('add-foundation-auth-access · access · A user sets their own int
     // Switch to English: saved through PATCH /v1/me.
     await page.getByRole('button', { name: 'English' }).first().click();
     await expect(page.getByTestId('user-menu-name')).toHaveText('Ko Thura');
+    await page.getByTestId('user-menu-toggle').click();
     await page.getByTestId('user-menu-sign-out').click();
     await expect(page).toHaveURL(/\/login\?reason=1$/);
 
@@ -86,6 +88,7 @@ test.describe('add-foundation-auth-access · access · A user sets their own int
     await restartApi(playwright);
     await codeStep(page, 'thura@point.test');
     await expect(page.getByTestId('user-menu-name')).toHaveText('Ko Thura');
+    await page.getByTestId('user-menu-toggle').click();
     await page.getByTestId('user-menu-sign-out').click();
 
     // The same browser — cookie point_locale=en — and Ko Zaw, whose ui_language is NULL: Myanmar.

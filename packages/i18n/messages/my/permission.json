@@ -35,6 +35,12 @@
     "delete": "တခြားသူ့ စောင့်ဆိုင်းဆဲခွင့် cancel လုပ်ရန်",
     "approve": "ခွင့် ခွင့်ပြု / ငြင်းရန်"
   },
+  "attendance": {
+    "view": "Attendance ကြည့်",
+    "create": "Attendance ထည့်",
+    "update": "Attendance ပြင်၊ ပယ်ဖျက်",
+    "resolve": "Exception ဖြေရှင်း"
+  },
   "attendance_qr": {
     "view": "ဆိုင်ခွဲ QR ကြည့်",
     "create": "ဆိုင်ခွဲ QR ထုတ်",
@@ -97,6 +103,10 @@
     "update": "Cancel အကြောင်းပြချက် ပြင်ခွင့်၊ အစဉ်ပြောင်းခွင့်",
     "delete": "Cancel အကြောင်းပြချက် archive လုပ်ခွင့်"
   },
+  "backup": {
+    "view": "Backup ကြည့်ခွင့်",
+    "restore": "Data restore ခွင့်ပြုခွင့်"
+  },
   "payroll": {
     "view": "View payroll",
     "update": "Edit payroll",
@@ -142,6 +152,18 @@
   },
   "report_closing_cash": {
     "view": "နေ့စဉ် စာရင်းပိတ် နဲ့ ငွေသား report ကြည့်ခွင့်"
+  },
+  "report_commission_payroll": {
+    "view": "ကော်မရှင် နဲ့ လစာ report ကြည့်ခွင့်"
+  },
+  "report_attendance_leave": {
+    "view": "အလုပ်ဆင်း နဲ့ ခွင့် report ကြည့်ခွင့်"
+  },
+  "report_bookings_customers": {
+    "view": "ကြိုတင်ချိန်းဆိုမှု နဲ့ ဧည့်သည် report ကြည့်ခွင့်"
+  },
+  "report_stock": {
+    "view": "Stock report ကြည့်ခွင့်"
   },
   "schedule": {
     "view": "အလုပ်ချိန်ဇယား — ကြည့်",
