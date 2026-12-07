@@ -131,19 +131,18 @@ async function resetPomade(): Promise<void> {
 }
 
 /**
- * Waits until the open sheet has stopped animating. It slides and fades in over its overlay motion; while its
- * opacity is below 1, axe blends the muted text of the rows (`--muted-foreground`, 4.74 : 1 on `--background`)
- * with what is behind it and reports a contrast it does not have once the sheet is open.
+ * axe over the page once every finite animation has ended. A sheet slides and fades in and out over its overlay
+ * motion, a toast fades in; while an opacity is below 1, axe blends the muted text of the rows
+ * (`--muted-foreground`, 4.74 : 1 on `--background`) with what is behind it and reports a contrast it does not
+ * have once the screen is still. Endless animations (a spinner) are not waited for.
  */
-async function sheetSettled(page: Page): Promise<void> {
-  await page.getByRole('dialog').evaluate(async (dialog) => {
-    await Promise.all(
-      dialog.getAnimations({ subtree: true }).map((animation) => animation.finished),
-    );
-  });
-}
-
 async function violations(page: Page): Promise<string[]> {
+  await page.evaluate(async () => {
+    const running = document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
+    await Promise.all(running.map((animation) => animation.finished.catch(() => undefined)));
+  });
   const { violations: found } = await new AxeBuilder({ page }).withTags(WCAG_21_AA).analyze();
   return found.map(
     ({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(' ')).join(' | ')}`,
@@ -344,7 +343,6 @@ test.describe('8.3 The write-off reason and accessibility — U Kyaw Zin, 1280 �
     await page.getByTestId('add-product').click();
     // The picker sheet itself, with its rows open.
     await expect(page.getByTestId(`picker-row-${pomadeId}`)).toBeVisible();
-    await sheetSettled(page);
     expect(await violations(page)).toStrictEqual([]);
     await page.getByTestId(`picker-row-${pomadeId}`).click();
     await expect(page.getByTestId('line-quantity-times')).toHaveText('1 × 12,000 Ks');
