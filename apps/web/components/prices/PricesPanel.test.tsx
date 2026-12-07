@@ -44,6 +44,7 @@ const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
+  window.localStorage.clear();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -209,6 +210,30 @@ describe('Scenario: Schedule tomorrow’s price (tasks 9.1 · 9.2)', () => {
     await waitFor(() => expect(sent('PUT', '/prices')).toHaveLength(1));
     const cells = sent('PUT', '/prices')[0]?.cells as { employee_id?: string }[];
     expect(cells.map((cell) => cell.employee_id)).toEqual([undefined, KO_AUNG]);
+  });
+
+  it('the first-use tip shows three steps once and is remembered per user', async () => {
+    show(PRICE_PEOPLE.kyawZin);
+    await opened();
+    expect(within(screen.getByTestId('prices-tip')).getAllByRole('listitem')).toHaveLength(3);
+    fireEvent.click(screen.getByTestId('prices-tip-dismiss'));
+    expect(screen.queryByTestId('prices-tip')).toBeNull();
+    expect(window.localStorage.getItem('tip.prices.0199a3f2-0000-7000-8002-00000000e004')).toBe(
+      '1',
+    );
+  });
+
+  it('shows the tip again when the storage is blocked, without failing', async () => {
+    const blocked = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    try {
+      show(PRICE_PEOPLE.kyawZin);
+      await opened();
+      expect(screen.getByTestId('prices-tip')).toBeTruthy();
+    } finally {
+      blocked.mockRestore();
+    }
   });
 });
 

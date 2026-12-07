@@ -23,6 +23,7 @@ import { StockReadsRepository } from '../repositories/stock-reads.repository.js'
 import { assertNoZawgyi } from '../transfers/transfer-checks.js';
 import { assertInProgress, notFound } from './count-checks.js';
 import { CountDto } from './count-dto.js';
+import { CountEvents } from './count-events.js';
 
 // P6.CNT.04 entry and P6.CNT.05 add (add-stock-counts design D4 · D6 · P6-RULE-10 · P6-RULE-12 · R2-11 · CN2 ★ ·
 // CN4): one TransactionRunner.run each, the count row `FOR UPDATE` first, then the state, then the line and
@@ -51,6 +52,7 @@ export class CountEntries {
     private readonly dto: CountDto,
     private readonly company: CurrentCompany,
     private readonly audit: Audit,
+    private readonly events: CountEvents,
     private readonly clock: Clock,
   ) {}
 
@@ -103,7 +105,7 @@ export class CountEntries {
         before: { items: before },
         after: { items: after },
       });
-      return this.dto.detail(tx, await this.fresh(tx, id));
+      return this.announced(await this.dto.detail(tx, await this.fresh(tx, id)));
     });
   }
 
@@ -143,8 +145,14 @@ export class CountEntries {
           counted_quantity: line.counted_quantity,
         },
       });
-      return this.dto.detail(tx, await this.fresh(tx, id));
+      return this.announced(await this.dto.detail(tx, await this.fresh(tx, id)));
     });
+  }
+
+  /** The write's answer, after its `stock.count_updated` is collected (design D12). */
+  private announced(detail: StockCount): StockCount {
+    this.events.updated(detail);
+    return detail;
   }
 
   /** D6: an `item_id` that is no line of this count, or that appears twice, is 400 at `items[n].item_id`. */
