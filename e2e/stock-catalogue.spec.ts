@@ -21,9 +21,9 @@ import {
 // it, adds and archives suppliers, adds, disables and orders stock adjustment reasons; Ma Hnin (Manager, B3) sees
 // Stock › Products and Suppliers read-only at 360 × 800 in Myanmar and no reasons entry; Ko Aung has no Stock.
 // The catalogue is company-wide and the suite shares one database, so every flow puts back what it changed: the
-// rows it added end archived, Pomade's price and the category and reason orders are written back. Elements by
-// test id or role, never by text (CG-TEST-06). Code requests in this file: 3, verifies: 3 (≤ 8 each —
-// e2e/README.md).
+// rows it added end archived (the reason is removed: reasons have no archive), Pomade's price and the category and
+// reason orders are written back. Elements by test id or role, never by text (CG-TEST-06). Code requests in this
+// file: 3, verifies: 3 (≤ 8 each — e2e/README.md).
 
 test.describe.configure({ mode: 'serial' });
 
@@ -56,32 +56,37 @@ test.beforeEach(() => {
      UPDATE products SET archived_at = now() WHERE sku = '${WAX.sku}' AND archived_at IS NULL;
      UPDATE suppliers SET archived_at = now() WHERE name = '${GOLDEN}' AND archived_at IS NULL;
      UPDATE suppliers SET archived_at = NULL WHERE name = '${SHWE_HLA}';
-     UPDATE stock_adjustment_reasons SET archived_at = now() WHERE name_en = '${EXPIRED.en}' AND archived_at IS NULL;
      UPDATE stock_adjustment_reasons SET status = 1 WHERE name_en = 'Lost';
      UPDATE products SET sell_price_amount = 12000 WHERE sku = 'PMD-001' AND is_sellable;`,
   );
+  removeAddedReason();
 });
 test.afterEach(() => {
   expect(walkinViolations, 'securitypolicyviolation events').toStrictEqual([]);
 });
 
 const one = (statement: string): string => sql(statement).trim();
+/**
+ * A reason is never archived or deleted by the product (D-STK-05: disabled and enabled only), and its Myanmar name
+ * stays taken while the row exists; so the reason a flow added is removed from the database as test set-up, which
+ * is what lets the second viewport and a second run add it again. Nothing refers to it (no movement uses it).
+ */
+function removeAddedReason(): void {
+  // hard-delete: CG-TEST-09 — test set-up: the reason a flow added; reasons have no archive and no movement uses it
+  sql(`DELETE FROM stock_adjustment_reasons WHERE name_en = '${EXPIRED.en}';`);
+}
 const idOfCategory = (nameEn: string) =>
   one(`SELECT id FROM product_categories WHERE name_en = '${nameEn}' AND archived_at IS NULL;`);
 const idOfProduct = (sku: string) => one(`SELECT id FROM products WHERE sku = '${sku}';`);
 const idOfSupplier = (name: string) => one(`SELECT id FROM suppliers WHERE name = '${name}';`);
 const idOfReason = (nameEn: string) =>
-  one(
-    `SELECT id FROM stock_adjustment_reasons WHERE name_en = '${nameEn}' AND archived_at IS NULL;`,
-  );
+  one(`SELECT id FROM stock_adjustment_reasons WHERE name_en = '${nameEn}';`);
 const categoryOrder = () =>
   one(
     `SELECT name_en FROM product_categories WHERE archived_at IS NULL ORDER BY sort_order, id;`,
   ).split('\n');
 const reasonOrder = () =>
-  one(
-    `SELECT name_en FROM stock_adjustment_reasons WHERE archived_at IS NULL ORDER BY sort_order, id;`,
-  ).split('\n');
+  one(`SELECT name_en FROM stock_adjustment_reasons ORDER BY sort_order, id;`).split('\n');
 
 /** The row of a shared reorder list that holds an element with this test id. */
 const rowOf = (page: Page, list: string, testId: string): Locator =>
@@ -246,7 +251,7 @@ test.describe('9.2 U Kyaw Zin works suppliers and stock adjustment reasons (1280
       setLanguage(KYAW_ZIN, 'en');
       const { context, page } = await pageAs(browser, admin, viewport);
       const before = one(
-        `SELECT id || ':' || sort_order FROM stock_adjustment_reasons WHERE archived_at IS NULL ORDER BY sort_order, id;`,
+        `SELECT id || ':' || sort_order FROM stock_adjustment_reasons ORDER BY sort_order, id;`,
       ).split('\n');
       try {
         // Suppliers: add one, archive and restore another.
@@ -301,12 +306,14 @@ test.describe('9.2 U Kyaw Zin works suppliers and stock adjustment reasons (1280
         expect((await enabling).status()).toBe(200);
         expect(one(`SELECT status FROM stock_adjustment_reasons WHERE id = '${lost}';`)).toBe('1');
 
-        const entry = rowOf(
-          page,
-          'adjustment-reasons-order',
-          `adjustment-reason-row-${idOfReason('Entry error')}`,
-        );
-        const position = reasonOrder().indexOf('Entry error');
+        const entryRow = `adjustment-reason-row-${idOfReason('Entry error')}`;
+        const entry = rowOf(page, 'adjustment-reasons-order', entryRow);
+        // The place on the screen: the list is ordered by sort order, then name, which SQL cannot repeat.
+        const shown = await page
+          .locator('[data-testid^="adjustment-reason-row-"]')
+          .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')));
+        const position = shown.indexOf(entryRow);
+        expect(position).toBeGreaterThan(0);
         for (let step = 0; step < position; step += 1) await moveUp(entry).click();
         const reordered = answered(page, 'PUT', '/stock-adjustment-reasons/order');
         await saveOrderButton(page, 'adjustment-reasons-order').click();
@@ -314,9 +321,9 @@ test.describe('9.2 U Kyaw Zin works suppliers and stock adjustment reasons (1280
         expect(reasonOrder()[0]).toBe('Entry error');
         await expectNoSideScroll(page);
       } finally {
+        removeAddedReason();
         sql(
-          `UPDATE stock_adjustment_reasons SET archived_at = now() WHERE name_en = '${EXPIRED.en}' AND archived_at IS NULL;
-           UPDATE stock_adjustment_reasons SET status = 1 WHERE name_en = 'Lost';
+          `UPDATE stock_adjustment_reasons SET status = 1 WHERE name_en = 'Lost';
            UPDATE suppliers SET archived_at = now() WHERE name = '${GOLDEN}' AND archived_at IS NULL;
            ${before
              .map((pair) => {
