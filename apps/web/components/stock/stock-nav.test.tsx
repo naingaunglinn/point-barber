@@ -33,27 +33,33 @@ const lines = () => screen.getAllByRole('listitem').map((item) => item.textConte
 describe('the Stock menu', () => {
   // add-stock-levels-usage tasks 6.1 / 7.x — *Stock levels* and *Movements* with any `stock.*` code, *Usage* with
   // `stock.usage`, last.
-  it('Scenario: The barber’s Stock menu — Stock levels, Movements and Usage', () => {
+  it('Scenario: The barber’s Stock menu — Stock levels, Movements, Stock counts and Usage', () => {
     renderPos(<Screens />, { me: AUNG });
     expect(lines()).toStrictEqual([
       'Stock levels /stock/levels',
       'Movements /stock/movements',
+      'Stock counts /stock/counts',
       'Usage /stock/usage',
     ]);
   });
 
-  it('Scenario: The manager’s Stock menu lists Stock levels, Movements and Usage', () => {
+  it('Scenario: The manager’s Stock menu lists Stock levels, Movements, Stock counts and Usage', () => {
     renderPos(<Screens />, { me: HNIN });
     expect(lines()).toStrictEqual([
       'Stock levels /stock/levels',
       'Movements /stock/movements',
+      'Stock counts /stock/counts',
       'Usage /stock/usage',
     ]);
   });
 
   it('a holder of `stock.view` only has no Usage', () => {
     renderPos(<Screens />, { me: WATCHER });
-    expect(lines()).toStrictEqual(['Stock levels /stock/levels', 'Movements /stock/movements']);
+    expect(lines()).toStrictEqual([
+      'Stock levels /stock/levels',
+      'Movements /stock/movements',
+      'Stock counts /stock/counts',
+    ]);
   });
 
   // add-purchases task 7.1 — spec "The purchases list screen" (AD-NAV-02 · AD-PERM-02): *Purchases* for a holder
@@ -168,10 +174,12 @@ describe('the Stock menu', () => {
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
       'Products /stock/products',
       'Stock levels /stock/levels',
+      'Movements /stock/movements',
       'Purchases /stock/purchases',
       'Transfers /stock/transfers',
       'Stock counts /stock/counts',
       'Suppliers /stock/suppliers',
+      'Usage /stock/usage',
     ]);
   });
 
@@ -197,7 +205,7 @@ describe('the Stock menu', () => {
     ] as const;
     expect(stockScreenOf(withPurchases, '/stock/purchases/new')?.key).toBe('purchases');
     const withCounts = [
-      ...both,
+      ...screens,
       { key: 'counts', label: 'Stock counts', href: '/stock/counts' },
     ] as const;
     expect(stockScreenOf(withCounts, '/stock/counts/0199a3f2')?.key).toBe('counts');
