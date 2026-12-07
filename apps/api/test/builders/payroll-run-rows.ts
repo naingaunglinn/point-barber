@@ -4,6 +4,7 @@ import { PayrollLineKind, PayrollLineSource, PayrollSystemCode } from '@point/sh
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import type { PrismaService } from '../../src/common/database/prisma.service.js';
+import { buildSaleLine } from './commission.js';
 
 // add-payroll-runs A2b — the derived rows of a run that a cancel deletes: one entry with a BASIC and a
 // COMMISSION line, one attendance item (LATE_TO_ABSENT needs no reference — payroll_attendance_items_refs_chk)
@@ -80,11 +81,18 @@ export async function buildEntryRows(
         commission_amount: BigInt(spec.commission),
       },
     });
+    // An EARN line points at a sale line (commission_result_lines_kind_refs_chk).
+    const sale = await buildSaleLine(prisma, {
+      branch: branches.B3,
+      employee: spec.employee,
+      amount: spec.commission * 10,
+    });
     await prisma.commission_result_lines.create({
       data: {
         id: randomUUID(),
         commission_result_id: resultId,
         kind: 1,
+        sale_item_id: sale.itemId,
         branch_id: branches.B3,
         base_amount: BigInt(spec.commission * 10),
         rate_percent: 10,
