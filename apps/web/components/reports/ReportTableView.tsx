@@ -10,7 +10,6 @@ import {
   type ReportColumn,
   type ReportKey,
   type ReportTable,
-  SaleAdjustmentType,
   formatPercent,
   localized,
   moneyFromWire,
@@ -24,7 +23,7 @@ import {
   MoneyText,
 } from '@point/ui';
 
-import { type ReportConfig, statusName } from '../../lib/reports/config';
+import { type CellContext, type ReportConfig, codePath } from '../../lib/reports/config';
 
 // A table of a report answer, drawn from its own columns (add-reports-sales spec "The report screen follows one
 // layout" · AD-RPT-01 · AD-LIST-02 / 06 · AD-FMT-01 · design D5 / D14): a column's `type` says how a value is
@@ -88,8 +87,8 @@ export function ReportTableView(props: ReportTableViewProps) {
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
   const t = useTranslations('report');
-  const tStatus = useTranslations('status');
-  const tAdjustment = useTranslations('report.discounts_refunds.adjustment_type');
+  const tAll = useTranslations();
+  const tReports = useTranslations('reports');
 
   const label = (column: ReportColumn): string => {
     const key = `${reportKey}.${column.key}`;
@@ -98,19 +97,12 @@ export function ReportTableView(props: ReportTableViewProps) {
       : column.key;
   };
 
-  const ctx = {
-    status: (statusTable: 'discount_requests', code: number): string => {
-      const name = statusName(statusTable, code);
-      return name === undefined
-        ? String(code)
-        : (tStatus as unknown as (key: string) => string)(`${statusTable}.${name}`);
+  const ctx: CellContext = {
+    code: (group, code) => {
+      const path = codePath(group, code);
+      return path === undefined ? String(code) : (tAll as unknown as (key: string) => string)(path);
     },
-    adjustmentType: (code: number): string => {
-      const name = Object.entries(SaleAdjustmentType).find(([, value]) => value === code)?.[0];
-      return name === undefined
-        ? String(code)
-        : (tAdjustment as unknown as (key: string) => string)(name);
-    },
+    inTransit: tReports('inTransit'),
   };
 
   const rows: readonly Row[] = useMemo(

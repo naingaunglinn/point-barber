@@ -43,7 +43,8 @@
     "profile": "Profile",
     "branches": "ဆိုင်ခွဲများ",
     "schedule": "အလုပ်ချိန်ဇယား",
-    "access": "ဝင်ခွင့်"
+    "access": "ဝင်ခွင့်",
+    "services": "ဝန်ဆောင်မှုများ"
   },
   "toast": {
     "created": "ဝန်ထမ်း ထည့်ပြီး",

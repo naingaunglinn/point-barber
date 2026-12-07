@@ -58,7 +58,7 @@ async function axeViolations(page: Page): Promise<string[]> {
 }
 
 test.describe('add-employee-management · organization · Team › Employees end to end', () => {
-  test('14.4 — Ma Hnin opens Ko Aung: three tabs, the name as text, the rating saved as 4.5 (1280 × 800)', async ({
+  test('14.4 — Ma Hnin opens Ko Aung: four tabs, the name as text, the rating saved as 4.5 (1280 × 800)', async ({
     browser,
   }) => {
     const { context, page } = await pageAs(browser, hnin, DESKTOP);
@@ -68,10 +68,12 @@ test.describe('add-employee-management · organization · Team › Employees end
     await page.getByTestId('employee-row-E004').click();
     await expect(page).toHaveURL(/\/employees\/[0-9a-f-]{36}$/);
     await expect(page.getByTestId('employee-header')).toContainText('E004');
-    // Profile, Branches and — she holds `schedule.*` for B3, Ko Aung's branch — the Schedule tab of add-schedule-patterns.
-    await expect(page.getByRole('tab')).toHaveCount(3);
+    // Profile, Branches and — she holds `eligibility.*` and `schedule.*` for B3, Ko Aung's branch — the Services tab
+    // of add-service-eligibility and the Schedule tab of add-schedule-patterns.
+    await expect(page.getByRole('tab')).toHaveCount(4);
     await expect(page.getByTestId('employee-tab-profile')).toBeVisible();
     await expect(page.getByTestId('employee-tab-branches')).toBeVisible();
+    await expect(page.getByTestId('employee-tab-services')).toBeVisible();
     await expect(page.getByTestId('employee-tab-schedule')).toBeVisible();
     await expect(page.getByTestId('employee-tab-access')).toHaveCount(0);
 

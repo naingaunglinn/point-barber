@@ -9,11 +9,7 @@ export function SectionHeading({ id, children }: Readonly<{ id: string; children
       <h2 id={id} className="font-display text-2xl font-bold md:text-3xl">
         {children}
       </h2>
-      <span
-        aria-hidden
-        className="block h-1 w-12"
-        style={{ backgroundColor: 'var(--decoration)' }}
-      />
+      <span aria-hidden className="deco-line block h-1 w-12" />
     </div>
   );
 }
