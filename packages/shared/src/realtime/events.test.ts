@@ -14,6 +14,7 @@ import {
 import { PERMISSIONS } from '../permissions/catalogue.js';
 import { buildEnvelope } from './envelope.js';
 import {
+  CATALOGUE_ENTITIES,
   ATTENDANCE_CLOCK_ACTIONS,
   REALTIME_EVENT_NAMES,
   REALTIME_EVENTS,
@@ -22,6 +23,7 @@ import {
   cashOutUpdated,
   cashReturnCancelled,
   cashReturnCreated,
+  catalogueChanged,
   eligibilityChanged,
   expenseUpdated,
   importUpdated,
@@ -37,6 +39,7 @@ import {
   scheduleChanged,
   sessionRevoked,
   sessionUpdatedEvent,
+  settingsChanged,
   stockCountUpdated,
   stockPurchasePosted,
   visitCompleted,
@@ -60,6 +63,7 @@ describe('realtime catalogue — finance entries', () => {
       'cash_out.updated',
       'cash_return.cancelled',
       'cash_return.created',
+      'catalogue.changed',
       'eligibility.changed',
       'expense.updated',
       'import.updated',
@@ -75,6 +79,7 @@ describe('realtime catalogue — finance entries', () => {
       'schedule.changed',
       'session.revoked',
       'session.updated',
+      'settings.changed',
       'stock.count_updated',
       'stock.purchase_posted',
       'visit.completed',
@@ -481,6 +486,31 @@ describe('add-realtime-gateway · the ten entries (task 1.4)', () => {
   });
 });
 
+// add-service-prices task 4.9 — the one shared `catalogue.changed` entry (Part 2 §13 · API-RT-03 · #41 design
+// D3): `data` = `{ entity, id }` over the closed list, `branch_id` lifted by the envelope, no entity pair.
+describe('add-service-prices · catalogue.changed (task 4.9)', () => {
+  it('is one entry with no entity of its own', () => {
+    expect(REALTIME_EVENTS.filter((entry) => entry.name === 'catalogue.changed')).toHaveLength(1);
+    expect(catalogueChanged.entity).toBeNull();
+    expect(CATALOGUE_ENTITIES).toStrictEqual(['category', 'service', 'options', 'prices']);
+  });
+
+  it('accepts every entity with or without a branch, and refuses a name, a note or another entity', () => {
+    for (const entity of CATALOGUE_ENTITIES) {
+      expect(catalogueChanged.payload.safeParse({ entity, id: ID }).success).toBe(true);
+      expect(catalogueChanged.payload.safeParse({ entity, id: ID, branch_id: B3 }).success).toBe(
+        true,
+      );
+    }
+    const prices = { entity: 'prices', id: ID, branch_id: B3 };
+    expect(catalogueChanged.payload.safeParse({ ...prices, name: 'Haircut' }).success).toBe(false);
+    expect(catalogueChanged.payload.safeParse({ ...prices, entity: 'booking' }).success).toBe(
+      false,
+    );
+    expect(catalogueChanged.payload.safeParse({ ...prices, id: 'Haircut' }).success).toBe(false);
+  });
+});
+
 // add-schedule-patterns task 5.9 — spec "Pattern changes are announced to the branch and the employee" (Part 2 §13 ·
 // API-RT-02 · API-RT-03 · design D3 step 10): one entry serves the branch copy and the employee copy of 5.3 / 5.4,
 // the single-day copy of add-schedule-roster and the closure copy `{ branch_id, dates }` of Part 8.
@@ -606,6 +636,31 @@ describe('add-purchases · the stock.purchase_posted event (task 5.2)', () => {
     ).toBe(false);
     expect(moneyMembersOf(stockPurchasePosted.payload)).toStrictEqual([]);
     expect(openStringMembers(stockPurchasePosted.payload)).toStrictEqual([]);
+  });
+});
+
+// add-settings-store task 3.13 — spec "settings.changed reaches the company room" (Part 1 §11 · API-RT-02 / 03):
+// one entry, the key of a setting and the branch only, no entity, no value.
+describe('add-settings-store · the settings.changed catalogue row (task 3.13)', () => {
+  const BRANCH = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a10';
+
+  it('is registered once, with no entity and no family', () => {
+    expect(REALTIME_EVENTS.filter((entry) => entry.name === 'settings.changed')).toHaveLength(1);
+    expect(settingsChanged.entity).toBeNull();
+    expect(settingsChanged.family).toBeUndefined();
+  });
+
+  it('takes a key of the catalogue and a branch or null, strictly', () => {
+    const key = 'home_service.transport_fee_amount';
+    expect(settingsChanged.payload.safeParse({ key, branch_id: BRANCH }).success).toBe(true);
+    expect(settingsChanged.payload.safeParse({ key, branch_id: null }).success).toBe(true);
+    expect(settingsChanged.payload.safeParse({ key: 'no.such_key', branch_id: null }).success).toBe(
+      false,
+    );
+    expect(settingsChanged.payload.safeParse({ key, branch_id: null, value: 3000 }).success).toBe(
+      false,
+    );
+    expect(Object.keys(settingsChanged.payload.shape)).toStrictEqual(['key', 'branch_id']);
   });
 });
 
