@@ -38,7 +38,14 @@ export function renderPos(
     me = meOf(),
     branchId = IDS.B3,
     locale = 'en',
-  }: { readonly me?: MeResponse; readonly branchId?: string; readonly locale?: Locale } = {},
+    now,
+  }: {
+    readonly me?: MeResponse;
+    readonly branchId?: string;
+    readonly locale?: Locale;
+    /** The fixed clock of the render; the fixture day 10:42 AM unless given. */
+    readonly now?: string;
+  } = {},
 ): RenderResult & { readonly client: QueryClient } {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(ME_QUERY_KEY, me);
@@ -51,6 +58,6 @@ export function renderPos(
         <UnsavedChangesProvider>{ui}</UnsavedChangesProvider>
       </BranchProvider>
     </GrantsProvider>,
-    { client, locale },
+    { client, locale, ...(now === undefined ? {} : { now }) },
   );
 }

@@ -200,6 +200,8 @@ export {
   type SearchInputProps,
 } from './components/SearchInput/SearchInput';
 export { StatusBadge, type StatusBadgeProps } from './components/StatusBadge/StatusBadge';
+export { toneOfStatus } from './status/status-tone';
+export { TONE_BORDER_CLASS } from './status/tone';
 export { Stepper, type Step, type StepperProps } from './components/Stepper/Stepper';
 export { TextInput, type TextInputProps } from './components/TextInput/TextInput';
 export {
