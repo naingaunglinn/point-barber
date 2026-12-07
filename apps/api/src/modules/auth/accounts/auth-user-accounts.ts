@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { UserStatus } from '@point/shared';
+import { RevokeReason, type SessionDto, UserStatus } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { uuidV7 } from '../../../common/http/uuid-v7.js';
@@ -9,6 +9,7 @@ import {
   UserAccounts,
 } from '../../../common/identity/user-accounts.js';
 import { UserRepository } from '../repositories/user.repository.js';
+import { SessionService } from '../session/session.service.js';
 
 const asStatus = (status: number): UserAccountStatus => {
   if (
@@ -27,7 +28,10 @@ const asStatus = (status: number): UserAccountStatus => {
  */
 @Injectable()
 export class AuthUserAccounts extends UserAccounts {
-  constructor(private readonly users: UserRepository) {
+  constructor(
+    private readonly users: UserRepository,
+    private readonly sessions: SessionService,
+  ) {
     super();
   }
 
@@ -61,5 +65,20 @@ export class AuthUserAccounts extends UserAccounts {
 
   override cancelInvite(tx: Tx, userId: string): Promise<void> {
     return this.users.cancelInvite(tx, userId);
+  }
+
+  override sessionsOf(userId: string, currentSessionId: string | null): Promise<SessionDto[]> {
+    return this.sessions.list(userId, currentSessionId);
+  }
+
+  override revokeAllSessions(
+    tx: Tx,
+    userId: string,
+    reason: number,
+    byUserId: string | null,
+  ): Promise<number> {
+    return this.sessions.revokeAllForUser(tx, userId, reason as RevokeReason, byUserId, {
+      audit: false,
+    });
   }
 }
