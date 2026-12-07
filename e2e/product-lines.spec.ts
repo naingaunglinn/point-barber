@@ -348,12 +348,16 @@ test.describe('8.3 The write-off reason and accessibility — U Kyaw Zin, 1280 �
     expect(await violations(page)).toStrictEqual([]);
     await page.getByTestId(`picker-row-${pomadeId}`).click();
     await expect(page.getByTestId('line-quantity-times')).toHaveText('1 × 12,000 Ks');
+    // The sheet closes with an exit animation; axe would blend the rows still fading out.
+    await expect(page.getByTestId('product-picker')).toBeHidden();
     expect(await violations(page)).toStrictEqual([]);
     await clearOpenVisits(aungApi);
 
     await startProductSale(page);
     await page.getByTestId(`picker-row-${pomadeId}`).click();
     await expect(page.getByTestId('line-quantity-times')).toHaveText('1 × 12,000 Ks');
+    // The sheet closes with an exit animation; axe would blend the rows still fading out.
+    await expect(page.getByTestId('product-picker')).toBeHidden();
     expect(await violations(page)).toStrictEqual([]);
     await cancelSale(page);
     await page.reload();
