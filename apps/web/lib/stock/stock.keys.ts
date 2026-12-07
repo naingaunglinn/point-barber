@@ -4,6 +4,11 @@
 
 export const stockKeys = {
   levels: ['stock-levels'] as const,
+  movements: ['stock-movements'] as const,
+  movement: (id: string) => ['stock-movement', id] as const,
+  myUsages: ['my-stock-usages'] as const,
+  /** The version query of a paged list (queries.ts `useListVersion`), below the list's own key. */
+  version: (list: readonly string[]) => [...list, 'version'] as const,
   picker: (branchId: string, purpose: string, q: string, categoryId: string) =>
     ['product-picker', branchId, purpose, q, categoryId] as const,
   pickerAll: ['product-picker'] as const,

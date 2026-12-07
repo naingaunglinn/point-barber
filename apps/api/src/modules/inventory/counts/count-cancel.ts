@@ -14,6 +14,7 @@ import { StockCountsRepository } from '../repositories/stock-counts.repository.j
 import { assertNoZawgyi } from '../transfers/transfer-checks.js';
 import { invalidTransition, notFound } from './count-checks.js';
 import { CountDto } from './count-dto.js';
+import { CountEvents } from './count-events.js';
 
 // P6.CNT.08 — cancel (add-stock-counts design D4 · D9 · P6-RULE-12 · API-DATA-11): the count row `FOR UPDATE`, then
 // IN_PROGRESS → CANCELLED with the reason in the audit row (the table has no column for it); the lines stay
@@ -28,6 +29,7 @@ export class CountCancel {
     private readonly repository: StockCountsRepository,
     private readonly dto: CountDto,
     private readonly audit: Audit,
+    private readonly events: CountEvents,
     private readonly clock: Clock,
   ) {}
 
@@ -56,7 +58,9 @@ export class CountCancel {
       });
       const row = await this.repository.find(tx, id);
       if (row === null) throw new Error('stock count vanished inside its own transaction');
-      return this.dto.detail(tx, row);
+      const detail = await this.dto.detail(tx, row);
+      this.events.updated(detail);
+      return detail;
     });
   }
 }
