@@ -4,9 +4,11 @@ import { TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { CashOutDatesRegistry, FinanceModule } from '../finance/index.js';
 import { PeopleModule } from '../people/index.js';
-import { CodeTables, PlatformModule } from '../platform/index.js';
+import { CodeTables, Jobs, PlatformModule } from '../platform/index.js';
 import { CashOutDatesAdapter } from './closings/cash-out-dates-adapter.js';
 import { DailyClosings } from './closings/daily-closings.js';
+import { CashOutNotifier } from './events/cash-out-notifier.js';
+import { MonthEndMustReturn } from './jobs/month-end-must-return.js';
 import { CashOutAccess } from './cash-outs/cash-out-access.js';
 import { CashOutPresenter } from './cash-outs/cash-out-presenter.js';
 import { CashOutReads } from './cash-outs/cash-out-reads.js';
@@ -23,6 +25,9 @@ import { CashOutsRepository } from './repositories/cash-outs.repository.js';
 import { CashReturnsRepository } from './repositories/cash-returns.repository.js';
 import { DailyClosingsRepository } from './repositories/daily-closings.repository.js';
 
+const MONTH_END_MUST_RETURN = 'closing.month_end_must_return';
+const MONTH_END_CRON = '0 1 * * *';
+
 // Bounded context `cash-closing` (ADR-001 · docs/engineering/module-map.md): Part 7 daily closing,
 // cash outs and returns. add-walkin-visit-checkout adds only DayLock, the gate other modules call.
 // add-finance-master-lists adds the cash-out reasons and their base-seed step (design D1 · D3); the
@@ -33,6 +38,7 @@ import { DailyClosingsRepository } from './repositories/daily-closings.repositor
   providers: [
     CashOutAccess,
     CashOutDatesAdapter,
+    CashOutNotifier,
     CashOutPresenter,
     CashOutReads,
     CashOutReasonSeed,
@@ -46,6 +52,7 @@ import { DailyClosingsRepository } from './repositories/daily-closings.repositor
     DailyClosings,
     DailyClosingsRepository,
     DayLock,
+    MonthEndMustReturn,
     ReceivableLedgerRegistry,
   ],
   exports: [CashOutReasons, DailyClosings, DayLock, ReceivableLedgerRegistry],
@@ -59,12 +66,21 @@ export class CashClosingModule implements OnModuleInit {
     private readonly datesRegistry: CashOutDatesRegistry,
     private readonly access: CashOutAccess,
     private readonly targets: TargetResolvers,
+    private readonly notifier: CashOutNotifier,
+    private readonly jobs: Jobs,
+    private readonly monthEnd: MonthEndMustReturn,
   ) {}
 
   onModuleInit(): void {
     // The port `CashOutDates` that `finance` declares (design D1 · CG-ARCH-04).
     this.datesRegistry.use(this.dates);
     this.access.register(this.targets);
+    this.notifier.register();
+    // ADR-002 · design D9: nightly at 01:00 Myanmar time; the dead letter of this queue raises `job.failed`.
+    this.jobs.register(MONTH_END_MUST_RETURN, async () => {
+      await this.monthEnd.run();
+    });
+    this.jobs.schedule(MONTH_END_MUST_RETURN, MONTH_END_CRON);
     // Design D3: after the system expense categories (50), which the transport reason points at.
     this.codeTables.contribute('cash-out reasons', 60, () =>
       this.runner.run((tx) => this.reasonSeed.ensure(tx)),
