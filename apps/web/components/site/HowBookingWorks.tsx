@@ -25,11 +25,7 @@ export function HowBookingWorks() {
               key={key}
               className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 text-lg"
             >
-              <Icon
-                aria-hidden
-                className="size-8 shrink-0"
-                style={{ color: 'var(--decoration)' }}
-              />
+              <Icon aria-hidden className="deco-icon size-8 shrink-0" />
               <span>{t(key)}</span>
             </li>
           ))}
