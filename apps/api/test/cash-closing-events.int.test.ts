@@ -2,11 +2,12 @@ import { randomUUID } from 'node:crypto';
 
 import { FIXTURE_IDS } from '@point/shared/testing';
 import type { Response } from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { TransactionRunner } from '../src/common/database/transaction-runner.js';
 import { DomainEvents } from '../src/common/events/domain-events.js';
 import { ReceivableLedger, ReceivableLedgerRegistry } from '../src/modules/cash-closing/index.js';
+import { Notifications } from '../src/modules/platform/index.js';
 import { NotificationTypesSync } from '../src/modules/platform/notifications/notification-types-sync.js';
 import {
   FakeReceivableLedger,
@@ -179,15 +180,23 @@ describe('8.3 · notifications of a cancel', () => {
   });
 
   it('a cancelled staff advance names nobody', async () => {
+    // U Kyaw Zin is the only company-scope holder of cashout.view and the only receivable.issue holder, so he is
+    // both the one who cancels and the one the notice would go to; `exclude_actor` (true) leaves no row. The
+    // payload the cancel hands to `Notifications.emit` is what the scenario describes, so read it there.
+    const emit = vi.spyOn(s.app.get(Notifications), 'emit');
     const id = await insertCashOut(s.prisma, { reason: 'Salary advance', amount: 30_000n });
     await s.prisma.cash_outs.update({ where: { id }, data: { note: 'Rent' } });
     expect((await send('E001', `/cash-outs/${id}/cancel`, { reason: 'Mistake' })).status).toBe(200);
     await settle();
-    const rows = await notices(id);
-    const text = JSON.stringify(rows.map((row) => row.payload));
-    expect(text).toContain('"accounting_type":2');
-    expect(text).not.toMatch(/employee|Rent|Ko Aung/);
-    expect(rows.some((row) => row.user_id === users.E001)).toBe(false);
+    const sent = emit.mock.calls.filter(
+      ([code, input]) => code === 'cash_out.cancelled' && input.entity_id === id,
+    );
+    emit.mockRestore();
+    expect(sent).toHaveLength(1);
+    const payload = sent[0]?.[1].payload;
+    expect(payload).toMatchObject({ accounting_type: 2, amount: 30_000 });
+    expect(JSON.stringify(payload)).not.toMatch(/employee|Rent|Ko Aung/);
+    expect(await notices(id)).toStrictEqual([]);
   });
 });
 
