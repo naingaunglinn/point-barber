@@ -1,5 +1,5 @@
 import { FIXTURE_IDS } from '@point/shared/testing';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { grantBackupRestorer, grantBackupViewer, insertBackupRun } from './builders/backups.js';
 import { type SeededApp, seededApp } from './helpers/seeded.js';
@@ -18,6 +18,8 @@ let s: SeededApp;
 let daily: string;
 let failedDaily: string;
 const assignments: string[] = [];
+// Restore runs are never deleted: earlier tests leave them FAILED, so each test reads only the runs it created.
+let knownRestoreIds: string[] = [];
 
 beforeAll(async () => {
   s = await seededApp(NOW);
@@ -34,6 +36,11 @@ beforeAll(async () => {
     startedAt: '2026-10-04T03:00:05+06:30',
     finishedAt: '2026-10-04T03:00:30+06:30',
   });
+});
+beforeEach(async () => {
+  knownRestoreIds = (
+    await s.prisma.backup_runs.findMany({ where: { kind: 4 }, select: { id: true } })
+  ).map((row) => row.id);
 });
 afterEach(async () => {
   s.clock?.set(NOW);
@@ -59,7 +66,8 @@ const post = async (
   const { cookie } = await s.signIn(who);
   return s.http.post(`/api/v1/backups/${id}/${action}`).set('Cookie', cookie).send(body);
 };
-const restoreRows = () => s.prisma.backup_runs.findMany({ where: { kind: 4 } });
+const restoreRows = () =>
+  s.prisma.backup_runs.findMany({ where: { kind: 4, id: { notIn: knownRestoreIds } } });
 const status = async () => (await s.http.get('/api/v1/system/status')).body;
 const auditOf = (res: { headers: Record<string, unknown> }) =>
   s.prisma.audit_events.findMany({
@@ -284,6 +292,12 @@ describe('Scenario: an Admin cancels a pending restore (P8.BAK.04)', () => {
     const blank = await post('E001', first.body.restore_run.id, 'cancel', { reason: '' });
     expect([blank.status, blank.body.code]).toStrictEqual([400, 'reason_required']);
     assignments.push((await grantBackupViewer(s.prisma)).assignmentId);
+    // While maintenance is on a backup.view-only caller is stopped by the gate first (API-AUTH-06, P1-RULE-04,
+    // tasks 2.12): 503. With maintenance off the access check answers 403.
+    expect((await post('E003', first.body.restore_run.id, 'cancel', { reason: 'x' })).status).toBe(
+      503,
+    );
+    await storeSetting(s, 'system.maintenance', { enabled: false });
     expect((await post('E003', first.body.restore_run.id, 'cancel', { reason: 'x' })).status).toBe(
       403,
     );
