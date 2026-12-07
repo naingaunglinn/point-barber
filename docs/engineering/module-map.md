@@ -86,6 +86,7 @@ and fails a repository that writes a table its module does not own.
 | `scheduling`   | nothing — `Availability` (P2.AVL.01 – 03) reads `schedule_shifts`, `leaves`, and the other tables through ports and reads; no write, no advisory lock                                                                                                                        | `add-availability-lookup`    |
 | `payroll`      | `employee_salaries` (insert, update, archive — never delete), `payroll_line_categories` (insert, update, archive) (the setting `payroll.manual_allocation` stays in `platform`'s `settings`, written through `SettingsWrites`)                                               | `add-salaries-pay-tab`       |
 | `platform`     | `backup_runs` — the run rows of the backups (the sidecar's reports, the restore authorisation and cancel; P8.BAK / P8.INT); `settings` for `system.maintenance` only through `SettingsWrites`; the owner-role step `backup role` in `db/scripts/migrate.mjs` writes no table | `add-backup-restore`         |
+| `booking`      | `bookings` — only `status` and `updated_at` for Part 4, through `BookingLifecycle` (P3-RULE-09); the Part 3 writes come with their changes                                                                                                                                   | `add-booking-visit-start`    |
 
 The report layer of `add-reports-sales` (design D1 · ADR-015 action item 1 · ADR-001 rule 1): the shell — registry,
 period, scope, runner, comparison, tables, catalogue and the one controller of P8.RPT.01 – .07 — is `platform/reports`
@@ -130,6 +131,9 @@ Two ports carry the Part 4 history to `booking` without an import of `sales` (wa
 figures of a customer; `VisitsPort`, declared by `sales` and implemented by `delivery`, answers the
 visit fields. `add-customer-management` extends both (its design D1): `CustomerActivity` gains the visit
 aggregate, the totals, the recent visits and the timeline entries; `VisitsPort` gains `readMany`.
+`add-booking-visit-start` (design D1) makes `delivery` import `booking` (`Bookings`, `BookingLifecycle`,
+`BookingItemsForVisit`) and adds the port `BookingVisitLookup`, declared by `booking` and implemented by
+`delivery` (the visit id of a booking); `booking` imports neither `delivery` nor `sales`.
 
 The receivables of `add-receivables` (design D1, D6) cross three module lines. `ReceivableLedger` is the
 port declared by `cash-closing` and implemented by `payroll` (`PayrollReceivableLedger`, registered in

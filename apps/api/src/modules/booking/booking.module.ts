@@ -19,6 +19,10 @@ import { BookedBlocks } from './bookings/booked-blocks.js';
 import { BookingAccess } from './bookings/booking-access.js';
 import { BookingsController } from './bookings/bookings.controller.js';
 import { ManageToken } from './bookings/manage-token.js';
+import { BookingItemsForVisit } from './bookings/booking-items-for-visit.js';
+import { BookingLifecycle } from './bookings/booking-lifecycle.js';
+import { BookingVisitLookup } from './bookings/booking-visit-lookup.js';
+import { Bookings } from './bookings/bookings.js';
 import { CancelReasonsController } from './cancel-reasons/cancel-reasons.controller.js';
 import { CancelReasons } from './cancel-reasons/cancel-reasons.js';
 import { CustomerStats } from './customers/customer-stats.js';
@@ -46,6 +50,8 @@ import { CustomersRepository } from './repositories/customers.repository.js';
 // add-reports-operations adds report ⑨ (`booking/reports`), registered at module start.
 // add-schedule-patterns adds `BookedBlocks`, the implementation of scheduling's `BookedBlocksPort` (design D1).
 // add-staff-booking adds `BookingAccess` (the guard's resolver and loader) and the create route (design D2).
+// add-booking-visit-start adds `Bookings` (peek, lockRow), `BookingLifecycle`, `BookingItemsForVisit` and the port
+// `BookingVisitLookup` that delivery implements (design D1).
 @Module({
   imports: [PlatformModule, PeopleModule, SchedulingModule],
   controllers: [CustomersController, CancelReasonsController, BookingsController],
@@ -63,6 +69,10 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     CancelReasonWrites,
     CancelReasons,
     BookedBlocks,
+    Bookings,
+    BookingLifecycle,
+    BookingItemsForVisit,
+    BookingVisitLookup,
     BookingAccess,
     BookingSearchRepository,
     ManageToken,
@@ -77,6 +87,10 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     Customers,
     BookingReads,
     CancelReasons,
+    Bookings,
+    BookingLifecycle,
+    BookingItemsForVisit,
+    BookingVisitLookup,
     BookingItems,
     BookingsCustomersReport,
     VisitCustomersRegistry,

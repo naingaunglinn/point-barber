@@ -15,6 +15,8 @@ export interface VisitForSale {
   readonly started_by_user_id: string;
   /** 1 PHONE_UNAVAILABLE, 2 OTHER, null = recorded by the performer (D-VIS-04 / 12). */
   readonly proxy_reason: number | null;
+  /** The booking the visit started from (add-booking-visit-start), null for a walk-in. */
+  readonly booking_id: string | null;
   /** The Myanmar calendar date of the visit (D-PLT-15). */
   readonly business_date: string;
   readonly location_type: number;
