@@ -116,9 +116,9 @@ describe('bookingListSearch (task 4.1)', () => {
 
   it('fetchBookingsPage reads one page and sends the cursor', async () => {
     routeFetch(fetchMock, { [`GET /api/v1/bookings?q=su&limit=10&cursor=C1`]: json(200, SECOND) });
-    await expect(fetchBookingsPage({ q: 'su' }, { cursor: 'C1', limit: 10 })).resolves.toStrictEqual(
-      SECOND,
-    );
+    await expect(
+      fetchBookingsPage({ q: 'su' }, { cursor: 'C1', limit: 10 }),
+    ).resolves.toStrictEqual(SECOND);
   });
 });
 

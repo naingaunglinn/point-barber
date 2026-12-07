@@ -100,7 +100,11 @@ function limitProblem(limit: number): ApiProblem | null {
       status: 400,
       code: 'validation',
       errors: [
-        { field: 'limit', code: issue?.code ?? 'invalid_type', ...(params === undefined ? {} : { params }) },
+        {
+          field: 'limit',
+          code: issue?.code ?? 'invalid_type',
+          ...(params === undefined ? {} : { params }),
+        },
       ],
       request_id: '',
     },
@@ -125,7 +129,13 @@ export function useBookings(
   const holdsCode = useGrantsMe().grants.some((grant) => grant.code.startsWith('booking.'));
   const limitError = limitProblem(limit);
   const active = options.enabled !== false && holdsCode && limitError === null;
-  const query = useInfiniteQuery<BookingListPage, ApiProblem, Pages, readonly unknown[], string | null>({
+  const query = useInfiniteQuery<
+    BookingListPage,
+    ApiProblem,
+    Pages,
+    readonly unknown[],
+    string | null
+  >({
     queryKey: bookingKeys.list(filter, limit),
     queryFn: ({ pageParam }) => fetchBookingsPage(filter, { cursor: pageParam, limit }),
     initialPageParam: null,
