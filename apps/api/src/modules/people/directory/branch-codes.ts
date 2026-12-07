@@ -32,4 +32,9 @@ export class BranchCodes {
       wanted.length === 0 || (await this.repository.existing(db, wanted)).length === wanted.length
     );
   }
+
+  /** Every branch id, ordered by code (add-service-catalogue task 6.4: the rooms of a company-wide catalogue event). */
+  allIds(db: Tx): Promise<string[]> {
+    return this.repository.allIds(db);
+  }
 }
