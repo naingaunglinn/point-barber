@@ -48,7 +48,7 @@ const field = z.array(z.object({ field: z.string(), code: z.string() }).loose())
 async function refusal(query: string) {
   const res = await get(who.hnin, query);
   expect([res.status, res.body.code], JSON.stringify(res.body)).toStrictEqual([400, 'validation']);
-  return field.parse(res.body.errors)[0];
+  return field.parse(res.body.errors)[0]?.field;
 }
 
 describe('add-booking-list · booking · The bookings list holds only the bookings of branches the caller’s booking codes cover', () => {
@@ -124,16 +124,16 @@ describe('add-booking-list · booking · The bookings list keeps the bookings of
 
 describe('add-booking-list · booking · A bad bookings list parameter is refused with its name', () => {
   it('Scenario: Values outside the lists name the parameter', async () => {
-    expect((await refusal('?status=4')).field).toBe('status');
-    expect((await refusal('?channel=3')).field).toBe('channel');
-    expect((await refusal('?location_type=0')).field).toBe('location_type');
-    expect((await refusal('?status=')).field).toBe('status');
+    expect(await refusal('?status=4')).toBe('status');
+    expect(await refusal('?channel=3')).toBe('channel');
+    expect(await refusal('?location_type=0')).toBe('location_type');
+    expect(await refusal('?status=')).toBe('status');
   });
 
   it('Scenario: A malformed id is 400, an unknown one an empty page', async () => {
-    expect((await refusal('?employee_id=abc')).field).toBe('employee_id');
-    expect((await refusal('?branch_id=abc')).field).toBe('branch_id');
-    expect((await refusal('?customer_id=abc')).field).toBe('customer_id');
+    expect(await refusal('?employee_id=abc')).toBe('employee_id');
+    expect(await refusal('?branch_id=abc')).toBe('branch_id');
+    expect(await refusal('?customer_id=abc')).toBe('customer_id');
     const page = await list(who.hnin, `?employee_id=${UNKNOWN}`);
     expect([page.items, page.total]).toStrictEqual([[], 0]);
     expect((await list(who.hnin, `?customer_id=${UNKNOWN}`)).total).toBe(0);
@@ -141,12 +141,12 @@ describe('add-booking-list · booking · A bad bookings list parameter is refuse
 
   it('Scenario: A q of 255 characters is 200, of 256 is 400 on q', async () => {
     expect((await get(who.hnin, `?q=${'a'.repeat(255)}`)).status).toBe(200);
-    expect((await refusal(`?q=${'a'.repeat(256)}`)).field).toBe('q');
+    expect(await refusal(`?q=${'a'.repeat(256)}`)).toBe('q');
   });
 
   it('Scenario: A bad date names from or to', async () => {
-    expect((await refusal('?from=2026-02-30')).field).toBe('from');
-    expect((await refusal('?to=tomorrow')).field).toBe('to');
+    expect(await refusal('?from=2026-02-30')).toBe('from');
+    expect(await refusal('?to=tomorrow')).toBe('to');
   });
 });
 
@@ -234,9 +234,9 @@ describe('add-booking-list · booking · The bookings list is ordered by start t
   });
 
   it('Scenario: An unknown sort key and a foreign cursor are 400 on their own member', async () => {
-    expect((await refusal('?sort=customer_name')).field).toBe('sort');
+    expect(await refusal('?sort=customer_name')).toBe('sort');
     const first = await list(who.hnin, '?limit=2');
-    expect((await refusal(`?sort=-starts_at&cursor=${first.next_cursor}`)).field).toBe('cursor');
+    expect(await refusal(`?sort=-starts_at&cursor=${first.next_cursor}`)).toBe('cursor');
   });
 
   it('Scenario: A broken cursor and one with values of the wrong kind are 400, never 500', async () => {
@@ -253,7 +253,7 @@ describe('add-booking-list · booking · The bookings list is ordered by start t
     ];
     for (const cursor of bad) {
       const refused = await refusal(`?cursor=${cursor}`);
-      expect([cursor, refused.field]).toStrictEqual([cursor, 'cursor']);
+      expect([cursor, refused]).toStrictEqual([cursor, 'cursor']);
     }
   });
 
