@@ -10,6 +10,7 @@ import {
   LeaveStatus,
   ManualIncomeStatus,
   ProxyReason,
+  ReceiverType,
   RevokeReason,
   StockCountStatus,
   VisitStatus,
@@ -435,6 +436,39 @@ export const stockCountUpdated = defineRealtimeEvent({
   entity: { type: 'stock_counts', id_member: 'count_id' },
 });
 
+/**
+ * add-stock-transfers task 5.2 · Part 6 §11 · API-RT-01 / 02 / 03 (design D10): a transfer was sent — the screens of
+ * both branches refetch it and the receiver's Today shows the card. Ids, the receiver type and the line count only: no
+ * product, branch or person name, no note, no amount (owner RT-11 = B). The rooms are `branch:<from>`, `branch:<to>`
+ * and the `user:` room of each receiver.
+ */
+export const stockTransferSent = defineRealtimeEvent({
+  name: 'stock.transfer_sent',
+  payload: z.strictObject({
+    transfer_id: z.uuid(),
+    from_branch_id: z.uuid(),
+    to_branch_id: z.uuid(),
+    receiver_type: codeOf(ReceiverType),
+    receiver_employee_id: z.uuid().nullable(),
+    line_count: z.int().min(1),
+  }),
+  entity: { type: 'stock_transfers', id_member: 'transfer_id' },
+});
+
+/**
+ * add-stock-transfers task 5.2 · Part 6 §11 (design D10): a transfer was received — both branches refetch it. Ids
+ * and the two counts in pieces (short, over); no amount, no reason. The rooms are `branch:<from>` and `branch:<to>`.
+ */
+export const stockTransferReceived = defineRealtimeEvent({
+  name: 'stock.transfer_received',
+  payload: z.strictObject({
+    transfer_id: z.uuid(),
+    short: z.int().min(0),
+    over: z.int().min(0),
+  }),
+  entity: { type: 'stock_transfers', id_member: 'transfer_id' },
+});
+
 /** The catalogue, in alphabetical order of the event names. */
 export const REALTIME_EVENTS = [
   attendanceClocked,
@@ -464,6 +498,8 @@ export const REALTIME_EVENTS = [
   settingsChanged,
   stockCountUpdated,
   stockPurchasePosted,
+  stockTransferReceived,
+  stockTransferSent,
   visitCompleted,
   visitFinished,
   visitIncomplete,

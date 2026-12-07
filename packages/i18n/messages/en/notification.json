@@ -13,7 +13,10 @@
   "stock": {
     "count_posted": "A stock count was posted: {different} products differ (short {short_quantity}, over {over_quantity}).",
     "purchase_post_requested": "A purchase is waiting to post — {line_count} line(s).",
-    "purchase_posted": "Your purchase was posted — {line_count} line(s) are in stock."
+    "purchase_posted": "Your purchase was posted — {line_count} line(s) are in stock.",
+    "transfer_difference": "A transfer arrived with a difference — short {short}, over {over}.",
+    "transfer_received": "Your transfer was received — {received} of {sent} pcs.",
+    "transfer_sent": "Stock is on its way to you — {line_count} line(s). Receive it when it arrives."
   },
   "unknown": "You have a new notification."
 }
