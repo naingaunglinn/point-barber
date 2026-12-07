@@ -1,5 +1,7 @@
 'use client';
 
+import '../../lib/zod-jitless';
+
 import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 

@@ -6,6 +6,7 @@ import { BranchesSection } from './BranchesSection';
 import { Hero } from './Hero';
 import { HomeClosureBanners } from './HomeClosureBanners';
 import { HowBookingWorks } from './HowBookingWorks';
+import { Reveal } from './Reveal';
 import { ServicesOverview } from './ServicesOverview';
 
 // The home page `/<locale>` (FE-HOME-01 – 06 · FE-IA-01): hero → closure banner → branch cards → how booking works →
@@ -20,10 +21,18 @@ export function HomeView({
     <div data-testid="site-home">
       <Hero locale={locale} site={site} />
       <HomeClosureBanners locale={locale} branches={site.branches} />
-      <BranchesSection locale={locale} branches={site.branches} />
-      <HowBookingWorks />
-      <ServicesOverview locale={locale} groups={site.services} />
-      <BarbersSection locale={locale} barbers={barbers} />
+      <Reveal>
+        <BranchesSection locale={locale} branches={site.branches} />
+      </Reveal>
+      <Reveal>
+        <HowBookingWorks />
+      </Reveal>
+      <Reveal>
+        <ServicesOverview locale={locale} groups={site.services} />
+      </Reveal>
+      <Reveal>
+        <BarbersSection locale={locale} barbers={barbers} />
+      </Reveal>
     </div>
   );
 }

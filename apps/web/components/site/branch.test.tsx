@@ -54,6 +54,40 @@ describe('the head of the branch page (6.1)', () => {
     ).not.toBeNull();
   });
 
+  it('owner 07/Dec: the hours are text in the head, from the weekday names and the 12-hour times of the table', () => {
+    const { container } = renderSite(<BranchHeader locale="en" branch={branchPage()} />);
+    const list = container.querySelector('[data-slot="hours-summary"]');
+    expect(list?.textContent).toBe('Monday – Sunday 9:00 AM – 9:00 PM');
+  });
+
+  it('groups days with the same hours and writes a closed day with the table word', () => {
+    const page = branchPage(
+      {},
+      {
+        hours: week({
+          6: { closes_at: '18:00' },
+          7: { is_closed: true, opens_at: null, closes_at: null },
+        }),
+      },
+    );
+    const { container } = renderSite(<BranchHeader locale="en" branch={page} />);
+    const rows = [...container.querySelectorAll('[data-slot="hours-summary"] li')].map(
+      (row) => row.textContent,
+    );
+    expect(rows).toEqual([
+      'Monday – Friday 9:00 AM – 9:00 PM',
+      'Saturday 9:00 AM – 6:00 PM',
+      'Sunday Closed',
+    ]);
+  });
+
+  it('draws no hours text for a branch without hours', () => {
+    const { container } = renderSite(
+      <BranchHeader locale="en" branch={branchPage({}, { hours: [] })} />,
+    );
+    expect(container.querySelector('[data-slot="hours-summary"]')).toBeNull();
+  });
+
   it('Scenario: the sticky bar — a phone keeps Book at this branch at the bottom, no map is loaded', () => {
     const { container } = view();
     const bar = container.querySelector('[data-slot="sticky-book-bar"]');
