@@ -120,5 +120,27 @@
     "link_pattern": "/stock/counts/{count_id}",
     "toast": false,
     "emitted_by": "Part 6 · P6.CNT.07"
+  },
+  {
+    "code": "stock.purchase_post_requested",
+    "category": 4,
+    "mandatory": false,
+    "recipient_rule": 1,
+    "related_code": "purchase.post",
+    "exclude_actor": false,
+    "template_key": "notification.stock.purchase_post_requested",
+    "link_pattern": "/stock/purchases/{purchase_id}",
+    "toast": false,
+    "emitted_by": "Part 6 · P6.PUR.06"
+  },
+  {
+    "code": "stock.purchase_posted",
+    "category": 4,
+    "mandatory": false,
+    "recipient_rule": 3,
+    "template_key": "notification.stock.purchase_posted",
+    "link_pattern": "/stock/purchases/{purchase_id}",
+    "toast": false,
+    "emitted_by": "Part 6 · P6.PUR.07"
   }
 ]
