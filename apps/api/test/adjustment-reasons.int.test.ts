@@ -13,8 +13,9 @@ import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 // and "A new category or adjustment reason without a position is placed last" for P6.RSN.01 – 05 (PC1 ★ ·
 // PC8 ★ · D-STK-05 · design D4 / D5 / D7 / D9). The base seed has already written the refund write-off
 // reason ပျက်စီး — customer ပြန်ပေး (`sort_order` 1, add-product-lines A1), so the lists carry it beside the
-// fixture reasons Damaged (1), Lost (2), Entry error (3); `used_by_setting` is null in this change (PC8 ★ —
-// the setting's lock arrives with add-product-lines task 2.2). Monday 05/Oct/2026, 10:00 AM MMT.
+// fixture reasons Damaged (1), Lost (2), Entry error (3); `used_by_setting` is set on the write-off reason only
+// (add-product-lines task 2.2 — its own file, adjustment-reasons-in-use.int.test.ts). Monday 05/Oct/2026,
+// 10:00 AM MMT.
 type Caller = { readonly cookie: string };
 let t: SeededApp;
 let kyawZin: Caller;
@@ -62,7 +63,7 @@ const order = (body: { items: { id: string; sort_order: number }[] }) =>
   body.items.map((r) => [r.id, r.sort_order] as const);
 
 describe('add-product-catalogue · inventory · Every staff member lists the active adjustment reasons', () => {
-  it('Scenario: the barber reads the ACTIVE reasons in order — each with used_by_setting null', async () => {
+  it('Scenario: the barber reads the ACTIVE reasons in order — used_by_setting on the write-off reason only', async () => {
     const res = await list(aung);
     expect(res.status).toBe(200);
     expect(order(res.body)).toStrictEqual([
@@ -71,9 +72,9 @@ describe('add-product-catalogue · inventory · Every staff member lists the act
       [REASON.LOST, 2],
       [REASON.ENTRY_ERROR, 3],
     ]);
-    for (const item of res.body.items) {
-      expect(adjustmentReasonSchema.parse(item).used_by_setting).toBeNull();
-    }
+    expect(
+      res.body.items.map((item: unknown) => adjustmentReasonSchema.parse(item).used_by_setting),
+    ).toStrictEqual([null, 'stock.refund_damaged_reason_id', null, null]);
   });
 
   it('status=0 lists the disabled rows for the Admin; status=0&status=1 lists both; the default hides disabled', async () => {

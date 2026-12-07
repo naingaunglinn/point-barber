@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { SettingUser } from '@point/shared';
 
+import type { Tx } from '../../../common/database/transaction-runner.js';
+
 import { GrantSource, type GrantSourceRows } from '../../../common/access/grant-set.js';
 
 // What the settings store needs from the people module (ADR-001 rule 1 · add-settings-store design
@@ -83,5 +85,24 @@ export class RegisteredGrantSource extends GrantSource {
   override rowsFor(employeeId: string): Promise<GrantSourceRows> {
     if (this.source === undefined) throw missing('RegisteredGrantSource');
     return this.source.rowsFor(employeeId);
+  }
+}
+
+/**
+ * The users whose own `show_own_earnings` is unset (null): their effective flag follows the company switch
+ * `dashboard.show_own_earnings_all` (P1-RULE-06 · D-DSH-03). People registers the read at start-up, as for the
+ * other ports; it reads through the caller's transaction (add-settings-store task 3.14).
+ */
+@Injectable()
+export class EarningsFlagUsers {
+  private lookup: ((tx: Tx) => Promise<readonly string[]>) | undefined;
+
+  use(lookup: (tx: Tx) => Promise<readonly string[]>): void {
+    this.lookup = lookup;
+  }
+
+  userIds(tx: Tx): Promise<readonly string[]> {
+    if (this.lookup === undefined) throw missing('EarningsFlagUsers');
+    return this.lookup(tx);
   }
 }

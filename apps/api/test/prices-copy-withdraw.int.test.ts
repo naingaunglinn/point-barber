@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
-import { ErrorCode, type Mmk, businessDateOf, moneyToWire } from '@point/shared';
+import { ErrorCode, type Mmk, branchRoom, businessDateOf, moneyToWire } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { PrismaService } from '../src/common/database/prisma.service.js';
+import { InMemoryRealtimePublisher, RealtimePublisher } from '../src/modules/platform/index.js';
 import { addPrice, priceBaseline } from './helpers/prices.js';
 import { type SeededApp, seededApp } from './helpers/seeded.js';
 import { type WalkinHttp, walkinHttp } from './helpers/walkin-http.js';
@@ -25,16 +26,21 @@ let s: SeededApp;
 let api: WalkinHttp;
 let prisma: PrismaService;
 let restore: () => Promise<void>;
+let publisher: InMemoryRealtimePublisher;
 
 beforeAll(async () => {
   s = await seededApp(TODAY);
   api = walkinHttp(s);
   prisma = s.app.get(PrismaService);
   restore = await priceBaseline(prisma);
+  const bound = s.app.get(RealtimePublisher);
+  if (!(bound instanceof InMemoryRealtimePublisher)) throw new Error('expected the in-memory fake');
+  publisher = bound;
 });
 afterAll(() => s.close());
 afterEach(async () => {
   s.clock?.set(TODAY);
+  publisher.clear();
   await restore();
 });
 
@@ -497,5 +503,38 @@ describe('P2.PRC.05 — withdraw (task 5.5 · D-DAT-05)', () => {
     expect(rows.filter((row) => row[1] === 1 && row[3] === '2026-10-06')).toStrictEqual([
       ['branch', 1, 9000, '2026-10-06', null],
     ]);
+  });
+});
+
+describe('catalogue.changed of a copy and a withdraw (task 4.9 · Part 2 §13 · API-RT-02)', () => {
+  /** What reached the rooms, as `[rooms, envelope branch, entity]`, once the background handlers ran. */
+  const delivered = () =>
+    publisher.messages.map(({ rooms, envelope }) => [
+      rooms,
+      envelope.branch_id,
+      envelope.data['entity'],
+    ]);
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+  it('Scenario: A copy B2 → B3 reaches branch:<B3> only (the target), and a repeat sends nothing', async () => {
+    expect((await copy(ADMIN, branches.B2, branches.B3)).status).toBe(200);
+    await vi.waitFor(() => expect(publisher.messages).toHaveLength(1));
+    expect(delivered()).toStrictEqual([[[branchRoom(branches.B3)], branches.B3, 'prices']]);
+    expect((await copy(ADMIN, branches.B2, branches.B3)).status).toBe(200);
+    await settle();
+    expect(publisher.messages).toHaveLength(1);
+  });
+
+  it('Scenario: A withdraw reaches branch:<B3> only, and one that finds nothing sends nothing', async () => {
+    await putPrices([{ price_amount: 9000 }, { employee_id: KO_AUNG, price_amount: 10000 }]);
+    await vi.waitFor(() => expect(publisher.messages).toHaveLength(1));
+    publisher.clear();
+    expect((await withdraw(ADMIN)).status).toBe(200);
+    await vi.waitFor(() => expect(publisher.messages).toHaveLength(1));
+    expect(delivered()).toStrictEqual([[[branchRoom(branches.B3)], branches.B3, 'prices']]);
+    publisher.clear();
+    expect((await withdraw(ADMIN)).status).toBe(200);
+    await settle();
+    expect(publisher.messages).toHaveLength(0);
   });
 });
