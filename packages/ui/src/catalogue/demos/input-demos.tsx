@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { localized, type BusinessDate, type Mmk } from '@point/shared';
 
 import { BilingualInput, type Bilingual } from '../../components/BilingualInput/BilingualInput';
+import { CheckboxGroup } from '../../components/CheckboxGroup/CheckboxGroup';
 import { ChoiceGroup, type ChoiceOption } from '../../components/ChoiceGroup/ChoiceGroup';
 import { DateInput } from '../../components/DateInput/DateInput';
 import { DateText } from '../../components/DateText/DateText';
@@ -160,6 +161,23 @@ export function SwitchDemo() {
     <div className="flex max-w-sm flex-col gap-2">
       <Switch aria-labelledby={titleId} checked={checked} onChange={setChecked} />
       <HandlerLog label={log('reported')} value={String(checked)} />
+    </div>
+  );
+}
+
+/** Several choices among a few options: the branches of the employee form (add-employee-management). */
+export function CheckboxGroupDemo() {
+  const t = useTranslations('devui.inputs');
+  const log = useTranslations('devui.log');
+  const options = useReasonChoices(3);
+  const [values, setValues] = useState<readonly string[]>([]);
+  return (
+    <div className="flex max-w-sm flex-col gap-2">
+      <CheckboxGroup label={t('reason')} options={options} values={values} onChange={setValues} />
+      <HandlerLog
+        label={log('label')}
+        value={values.length === 0 ? '' : log('chosen', { value: values.join(', ') })}
+      />
     </div>
   );
 }

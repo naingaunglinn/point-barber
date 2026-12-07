@@ -10,7 +10,8 @@
     "prices": "ဈေးနှုန်း",
     "leaveTypes": "ခွင့်အမျိုးအစားများ",
     "cancelReasons": "Cancel အကြောင်းပြချက်များ",
-    "discountCodes": "လျှော့ငွေ ကုဒ်များ"
+    "discountCodes": "လျှော့ငွေ ကုဒ်များ",
+    "stock_adjustment_reasons": "Stock ချိန်ညှိ အကြောင်းပြချက်များ"
   },
   "company": {
     "title": "ကုမ္ပဏီ",
@@ -199,6 +200,10 @@
     }
   },
   "attendance": {
+    "auto_clock_out_after_shift_minutes": {
+      "label": "အလိုအလျောက် clock out",
+      "help": "Shift ပြီး ဒီမိနစ် ကျော်ရင် ဖွင့်ထားတဲ့ record ကို shift ပြီးချိန်နဲ့ ပိတ်ပြီး flag လုပ်ပါမယ်။ 0 = ပိတ်။"
+    },
     "default_radius_meters": {
       "label": "မူလ Clock-in အကွာအဝေး",
       "help": "ကိုယ်ပိုင် အကွာအဝေး မထားတဲ့ ဆိုင်ခွဲက clock-in မှာ ဒါကို သုံးပါမယ်။ ဆိုင်ခွဲအသစ်တွေလည်း ဒီအကွာအဝေးနဲ့ စပါမယ် (10–2,000 m)။"

@@ -139,10 +139,10 @@ function expectParity(contractIn: Schema, generatedIn: Schema, path: string): vo
 /**
  * add-service-catalogue task 2.1 — contract members this code does not build yet, so the request
  * schemas strip them (proposal "Parts of locked contracts that are absent" · design D13 / D14): the
- * option set (add-option-services) and the service image (task group 9, after add-attachments-upload).
+ * service image (task group 9, after add-attachments-upload).
  */
 const ABSENT: Record<string, readonly string[]> = {
-  ServiceCreate: ['options', 'image_attachment_id'],
+  ServiceCreate: ['image_attachment_id'],
   ServiceUpdate: ['image_attachment_id'],
 };
 

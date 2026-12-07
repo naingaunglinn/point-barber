@@ -139,7 +139,7 @@ describe('The employee page — the header and the tabs', () => {
     fireEvent.click(screen.getByTestId('employee-tab-profile'));
     expect(screen.getByTestId('employee-tab-profile').getAttribute('aria-selected')).toBe('true');
     expect(window.location.search).toBe('?tab=profile');
-    expect(screen.getByTestId('employee-profile-pending')).toBeTruthy();
+    expect(screen.getByTestId('employee-profile-form')).toBeTruthy();
   });
 
   it('arrow keys move between the tabs', async () => {

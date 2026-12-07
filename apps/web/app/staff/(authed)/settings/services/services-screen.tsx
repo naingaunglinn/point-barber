@@ -28,7 +28,8 @@ import {
   usePagedList,
 } from '@point/ui';
 
-import { useServiceAccess } from '../../../../../lib/services/access';
+import { ServiceCategoryPanel } from '../../../../../components/services/ServiceCategoryPanel';
+import { type ServiceAccess, useServiceAccess } from '../../../../../lib/services/access';
 import { fetchServicesPage, useServiceCategories } from '../../../../../lib/services/queries';
 import { screenProblem } from '../../../../../lib/pos/problem';
 import { useBranch } from '../../../../../lib/session/branch';
@@ -42,7 +43,7 @@ import { useMe } from '../../../../../lib/session/use-me';
 // no price there carries the "No price" flag with the branch codes. Filters: the search text and the
 // status chips Active / Inactive (in the address; none = both), and the branch of the branch chip. 25 rows
 // a page by cursor. New service needs company-scope service.create. Without a service code the forbidden
-// page. The category panel, the service page and the form are the next parts of the change.
+// page. The category panel (task 7.3) stands beside the list; the service page and the form follow.
 
 const STATUS_CODES = [ServiceStatus.ACTIVE, ServiceStatus.INACTIVE];
 
@@ -58,10 +59,10 @@ function NameCell({ id, name }: Readonly<{ id: string; name: string }>) {
 export function ServicesScreen() {
   const access = useServiceAccess();
   // The list is read only for a holder of a service code: the hooks of the list live below this check.
-  return access.any ? <ServicesList create={access.create} /> : <RefusedPage code="forbidden" />;
+  return access.any ? <ServicesList access={access} /> : <RefusedPage code="forbidden" />;
 }
 
-function ServicesList({ create }: Readonly<{ create: boolean }>) {
+function ServicesList({ access }: Readonly<{ access: ServiceAccess }>) {
   const t = useTranslations('services');
   const locale = useLocale() as Locale;
   const router = useRouter();
@@ -182,7 +183,7 @@ function ServicesList({ create }: Readonly<{ create: boolean }>) {
         title={t('list.title')}
         primary={{
           label: t('list.new'),
-          allowed: create,
+          allowed: access.create,
           onPress: () => router.push('/settings/services/new'),
           testId: 'service-new',
         }}
@@ -196,8 +197,13 @@ function ServicesList({ create }: Readonly<{ create: boolean }>) {
           />
         }
       />
-      {content}
-      <Pagination list={list} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(16rem,20rem)_1fr]">
+        <ServiceCategoryPanel access={access} />
+        <div className="grid gap-4">
+          {content}
+          <Pagination list={list} />
+        </div>
+      </div>
     </div>
   );
 }
