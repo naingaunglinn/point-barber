@@ -49,7 +49,7 @@ const typePhone = (text: string) =>
 describe('add-staff-booking · booking drawer · sections', () => {
   it('Scenario: the sections come in the order of AD-BKG-01', async () => {
     answers();
-    renderPos(<BookingDrawer onClose={onClose} />, { me: BOOKING_PEOPLE.hnin });
+    renderPos(<BookingDrawer onClose={onClose} onSaved={vi.fn()} />, { me: BOOKING_PEOPLE.hnin });
     await screen.findByTestId(`booking-barber-${BOOKING_IDS.AUNG}`);
     const ids = Array.from(
       screen.getByTestId('booking-drawer').querySelectorAll('[data-testid^="booking-section-"]'),
@@ -65,7 +65,7 @@ describe('add-staff-booking · booking drawer · sections', () => {
 
   it('Scenario: the phone says it is fixed once saved; the name says the record keeps its name', async () => {
     answers();
-    renderPos(<BookingDrawer onClose={onClose} />, { me: BOOKING_PEOPLE.hnin });
+    renderPos(<BookingDrawer onClose={onClose} onSaved={vi.fn()} />, { me: BOOKING_PEOPLE.hnin });
     await screen.findByTestId('booking-section-phone');
     expect(
       screen.getByText(
@@ -81,7 +81,7 @@ describe('add-staff-booking · booking drawer · sections', () => {
 
   it('Scenario: Ma Hnin types Ma Su — "Existing customer", the name prefilled, the note of BK-SU', async () => {
     answers({ [LOOKUP]: json(200, { customer: maSuLookup() }) });
-    renderPos(<BookingDrawer onClose={onClose} />, { me: BOOKING_PEOPLE.hnin });
+    renderPos(<BookingDrawer onClose={onClose} onSaved={vi.fn()} />, { me: BOOKING_PEOPLE.hnin });
     typePhone('09 7712 3456');
     expect((await screen.findByTestId('booking-customer')).textContent).toBe(
       'Existing customer: Ma Su · last visit 01/Oct/2026',
@@ -96,7 +96,7 @@ describe('add-staff-booking · booking drawer · sections', () => {
 
   it('Scenario: a customer with no upcoming booking has no note', async () => {
     answers({ [LOOKUP]: json(200, { customer: maSuLookup(false) }) });
-    renderPos(<BookingDrawer onClose={onClose} />, { me: BOOKING_PEOPLE.hnin });
+    renderPos(<BookingDrawer onClose={onClose} onSaved={vi.fn()} />, { me: BOOKING_PEOPLE.hnin });
     typePhone('09 7712 3456');
     await screen.findByTestId('booking-customer');
     expect(screen.queryByTestId('booking-upcoming-note')).toBeNull();
@@ -106,7 +106,7 @@ describe('add-staff-booking · booking drawer · sections', () => {
     answers({
       'GET /api/v1/customers/lookup?phone=%2B95945001122': json(200, { customer: null }),
     });
-    renderPos(<BookingDrawer onClose={onClose} />, { me: BOOKING_PEOPLE.hnin });
+    renderPos(<BookingDrawer onClose={onClose} onSaved={vi.fn()} />, { me: BOOKING_PEOPLE.hnin });
     typePhone('09 4500 1122');
     expect((await screen.findByTestId('booking-customer')).textContent).toBe('New customer');
     expect((screen.getByLabelText(/^Name for this booking/) as HTMLInputElement).value).toBe('');
@@ -114,7 +114,7 @@ describe('add-staff-booking · booking drawer · sections', () => {
 
   it("Scenario: a name edited for this booking is not overwritten by the customer's", async () => {
     answers({ [LOOKUP]: json(200, { customer: maSuLookup() }) });
-    renderPos(<BookingDrawer onClose={onClose} />, { me: BOOKING_PEOPLE.hnin });
+    renderPos(<BookingDrawer onClose={onClose} onSaved={vi.fn()} />, { me: BOOKING_PEOPLE.hnin });
     fireEvent.change(screen.getByLabelText(/^Name for this booking/), {
       target: { value: "Ma Su's son" },
     });
@@ -127,7 +127,7 @@ describe('add-staff-booking · booking drawer · sections', () => {
 
   it('Scenario: nothing is looked up before the number is complete', async () => {
     answers();
-    renderPos(<BookingDrawer onClose={onClose} />, { me: BOOKING_PEOPLE.hnin });
+    renderPos(<BookingDrawer onClose={onClose} onSaved={vi.fn()} />, { me: BOOKING_PEOPLE.hnin });
     typePhone('12');
     await screen.findByTestId(`booking-barber-${BOOKING_IDS.AUNG}`);
     await new Promise((resolve) => setTimeout(resolve, 700));
@@ -141,7 +141,7 @@ describe('add-staff-booking · booking drawer · place and barber', () => {
     answers({
       [`${BARBERS_PATH}&home=true`]: json(200, { items: [BARBERS[0]] }),
     });
-    renderPos(<BookingDrawer onClose={onClose} />, { me: BOOKING_PEOPLE.hnin });
+    renderPos(<BookingDrawer onClose={onClose} onSaved={vi.fn()} />, { me: BOOKING_PEOPLE.hnin });
     expect(screen.getByTestId('booking-branch').textContent).toBe('Point 3.0');
     expect(screen.queryByLabelText(/^Home address/)).toBeNull();
     fireEvent.click(screen.getByTestId('booking-place-home'));
@@ -159,7 +159,7 @@ describe('add-staff-booking · booking drawer · place and barber', () => {
 
   it('Scenario: Ma Hnin sees the barbers of the branch', async () => {
     answers();
-    renderPos(<BookingDrawer onClose={onClose} />, { me: BOOKING_PEOPLE.hnin });
+    renderPos(<BookingDrawer onClose={onClose} onSaved={vi.fn()} />, { me: BOOKING_PEOPLE.hnin });
     const group = await screen.findByTestId('booking-section-barber');
     await waitFor(() =>
       expect(
@@ -172,7 +172,7 @@ describe('add-staff-booking · booking drawer · place and barber', () => {
 
   it('Scenario: Ko Aung (no booking.create) sees only himself, already chosen — no barber list is asked', async () => {
     answers();
-    renderPos(<BookingDrawer onClose={onClose} />, { me: BOOKING_PEOPLE.aung });
+    renderPos(<BookingDrawer onClose={onClose} onSaved={vi.fn()} />, { me: BOOKING_PEOPLE.aung });
     const group = await screen.findByTestId('booking-section-barber');
     const radios = within(group).getAllByRole('radio');
     expect(radios.map((radio) => radio.getAttribute('data-testid'))).toStrictEqual([
@@ -184,9 +184,16 @@ describe('add-staff-booking · booking drawer · place and barber', () => {
 
   it('Scenario: a prefilled barber is chosen when the list has him', async () => {
     answers();
-    renderPos(<BookingDrawer prefill={{ employeeId: BOOKING_IDS.MIN }} onClose={onClose} />, {
-      me: BOOKING_PEOPLE.hnin,
-    });
+    renderPos(
+      <BookingDrawer
+        prefill={{ employeeId: BOOKING_IDS.MIN }}
+        onClose={onClose}
+        onSaved={vi.fn()}
+      />,
+      {
+        me: BOOKING_PEOPLE.hnin,
+      },
+    );
     const radio = await screen.findByTestId(`booking-barber-${BOOKING_IDS.MIN}`);
     expect(radio.getAttribute('aria-checked')).toBe('true');
   });
@@ -195,9 +202,16 @@ describe('add-staff-booking · booking drawer · place and barber', () => {
     answers({
       [`${BARBERS_PATH}&home=true`]: json(200, { items: [pickOf(BOOKING_IDS.AUNG, 'Ko Aung')] }),
     });
-    renderPos(<BookingDrawer prefill={{ employeeId: BOOKING_IDS.MIN }} onClose={onClose} />, {
-      me: BOOKING_PEOPLE.hnin,
-    });
+    renderPos(
+      <BookingDrawer
+        prefill={{ employeeId: BOOKING_IDS.MIN }}
+        onClose={onClose}
+        onSaved={vi.fn()}
+      />,
+      {
+        me: BOOKING_PEOPLE.hnin,
+      },
+    );
     await screen.findByTestId(`booking-barber-${BOOKING_IDS.MIN}`);
     fireEvent.click(screen.getByTestId('booking-place-home'));
     expect((await screen.findByTestId('booking-barber-cleared')).textContent).toBe(
@@ -212,7 +226,7 @@ describe('add-staff-booking · booking drawer · place and barber', () => {
 describe('add-staff-booking · booking drawer · closing', () => {
   it('Scenario: nothing typed — Close closes at once', async () => {
     answers();
-    renderPos(<BookingDrawer onClose={onClose} />, { me: BOOKING_PEOPLE.hnin });
+    renderPos(<BookingDrawer onClose={onClose} onSaved={vi.fn()} />, { me: BOOKING_PEOPLE.hnin });
     await screen.findByTestId('booking-section-barber');
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -220,7 +234,7 @@ describe('add-staff-booking · booking drawer · closing', () => {
 
   it('Scenario: edits typed — Close asks "Discard changes?"; Keep editing stays, Discard closes', async () => {
     answers();
-    renderPos(<BookingDrawer onClose={onClose} />, { me: BOOKING_PEOPLE.hnin });
+    renderPos(<BookingDrawer onClose={onClose} onSaved={vi.fn()} />, { me: BOOKING_PEOPLE.hnin });
     fireEvent.change(screen.getByLabelText(/^Name for this booking/), {
       target: { value: 'Ko Phyo' },
     });

@@ -125,3 +125,12 @@ export function bookingFormSchema(branchId: string): z.ZodType<BookingCreate, Bo
     .transform((values): unknown => createBody(values, branchId, FORM_CHECK_TOKEN, null))
     .pipe(bookingCreateSchema);
 }
+
+/**
+ * The form field of a field the API names (API-ERR-03): the items' members read under the services section,
+ * and the barber's id is the form's `employee_id`.
+ */
+export function formFieldOf(field: string): string {
+  if (/^items(?:\[\d+\]|\.\d+)/.test(field)) return 'items';
+  return field === 'booked_employee_id' ? 'employee_id' : field;
+}
