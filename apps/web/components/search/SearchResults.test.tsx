@@ -41,23 +41,23 @@ function show(result = FULL, activeIndex = -1, onChoose = vi.fn()) {
   return onChoose;
 }
 
+/** The names of the groups on screen, in order (a group is named by its label — aria-labelledby). */
+const groupNames = () =>
+  screen
+    .getAllByRole('group')
+    .map(
+      (group) => document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent,
+    );
+
 describe('SearchResults', () => {
   it('Scenario: The groups in the order of AD-NAV-05 — Customers, Bookings, Sales, Employees', () => {
     show();
-    expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toStrictEqual([
-      'Customers',
-      'Bookings',
-      'Sales',
-      'Employees',
-    ]);
+    expect(groupNames()).toStrictEqual(['Customers', 'Bookings', 'Sales', 'Employees']);
   });
 
   it('Scenario: Ma Hnin looks for Ma Su — Customers and Bookings, no Sales or Employees heading', () => {
     show(SU_RESULT);
-    expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toStrictEqual([
-      'Customers',
-      'Bookings',
-    ]);
+    expect(groupNames()).toStrictEqual(['Customers', 'Bookings']);
     expect(screen.getByTestId(`search-option-customer-${MA_SU_CUSTOMER.id}`).textContent).toBe(
       'Ma Su·09 7712 3456',
     );
@@ -125,11 +125,6 @@ describe('SearchResults', () => {
       />,
       { locale: 'my' },
     );
-    expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toStrictEqual([
-      'ဧည့်သည်',
-      'Booking',
-      'အရောင်း',
-      'ဝန်ထမ်း',
-    ]);
+    expect(groupNames()).toStrictEqual(['ဧည့်သည်', 'Booking', 'အရောင်း', 'ဝန်ထမ်း']);
   });
 });

@@ -80,6 +80,16 @@ export interface BookingWorld {
   readonly changes: Changes;
   /** POST /v1/bookings as the person. */
   book(person: FixturePerson, payload: object): ReturnType<SeededApp['http']['post']>;
+  /** GET `/api/v1<path>` as the person (`null` = without a session). */
+  get(person: FixturePerson | null, path: string): ReturnType<SeededApp['http']['get']>;
+  /** PATCH `/api/v1<path>` as the person. */
+  patch(
+    person: FixturePerson,
+    path: string,
+    payload: object,
+  ): ReturnType<SeededApp['http']['patch']>;
+  /** Revokes every role of the employee (a person who "has lost" a code); `reset` gives them back. */
+  revokeRoles(employeeId: string): Promise<void>;
   /** What a refusal must leave untouched: bookings, items, customers and audit rows. */
   written(): Promise<{ bookings: number; items: number; customers: number; audit: number }>;
   reset(): Promise<void>;
@@ -103,6 +113,21 @@ export async function bookingWorld(now: Date = NOW): Promise<BookingWorld> {
         .post('/api/v1/bookings')
         .set('Cookie', cookies.get(person) ?? '')
         .send(payload),
+    get: (person, path) => {
+      const request = s.http.get(`/api/v1${path}`);
+      return person === null ? request : request.set('Cookie', cookies.get(person) ?? '');
+    },
+    patch: (person, path, payload) =>
+      s.http
+        .patch(`/api/v1${path}`)
+        .set('Cookie', cookies.get(person) ?? '')
+        .send(payload),
+    async revokeRoles(employeeId) {
+      await prisma.employee_roles.updateMany({
+        where: { employee_id: employeeId, revoked_at: null },
+        data: { revoked_at: new Date('2026-10-01T00:00:00+06:30') },
+      });
+    },
     async written() {
       return {
         bookings: await prisma.bookings.count(),
@@ -113,6 +138,10 @@ export async function bookingWorld(now: Date = NOW): Promise<BookingWorld> {
     },
     async reset() {
       s.clock?.set(now);
+      await prisma.employee_roles.updateMany({
+        where: { revoked_at: new Date('2026-10-01T00:00:00+06:30') },
+        data: { revoked_at: null },
+      });
       await changes.revert();
       // hard-delete: CG-TEST-09 — remove the customers a scenario created (Ko Phyo, …); Ma Su is a fixture row
       await prisma.customers.deleteMany({ where: { id: { not: customers.MA_SU } } });
