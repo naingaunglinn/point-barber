@@ -23,7 +23,7 @@ vi.mock('next/navigation', () => ({
 const { ServicesScreen } = await import('./services-screen');
 
 const { branches } = FIXTURE_IDS;
-const CATEGORIES = '/api/v1/service-categories?status=0&status=1';
+const CATEGORIES = '/api/v1/service-categories?status=0&status=1&include_counts=true';
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
   fetchMock.mockReset();
