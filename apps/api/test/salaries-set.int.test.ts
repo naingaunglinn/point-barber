@@ -311,13 +311,17 @@ describe('add-salaries-pay-tab · A salary may not start on or before the end of
     let answer: Promise<Res> | undefined;
     await t.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`payroll:${company}`}, 0))`;
-      answer = raise(employees.E008, 1, '2026-10-04');
-      for (let waited = 0; waited < 10_000; waited += 25) {
+      // A supertest request is lazy: `.then` sends it now, so it reaches the lock while this one is held.
+      answer = raise(employees.E008, 1, '2026-10-04').then((res) => res);
+      let seen = false;
+      // Well inside the 5,000 ms interactive-transaction timeout; a write that never waits fails here.
+      for (let waited = 0; waited < 3_000 && !seen; waited += 25) {
         const [waiting] = await tx.$queryRaw<{ n: number }[]>`
           SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`;
-        if ((waiting?.n ?? 0) > 0) break;
-        await new Promise((resolve) => setTimeout(resolve, 25));
+        seen = (waiting?.n ?? 0) > 0;
+        if (!seen) await new Promise((resolve) => setTimeout(resolve, 25));
       }
+      if (!seen) throw new Error('the salary write never waited on the payroll lock');
       const at = new Date('2026-10-05T09:00:00+06:30');
       await tx.payroll_runs.create({
         data: {

@@ -15,6 +15,7 @@ import { isAssignmentOverlap } from '../../../common/database/errors.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { isUuid, uuidV7 } from '../../../common/http/uuid-v7.js';
+import { zawgyiCheck } from '../../../common/http/zawgyi-check.js';
 import { DisplayNames, PeopleDirectory } from '../../people/index.js';
 import { Audit } from '../../platform/index.js';
 import { PayrollLock } from '../payroll-lock/payroll-lock.js';
@@ -81,9 +82,11 @@ export class Salaries {
   /**
    * P5.EPY.03 — the same start date updates the row in place (200), otherwise the row in force is closed the
    * day before and a new row is inserted (201). The date check uses the sent `effective_from`, so an
-   * in-place update inside a frozen period is refused too.
+   * in-place update inside a frozen period is refused too. Zawgyi in `note` is 400 `zawgyi_text` before the
+   * employee is looked up (API-SHAPE-05 · design "Order of checks").
    */
   async set(tx: Tx, employeeId: string, body: SalarySet, actor: Actor): Promise<SetResult> {
+    zawgyiCheck({ note: body.note });
     await this.assertEmployee(tx, employeeId);
     assertNotSelf(actor, employeeId);
     await this.lock.assertOpenFrom(tx, body.effective_from, employeeId);
