@@ -99,6 +99,7 @@ export class EmployeesController {
   @Post(':id/status')
   @HttpCode(200)
   @Can('employee.delete', { target: 'employee:id' })
+  @Audited({ actions: [EMPLOYEE_STATUS], target: 'employee' })
   setStatus(
     @Param('id') id: string,
     @ZBody(employeeStatusSchema) body: EmployeeStatusBody,

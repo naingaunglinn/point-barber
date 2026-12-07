@@ -88,6 +88,17 @@ export class EmployeeWriteRepository {
     return row?.user_id ?? null;
   }
 
+  /** `employees.status` of a locked employee. */
+  async statusOf(tx: Tx, id: string): Promise<number> {
+    const row = await tx.employees.findUniqueOrThrow({ where: { id }, select: { status: true } });
+    return row.status;
+  }
+
+  /** Sets `employees.status` and `updated_at` (P1.EMP.05). */
+  async setStatus(tx: Tx, id: string, status: number, at: Date): Promise<void> {
+    await tx.employees.update({ where: { id }, data: { status, updated_at: at } });
+  }
+
   /** Writes exactly the given members and `updated_at`. */
   async updateMembers(tx: Tx, id: string, members: EmployeeWrite, at: Date): Promise<void> {
     const { join_date, ...rest } = members;
