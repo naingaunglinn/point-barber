@@ -47,13 +47,19 @@ export class RoleRepository {
     return rows.map(RoleRepository.codesOf);
   }
 
-  /** The same, for every ACTIVE employee. */
-  async activeEmployeesCompanyScopeRoleCodes(tx: Tx): Promise<string[][]> {
+  /** The same, for every ACTIVE employee except `exceptEmployeeId` (the last-admin rule asks for the others). */
+  async activeEmployeesCompanyScopeRoleCodes(
+    tx: Tx,
+    exceptEmployeeId?: string,
+  ): Promise<string[][]> {
     const rows = await tx.employee_roles.findMany({
       where: {
         scope_type: ScopeType.COMPANY,
         revoked_at: null,
-        employees: { status: EmployeeStatus.ACTIVE },
+        employees: {
+          status: EmployeeStatus.ACTIVE,
+          ...(exceptEmployeeId === undefined ? {} : { id: { not: exceptEmployeeId } }),
+        },
       },
       select: RoleRepository.roleCodes,
     });

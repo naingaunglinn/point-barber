@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { BookingStatus } from '@point/shared';
+import { BookingStatus, businessDateOf, type Mmk, moneyToWire } from '@point/shared';
 
 import { PrismaService } from '../../../common/database/prisma.service.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
@@ -9,6 +9,58 @@ import type { BookedInRange, BookedRange } from '../reads/booking-reads.js';
 
 // Reads of the bookings table (ADR-001 rule 1 — the booking module owns Part 3's bookings). The
 // booking endpoints come with the Part 3 change; add-branch-management needs only the count below.
+
+/** The unlocked pre-read of START. */
+export interface BookingPeek {
+  readonly id: string;
+  readonly branch_id: string;
+  readonly booked_employee_id: string;
+  readonly business_date: string;
+  readonly status: number;
+  readonly updated_at: Date;
+}
+
+/** The locked booking START and the lifecycle read. */
+export interface BookingRow extends BookingPeek {
+  readonly customer_id: string;
+  readonly location_type: number;
+  readonly home_address: string | null;
+  readonly transport_fee_amount: number | null;
+}
+
+/** One booked service, in whole MMK. */
+export interface BookingItemRow {
+  readonly id: string;
+  readonly service_id: string;
+  readonly service_variant_id: string | null;
+  readonly unit_price_amount: number;
+  readonly sort_order: number;
+}
+
+const PEEK = {
+  id: true,
+  branch_id: true,
+  booked_employee_id: true,
+  business_date: true,
+  status: true,
+  updated_at: true,
+} as const;
+
+const ROW = {
+  ...PEEK,
+  customer_id: true,
+  location_type: true,
+  home_address: true,
+  transport_fee_amount: true,
+} as const;
+
+const ITEM = {
+  id: true,
+  service_id: true,
+  service_variant_id: true,
+  unit_price_amount: true,
+  sort_order: true,
+} as const;
 
 /** Open bookings: 1 BOOKED or 2 STARTED (D-BKG-18 — Cancelled and Completed are final). */
 const OPEN = [BookingStatus.BOOKED, BookingStatus.STARTED];
@@ -61,6 +113,27 @@ export class BookingsRepository {
     return this.db.bookings.count({ where: this.where(range) });
   }
 
+  /**
+   * The employee's BOOKED bookings at the branch with a business date after `after` (a Myanmar calendar
+   * date), by start then id, at most `take` (P1.EMP.08 · design D7).
+   */
+  bookedAfterAtBranch(
+    tx: Tx,
+    key: { employee_id: string; branch_id: string; after: string; take: number },
+  ): Promise<{ id: string; starts_at: Date; customer_name: string }[]> {
+    return tx.bookings.findMany({
+      where: {
+        booked_employee_id: key.employee_id,
+        branch_id: key.branch_id,
+        status: BookingStatus.BOOKED,
+        business_date: { gt: new Date(`${key.after}T00:00:00Z`) },
+      },
+      orderBy: [{ starts_at: 'asc' }, { id: 'asc' }],
+      take: key.take,
+      select: { id: true, starts_at: true, customer_name: true },
+    });
+  }
+
   /** The open bookings of a branch, whatever their date (P1-RULE-09 · proposal reading 2). */
   openAt(tx: Tx, branchId: string): Promise<number> {
     return tx.bookings.count({ where: { branch_id: branchId, status: { in: OPEN } } });
@@ -99,6 +172,63 @@ export class BookingsRepository {
         customer_name: true,
       },
     });
+  }
+
+  /** One booking by id without a lock (the pre-read of START — add-booking-visit-start design D2 step 3). */
+  async peek(db: Tx, id: string): Promise<BookingPeek | null> {
+    const row = await db.bookings.findUnique({ where: { id }, select: PEEK });
+    return row === null
+      ? null
+      : {
+          id: row.id,
+          branch_id: row.branch_id,
+          booked_employee_id: row.booked_employee_id,
+          business_date: businessDateOf(row.business_date),
+          status: row.status,
+          updated_at: row.updated_at,
+        };
+  }
+
+  /** The booking locked `FOR UPDATE` until commit, whatever its status; null when there is none (design D1). */
+  async lockRow(tx: Tx, id: string): Promise<BookingRow | null> {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM bookings WHERE id = ${id}::uuid FOR UPDATE`;
+    if (locked.length === 0) return null;
+    const row = await tx.bookings.findUniqueOrThrow({ where: { id }, select: ROW });
+    return {
+      id: row.id,
+      branch_id: row.branch_id,
+      customer_id: row.customer_id,
+      booked_employee_id: row.booked_employee_id,
+      location_type: row.location_type,
+      home_address: row.home_address,
+      transport_fee_amount:
+        row.transport_fee_amount === null ? null : moneyToWire(row.transport_fee_amount as Mmk),
+      business_date: businessDateOf(row.business_date),
+      status: row.status,
+      updated_at: row.updated_at,
+    };
+  }
+
+  /** The only UPDATE of `bookings.status` Part 4 makes (P3-RULE-09); the caller holds the row lock. */
+  async setStatus(tx: Tx, id: string, status: number, at: Date): Promise<void> {
+    await tx.bookings.update({ where: { id }, data: { status, updated_at: at } });
+  }
+
+  /** The items of a booking in `sort_order` (bounded by the booking's own items). */
+  itemsOfBooking(db: Tx, bookingId: string): Promise<BookingItemRow[]> {
+    return db.booking_items
+      .findMany({
+        where: { booking_id: bookingId },
+        orderBy: { sort_order: 'asc' },
+        select: ITEM,
+      })
+      .then((rows) =>
+        rows.map((row) => ({
+          ...row,
+          unit_price_amount: moneyToWire(row.unit_price_amount as Mmk),
+        })),
+      );
   }
 
   /** The BOOKED bookings of the branch with `business_date` in `from` … `to`, by start (P2.SHF.07). */
@@ -213,7 +343,7 @@ export class BookingsRepository {
    * The booking row `FOR UPDATE` (design D6 · P3-RULE-09): every writer of a booking takes this lock first, so the
    * order "booking row first" holds everywhere. `null` for an unknown id.
    */
-  async lockRow(tx: Tx, id: string): Promise<LockedBooking | null> {
+  async lockDetailsRow(tx: Tx, id: string): Promise<LockedBooking | null> {
     const rows = await tx.$queryRaw<
       {
         id: string;
@@ -423,7 +553,7 @@ export interface BookingViewRow {
   }[];
 }
 
-/** A booking row as `lockRow` reads it. */
+/** A booking row as `lockDetailsRow` reads it. */
 export interface LockedBooking {
   readonly id: string;
   readonly branch_id: string;

@@ -154,6 +154,15 @@ export type ProductStatus = (typeof ProductStatus)[keyof typeof ProductStatus];
 export const SupplierStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type SupplierStatus = (typeof SupplierStatus)[keyof typeof SupplierStatus];
 
+/** part5 — commission_plans.status; INACTIVE keeps working for existing assignments (D-COM-01). */
+export const CommissionPlanStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type CommissionPlanStatus = (typeof CommissionPlanStatus)[keyof typeof CommissionPlanStatus];
+
+/** part6 — stock_adjustment_reasons.status; INACTIVE = disabled, never deleted (D-STK-05). */
+export const AdjustmentReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type AdjustmentReasonStatus =
+  (typeof AdjustmentReasonStatus)[keyof typeof AdjustmentReasonStatus];
+
 /** The constants by table name — the key the status map and the language keys use. */
 export const STATUS_BY_TABLE = {
   bookings: BookingStatus,
@@ -188,6 +197,10 @@ export const STATUS_BY_TABLE = {
   // add-product-catalogue — the product and supplier lists' status chips and INACTIVE badge (design D11).
   products: ProductStatus,
   suppliers: SupplierStatus,
+  // add-commission-plans — the plan list's status chips and INACTIVE badge (design D9).
+  commission_plans: CommissionPlanStatus,
+  // add-product-catalogue — the stock adjustment reasons' INACTIVE (disabled) badge (design D11 · D-STK-05).
+  stock_adjustment_reasons: AdjustmentReasonStatus,
 } as const;
 
 export type StatusTable = keyof typeof STATUS_BY_TABLE;
@@ -310,10 +323,6 @@ export type SaleAdjustmentType = (typeof SaleAdjustmentType)[keyof typeof SaleAd
 export const ReceivableKind = { SALARY_ADVANCE: 1, STAFF_LOAN: 2 } as const;
 export type ReceivableKind = (typeof ReceivableKind)[keyof typeof ReceivableKind];
 
-/** part5 — commission_plans.status; INACTIVE keeps working for existing assignments (D-COM-01). */
-export const CommissionPlanStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type CommissionPlanStatus = (typeof CommissionPlanStatus)[keyof typeof CommissionPlanStatus];
-
 /** part2 — services.pricing_mode (D-SVC-05). */
 export const ServicePricingMode = { SIMPLE: 1, OPTIONS: 2 } as const;
 export type ServicePricingMode = (typeof ServicePricingMode)[keyof typeof ServicePricingMode];
@@ -357,10 +366,6 @@ export const ProductCategoryStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type ProductCategoryStatus =
   (typeof ProductCategoryStatus)[keyof typeof ProductCategoryStatus];
 
-/** part6 — stock_adjustment_reasons.status; INACTIVE = disabled, never deleted (D-STK-05). */
-export const AdjustmentReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type AdjustmentReasonStatus =
-  (typeof AdjustmentReasonStatus)[keyof typeof AdjustmentReasonStatus];
 // add-discount-codes — DB Part 4 `discount_codes` (task 1.3 · D-DB-03 · P4-RULE-07). Not in
 // STATUS_BY_TABLE: the Discount codes screen's status labels and badge are not given by the brief, so
 // they are not added here. Each set equals the CHECK list of its column in db/source (status.test.ts).

@@ -31,6 +31,7 @@ import {
   type CardSpec,
 } from '@point/ui';
 
+import { useAttendanceRealtime } from '../../../../../lib/attendance/attendance-map';
 import { useClockMessages } from '../../../../../lib/attendance/clock-messages';
 import { useMyAttendance } from '../../../../../lib/attendance/queries';
 import { screenProblem } from '../../../../../lib/pos/problem';
@@ -55,6 +56,7 @@ export function MyAttendanceScreen() {
   const bounds = monthBounds(month);
   const current = bounds.first === monthBounds(today).first;
   const attendance = useMyAttendance(bounds.first, current ? today : bounds.last);
+  useAttendanceRealtime();
   const messages = useClockMessages();
   const [sheet, setSheet] = useState<AttendanceRecord | null>(null);
   const tCommon = useTranslations('common.action');

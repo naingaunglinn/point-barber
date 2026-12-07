@@ -2,11 +2,13 @@ import {
   type Grant,
   type MeResponse,
   type ServiceCategoryDto,
+  type ServiceDto,
   type ServiceListItemDto,
   BranchStatus,
   ScopeType,
   ServiceStatus,
   serviceCategorySchema,
+  serviceSchema,
   serviceListItemSchema,
 } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
@@ -59,6 +61,27 @@ export const CATEGORY: ServiceCategoryDto = serviceCategorySchema.parse({
   updated_at: '2026-10-05T09:00:00.000+06:30',
 });
 
+/** The Kids category of the scenarios (`service_count` as the panel's `include_counts` answers it). */
+export const categoryOf = (
+  overrides: Partial<ServiceCategoryDto> & Pick<ServiceCategoryDto, 'id' | 'name_mm'>,
+): ServiceCategoryDto =>
+  serviceCategorySchema.parse({
+    name_en: null,
+    sort_order: 1,
+    status: ServiceStatus.ACTIVE,
+    archived_at: null,
+    updated_at: '2026-10-05T09:00:00.000+06:30',
+    ...overrides,
+  });
+
+export const CATEGORY_KIDS = categoryOf({
+  id: '0199a3f2-0000-7000-8010-0000000000b2',
+  name_mm: 'ကလေး',
+  name_en: 'Kids',
+  sort_order: 2,
+  service_count: 0,
+});
+
 export const service = (
   id: string,
   members: Pick<ServiceListItemDto, 'name_mm' | 'name_en' | 'sort_order'> &
@@ -98,3 +121,21 @@ export const SERVICES = {
     duration_range: { min: 10, max: 20 },
   }),
 } as const;
+
+/** The three branches of `GET /v1/branches` in the service tests. */
+export const BRANCH_LIST = BRANCHES;
+
+/** `GET /v1/services/:id` (P2.SVC.03): Haircut sold at B1 – B3 for 30 minutes unless a test says otherwise. */
+export const serviceDetail = (members: Partial<ServiceDto> = {}): ServiceDto =>
+  serviceSchema.parse({
+    ...SERVICES.haircut,
+    description_mm: null,
+    description_en: null,
+    public_description_mm: null,
+    public_description_en: null,
+    image_attachment_id: null,
+    image_url: null,
+    branches: BRANCHES.map(({ id }) => ({ branch_id: id, sold: true, duration_minutes: 30 })),
+    options: { groups: [], variants: [] },
+    ...members,
+  });

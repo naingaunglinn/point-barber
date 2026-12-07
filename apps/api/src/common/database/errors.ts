@@ -254,6 +254,14 @@ export function isDiscountRequestPending(error: unknown): boolean {
 }
 
 /**
+ * A second visit for one booking hit `visits_one_per_booking` (P4-RULE-02 · add-booking-visit-start
+ * design D4): answered 409 `invalid_transition`, the second wall behind the booking row lock.
+ */
+export function isVisitOnePerBooking(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'visits_one_per_booking';
+}
+
+/**
  * Two non-archived rows of one assignment key with overlapping days hit the exclusion constraint
  * `employee_commission_plans_no_overlap` (SQLSTATE 23P01 — P5-RULE-03 · add-commission-plans design D5): a
  * writer outside the employee lock raced this one; answered 409 `assignment_overlap`.

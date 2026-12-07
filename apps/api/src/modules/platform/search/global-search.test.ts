@@ -48,6 +48,7 @@ function setup() {
   const customers = vi.fn();
   const bookings = vi.fn();
   const sales = vi.fn();
+  const employees = vi.fn();
   const ports = new SearchPorts();
   ports.useCustomers({
     find: (...args) => {
@@ -67,9 +68,15 @@ function setup() {
       return Promise.resolve([]);
     },
   });
+  ports.useEmployees({
+    find: (...args) => {
+      employees(...args);
+      return Promise.resolve([]);
+    },
+  });
   // 06:00 on Tuesday 06/Oct/2026 in Myanmar, still Monday 23:30 UTC.
   const clock: Clock = { now: () => new Date('2026-10-05T23:30:00Z') };
-  return { customers, bookings, sales, search: new GlobalSearch(ports, clock) };
+  return { customers, bookings, sales, employees, search: new GlobalSearch(ports, clock) };
 }
 const query = { q: 'su', limit: 5 };
 
@@ -84,6 +91,7 @@ describe('GlobalSearch.run — "A caller gets only the groups their codes open"'
     expect(result).toStrictEqual({ customers: [], bookings: [], sales: [], employees: [] });
     expect([t.customers.mock.calls.length, t.bookings.mock.calls.length]).toStrictEqual([1, 1]);
     expect(t.sales).not.toHaveBeenCalled();
+    expect(t.employees).not.toHaveBeenCalled();
   });
 
   it('Scenario: sale.view, not any sale code, opens the sales group — at its own branches', async () => {
@@ -141,13 +149,59 @@ describe('GlobalSearch.run — "A caller gets only the groups their codes open"'
     const t = setup();
     await t.search.run(
       DB,
-      { grants: grantsOf(...BARBER, row('sale.view', [B3])), employeeId: EMPLOYEE },
+      {
+        grants: grantsOf(...BARBER, row('sale.view', [B3]), row('employee.view', [B3])),
+        employeeId: EMPLOYEE,
+      },
       { q: 'su', limit: 1 },
     );
     expect([
       t.customers.mock.calls[0]?.[3],
       t.bookings.mock.calls[0]?.[4],
       t.sales.mock.calls[0]?.[3],
-    ]).toStrictEqual([1, 1, 1]);
+      t.employees.mock.calls[0]?.[3],
+    ]).toStrictEqual([1, 1, 1, 1]);
+  });
+});
+
+describe('GlobalSearch.run — "The employees group finds the employees the caller’s Employees screen shows" (GS-A)', () => {
+  it('Scenario: Any employee code opens the group, at the branches of the employee codes', async () => {
+    const t = setup();
+    await t.search.run(
+      DB,
+      { grants: grantsOf(row('employee.view', [B3])), employeeId: undefined },
+      query,
+    );
+    expect(t.employees).toHaveBeenCalledWith(DB, 'su', [B3], 5);
+  });
+
+  it('Scenario: Another employee code than view opens it too — employee.update at company scope reads all', async () => {
+    const t = setup();
+    await t.search.run(
+      DB,
+      { grants: grantsOf(row('employee.update', 'company')), employeeId: undefined },
+      query,
+    );
+    expect(t.employees).toHaveBeenCalledWith(DB, 'su', 'all', 5);
+  });
+
+  it('Scenario: The text goes to the group as typed, trimmed — not as a parsed customer query', async () => {
+    const t = setup();
+    await t.search.run(
+      DB,
+      { grants: grantsOf(row('employee.view', [B3])), employeeId: undefined },
+      { q: '7712 3456', limit: 5 },
+    );
+    expect(t.employees).toHaveBeenCalledWith(DB, '7712 3456', [B3], 5);
+  });
+
+  it('Scenario: A caller without an employee code asks no employees', async () => {
+    const t = setup();
+    await t.search.run(
+      DB,
+      { grants: grantsOf(row('customer.view', [B3])), employeeId: EMPLOYEE },
+      query,
+    );
+    expect(t.employees).not.toHaveBeenCalled();
   });
 });

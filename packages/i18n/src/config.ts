@@ -10,11 +10,13 @@ export const DEFAULT_LOCALE: Locale = 'my';
  * from the files in `messages/en`.
  */
 export const NAMESPACES = [
+  'adjustment_reasons',
   'attachment',
   'attendance',
   'auth',
   'branch',
   'cancelReason',
+  'commission',
   'common',
   'customer',
   'devices',
@@ -27,6 +29,7 @@ export const NAMESPACES = [
   'leaveType',
   'maintenance',
   'me',
+  'money',
   'notification',
   'permission',
   'pos',
@@ -39,6 +42,8 @@ export const NAMESPACES = [
   'reason',
   'receipt',
   'receipts',
+  'report',
+  'reports',
   'schedule',
   'search',
   'services',

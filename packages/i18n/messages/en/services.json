@@ -21,5 +21,77 @@
     },
     "none": "—",
     "emptyFiltered": "No services match this filter."
+  },
+  "category": {
+    "title": "Categories",
+    "label": "Categories in order",
+    "new": "Add category",
+    "empty": "No categories yet.",
+    "rename": "Rename",
+    "form": {
+      "titleNew": "Add category",
+      "titleEdit": "Rename category"
+    },
+    "field": {
+      "name": "Name",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "toast": {
+      "saved": "Category saved",
+      "archived": "Category archived",
+      "reordered": "Order saved"
+    },
+    "archive": {
+      "title": "Archive category",
+      "confirm": "Archive “{name}”? It will no longer be offered for a new service. This can't be undone.",
+      "action": "Archive"
+    }
+  },
+  "form": {
+    "section": {
+      "details": "Details",
+      "branches": "Branches"
+    },
+    "category": "Category",
+    "name": "Name",
+    "description": "Internal description",
+    "pricing": "Pricing",
+    "buffer": "Buffer (minutes)",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "showOnWebsite": "Show on website",
+    "publicDescription": "Public description",
+    "yes": "Yes",
+    "no": "No",
+    "sold": "Sold",
+    "duration": "Duration (minutes)",
+    "soldAt": "Sold at {code}",
+    "soldFor": "Sold · {n} min",
+    "notSold": "Not sold",
+    "none": "—",
+    "reload": "Reload",
+    "loading": "Loading"
+  },
+  "tab": {
+    "label": "Service sections",
+    "details": "Details",
+    "branches": "Branches",
+    "website": "Website"
+  },
+  "page": {
+    "archived": "Archived"
+  },
+  "archive": {
+    "action": "Archive",
+    "title": "Archive service",
+    "consequence": "“{name}” will no longer be sold and will leave every list. Past sales, receipts and prices stay.",
+    "confirm": "Archive service",
+    "done": "Service archived"
+  },
+  "toast": {
+    "saved": "Service saved"
   }
 }

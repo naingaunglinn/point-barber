@@ -19,12 +19,14 @@ import {
   useGuardedRouter,
 } from '@point/ui';
 
-import { WithOfflineHelp } from '../../components/pos/OfflineHelp';
 import { UserMenu } from '../../components/employees/UserMenu';
+import { WithOfflineHelp } from '../../components/pos/OfflineHelp';
 import { StaffBottomNav, useStaffRail } from '../../components/pos/StaffBottomNav';
+import { GlobalSearch, GlobalSearchButton } from '../../components/search/GlobalSearch';
 import { api, setApiHandlers } from '../api/client';
 import { useInstallListener } from '../pwa/use-install-capability';
 import { RealtimeProvider } from '../realtime/provider';
+import { clearRecentSearches } from '../search/recent';
 import { BranchProvider, initialBranchId, startBranchOf } from './branch';
 import { GrantsProvider } from './grants';
 import {
@@ -87,6 +89,8 @@ export async function signOut(): Promise<void> {
   // From here a 401 is expected: a query still in flight (Today refreshes its visits) would otherwise send
   // the browser to the login screen without the reason, before "You signed out" (e2e of 28/Oct/2026).
   setApiHandlers({});
+  // The recent searches of this tab hold customer names and phones: gone before the session ends (GS-B).
+  clearRecentSearches();
   await api('/auth/logout', { method: 'POST', signIn: true }).catch(() => undefined);
   navigation.assign(loginUrl({ reason: 1 }));
 }
@@ -232,6 +236,8 @@ function StaffShell({
             />
           ) : undefined
         }
+        search={<GlobalSearch />}
+        mobileSearch={<GlobalSearchButton />}
         language={<LanguageSwitch value={locale} onChange={setLanguage} />}
         userMenu={
           <UserMenu me={me} onSignOut={signOutNow}>

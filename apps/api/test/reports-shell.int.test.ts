@@ -55,7 +55,10 @@ const probe: ReportDefinition<ReportCommonQuery> = {
 
 beforeAll(async () => {
   t = await seededApp(now);
-  t.app.get(ReportRegistry).register(probe);
+  const registry = t.app.get(ReportRegistry);
+  // The application registers the real ① at module start (part B); the shell is tested on a probe in its place.
+  Reflect.get(registry, 'reports').delete('sales');
+  registry.register(probe);
 }, 60_000);
 afterAll(() => t.close());
 
@@ -141,7 +144,7 @@ describe('add-reports-sales · reports-dashboards · The catalogue lists the bui
   it('Scenario: A report not yet built — the route answers 404 not_found, the list has no such item', async () => {
     const list = await get('E001', '');
     expect(probeItems(list.body.items).map((item) => item.key)).toStrictEqual(['sales']);
-    const res = await get('E001', '/payments?from=2026-10-01&to=2026-10-05');
+    const res = await get('E001', '/closing-cash?from=2026-10-01&to=2026-10-05');
     expect(res.status).toBe(404);
     expect(res.body).toMatchObject({ code: 'not_found' });
   });

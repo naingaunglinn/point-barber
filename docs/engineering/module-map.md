@@ -57,6 +57,7 @@ and fails a repository that writes a table its module does not own.
 | `scheduling`   | `leave_types` — P2.LVT.02 – 04 (reads `leaves` for the archive's PENDING check)                                                                                                                                                                                              | `add-leave-types`            |
 | `scheduling`   | `schedule_shifts` — the single-day writes P2.SHF.03 / 04 / 05 / 08 (reads `leaves`, `bookings` through its port)                                                                                                                                                             | `add-schedule-roster`        |
 | `scheduling`   | `branch_attendance_qr_tokens`, `attendance_records`, `attendance_exceptions` — the branch QR (P5.QR.01 – 03), the own clock-in / clock-out and the clock-time exceptions; the folder `scheduling/attendance/`                                                                | `add-attendance-clock`       |
+| `scheduling`   | `attendance_records` (manual entry, close, correction, void) and `attendance_exceptions` (statuses) — P5.ATR.03 – 06 and P5.EXC.02, the job `attendance.detect_exceptions` (queue in `db/scripts/migrate.mjs`); the folder `scheduling/attendance/`                          | `add-attendance-records`     |
 | `scheduling`   | `leaves` — P2.LV.03 / 05 – 08 (the leave requests; reads `bookings` through `BookedBlocksPort`); the folder `scheduling/leave/`                                                                                                                                              | `add-leave-requests`         |
 | `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                                                                                    | `add-booking-cancel-reasons` |
 | `platform`     | `notifications`, `notification_types` — the emit, the bell's reads and the catalogue sync (P8.NTF.01 / 02; the writes and the types screens follow)                                                                                                                          | `add-notifications-inbox`    |
@@ -85,21 +86,26 @@ and fails a repository that writes a table its module does not own.
 | `scheduling`   | nothing — `Availability` (P2.AVL.01 – 03) reads `schedule_shifts`, `leaves`, and the other tables through ports and reads; no write, no advisory lock                                                                                                                        | `add-availability-lookup`    |
 | `payroll`      | `employee_salaries` (insert, update, archive — never delete), `payroll_line_categories` (insert, update, archive) (the setting `payroll.manual_allocation` stays in `platform`'s `settings`, written through `SettingsWrites`)                                               | `add-salaries-pay-tab`       |
 | `platform`     | `backup_runs` — the run rows of the backups (the sidecar's reports, the restore authorisation and cancel; P8.BAK / P8.INT); `settings` for `system.maintenance` only through `SettingsWrites`; the owner-role step `backup role` in `db/scripts/migrate.mjs` writes no table | `add-backup-restore`         |
+| `booking`      | `bookings` — only `status` and `updated_at` for Part 4, through `BookingLifecycle` (P3-RULE-09); the Part 3 writes come with their changes                                                                                                                                   | `add-booking-visit-start`    |
 
 The report layer of `add-reports-sales` (design D1 · ADR-015 action item 1 · ADR-001 rule 1): the shell — registry,
 period, scope, runner, comparison, tables, catalogue and the one controller of P8.RPT.01 – .07 — is `platform/reports`
 and imports no business module. Each report is a definition registered at module start by the module that owns its
 data: `sales/reports` (① – ④), `cash-closing/reports` (⑤) and `finance/reports` (⑥). The report queries are read-only
 and run in one `REPEATABLE READ READ ONLY` snapshot (`TransactionRunner.snapshot`); ② and ④ join `visits` (`delivery`)
-and `customers` (`booking`) inside `sales` repositories, and the shell reads `branches` (`people`) for the company
+and `customers` (`booking`) inside `sales` repositories, ① also reads `services`, `products`, the two category tables,
+`visits`, `employees` and `branches` for names, line kinds and flags, and the shell reads `branches` (`people`) for the company
 scope. These are the standing read-only cross-module exception of CG-ARCH-02 ("the report queries of ADR-015"); no
 report writes a table, so the ownership list gains no write.
 
 `add-reports-operations` (design D1 · task 1.1) adds the four report definitions of ⑦ – ⑩ to that layer, each registered
 at module start by the module that owns its data: `payroll/reports` (⑦), `scheduling/attendance/reports` (⑧),
 `booking/reports` (⑨) and `inventory/reports` (⑩). They write no table, so the ownership list gains no row. ⑨'s
-read-only joins of `visits`, `sales` (`delivery`, `sales`) and `audit_events` (`platform`) inside `booking`
-repositories are the same standing read-only exception of CG-ARCH-02 (the report queries of ADR-015). ⑦'s `PrivateScope`
+read-only join of `audit_events` (`platform`) inside a `booking` repository is the same standing read-only exception of
+CG-ARCH-02 (the report queries of ADR-015). Its customer members (served, returning, unidentified visits) count
+FINISHED visits, which `sales` owns, so they come through a port: `booking` declares `VisitCustomersPort`
+(`VisitCustomersRegistry`) and `sales` implements and registers it at start-up, as for `CustomerActivity` — `booking`
+never imports `sales`. ⑦'s `PrivateScope`
 (`platform/reports`) resolves the company-scope-only read of a private code (P5-RULE-01); the exports of the four
 reports are `<module>/reports/<key>.export.ts` (part F).
 
@@ -116,8 +122,8 @@ table no row.
 Global search of `add-global-search` (design D1 · ADR-001 rule 1): `platform/search` owns `GET /v1/search` and
 imports no other module's tables. It reads the caller's grants and calls the ports it declares in `SearchPorts`:
 `CustomerSearchPort` and `BookingSearchPort` (registered by `booking`'s `BookingModule.onModuleInit`) and
-`SaleSearchPort` (registered by `sales`); the employees port joins in part A2 (`people`, after
-`add-employee-management`). The search is a read — it writes no table and takes no advisory lock, so the
+`SaleSearchPort` (registered by `sales`) and `EmployeeSearchPort` (registered by `people`'s `PeopleModule.onModuleInit`; it
+asks `EmployeeListRepository`, the list query of `add-employee-management`). The search is a read — it writes no table and takes no advisory lock, so the
 ownership list gains no write.
 
 Two ports carry the Part 4 history to `booking` without an import of `sales` (walk-in design D1):
@@ -125,6 +131,9 @@ Two ports carry the Part 4 history to `booking` without an import of `sales` (wa
 figures of a customer; `VisitsPort`, declared by `sales` and implemented by `delivery`, answers the
 visit fields. `add-customer-management` extends both (its design D1): `CustomerActivity` gains the visit
 aggregate, the totals, the recent visits and the timeline entries; `VisitsPort` gains `readMany`.
+`add-booking-visit-start` (design D1) makes `delivery` import `booking` (`Bookings`, `BookingLifecycle`,
+`BookingItemsForVisit`) and adds the port `BookingVisitLookup`, declared by `booking` and implemented by
+`delivery` (the visit id of a booking); `booking` imports neither `delivery` nor `sales`.
 
 The receivables of `add-receivables` (design D1, D6) cross three module lines. `ReceivableLedger` is the
 port declared by `cash-closing` and implemented by `payroll` (`PayrollReceivableLedger`, registered in
@@ -236,6 +245,7 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 | `notif:<code>:<occurrence>`       | `NotificationOnceLock.acquire`      | `platform`     | exclusive — one emit with an `occurrence`                                                                 | `add-notifications-inbox`    |
 | `bktoken:<sha256 hex>`            | `BookingTokenLock.acquire`          | `booking`      | exclusive, waits — every create of one manage token (before any row lock; API-IDEM-06)                    | `add-staff-booking`          |
 | `closure:<branch_id>`             | `lockClosures` (closures repo)      | `platform`     | exclusive — every create or edit of one branch's closures, before the overlap check                       | `fix-exclude-race-500`       |
+| `backup:restore`                  | `RestoreLock.acquire`               | `platform`     | exclusive — every restore authorisation and cancel, before the maintenance row and the run row            | `add-backup-restore`         |
 | `leave:<employee_id>`             | `LeavesRepository`                  | `scheduling`   | exclusive — every write that runs the EXCLUDE `leaves_no_overlap` (insert, date edit, decision)           | `fix-exclude-race-500`       |
 
 Receivable writes (`add-receivables` design D1) take **only the receivable row lock**

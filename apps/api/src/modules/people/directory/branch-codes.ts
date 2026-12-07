@@ -15,6 +15,16 @@ export class BranchCodes {
     return code;
   }
 
+  /**
+   * The code of each id that is a branch, by id; an id that is none is absent from the map
+   * (add-service-catalogue design D2 / D10: the branch sale write names an unknown branch, the site event tags).
+   */
+  async codesOf(db: Tx, ids: readonly string[]): Promise<ReadonlyMap<string, string>> {
+    const wanted = [...new Set(ids)];
+    if (wanted.length === 0) return new Map();
+    return new Map((await this.repository.codesOf(db, wanted)).map((row) => [row.id, row.code]));
+  }
+
   /** True when every id is a branch (add-discount-codes design D3: the branch set of a code). */
   async allExist(db: Tx, ids: readonly string[]): Promise<boolean> {
     const wanted = [...new Set(ids)];

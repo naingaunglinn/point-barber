@@ -8,10 +8,12 @@ import {
   Audit,
   CodeTables,
   CompanyOfSettings,
+  EarningsFlagUsers,
   PlatformModule,
   RealtimeDirectory,
   RecipientDirectory,
   RegisteredGrantSource,
+  SearchPorts,
   SettingBranches,
   UploaderNames,
   UserNames,
@@ -35,10 +37,15 @@ import { PeopleDirectory } from './directory/people-directory.js';
 import { PublicPeople } from './directory/public-people.js';
 import { EmployeeCreator } from './employees/employee-creator.js';
 import { EmployeeAssignments } from './employees/employee-assignments.js';
+import { EmployeeEvents } from './employees/employee-events.js';
+import { StatusWarnings } from './employees/status-warnings.js';
 import { EmployeeCodes } from './employees/employee-codes.js';
 import { InvitedUsers } from './employees/invited-users.js';
+import { InviteMail } from './employees/invite-mail.js';
 import { EmployeeDirectory } from './employees/employee-directory.js';
+import { EmployeeSearch } from './employees/employee-search.js';
 import { Employees } from './employees/employees.js';
+import { SessionAdminEvents } from './employees/session-admin-events.js';
 import { EmployeesController } from './employees/employees.controller.js';
 import { EligibilityFilter } from './picker/eligibility-filter.js';
 import { EmployeePicker } from './picker/employee-picker.js';
@@ -55,6 +62,7 @@ import { CatalogueRepository } from './repositories/catalogue.repository.js';
 import { CompanyRepository } from './repositories/company.repository.js';
 import { DisplayNameRepository } from './repositories/display-name.repository.js';
 import { EmployeeDetailRepository } from './repositories/employee-detail.repository.js';
+import { EmployeeAssignmentsRepository } from './repositories/employee-assignments.repository.js';
 import { EmployeeWriteRepository } from './repositories/employee-write.repository.js';
 import { EmployeeListRepository } from './repositories/employee-list.repository.js';
 import { EmployeeCreateRepository } from './repositories/employee-create.repository.js';
@@ -126,12 +134,18 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     EmployeeCodes,
     // The INVITED users row is written by auth (add-ci-guards design D5, reading 1).
     InvitedUsers,
+    InviteMail,
     EmployeeListRepository,
     EmployeeDetailRepository,
     EmployeeWriteRepository,
     EmployeeDirectory,
+    EmployeeSearch,
     Employees,
+    SessionAdminEvents,
     EmployeeAssignments,
+    EmployeeAssignmentsRepository,
+    EmployeeEvents,
+    StatusWarnings,
     EmployeeCreateRepository,
     EmployeeCreator,
     // add-service-prices (design D1 / D8): the picker and the port `catalog` implements.
@@ -159,6 +173,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     BranchUsage,
     InvitedUsers,
     EligibilityFilter,
+    StatusWarnings,
   ],
 })
 export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
@@ -178,6 +193,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly userNames: UserNames,
     private readonly uploaderNames: UploaderNames,
     private readonly settingBranches: SettingBranches,
+    private readonly earningsFlagUsers: EarningsFlagUsers,
+    private readonly peopleRepository: PeopleRepository,
     private readonly gateGrants: RegisteredGrantSource,
     private readonly realtimeDirectory: RealtimeDirectory,
     private readonly grantSource: GrantSource,
@@ -188,6 +205,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly websiteRepository: WebsiteRepository,
     private readonly recipientDirectory: RecipientDirectory,
     private readonly recipients: RecipientsRepository,
+    private readonly searchPorts: SearchPorts,
+    private readonly employeeSearch: EmployeeSearch,
   ) {}
 
   onModuleInit(): void {
@@ -207,6 +226,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     this.settingBranches.use(
       async (branchId) => (await this.directory.branchSummaries([branchId])).length === 1,
     );
+    // The users whose own earnings flag is unset follow the company switch (add-settings-store task 3.14).
+    this.earningsFlagUsers.use((tx) => this.peopleRepository.userIdsWithoutEarningsFlag(tx));
     // The website management: a branch's code and the names behind a change (add-website-management
     // design D1).
     this.websitePeople.use({
@@ -231,6 +252,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     });
     // The recipient queries of the notifications emit (add-notifications-inbox design D1 · D4).
     this.recipientDirectory.use(this.recipients);
+    // add-global-search design D1: `platform` declares the ports, `people` answers the employees group.
+    this.searchPorts.useEmployees(this.employeeSearch);
     // The maintenance gate decides on the same grant rows as the access guard (design D9).
     this.gateGrants.use(this.grantSource);
     // The realtime gateway's rooms for a company-scope reader: every branch (add-realtime-gateway design D1).

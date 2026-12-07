@@ -30,10 +30,16 @@ export const ErrorCode = {
   ATTACHMENT_INVALID: 'attachment_invalid',
   // add-attachments-upload — API-ERR-02 · Part 8 · P8-RULE-03 · P8.ATT.05 (task 1.2)
   ATTACHMENT_IN_USE: 'attachment_in_use',
+  // add-attendance-records — Part 5 §16 · P5.ATR.03 / 04 / 05 (task 1.4; text: design D11, S18)
+  ATTENDANCE_OVERLAP: 'attendance_overlap',
   // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
   AUTO_LINE: 'auto_line',
   // add-backup-restore — API-ERR-02 · P8-RULE-10 · P8.BAK.03
   BACKUP_NOT_RESTORABLE: 'backup_not_restorable',
+  // add-booking-visit-start — API-ERR-02 · Part 4 §11 · P4-RULE-02 #6 (task 1.2)
+  BOOKING_NOT_TODAY: 'booking_not_today',
+  // add-booking-visit-start — API-ERR-02 · Part 4 §11 · P4-RULE-02 #6 (task 1.2)
+  BOOKING_OTHER_BRANCH: 'booking_other_branch',
   // add-discount-codes — API-ERR-02
   BRANCHES_REQUIRED: 'branches_required',
   // add-branch-management — API-ERR-02 · Part 1 §11b · P1.BR.02 · P1-RULE-09 (task 1.1)
@@ -58,6 +64,8 @@ export const ErrorCode = {
   CATEGORY_NOT_ALLOWED: 'category_not_allowed',
   // add-walkin-visit-checkout — API Part 4 v1.4 §11 · owner WR1 (change above 10,000 Ks)
   CHANGE_TOO_LARGE: 'change_too_large',
+  // add-attendance-records — Part 5 §16 · P5.ATR.03 / 04 / 05 (task 1.4; text: design D11, S18)
+  CLOCK_TIME_INVALID: 'clock_time_invalid',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
   CLOSES_BEFORE_OPENS: 'closes_before_opens',
   // add-daily-closing — Part 7 §12 · API-ERR-02 (task 1.4; placeholder texts)
@@ -162,6 +170,8 @@ export const ErrorCode = {
   LAST_ADMIN: 'last_admin',
   // add-late-entry — P4-RULE-13 · LE-1 (the four late-entry times out of order or after now)
   LATE_ENTRY_TIME: 'late_entry_time',
+  // add-attendance-records — Part 5 §16 · P5.EXC.02 · P2.LV.03 (task 1.4; text: design D11, S18)
+  LEAVE_NOT_COVERING: 'leave_not_covering',
   // add-leave-requests — Part 2 §13b · API-ERR-02 · P2.LV.06 – 08 · owner LR1 (task 1.3)
   LEAVE_NOT_PENDING: 'leave_not_pending',
   // add-leave-requests — Part 2 §13b · API-ERR-02 · P2-RULE-09 · D-LV-02 (task 1.3)
@@ -187,6 +197,7 @@ export const ErrorCode = {
   // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
   NOT_CLOCKED_IN: 'not_clocked_in',
   // add-staff-booking — API-ERR-02 · Part 3 §9 · P3-RULE-04 #3 · P2-RULE-06 (task 2.2; raised by the booking callers of the availability answer; texts proposed in the pull request, S18)
+  // add-booking-visit-start — API-ERR-02 · Part 4 §11 · NV-1 = A, HOME performer check (task 1.2)
   NOT_ELIGIBLE: 'not_eligible',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   NOT_FOUND: 'not_found',
@@ -272,6 +283,8 @@ export const ErrorCode = {
   RECEIVABLE_IN_USE: 'receivable_in_use',
   // add-stock-transfers — API-ERR-02 · Part 6 §12 · P6-RULE-09 (task 1.3)
   RECEIVER_NOT_AT_BRANCH: 'receiver_not_at_branch',
+  // add-attendance-records — Part 5 §16 · P5.ATR.04 / 05 / 06 (task 1.4; text: design D11, S18)
+  RECORD_VOIDED: 'record_voided',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   REFERENCE_FORMAT: 'reference_format',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
@@ -330,6 +343,8 @@ export const ErrorCode = {
   TOO_FAR: 'too_far',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   TOTAL_CHANGED: 'total_changed',
+  // add-booking-visit-start — API-ERR-02 · Part 4 §11 · P4.SAL.06 · P4-RULE-04 (task 1.2)
+  TRANSPORT_LINE_LOCKED: 'transport_line_locked',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)
   UNAUTHENTICATED: 'unauthenticated',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
@@ -361,9 +376,14 @@ export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode];
  * list grows with each change that returns one; `params` are named in the route's spec.
  */
 export const WarningCode = {
+  // add-booking-visit-start — Part 4 P4-RULE-05 (task 1.3): the booked price kept at START from a booking;
+  // `params { sale_item_id, booked_amount, performer_amount }`.
+  BOOKED_PRICE_KEPT: 'booked_price_kept',
   // add-cash-outs-returns — Part 7 §12 · P7-RULE-11: a return against a cash out already charged to expense wrote a
   // reversal; `params { expense_id }` of the reversal.
   CHARGED_TO_EXPENSE: 'charged_to_expense',
+  // add-booking-visit-start — Part 4 P4-RULE-05 (task 1.3): the performer's lower price used; same `params`.
+  PERFORMER_PRICE_LOWER: 'performer_price_lower',
   // add-expenses-incomes — Part 7 §12 (task 1.4): the expense or income date is in an earlier month than
   // today, so that month's P&L changes; `params { date }` (P7-RULE-15, P7-RULE-16).
   PREVIOUS_MONTH_PNL: 'previous_month_pnl',

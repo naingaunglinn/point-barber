@@ -6,6 +6,7 @@ import {
   SaleItemLineType,
   SaleStatus,
   type WarningDto,
+  lineDescription,
   ratePercentToHundredths,
 } from '@point/shared';
 
@@ -14,12 +15,12 @@ import { Clock } from '../../../common/clock/clock.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { uuidV7 } from '../../../common/http/uuid-v7.js';
-import { Eligibility, PriceQuote } from '../../catalog/index.js';
+import { Eligibility, PriceQuote, type QuotedItem } from '../../catalog/index.js';
 import { type SellableProduct, StockSummary } from '../../inventory/index.js';
 import { AuditReads, SettingsReader } from '../../platform/index.js';
 import type { VisitForSale } from '../ports/visits-port.js';
 import { PaymentsRepository } from '../repositories/payments.repository.js';
-import { SaleItemsRepository } from '../repositories/sale-items.repository.js';
+import { type ItemRow, SaleItemsRepository } from '../repositories/sale-items.repository.js';
 import { type SaleRow, SalesRepository } from '../repositories/sales.repository.js';
 import { type ChargeRates, type SaleTotals, computeSaleTotals } from '../totals/sale-totals.js';
 
@@ -58,11 +59,15 @@ export class Sales {
     return this.items.activeServiceLines(db, saleIds);
   }
 
-  /** The OPEN sale of a new visit, carrying the visit's client_request_id (API-IDEM-02). */
+  /**
+   * The OPEN sale of a new visit, carrying the visit's client_request_id (API-IDEM-02). `customerId` is the
+   * booking's customer for a booking visit, null for a walk-in (add-booking-visit-start design D2 step 7).
+   */
   createOpenForVisit(
     tx: Tx,
     visit: { readonly id: string; readonly branch_id: string },
     key: string,
+    customerId: string | null = null,
   ): Promise<SaleRow> {
     const now = this.clock.now();
     return this.sales.insertOpen(tx, {
@@ -70,6 +75,7 @@ export class Sales {
       client_request_id: key,
       branch_id: visit.branch_id,
       visit_id: visit.id,
+      customer_id: customerId,
       at: now,
     });
   }
@@ -82,6 +88,7 @@ export class Sales {
       client_request_id: key,
       branch_id: branchId,
       visit_id: null,
+      customer_id: null,
       at: now,
     });
   }
@@ -122,13 +129,17 @@ export class Sales {
    * One SERVICE line per item, priced by the quote for (the sale's branch, BRANCH, the visit performer,
    * the visit business date): list = unit price, quantity 1, the names snapshotted. An item the quote
    * cannot sell refuses the whole request with its reason (422). A service outside the performer's
-   * eligibility is recorded anyway, with the warning `not_eligible` (P2-RULE-06). Totals after.
+   * eligibility is recorded anyway, with the warning `not_eligible` (P2-RULE-06). Totals after. A line of an
+   * OPTIONS service stores its variant and a description that holds the option (OS-1 · D7).
    */
   async addServiceLines(
     tx: Tx,
     sale: SaleRow,
     visit: VisitForSale,
-    items: readonly { readonly service_id: string }[],
+    items: readonly {
+      readonly service_id: string;
+      readonly service_variant_id?: string | null;
+    }[],
     addedReason: string | null,
   ): Promise<WarningDto[]> {
     if (items.length === 0) return [];
@@ -150,9 +161,9 @@ export class Sales {
         id: uuidV7(now.getTime()),
         sale_id: sale.id,
         service_id: item.service_id,
+        service_variant_id: item.service_variant_id,
         performed_by_employee_id: visit.performed_by_employee_id,
-        description_mm: item.name_mm ?? '',
-        description_en: item.name_en,
+        ...lineText(item),
         price_amount: item.unit_price as Mmk,
         added_reason: addedReason,
         at: now,
@@ -168,6 +179,57 @@ export class Sales {
     }
     await this.recomputeTotals(tx, sale.id);
     return warnings;
+  }
+
+  /** The quote of one service (and variant) for the visit's branch, performer and business date. */
+  async quoteOne(
+    tx: Tx,
+    sale: SaleRow,
+    visit: VisitForSale,
+    item: { readonly service_id: string; readonly service_variant_id: string | null },
+  ): Promise<QuotedItem> {
+    const quote = await this.quotes.quote(tx, {
+      branch_id: sale.branch_id,
+      location_type: LocationType.BRANCH,
+      date: visit.business_date,
+      employee_id: visit.performed_by_employee_id,
+      items: [item],
+    });
+    const [quoted] = quote.items;
+    if (quoted === undefined) throw new Error('the quote of one item has no item');
+    return quoted;
+  }
+
+  /**
+   * P4.SAL.05 steps 4 – 5 of design D8 (the caller holds the sale lock and has checked the state): the new
+   * combination priced by the quote — a refusal is a 422 with its reason and the line stays — then the line's
+   * variant, both prices and its snapshot text, and the totals.
+   */
+  async changeOption(
+    tx: Tx,
+    sale: SaleRow,
+    visit: VisitForSale,
+    line: ItemRow & { readonly service_id: string },
+    variantId: string | null,
+  ): Promise<string> {
+    const quoted = await this.quoteOne(tx, sale, visit, {
+      service_id: line.service_id,
+      service_variant_id: variantId,
+    });
+    if (!quoted.sold || quoted.unit_price === null || quoted.service_variant_id === null) {
+      throw new ProblemException(quoted.reason ?? ErrorCode.NOT_SOLD_HERE, 422);
+    }
+    await this.items.setVariant(tx, line.id, {
+      service_variant_id: quoted.service_variant_id,
+      price_amount: quoted.unit_price,
+      ...lineDescription(
+        { name_mm: quoted.name_mm ?? '', name_en: quoted.name_en },
+        quoted.option_values ?? [],
+      ),
+      at: this.clock.now(),
+    });
+    await this.recomputeTotals(tx, sale.id);
+    return quoted.service_variant_id;
   }
 
   /** Writes one PRODUCT line, snapshotting the product's price and names (D-STK-01 · P4-RULE-04 / 05). */
@@ -322,6 +384,17 @@ export class Sales {
       charges,
     );
   }
+}
+
+/**
+ * The snapshot text of a quoted service line: the walk-in's names for a simple service, and for an OPTIONS
+ * service the service and its option values (`lineDescription`, OS-1 · design D7).
+ */
+function lineText(item: QuotedItem): { description_mm: string; description_en: string | null } {
+  const service = { name_mm: item.name_mm ?? '', name_en: item.name_en };
+  return item.option_values === null
+    ? { description_mm: service.name_mm, description_en: service.name_en }
+    : lineDescription(service, item.option_values);
 }
 
 /**

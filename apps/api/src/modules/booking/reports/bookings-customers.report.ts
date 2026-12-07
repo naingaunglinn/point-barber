@@ -16,6 +16,7 @@ import {
   ReportTables,
   type ReportScopeValue,
 } from '../../platform/index.js';
+import { VisitCustomersRegistry, type VisitCustomerCounts } from './visit-customers-port.js';
 import {
   type BookingTotals,
   type BookingsReportFilter,
@@ -26,7 +27,8 @@ import {
 // P8-RULE-15 ⑨ · D-BKG-18 · OP4 / OP5 ★ · owner OP-S2 = A): registered at module start by `booking` on the shell of
 // `platform/reports`. Bookings are counted by `business_date` at the branches read, in every status; the window
 // of `to` is `booking.advance_window_days` (a company setting, D-BKG-06). No customer phone and no customer member in
-// any row. The customer members wait for row 66's returning-customer fragment (task 3.3).
+// any row. The customer members (task 3.3) are counted by the visit date through `VisitCustomersPort`, which `sales`
+// implements; the booking filters do not apply to them (OP6 ★).
 
 const column = (key: string, type: ReportColumn['type']): ReportColumn => ({
   key,
@@ -76,7 +78,10 @@ const count = (key: string, value: number): Metric => ({
 
 @Injectable()
 export class BookingsCustomersReport {
-  constructor(private readonly repository: BookingsReportRepository) {}
+  constructor(
+    private readonly repository: BookingsReportRepository,
+    private readonly visits: VisitCustomersRegistry,
+  ) {}
 
   /** Registers ⑨ on the report shell (called by `BookingModule` at start). */
   register(registry: ReportRegistry): void {
@@ -95,16 +100,15 @@ export class BookingsCustomersReport {
       readonly to: string;
     },
   ): Promise<readonly Metric[]> {
-    return this.metrics(
-      await this.repository.totals(db, {
-        branchIds: input.scope.branch_ids,
-        from: input.from,
-        to: input.to,
-        channel: undefined,
-        bookedEmployeeIds: undefined,
-        locationType: undefined,
-      }),
-    );
+    const filter: BookingsReportFilter = {
+      branchIds: input.scope.branch_ids,
+      from: input.from,
+      to: input.to,
+      channel: undefined,
+      bookedEmployeeIds: undefined,
+      locationType: undefined,
+    };
+    return this.metrics(await this.repository.totals(db, filter), await this.customers(db, filter));
   }
 
   private definition(): ReportDefinition<BookingsCustomersQuery> {
@@ -124,12 +128,21 @@ export class BookingsCustomersReport {
       defaultDetail: null,
       querySchema: bookingsCustomersQuerySchema,
       run: (ctx) => this.run(ctx),
-      summary: async (ctx) => this.metrics(await this.repository.totals(ctx.db, filterOf(ctx))),
+      summary: async (ctx) =>
+        this.metrics(
+          await this.repository.totals(ctx.db, filterOf(ctx)),
+          await this.customers(ctx.db, filterOf(ctx)),
+        ),
     };
   }
 
   /** Online share = online ÷ bookings × 100 (2 decimals half up, null with no booking — RS4 ★). */
-  private metrics(t: BookingTotals): Metric[] {
+  /** The customer members: by the visit date, at the branches read, whatever the booking filters (OP6 ★). */
+  private customers(db: Tx, f: BookingsReportFilter): Promise<VisitCustomerCounts> {
+    return this.visits.port.counts(db, { branchIds: f.branchIds, from: f.from, to: f.to });
+  }
+
+  private metrics(t: BookingTotals, c: VisitCustomerCounts): Metric[] {
     return [
       count('bookings_count', t.bookings),
       count('online_count', t.online),
@@ -147,6 +160,16 @@ export class BookingsCustomersReport {
       count('cancelled_by_system_count', t.cancelled_system),
       count('no_show_count', t.no_show),
       count('reschedule_count', t.reschedules),
+      count('customers_served_count', c.served),
+      count('new_customers_count', c.served - c.returning),
+      count('returning_customers_count', c.returning),
+      {
+        key: 'returning_rate_percent',
+        value: ratePercent(BigInt(c.returning), BigInt(c.served)),
+        unit: 'percent',
+        comparison: null,
+      },
+      count('unidentified_visits_count', c.unidentified),
     ];
   }
 
@@ -154,6 +177,7 @@ export class BookingsCustomersReport {
     const f = filterOf(ctx);
     // One statement after the other: the report's snapshot is a single connection.
     const totals = await this.repository.totals(ctx.db, f);
+    const customers = await this.customers(ctx.db, f);
     const days = await this.repository.byDay(ctx.db, f);
     const barbers = await this.repository.byBarber(ctx.db, f);
     const cancellations = await this.repository.cancellationsByReason(ctx.db, f);
@@ -166,7 +190,7 @@ export class BookingsCustomersReport {
           })
         : null;
     return {
-      summary: this.metrics(totals),
+      summary: this.metrics(totals, customers),
       breakdowns: [
         ReportTables.breakdown(
           'by_day',

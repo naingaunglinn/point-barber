@@ -3,6 +3,7 @@
   "thisDevice": "ဒီစက်",
   "remove": "ဖယ်မယ်",
   "column": {
+    "device": "စက်",
     "method": "ဝင်ပုံ",
     "ip": "IP လိပ်စာ",
     "signedIn": "ဝင်ချိန်",

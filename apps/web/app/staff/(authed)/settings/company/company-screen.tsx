@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
+import type { CompanyDto } from '@point/shared';
 import { ErrorState, PageHeader, Skeleton } from '@point/ui';
 
 import { CompanyForm } from '../../../../../components/settings/CompanyForm';
@@ -20,8 +21,17 @@ import { useCompany } from '../../../../../lib/settings/company';
 // state with Retry and the short error ID. A failed load in the background (window focus) keeps the
 // company already shown, so the form and what was typed into it stay. The page title is the screen's
 // name (WCAG 2.4.2).
-export function CompanyScreen() {
+export function CompanyScreen({
+  title,
+  onSaved,
+}: Readonly<{
+  /** The page title and heading; Settings › Company by default. */
+  title?: string;
+  /** Replaces the toast "Saved." (Website › Company info). */
+  onSaved?: (company: CompanyDto) => void;
+}> = {}) {
   const t = useTranslations('settings.company');
+  const heading = title ?? t('title');
   const can = useCan();
   const sees = seesCompany(can);
   const company = useCompany(sees);
@@ -48,6 +58,7 @@ export function CompanyScreen() {
     content = (
       <CompanyForm
         company={company.data}
+        {...(onSaved === undefined ? {} : { onSaved })}
         reload={async () => {
           const { data } = await company.refetch({ throwOnError: true });
           if (data === undefined) throw new Error('GET /v1/company answered no company');
@@ -61,8 +72,8 @@ export function CompanyScreen() {
 
   return (
     <div className="grid w-full gap-6" data-testid="company-screen">
-      <title>{t('title')}</title>
-      <PageHeader title={t('title')} />
+      <title>{heading}</title>
+      <PageHeader title={heading} />
       {content}
     </div>
   );

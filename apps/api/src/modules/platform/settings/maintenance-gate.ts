@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ErrorCode, type MaintenanceSetting, todayMmt } from '@point/shared';
+import { ErrorCode, type MaintenanceSetting, type PermissionCode, todayMmt } from '@point/shared';
 
 import { GrantSet } from '../../../common/access/grant-set.js';
 import { Clock } from '../../../common/clock/clock.js';
@@ -13,8 +13,11 @@ import { SettingsReader } from './settings-reader.js';
 // and the request cap and before the access guard; @Public() and @Internal() routes never reach it, and
 // jobs do not pass through guards.
 export abstract class MaintenanceGate {
-  /** Resolves when the request may go on; rejects with the maintenance problem otherwise. */
-  abstract assertOpen(): Promise<void>;
+  /**
+   * Resolves when the request may go on; rejects with the maintenance problem otherwise. `openFor` is the code
+   * of `@OpenDuringMaintenance` on the route: a company-scope holder of it passes too (P8-RULE-10).
+   */
+  abstract assertOpen(openFor?: PermissionCode): Promise<void>;
   /** `/me.system.maintenance`. */
   abstract isOn(): Promise<boolean>;
 }
@@ -36,7 +39,7 @@ export class StoreMaintenanceGate extends MaintenanceGate {
     super();
   }
 
-  override async assertOpen(): Promise<void> {
+  override async assertOpen(openFor?: PermissionCode): Promise<void> {
     const maintenance = await this.current();
     if (!maintenance.enabled) return;
     const ctx = RequestContext.current();
@@ -46,6 +49,7 @@ export class StoreMaintenanceGate extends MaintenanceGate {
         todayMmt(this.clock.now()),
       );
       if (ctx.grants.isCompany('settings.update')) return;
+      if (openFor !== undefined && ctx.grants.isCompany(openFor)) return;
     }
     throw new ProblemException(ErrorCode.MAINTENANCE, 503, {
       context: {
