@@ -261,6 +261,33 @@ export class ServiceOptions {
     return { view: await this.view(tx, service.id), before, warnings, changed: true };
   }
 
+  /**
+   * P2.SVC.04 `pricing_mode: 1` on an OPTIONS service (design D5 · reading 8), inside the caller's transaction
+   * and after it locked the service row: 422 `has_variant_prices` while any variant has a price row effective
+   * today or later (before any write), else the current groups, values and variants are archived. The caller
+   * writes `pricing_mode` and its own audit row.
+   */
+  async toSimple(tx: Tx, serviceId: string): Promise<void> {
+    const now = this.clock.now();
+    const groups = await this.repository.currentGroups(tx, serviceId);
+    const variants = await this.repository.currentVariants(tx, serviceId, valueOrderOf(groups));
+    const variantIds = variants.map((variant) => variant.id);
+    if (await this.repository.hasOpenPrice(tx, variantIds, todayMmt(now))) {
+      throw new ProblemException(ErrorCode.HAS_VARIANT_PRICES, 422);
+    }
+    await this.repository.archiveVariants(tx, variantIds, now);
+    await this.repository.archiveValues(
+      tx,
+      groups.flatMap((group) => group.values.map((value) => value.id)),
+      now,
+    );
+    await this.repository.archiveGroups(
+      tx,
+      groups.map((group) => group.id),
+      now,
+    );
+  }
+
   /** The resulting groups and values with their ids; refuses an unknown id (404) and a repeated name (409). */
   private targetOf(current: readonly GroupRow[], body: OptionsSetBody, now: Date): TargetGroup[] {
     const groupById = new Map(current.map((group) => [group.id, group]));

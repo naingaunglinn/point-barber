@@ -33,6 +33,7 @@ import { CustomersController } from './customers/customers.controller.js';
 import { Customers } from './customers/customers.js';
 import { BookingReads } from './reads/booking-reads.js';
 import { BookingsCustomersReport } from './reports/bookings-customers.report.js';
+import { VisitCustomersRegistry } from './reports/visit-customers-port.js';
 import { BookingSearchRepository } from './repositories/booking-search.repository.js';
 import { BookingsReportRepository } from './repositories/bookings-report.repository.js';
 import { BookingsRepository } from './repositories/bookings.repository.js';
@@ -79,6 +80,7 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingReplayInterceptor,
     BookingsReportRepository,
     BookingsCustomersReport,
+    VisitCustomersRegistry,
   ],
   exports: [
     Customers,
@@ -87,6 +89,7 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingItems,
     BookingView,
     BookingsCustomersReport,
+    VisitCustomersRegistry,
   ],
 })
 export class BookingModule implements OnModuleInit {

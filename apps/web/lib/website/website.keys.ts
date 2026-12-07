@@ -7,4 +7,6 @@ export const websiteKeys = {
   overview: ['website', 'overview'] as const,
   hours: (branchId: string) => ['website', 'hours', branchId] as const,
   closures: (branchId: string, all: boolean) => ['website', 'closures', branchId, all] as const,
+  team: ['website', 'team'] as const,
+  qr: (branchId: string) => ['website', 'qr', branchId] as const,
 };
