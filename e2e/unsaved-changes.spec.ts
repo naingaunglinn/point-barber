@@ -142,11 +142,10 @@ test.describe('5.1 laptop at 1280 × 800', () => {
 
     const opened = context.waitForEvent('page');
     await page.locator(RAIL_TODAY).click({ modifiers: ['Control'] });
-    const tab = await opened;
-    await tab.close();
-    // Playwright's waits poll on animation frames; a page left in the background by the closed tab gets none
-    // (CI: the test timed out here with the count never read).
-    await page.bringToFront();
+    // The tab stays open until the context closes at the end. Closing it and then calling `page.bringToFront()`
+    // left that call hanging until the 60 s timeout now and then (#336 · #256, 7/Dec/2026; 8 hangs in 450 runs of
+    // the same steps on a plain page, bringToFront also when it ran before the tab closed).
+    await opened;
     await expect(question(page)).toHaveCount(0);
     await expect(page).toHaveURL(/\/settings\/company$/);
     await expect(phoneOf(page)).toHaveValue(TYPED);
