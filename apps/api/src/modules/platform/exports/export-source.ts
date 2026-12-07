@@ -58,7 +58,7 @@ export class ExportSources {
   private frozen = false;
 
   register<Q>(source: ExportSource<Q>): void {
-    const name = `${source.kind} ${source.key}`;
+    const name = `kind ${source.kind} ${source.key}`;
     if (this.frozen) throw new Error(`ExportSources: ${name} is registered after start-up`);
     if (this.entries.has(identity(source.kind, source.key))) {
       throw new Error(`ExportSources: ${name} is registered twice`);

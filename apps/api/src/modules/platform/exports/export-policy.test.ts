@@ -282,12 +282,14 @@ describe('ExportSources (task 2.2)', () => {
   it('stops a duplicate registration and names it', () => {
     const registry = new ExportSources();
     registry.register(source());
-    expect(() => registry.register(source())).toThrow('list bookings is registered twice');
+    expect(() => registry.register(source())).toThrow('kind 2 bookings is registered twice');
   });
 
   it('accepts no registration after freeze()', () => {
     const registry = new ExportSources();
     registry.freeze();
-    expect(() => registry.register(source())).toThrow('list bookings is registered after start-up');
+    expect(() => registry.register(source())).toThrow(
+      'kind 2 bookings is registered after start-up',
+    );
   });
 });
