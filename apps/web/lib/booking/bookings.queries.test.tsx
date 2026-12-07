@@ -15,7 +15,7 @@ import { bookingListSearch, fetchBookingsPage, useBookings } from './bookings.qu
 // add-booking-list tasks 4.1 and 4.2 — the query string, the page fetch and the hook `useBookings` (P3.BKG.01 ·
 // AD-LIST-05 · owner EM8 = D · design D6): two pages of Ko Aung's BOOKED bookings, no request while turned off, for
 // a user without a booking code or with a limit outside 1 – 100, and a new filter starting from the first page.
-const AUNG = IDS.AUNG;
+const AUNG: string = IDS.AUNG;
 const MIN = '0199a3f2-0000-7000-8003-00000000e005';
 const PHYO = '0199a3f2-0000-7000-800b-000000000002';
 
