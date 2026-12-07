@@ -50,6 +50,7 @@ const DIALOG_URL = `/api/v1/bookings?employee_id=${AUNG}&status=1&from=2026-10-0
 
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
+  manager = wrapperOf(['booking.view']);
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -70,7 +71,8 @@ function wrapperOf(codes: readonly string[]) {
     </QueryClientProvider>
   );
 }
-const manager = wrapperOf(['booking.view']);
+// A fresh query cache for every test: a cached answer of an earlier test would answer the same address.
+let manager = wrapperOf(['booking.view']);
 
 describe('bookingListSearch (task 4.1)', () => {
   it('writes the members in the fixed order, repeats the code lists and leaves empty members out', () => {
