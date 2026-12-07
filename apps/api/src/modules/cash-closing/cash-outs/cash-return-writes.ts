@@ -15,9 +15,12 @@ import { Clock } from '../../../common/clock/clock.js';
 import { TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { RequestContext } from '../../../common/http/request-context.js';
+import { DomainEvents } from '../../../common/events/domain-events.js';
 import { uuidV7 } from '../../../common/http/uuid-v7.js';
 import { Expenses } from '../../finance/index.js';
 import { Audit, Idempotency } from '../../platform/index.js';
+import { CASH_OUT_CANCEL_NOTICE } from '../events/cash-out-notifier.js';
+import { cashEvents } from '../events/cash-events.js';
 import { DayLock } from '../day-lock/day-lock.js';
 import { type CashOutRow, CashOutsRepository } from '../repositories/cash-outs.repository.js';
 import { CashReturnsRepository } from '../repositories/cash-returns.repository.js';
@@ -49,6 +52,7 @@ export class CashReturnWrites {
     private readonly dayLock: DayLock,
     private readonly audit: Audit,
     private readonly clock: Clock,
+    private readonly events: DomainEvents,
   ) {}
 
   /** P7.CRT.02 — key, day lock of the returning branch-day, cash out `FOR UPDATE`, checks, insert, settle, reversal. */
@@ -119,9 +123,10 @@ export class CashReturnWrites {
             note: body.note ?? null,
             created_at: now,
           });
-          if (sumMoney([returned as Mmk, amount]) === out.amount) {
-            await this.outs.update(tx, cashOutId, { settled_at: returnedAt });
-          }
+          const settled = sumMoney([returned as Mmk, amount]) === out.amount;
+          const after = settled
+            ? await this.outs.update(tx, cashOutId, { settled_at: returnedAt })
+            : out;
           if (out.converted_expense_at !== null) {
             // Already charged to expense: the negative row keeps the two months netting to 0 (P7-RULE-11).
             reversalId = (
@@ -141,6 +146,8 @@ export class CashReturnWrites {
             branch_id: branchId,
             after: { cash_out_id: cashOutId, branch_id: branchId, business_date: businessDate },
           });
+          this.events.collect(cashEvents.returnCreated(stored, out.branch_id));
+          this.events.collect(cashEvents.updated(after));
           return stored;
         },
       });
@@ -196,6 +203,21 @@ export class CashReturnWrites {
         entity_id: returnId,
         branch_id: ret.branch_id,
         reason: note,
+      });
+      this.events.collect(cashEvents.returnCancelled(ret, out.branch_id));
+      this.events.collect(cashEvents.updated(reopened));
+      this.events.collect({
+        name: CASH_OUT_CANCEL_NOTICE,
+        payload: {
+          kind: 'return',
+          cash_out_id: out.id,
+          cash_return_id: returnId,
+          branch_id: ret.branch_id,
+          accounting_type: out.accounting_type,
+          amount: moneyToWire(ret.amount as Mmk),
+          business_date: businessDateOf(ret.business_date),
+          actor_user_id: actorUserId,
+        },
       });
       return reopened;
     });

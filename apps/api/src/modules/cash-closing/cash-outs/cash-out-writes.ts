@@ -16,10 +16,13 @@ import { Clock } from '../../../common/clock/clock.js';
 import { TransactionRunner, type Tx } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { RequestContext } from '../../../common/http/request-context.js';
+import { DomainEvents } from '../../../common/events/domain-events.js';
 import { uuidV7 } from '../../../common/http/uuid-v7.js';
 import { Expenses } from '../../finance/index.js';
 import { PeopleDirectory } from '../../people/index.js';
 import { Audit, Idempotency } from '../../platform/index.js';
+import { CASH_OUT_CANCEL_NOTICE } from '../events/cash-out-notifier.js';
+import { cashEvents } from '../events/cash-events.js';
 import { DayLock } from '../day-lock/day-lock.js';
 import { ReceivableLedgerRegistry } from '../ports/receivable-ledger.js';
 import { CashOutReasons } from '../reasons/cash-out-reasons.js';
@@ -62,6 +65,7 @@ export class CashOutWrites {
     private readonly dayLock: DayLock,
     private readonly audit: Audit,
     private readonly clock: Clock,
+    private readonly events: DomainEvents,
   ) {}
 
   /** P7.CSO.03 — one transaction: key, day lock, reason, fields, insert, the type's effect, the audit row. */
@@ -153,6 +157,7 @@ export class CashOutWrites {
               business_date: businessDate,
             },
           });
+          this.events.collect(cashEvents.created(stored));
           return stored;
         },
       });
@@ -339,6 +344,7 @@ export class CashOutWrites {
         },
         after: { amount: moneyToWire(amount), note, reason_id: reasonId, business_date: newDate },
       });
+      this.events.collect(cashEvents.updated(updated));
       return updated;
     });
   }
@@ -388,6 +394,19 @@ export class CashOutWrites {
         entity_id: id,
         branch_id: row.branch_id,
         reason: note,
+      });
+      this.events.collect(cashEvents.updated(cancelled));
+      this.events.collect({
+        name: CASH_OUT_CANCEL_NOTICE,
+        payload: {
+          kind: 'cash_out',
+          cash_out_id: id,
+          branch_id: row.branch_id,
+          accounting_type: row.accounting_type,
+          amount: moneyToWire(row.amount as Mmk),
+          business_date: businessDateOf(row.business_date),
+          actor_user_id: actorUserId,
+        },
       });
       return cancelled;
     });

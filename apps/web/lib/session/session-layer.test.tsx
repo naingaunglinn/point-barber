@@ -256,6 +256,14 @@ describe('add-walkin-visit-checkout task 10.1 · More shows who is signed in, MM
     ).toBe(true);
   });
 
+  it('Scenario: Sign out clears the recent searches of the tab (add-global-search · owner GS-B)', async () => {
+    window.sessionStorage.setItem('point.search.recent.some-user', JSON.stringify(['su']));
+    more(meOf({ user: { ...meOf().user, ui_language: 2 } }), 'en');
+    fireEvent.click(await screen.findByTestId('more-sign-out'));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/login?reason=1'));
+    expect(window.sessionStorage.getItem('point.search.recent.some-user')).toBeNull();
+  });
+
   it('a 401 of a query in flight during Sign out does not redirect before the reason', async () => {
     let finishLogout: (response: Response) => void = () => undefined;
     fetchMock.mockImplementation((url) => {
