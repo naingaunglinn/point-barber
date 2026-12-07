@@ -120,19 +120,29 @@ describe('BookingLifecycle (task 1.5 · P3-RULE-09)', () => {
 
   it('a second connection waits for the row lock, then meets the new status', async () => {
     const id = await booked(prisma);
-    let second: Promise<unknown> = Promise.resolve();
-    let secondSettled = false;
-    await runner.run(async (tx) => {
+    // The second run starts from the test, not from inside the first run's work: a run() inside a run()
+    // is refused at once (TransactionRunner), which is not the lock wait this case is about.
+    let lockTaken!: () => void;
+    const taken = new Promise<void>((resolve) => (lockTaken = resolve));
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const first = runner.run(async (tx) => {
       await lifecycle.markStarted(tx, id, NOW);
-      second = refusal(() => runner.run((other) => lifecycle.markStarted(other, id, NOW))).finally(
-        () => {
-          secondSettled = true;
-        },
-      );
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      expect(secondSettled).toBe(false);
+      lockTaken();
+      await held;
     });
-    const error = (await second) as ProblemException;
+    await taken;
+    let secondSettled = false;
+    const second = refusal(() =>
+      runner.run((other) => lifecycle.markStarted(other, id, NOW)),
+    ).finally(() => {
+      secondSettled = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(secondSettled).toBe(false);
+    release();
+    await first;
+    const error = await second;
     expect([error.code, error.options.context]).toStrictEqual([
       ErrorCode.INVALID_TRANSITION,
       { status: BookingStatus.STARTED },
