@@ -114,6 +114,7 @@ describe('status constants', () => {
       customers: { INACTIVE: 0, ACTIVE: 1 },
       products: { INACTIVE: 0, ACTIVE: 1 },
       suppliers: { INACTIVE: 0, ACTIVE: 1 },
+      commission_plans: { INACTIVE: 0, ACTIVE: 1 },
       stock_adjustment_reasons: { INACTIVE: 0, ACTIVE: 1 },
     });
   });
@@ -146,10 +147,10 @@ describe('status constants', () => {
     expect(STATUS_BY_TABLE.suppliers).toBe(SupplierStatus);
   });
 
-  it('holds the 71 (table, code) pairs of AD-CMP-05 and the 2 each of branches, leave_types, services, booking_cancel_reasons, customers, products, suppliers and stock_adjustment_reasons, codes unique per table', () => {
+  it('holds the 71 (table, code) pairs of AD-CMP-05 and the 2 each of branches, leave_types, services, booking_cancel_reasons, customers, products, suppliers, stock_adjustment_reasons and commission_plans, codes unique per table', () => {
     const tables = Object.values(STATUS_BY_TABLE);
-    expect(tables).toHaveLength(27);
-    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(87);
+    expect(tables).toHaveLength(28);
+    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(89);
     for (const codes of tables) {
       const values = Object.values(codes);
       expect(new Set(values).size).toBe(values.length);
