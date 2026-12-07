@@ -48,7 +48,14 @@ export const PICKER = [
 ];
 
 const at = (time: string, date = '2026-10-05') => `${date}T${time}:00+06:30`;
-const shift = (n: number, employee: string, branch: string, from: string, to: string, date = '2026-10-05') => ({
+const shift = (
+  n: number,
+  employee: string,
+  branch: string,
+  from: string,
+  to: string,
+  date = '2026-10-05',
+) => ({
   id: `0199a3f2-0000-7000-8004-${String(n).padStart(12, '0')}`,
   employee_id: employee,
   branch_id: branch,
@@ -195,7 +202,12 @@ export const AUNG_ME: MeResponse = meOf({
 });
 /** Ma Thida — no role: no booking code. */
 export const THIDA_ME: MeResponse = meOf({
-  employee: { ...meOf().employee, id: CAL_PEOPLE.thida, employee_code: 'E008', name_en: 'Ma Thida' },
+  employee: {
+    ...meOf().employee,
+    id: CAL_PEOPLE.thida,
+    employee_code: 'E008',
+    name_en: 'Ma Thida',
+  },
   grants: [],
   branches_in_scope: [BRANCHES.B3],
   settings: SETTINGS,

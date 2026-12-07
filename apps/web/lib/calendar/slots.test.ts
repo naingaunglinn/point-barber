@@ -208,6 +208,6 @@ describe('add-booking-calendar · the rows of the axis', () => {
   it('lists the first minute of every row and turns it into an instant of the date', () => {
     const axis = { start: 540, end: 600, interval: 15, rows: 4 };
     expect(slotMinutes(axis)).toStrictEqual([540, 555, 570, 585]);
-    expect(slotStartOf('2026-10-05', 555).toISOString()).toBe('2026-10-05T03:00:00.000Z');
+    expect(slotStartOf('2026-10-05', 555).toISOString()).toBe('2026-10-05T02:45:00.000Z');
   });
 });
