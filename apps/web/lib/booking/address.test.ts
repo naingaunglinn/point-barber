@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { bookingInAddress, newBookingAddress, newBookingInAddress, withoutBookingDrawer } from './address';
+import {
+  bookingInAddress,
+  newBookingAddress,
+  newBookingInAddress,
+  withoutBookingDrawer,
+} from './address';
 
 // add-staff-booking task 7.1 — the drawer's address (AD-NAV-06 · design D12).
 const params = (search: string) => new URLSearchParams(search);

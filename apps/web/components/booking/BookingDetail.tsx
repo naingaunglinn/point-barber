@@ -151,14 +151,16 @@ export function BookingDetail({ booking, onReload }: BookingDetailProps) {
           )}
           {booking.transport_fee_amount !== null && (
             <p className="text-sm">
-              {t('home.fee')}: <MoneyText amount={moneyFromWire(booking.transport_fee_amount)} />
+              {`${t('home.fee')}: `}
+              <MoneyText amount={moneyFromWire(booking.transport_fee_amount)} />
             </p>
           )}
         </section>
       )}
 
       <p className="font-semibold" data-testid="booking-total">
-        {t('total')}: <MoneyText amount={moneyFromWire(booking.total_amount)} />
+        {`${t('total')}: `}
+        <MoneyText amount={moneyFromWire(booking.total_amount)} />
       </p>
 
       {booking.cancel !== null && (
@@ -199,10 +201,7 @@ export function BookingDetail({ booking, onReload }: BookingDetailProps) {
   );
 }
 
-const variantLabel = (
-  item: BookingDto['items'][number],
-  locale: Locale,
-): string | null =>
+const variantLabel = (item: BookingDto['items'][number], locale: Locale): string | null =>
   item.variant_label_mm === null
     ? null
     : localized({ l_mm: item.variant_label_mm, l_en: item.variant_label_en }, 'l', locale);
@@ -309,7 +308,12 @@ function DetailsForm({ booking, onDone, onReload }: DetailsFormProps) {
         </>
       )}
       <div className="flex gap-2">
-        <Button type="submit" variant="primary" loading={update.isPending} data-testid="booking-save-details">
+        <Button
+          type="submit"
+          variant="primary"
+          loading={update.isPending}
+          data-testid="booking-save-details"
+        >
           {tAction('save')}
         </Button>
         <Button onClick={onDone}>{tAction('cancel')}</Button>

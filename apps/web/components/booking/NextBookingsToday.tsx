@@ -29,7 +29,9 @@ export function NextBookingsToday() {
   const today = todayMmt(useNow());
   const bookings = useMyBookings({ from: today, to: today });
   if (bookings.data === undefined && bookings.isError) {
-    return <ErrorState problem={screenProblem(bookings.error)} onRetry={() => bookings.refetch()} />;
+    return (
+      <ErrorState problem={screenProblem(bookings.error)} onRetry={() => bookings.refetch()} />
+    );
   }
   const rows = (bookings.data ?? []).filter(
     (booking) =>
@@ -40,7 +42,11 @@ export function NextBookingsToday() {
   );
   if (bookings.data !== undefined && rows.length === 0) return null;
   return (
-    <section className="grid gap-3" aria-labelledby="today-next-bookings" data-testid="today-bookings">
+    <section
+      className="grid gap-3"
+      aria-labelledby="today-next-bookings"
+      data-testid="today-bookings"
+    >
       <h2 id="today-next-bookings" className="text-lg font-semibold">
         {t('title')}
       </h2>

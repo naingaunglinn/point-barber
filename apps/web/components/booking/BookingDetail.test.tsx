@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { BookingStatus } from '@point/shared';
+
 import { BOOKING_IDS, BOOKING_PEOPLE, bookingOf } from '../../test/booking-fixtures';
 import { meOf } from '../../test/pos-fixtures';
 import { renderPos, routeFetch } from '../../test/pos-render';
@@ -79,7 +81,10 @@ describe('add-staff-booking · booking detail', () => {
   });
 
   it('Scenario: Ko Aung, the booked barber, edits the name — only the changed field is sent', async () => {
-    const saved = bookingOf({ customer_name: 'Ko Su Lay', updated_at: '2026-10-05T10:00:00.000+06:30' });
+    const saved = bookingOf({
+      customer_name: 'Ko Su Lay',
+      updated_at: '2026-10-05T10:00:00.000+06:30',
+    });
     routeFetch(fetchMock, { [GET]: json(200, bookingOf()), [PATCH]: json(200, saved) });
     renderPos(<BookingDetailView id={BOOKING_IDS.BK_SU} />, { me: BOOKING_PEOPLE.aung });
     fireEvent.click(await screen.findByTestId('booking-edit'));
@@ -147,7 +152,12 @@ describe('add-staff-booking · booking detail', () => {
       status: BookingStatus.CANCELLED,
       cancel: {
         cancelled_at: '2026-10-05T09:00:00+06:30',
-        reason: { id: BOOKING_IDS.MIN, name_mm: 'ဖုန်းမှား', name_en: 'Wrong phone', system_code: null },
+        reason: {
+          id: BOOKING_IDS.MIN,
+          name_mm: 'ဖုန်းမှား',
+          name_en: 'Wrong phone',
+          system_code: null,
+        },
         note: 'Rang to say sorry',
         actor: 1,
         by_user: null,

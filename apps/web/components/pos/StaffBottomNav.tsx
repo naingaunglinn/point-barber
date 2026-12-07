@@ -187,20 +187,20 @@ export function useStaffRail(): {
         : pathname.startsWith('/bookings')
           ? 'bookings'
           : pathname.startsWith('/customers')
-          ? 'customers'
-          : stock !== undefined
-            ? 'stock'
-            : pathname.startsWith('/team') || pathname.startsWith('/employees')
-              ? 'team'
-              : pathname.startsWith('/reports')
-                ? 'reports'
-                : money !== undefined
-                  ? 'money'
-                  : website !== undefined
-                    ? 'website'
-                    : setting !== undefined
-                      ? 'settings'
-                      : undefined,
+            ? 'customers'
+            : stock !== undefined
+              ? 'stock'
+              : pathname.startsWith('/team') || pathname.startsWith('/employees')
+                ? 'team'
+                : pathname.startsWith('/reports')
+                  ? 'reports'
+                  : money !== undefined
+                    ? 'money'
+                    : website !== undefined
+                      ? 'website'
+                      : setting !== undefined
+                        ? 'settings'
+                        : undefined,
     activeItemKey: pathname.startsWith('/receipts')
       ? 'receipts'
       : pathname.startsWith('/today')

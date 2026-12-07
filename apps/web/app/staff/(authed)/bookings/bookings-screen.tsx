@@ -73,7 +73,12 @@ export function BookingsScreen() {
         <CardList rows={[]} loading rowKey={() => ''} card={() => ({ fields: [] })} />
       ) : (
         groups.map(([date, rows]) => (
-          <section key={date} className="grid gap-2" aria-label={date} data-testid={`bookings-${date}`}>
+          <section
+            key={date}
+            className="grid gap-2"
+            aria-label={date}
+            data-testid={`bookings-${date}`}
+          >
             <h2 className="text-lg font-semibold">
               <DateText value={date} weekday relativeDay />
             </h2>

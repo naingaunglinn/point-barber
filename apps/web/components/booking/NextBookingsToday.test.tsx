@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { BookingStatus } from '@point/shared';
+
 import { BOOKING_IDS, BOOKING_PEOPLE, bookingOf } from '../../test/booking-fixtures';
 import { renderPos, routeFetch } from '../../test/pos-render';
 import { json } from '../../test/render';
@@ -36,7 +38,12 @@ const cancelled = (actor: number) =>
     customer_name: 'Ko Htet',
     cancel: {
       cancelled_at: '2026-10-05T09:00:00+06:30',
-      reason: { id: BOOKING_IDS.MIN, name_mm: 'အကြောင်း', name_en: 'Changed mind', system_code: null },
+      reason: {
+        id: BOOKING_IDS.MIN,
+        name_mm: 'အကြောင်း',
+        name_en: 'Changed mind',
+        system_code: null,
+      },
       note: null,
       actor,
       by_user: null,
