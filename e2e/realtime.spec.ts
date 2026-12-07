@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { expect, test } from './fixtures.js';
 import { APP_HEADERS } from './helpers/sign-in.js';
 import { restartApi, sql } from './helpers/stack.js';
+import { utcDateOf } from './helpers/utc-date.js';
 import {
   DESKTOP,
   MOBILE,
@@ -194,7 +195,7 @@ test.describe('7.3 Signed out from another device', () => {
 test.describe('7.3 A role change reaches the open app', () => {
   // The producer on `main` is P1.EMP.07 / 08 (branch assignment and its end), which publishes
   // `session.updated { reason: 'scope_changed' }` to the person (add-employee-management PR 13). The assignment
-  // starts on a day far ahead, so it changes nothing Ko Aung can do today, and it ends the same day in the
+  // starts on a day far ahead (2028 and later), so it changes nothing Ko Aung can do today, and it ends the same day in the
   // cleanup; the day moves on with the clock so a stack that has run before has no overlapping row.
   test('Scenario: An admin changes Ko Aung’s branches — his open Today asks GET /v1/me once, with no reload', async ({
     browser,
@@ -208,11 +209,7 @@ test.describe('7.3 A role change reaches the open app', () => {
         meCalls.push(request.url());
       }
     });
-    const day = new Date(
-      Date.now() + (400 + (Math.floor(Date.now() / 60_000) % 3_000)) * 86_400_000,
-    )
-      .toISOString()
-      .slice(0, 10);
+    const day = utcDateOf(new Date(Date.UTC(2028, 0, 1 + (Math.floor(Date.now() / 60_000) % 3_000))));
     let assignmentId: string | undefined;
     const employeeId = sql(`SELECT id FROM employees WHERE employee_code = 'E004';`).trim();
     try {
