@@ -542,6 +542,17 @@ export const saleItemUpdateSchema = z
     message: 'send exactly one of quantity and service_variant_id',
   });
 
+/**
+ * P4.SAL.07 `POST /v1/sales/{id}/items/{item_id}/price` (add-price-override design D3): the charged price of one
+ * line — whole MMK, 0 or more, no maximum but the wire's safe integer (API-DATA-02) — and the reason. The reason is
+ * trimmed here; whether it is required depends on the line (a price equal to the list price resets the override
+ * and needs none), so a missing or all-space reason is the service's 400 `reason_required` (API-DATA-11).
+ */
+export const priceOverrideRequestSchema = z.object({
+  unit_price_amount: wireAmount,
+  reason: z.string().trim().max(1000).nullish(),
+});
+
 /** P4.SAL.03 one product of a product-only sale. */
 export const productSaleItemSchema = z.object({
   product_id: z.uuid(),
@@ -697,6 +708,7 @@ export type SaleItemUpdate = z.infer<typeof saleItemUpdateSchema>;
 export type ProductSaleCreate = z.infer<typeof productSaleCreateSchema>;
 export type SaleCancel = z.infer<typeof saleCancelSchema>;
 export type ReasonBody = z.infer<typeof reasonBodySchema>;
+export type PriceOverrideRequest = z.infer<typeof priceOverrideRequestSchema>;
 export type PaymentCreate = z.infer<typeof paymentCreateSchema>;
 export type PaymentCollectorChange = z.infer<typeof paymentCollectorChangeSchema>;
 export type CollectorDto = z.infer<typeof collectorSchema>;
