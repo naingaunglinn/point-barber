@@ -202,6 +202,18 @@ test.describe('add-service-eligibility · services-pricing · Settings › Eligi
       );
       await page.getByTestId('eligibility-save').click();
       expect((await saved).status()).toBe(200);
+      // The 200 comes before the grid resets to the saved ticks, and until then the unsaved-changes guard still
+      // holds its `beforeunload` question, which cancels the next navigation (net::ERR_ABORTED): wait until a
+      // `beforeunload` event nobody cancels shows the guard is disarmed (as e2e/company.spec.ts does).
+      await expect
+        .poll(() =>
+          page.evaluate(() => {
+            const leaving = new Event('beforeunload', { cancelable: true });
+            window.dispatchEvent(leaving);
+            return leaving.defaultPrevented;
+          }),
+        )
+        .toBe(false);
 
       await page.goto(`/employees/${koAung}?tab=services`);
       await expect(rows).toHaveCount(4);
