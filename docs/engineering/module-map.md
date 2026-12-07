@@ -122,8 +122,8 @@ table no row.
 Global search of `add-global-search` (design D1 · ADR-001 rule 1): `platform/search` owns `GET /v1/search` and
 imports no other module's tables. It reads the caller's grants and calls the ports it declares in `SearchPorts`:
 `CustomerSearchPort` and `BookingSearchPort` (registered by `booking`'s `BookingModule.onModuleInit`) and
-`SaleSearchPort` (registered by `sales`); the employees port joins in part A2 (`people`, after
-`add-employee-management`). The search is a read — it writes no table and takes no advisory lock, so the
+`SaleSearchPort` (registered by `sales`) and `EmployeeSearchPort` (registered by `people`'s `PeopleModule.onModuleInit`; it
+asks `EmployeeListRepository`, the list query of `add-employee-management`). The search is a read — it writes no table and takes no advisory lock, so the
 ownership list gains no write.
 
 Two ports carry the Part 4 history to `booking` without an import of `sales` (walk-in design D1):

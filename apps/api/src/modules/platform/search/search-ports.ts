@@ -4,6 +4,7 @@ import type {
   CustomerQuery,
   CustomerSearchHit,
   SaleSearchHit,
+  SearchHit,
 } from '@point/shared';
 
 import type { ReadScope } from '../../../common/access/read-scope.js';
@@ -11,8 +12,7 @@ import type { Tx } from '../../../common/database/transaction-runner.js';
 
 // The ports of global search (add-global-search design D1 · ADR-001 rule 1): `platform` owns the endpoint
 // and imports no other module's tables, so each module answers its own group through a port it registers
-// at start-up — the seam of `TodayBranchRegistry` and `ClosureBookings`. The employees group joins in
-// part A2, when `add-employee-management` has its search on `main`.
+// at start-up — the seam of `TodayBranchRegistry` and `ClosureBookings`.
 
 /** The customers group (owner GS1): ACTIVE, non-archived customers, last visit in `scope` first. */
 export interface CustomerSearchPort {
@@ -38,15 +38,25 @@ export interface SaleSearchPort {
   find(db: Tx, prefix: string, branches: ReadScope, limit: number): Promise<SaleSearchHit[]>;
 }
 
+/**
+ * The employees group (owner GS-A): the employees the caller's Employees screen shows for `q`, every status.
+ * The names are in the caller's language, which `people` reads itself (departure from design D1, which
+ * passes `locale`: `platform` has no way to know it).
+ */
+export interface EmployeeSearchPort {
+  find(db: Tx, q: string, reach: ReadScope, limit: number): Promise<SearchHit[]>;
+}
+
 const missing = (port: string, module: string): Error =>
   new Error(`${port}: nothing registered (${module} not loaded)`);
 
-/** Where `booking` and `sales` register the ports of their groups. */
+/** Where `booking`, `sales` and `people` register the ports of their groups. */
 @Injectable()
 export class SearchPorts {
   private customersPort: CustomerSearchPort | undefined;
   private bookingsPort: BookingSearchPort | undefined;
   private salesPort: SaleSearchPort | undefined;
+  private employeesPort: EmployeeSearchPort | undefined;
 
   useCustomers(port: CustomerSearchPort): void {
     this.customersPort = port;
@@ -58,6 +68,10 @@ export class SearchPorts {
 
   useSales(port: SaleSearchPort): void {
     this.salesPort = port;
+  }
+
+  useEmployees(port: EmployeeSearchPort): void {
+    this.employeesPort = port;
   }
 
   get customers(): CustomerSearchPort {
@@ -73,5 +87,10 @@ export class SearchPorts {
   get sales(): SaleSearchPort {
     if (this.salesPort === undefined) throw missing('SaleSearch', 'SalesModule');
     return this.salesPort;
+  }
+
+  get employees(): EmployeeSearchPort {
+    if (this.employeesPort === undefined) throw missing('EmployeeSearch', 'PeopleModule');
+    return this.employeesPort;
   }
 }

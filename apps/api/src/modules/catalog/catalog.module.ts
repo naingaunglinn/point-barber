@@ -20,6 +20,7 @@ import { Eligibility } from './eligibility/eligibility.js';
 import { ServiceOptions } from './options/service-options.js';
 import { ServiceOptionsWrites } from './options/service-options-writes.js';
 import { VariantCells } from './options/variant-cells.js';
+import { VariantLabels } from './options/variant-labels.js';
 import { PriceGridReader } from './prices/price-grid-reader.js';
 import { PriceCopy } from './prices/price-copy.js';
 import { PriceGridWriter } from './prices/price-grid-writer.js';
@@ -64,6 +65,7 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     ServiceOptions,
     ServiceOptionsWrites,
     VariantCells,
+    VariantLabels,
     PriceGridReader,
     PriceGridRepository,
     PriceGridWriter,
@@ -97,6 +99,7 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     PilotCatalogue,
     PublicCatalog,
     HomeService,
+    VariantLabels,
   ],
 })
 export class CatalogModule implements OnModuleInit {

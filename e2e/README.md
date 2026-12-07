@@ -17,6 +17,12 @@ documented property of D5, not a test hook. Therefore:
 - A spec that is not about the screens signs in with `signInAs()` / `signInWithCode()`
   (`helpers/sign-in.ts`): one code request and one verify per person.
 
+## Browsers
+
+Chromium runs every spec. WebKit runs `realtime-csp.spec.ts` only (project `webkit` of `playwright.config.ts` —
+add-realtime-gateway task 7.4): `pnpm --filter e2e exec playwright install --with-deps chromium webkit` once, or
+`pnpm e2e --project=chromium` to leave it out.
+
 ## The content-security policy and error reporting
 
 Caddy sends the content-security policy on every response (add-staging-deploy design D8). The suite
