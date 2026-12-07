@@ -33,6 +33,8 @@ import { useBranch } from '../../../../../lib/session/branch';
 import { useGrantsMe } from '../../../../../lib/session/grants';
 import { MainQueryState, RefusedPage } from '../../../../../lib/session/main-query-state';
 import { useMe } from '../../../../../lib/session/use-me';
+import { PURCHASES_REALTIME_MAP } from '../../../../../lib/realtime/purchases-map';
+import { useRealtime } from '../../../../../lib/realtime/use-realtime';
 
 // /stock/purchases — Purchases (spec "The purchases list screen" · AD-STK-03 · AD-LIST-01 / 05 · PU10 ★ · task 7.2):
 // date, supplier, invoice, branches, lines, total ("—" when other branches' lines are hidden), the status badge and
@@ -268,6 +270,7 @@ function PurchaseList() {
 
 /** The page: without a purchase code the forbidden page, and no request is made. */
 export function PurchasesScreen() {
+  useRealtime(PURCHASES_REALTIME_MAP);
   const access = usePurchaseAccess();
   if (!access.any) return <RefusedPage code="forbidden" />;
   return <PurchaseList />;
