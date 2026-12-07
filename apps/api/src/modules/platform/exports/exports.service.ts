@@ -90,11 +90,7 @@ function branchOfQuery(query: Readonly<Record<string, unknown>>): string | null 
   return typeof branch === 'string' ? branch : null;
 }
 
-/**
- * The body with only the members of its kind (DB Part 8 v1.3, app rules: key NULL ⇔ poster, branch_id and size
- * set ⇔ poster): a stray `branch_id` or `size` of a list or report, or a `key` of a poster, is not stored or
- * audited. The filter of a list stays in `query`.
- */
+/** Only the members of its kind (DB Part 8 v1.3: key NULL ⇔ poster, branch_id and size set ⇔ poster). */
 function membersOfKind(body: ExportCreate): ExportCreate {
   const { key, branch_id, size, ...rest } = body;
   if (isPosterKind(body.kind)) {
