@@ -12,6 +12,92 @@
     "save": "Save adjustment",
     "title": "Adjust stock"
   },
+  "counts": {
+    "title": "Stock counts",
+    "detail": {
+      "title": "Stock count"
+    },
+    "start": "Start count",
+    "empty": "No counts yet.",
+    "emptySearch": "No count matches these filters.",
+    "column": {
+      "started": "Started",
+      "progress": "Progress",
+      "status": "Status",
+      "differences": "Differences"
+    },
+    "started": "{time} · {name}",
+    "differences": "{count} differ",
+    "noDifferences": "No difference",
+    "progress": "{counted} / {total} counted",
+    "startDialog": {
+      "scope": "What to count",
+      "categories": "Categories",
+      "notes": "Notes",
+      "confirm": "Start"
+    },
+    "scope": {
+      "whole": "Whole branch",
+      "categories": "Chosen categories"
+    },
+    "inProgress": "A count is already in progress at {branch}.",
+    "inProgressOpen": "Open the count in progress",
+    "steps": {
+      "count": "Count",
+      "review": "Review",
+      "post": "Post"
+    },
+    "blindHint": "Type what is on the shelf. The system quantity is shown at Review.",
+    "addFound": "Add product found on the shelf",
+    "add": {
+      "quantity": "Counted quantity (optional)"
+    },
+    "line": {
+      "addNote": "Add reason or note",
+      "reason": "Reason",
+      "reasonSearch": "Search reasons",
+      "clearReason": "Clear reason",
+      "note": "Note",
+      "notCounted": "Not counted"
+    },
+    "reviewNext": "Review",
+    "back": "Back to count",
+    "tab": {
+      "all": "All",
+      "uncounted": "Uncounted",
+      "different": "Different"
+    },
+    "review": {
+      "product": "Product",
+      "expected": "System",
+      "counted": "Counted",
+      "difference": "Difference",
+      "empty": "No lines here."
+    },
+    "summary": {
+      "counted": "Counted",
+      "uncounted": "Uncounted",
+      "different": "Different",
+      "short": "Short",
+      "over": "Over"
+    },
+    "post": {
+      "title": "Post count",
+      "body": "Stock at {branch} changes for {products} products: short {short}, over {over}. This can't be undone."
+    },
+    "uncountedLeft": "Count the {count} remaining products first.",
+    "cancel": {
+      "title": "Cancel count",
+      "consequence": "Nothing is posted; the count is kept as cancelled.",
+      "keep": "Keep count",
+      "reason": "Reason"
+    },
+    "lock": {
+      "posted": "Posted by {name} · {time}",
+      "cancelled": "Cancelled · {time}"
+    },
+    "posted": "Count posted."
+  },
   "levels": {
     "adjust": "Adjust",
     "branchThreshold": "Branch",
@@ -44,7 +130,8 @@
     "purchases": "Purchases",
     "suppliers": "Suppliers",
     "title": "Stock",
-    "transfers": "Transfers"
+    "transfers": "Transfers",
+    "counts": "Stock counts"
   },
   "picker": {
     "empty": "No product matches.",
