@@ -58,7 +58,7 @@ describe('who may preview a reschedule (P3.BKG.07)', () => {
   });
 
   it('Scenario: an unknown booking — 404 not_found', async () => {
-    const res = await w.post(who.hnin, `/v1/bookings/${uuidV7(Date.now())}/reschedule/preview`, {
+    const res = await w.postAs(who.hnin, `/v1/bookings/${uuidV7(Date.now())}/reschedule/preview`, {
       starts_at: '2026-10-05T15:00:00+06:30',
       expected_updated_at: '2026-10-05T09:30:00.000+06:30',
     });

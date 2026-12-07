@@ -28,8 +28,8 @@ export interface ChangeWorld extends BookingWorld {
   /** `updated_at` of a booking as `expected_updated_at` takes it. */
   stamp(id: string): Promise<string>;
   /** A request as the person: the path is below `/api`. */
-  post(person: FixturePerson, path: string, body: object): Promise<Response>;
-  get(person: FixturePerson, path: string): Promise<Response>;
+  postAs(person: FixturePerson, path: string, body: object): Promise<Response>;
+  getAs(person: FixturePerson, path: string): Promise<Response>;
   /** `POST /v1/bookings/:id/reschedule/preview` with the booking's current `expected_updated_at`. */
   preview(person: FixturePerson, id: string, change: Record<string, unknown>): Promise<Response>;
 }
@@ -57,7 +57,7 @@ export async function changeWorld(): Promise<ChangeWorld> {
     });
     return toMmtIsoMillis(row.updated_at);
   };
-  const post: ChangeWorld['post'] = async (person, path, body) =>
+  const postAs: ChangeWorld['postAs'] = async (person, path, body) =>
     w.s.http
       .post(`/api${path}`)
       .set('Cookie', await cookie(person))
@@ -84,10 +84,10 @@ export async function changeWorld(): Promise<ChangeWorld> {
           select: { id: true },
         })
       ).map((row) => row.id),
-    post,
-    get: async (person, path) => w.s.http.get(`/api${path}`).set('Cookie', await cookie(person)),
+    postAs,
+    getAs: async (person, path) => w.s.http.get(`/api${path}`).set('Cookie', await cookie(person)),
     preview: async (person, id, change) =>
-      post(person, `/v1/bookings/${id}/reschedule/preview`, {
+      postAs(person, `/v1/bookings/${id}/reschedule/preview`, {
         starts_at: '2026-10-05T15:00:00+06:30',
         expected_updated_at: await stamp(id),
         ...change,
