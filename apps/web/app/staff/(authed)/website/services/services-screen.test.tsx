@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FIXTURE_IDS } from '@point/shared/testing';
@@ -29,6 +29,9 @@ beforeEach(() => {
   mockViewport(1280);
 });
 afterEach(() => {
+  // Unmount first: `useMinWidth` calls `window.matchMedia` in every passive effect, and a render still pending here
+  // must not meet the stub already removed (CI: "matchMedia is not a function").
+  cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
