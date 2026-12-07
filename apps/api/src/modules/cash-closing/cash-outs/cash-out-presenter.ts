@@ -31,7 +31,6 @@ import {
 import {
   actionsOf,
   ageDays,
-  type EmployeeViewer,
   cashOutState,
   isEmployeeVisible,
   outstandingAmount,
@@ -79,12 +78,8 @@ export class CashOutPresenter {
   }
 
   /** `CashOutListItem` of each row, in the order given (P7.CSO.01). */
-  async presentList(
-    db: Tx,
-    rows: readonly CashOutRow[],
-    viewer?: EmployeeViewer,
-  ): Promise<CashOutListItem[]> {
-    const full = await this.presentMany(db, rows, undefined, viewer);
+  async presentList(db: Tx, rows: readonly CashOutRow[]): Promise<CashOutListItem[]> {
+    const full = await this.presentMany(db, rows);
     return full.map(
       ({
         id,
@@ -196,15 +191,11 @@ export class CashOutPresenter {
     db: Tx,
     rows: readonly CashOutRow[],
     links?: ReadonlyMap<string, PresentLinks>,
-    viewerOf?: EmployeeViewer,
   ): Promise<CashOut[]> {
     if (rows.length === 0) return [];
     const ctx = RequestContext.current();
     const grants = ctx?.grants;
-    const viewer = viewerOf ?? {
-      employee_id: ctx?.employee_id ?? null,
-      privateCode: holdsPrivateCode(grants),
-    };
+    const viewer = { employee_id: ctx?.employee_id ?? null, privateCode: holdsPrivateCode(grants) };
     const ids = rows.map((row) => row.id);
     const locale = await this.names.callerLocale();
 

@@ -9,7 +9,6 @@ import { CashOutDatesAdapter } from './closings/cash-out-dates-adapter.js';
 import { DailyClosings } from './closings/daily-closings.js';
 import { CashOutNotifier } from './events/cash-out-notifier.js';
 import { MonthEndMustReturn } from './jobs/month-end-must-return.js';
-import { CashMovements } from './cash-outs/cash-movements.js';
 import { CashOutAccess } from './cash-outs/cash-out-access.js';
 import { CashOutPresenter } from './cash-outs/cash-out-presenter.js';
 import { CashOutReads } from './cash-outs/cash-out-reads.js';
@@ -37,7 +36,6 @@ const MONTH_END_CRON = '0 1 * * *';
   imports: [PlatformModule, PeopleModule, FinanceModule],
   controllers: [CashOutsController],
   providers: [
-    CashMovements,
     CashOutAccess,
     CashOutDatesAdapter,
     CashOutNotifier,
@@ -57,7 +55,7 @@ const MONTH_END_CRON = '0 1 * * *';
     MonthEndMustReturn,
     ReceivableLedgerRegistry,
   ],
-  exports: [CashMovements, CashOutReasons, DailyClosings, DayLock, ReceivableLedgerRegistry],
+  exports: [CashOutReasons, DailyClosings, DayLock, ReceivableLedgerRegistry],
 })
 export class CashClosingModule implements OnModuleInit {
   constructor(
