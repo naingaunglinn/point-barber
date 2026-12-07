@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -38,7 +38,12 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/team/leave');
   mockViewport(1280);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  // Unmount first: `useMinWidth` calls `window.matchMedia` in every passive effect, and a render still pending here
+  // must not meet the stub already removed (CI: "matchMedia is not a function").
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const three = [LEAVES.aung, LEAVES.min, LEAVES.hnin];
 const routes = (extra: Parameters<typeof routeFetch>[1] = {}) =>

@@ -159,14 +159,32 @@ describe('serviceCreateSchema — "Create a service" (P2.SVC.02)', () => {
     ]);
   });
 
-  it('options and image_attachment_id are stripped until their changes build them (design D13)', () => {
+  it('options now parse (add-option-services builds them); image_attachment_id stays stripped (design D13)', () => {
+    const options = { groups: [{ name_mm: 'အရှည်', values: [{ name_mm: 'တို' }] }] };
     const parsed = serviceCreateSchema.parse({
       ...KIDS_HAIRCUT,
-      options: { groups: [] },
+      pricing_mode: 2,
+      options,
       image_attachment_id: HAIRCUT,
     });
-    expect(Object.keys(parsed)).not.toContain('options');
+    expect(parsed.options).toStrictEqual(options);
     expect(Object.keys(parsed)).not.toContain('image_attachment_id');
+  });
+
+  it('options follow the options write rules: three groups and a group without values are refused', () => {
+    const group = { name_mm: 'အရှည်', values: [{ name_mm: 'တို' }] };
+    expect(
+      issuesOf(serviceCreateSchema, {
+        ...KIDS_HAIRCUT,
+        options: { groups: [group, group, group] },
+      }),
+    ).toMatchObject([{ path: ['options', 'groups'] }]);
+    expect(
+      issuesOf(serviceCreateSchema, {
+        ...KIDS_HAIRCUT,
+        options: { groups: [{ name_mm: 'အရှည်', values: [] }] },
+      }),
+    ).toMatchObject([{ code: 'too_small', path: ['options', 'groups', 0, 'values'] }]);
   });
 
   it('a branch listed twice → one issue on branches (Recorded reading 4)', () => {

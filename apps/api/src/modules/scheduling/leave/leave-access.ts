@@ -134,9 +134,10 @@ export class LeaveAccess {
 
   /**
    * The handler policy `leave.cancel` — the first statement of the cancel handler: loads the leave without a
-   * lock and decides as `cancelDecision` says, raising a refusal exactly as the guard does.
+   * lock and decides as `cancelDecision` says, raising a refusal exactly as the guard does. `statusNow` decides as
+   * if the leave had that status — the re-check of a leave approved while the cancel waited for its row lock (D5).
    */
-  async cancelPolicy(id: string): Promise<void> {
+  async cancelPolicy(id: string, statusNow?: number): Promise<void> {
     const ctx = RequestContext.current();
     const grants = ctx?.grants;
     if (ctx === undefined || grants === undefined) {
@@ -148,7 +149,7 @@ export class LeaveAccess {
       found === null
         ? null
         : {
-            status: found.row.status,
+            status: statusNow ?? found.row.status,
             branch_ids: found.branch_ids,
             party: isParty(found.row, caller),
           },

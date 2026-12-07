@@ -5,6 +5,7 @@ import {
   type ProductItemCreate,
   type SaleItemCreate,
   SaleItemLineType,
+  SaleStatus,
   type SaleLineCreate,
   VisitStatus,
   type WarningDto,
@@ -19,6 +20,7 @@ import { Audit } from '../../platform/index.js';
 import { SaleEventCollector } from '../events/sale-event-collector.js';
 import type { VisitForSale } from '../ports/visits-port.js';
 import { VisitsRegistry } from '../ports/visits-registry.js';
+import { type OptionCorrectionPath, optionCorrectionPath } from './option-correction.js';
 import {
   SALE_ITEM_ADD,
   SALE_ITEM_REMOVE,
@@ -136,6 +138,71 @@ export class SaleLines {
     });
   }
 
+  /**
+   * P4.SAL.05 `service_variant_id` (design D8): the combination of an option line on an OPEN sale, re-priced by
+   * the quote on the visit's business date. Sale `FOR UPDATE` → the line (404) → the state (409; on FINISHED the
+   * correction path comes from the new combination's price) → a removed line, a line of a simple service or a
+   * product line, and the line's own variant, change nothing (200, no audit row) → the quote (422 with its
+   * reason) → the line, the totals and one `sale.item_update` row with the old and the new variant.
+   */
+  changeOption(
+    actor: Actor,
+    saleId: string,
+    itemId: string,
+    variantId: string | null,
+  ): Promise<{ sale_id: string; warnings: WarningDto[] }> {
+    return this.runner.run(async (tx) => {
+      const sale = await this.sales.lockForUpdate(tx, saleId);
+      const line = (await this.sales.lines(tx, sale.id)).find((item) => item.id === itemId);
+      if (line === undefined) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+      const serviceId = line.service_id;
+      const stored = line.service_variant_id;
+      // An option line is a live SERVICE line that holds a variant (a simple service's quote ignores one).
+      const optionLine =
+        line.line_type === SaleItemLineType.SERVICE &&
+        line.removed_at === null &&
+        serviceId !== null &&
+        stored !== null &&
+        sale.visit_id !== null;
+      const visit = optionLine ? await this.visitOf(tx, sale.visit_id) : null;
+      let path: OptionCorrectionPath | null = null;
+      if (
+        optionLine &&
+        visit !== null &&
+        variantId !== null &&
+        sale.status === SaleStatus.FINISHED
+      ) {
+        const quoted = await this.sales.quoteOne(tx, sale, visit, {
+          service_id: serviceId,
+          service_variant_id: variantId,
+        });
+        path = optionCorrectionPath(quoted.sold ? quoted.unit_price : null, line.unit_price_amount);
+      }
+      assertSaleOpen(sale, path);
+      if (!optionLine || visit === null || variantId === stored) {
+        this.audit.skip();
+        return { sale_id: sale.id, warnings: [] };
+      }
+      const changedTo = await this.sales.changeOption(
+        tx,
+        sale,
+        visit,
+        { ...line, service_id: serviceId },
+        variantId,
+      );
+      await this.audit.emit({
+        action: SALE_ITEM_UPDATE,
+        entity_type: 'sales',
+        entity_id: sale.id,
+        branch_id: sale.branch_id,
+        before: { item_id: line.id, service_variant_id: stored },
+        after: { item_id: line.id, service_variant_id: changedTo },
+        actor_user_id: actor.user_id,
+      });
+      return { sale_id: sale.id, warnings: [] };
+    });
+  }
+
   /** P4.SAL.04 line type 1 — a line after COMPLETE needs `added_reason` (D-VIS-05). */
   private addService(
     actor: Actor,
@@ -156,7 +223,7 @@ export class SaleLines {
         tx,
         sale,
         visit,
-        [{ service_id: body.service_id }],
+        [{ service_id: body.service_id, service_variant_id: body.service_variant_id ?? null }],
         addedReason,
       );
       await this.audit.emit({
@@ -164,7 +231,13 @@ export class SaleLines {
         entity_type: 'sales',
         entity_id: sale.id,
         branch_id: sale.branch_id,
-        after: { service_id: body.service_id, added_reason: addedReason },
+        after: {
+          service_id: body.service_id,
+          ...(body.service_variant_id === undefined || body.service_variant_id === null
+            ? {}
+            : { service_variant_id: body.service_variant_id }),
+          added_reason: addedReason,
+        },
         actor_user_id: actor.user_id,
       });
       await this.saleEvents.updated(tx, sale, visit, 'lines', actor.user_id);

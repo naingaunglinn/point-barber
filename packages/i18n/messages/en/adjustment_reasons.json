@@ -1,0 +1,26 @@
+{
+  "title": "Stock adjustment reasons",
+  "label": "Stock adjustment reasons in order",
+  "new": "Add reason",
+  "empty": "No reasons yet.",
+  "rename": "Rename",
+  "disable": {
+    "action": "Disable",
+    "help": "A disabled reason is no longer offered; past movements keep it."
+  },
+  "enable": "Enable",
+  "form": {
+    "titleNew": "Add reason",
+    "titleRename": "Rename reason"
+  },
+  "field": {
+    "name": "Name"
+  },
+  "toast": {
+    "saved": "Reason saved",
+    "disabled": "Reason disabled",
+    "enabled": "Reason enabled",
+    "reordered": "Order saved"
+  },
+  "usedBySetting": "Used for damaged refunds — it can't be disabled while chosen in Settings."
+}

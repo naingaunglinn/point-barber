@@ -10,6 +10,7 @@ import {
   type LeaveUpdateBody,
   type LeavesQuery,
   type MyLeavesQuery,
+  LeaveStatus,
   leaveApproveSchema,
   leaveCancelSchema,
   leaveCreateSchema,
@@ -103,7 +104,9 @@ export class LeavesController {
     @ZBody(leaveCancelSchema.default({})) body: LeaveCancelBody,
   ): Promise<Leave> {
     await this.access.cancelPolicy(id);
-    return this.leaves.cancel(id, body, actorOf());
+    return this.leaves.cancel(id, body, actorOf(), () =>
+      this.access.cancelPolicy(id, LeaveStatus.APPROVED),
+    );
   }
 
   /** P2.LV.07 — `leave.approve` for the employee; never the caller's own leave (422, checked by the service). */

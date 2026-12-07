@@ -40,6 +40,13 @@
     "consequence": "These stop being sold from {date}:",
     "item": "{name} not sold at {branch} from {date}"
   },
+  "tip": {
+    "title": "How to change prices",
+    "step1": "Choose the date the new prices start. Until then the current prices stay.",
+    "step2": "Type the new amounts, or copy the prices of another branch.",
+    "step3": "Save. Until the start date you can withdraw the new prices.",
+    "dismiss": "Got it"
+  },
   "toast": {
     "saved": "Prices saved",
     "copied": "Prices copied",
