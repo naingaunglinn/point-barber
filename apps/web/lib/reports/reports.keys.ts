@@ -7,6 +7,7 @@ export const reportKeys = {
   report: (key: ReportKey, query: string) => ['report', key, query] as const,
   employees: ['reports', 'employees'] as const,
   discountCodes: ['reports', 'discount-codes'] as const,
+  paymentMethods: ['reports', 'payment-methods'] as const,
   products: ['reports', 'products'] as const,
   categories: ['reports', 'categories'] as const,
 };
