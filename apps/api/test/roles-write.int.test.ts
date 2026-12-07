@@ -205,7 +205,7 @@ describe('add-role-permission-matrix · access · A permission set holds only ex
     expect(dup.body.errors[0]).toMatchObject({ field: 'permission_codes', code: 'invalid_value' });
     const many = await post({
       name_mm: 'များလွန်း',
-      permission_codes: Array.from({ length: 501 }, (_, i) => `module_${i}.view`),
+      permission_codes: Array.from({ length: 501 }, (_, i) => `module_${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}.view`),
     });
     expect(many.body.errors[0]).toStrictEqual({
       field: 'permission_codes',
