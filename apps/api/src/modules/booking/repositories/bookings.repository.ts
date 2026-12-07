@@ -61,6 +61,27 @@ export class BookingsRepository {
     return this.db.bookings.count({ where: this.where(range) });
   }
 
+  /**
+   * The employee's BOOKED bookings at the branch with a business date after `after` (a Myanmar calendar
+   * date), by start then id, at most `take` (P1.EMP.08 · design D7).
+   */
+  bookedAfterAtBranch(
+    tx: Tx,
+    key: { employee_id: string; branch_id: string; after: string; take: number },
+  ): Promise<{ id: string; starts_at: Date; customer_name: string }[]> {
+    return tx.bookings.findMany({
+      where: {
+        booked_employee_id: key.employee_id,
+        branch_id: key.branch_id,
+        status: BookingStatus.BOOKED,
+        business_date: { gt: new Date(`${key.after}T00:00:00Z`) },
+      },
+      orderBy: [{ starts_at: 'asc' }, { id: 'asc' }],
+      take: key.take,
+      select: { id: true, starts_at: true, customer_name: true },
+    });
+  }
+
   /** The open bookings of a branch, whatever their date (P1-RULE-09 · proposal reading 2). */
   openAt(tx: Tx, branchId: string): Promise<number> {
     return tx.bookings.count({ where: { branch_id: branchId, status: { in: OPEN } } });

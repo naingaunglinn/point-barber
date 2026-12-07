@@ -13,6 +13,7 @@ import {
   Stepper,
 } from '@point/ui';
 
+import { ReceiveForm } from '../../../../../../components/transfers/ReceiveForm';
 import { TransferDraftForm } from '../../../../../../components/transfers/TransferDraftForm';
 import { TransferLines } from '../../../../../../components/transfers/TransferLines';
 import { screenProblem } from '../../../../../../lib/pos/problem';
@@ -24,7 +25,7 @@ import { useBranchName } from '../../../../../../lib/transfers/use-names';
 // from the sent quantities" · AD-STK-04 · AD-WIZ-01 · AD-DET-03 · AD-CONF-02 · design D11 · task 6.4): the steps
 // Draft → Sent → Received; a DRAFT the caller may edit is the draft form (Save, Send, Cancel); a SENT, RECEIVED or
 // CANCELLED transfer shows the lock banner (state, who, when — for SENT with the correction "Receive 0 with a
-// reason at the receiving branch") and the lines as text; the receive form (part B2) comes for `can_receive`. What the page
+// reason at the receiving branch") and the lines as text; `can_receive` adds the receive form. What the page
 // offers comes from the transfer's own `actions` and `can_receive` — never from a code the screen guesses — so
 // the receiver, who holds none, opens it from Today. A refusal (403, 404) is the page's state.
 
@@ -50,6 +51,7 @@ function TransferView({
   });
   const { status } = transfer;
   const editing = status === StockTransferStatus.DRAFT && transfer.actions.can_edit;
+  const receiving = status === StockTransferStatus.SENT && transfer.can_receive;
 
   const lock = (() => {
     if (status === StockTransferStatus.SENT) {
@@ -115,7 +117,11 @@ function TransferView({
             <h2 id="transfer-lines-title" className="text-lg font-semibold">
               {t('field.lines')}
             </h2>
-            <TransferLines items={transfer.items} />
+            {receiving ? (
+              <ReceiveForm transfer={transfer} />
+            ) : (
+              <TransferLines items={transfer.items} />
+            )}
           </section>
         </>
       )}
