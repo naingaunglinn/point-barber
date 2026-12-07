@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EmployeeStatus, RevokeReason, UserStatus } from '@point/shared';
+import { EmployeeStatus, RevokeReason, type SessionDto, UserStatus, toMmtIso } from '@point/shared';
 
 import { Clock } from '../../../common/clock/clock.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
@@ -131,7 +131,7 @@ export class SessionService {
     sessionId: string,
     reason: RevokeReason,
     byUserId: string | null,
-    options: { readonly actorSessionId?: string } = {},
+    options: { readonly actorSessionId?: string; readonly audit?: boolean } = {},
   ): Promise<boolean> {
     const { revoked, userId } = await this.repository.markRevoked(tx, sessionId, {
       at: this.clock.now(),
@@ -139,19 +139,21 @@ export class SessionService {
       byUserId,
     });
     if (!revoked || userId === null) return false;
-    const employee = await this.directory.employeeOfUser(userId);
-    const branchId = employee === null ? null : await this.directory.primaryBranchId(employee.id);
-    const ctx = RequestContext.current();
-    await this.audit.emit({
-      action: 'session.revoked',
-      entity_type: 'user_sessions',
-      entity_id: sessionId,
-      after: { revoke_reason: reason },
-      branch_id: branchId,
-      ...(ctx?.user_id === undefined
-        ? { actor_user_id: byUserId, actor_session_id: options.actorSessionId ?? null }
-        : {}),
-    });
+    if (options.audit !== false) {
+      const employee = await this.directory.employeeOfUser(userId);
+      const branchId = employee === null ? null : await this.directory.primaryBranchId(employee.id);
+      const ctx = RequestContext.current();
+      await this.audit.emit({
+        action: 'session.revoked',
+        entity_type: 'user_sessions',
+        entity_id: sessionId,
+        after: { revoke_reason: reason },
+        branch_id: branchId,
+        ...(ctx?.user_id === undefined
+          ? { actor_user_id: byUserId, actor_session_id: options.actorSessionId ?? null }
+          : {}),
+      });
+    }
     this.events.collect({
       name: 'auth.session_revoked',
       payload: { user_id: userId, session_id: sessionId, revoke_reason: reason },
@@ -165,12 +167,27 @@ export class SessionService {
     userId: string,
     reason: RevokeReason,
     byUserId: string | null,
+    options: { readonly audit?: boolean } = {},
   ): Promise<number> {
     let count = 0;
     for (const id of await this.repository.activeIdsOfUser(tx, userId)) {
-      if (await this.revoke(tx, id, reason, byUserId)) count += 1;
+      if (await this.revoke(tx, id, reason, byUserId, options)) count += 1;
     }
     return count;
+  }
+
+  /** The devices of P1.EMP.15 / P1.ME.03 (design D10): unrevoked, last seen first, `is_current` against the request. */
+  async list(userId: string, currentSessionId: string | null): Promise<SessionDto[]> {
+    const rows = await this.repository.listActive(userId);
+    return rows.map((row) => ({
+      id: row.id,
+      device_label: row.device_label,
+      login_method: row.login_method as SessionDto['login_method'],
+      ip_address: row.ip_address,
+      created_at: toMmtIso(row.created_at),
+      last_seen_at: toMmtIso(row.last_seen_at),
+      is_current: row.id === currentSessionId,
+    }));
   }
 
   /**

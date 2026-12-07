@@ -50,7 +50,7 @@ function fakeJobs() {
 
 async function enqueued() {
   const { jobs, sent } = fakeJobs();
-  await new Mail(jobs, config).enqueue(
+  await new Mail(jobs, config, new FixedClock(EXPIRES)).enqueue(
     {} as Tx,
     'auth.email.otp',
     'aung@point.test',

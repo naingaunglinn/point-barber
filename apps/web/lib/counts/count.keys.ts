@@ -9,6 +9,7 @@ export const countKeys = {
     ['stock-counts', filter, limit, cursor] as const,
   oneAll: ['stock-count'] as const,
   one: (id: string) => ['stock-count', id] as const,
+  reviewAll: ['stock-count-review'] as const,
   reviewOf: (id: string) => ['stock-count-review', id] as const,
   review: (id: string, filter: string) => ['stock-count-review', id, filter] as const,
 };
