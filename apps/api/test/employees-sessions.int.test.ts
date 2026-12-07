@@ -137,7 +137,9 @@ describe('add-employee-management · auth · An admin reads an employee’s devi
       branchIds: [B3],
     });
     expect((await list(E.E004, hnin)).status).toBe(200);
-    expect((await list(E.E006, hnin)).status).toBe(403); // Ko Htet works at B1
+    // API-PERM-03: a single-resource GET outside the scope answers 404 (Dev 1's decision on #271, 07/Dec/2026).
+    const other = await list(E.E006, hnin); // Ko Htet works at B1
+    expect([other.status, other.body.code]).toStrictEqual([404, 'not_found']);
   });
 });
 
