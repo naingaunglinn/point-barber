@@ -1,5 +1,6 @@
 // Public surface of the `payroll` module (CG-ARCH-01 · ADR-001 rule 1).
 export * from './inputs/payroll-input-ports.js';
+export * from './inputs/payroll-input-limits.js';
 export { PayrollInputRegistry } from './inputs/payroll-input-registry.js';
 export { type FinalizedRunRef, PayrollLock } from './payroll-lock/payroll-lock.js';
 export { PayrollModule } from './payroll.module.js';
