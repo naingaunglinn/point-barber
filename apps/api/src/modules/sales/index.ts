@@ -59,8 +59,17 @@ export {
 export { type ReceiptSource, ReceiptViews } from './receipts/receipt-views.js';
 export { type ReceiptFile, type ReceiptFormat, ReceiptReads } from './receipts/receipt-reads.js';
 export {
+  type RevenueBreakdown,
+  type RevenueBreakdownInput,
+  type RevenueBreakdownRow,
+  SalesRevenue,
+} from './revenue/sales-revenue.js';
+export { type SalesReportInput, SalesReport } from './reports/sales.report.js';
+export {
   type BarberFigures,
   BarberPerformance,
   type BarberPerformanceInput,
   type BarberPerformanceResult,
 } from './reports/barber-performance.report.js';
+export { DiscountsRefundsReport } from './reports/discounts-refunds.report.js';
+export { PaymentsReport } from './reports/payments.report.js';

@@ -1,4 +1,5 @@
 import type { Locale } from './config';
+import adjustmentReasonsEn from '../messages/en/adjustment_reasons.json';
 import attachmentEn from '../messages/en/attachment.json';
 import attendanceEn from '../messages/en/attendance.json';
 import authEn from '../messages/en/auth.json';
@@ -30,6 +31,8 @@ import pwaEn from '../messages/en/pwa.json';
 import reasonEn from '../messages/en/reason.json';
 import receiptEn from '../messages/en/receipt.json';
 import receiptsEn from '../messages/en/receipts.json';
+import reportEn from '../messages/en/report.json';
+import reportsEn from '../messages/en/reports.json';
 import scheduleEn from '../messages/en/schedule.json';
 import searchEn from '../messages/en/search.json';
 import servicesEn from '../messages/en/services.json';
@@ -43,6 +46,7 @@ import todayEn from '../messages/en/today.json';
 import transfersEn from '../messages/en/transfers.json';
 import warningEn from '../messages/en/warning.json';
 import websiteEn from '../messages/en/website.json';
+import adjustmentReasonsMy from '../messages/my/adjustment_reasons.json';
 import attachmentMy from '../messages/my/attachment.json';
 import attendanceMy from '../messages/my/attendance.json';
 import authMy from '../messages/my/auth.json';
@@ -74,6 +78,8 @@ import pwaMy from '../messages/my/pwa.json';
 import reasonMy from '../messages/my/reason.json';
 import receiptMy from '../messages/my/receipt.json';
 import receiptsMy from '../messages/my/receipts.json';
+import reportMy from '../messages/my/report.json';
+import reportsMy from '../messages/my/reports.json';
 import scheduleMy from '../messages/my/schedule.json';
 import searchMy from '../messages/my/search.json';
 import servicesMy from '../messages/my/services.json';
@@ -93,6 +99,7 @@ import websiteMy from '../messages/my/website.json';
 // above). The English files define the key set; `pnpm i18n:check` keeps Myanmar equal to it.
 const MESSAGES = {
   en: {
+    adjustment_reasons: adjustmentReasonsEn,
     attachment: attachmentEn,
     attendance: attendanceEn,
     auth: authEn,
@@ -124,6 +131,8 @@ const MESSAGES = {
     reason: reasonEn,
     receipt: receiptEn,
     receipts: receiptsEn,
+    report: reportEn,
+    reports: reportsEn,
     schedule: scheduleEn,
     search: searchEn,
     services: servicesEn,
@@ -139,6 +148,7 @@ const MESSAGES = {
     website: websiteEn,
   },
   my: {
+    adjustment_reasons: adjustmentReasonsMy,
     attachment: attachmentMy,
     attendance: attendanceMy,
     auth: authMy,
@@ -170,6 +180,8 @@ const MESSAGES = {
     reason: reasonMy,
     receipt: receiptMy,
     receipts: receiptsMy,
+    report: reportMy,
+    reports: reportsMy,
     schedule: scheduleMy,
     search: searchMy,
     services: servicesMy,

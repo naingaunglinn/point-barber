@@ -15,6 +15,7 @@ import {
   AttendanceExceptionType,
   AttendanceMethod,
   AuditSource,
+  BackupRunKind,
   BookingCancelActor,
   BookingChannel,
   BranchStatus,
@@ -114,6 +115,7 @@ describe('status constants', () => {
       products: { INACTIVE: 0, ACTIVE: 1 },
       suppliers: { INACTIVE: 0, ACTIVE: 1 },
       commission_plans: { INACTIVE: 0, ACTIVE: 1 },
+      stock_adjustment_reasons: { INACTIVE: 0, ACTIVE: 1 },
     });
   });
 
@@ -145,10 +147,10 @@ describe('status constants', () => {
     expect(STATUS_BY_TABLE.suppliers).toBe(SupplierStatus);
   });
 
-  it('holds the 71 (table, code) pairs of AD-CMP-05 and the 2 each of branches, leave_types, services, booking_cancel_reasons, customers, products, suppliers and commission_plans, codes unique per table', () => {
+  it('holds the 71 (table, code) pairs of AD-CMP-05 and the 2 each of branches, leave_types, services, booking_cancel_reasons, customers, products, suppliers, stock_adjustment_reasons and commission_plans, codes unique per table', () => {
     const tables = Object.values(STATUS_BY_TABLE);
-    expect(tables).toHaveLength(27);
-    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(87);
+    expect(tables).toHaveLength(28);
+    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(89);
     for (const codes of tables) {
       const values = Object.values(codes);
       expect(new Set(values).size).toBe(values.length);
@@ -303,6 +305,18 @@ describe('add-finance-master-lists · the Part 7 sets of a compound CHECK', () =
 });
 
 // add-stock-transfers task 1.3 — `ReceiverType` equals the two cases of `stock_transfers_receiver_chk` (D-DB-03).
+// add-backup-restore task 1.4 — `BackupRunKind` equals `backup_runs_kind_chk` (kind IN (1, 2, 3, 4)).
+describe('BackupRunKind = backup_runs.kind', () => {
+  it('names exactly the values of backup_runs_kind_chk', () => {
+    const check = /backup_runs_kind_chk\s+CHECK \(kind IN \(([^)]*)\)\)/;
+    const text = files.map((sql) => check.exec(sql)?.[1]).find((found) => found !== undefined);
+    if (text === undefined) throw new Error('no backup_runs_kind_chk');
+    const used = text.split(',').map((value) => Number(value.trim()));
+    expect(sorted(BackupRunKind)).toStrictEqual(used.sort());
+    expect(BackupRunKind).toStrictEqual({ DAILY: 1, WEEKLY: 2, RESTORE_TEST: 3, RESTORE: 4 });
+  });
+});
+
 describe('ReceiverType = stock_transfers.receiver_type', () => {
   it('names exactly the receiver_type values of the receiver CHECK', () => {
     const check = /stock_transfers_receiver_chk CHECK \(\s*([^;]*?)\s*\);/;

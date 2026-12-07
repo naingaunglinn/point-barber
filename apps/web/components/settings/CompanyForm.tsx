@@ -55,9 +55,11 @@ export interface CompanyFormProps {
   readonly company: CompanyDto;
   /** Loads the company again (Reload after a conflict); rejects when the load fails. */
   readonly reload: () => Promise<CompanyDto>;
+  /** What follows a saved company; the default is the toast "Saved." (Website › Company info shows its own). */
+  readonly onSaved?: (company: CompanyDto) => void;
 }
 
-export function CompanyForm({ company, reload }: CompanyFormProps) {
+export function CompanyForm({ company, reload, onSaved }: CompanyFormProps) {
   const t = useTranslations('settings.company');
   const tCommon = useTranslations('common');
   const router = useGuardedRouter();
@@ -86,7 +88,8 @@ export function CompanyForm({ company, reload }: CompanyFormProps) {
     try {
       const answer = await save.mutateAsync(body);
       startFrom(answer);
-      toast.success(t('saved'));
+      if (onSaved === undefined) toast.success(t('saved'));
+      else onSaved(answer);
     } catch (error) {
       if (!(error instanceof ApiProblem)) {
         setAlert(screenProblem(error));

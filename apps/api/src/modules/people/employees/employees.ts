@@ -32,6 +32,7 @@ import {
   sameMillisecond,
 } from './changed-members.js';
 import { EmployeeDirectory } from './employee-directory.js';
+import { EmployeeEvents } from './employee-events.js';
 
 export const EMPLOYEE_UPDATE = 'employee.update';
 export const EMPLOYEE_RATING_SET = 'employee.rating_set';
@@ -97,6 +98,7 @@ export class Employees {
     private readonly site: SiteContent,
     private readonly clock: Clock,
     private readonly directory: EmployeeDirectory,
+    private readonly events: EmployeeEvents,
   ) {}
 
   /** P1.EMP.02 — tasks 3.x. */
@@ -216,6 +218,11 @@ export class Employees {
     }
     if (changes.some((change) => WEBSITE_MEMBERS.has(change.member))) {
       await this.site.touch(tx, ['barbers']);
+    }
+    // After the commit, the employee's session learns the new earnings flag (P1-RULE-06 · API-RT-03).
+    if (changes.some((change) => change.member === 'show_own_earnings')) {
+      const userId = await this.repository.userIdOf(tx, stored.id);
+      if (userId !== null) this.events.flagChanged(userId);
     }
   }
 }

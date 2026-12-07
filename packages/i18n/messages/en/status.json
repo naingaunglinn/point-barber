@@ -184,5 +184,9 @@
     "ACTIVE": "Active",
     "INACTIVE": "Inactive",
     "ARCHIVED": "Archived"
+  },
+  "stock_adjustment_reasons": {
+    "ACTIVE": "Active",
+    "INACTIVE": "Disabled"
   }
 }

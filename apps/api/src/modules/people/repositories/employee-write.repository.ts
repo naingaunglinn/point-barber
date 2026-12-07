@@ -57,6 +57,12 @@ export class EmployeeWriteRepository {
     };
   }
 
+  /** The login user of the employee (the target of the events); null when there is no employee. */
+  async userIdOf(tx: Tx, id: string): Promise<string | null> {
+    const row = await tx.employees.findUnique({ where: { id }, select: { user_id: true } });
+    return row?.user_id ?? null;
+  }
+
   /** Writes exactly the given members and `updated_at`. */
   async updateMembers(tx: Tx, id: string, members: EmployeeWrite, at: Date): Promise<void> {
     const { join_date, ...rest } = members;

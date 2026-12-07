@@ -1,14 +1,26 @@
 'use client';
 
-import { Banknote, CalendarCheck, Globe, Menu, Package, Plus, Settings, Users } from 'lucide-react';
+import {
+  Banknote,
+  CalendarCheck,
+  ChartColumn,
+  Globe,
+  Menu,
+  Package,
+  Plus,
+  Settings,
+  Users,
+} from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 import { BottomNav, type ShellModule, useGuardedRouter } from '@point/ui';
 
+import { useAttendanceQrAccess } from '../../lib/attendance/access';
 import { useCustomerAccess } from '../../lib/customers/access';
 import { useHasEmployeeCode } from '../../lib/employees/access';
 import { useHasLeaveCode } from '../../lib/leave/access';
+import { useHasReports } from '../../lib/reports/access';
 import { useScheduleAccess } from '../../lib/schedule/access';
 import { useOpenVisits } from '../../lib/pos/queries';
 import { moneyScreenOf, useMoneyScreens } from '../commission/money-nav';
@@ -54,16 +66,23 @@ export function useStaffRail(): {
   const tMoney = useTranslations('money.nav');
   const tWebsite = useTranslations('website.nav');
   const tStock = useTranslations('stock.nav');
+  const tReports = useTranslations('reports.nav');
   const pathname = usePathname();
   const count = useOpenVisits().data?.length ?? 0;
   const customers = useCustomerAccess().any;
   const schedules = useScheduleAccess().any;
+  const attendanceQr = useAttendanceQrAccess().any;
   const leaves = useHasLeaveCode();
   const employees = useHasEmployeeCode();
+  const reports = useHasReports();
   const teamItems = [
     ...(schedules ? [{ key: 'schedule', label: tTeam('schedule'), href: '/team/schedule' }] : []),
     ...(leaves ? [{ key: 'leave', label: tTeam('leave'), href: '/team/leave' }] : []),
     ...(employees ? [{ key: 'employees', label: tTeam('employees'), href: '/employees' }] : []),
+    // Team › Attendance › Branch QR (add-attendance-clock design D10 · AD-NAV-02): `attendance_qr.view⁺`.
+    ...(attendanceQr
+      ? [{ key: 'attendanceQr', label: tTeam('attendanceQr'), href: '/team/attendance/qr' }]
+      : []),
   ];
   const [firstTeam] = teamItems;
   const settings = useSettingsScreens();
@@ -94,17 +113,6 @@ export function useStaffRail(): {
       ...(customers
         ? [{ key: 'customers', label: tCustomer('title'), icon: <Users />, href: '/customers' }]
         : []),
-      ...(firstStock === undefined
-        ? []
-        : [
-            {
-              key: 'stock',
-              label: tStock('title'),
-              icon: <Package />,
-              href: firstStock.href,
-              items: stocks,
-            },
-          ]),
       ...(firstTeam === undefined
         ? []
         : [
@@ -127,6 +135,22 @@ export function useStaffRail(): {
               items: moneys,
             },
           ]),
+      ...(firstStock === undefined
+        ? []
+        : [
+            {
+              key: 'stock',
+              label: tStock('title'),
+              icon: <Package />,
+              href: firstStock.href,
+              items: stocks,
+            },
+          ]),
+      // Reports (add-reports-sales design D14 · AD-NAV-02 · RS1): shown when P8.RPT.01 returns a report with a
+      // screen. AD-NAV-02 order: Customers, Team, Money, Stock, Reports, Website, Settings.
+      ...(reports
+        ? [{ key: 'reports', label: tReports('title'), icon: <ChartColumn />, href: '/reports' }]
+        : []),
       ...(firstWebsite === undefined
         ? []
         : [
@@ -159,13 +183,15 @@ export function useStaffRail(): {
             ? 'stock'
             : pathname.startsWith('/team') || pathname.startsWith('/employees')
               ? 'team'
-              : money !== undefined
-                ? 'money'
-                : website !== undefined
-                  ? 'website'
-                  : setting !== undefined
-                    ? 'settings'
-                    : undefined,
+              : pathname.startsWith('/reports')
+                ? 'reports'
+                : money !== undefined
+                  ? 'money'
+                  : website !== undefined
+                    ? 'website'
+                    : setting !== undefined
+                      ? 'settings'
+                      : undefined,
     activeItemKey: pathname.startsWith('/receipts')
       ? 'receipts'
       : pathname.startsWith('/today')
@@ -174,9 +200,11 @@ export function useStaffRail(): {
           ? 'employees'
           : pathname.startsWith('/team/leave')
             ? 'leave'
-            : pathname.startsWith('/team')
-              ? 'schedule'
-              : (stock?.key ?? money?.key ?? website?.key ?? setting?.key),
+            : pathname.startsWith('/team/attendance')
+              ? 'attendanceQr'
+              : pathname.startsWith('/team')
+                ? 'schedule'
+                : (stock?.key ?? money?.key ?? website?.key ?? setting?.key),
   };
 }
 

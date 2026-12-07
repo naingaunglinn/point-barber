@@ -95,6 +95,8 @@ export const ImportJobRowStatus = {
 } as const;
 /** part8. */
 export const BackupRunStatus = { RUNNING: 1, SUCCESS: 2, FAILED: 3 } as const;
+/** part8 — `backup_runs.kind` (`backup_runs_kind_chk`; add-backup-restore D-DB-03). */
+export const BackupRunKind = { DAILY: 1, WEEKLY: 2, RESTORE_TEST: 3, RESTORE: 4 } as const;
 /**
  * part1 — branches.status. The status chips of the branch list and the INACTIVE badge of the list and
  * the detail (add-branch-management design D9 · AD-CMP-05 master data: ACTIVE shows no badge), so it has
@@ -156,6 +158,11 @@ export type SupplierStatus = (typeof SupplierStatus)[keyof typeof SupplierStatus
 export const CommissionPlanStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type CommissionPlanStatus = (typeof CommissionPlanStatus)[keyof typeof CommissionPlanStatus];
 
+/** part6 — stock_adjustment_reasons.status; INACTIVE = disabled, never deleted (D-STK-05). */
+export const AdjustmentReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type AdjustmentReasonStatus =
+  (typeof AdjustmentReasonStatus)[keyof typeof AdjustmentReasonStatus];
+
 /** The constants by table name — the key the status map and the language keys use. */
 export const STATUS_BY_TABLE = {
   bookings: BookingStatus,
@@ -192,6 +199,8 @@ export const STATUS_BY_TABLE = {
   suppliers: SupplierStatus,
   // add-commission-plans — the plan list's status chips and INACTIVE badge (design D9).
   commission_plans: CommissionPlanStatus,
+  // add-product-catalogue — the stock adjustment reasons' INACTIVE (disabled) badge (design D11 · D-STK-05).
+  stock_adjustment_reasons: AdjustmentReasonStatus,
 } as const;
 
 export type StatusTable = keyof typeof STATUS_BY_TABLE;
@@ -357,10 +366,6 @@ export const ProductCategoryStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type ProductCategoryStatus =
   (typeof ProductCategoryStatus)[keyof typeof ProductCategoryStatus];
 
-/** part6 — stock_adjustment_reasons.status; INACTIVE = disabled, never deleted (D-STK-05). */
-export const AdjustmentReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type AdjustmentReasonStatus =
-  (typeof AdjustmentReasonStatus)[keyof typeof AdjustmentReasonStatus];
 // add-discount-codes — DB Part 4 `discount_codes` (task 1.3 · D-DB-03 · P4-RULE-07). Not in
 // STATUS_BY_TABLE: the Discount codes screen's status labels and badge are not given by the brief, so
 // they are not added here. Each set equals the CHECK list of its column in db/source (status.test.ts).

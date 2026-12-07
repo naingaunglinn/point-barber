@@ -17,8 +17,12 @@ export const SERVICE_CODES = [
 export interface ServiceAccess {
   /** Any service code (service.view⁺): the menu item and the list. */
   readonly any: boolean;
-  /** `service.create` at company scope: New service. */
+  /** `service.create` at company scope: New service, Add category. */
   readonly create: boolean;
+  /** `service.update` at company scope: rename, switch, reorder the master categories (P2.CAT.03 / 05). */
+  readonly update: boolean;
+  /** `service.delete` at company scope: archive a category or a service (P2.CAT.04 · P2.SVC.05). */
+  readonly archive: boolean;
 }
 
 export function useServiceAccess(): ServiceAccess {
@@ -26,5 +30,7 @@ export function useServiceAccess(): ServiceAccess {
   return {
     any: SERVICE_CODES.some((code) => can(code)),
     create: can('service.create', { level: 'company' }),
+    update: can('service.update', { level: 'company' }),
+    archive: can('service.delete', { level: 'company' }),
   };
 }
