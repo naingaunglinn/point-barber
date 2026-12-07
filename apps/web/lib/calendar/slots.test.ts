@@ -8,6 +8,8 @@ import {
   LeaveStatus,
 } from '@point/shared';
 
+type WholeBooking = Extract<CalendarBookingDto, { readonly redacted: false }>;
+
 import { type SlotInput, slotMinutes, slotStartOf, slotState } from './slots';
 
 // add-booking-calendar task 3.4 (tests first) — the slot rules of design D6 as a table: each reason, their order,
@@ -57,7 +59,7 @@ const CLOSURES = [
     notice_en: 'Closed for a staff event',
   },
 ];
-const booking = (change: Partial<CalendarBookingDto> = {}): CalendarBookingDto => ({
+const booking = (change: Partial<WholeBooking> = {}): CalendarBookingDto => ({
   id: 'bk1',
   branch_id: B3,
   booked_employee_id: AUNG,

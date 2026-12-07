@@ -10,6 +10,8 @@ import {
   LeaveTypeStatus,
 } from '@point/shared';
 
+type WholeBooking = Extract<CalendarBookingDto, { readonly redacted: false }>;
+
 import { dayModelOf } from './day-model';
 
 // add-booking-calendar tasks 3.2 – 3.3 and 4.2 – 4.4 — what the Day view draws on the calendar scenario rows:
@@ -52,7 +54,7 @@ const whole = (
   branch: string,
   from: string,
   to: string,
-  change: Partial<CalendarBookingDto> = {},
+  change: Partial<WholeBooking> = {},
 ): CalendarBookingDto =>
   ({
     id,

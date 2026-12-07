@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { type CalendarBookingDto, BookingStatus } from '@point/shared';
 
+type WholeBooking = Extract<CalendarBookingDto, { readonly redacted: false }>;
+
 import {
   type BookingCan,
   type BookingCode,
@@ -31,7 +33,7 @@ const ma_hnin = {
 const ko_aung = { employeeId: 'ko-aung', can: holding({ [B3]: ['booking.view'] }) };
 const ma_thida = { employeeId: 'ma-thida', can: holding({}) };
 
-const item = (change: Partial<CalendarBookingDto> = {}): CalendarBookingDto => ({
+const item = (change: Partial<WholeBooking> = {}): CalendarBookingDto => ({
   id: 'bk1',
   branch_id: B3,
   booked_employee_id: 'ko-phyo-barber',
