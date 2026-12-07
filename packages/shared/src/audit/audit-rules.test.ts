@@ -68,7 +68,7 @@ describe('add-audit-log-screen · audit · PRIVATE_AUDIT_RULES', () => {
   });
 
   it('uses only keys that are permission codes or are not in the catalogue yet (fail closed — reading 2)', () => {
-    const codes = new Set(PERMISSIONS.map((entry) => entry.code));
+    const codes = new Set<string>(PERMISSIONS.map((entry) => entry.code));
     const keys = Object.values(PRIVATE_AUDIT_RULES).flatMap((rule) => [...rule.anyOf]);
     expect(keys.filter((key) => codes.has(key)).sort()).toStrictEqual(
       ['payroll.view', 'payroll.view', 'payroll.view', 'receivable.issue'].sort(),
