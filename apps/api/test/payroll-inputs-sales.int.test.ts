@@ -43,7 +43,13 @@ beforeAll(async () => {
       lines,
       payments: open
         ? []
-        : [{ method: 'CASH', amount: lines.reduce((n, l) => n + (l.removed === true ? 0 : l.price), 0), by: 'E005' }],
+        : [
+            {
+              method: 'CASH',
+              amount: lines.reduce((n, l) => n + (l.removed === true ? 0 : l.price), 0),
+              by: 'E005',
+            },
+          ],
       ...(open ? { open: true } : {}),
     });
   // 30/Sep 23:59 and 01/Oct 00:00 (MMT): the first is September, the second October.
