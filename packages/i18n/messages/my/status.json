@@ -186,6 +186,10 @@
     "INACTIVE": "ပိတ်ထား",
     "ARCHIVED": "Archive လုပ်ထား"
   },
+  "commission_plans": {
+    "ACTIVE": "အသုံးပြုဆဲ",
+    "INACTIVE": "ပိတ်ထား"
+  },
   "suppliers": {
     "ACTIVE": "အသုံးပြုဆဲ",
     "INACTIVE": "ပိတ်ထား",
