@@ -139,3 +139,22 @@ export type PayrollCategoryCreate = z.infer<typeof payrollCategoryCreateSchema>;
 export type PayrollCategoryUpdate = z.infer<typeof payrollCategoryUpdateSchema>;
 export type AllocationSharesRequest = z.infer<typeof allocationSharesSchema>;
 export type SalaryOverviewQuery = z.infer<typeof salaryOverviewQuerySchema>;
+
+/**
+ * API Part 5 `Salary` (P5.EPY.02 – 04): `basic_salary_amount` whole MMK as a JSON integer, dates
+ * `YYYY-MM-DD`, `current` = today is inside the row, `locked` = the row starts on or before the end of the
+ * last frozen period; timestamps are Myanmar time with milliseconds.
+ */
+export interface Salary {
+  readonly id: string;
+  readonly employee_id: string;
+  readonly basic_salary_amount: number;
+  readonly effective_from: string;
+  readonly effective_to: string | null;
+  readonly set_by: { readonly user_id: string; readonly display_name: string };
+  readonly note: string | null;
+  readonly current: boolean;
+  readonly locked: boolean;
+  readonly created_at: string;
+  readonly updated_at: string;
+}
