@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import { type Locale } from '@point/i18n';
 import {
+  type BookingCreate,
   type BookingCreatedDto,
   type E164,
   type Instant,
@@ -125,7 +126,7 @@ export function BookingDrawer({ prefill = {}, onClose, onSaved }: BookingDrawerP
   const selfOnly = branchId === undefined || !can('booking.create', { branchId });
   const self = me?.employee;
 
-  const form = useAppForm<BookingFormValues, unknown>(bookingFormSchema(branchId ?? ''), {
+  const form = useAppForm<BookingFormValues, BookingCreate>(bookingFormSchema(branchId ?? ''), {
     defaultValues: emptyBookingValues(
       today,
       selfOnly ? (self?.id ?? '') : (prefill.employeeId ?? ''),

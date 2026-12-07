@@ -194,7 +194,7 @@ describe('add-staff-booking · booking drawer · date and time', () => {
 
 describe('add-staff-booking · booking drawer · Save', () => {
   it('Scenario: Save sends the manage token and the total shown, shows "Booking saved" and opens the booking', async () => {
-    const success = vi.spyOn(toast, 'success').mockReturnValue('t');
+    const success = vi.spyOn(toast, 'success').mockImplementation(() => undefined);
     answers({ 'POST /api/v1/bookings': json(201, createdOf()) });
     open();
     await fillAll();
