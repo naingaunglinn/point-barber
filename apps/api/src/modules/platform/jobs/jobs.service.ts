@@ -197,6 +197,18 @@ export class Jobs implements OnApplicationBootstrap, OnApplicationShutdown {
     return new Set((result.rows as { singleton_key: string }[]).map((row) => row.singleton_key));
   }
 
+  /**
+   * How many jobs of `name` were created at or after `since`, whatever their state (the daily e-mail
+   * limit, ADR-007). Read inside the caller's transaction.
+   */
+  async countCreatedSince(tx: Tx, name: string, since: Date): Promise<number> {
+    const result = await fromPrisma(tx).executeSql(
+      `SELECT count(*) AS n FROM ${PGBOSS_SCHEMA}.job WHERE name = $1 AND created_on >= $2::timestamptz`,
+      [name, since],
+    );
+    return Number((result.rows as { n: string | number }[])[0]?.n ?? 0);
+  }
+
   private async startWorker({ name, handler, options }: Registration): Promise<void> {
     if (!this.config.env.JOBS_IN_API) return;
     await this.boss.work<never>(

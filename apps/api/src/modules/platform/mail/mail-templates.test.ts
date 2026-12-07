@@ -49,3 +49,28 @@ describe('the sign-in code e-mail (task 2.11)', () => {
     expect(() => templates.render('auth.email.otp', 'en', {})).toThrow(/missing parameter code/);
   });
 });
+
+// add-employee-management task 3.7 — D-AUTH-03 · design D9: the invite mail is the login link only.
+describe('the invite e-mail (task 3.7)', () => {
+  const params = { name: 'Ko Lin', link: 'https://app.point.test/login' };
+
+  it.each([
+    ['en', 'You have been added to Point Barbershop'],
+    ['my', 'ပွိုင့် ဘာဘာရှော့ မှာ သင့်ကို ထည့်ထားပါပြီ'],
+  ] as const)('renders %s with the link and no code or token', (locale, subject) => {
+    const mail = templates.render('auth.invite', locale, params);
+    expect(mail.subject).toBe(subject);
+    for (const body of [mail.text, mail.html]) {
+      expect(body).toContain('https://app.point.test/login');
+      expect(body).toContain('Ko Lin');
+      expect(body).not.toMatch(/[0-9]{8}|token|\?|[#&]=?code/i);
+    }
+    expect(mail.text.match(/https?:\/\/\S+/g)).toStrictEqual(['https://app.point.test/login']);
+  });
+
+  it('falls back to Myanmar when the user has no language (NULL)', () => {
+    expect(templates.render('auth.invite', null, params)).toStrictEqual(
+      templates.render('auth.invite', 'my', params),
+    );
+  });
+});
