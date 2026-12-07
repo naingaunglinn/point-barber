@@ -17,7 +17,6 @@ import { CancelReasonSeed } from './cancel-reasons/cancel-reason-seed.js';
 import { CancelReasonWrites } from './cancel-reasons/cancel-reason-writes.js';
 import { BookingCreate } from './bookings/booking-create.js';
 import { BookingDetails } from './bookings/booking-details.js';
-import { Bookings } from './bookings/bookings.js';
 import { MyBookings } from './bookings/my-bookings.js';
 import { BookingItems } from './bookings/booking-items.js';
 import { BookingPricing } from './bookings/booking-pricing.js';
@@ -94,7 +93,6 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingItems,
     BookingCreate,
     BookingDetails,
-    Bookings,
     MyBookings,
     BookingPricing,
     BookingTokenLock,
@@ -115,7 +113,6 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingVisitLookup,
     BookingItems,
     BookingView,
-    Bookings,
     BookingsCustomersReport,
     VisitCustomersRegistry,
   ],
