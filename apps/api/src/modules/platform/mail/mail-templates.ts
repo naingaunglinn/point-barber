@@ -20,6 +20,7 @@ interface Template {
 
 const TEMPLATES: Readonly<Record<string, Readonly<Record<Locale, Template>>>> = {
   'auth.email.otp': { en: authEn.email.otp, my: authMy.email.otp },
+  'auth.invite': { en: authEn.email.invite, my: authMy.email.invite },
 };
 
 const escapeHtml = (text: string) =>

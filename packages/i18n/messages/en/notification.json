@@ -2,8 +2,18 @@
   "job": {
     "failed": "Background job {job_name} failed after {attempts} attempts."
   },
+  "leave": {
+    "requested": "{employee} asked for leave on {dates}.",
+    "decided": "Your leave on {dates} was {status}.",
+    "cancelled": "The leave of {employee} on {dates} was cancelled."
+  },
   "login": {
     "new_device": "New sign-in on {device_label} on {at_date} at {at_time}."
+  },
+  "stock": {
+    "count_posted": "A stock count was posted: {different} products differ (short {short_quantity}, over {over_quantity}).",
+    "purchase_post_requested": "A purchase is waiting to post — {line_count} line(s).",
+    "purchase_posted": "Your purchase was posted — {line_count} line(s) are in stock."
   },
   "unknown": "You have a new notification."
 }

@@ -2,11 +2,13 @@ import {
   type Grant,
   type MeResponse,
   type ServiceCategoryDto,
+  type ServiceDto,
   type ServiceListItemDto,
   BranchStatus,
   ScopeType,
   ServiceStatus,
   serviceCategorySchema,
+  serviceSchema,
   serviceListItemSchema,
 } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
@@ -119,3 +121,21 @@ export const SERVICES = {
     duration_range: { min: 10, max: 20 },
   }),
 } as const;
+
+/** The three branches of `GET /v1/branches` in the service tests. */
+export const BRANCH_LIST = BRANCHES;
+
+/** `GET /v1/services/:id` (P2.SVC.03): Haircut sold at B1 – B3 for 30 minutes unless a test says otherwise. */
+export const serviceDetail = (members: Partial<ServiceDto> = {}): ServiceDto =>
+  serviceSchema.parse({
+    ...SERVICES.haircut,
+    description_mm: null,
+    description_en: null,
+    public_description_mm: null,
+    public_description_en: null,
+    image_attachment_id: null,
+    image_url: null,
+    branches: BRANCHES.map(({ id }) => ({ branch_id: id, sold: true, duration_minutes: 30 })),
+    options: { groups: [], variants: [] },
+    ...members,
+  });

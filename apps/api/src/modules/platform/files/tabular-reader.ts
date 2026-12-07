@@ -1,3 +1,4 @@
+import { ReadStream } from 'node:fs';
 import { Readable } from 'node:stream';
 
 import { IMPORT_MAX_CELL_CHARS, IMPORT_MAX_COLUMNS, IMPORT_MAX_SCAN_ROWS } from '@point/shared';
@@ -178,6 +179,11 @@ interface SheetReader {
   [Symbol.asyncIterator](): AsyncIterator<ExcelJS.Row>;
 }
 
+/** A sheet passed over: what exceljs reads it from (`WorksheetReader.iterator`: a temp file stream or the zip entry). */
+interface SkippedSheet {
+  readonly iterator?: unknown;
+}
+
 /** The sheet to read: `sheet_name`, else the first one the workbook lists. */
 function wanted(reader: ExcelJS.stream.xlsx.WorkbookReader, sheetName: string | null | undefined) {
   return (sheet: SheetReader): boolean => {
@@ -269,7 +275,13 @@ async function openXlsx(input: Readable, sheetName: string | null | undefined): 
         target = next.value as unknown as SheetReader;
         break;
       }
+      // A sheet stored before the shared strings is buffered to a temp file, which `next()` deletes while the
+      // sheet's read stream may still be opening: its ENOENT would be an uncaught error. Close that stream.
+      const skipped = (next.value as unknown as SkippedSheet).iterator;
+      const buffered = skipped instanceof ReadStream ? skipped : undefined;
+      buffered?.on('error', () => undefined);
       next = await source.guard(sheets.next());
+      buffered?.destroy();
     }
     if (target === undefined) throw new TabularFileUnreadable('sheet_not_found');
     const rows = target[Symbol.asyncIterator]();
