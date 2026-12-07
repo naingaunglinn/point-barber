@@ -396,6 +396,9 @@ describe('add-stock-levels-usage · inventory · Low-stock recipients', () => {
     expect(sorted(low[0]?.rooms)).toStrictEqual(
       [`branch:${branches.B2}`, `user:${users.E001}`, `user:${users.E003}`].sort(),
     );
+    for (let tries = 0; tries < 200 && (await countOf(users.E003, 'stock.low')) === 0; tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
     expect(await countOf(users.E003, 'stock.low')).toBe(1);
     // U Kyaw Zin crossed it himself and is told; Ma Hnin is B3 only; Ko Aung holds no `stock.view`.
     expect((await notificationsOf(users.E001, 'stock.low')).length).toBeGreaterThan(2);
