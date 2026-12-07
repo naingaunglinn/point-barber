@@ -218,7 +218,7 @@ function repeatedCodes<const T extends Record<string, number>>(set: T) {
     for (const text of texts) {
       const parsed = /^\d+$/.test(text) ? code.safeParse(Number(text)) : undefined;
       if (parsed === undefined || !parsed.success) {
-        ctx.issues.push({ code: 'invalid_value', values: allowed, input: value });
+        ctx.issues.push({ code: 'invalid_value', values: [...allowed], input: value });
         return z.NEVER;
       }
       if (!codes.includes(parsed.data)) codes.push(parsed.data);

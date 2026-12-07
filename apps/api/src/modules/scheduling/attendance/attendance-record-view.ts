@@ -140,7 +140,7 @@ export class AttendanceRecordView {
 }
 
 /** A stored smallint as the wire member of a named set (`codeOf` in the schema). */
-function toCode<T extends Record<string, number>>(set: T, value: number): T[keyof T] {
+export function toCode<T extends Record<string, number>>(set: T, value: number): T[keyof T] {
   const found = Object.values(set).find((code): code is T[keyof T] => code === value);
   if (found === undefined) throw new Error(`unknown code ${value}`);
   return found;
