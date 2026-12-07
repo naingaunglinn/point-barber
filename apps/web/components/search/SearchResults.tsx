@@ -135,9 +135,10 @@ export function SearchResults({
             aria-labelledby={headingId}
             data-testid={`search-group-${group}`}
           >
-            <h3 id={headingId} className="px-3 pb-1 text-xs font-semibold text-muted-foreground">
+            {/* Not a heading: a listbox group is named by its label, and only options may stand in it. */}
+            <div id={headingId} className="px-3 pb-1 text-xs font-semibold text-muted-foreground">
               {t(`group.${group}`)}
-            </h3>
+            </div>
             {options.map((option) => {
               const at = index;
               index += 1;
