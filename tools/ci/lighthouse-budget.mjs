@@ -2,7 +2,7 @@
 // reports of one page (mobile profile, a few runs) and the page's own HTML,
 //   - LCP     ≤ 2.5 s   (median of the runs),
 //   - CLS     ≤ 0.1     (median of the runs),
-//   - first-load JavaScript ≤ 180 KB gzip (owner, 03/Dec/2026: FE-PERF-01 re-based from 90 KB, measured after Zod left the client first load) — the scripts the document itself names (`<script src>` and the script
+//   - first-load JavaScript ≤ 190 KB gzip (owner: FE-PERF-01 re-based from 90 KB to 180 KB on 03/Dec/2026, then to 190 KB on 07/Dec/2026 — chat answer after the CI measured 188 KB with Zod out of the client first load) — the scripts the document itself names (`<script src>` and the script
 //     preloads), which is what a visitor downloads before anything runs. The animation chunks are `next/dynamic`
 //     imports that load after hydration, so they are not in the document and are not counted ("before the animation
 //     libraries"). The size is the gzip size of each file's bytes, level 9, whatever the server sent.
@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
-export const BUDGET = { lcpMs: 2500, cls: 0.1, firstLoadGzipBytes: 180 * 1024 };
+export const BUDGET = { lcpMs: 2500, cls: 0.1, firstLoadGzipBytes: 190 * 1024 };
 
 /** The script addresses a document names: `<script src>` and `<link rel="preload|modulepreload" as="script">`. */
 export function scriptsOf(html) {

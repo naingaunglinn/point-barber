@@ -2,7 +2,7 @@
 # Its own file, so it does not share an edit with the blocks of ci.yml (Dev 2's add-ci-checks, #84). It builds the
 # stack with the fixture data, runs Lighthouse (the mobile profile: a mid-range phone, simulated slow 4G) three times
 # on `/en` and `/my/branches/B3`, and fails when the median LCP is over 2.5 s, the median CLS over 0.1, or the first-load
-# JavaScript of the page over 180 KB gzip (the owner re-based FE-PERF-01 on 03/Dec/2026) (the animation chunks load after hydration and are not in it).
+# JavaScript of the page over 190 KB gzip (the owner re-based FE-PERF-01 to 180 KB on 03/Dec/2026 and to 190 KB on 07/Dec/2026) (the animation chunks load after hydration and are not in it).
 # The numbers are checked by tools/ci/lighthouse-budget.mjs, which has its own unit test.
 name: Lighthouse
 

@@ -10,7 +10,7 @@ import {
 } from './lighthouse-budget.mjs';
 
 // add-public-website-pages task 8.3 — spec "Pages meet the performance budgets …" (FE-PERF-01 · FE-QA-05):
-// LCP ≤ 2.5 s, CLS ≤ 0.1, first-load JavaScript ≤ 180 KB gzip (owner 03/Dec/2026, re-based from 90 KB) before the animation libraries.
+// LCP ≤ 2.5 s, CLS ≤ 0.1, first-load JavaScript ≤ 190 KB gzip (owner: 180 KB on 03/Dec/2026, 190 KB on 07/Dec/2026, re-based from 90 KB) before the animation libraries.
 describe('scriptsOf — the first-load scripts a document names', () => {
   it('reads script sources and script preloads, once each, and no inline script', () => {
     const html = [
@@ -44,9 +44,9 @@ describe('problemsOf', () => {
       }),
     ).toEqual([]);
   });
-  it('Scenario: The budget check — a home page of 185 KB gzip fails the job', () => {
-    expect(problemsOf({ ...ok, firstLoadGzipBytes: 185 * 1024 })).toEqual([
-      'first-load JavaScript 185.0 KB gzip > 180 KB',
+  it('Scenario: The budget check — a home page of 195 KB gzip fails the job', () => {
+    expect(problemsOf({ ...ok, firstLoadGzipBytes: 195 * 1024 })).toEqual([
+      'first-load JavaScript 195.0 KB gzip > 190 KB',
     ]);
   });
   it('fails LCP above 2.5 s and CLS above 0.1', () => {
