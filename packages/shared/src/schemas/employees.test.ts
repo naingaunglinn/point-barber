@@ -160,11 +160,11 @@ describe('employeeCreateSchema (task 1.5)', () => {
   });
 
   it('scope 2 needs at least one branch; scope 1 needs none', () => {
-    for (const branch_ids of [[], undefined]) {
+    for (const branches of [[], undefined]) {
       expect(
         issuesOf(employeeCreateSchema, {
           ...LIN,
-          role_assignments: [{ role_id: ROLE, scope_type: 2, branch_ids }],
+          role_assignments: [{ role_id: ROLE, scope_type: 2, branch_ids: branches }],
         }),
       ).toMatchObject([
         { code: 'too_small', minimum: 1, path: ['role_assignments', 0, 'branch_ids'] },
