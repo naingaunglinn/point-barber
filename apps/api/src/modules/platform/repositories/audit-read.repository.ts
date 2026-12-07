@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { ExpenseCategorySystemCode } from '@point/shared';
 
+import type { GrantSet } from '../../../common/access/grant-set.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { Prisma } from '../../../generated/prisma/client.js';
+import { AuditVisibility } from './audit-visibility.js';
 
 // AuditReadRepository (add-audit-log-screen design D1 · D4): the three reads of P8.AUD.01 / 02 over `audit_events`,
 // plus `user_sessions` for the device. `platform` owns `audit_events` and reads `user_sessions`, `attachments`,
@@ -54,9 +56,27 @@ const COLUMNS = Prisma.sql`a.id::text AS id, a.occurred_at, a.source::int AS sou
 
 const FROM = Prisma.sql`FROM audit_events a LEFT JOIN user_sessions s ON s.id = a.actor_session_id`;
 
+/** Whose eyes: the grant set of the request and the signed-in user (`me` of the own-row rule). */
+export interface AuditCaller {
+  readonly grants: GrantSet;
+  readonly userId: string;
+}
+
+/** An opaque SQL fragment over alias `a`; only this repository layer builds or reads it. */
+export type AuditVisible = Prisma.Sql;
+
 @Injectable()
 export class AuditReadRepository {
   /** The ids of the SALARY system expense category (design D3); none while Part 7 has not made it. */
+  /** The row-visibility predicate of one caller (P8-RULE · private rows need company-scope keys). */
+  async visibleTo(db: Tx, caller: AuditCaller): Promise<AuditVisible> {
+    return AuditVisibility.predicate({
+      grants: caller.grants,
+      userId: caller.userId,
+      salaryCategoryIds: await this.salaryCategoryIds(db),
+    });
+  }
+
   async salaryCategoryIds(db: Tx): Promise<string[]> {
     const rows = await db.$queryRaw<{ id: string }[]>`
       SELECT id::text AS id FROM expense_categories
@@ -68,7 +88,7 @@ export class AuditReadRepository {
   page(
     db: Tx,
     filter: AuditListFilter,
-    visible: Prisma.Sql,
+    visible: AuditVisible,
     cursorId: string | undefined,
     take: number,
   ): Promise<AuditListRow[]> {
@@ -109,7 +129,7 @@ export class AuditReadRepository {
   }
 
   /** One row with its images, only when the caller may see it (a hidden row is no row — 404). */
-  async one(db: Tx, id: string, visible: Prisma.Sql): Promise<AuditDetailRow | null> {
+  async one(db: Tx, id: string, visible: AuditVisible): Promise<AuditDetailRow | null> {
     const rows = await db.$queryRaw<AuditDetailRow[]>`
       SELECT ${COLUMNS}, a.before_data, a.after_data ${FROM}
        WHERE a.id = ${id}::uuid AND ${visible}`;
@@ -121,7 +141,7 @@ export class AuditReadRepository {
     db: Tx,
     requestId: string,
     exceptId: string,
-    visible: Prisma.Sql,
+    visible: AuditVisible,
     take: number,
   ): Promise<AuditListRow[]> {
     return db.$queryRaw<AuditListRow[]>`

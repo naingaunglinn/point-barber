@@ -17,21 +17,20 @@ import { Clock } from '../../../common/clock/clock.js';
 import { PrismaService } from '../../../common/database/prisma.service.js';
 import { decodeCursor, encodeCursor } from '../../../common/http/cursor.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
-import type { Prisma } from '../../../generated/prisma/client.js';
 import { UploaderNames } from '../attachments/uploader-names.js';
 import { linkPath } from './audit-links.js';
-import { AuditReadRepository, type AuditListRow } from './audit-read.repository.js';
+import {
+  AuditReadRepository,
+  type AuditCaller,
+  type AuditListRow,
+  type AuditVisible,
+} from '../repositories/audit-read.repository.js';
 import { changesOf, redactImage } from './audit-redaction.js';
-import { AuditVisibility } from './audit-visibility.js';
 
 // The audit log's two reads (add-audit-log-screen design D1 · D2 · D4 · D6 · P8.AUD.01 / 02). Reading writes no
 // audit row and no event (D-AUD-02 · API-AUD-01). The caller's grants decide every row through one SQL predicate.
 
-/** Whose eyes: the grant set of the request and the signed-in user (`me` of the own-row rule). */
-export interface AuditCaller {
-  readonly grants: GrantSet;
-  readonly userId: string;
-}
+export type { AuditCaller };
 
 /** `related[]` is bounded like every list (CG-PERF-02): one request writes a handful of rows. */
 const RELATED_LIMIT = 100;
@@ -111,12 +110,8 @@ export class AuditReadService {
     });
   }
 
-  private async visible(caller: AuditCaller): Promise<Prisma.Sql> {
-    return AuditVisibility.predicate({
-      grants: caller.grants,
-      userId: caller.userId,
-      salaryCategoryIds: await this.repository.salaryCategoryIds(this.prisma),
-    });
+  private async visible(caller: AuditCaller): Promise<AuditVisible> {
+    return this.repository.visibleTo(this.prisma, caller);
   }
 
   private async items(rows: readonly AuditListRow[]): Promise<AuditEventListItem[]> {
