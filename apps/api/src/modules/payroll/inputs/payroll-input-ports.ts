@@ -44,6 +44,8 @@ export interface RefundItemRow {
   readonly refunded_at: Date;
   readonly business_date: BusinessDate;
   readonly amount: bigint;
+  /** The service description of the refunded sale line — the label of a REVERSAL (D-COM-04). */
+  readonly description: string;
 }
 
 /** Implemented by `sales`. */
