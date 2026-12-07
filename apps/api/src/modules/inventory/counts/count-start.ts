@@ -13,6 +13,7 @@ import { Audit } from '../../platform/index.js';
 import { StockCountsRepository } from '../repositories/stock-counts.repository.js';
 import { assertNoZawgyi } from '../transfers/transfer-checks.js';
 import { CountDto } from './count-dto.js';
+import { CountEvents } from './count-events.js';
 import { CountScope } from './count-scope.js';
 
 // P6.CNT.02 — start a count (add-stock-counts design D4 · D5 · P6-RULE-10 · P6-RULE-12 · owner D8 · R2-2): one
@@ -36,6 +37,7 @@ export class CountStart {
     private readonly dto: CountDto,
     private readonly company: CurrentCompany,
     private readonly audit: Audit,
+    private readonly events: CountEvents,
     private readonly clock: Clock,
   ) {}
 
@@ -104,7 +106,9 @@ export class CountStart {
         line_count: lines.length,
       },
     });
-    return this.dto.detail(tx, row);
+    const detail = await this.dto.detail(tx, row);
+    this.events.updated(detail);
+    return detail;
   }
 }
 
