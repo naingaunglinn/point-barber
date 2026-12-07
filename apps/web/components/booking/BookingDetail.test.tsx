@@ -64,8 +64,8 @@ describe('add-staff-booking · booking detail', () => {
           location_type: 2,
           home_address: 'No. 5, Test Lane',
           home_address_note: 'Blue gate',
-          transport_fee_amount: '2000',
-          total_amount: '12000',
+          transport_fee_amount: 2_000,
+          total_amount: 12_000,
         }),
       ),
     });
@@ -144,7 +144,7 @@ describe('add-staff-booking · booking detail', () => {
 
   it('Scenario: a CANCELLED booking shows the cancel block and no Edit', async () => {
     const cancelled = bookingOf({
-      status: 0,
+      status: BookingStatus.CANCELLED,
       cancel: {
         cancelled_at: '2026-10-05T09:00:00+06:30',
         reason: { id: BOOKING_IDS.MIN, name_mm: 'ဖုန်းမှား', name_en: 'Wrong phone', system_code: null },

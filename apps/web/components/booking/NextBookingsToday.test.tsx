@@ -32,7 +32,7 @@ afterEach(() => {
 const cancelled = (actor: number) =>
   bookingOf({
     id: '0199a3f2-0000-7000-8010-000000000003',
-    status: 0,
+    status: BookingStatus.CANCELLED,
     customer_name: 'Ko Htet',
     cancel: {
       cancelled_at: '2026-10-05T09:00:00+06:30',
