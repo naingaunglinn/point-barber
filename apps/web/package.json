@@ -3,7 +3,9 @@
   "private": true,
   "sideEffects": [
     "*.css",
-    "./lib/zod-jitless.ts"
+    "./lib/zod-jitless.ts",
+    "./lib/employees/employee-tabs.tsx",
+    "./lib/eligibility/employee-services-tab.tsx"
   ],
   "scripts": {
     "dev": "node scripts/copy-fonts.mjs && node scripts/copy-vendor.mjs && cross-env NEXT_PUBLIC_DEV_CATALOGUE=1 node scripts/write-catalogue-flag.mjs && next dev --port 3100",
