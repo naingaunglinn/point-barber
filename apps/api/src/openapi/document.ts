@@ -358,10 +358,27 @@ const REPORT_PATHS = {
     },
   },
   '/reports/sales': reportPath('reportSales', '① Sales summary (P8.RPT.02)', 'report_sales.view', [
-    'compare',
-    'group_by',
-    'detail',
-    'sort',
+    { name: 'compare', in: 'query', schema: { type: 'boolean' } },
+    uuidListParameter('category_id'),
+    uuidListParameter('service_id'),
+    uuidListParameter('product_id'),
+    {
+      name: 'line_type',
+      in: 'query',
+      style: 'form',
+      explode: true,
+      schema: { type: 'array', items: { type: 'integer', enum: [1, 2, 3] } },
+    },
+    {
+      name: 'group_by',
+      in: 'query',
+      schema: {
+        type: 'string',
+        enum: ['day', 'week', 'month', 'branch', 'category', 'service', 'product'],
+      },
+    },
+    { name: 'detail', in: 'query', schema: { type: 'string', enum: ['sales'] } },
+    { name: 'sort', in: 'query', schema: { type: 'string' } },
   ]),
   '/reports/barber-performance': reportPath(
     'reportBarberPerformance',

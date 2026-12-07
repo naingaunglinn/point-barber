@@ -42,6 +42,7 @@
   "tab": {
     "profile": "Profile",
     "branches": "Branches",
+    "schedule": "Schedule",
     "access": "Access"
   },
   "toast": {
