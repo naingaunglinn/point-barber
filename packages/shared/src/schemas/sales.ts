@@ -247,6 +247,17 @@ export const warningSchema = z.strictObject({
   items: z.array(z.record(z.string(), z.unknown())).optional(),
 });
 
+/**
+ * `params` of the price warnings of a START from a booking (`WarningCode` BOOKED_PRICE_KEPT and
+ * PERFORMER_PRICE_LOWER — P4-RULE-05 · owner B4): the line it belongs to and the two amounts in whole MMK; `performer_amount`
+ * is null when the performer's quote does not sell the item (owner, 26/Nov/2026, point-sdd #40 item 6).
+ */
+export const priceWarningParamsSchema = z.strictObject({
+  sale_item_id: z.uuid(),
+  booked_amount: wireAmount,
+  performer_amount: wireAmount.nullable(),
+});
+
 /** `SaleDiscount` — the applied discount (a code or an approved request). */
 export const saleDiscountSchema = z.strictObject({
   source: z.enum(['code', 'request']),

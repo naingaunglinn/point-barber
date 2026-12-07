@@ -303,6 +303,9 @@ describe('TabularReader XLSX', () => {
     });
     expect(await readXlsx(bytes, 'second')).toEqual({ headers: ['b'], rows: [['2']] });
     await expect(readXlsx(bytes, 'third')).rejects.toBeInstanceOf(TabularFileUnreadable);
+    // A passed-over sheet's temp file is deleted as the reader moves on; an ENOENT of its stream would surface
+    // as an uncaught error a few ticks later, so give it the time to show inside this test.
+    await new Promise((resolve) => setTimeout(resolve, 100));
   });
 
   it('gives a date cell as its Excel serial number and a formula cell as its shown result', async () => {

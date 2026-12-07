@@ -57,6 +57,16 @@ export class CompanyAdmin {
     return holders.some((codes) => this.isCompanyAdminRole(codes));
   }
 
+  /**
+   * Another active company admin exists besides `employeeId` (P1-RULE-12 · P1-RULE-14 · design D7): the
+   * other admin's user status is not read. Call it after `lock`, so that two admins switching each other
+   * off cannot both pass.
+   */
+  async otherActiveExists(tx: Tx, employeeId: string): Promise<boolean> {
+    const holders = await this.roles.activeEmployeesCompanyScopeRoleCodes(tx, employeeId);
+    return holders.some((codes) => this.isCompanyAdminRole(codes));
+  }
+
   /** Adds newly created codes to every company-admin role; one role.permissions_set row each. */
   async grantToAdminRoles(tx: Tx, created: readonly { code: string; id: string }[]): Promise<void> {
     const now = this.clock.now();

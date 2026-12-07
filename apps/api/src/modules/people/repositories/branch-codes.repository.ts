@@ -11,6 +11,15 @@ export class BranchCodesRepository {
     return row?.code ?? null;
   }
 
+  /** The id and code of each of `ids` that is a branch; bounded by the ids asked for. */
+  async codesOf(db: Tx, ids: readonly string[]): Promise<{ id: string; code: string }[]> {
+    return db.branches.findMany({
+      where: { id: { in: [...ids] } },
+      select: { id: true, code: true },
+      take: ids.length,
+    });
+  }
+
   /** The ids among `ids` that are branches; bounded by the ids asked for. */
   async existing(db: Tx, ids: readonly string[]): Promise<string[]> {
     const rows = await db.branches.findMany({

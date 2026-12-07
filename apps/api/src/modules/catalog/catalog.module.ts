@@ -32,6 +32,7 @@ import { CatalogRepository } from './repositories/catalog.repository.js';
 import { OptionsRepository } from './repositories/options.repository.js';
 import { EligibilityRepository } from './repositories/eligibility.repository.js';
 import { ServiceListRepository } from './repositories/service-list.repository.js';
+import { PriceRows } from './prices/price-rows.js';
 import { ServiceWritesRepository } from './repositories/service-writes.repository.js';
 import { ServiceWrites } from './service-writes/service-writes.js';
 import { ServiceCatalog } from './service-list/service-catalog.js';
@@ -69,6 +70,7 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     PriceCopy,
     PriceWithdraw,
     PriceWriteRepository,
+    PriceRows,
     ServiceWritesRepository,
     ServiceWrites,
     PriceQuote,
