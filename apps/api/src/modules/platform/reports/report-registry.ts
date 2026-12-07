@@ -32,6 +32,8 @@ export class ReportRegistry {
         filters: definition.filters,
         details: definition.details,
         defaultDetail: definition.defaultDetail,
+        defaultPreset: definition.defaultPreset ?? 'this_month',
+        futureDays: definition.futureDays,
       },
       prepare: (raw): PreparedReport => {
         const parsed = definition.querySchema.safeParse(raw);

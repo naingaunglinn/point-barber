@@ -5,6 +5,7 @@ import type { Locale } from '@point/i18n';
 
 import { getSite } from '../../lib/site/loaders';
 import { AnnouncementBar } from './AnnouncementBar';
+import { SiteContactsProvider } from './SiteContacts';
 import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
 
@@ -25,7 +26,9 @@ export async function SiteChrome({
         <AnnouncementBar locale={locale} announcement={announcement} />
       )}
       <SiteHeader locale={locale} company={site.company} />
-      <main id="content">{children}</main>
+      <main id="content">
+        <SiteContactsProvider branches={site.branches}>{children}</SiteContactsProvider>
+      </main>
       <SiteFooter locale={locale} site={site} />
     </>
   );
