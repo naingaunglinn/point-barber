@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { Locale } from '@point/i18n';
 import {
   type SaleDto,
+  type SaleItemDto,
   SaleItemLineType,
   type VisitDto,
   VisitStatus,
@@ -15,6 +16,7 @@ import {
 import { Button, FormAlert, toast } from '@point/ui';
 
 import { useLateEntryStep } from '../../../../../components/pos/LateEntryStep';
+import type { PriceChange } from '../../../../../components/pos/PriceOverrideDialog';
 import { ProductSheet } from '../../../../../components/pos/ProductSheet';
 import { SaleLines } from '../../../../../components/pos/SaleLines';
 import { ServicePicker } from '../../../../../components/pos/ServicePicker';
@@ -98,6 +100,18 @@ export function SaleLinesEditor({
       stored,
     );
 
+  // P4.SAL.07 (add-price-override task 4.1): the answer is the sale; a refusal reads in the dialog, and a 409
+  // reloads the sale (`useAction` — AD-PERF-04).
+  const changePrice = (item: SaleItemDto, change: PriceChange) =>
+    action.run(
+      () =>
+        api<SaleDto>(`/sales/${sale.id}/items/${item.id}/price`, {
+          method: 'POST',
+          body: change,
+        }),
+      store.sale,
+    );
+
   return (
     <section className="grid gap-3">
       {action.problem !== null && <FormAlert problem={action.problem} />}
@@ -107,6 +121,9 @@ export function SaleLinesEditor({
         durations={durations}
         canEdit={sale.actions.edit_lines}
         busy={action.pending}
+        canChangePrice={sale.actions.override_price}
+        onChangePrice={changePrice}
+        priceProblem={action.problem}
         onQuantity={(item, quantity) => setQuantity(item.id, quantity)}
         onRemove={(itemId, reason) =>
           action.run(
