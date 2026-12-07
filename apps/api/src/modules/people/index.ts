@@ -20,6 +20,11 @@ export {
   type EligibilityFilterKey,
   type EligibilityKeep,
 } from './picker/eligibility-filter.js';
+export {
+  type StatusWarningContext,
+  type StatusWarningProvider,
+  StatusWarnings,
+} from './employees/status-warnings.js';
 export { InvitedUsers } from './employees/invited-users.js';
 export { PublicPeople } from './directory/public-people.js';
 export { PeopleModule } from './people.module.js';
