@@ -46,3 +46,5 @@ export type {
   NextAvailable,
   Unqualified,
 } from './availability/availability-types.js';
+// add-booking-calendar (design D1 · task 2.1): who works at a branch on a range of dates — the calendar feed's shown employees.
+export { Roster } from './shifts/roster.js';

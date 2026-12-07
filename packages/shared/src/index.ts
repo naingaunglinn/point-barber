@@ -54,6 +54,7 @@ export * from './schemas/auth.js';
 export * from './schemas/availability.js';
 export * from './schemas/booking.js';
 export * from './schemas/branches.js';
+export * from './schemas/calendar.js';
 export * from './schemas/cancel-reasons.js';
 export * from './schemas/catalog.js';
 export * from './schemas/catalogue-code.js';
