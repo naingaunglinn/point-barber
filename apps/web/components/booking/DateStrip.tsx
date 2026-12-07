@@ -1,8 +1,7 @@
 'use client';
 
-import { cn } from 'cn';
 import { type AvailabilityDate, formatDate, formatWeekday } from '@point/shared';
-import { Skeleton, useFormat } from '@point/ui';
+import { Button, Skeleton, useFormat } from '@point/ui';
 import { useTranslations } from 'next-intl';
 
 // The staff date strip (AD-BKG-01 6 · P2.AVL.01 · P2-RULE-10 · add-staff-booking task 7.5): the days of the
@@ -35,26 +34,20 @@ export function DateStrip({ dates, value, onChange }: DateStripProps) {
         const open = day.state === 'available';
         return (
           <li key={day.date} className="shrink-0">
-            <button
-              type="button"
+            <Button
+              variant={chosen ? 'primary' : 'secondary'}
               disabled={!open}
               aria-pressed={chosen}
               aria-label={`${formatDate(day.date, format)}${open ? '' : ` — ${t(`state.${day.state}`)}`}`}
               data-testid={`booking-date-${day.date}`}
               data-state={day.state}
               onClick={() => onChange(day.date)}
-              className={cn(
-                'flex min-h-14 min-w-14 flex-col items-center justify-center rounded-md border px-2 text-sm',
-                chosen
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border hover:bg-muted',
-                !open && 'opacity-50',
-              )}
+              className="h-auto min-h-14 min-w-14 flex-col px-2 text-sm"
             >
               <span className="text-xs">{formatWeekday(isoWeekday(day.date), format)}</span>
               <span className="font-numeric font-semibold">{DAY.exec(day.date)?.[1]}</span>
               {!open && <span className="text-xs">{t(`state.${day.state}`)}</span>}
-            </button>
+            </Button>
           </li>
         );
       })}

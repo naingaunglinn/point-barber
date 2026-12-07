@@ -73,7 +73,7 @@ export function maSuLookup(upcoming = true): CustomerLookupDto {
     id: BOOKING_IDS.MA_SU,
     name: 'Ma Su',
     phone: '+95977123456',
-    status: 1,
+    status: CustomerStatus.ACTIVE,
     notes: null,
     last_visit_at: '2026-10-01T15:00:00+06:30',
     upcoming_bookings: upcoming
@@ -112,7 +112,9 @@ export function quoteOf(
     complete: true,
     items,
     transport_fee_amount: fee,
-    subtotal_amount: items.reduce((sum, item) => sum + item.unit_price_amount, 0),
+    subtotal_amount: moneyToWire(
+      sumMoney(items.map((item) => moneyFromWire(item.unit_price_amount))),
+    ),
     duration_minutes: items.reduce((sum, item) => sum + item.duration_minutes, 0),
     block_minutes: items.reduce(
       (sum, item) => sum + item.duration_minutes + item.buffer_minutes,
@@ -168,10 +170,10 @@ export function createdOf(id = BOOKING_IDS.BK_SU): BookingCreatedDto {
     id,
     branch_id: IDS.B3,
     business_date: '2026-10-05',
-    status: 1,
-    channel: 2,
+    status: BookingStatus.BOOKED,
+    channel: BookingChannel.STAFF,
     created_by: { user_id: IDS.AUNG_USER, display_name: 'Ma Hnin' },
-    customer: { id: BOOKING_IDS.MA_SU, name: 'Ma Su', phone: '+95977123456', status: 1 },
+    customer: { id: BOOKING_IDS.MA_SU, name: 'Ma Su', phone: '+95977123456', status: CustomerStatus.ACTIVE },
     customer_name: 'Ma Su',
     booked_employee: { id: BOOKING_IDS.AUNG, display_name: 'Ko Aung' },
     location_type: 1,

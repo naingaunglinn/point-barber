@@ -35,8 +35,8 @@ const AUNG = BOOKING_IDS.AUNG;
 const ITEM = IDS.HAIRCUT;
 const ASK = `branch_id=${IDS.B3}&location_type=1&item=${ITEM}&employee_id=${AUNG}`;
 const SLOTS_2PM = [
-  ['2026-10-05T14:00:00.000+06:30', '2026-10-05T14:30:00.000+06:30'],
-  ['2026-10-05T14:30:00.000+06:30', '2026-10-05T15:00:00.000+06:30'],
+  ['2026-10-05T14:00:00+06:30', '2026-10-05T14:30:00+06:30'],
+  ['2026-10-05T14:30:00+06:30', '2026-10-05T15:00:00+06:30'],
 ] as [string, string][];
 const QUOTE = quoteOf([quotedItem(ITEM, 10_000, 30)]);
 const fetchMock = vi.fn<typeof fetch>();
@@ -165,7 +165,7 @@ describe('add-staff-booking · booking drawer · date and time', () => {
     answers({
       [`GET /api/v1/availability/slots?${ASK}&date=2026-10-07`]: json(
         200,
-        slotsOf('2026-10-07', [['2026-10-07T10:00:00.000+06:30', '2026-10-07T10:30:00.000+06:30']]),
+        slotsOf('2026-10-07', [['2026-10-07T10:00:00+06:30', '2026-10-07T10:30:00+06:30']]),
       ),
     });
     open();
@@ -209,7 +209,7 @@ describe('add-staff-booking · booking drawer · Save', () => {
       branch_id: IDS.B3,
       location_type: 1,
       booked_employee_id: AUNG,
-      starts_at: '2026-10-05T14:00:00.000+06:30',
+      starts_at: '2026-10-05T14:00:00+06:30',
       items: [{ service_id: ITEM }],
       phone: '09 7712 3456',
       customer_name: 'Ma Su',
@@ -234,7 +234,10 @@ describe('add-staff-booking · booking drawer · Save', () => {
 
   it('Scenario: no reply — the second Save carries the same manage token and the 200 replay is the booking', async () => {
     let attempt = 0;
+    // The price moved to 11,000: the quote read again after the refusal says so, as the server's does.
+    const NEW_QUOTE = quoteOf([quotedItem(ITEM, 11_000, 30)]);
     answers({
+      'POST /api/v1/prices/quote': () => json(200, attempt === 0 ? QUOTE : NEW_QUOTE),
       'POST /api/v1/bookings': () => {
         attempt += 1;
         if (attempt === 1) throw new TypeError('Failed to fetch');
@@ -310,14 +313,17 @@ describe('add-staff-booking · booking drawer · Save', () => {
 
   it('Scenario: the price changed — the new total shows and a second Save sends it', async () => {
     let attempt = 0;
+    // The price moved to 11,000: the quote read again after the refusal says so, as the server's does.
+    const NEW_QUOTE = quoteOf([quotedItem(ITEM, 11_000, 30)]);
     answers({
+      'POST /api/v1/prices/quote': () => json(200, attempt === 0 ? QUOTE : NEW_QUOTE),
       'POST /api/v1/bookings': () => {
         attempt += 1;
         return attempt === 1
           ? json(
               409,
               problem(409, 'price_changed', {
-                context: { quote: quoteOf([quotedItem(ITEM, 11_000, 30)]) },
+                context: { quote: NEW_QUOTE },
               }),
             )
           : json(201, createdOf());
