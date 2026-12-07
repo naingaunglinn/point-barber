@@ -37,6 +37,7 @@ import {
   notificationReadAll,
   notificationUpdated,
   paymentVoided,
+  payrollRunUpdated,
   receivableChanged,
   SESSION_UPDATE_REASONS,
   STOCK_CHANGE_SOURCES,
@@ -85,6 +86,7 @@ describe('realtime catalogue — finance entries', () => {
       'notification.read_all',
       'notification.updated',
       'payment.voided',
+      'payroll.run_updated',
       'receivable.changed',
       'sale.cancelled',
       'sale.finished',
@@ -947,5 +949,30 @@ describe('realtime catalogue — attendance.clocked', () => {
         at: '2026-10-05T10:12:00+06:30',
       },
     });
+  });
+});
+
+// add-payroll-runs task 2.3 — the `payroll.run_updated` row (API-RT-02 · P5-RULE-19): four members, no amount.
+const RUN_ID = '6b2e1a40-7d3c-4f5a-9b8e-2c1d0e9f8a7b';
+
+describe('add-payroll-runs · the payroll.run_updated catalogue row (task 2.3)', () => {
+  it('is registered once, with the payroll_runs entity', () => {
+    expect(REALTIME_EVENTS.filter((entry) => entry.name === 'payroll.run_updated')).toHaveLength(1);
+    expect(payrollRunUpdated.entity).toStrictEqual({ type: 'payroll_runs', id_member: 'run_id' });
+  });
+
+  it('accepts { run_id, status, period_start, period_end } and nothing else', () => {
+    const payload = {
+      run_id: RUN_ID,
+      status: 1,
+      period_start: '2026-09-01',
+      period_end: '2026-09-30',
+    };
+    expect(payrollRunUpdated.payload.safeParse(payload).success).toBe(true);
+    expect(payrollRunUpdated.payload.safeParse({ ...payload, net_amount: 1 }).success).toBe(false);
+    expect(payrollRunUpdated.payload.safeParse({ ...payload, status: 7 }).success).toBe(false);
+    expect(Object.keys(payrollRunUpdated.payload.shape).some((name) => moneyMember(name, 1))).toBe(
+      false,
+    );
   });
 });
