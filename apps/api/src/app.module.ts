@@ -6,12 +6,14 @@ import { AccessModule } from './common/access/access.module.js';
 import { CoreModule } from './common/core.module.js';
 import { DatabaseModule } from './common/database/database.module.js';
 import { CsrfGuard } from './common/http/csrf.guard.js';
+import { IdentityModule } from './common/identity/index.js';
 import { AuthModule, SessionGuard } from './modules/auth/index.js';
 import { BookingModule } from './modules/booking/index.js';
 import { CashClosingModule } from './modules/cash-closing/index.js';
 import { CatalogModule } from './modules/catalog/index.js';
 import { CommissionModule } from './modules/commission/index.js';
 import { DeliveryModule } from './modules/delivery/index.js';
+import { FinanceModule } from './modules/finance/index.js';
 import { InventoryModule } from './modules/inventory/index.js';
 import { PayrollModule } from './modules/payroll/index.js';
 import { PeopleModule } from './modules/people/index.js';
@@ -24,12 +26,14 @@ import { SchedulingModule } from './modules/scheduling/index.js';
     CoreModule,
     DatabaseModule,
     AccessModule,
+    IdentityModule,
     PeopleModule,
     PlatformModule,
     AuthModule,
     BookingModule,
     CashClosingModule,
     CatalogModule,
+    FinanceModule,
     CommissionModule,
     PayrollModule,
     SalesModule,

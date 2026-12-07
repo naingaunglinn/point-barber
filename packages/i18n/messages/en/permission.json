@@ -5,6 +5,12 @@
     "update": "Edit customers",
     "delete": "Deactivate and archive customers"
   },
+  "booking": {
+    "view": "View bookings",
+    "create": "Create bookings for other barbers",
+    "update": "Edit and reschedule bookings",
+    "delete": "Cancel bookings"
+  },
   "service": {
     "view": "View services and categories",
     "create": "Add services and categories",
@@ -21,6 +27,19 @@
     "create": "Create leave types",
     "update": "Edit leave types",
     "delete": "Archive leave types"
+  },
+  "leave": {
+    "view": "View others' leave",
+    "create": "Request leave for others",
+    "update": "Edit others' pending leave",
+    "delete": "Cancel others' pending leave",
+    "approve": "Approve or reject leave"
+  },
+  "attendance": {
+    "view": "View attendance",
+    "create": "Enter attendance",
+    "update": "Correct and void attendance",
+    "resolve": "Resolve exceptions"
   },
   "attendance_qr": {
     "view": "View branch QR",
@@ -43,13 +62,21 @@
     "view": "View stock levels and movements",
     "update": "Set branch low-stock thresholds and recompute stock",
     "usage": "Record used-up products",
-    "adjust": "Adjust stock with a reason"
+    "adjust": "Adjust stock with a reason",
+    "count": "Count stock"
   },
   "stock_adjustment_reason": {
     "view": "View stock adjustment reasons",
     "create": "Add stock adjustment reasons",
     "update": "Edit stock adjustment reasons",
     "delete": "Disable stock adjustment reasons"
+  },
+  "cashout": {
+    "view": "View cash outs and returns",
+    "create": "Record cash outs",
+    "update": "Edit cash outs",
+    "delete": "Cancel cash outs and returns",
+    "return": "Record cash returns"
   },
   "purchase": {
     "view": "View purchases",
@@ -76,12 +103,29 @@
     "update": "Edit and reorder cancel reasons",
     "delete": "Archive cancel reasons"
   },
+  "backup": {
+    "view": "View backups",
+    "restore": "Authorise a data restore"
+  },
   "payroll": {
     "view": "View payroll",
-    "update": "Edit payroll"
+    "update": "Edit payroll",
+    "create": "Create payroll runs",
+    "delete": "Cancel payroll runs"
+  },
+  "payroll_category": {
+    "view": "View payroll categories",
+    "create": "Add payroll categories",
+    "update": "Edit payroll categories",
+    "delete": "Archive and restore payroll categories"
   },
   "receivable": {
     "issue": "Issue and manage advances and loans"
+  },
+  "closing": {
+    "view": "[needs text] closing.view",
+    "close": "[needs text] closing.close",
+    "reopen": "[needs text] closing.reopen"
   },
   "commission": {
     "view": "View commission plans",
@@ -94,13 +138,40 @@
     "view": "View who may do which service",
     "update": "Change who may do which service"
   },
-  "report_sales": { "view": "View the Sales summary report" },
-  "report_barber_performance": { "view": "View the Barber performance report" },
-  "report_payments": { "view": "View the Payments and KBZPay report" },
-  "report_discounts_refunds": { "view": "View the Discounts and refunds report" },
-  "report_closing_cash": { "view": "View the Daily closing and cash report" },
+  "report_sales": {
+    "view": "View the Sales summary report"
+  },
+  "report_barber_performance": {
+    "view": "View the Barber performance report"
+  },
+  "report_payments": {
+    "view": "View the Payments and KBZPay report"
+  },
+  "report_discounts_refunds": {
+    "view": "View the Discounts and refunds report"
+  },
+  "report_closing_cash": {
+    "view": "View the Daily closing and cash report"
+  },
+  "report_commission_payroll": {
+    "view": "View the Commission and payroll report"
+  },
+  "report_attendance_leave": {
+    "view": "View the Attendance and leave report"
+  },
+  "report_bookings_customers": {
+    "view": "View the Bookings and customers report"
+  },
+  "report_stock": {
+    "view": "View the Stock report"
+  },
   "schedule": {
     "view": "Schedule — view",
-    "update": "Schedule — update"
+    "update": "Schedule — update",
+    "create": "Schedule — create",
+    "delete": "Schedule — delete"
+  },
+  "data": {
+    "export": "Export lists and reports"
   }
 }

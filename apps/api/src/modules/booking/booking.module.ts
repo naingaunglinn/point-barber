@@ -1,13 +1,24 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 
+import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
-import { BranchUsage, PeopleModule } from '../people/index.js';
-import { ClosureBookings, CodeTables, PlatformModule } from '../platform/index.js';
+import { BranchUsage, PeopleModule, StatusWarnings } from '../people/index.js';
+import {
+  ClosureBookings,
+  CodeTables,
+  PlatformModule,
+  ReportRegistry,
+  SearchPorts,
+} from '../platform/index.js';
 import { BookingsOutsideShift, SchedulingModule } from '../scheduling/index.js';
 import { CancelReasonReads } from './cancel-reasons/cancel-reason-reads.js';
 import { CancelReasonSeed } from './cancel-reasons/cancel-reason-seed.js';
 import { CancelReasonWrites } from './cancel-reasons/cancel-reason-writes.js';
+import { BookingItems } from './bookings/booking-items.js';
 import { BookedBlocks } from './bookings/booked-blocks.js';
+import { BookingAccess } from './bookings/booking-access.js';
+import { BookingsController } from './bookings/bookings.controller.js';
+import { ManageToken } from './bookings/manage-token.js';
 import { BookingItemsForVisit } from './bookings/booking-items-for-visit.js';
 import { BookingLifecycle } from './bookings/booking-lifecycle.js';
 import { BookingVisitLookup } from './bookings/booking-visit-lookup.js';
@@ -19,7 +30,13 @@ import { CustomerTimeline } from './customers/customer-timeline.js';
 import { CustomersController } from './customers/customers.controller.js';
 import { Customers } from './customers/customers.js';
 import { BookingReads } from './reads/booking-reads.js';
+import { FutureBookingWarnings } from './reads/future-booking-warnings.js';
+import { BookingsCustomersReport } from './reports/bookings-customers.report.js';
+import { VisitCustomersRegistry } from './reports/visit-customers-port.js';
+import { BookingSearchRepository } from './repositories/booking-search.repository.js';
+import { BookingsReportRepository } from './repositories/bookings-report.repository.js';
 import { BookingsRepository } from './repositories/bookings.repository.js';
+import { BusyBlocksRepository } from './repositories/busy-blocks.repository.js';
 import { CancelReasonsRepository } from './repositories/cancel-reasons.repository.js';
 import { CustomerBookingsRepository } from './repositories/customer-bookings.repository.js';
 import { CustomersRepository } from './repositories/customers.repository.js';
@@ -30,12 +47,14 @@ import { CustomersRepository } from './repositories/customers.repository.js';
 // for through its BranchUsage registry (P1-RULE-09 · design D1) — people never imports booking.
 // add-booking-cancel-reasons adds the cancel-reason master list and its base-seed step (design D1 · D3).
 // add-website-management adds `BookingReads` (the bookings inside a closure — design D7).
+// add-reports-operations adds report ⑨ (`booking/reports`), registered at module start.
 // add-schedule-patterns adds `BookedBlocks`, the implementation of scheduling's `BookedBlocksPort` (design D1).
+// add-staff-booking adds `BookingAccess` (the guard's resolver and loader) and the create route (design D2).
 // add-booking-visit-start adds `Bookings` (peek, lockRow), `BookingLifecycle`, `BookingItemsForVisit` and the port
 // `BookingVisitLookup` that delivery implements (design D1).
 @Module({
   imports: [PlatformModule, PeopleModule, SchedulingModule],
-  controllers: [CustomersController, CancelReasonsController],
+  controllers: [CustomersController, CancelReasonsController, BookingsController],
   providers: [
     CustomersRepository,
     BookingsRepository,
@@ -54,6 +73,15 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingLifecycle,
     BookingItemsForVisit,
     BookingVisitLookup,
+    BookingAccess,
+    BookingSearchRepository,
+    ManageToken,
+    BusyBlocksRepository,
+    BookingItems,
+    FutureBookingWarnings,
+    BookingsReportRepository,
+    BookingsCustomersReport,
+    VisitCustomersRegistry,
   ],
   exports: [
     Customers,
@@ -63,6 +91,9 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingLifecycle,
     BookingItemsForVisit,
     BookingVisitLookup,
+    BookingItems,
+    BookingsCustomersReport,
+    VisitCustomersRegistry,
   ],
 })
 export class BookingModule implements OnModuleInit {
@@ -76,9 +107,23 @@ export class BookingModule implements OnModuleInit {
     private readonly reads: BookingReads,
     private readonly outsideShift: BookingsOutsideShift,
     private readonly blocks: BookedBlocks,
+    private readonly access: BookingAccess,
+    private readonly targets: TargetResolvers,
+    private readonly orSelf: OrSelfResolvers,
+    private readonly searchPorts: SearchPorts,
+    private readonly customers: Customers,
+    private readonly bookingSearch: BookingSearchRepository,
+    private readonly statusWarnings: StatusWarnings,
+    private readonly futureBookings: FutureBookingWarnings,
+    private readonly reportRegistry: ReportRegistry,
+    private readonly bookingsReport: BookingsCustomersReport,
   ) {}
 
   onModuleInit(): void {
+    // Report ⑨ on the shell of `platform/reports` (add-reports-operations design D1).
+    this.bookingsReport.register(this.reportRegistry);
+    // add-staff-booking design D2: the booking.selfCreate resolver and the loader of the entity routes.
+    this.access.register(this.targets, this.orSelf);
     // add-schedule-patterns design D1: `scheduling` declares the port, `booking` implements it.
     this.outsideShift.use(this.blocks);
     // The bookings inside a closure (add-website-management design D7): platform asks through this port.
@@ -86,6 +131,13 @@ export class BookingModule implements OnModuleInit {
       bookedInRange: (range) => this.reads.bookedInRange(range),
       countBookedInRange: (range) => this.reads.countBookedInRange(range),
     });
+    // add-global-search design D1: `platform` declares the ports, `booking` answers the customers and bookings groups.
+    this.searchPorts.useCustomers({
+      find: (db, query, scope, limit) => this.customers.search(db, query, scope, limit),
+    });
+    this.searchPorts.useBookings(this.bookingSearch);
+    // add-employee-management design D7: the `future_bookings` warning of P1.EMP.08.
+    this.statusWarnings.register((tx, ctx) => this.futureBookings.collect(tx, ctx));
     this.usage.register('open_bookings', (tx, branchId) => this.bookings.openAt(tx, branchId));
     // add-booking-cancel-reasons design D3: after people's 'base seed' (20) and the payment methods (30).
     this.codeTables.contribute('cancel reasons', 40, () =>

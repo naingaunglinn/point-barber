@@ -106,6 +106,7 @@
     "textInput": "မှတ်ချက် စာကြောင်းများ (Zawgyi ကို ပြောင်း)",
     "choiceSeven": "ရွေးစရာ ၇ ခု — radio group",
     "choiceEight": "ရွေးစရာ ၈ ခု — ရှာလို့ရတဲ့ စာရင်း",
+    "checkboxThree": "ရွေးစရာ ၃ ခု — check box",
     "languageSwitch": "ဘာသာ ပြောင်း (demo ထဲက တန်ဖိုး မပျောက်)",
     "switch": "ဘောက်ချာ အလိုလို print ထုတ်မယ်",
     "moneyInput": "ကျပ် အပြည့် ဈေးနှုန်း",
@@ -150,6 +151,7 @@
     "optionPicker": "Point 3.0 ဆံပင်ဆေးဆိုး",
     "priceGrid": "Point 3.0 ဆံပင်ဆေးဆိုး ဈေးဇယား",
     "priceGridHome": "Point 2.0 ဆံပင်ညှပ် — အိမ် tab",
+    "priceGridBarbers": "Point 3.0 ဆံပင်ညှပ် — barber အတန်း",
     "receiptSale": "အရောင်း receipt — ဘာသာ ၂ မျိုးလုံးမှာ English"
   },
   "log": {

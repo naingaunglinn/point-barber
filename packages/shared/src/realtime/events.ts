@@ -1,16 +1,25 @@
 import { z } from 'zod';
 
 import {
+  CashOutAccountingType,
+  CashOutState,
   EmployeeReceivableStatus,
   ExpenseSource,
   ExpenseStatus,
+  ImportJobStatus,
   ManualIncomeStatus,
+  ProxyReason,
+  RevokeReason,
+  VisitStatus,
 } from '../constants/status.js';
-import { codeOf } from '../schemas/wire.js';
+import { NotificationCategory } from '../shapes.js';
+import { codeOf, wireDate, wireDateTime } from '../schemas/wire.js';
+import { NOTIFICATION_TYPE_CODE_PATTERN, RECEIPT_NUMBER_PATTERN } from './guards.js';
 
 // The realtime event catalogue (API-RT-02 · add-realtime-gateway design D3). Created by add-receivables
 // task 1.5 with `defineRealtimeEvent` and the one row of this change as add-realtime-gateway defines
-// them (the first merge creates the file); the other entries come with their changes.
+// them (the first merge creates the file); add-realtime-gateway task 1.4 adds `family` and its ten entries;
+// the other entries come with their changes. The catalogue is in alphabetical order.
 
 /** What an entry says about the envelope's `entity_type` / `entity_id` (design D3); null = none. */
 export interface RealtimeEntity {
@@ -18,19 +27,54 @@ export interface RealtimeEntity {
   readonly id_member: string;
 }
 
+/** The coalescing family of the Part 4 events (ADR-008 · RT-1): `visit.*` and `sale.*`, one per branch per second. */
+export type RealtimeFamily = 'visit_sale';
+
 export interface RealtimeEventEntry<Shape extends z.ZodRawShape = z.ZodRawShape> {
   readonly name: string;
   readonly payload: z.ZodObject<Shape, z.core.$strict>;
   readonly entity: RealtimeEntity | null;
+  readonly family?: RealtimeFamily;
 }
 
 export function defineRealtimeEvent<Shape extends z.ZodRawShape>(entry: {
   name: string;
   payload: z.ZodObject<Shape, z.core.$strict>;
   entity: RealtimeEntity | null;
+  family?: RealtimeFamily;
 }): RealtimeEventEntry<Shape> {
   return entry;
 }
+
+/** `action` of `attendance.clocked` (Part 5 §15): a self clock-in / out, an automatic close, a manager's entry, a correction, a void. */
+export const ATTENDANCE_CLOCK_ACTIONS = [
+  'in',
+  'out',
+  'auto_out',
+  'manual',
+  'corrected',
+  'voided',
+] as const;
+
+/**
+ * Part 5 §15 · P5-RULE-19 · add-attendance-clock design D7a: an attendance record was clocked in or out,
+ * closed by the rule, entered, corrected or voided. Ids, the action and the time only (owner RT-11 = B): no
+ * name, note, amount or coordinate. The envelope lifts `branch_id` and `actor_user_id`, so the socket
+ * `data` is `{ record_id, employee_id, action, at }`. Rooms: the employee's `user:` room and the `user:`
+ * rooms of the `attendance.view` holders of the branch — never `branch:` or `company`.
+ */
+export const attendanceClocked = defineRealtimeEvent({
+  name: 'attendance.clocked',
+  payload: z.strictObject({
+    record_id: z.uuid(),
+    employee_id: z.uuid(),
+    branch_id: z.uuid(),
+    action: z.enum(ATTENDANCE_CLOCK_ACTIONS),
+    at: wireDateTime,
+    actor_user_id: z.uuid().nullable(),
+  }),
+  entity: { type: 'attendance_records', id_member: 'record_id' },
+});
 
 /** `change` of `expense.updated` and `income.updated` (P7 §11; an attachment add is `edited`). */
 export const FINANCE_CHANGES = ['created', 'edited', 'approved', 'rejected', 'deleted'] as const;
@@ -48,6 +92,16 @@ export const expenseUpdated = defineRealtimeEvent({
   entity: { type: 'expenses', id_member: 'expense_id' },
 });
 
+/** add-data-import task 1.6 · P8-RULE-07: a job changed status or finished a phase (no file name, row or text). */
+export const importUpdated = defineRealtimeEvent({
+  name: 'import.updated',
+  payload: z.strictObject({
+    import_id: z.uuid(),
+    status: codeOf(ImportJobStatus),
+  }),
+  entity: { type: 'import_jobs', id_member: 'import_id' },
+});
+
 /** add-expenses-incomes task 1.8 — every write of a manual income. */
 export const incomeUpdated = defineRealtimeEvent({
   name: 'income.updated',
@@ -59,6 +113,59 @@ export const incomeUpdated = defineRealtimeEvent({
     change: z.enum(FINANCE_CHANGES),
   }),
   entity: { type: 'manual_incomes', id_member: 'income_id' },
+});
+
+const cashOutPayload = z.strictObject({
+  cash_out_id: z.uuid(),
+  branch_id: z.uuid(),
+  business_date: wireDate,
+  accounting_type: codeOf(CashOutAccountingType),
+  state: z.enum(CashOutState),
+});
+
+const cashReturnPayload = z.strictObject({
+  cash_return_id: z.uuid(),
+  cash_out_id: z.uuid(),
+  branch_id: z.uuid(),
+  business_date: wireDate,
+});
+
+/** add-cash-outs-returns task 2.3 · P7 §11: a cash out was recorded (room `branch:<cash out branch>`); no amount, name or note. */
+export const cashOutCreated = defineRealtimeEvent({
+  name: 'cash_out.created',
+  payload: cashOutPayload,
+  entity: { type: 'cash_outs', id_member: 'cash_out_id' },
+});
+
+/** An edit, cancel, return create / cancel or the month-end conversion changed a cash out. */
+export const cashOutUpdated = defineRealtimeEvent({
+  name: 'cash_out.updated',
+  payload: cashOutPayload,
+  entity: { type: 'cash_outs', id_member: 'cash_out_id' },
+});
+
+/** A cash return was recorded (rooms: the returning branch and, when it differs, the cash out's branch). */
+export const cashReturnCreated = defineRealtimeEvent({
+  name: 'cash_return.created',
+  payload: cashReturnPayload,
+  entity: { type: 'cash_returns', id_member: 'cash_return_id' },
+});
+
+export const cashReturnCancelled = defineRealtimeEvent({
+  name: 'cash_return.cancelled',
+  payload: cashReturnPayload,
+  entity: { type: 'cash_returns', id_member: 'cash_return_id' },
+});
+
+/**
+ * Part 2 §13 · API-RT-03 (add-service-eligibility task 3.15): an eligibility set changed at a branch — the
+ * staff app refetches the matrix and the employee's rows. Ids only: the branch (the envelope lifts it) and the
+ * employees whose rows changed; no service, name or date. The room is `branch:<branch_id>`.
+ */
+export const eligibilityChanged = defineRealtimeEvent({
+  name: 'eligibility.changed',
+  payload: z.strictObject({ branch_id: z.uuid(), employee_ids: z.array(z.uuid()) }),
+  entity: null,
 });
 
 /**
@@ -75,8 +182,193 @@ export const receivableChanged = defineRealtimeEvent({
   entity: { type: 'employee_receivables', id_member: 'receivable_id' },
 });
 
-/** The catalogue, in alphabetical order. */
-export const REALTIME_EVENTS = [expenseUpdated, incomeUpdated, receivableChanged] as const;
+/**
+ * Part 8 §15 · add-notifications-inbox D11: the bell of one user changed. One event per user, to the room
+ * `user:<id>` (`rooms` of the DomainEvent, never in the payload); counts and ids only, no text.
+ */
+export const notificationCreated = defineRealtimeEvent({
+  name: 'notification.created',
+  payload: z.strictObject({
+    notification_id: z.uuid(),
+    type_code: z.string().regex(NOTIFICATION_TYPE_CODE_PATTERN),
+    category: codeOf(NotificationCategory),
+    unread_count: z.int().min(0),
+    toast: z.boolean(),
+  }),
+  entity: null,
+});
+
+export const notificationUpdated = defineRealtimeEvent({
+  name: 'notification.updated',
+  payload: z.strictObject({
+    notification_id: z.uuid(),
+    action: z.enum(['read', 'deleted']),
+    unread_count: z.int().min(0),
+  }),
+  entity: null,
+});
+
+export const notificationReadAll = defineRealtimeEvent({
+  name: 'notification.read_all',
+  payload: z.strictObject({ unread_count: z.int().min(0) }),
+  entity: null,
+});
+
+/** `reason` of `session.updated` (Part 1 §11). */
+export const SESSION_UPDATE_REASONS = [
+  'flag_changed',
+  'role_changed',
+  'scope_changed',
+  'settings_changed',
+] as const;
+export type SessionUpdateReason = (typeof SESSION_UPDATE_REASONS)[number];
+
+/** `change` of `sale.updated` (Part 4 §10) — a closed list, not an amount. */
+export const SALE_CHANGES = ['customer', 'discount', 'lines', 'payments'] as const;
+
+// The members every Part 4 event also carries: the two the envelope lifts out of `data` (design D3 · D9).
+const lifted = {
+  branch_id: z.uuid(),
+  actor_user_id: z.uuid().nullable(),
+};
+
+/** Part 4 §10 · P4.PAY.03: a payment was voided — to `branch:` and the performer; not coalesced. */
+export const paymentVoided = defineRealtimeEvent({
+  name: 'payment.voided',
+  payload: z.strictObject({ payment_id: z.uuid(), sale_id: z.uuid(), ...lifted }),
+  entity: { type: 'payments', id_member: 'payment_id' },
+});
+
+/** Part 4 §10 · P4.VIS.06, P4.SAL.11. */
+export const saleCancelled = defineRealtimeEvent({
+  name: 'sale.cancelled',
+  payload: z.strictObject({ sale_id: z.uuid(), visit_id: z.uuid().optional(), ...lifted }),
+  entity: { type: 'sales', id_member: 'sale_id' },
+  family: 'visit_sale',
+});
+
+/** Part 4 §10 · P4.SAL.10 — ids, the receipt number and the business date; never an amount. */
+export const saleFinished = defineRealtimeEvent({
+  name: 'sale.finished',
+  payload: z.strictObject({
+    sale_id: z.uuid(),
+    visit_id: z.uuid().optional(),
+    receipt_number: z.string().regex(RECEIPT_NUMBER_PATTERN),
+    business_date: wireDate,
+    finished_by_user_id: z.uuid(),
+    ...lifted,
+  }),
+  entity: { type: 'sales', id_member: 'sale_id' },
+  family: 'visit_sale',
+});
+
+/** Part 4 §10 — lines, discount, payments, collector, void, customer correction. */
+export const saleUpdated = defineRealtimeEvent({
+  name: 'sale.updated',
+  payload: z.strictObject({
+    sale_id: z.uuid(),
+    visit_id: z.uuid().optional(),
+    change: z.enum(SALE_CHANGES),
+    ...lifted,
+  }),
+  entity: { type: 'sales', id_member: 'sale_id' },
+  family: 'visit_sale',
+});
+
+/**
+ * Part 2 §13 · API-RT-03 · add-schedule-patterns task 5.9: a pattern save, a generation, a roster write or a branch
+ * closure changed the shifts of the range `dates = [from, to]` (business dates, both ends counted). Ids and
+ * dates only. `branch_id` is lifted into the envelope (null when the write touched several branches);
+ * `employee_id` is absent in a closure copy.
+ */
+export const scheduleChanged = defineRealtimeEvent({
+  name: 'schedule.changed',
+  payload: z.strictObject({
+    branch_id: z.uuid().optional(),
+    employee_id: z.uuid().optional(),
+    dates: z.array(wireDate).length(2),
+  }),
+  entity: { type: 'employees', id_member: 'employee_id' },
+});
+
+/** Part 1 §11 · D-AUTH-05: the session ended; the sockets of that session are closed after it. */
+export const sessionRevoked = defineRealtimeEvent({
+  name: 'session.revoked',
+  payload: z.strictObject({ session_id: z.uuid(), revoke_reason: codeOf(RevokeReason) }),
+  entity: null,
+});
+
+/** Part 1 §11 · D-ROLE-06: the user's roles, scope or flags changed — the app loads `/me` again. */
+export const sessionUpdatedEvent = defineRealtimeEvent({
+  name: 'session.updated',
+  payload: z.strictObject({ reason: z.enum(SESSION_UPDATE_REASONS) }),
+  entity: null,
+});
+
+const visitStatusEvent = (name: string, status: number) =>
+  defineRealtimeEvent({
+    name,
+    payload: z.strictObject({
+      visit_id: z.uuid(),
+      sale_id: z.uuid(),
+      status: z.literal(status),
+      ...lifted,
+    }),
+    entity: { type: 'visits', id_member: 'visit_id' },
+    family: 'visit_sale',
+  });
+
+/** Part 4 §10 · P4.VIS.05: status 2 COMPLETED. */
+export const visitCompleted = visitStatusEvent('visit.completed', VisitStatus.COMPLETED);
+/** Part 4 §10 · P4.SAL.10: status 3 FINISHED. */
+export const visitFinished = visitStatusEvent('visit.finished', VisitStatus.FINISHED);
+/** Part 4 §10 · P4.VIS.06: status 0 INCOMPLETE. */
+export const visitIncomplete = visitStatusEvent('visit.incomplete', VisitStatus.INCOMPLETE);
+
+/** Part 4 §10 · P4.VIS.03 — `proxy_reason` 1 or 2, null for an own START. */
+export const visitStarted = defineRealtimeEvent({
+  name: 'visit.started',
+  payload: z.strictObject({
+    visit_id: z.uuid(),
+    sale_id: z.uuid(),
+    performed_by_employee_id: z.uuid(),
+    booking_id: z.uuid().optional(),
+    started_at: wireDateTime,
+    is_late_entry: z.boolean(),
+    proxy_reason: codeOf(ProxyReason).nullable(),
+    ...lifted,
+  }),
+  entity: { type: 'visits', id_member: 'visit_id' },
+  family: 'visit_sale',
+});
+
+/** The catalogue, in alphabetical order of the event names. */
+export const REALTIME_EVENTS = [
+  attendanceClocked,
+  cashOutCreated,
+  cashOutUpdated,
+  cashReturnCancelled,
+  cashReturnCreated,
+  eligibilityChanged,
+  expenseUpdated,
+  importUpdated,
+  incomeUpdated,
+  notificationCreated,
+  notificationReadAll,
+  notificationUpdated,
+  paymentVoided,
+  receivableChanged,
+  saleCancelled,
+  saleFinished,
+  saleUpdated,
+  scheduleChanged,
+  sessionRevoked,
+  sessionUpdatedEvent,
+  visitCompleted,
+  visitFinished,
+  visitIncomplete,
+  visitStarted,
+] as const;
 
 export type RealtimeEventName = (typeof REALTIME_EVENTS)[number]['name'];
 

@@ -165,7 +165,24 @@ describe('add-settings-store · settings · Setting definitions live in one file
  * The entries of this change and its note: every module but the later changes' (website, stock — each
  * has its own block below).
  */
-const STORE = SETTINGS.filter((entry) => entry.module !== 'website' && entry.module !== 'stock');
+// The ten payroll rules of add-payroll-runs (their own block below); payroll.manual_allocation stays here.
+const PAYROLL_RUN_KEYS: readonly string[] = [
+  'payroll.absent_daily_rate_basis',
+  'payroll.absent_deduction_enabled',
+  'payroll.branch_allocation_basis',
+  'payroll.early_leave_deduction_amount',
+  'payroll.early_leave_deduction_mode',
+  'payroll.late_count_to_absent',
+  'payroll.late_deduction_amount',
+  'payroll.late_deduction_mode',
+  'payroll.period_type',
+  'payroll.unpaid_leave_deduction_enabled',
+];
+
+const STORE = SETTINGS.filter(
+  (entry) =>
+    entry.module !== 'website' && entry.module !== 'stock' && !PAYROLL_RUN_KEYS.includes(entry.key),
+);
 
 // Design D3 — the fourteen entries, and attendance.default_radius_meters of add-branch-management,
 // which merged after this change (design D3 note · add-branch-management design D5), and
@@ -178,6 +195,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'booking home_service.transport_fee_amount',
       'booking home_service.travel_minutes',
       'schedule schedule.cross_branch_gap_minutes',
+      // add-availability-lookup task 1.4 — the half-day cut-off (owner LR5), in the Schedule & leave group.
+      'leave leave.half_day_cutoff_time',
       'sales receipt.auto_print',
       'sales receipt.printer_width_mm',
       'sales receipt.thank_you_text',
@@ -188,11 +207,17 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales sales.tax_enabled',
       'sales sales.tax_rate',
       'closing closing.cash_difference_tolerance_amount',
+      // add-daily-closing task 1.3 — Part 7 §13 (branch-overridable, not client-readable).
+      'closing closing.opening_float_amount',
+      // add-salaries-pay-tab task 1.6 — Part 5 §17: the manual allocation shares; Payroll group first (screen groups by module run).
+      'payroll payroll.manual_allocation',
       // add-attendance-clock task 1.4 — Part 5 §17: the clock switches and limits, by key, before the radius.
       'attendance attendance.gps_required',
       'attendance attendance.max_gps_accuracy_meters',
       'attendance attendance.qr_required',
       'attendance payroll.late_grace_minutes',
+      // add-attendance-records task 1.3 — Part 5 §17 (AR1 ★): the automatic clock-out, off by default.
+      'attendance attendance.auto_clock_out_after_shift_minutes',
       'attendance attendance.default_radius_meters',
       'dashboard dashboard.show_own_earnings_all',
       'system system.default_language',
@@ -214,6 +239,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales.service_charge_rate': 0, // add-tax-service-charge D6 — a rate of 0 charges nothing
       'sales.tax_rate': 0,
       'closing.cash_difference_tolerance_amount': 0,
+      'closing.opening_float_amount': 0, // OPEN-05 A
       'home_service.transport_fee_amount': 0, // 0 = the shop pays (D-SVC-06)
       'system.default_language': 1, // 1 MY (D-PLT-03)
       'system.upload_max_mb': 10,
@@ -222,6 +248,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'dashboard.show_own_earnings_all': false, // D-DSH-03
       'home_service.travel_minutes': 30, // D-SCH-03
       'schedule.cross_branch_gap_minutes': 60, // D-SCH-02 (add-schedule-patterns)
+      'leave.half_day_cutoff_time': '13:00', // D-LV-05 (add-availability-lookup)
       // New in this change: no thank-you line (owner SS1); maintenance off (D-PLT-08).
       'receipt.thank_you_text': null,
       'system.maintenance': { enabled: false },
@@ -232,13 +259,16 @@ describe('add-settings-store · settings · The settings of this change and thei
       'attendance.max_gps_accuracy_meters': 100,
       'attendance.qr_required': true,
       'payroll.late_grace_minutes': 0,
+      // add-attendance-records task 1.3 — D-ATT-04 ★ (0 = off).
+      'attendance.auto_clock_out_after_shift_minutes': 0,
+      'payroll.manual_allocation': {}, // add-salaries-pay-tab — no shares stored yet
       // add-customer-management design D9 — 3 of the last 5 (D-CUS-08 · owner #6).
       'customer.preferred_barber_min_visits': 3,
       'customer.preferred_barber_window': 5,
     });
   });
 
-  it('Scenario: The client-readable set — exactly the ten keys of P1.SET.02', () => {
+  it('Scenario: The client-readable set — the ten keys of P1.SET.02 and the half-day cut-off (v1.8 · owner LR5)', () => {
     expect(
       STORE.filter((entry) => entry.client_readable)
         .map((entry) => entry.key)
@@ -255,24 +285,26 @@ describe('add-settings-store · settings · The settings of this change and thei
         'system.upload_max_mb',
         'receipt.printer_width_mm',
         'receipt.auto_print',
+        'leave.half_day_cutoff_time',
       ].sort(),
     );
   });
 
-  it('Scenario: Which keys allow a branch override — exactly the three branch keys', () => {
+  it('Scenario: Which keys allow a branch override — the three of Part 2 / 4 and closing.opening_float_amount', () => {
     expect(
       STORE.filter((entry) => entry.scope === 'branch').map((entry) => entry.key),
     ).toStrictEqual([
       'home_service.transport_fee_amount',
       'home_service.travel_minutes',
       'receipt.printer_width_mm',
+      'closing.opening_float_amount',
     ]);
   });
 
-  it('read-only: only system.maintenance (P1.SYS.03); the tax and service-charge switches are writable (add-tax-service-charge D6)', () => {
+  it('read-only: system.maintenance (P1.SYS.03) and the manual allocation shares (P5.EPY.05); the tax and service-charge switches are writable (add-tax-service-charge D6)', () => {
     expect(
       STORE.filter((entry) => 'read_only' in entry && entry.read_only).map((entry) => entry.key),
-    ).toStrictEqual(['system.maintenance']);
+    ).toStrictEqual(['payroll.manual_allocation', 'system.maintenance']);
   });
 
   it('an impact note on the slot interval, the advance window, the transport fee, the four tax and service-charge keys and the tolerance', () => {
@@ -289,6 +321,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales.tax_enabled',
       'sales.tax_rate',
       'closing.cash_difference_tolerance_amount',
+      'closing.opening_float_amount',
     ]);
   });
 
@@ -299,6 +332,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'home_service.transport_fee_amount': { unit: 'MMK', min: 0 },
       'home_service.travel_minutes': { unit: 'minutes', min: 0 },
       'schedule.cross_branch_gap_minutes': { unit: 'minutes', min: 0 },
+      'leave.half_day_cutoff_time': {},
       'receipt.auto_print': {},
       'receipt.printer_width_mm': { unit: 'mm', choices: [58, 80] },
       'receipt.thank_you_text': { max_length: 200, nullable: true },
@@ -308,11 +342,14 @@ describe('add-settings-store · settings · The settings of this change and thei
       'sales.tax_enabled': {},
       'sales.tax_rate': { unit: '%', min: 0, max: 100 },
       'closing.cash_difference_tolerance_amount': { unit: 'MMK', min: 0 },
+      'closing.opening_float_amount': { unit: 'MMK', min: 0 },
       'attendance.default_radius_meters': { min: 10, max: 2000 },
       'attendance.gps_required': {},
       'attendance.max_gps_accuracy_meters': { unit: 'meters', min: 10, max: 2000 },
       'attendance.qr_required': {},
       'payroll.late_grace_minutes': { unit: 'minutes', min: 0 },
+      'attendance.auto_clock_out_after_shift_minutes': { unit: 'minutes', min: 0 },
+      'payroll.manual_allocation': {},
       'dashboard.show_own_earnings_all': {},
       'system.default_language': { choices: [1, 2] },
       'system.maintenance': {},
@@ -434,6 +471,30 @@ describe('add-website-management · website · The nine site.* keys', () => {
 // add-attendance-clock task 1.4 — spec "Four company settings control the clock" (Part 5 §17 · Part 1 §8 ·
 // P1-RULE-08 · D-PLT-16 · owner AC2 ★ · AC-S2 = A): company scope only (a branch override is refused as
 // `setting_scope`), none client-readable (the clock screen gets its mode from P5.ATT.01).
+// add-attendance-records task 1.3 — spec "The automatic clock-out is a company setting, off by default" (Part 5 §17
+// · P5-RULE-14 · D-ATT-04 ★ · AR1 ★): company scope, not client-readable, default 0 (off), minutes from 0 with
+// no maximum; the values are in values.test.ts.
+describe('add-attendance-records · attendance · The automatic clock-out is a company setting, off by default', () => {
+  const entry = SETTINGS.find(
+    (candidate) => candidate.key === 'attendance.auto_clock_out_after_shift_minutes',
+  );
+
+  it('is a company-only number in the Payroll & attendance group, default 0, not client-readable', () => {
+    expect(entry).toMatchObject({
+      module: 'attendance',
+      type: 'number',
+      default: 0,
+      scope: 'company',
+      client_readable: false,
+      validation: { unit: 'minutes', min: 0 },
+      label_key: 'settings.attendance.auto_clock_out_after_shift_minutes.label',
+      help_key: 'settings.attendance.auto_clock_out_after_shift_minutes.help',
+      impact_key: null,
+    });
+    expect(entry !== undefined && 'max' in entry.validation).toBe(false);
+  });
+});
+
 describe('add-attendance-clock · attendance · Four company settings control the clock', () => {
   const clock = SETTINGS.filter((entry) =>
     [
@@ -471,6 +532,32 @@ describe('add-attendance-clock · attendance · Four company settings control th
   it('every key has its label and help text in my and en', () => {
     expect(
       settingTextProblems(clock, { my: settingsTexts('my'), en: settingsTexts('en') }),
+    ).toStrictEqual([]);
+  });
+});
+
+// add-salaries-pay-tab task 1.6 — spec "The shares of all employees live in one company setting" (Part 5
+// §17 · D-PLT-16 · design D5): module payroll, json, default {}, company scope, not client-readable,
+// read-only (P1.SET.03 / 04 answer 400 setting_scope), a label and a help text in both languages.
+describe('add-salaries-pay-tab · payroll · payroll.manual_allocation', () => {
+  const entry = SETTINGS.find((candidate) => candidate.key === 'payroll.manual_allocation');
+
+  it('is defined as a company-scope read-only json setting that no client reads', () => {
+    expect(entry).toMatchObject({
+      module: 'payroll',
+      type: 'json',
+      default: {},
+      scope: 'company',
+      client_readable: false,
+      read_only: true,
+      help_key: 'settings.payroll.manual_allocation.help',
+      impact_key: null,
+    });
+  });
+
+  it('has its texts in my and en', () => {
+    expect(
+      settingTextProblems(SETTINGS, { my: settingsTexts('my'), en: settingsTexts('en') }),
     ).toStrictEqual([]);
   });
 });
@@ -513,5 +600,68 @@ describe('add-product-lines · settings · stock.refund_damaged_reason_id', () =
     expect(
       SETTINGS.filter((candidate) => candidate.client_readable).map((candidate) => candidate.key),
     ).not.toContain('stock.refund_damaged_reason_id');
+  });
+});
+
+// add-payroll-runs task 1.4 — settings spec "Ten payroll rules are company settings with the defaults of
+// Part 5" (API Part 5 §17 · D-PAYR-01 · D-PAYR-05 · D-PAYR-08): module payroll, company scope only (a branch
+// write is 400 `setting_scope`), not client-readable, label and help keys of their own key.
+describe('add-payroll-runs · settings · Ten payroll rules are company settings', () => {
+  const PAYROLL = SETTINGS.filter((entry) => PAYROLL_RUN_KEYS.includes(entry.key));
+  const valueOf = (key: SettingKey) => valueSchema(settingEntry(key), {});
+
+  it('Scenario: Defaults — the ten keys and their values', () => {
+    expect(Object.fromEntries(PAYROLL.map((entry) => [entry.key, entry.default]))).toStrictEqual({
+      'payroll.absent_daily_rate_basis': 1,
+      'payroll.absent_deduction_enabled': false,
+      'payroll.branch_allocation_basis': 1,
+      'payroll.early_leave_deduction_amount': 0,
+      'payroll.early_leave_deduction_mode': 0,
+      'payroll.late_count_to_absent': 0,
+      'payroll.late_deduction_amount': 0,
+      'payroll.late_deduction_mode': 0,
+      'payroll.period_type': 1,
+      'payroll.unpaid_leave_deduction_enabled': false,
+    });
+  });
+
+  it('Scenario: No branch override — company scope, server-side only, texts of the key', () => {
+    for (const entry of PAYROLL) {
+      expect(entry).toMatchObject({
+        scope: 'company',
+        client_readable: false,
+        label_key: `settings.${entry.key}.label`,
+        help_key: `settings.${entry.key}.help`,
+        impact_key: null,
+      });
+      expect(entry).not.toHaveProperty('read_only');
+    }
+  });
+
+  it('the choice sets and the amount limits of Part 5 §17', () => {
+    expect(Object.fromEntries(PAYROLL.map((entry) => [entry.key, entry.validation]))).toStrictEqual(
+      {
+        'payroll.absent_daily_rate_basis': { choices: [1, 2, 3] },
+        'payroll.absent_deduction_enabled': {},
+        'payroll.branch_allocation_basis': { choices: [1, 2, 3] },
+        'payroll.early_leave_deduction_amount': { unit: 'MMK', min: 0 },
+        'payroll.early_leave_deduction_mode': { choices: [0, 1, 2] },
+        'payroll.late_count_to_absent': { min: 0 },
+        'payroll.late_deduction_amount': { unit: 'MMK', min: 0 },
+        'payroll.late_deduction_mode': { choices: [0, 1, 2] },
+        'payroll.period_type': { choices: [1, 2, 3, 4] },
+        'payroll.unpaid_leave_deduction_enabled': {},
+      },
+    );
+  });
+
+  it('Scenario: Invalid values — 5, -1 and 1.5 are refused, the valid ones pass', () => {
+    expect(valueOf('payroll.period_type').safeParse(5).success).toBe(false);
+    expect(valueOf('payroll.late_deduction_amount').safeParse(-1).success).toBe(false);
+    expect(valueOf('payroll.late_count_to_absent').safeParse(1.5).success).toBe(false);
+    expect(valueOf('payroll.late_deduction_mode').safeParse(3).success).toBe(false);
+    expect(valueOf('payroll.period_type').safeParse(2).success).toBe(true);
+    expect(valueOf('payroll.late_deduction_amount').safeParse(100).success).toBe(true);
+    expect(valueOf('payroll.late_count_to_absent').safeParse(3).success).toBe(true);
   });
 });

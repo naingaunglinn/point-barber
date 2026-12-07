@@ -1,0 +1,151 @@
+{
+  "adjust": {
+    "add": "Add",
+    "changeProduct": "Change product",
+    "direction": "Change",
+    "note": "Note",
+    "product": "Product",
+    "quantity": "Quantity",
+    "reason": "Reason",
+    "reasonSearch": "Search reasons",
+    "remove": "Remove",
+    "save": "Save adjustment",
+    "title": "Adjust stock"
+  },
+  "counts": {
+    "title": "Stock counts",
+    "detail": {
+      "title": "Stock count"
+    },
+    "start": "Start count",
+    "empty": "No counts yet.",
+    "emptySearch": "No count matches these filters.",
+    "column": {
+      "started": "Started",
+      "progress": "Progress",
+      "status": "Status",
+      "differences": "Differences"
+    },
+    "started": "{time} · {name}",
+    "differences": "{count} differ",
+    "noDifferences": "No difference",
+    "progress": "{counted} / {total} counted",
+    "startDialog": {
+      "scope": "What to count",
+      "categories": "Categories",
+      "notes": "Notes",
+      "confirm": "Start"
+    },
+    "scope": {
+      "whole": "Whole branch",
+      "categories": "Chosen categories"
+    },
+    "inProgress": "A count is already in progress at {branch}.",
+    "inProgressOpen": "Open the count in progress",
+    "steps": {
+      "count": "Count",
+      "review": "Review",
+      "post": "Post"
+    },
+    "blindHint": "Type what is on the shelf. The system quantity is shown at Review.",
+    "addFound": "Add product found on the shelf",
+    "add": {
+      "quantity": "Counted quantity (optional)"
+    },
+    "line": {
+      "addNote": "Add reason or note",
+      "reason": "Reason",
+      "reasonSearch": "Search reasons",
+      "clearReason": "Clear reason",
+      "note": "Note",
+      "notCounted": "Not counted"
+    },
+    "reviewNext": "Review",
+    "back": "Back to count",
+    "tab": {
+      "all": "All",
+      "uncounted": "Uncounted",
+      "different": "Different"
+    },
+    "review": {
+      "product": "Product",
+      "expected": "System",
+      "counted": "Counted",
+      "difference": "Difference",
+      "empty": "No lines here."
+    },
+    "summary": {
+      "counted": "Counted",
+      "uncounted": "Uncounted",
+      "different": "Different",
+      "short": "Short",
+      "over": "Over"
+    },
+    "post": {
+      "title": "Post count",
+      "body": "Stock at {branch} changes for {products} products: short {short}, over {over}. This can't be undone."
+    },
+    "uncountedLeft": "Count the {count} remaining products first.",
+    "cancel": {
+      "title": "Cancel count",
+      "consequence": "Nothing is posted; the count is kept as cancelled.",
+      "keep": "Keep count",
+      "reason": "Reason"
+    },
+    "lock": {
+      "posted": "Posted by {name} · {time}",
+      "cancelled": "Cancelled · {time}"
+    },
+    "posted": "Count posted."
+  },
+  "levels": {
+    "adjust": "Adjust",
+    "branchThreshold": "Branch",
+    "column": {
+      "incoming": "Incoming",
+      "product": "Product",
+      "quantity": "Quantity",
+      "threshold": "Threshold",
+      "branch": "Branch"
+    },
+    "empty": "No products to show for this branch yet.",
+    "emptySearch": "No product matches these filters.",
+    "filter": {
+      "allCategories": "All categories",
+      "hideZero": "Hide zero",
+      "negative": "Negative",
+      "low": "Low",
+      "ok": "OK",
+      "shopUse": "Shop use",
+      "sold": "Sold",
+      "oneProduct": "One product"
+    },
+    "searchPlaceholder": "Name or SKU",
+    "setThreshold": "Set threshold",
+    "title": "Stock levels"
+  },
+  "nav": {
+    "levels": "Stock levels",
+    "products": "Products",
+    "purchases": "Purchases",
+    "suppliers": "Suppliers",
+    "title": "Stock",
+    "transfers": "Transfers",
+    "counts": "Stock counts"
+  },
+  "picker": {
+    "empty": "No product matches.",
+    "inStock": "{quantity} in stock",
+    "recent": "Recent",
+    "searchPlaceholder": "Name or SKU",
+    "title": "Choose a product"
+  },
+  "threshold": {
+    "conflict": "This row was changed by someone else. Reload to see the new value.",
+    "label": "Low-stock threshold",
+    "reload": "Reload",
+    "save": "Save threshold",
+    "title": "Set threshold",
+    "useDefault": "Use product default"
+  }
+}

@@ -125,6 +125,7 @@ Set the values below. Every other value keeps its `.env.example` default.
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------- |
 | `SITE_ORIGIN`, `APP_ORIGIN`                                                  | `https://<public host>`, `https://<staff host>` (no path, no trailing slash)                | operator                        |
 | `POSTGRES_PASSWORD`, `POINT_APP_DB_PASSWORD`                                 | `openssl rand -hex 24` each; the same values inside `MIGRATE_DATABASE_URL` / `DATABASE_URL` | operator, generated             |
+| `POINT_BACKUP_DB_PASSWORD`                                                   | `openssl rand -hex 24`; the migrate step sets it on the read-only `point_backup` role       | operator, generated             |
 | `INTERNAL_SSR_KEY`, `INTERNAL_OPS_KEY`, `INTERNAL_REVALIDATE_KEY`            | `openssl rand -hex 32` each (three different values)                                        | operator, generated             |
 | `OTP_HMAC_SECRET`, `AUDIT_HASH_SECRET`                                       | `openssl rand -hex 32` each                                                                 | operator, generated             |
 | `MAIL_PAYLOAD_KEY`                                                           | `openssl rand -base64 32`                                                                   | operator, generated             |

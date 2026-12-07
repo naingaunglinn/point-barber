@@ -18,7 +18,8 @@
     "transfer_short": "Short {n}",
     "transfer_over": "Over {n}",
     "reopened": "Reopened ×{n}",
-    "no_price": "No price at {name}"
+    "no_price": "No price at {name}",
+    "waiting_to_post": "Waiting to post"
   },
   "bookings": {
     "CANCELLED": "Cancelled",
@@ -169,5 +170,19 @@
     "ACTIVE": "Active",
     "INACTIVE": "Inactive",
     "ARCHIVED": "Archived"
+  },
+  "products": {
+    "ACTIVE": "Active",
+    "INACTIVE": "Inactive",
+    "ARCHIVED": "Archived"
+  },
+  "suppliers": {
+    "ACTIVE": "Active",
+    "INACTIVE": "Inactive",
+    "ARCHIVED": "Archived"
+  },
+  "stock_adjustment_reasons": {
+    "ACTIVE": "Active",
+    "INACTIVE": "Disabled"
   }
 }

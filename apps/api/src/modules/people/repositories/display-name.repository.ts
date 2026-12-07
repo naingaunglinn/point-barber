@@ -37,6 +37,21 @@ export class DisplayNameRepository {
     return new Map(rows.map(({ user_id, ...name }) => [user_id, name]));
   }
 
+  /** The users whose employee name contains `term`, any case (the cash-out search `q` — design D12). */
+  async userIdsMatching(term: string, limit: number): Promise<string[]> {
+    const rows = await this.db.employees.findMany({
+      where: {
+        OR: [
+          { name_mm: { contains: term, mode: 'insensitive' } },
+          { name_en: { contains: term, mode: 'insensitive' } },
+        ],
+      },
+      select: { user_id: true },
+      take: limit,
+    });
+    return rows.map((row) => row.user_id);
+  }
+
   /** The names of employees, keyed by employee id. */
   async namesOfEmployees(employeeIds: readonly string[]): Promise<Map<string, PersonName>> {
     const rows = await this.db.employees.findMany({
@@ -44,5 +59,16 @@ export class DisplayNameRepository {
       select: { id: true, name_mm: true, name_en: true },
     });
     return new Map(rows.map(({ id, ...name }) => [id, name]));
+  }
+
+  /** The names and codes of employees, keyed by employee id (the employee reference of Part 5 lists). */
+  async refsOfEmployees(
+    employeeIds: readonly string[],
+  ): Promise<Map<string, PersonName & { readonly employee_code: string }>> {
+    const rows = await this.db.employees.findMany({
+      where: { id: { in: [...employeeIds] } },
+      select: { id: true, employee_code: true, name_mm: true, name_en: true },
+    });
+    return new Map(rows.map(({ id, ...ref }) => [id, ref]));
   }
 }

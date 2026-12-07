@@ -44,14 +44,15 @@ export function toProduct(
   row: ProductRow,
   branches: readonly BranchStockSummary[],
   inTransitQuantity: number,
+  lastUnitCost: bigint | null,
 ): Product {
   return {
     ...toProductListItem(row, null),
     category: { id: row.category_id, name_mm: row.category_name_mm, name_en: row.category_name_en },
     branches: [...branches],
     in_transit_quantity: inTransitQuantity,
-    // Always null until `add-purchases` (#58) fills it for purchase.view holders — PC4.
-    last_unit_cost_amount: null,
+    // add-purchases D9 (PC4 ★): the latest posted purchase cost within the caller's `purchase` scope, else null.
+    last_unit_cost_amount: priceOnWire(lastUnitCost),
     created_at: toMmtIso(row.created_at),
   };
 }

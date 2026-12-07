@@ -5,6 +5,8 @@ export { PaymentMethodSeed } from './seed/payment-method-seed.js';
 export { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
 export { type ActionRights, saleActions } from './actions/sale-actions.js';
 export { DiscountCodes } from './discounts/discount-codes.js';
+export { SaleEventCollector } from './events/sale-event-collector.js';
+export { type WalkinParties, saleEvents, walkinRooms } from './events/sale-events.js';
 export { SaleLines } from './lines/sale-lines.js';
 export { SALE_ITEM_ADD, SALE_ITEM_REMOVE, Sales, assertSaleOpen } from './lines/sales.js';
 export { assertLateEntryOrder, enteredTime } from './late-entry/late-entry-times.js';
@@ -28,8 +30,25 @@ export {
 export { CollectorList } from './collectors/collector-list.js';
 export { PaymentMethods } from './payments/payment-methods.js';
 export { RefundCaps } from './refunds/refund-caps.js';
-export { REFUND_CREATE } from './refunds/refunds.js';
+export { REFUND_CREATE, Refunds } from './refunds/refunds.js';
 export type { PaymentMethodListRow } from './repositories/payment-methods.repository.js';
+export { RefundsRepository } from './repositories/refunds.repository.js';
+export {
+  ADJUSTMENT_CREATE,
+  PAYMENT_REFERENCE_CORRECT,
+  SALE_CUSTOMER_SET,
+  SALE_DIFFERENCE_CREATE,
+} from './adjustments/adjustment-actions.js';
+export {
+  type EffectiveItem,
+  type EffectivePayment,
+  EffectiveSale,
+  type EffectiveSaleFigures,
+} from './effective/effective-sale.js';
+export {
+  type AdjustmentRow,
+  SaleAdjustmentsRepository,
+} from './repositories/sale-adjustments.repository.js';
 export { CHANGE_RETURN_REASON, SALE_FINISH, SalesFinish } from './finish/sales-finish.js';
 export { RECEIPT_RENDER, type ReceiptRenderData } from './receipts/receipt-render.job.js';
 export {
@@ -39,3 +58,12 @@ export {
 } from './receipts/receipt-files.js';
 export { type ReceiptSource, ReceiptViews } from './receipts/receipt-views.js';
 export { type ReceiptFile, type ReceiptFormat, ReceiptReads } from './receipts/receipt-reads.js';
+export { SalesRevenue } from './revenue/sales-revenue.js';
+export {
+  type BarberFigures,
+  BarberPerformance,
+  type BarberPerformanceInput,
+  type BarberPerformanceResult,
+} from './reports/barber-performance.report.js';
+export { DiscountsRefundsReport } from './reports/discounts-refunds.report.js';
+export { PaymentsReport } from './reports/payments.report.js';

@@ -66,7 +66,7 @@ export class SalesRepository {
       id: string;
       client_request_id: string;
       branch_id: string;
-      visit_id: string;
+      visit_id: string | null;
       customer_id: string | null;
       at: Date;
     },
@@ -82,6 +82,14 @@ export class SalesRepository {
         created_at: row.at,
         updated_at: row.at,
       },
+      select: SALE,
+    });
+  }
+
+  /** The sale without a visit that carries this `client_request_id` (P4.SAL.03 · API-IDEM-02). */
+  findVisitlessByClientRequestId(db: Tx, key: string): Promise<SaleRow | null> {
+    return db.sales.findFirst({
+      where: { client_request_id: key, visit_id: null },
       select: SALE,
     });
   }

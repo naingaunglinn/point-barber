@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 import { PgBoss } from 'pg-boss';
 
+import { QUEUES } from './queues.mjs';
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
 const prismaCli = require.resolve('prisma/build/index.js');
@@ -19,24 +21,6 @@ const prismaCli = require.resolve('prisma/build/index.js');
 // no CREATE right — every queue is created here. A change that adds a queue adds it to QUEUES.
 const PGBOSS_SCHEMA = 'pgboss';
 const APP_ROLE = 'point_app';
-const DAY = 86_400;
-// ADR-002 job table: 3 retries for each of the three; completed jobs kept 30 days (action item 5).
-const QUEUE_OPTIONS = { retryLimit: 3, retryBackoff: true, deleteAfterSeconds: 30 * DAY };
-// add-walkin-visit-checkout design D10: the receipt render, 3 attempts in all (2 retries).
-// add-company-profile design D6: the website refresh (ADR-002 — retry 3); its handler comes with
-// add-public-website-pages, until then the jobs wait.
-// add-schedule-patterns design D5: the shift generation (ADR-002 — retry 3, nightly 00:30); its handler
-// and its cron come with the job part of that change.
-// add-stock-levels-usage design D11: the nightly comparison of the stock levels with the ledger (retry 3, 01:30).
-const QUEUES = {
-  'email.send': QUEUE_OPTIONS,
-  'auth.cleanup': QUEUE_OPTIONS,
-  'sync.code_tables': QUEUE_OPTIONS,
-  'receipt.render': { ...QUEUE_OPTIONS, retryLimit: 2 },
-  'site.revalidate': QUEUE_OPTIONS,
-  'shifts.generate': QUEUE_OPTIONS,
-  'stock.reconcile_levels': QUEUE_OPTIONS,
-};
 
 async function installPgBoss() {
   const boss = new PgBoss({
@@ -81,6 +65,58 @@ async function installPgBoss() {
   }
 }
 
+// add-backup-restore design D3 · P8-RULE-09 · CG-OBS-03: the login role of the backup container. It reads
+// everything (`pg_read_all_data`: every table of every schema, `pgboss` included) and writes nothing. The
+// step runs on every deploy, is idempotent and sets the password every time, so rotating the password is a
+// deploy. The statements that carry the password never reach the server log.
+const BACKUP_ROLE = 'point_backup';
+
+async function installBackupRole() {
+  const password = process.env.POINT_BACKUP_DB_PASSWORD;
+  if (password === undefined || password === '') {
+    throw new Error(`POINT_BACKUP_DB_PASSWORD is required (the password of role ${BACKUP_ROLE})`);
+  }
+  const boss = new PgBoss({
+    connectionString: process.env.MIGRATE_DATABASE_URL,
+    schema: PGBOSS_SCHEMA,
+    max: 1,
+    migrate: false,
+    createSchema: false,
+    supervise: false,
+    schedule: false,
+  });
+  boss.on('error', (error) => console.error(`migrate: backup role: ${error.message}`));
+  await boss.start();
+  try {
+    // One connection (max: 1), so the SETs hold for every statement below.
+    const db = boss.getDb();
+    for (const sql of [
+      `SET log_statement = 'none'`,
+      `SET log_min_error_statement = 'panic'`,
+      `SET log_min_duration_statement = -1`,
+      `SELECT format('CREATE ROLE %I', '${BACKUP_ROLE}') AS statement
+       WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${BACKUP_ROLE}')`,
+    ]) {
+      const { rows } = await db.executeSql(sql);
+      if (rows[0]?.statement !== undefined) await db.executeSql(rows[0].statement);
+    }
+    const alter = await db.executeSql(
+      `SELECT format('ALTER ROLE %I WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD %L',
+                     '${BACKUP_ROLE}', $1::text) AS statement`,
+      [password],
+    );
+    await db.executeSql(alter.rows[0].statement);
+    await db.executeSql(`GRANT pg_read_all_data TO ${BACKUP_ROLE}`);
+    const connect = await db.executeSql(
+      `SELECT format('GRANT CONNECT ON DATABASE %I TO %I', current_database(), '${BACKUP_ROLE}') AS statement`,
+    );
+    await db.executeSql(connect.rows[0].statement);
+    console.log(`migrate: role ${BACKUP_ROLE} ready (read-only, pg_read_all_data)`);
+  } finally {
+    await boss.stop({ graceful: false });
+  }
+}
+
 const steps = [
   {
     name: 'prisma migrate deploy',
@@ -95,6 +131,19 @@ const steps = [
     run: async () => {
       try {
         await installPgBoss();
+        return 0;
+      } catch (error) {
+        // The message only: a connection error can carry the connection string.
+        console.error(`migrate: ${error instanceof Error ? error.message : String(error)}`);
+        return 1;
+      }
+    },
+  },
+  {
+    name: 'backup role',
+    run: async () => {
+      try {
+        await installBackupRole();
         return 0;
       } catch (error) {
         // The message only: a connection error can carry the connection string.

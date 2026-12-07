@@ -66,6 +66,16 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
   it('serves under /api/v1 with the two paths of this change and the company of add-company-profile', () => {
     expect(document.servers).toStrictEqual([{ url: '/api/v1' }]);
     expect(Object.keys(document.paths as object).sort()).toStrictEqual([
+      // add-attendance-records task 1.5 — P5.ATR.01 – 09 and P5.EXC.01 – 02.
+      '/attendance/evidence',
+      '/attendance/exceptions',
+      '/attendance/exceptions/{id}/resolve',
+      '/attendance/records',
+      '/attendance/records/{id}',
+      '/attendance/records/{id}/clock-out',
+      '/attendance/records/{id}/void',
+      '/attendance/summary',
+      '/attendance/today',
       // add-booking-cancel-reasons A2 / A3 — P3.CRS.01 – 05.
       '/booking-cancel-reasons',
       '/booking-cancel-reasons/order',
@@ -92,26 +102,79 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/customers/{id}/restore',
       '/customers/{id}/status',
       '/customers/{id}/timeline',
+      // add-discount-codes A2b — discount code edit, archive, restore, checkout list, sale link.
+      '/discount-codes',
+      '/discount-codes/available',
+      '/discount-codes/{id}',
+      '/discount-codes/{id}/archive',
+      '/discount-codes/{id}/restore',
       '/health',
       // add-leave-types task 2.11 — P2.LVT.01 – 04.
       '/leave-types',
       '/leave-types/{id}',
       '/leave-types/{id}/archive',
+      // add-leave-requests task 5.1 — P2.LV.01 – 09.
+      '/leaves',
+      '/leaves/{id}',
+      '/leaves/{id}/affected-bookings',
+      '/leaves/{id}/approve',
+      '/leaves/{id}/cancel',
+      '/leaves/{id}/reject',
+      // add-attendance-clock A3 / A4 — P5.ATT.01 – 04.
+      '/me/attendance',
+      '/me/attendance/clock-in',
+      '/me/attendance/clock-out',
+      '/me/attendance/status',
+      '/me/leaves',
       // add-stock-transfers task 4.6 — P6.TRF.02.
       '/me/stock-transfers',
+      '/product-categories',
+      '/product-categories/order',
+      '/product-categories/{id}',
+      '/product-categories/{id}/archive',
+      '/product-categories/{id}/restore',
+      '/products',
+      '/products/{id}',
+      '/products/{id}/archive',
+      '/products/{id}/restore',
+      // add-purchases task 4.8 — P6.PUR.01 – 08.
+      '/purchases',
+      '/purchases/{id}',
+      '/purchases/{id}/cancel',
+      '/purchases/{id}/items',
+      '/purchases/{id}/post',
+      '/purchases/{id}/request-post',
       // add-settings-store task 3.12 — P1.SET.01 – 05.
       // add-reports-sales task 1.12 — P8.RPT.01 – .06.
       '/reports',
+      '/reports/attendance-leave',
       '/reports/barber-performance',
+      '/reports/bookings-customers',
       '/reports/closing-cash',
+      '/reports/commission-payroll',
       '/reports/discounts-refunds',
       '/reports/payments',
       '/reports/sales',
+      '/reports/stock',
+      '/sales/{id}/discount-code',
+      // add-global-search A1 — P1.SYS.04.
+      '/search',
       '/settings',
       '/settings/effective',
       '/settings/{key}',
       '/settings/{key}/history',
       '/settings/{key}/reset',
+      '/stock-adjustment-reasons',
+      '/stock-adjustment-reasons/order',
+      '/stock-adjustment-reasons/{id}',
+      '/stock-adjustment-reasons/{id}/status',
+      // add-stock-counts task 4.5 — P6.CNT.01 – 08.
+      '/stock-counts',
+      '/stock-counts/{id}',
+      '/stock-counts/{id}/cancel',
+      '/stock-counts/{id}/items',
+      '/stock-counts/{id}/post',
+      '/stock-counts/{id}/review',
       // add-stock-transfers task 4.6 — P6.TRF.01 and P6.TRF.03 – 09.
       '/stock-transfers',
       '/stock-transfers/{id}',
@@ -119,6 +182,14 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/stock-transfers/{id}/items',
       '/stock-transfers/{id}/receive',
       '/stock-transfers/{id}/send',
+      '/suppliers',
+      // add-purchases task 4.8 — P6.SUP.02.
+      '/suppliers/picker',
+      '/suppliers/{id}',
+      '/suppliers/{id}/archive',
+      '/suppliers/{id}/restore',
+      // add-jobs-panel task 2.6 — P1.SYS.05.
+      '/system/jobs',
       // add-settings-store task 4.1 — P1.SYS.03.
       '/system/maintenance',
       '/system/status',

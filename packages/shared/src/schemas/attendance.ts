@@ -6,12 +6,14 @@ import {
   AttendanceExceptionType,
   AttendanceMethod,
   ClockOutSource,
+  DayPortion,
   ManualReason,
 } from '../constants/status.js';
 
-import { CATALOGUE_CODE_PREFIX } from './catalogue-code.js';
+import { CATALOGUE_CODE_PREFIX, catalogueCode } from './catalogue-code.js';
+import { listQuerySchema } from './list-query.js';
 import { warningSchema } from './sales.js';
-import { codeOf, userRefSchema, wireDate, wireDateTime } from './wire.js';
+import { codeOf, repeated, userRefSchema, wireDate, wireDateTime } from './wire.js';
 
 // add-attendance-clock — the own clock, P5.ATT.01 – 04, and the branch QR, P5.QR.01 – 03 (API Part 5 §10 /
 // §13 · OpenAPI Part 5 `ClockInRequest`, `ClockOutRequest`, `AttendanceRecord`, `AttendanceStatus`,
@@ -194,6 +196,361 @@ export const attendanceQrSchema = z.strictObject({
   ),
 });
 
+/** What an exception costs in payroll (P5-RULE-16 · F-P5-05): OPEN and CONFIRMED are deducted, INCOMPLETE never. */
+export const payrollEffect = z.enum(['deducted', 'not_deducted', 'not_deductible']);
+
+/** `AttendanceException` (P5.ATT.04 — the caller's own exceptions, with their status and payroll effect). */
+export const attendanceExceptionSchema = z.strictObject({
+  id: z.uuid(),
+  employee: z.strictObject({
+    id: z.uuid(),
+    display_name: z.string(),
+    employee_code: z.string().nullable().optional(),
+  }),
+  branch_id: z.uuid(),
+  business_date: wireDate,
+  exception_type: codeOf(AttendanceExceptionType),
+  minutes: z.int().nullable(),
+  shift: shiftRef.nullable(),
+  attendance_record_id: z.uuid().nullable(),
+  detected_at: wireDateTime,
+  status: codeOf(AttendanceExceptionStatus),
+  leave_id: z.uuid().nullable(),
+  resolution_reason: z.string().nullable(),
+  resolved_by: userRefSchema.nullable(),
+  resolved_at: wireDateTime.nullable(),
+  payroll_effect: payrollEffect,
+  locked: z.boolean(),
+  changed_after_resolution: z.boolean(),
+  updated_at: wireDateTime,
+});
+
+/** P5.ATT.04 answer: the caller's records and exceptions of the dates asked. */
+export const myAttendanceSchema = z.strictObject({
+  items: z.array(attendanceRecordSchema),
+  exceptions: z.array(attendanceExceptionSchema),
+});
+
 export type AttendanceRecord = z.infer<typeof attendanceRecordSchema>;
+export type AttendanceException = z.infer<typeof attendanceExceptionSchema>;
+export type MyAttendance = z.infer<typeof myAttendanceSchema>;
 export type AttendanceStatus = z.infer<typeof attendanceStatusSchema>;
 export type AttendanceQr = z.infer<typeof attendanceQrSchema>;
+
+// ———— add-attendance-records — P5.ATR.01 – 09 and P5.EXC.01 – 02 (API Part 5 §10 / §11 · OpenAPI Part 5) ————
+// Request objects are plain z.object: an unknown member is stripped (CG-API-03). A blank or missing reason
+// carries the catalogue code `reason_required` on its member; the write's body pipe answers it as the
+// problem `reason_required` (reading 5), every other failure as `validation`.
+
+/** The longest reason or note of a manager's write (OpenAPI `maxLength`). */
+export const ATTENDANCE_REASON_MAX = 1000;
+/** The employees of one month / day read: at most this many a query (design D8 · CG-PERF-02). */
+export const ATTENDANCE_READ_MAX = 100;
+
+const REASON_REQUIRED = catalogueCode(ErrorCode.REASON_REQUIRED);
+/** A missing or non-text reason is `reason_required` too; the length bound keeps its own `too_big`. */
+const reasonType = {
+  error: (issue: { code: string }) =>
+    issue.code === 'invalid_type' ? REASON_REQUIRED.error : undefined,
+};
+
+/** A required reason: trimmed, 1 – 1,000 characters; missing or blank → `reason_required` (reading 5). */
+const requiredReason = z
+  .string(reasonType)
+  .trim()
+  .min(1, REASON_REQUIRED)
+  .max(ATTENDANCE_REASON_MAX);
+
+/** Blank after trimming → null (a blank note is no note). */
+const blankAsNull = (value: unknown): unknown =>
+  typeof value === 'string' && value.trim() === '' ? null : value;
+
+const monthOf = z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/);
+
+/** `YYYY-MM-DD` texts sort as dates; a text that is no date has its own issue. */
+function toBeforeFrom(ctx: {
+  value: { from?: string; to?: string };
+  issues: z.core.$ZodRawIssue[];
+}) {
+  const { from, to } = ctx.value;
+  if (from === undefined || to === undefined) return;
+  if (!wireDate.safeParse(from).success || !wireDate.safeParse(to).success) return;
+  if (to < from) {
+    ctx.issues.push({
+      code: 'custom',
+      message: `${CATALOGUE_CODE_PREFIX}${ErrorCode.END_BEFORE_START}`,
+      path: ['to'],
+      input: to,
+    });
+  }
+}
+
+const queryFlag = z.stringbool({ truthy: ['true'], falsy: ['false'] });
+/** A numeric code of a named set in a query string: digits only, so `?status=` is a 400 and never status 0. */
+const queryCode = <T extends Record<string, number>>(set: T) =>
+  z.string().regex(/^\d+$/).transform(Number).pipe(codeOf(set));
+
+/** P5.ATR.03 body — OpenAPI `ManualAttendanceCreate`; OTHER needs a note (reading 4). */
+export const manualAttendanceSchema = z
+  .object({
+    employee_id: z.uuid(),
+    branch_id: z.uuid(),
+    clock_in_at: wireDateTime,
+    clock_out_at: wireDateTime.nullish(),
+    manual_reason: codeOf(ManualReason),
+    manual_note: z
+      .preprocess(blankAsNull, z.string().max(ATTENDANCE_REASON_MAX).nullable())
+      .optional(),
+  })
+  .check((ctx) => {
+    const { manual_reason: reason, manual_note: note } = ctx.value;
+    if (reason === ManualReason.OTHER && (note === undefined || note === null)) {
+      ctx.issues.push({
+        code: 'custom',
+        message: `${CATALOGUE_CODE_PREFIX}${ErrorCode.REASON_REQUIRED}`,
+        path: ['manual_note'],
+        input: note,
+      });
+    }
+  });
+
+/** P5.ATR.04 body — OpenAPI `ManualClockOut`. */
+export const manualClockOutSchema = z.object({
+  clock_out_at: wireDateTime,
+  reason: requiredReason,
+});
+
+/**
+ * P5.ATR.05 body — OpenAPI `AttendanceCorrection`: the times only, a reason, and the `updated_at` the client
+ * read (compared to the millisecond).
+ */
+export const correctionSchema = z.object({
+  clock_in_at: wireDateTime.optional(),
+  clock_out_at: wireDateTime.optional(),
+  correction_reason: requiredReason,
+  expected_updated_at: wireDateTime,
+});
+
+/** P5.ATR.06 body — OpenAPI `VoidRequest`. */
+export const voidSchema = z.object({ void_reason: requiredReason });
+
+/**
+ * P5.EXC.02 body — OpenAPI `ExceptionResolveRequest`. EXCUSED (2) and VOID (0) need a reason; LEAVE (4) takes
+ * exactly one of `leave_id` and `create_leave`; OPEN (1) is the undo.
+ */
+export const resolveSchema = z
+  .object({
+    status: codeOf(AttendanceExceptionStatus),
+    reason: z.string().trim().max(ATTENDANCE_REASON_MAX).nullish(),
+    leave_id: z.uuid().nullish(),
+    create_leave: z.object({ leave_type_id: z.uuid(), day_portion: codeOf(DayPortion) }).nullish(),
+  })
+  .check((ctx) => {
+    const { status, reason, leave_id: leaveId, create_leave: create } = ctx.value;
+    const needsReason =
+      status === AttendanceExceptionStatus.EXCUSED || status === AttendanceExceptionStatus.VOID;
+    if (needsReason && (reason === undefined || reason === null || reason === '')) {
+      ctx.issues.push({
+        code: 'custom',
+        message: `${CATALOGUE_CODE_PREFIX}${ErrorCode.REASON_REQUIRED}`,
+        path: ['reason'],
+        input: reason,
+      });
+    }
+    if (status === AttendanceExceptionStatus.LEAVE) {
+      const given =
+        Number(leaveId !== undefined && leaveId !== null) +
+        Number(create !== undefined && create !== null);
+      if (given !== 1) {
+        ctx.issues.push({
+          code: 'custom',
+          message: 'send exactly one of leave_id and create_leave',
+          path: ['leave_id'],
+          input: leaveId,
+        });
+      }
+    }
+  });
+
+/**
+ * P5.ATR.01 query — `from` defaults to today and `to` to `from` in the read (AR8 ★); `to` before `from` is
+ * `end_before_start` on `to`. `include_voided` and `open` are the words `true` / `false`.
+ */
+export const attendanceRecordsQuerySchema = listQuerySchema
+  .extend({
+    branch_id: z.uuid().optional(),
+    employee_id: z.uuid().optional(),
+    from: wireDate.optional(),
+    to: wireDate.optional(),
+    method: queryCode(AttendanceMethod).optional(),
+    open: queryFlag.optional(),
+    include_voided: queryFlag.default(false),
+  })
+  .check(toBeforeFrom);
+
+/** P5.ATR.07 query — both members required. */
+export const attendanceEvidenceQuerySchema = z.object({ employee_id: z.uuid(), date: wireDate });
+
+/** P5.ATR.08 query — `month` `YYYY-MM` (the read defaults to the current Myanmar month). */
+export const attendanceSummaryQuerySchema = z.object({
+  branch_id: z.uuid().optional(),
+  month: monthOf.optional(),
+  employee_id: z.uuid().optional(),
+});
+
+/** P5.ATR.09 query — the branch is required. */
+export const attendanceTodayQuerySchema = z.object({ branch_id: z.uuid() });
+
+/**
+ * P5.EXC.01 query — `type` and `status` repeatable (the read defaults `status` to OPEN), `from` defaulting to
+ * today in the read (OpenAPI); `to` before `from` is `end_before_start` on `to`.
+ */
+export const attendanceExceptionsQuerySchema = listQuerySchema
+  .extend({
+    branch_id: z.uuid().optional(),
+    employee_id: z.uuid().optional(),
+    from: wireDate.optional(),
+    to: wireDate.optional(),
+    type: repeated(queryCode(AttendanceExceptionType)).optional(),
+    status: repeated(queryCode(AttendanceExceptionStatus)).optional(),
+  })
+  .check(toBeforeFrom);
+
+// Responses (OpenAPI Part 5). The list item has no coordinate member at all (CG-SEC-07): the privacy of
+// P5-RULE-13 is that the shape cannot carry one, not that a mask empties it.
+
+const employeeCard = z.strictObject({
+  id: z.uuid(),
+  display_name: z.string(),
+  employee_code: z.string().nullable().optional(),
+});
+
+/** `AttendanceRecordListItem` (P5.ATR.01 · evidence · today): the distance, never a coordinate. */
+export const attendanceRecordListItemSchema = z.strictObject({
+  id: z.uuid(),
+  employee: employeeCard,
+  branch_id: z.uuid(),
+  business_date: wireDate,
+  clock_in_at: wireDateTime,
+  clock_out_at: wireDateTime.nullable().optional(),
+  method: codeOf(AttendanceMethod),
+  clock_out_source: codeOf(ClockOutSource).nullable().optional(),
+  late_minutes: z.int(),
+  early_leave_minutes: z.int().optional(),
+  worked_minutes: z.int().nullable().optional(),
+  clock_in_distance_meters: z.int().nullable().optional(),
+  corrected: z.boolean(),
+  voided: z.boolean(),
+});
+
+/** P5.ATR.01 answer — `{ items, next_cursor, total }` (API-DATA-08); `total` is null here. */
+export const attendanceRecordPageSchema = z.strictObject({
+  items: z.array(attendanceRecordListItemSchema),
+  next_cursor: z.string().nullable(),
+  total: z.int().nullable().optional(),
+});
+
+/** P5.EXC.01 answer. */
+export const attendanceExceptionPageSchema = z.strictObject({
+  items: z.array(attendanceExceptionSchema),
+  next_cursor: z.string().nullable(),
+  total: z.int().nullable().optional(),
+});
+
+/** `AttendanceEvidence` (P5.ATR.07): that day's visits, shifts and records of one employee. */
+export const attendanceEvidenceSchema = z.strictObject({
+  employee: employeeCard,
+  date: wireDate,
+  visits: z.array(
+    z.strictObject({
+      visit_id: z.uuid(),
+      branch_id: z.uuid(),
+      status: z.int(),
+      started_at: wireDateTime,
+      completed_at: wireDateTime.nullable().optional(),
+      finished_at: wireDateTime.nullable().optional(),
+      role: z.enum(['performer', 'recorder']),
+    }),
+  ),
+  shifts: z.array(
+    z.strictObject({
+      id: z.uuid(),
+      branch_id: z.uuid(),
+      starts_at: wireDateTime,
+      ends_at: wireDateTime,
+    }),
+  ),
+  records: z.array(attendanceRecordListItemSchema),
+});
+
+/** `AttendanceSummaryItem` (P5.ATR.08 — AR3 ★): the month's counts of one employee. */
+export const attendanceSummaryItemSchema = z.strictObject({
+  employee: employeeCard,
+  scheduled_days: z.number(),
+  present_days: z.number(),
+  worked_minutes: z.int(),
+  late_count: z.int(),
+  late_minutes: z.int(),
+  early_leave_count: z.int(),
+  absent_days: z.number(),
+  incomplete_count: z.int(),
+  manual_count: z.int(),
+  exceptions_by_status: z.strictObject({
+    open: z.int(),
+    excused: z.int(),
+    confirmed: z.int(),
+    leave: z.int(),
+    void: z.int(),
+  }),
+});
+
+/** P5.ATR.08 answer. */
+export const attendanceSummarySchema = z.strictObject({
+  month: monthOf,
+  items: z.array(attendanceSummaryItemSchema),
+});
+
+/** The seven "who is in" states (P5.ATR.09 — AR2 ★), in the order the first that holds is taken. */
+export const TODAY_STATES = [
+  'on_leave',
+  'clocked_in',
+  'unscheduled_in',
+  'clocked_out',
+  'absent',
+  'late',
+  'not_yet',
+] as const;
+
+/** `TodayAttendanceItem` (P5.ATR.09). */
+export const todayAttendanceItemSchema = z.strictObject({
+  employee: employeeCard,
+  state: z.enum(TODAY_STATES),
+  blocks: z.array(z.strictObject({ starts_at: wireDateTime, ends_at: wireDateTime })),
+  record: attendanceRecordListItemSchema.nullable(),
+  open_exceptions: z.array(exceptionBrief),
+});
+
+/** P5.ATR.09 answer. */
+export const attendanceTodaySchema = z.strictObject({
+  date: wireDate,
+  items: z.array(todayAttendanceItemSchema),
+});
+
+export type ManualAttendanceBody = z.infer<typeof manualAttendanceSchema>;
+export type ManualClockOutBody = z.infer<typeof manualClockOutSchema>;
+export type CorrectionBody = z.infer<typeof correctionSchema>;
+export type VoidBody = z.infer<typeof voidSchema>;
+export type ResolveBody = z.infer<typeof resolveSchema>;
+export type AttendanceRecordsQuery = z.infer<typeof attendanceRecordsQuerySchema>;
+export type AttendanceEvidenceQuery = z.infer<typeof attendanceEvidenceQuerySchema>;
+export type AttendanceSummaryQuery = z.infer<typeof attendanceSummaryQuerySchema>;
+export type AttendanceTodayQuery = z.infer<typeof attendanceTodayQuerySchema>;
+export type AttendanceExceptionsQuery = z.infer<typeof attendanceExceptionsQuerySchema>;
+export type AttendanceRecordListItem = z.infer<typeof attendanceRecordListItemSchema>;
+export type AttendanceRecordPage = z.infer<typeof attendanceRecordPageSchema>;
+export type AttendanceExceptionPage = z.infer<typeof attendanceExceptionPageSchema>;
+export type AttendanceEvidence = z.infer<typeof attendanceEvidenceSchema>;
+export type AttendanceSummaryItem = z.infer<typeof attendanceSummaryItemSchema>;
+export type AttendanceSummary = z.infer<typeof attendanceSummarySchema>;
+export type TodayAttendanceItem = z.infer<typeof todayAttendanceItemSchema>;
+export type AttendanceToday = z.infer<typeof attendanceTodaySchema>;

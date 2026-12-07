@@ -10,6 +10,7 @@ import {
 } from '../../../common/access/resolvers.js';
 import { PrismaService } from '../../../common/database/prisma.service.js';
 import { isUuid } from '../../../common/http/uuid-v7.js';
+import { AuditReads } from '../../platform/index.js';
 import { type VisitForSale, isPhoneUnavailableRecorder } from '../ports/visits-port.js';
 import { VisitsRegistry } from '../ports/visits-registry.js';
 import { PaymentsRepository } from '../repositories/payments.repository.js';
@@ -26,14 +27,24 @@ import { type SaleRow, SalesRepository } from '../repositories/sales.repository.
 export const SALE_ROUTES = [
   routeKey('GET', '/v1/sales/:id'),
   routeKey('POST', '/v1/sales/:id/items'),
+  routeKey('PATCH', '/v1/sales/:id/items/:item_id'),
   routeKey('POST', '/v1/sales/:id/items/:item_id/remove'),
+  routeKey('POST', '/v1/sales/:id/cancel'),
   routeKey('POST', '/v1/sales/:id/finish'),
   routeKey('POST', '/v1/sales/:id/payments'),
+  // add-sale-adjustments design D2: the correction, the customer correction and the difference sale.
+  routeKey('POST', '/v1/sales/:id/adjustments'),
+  routeKey('POST', '/v1/sales/:id/customer'),
+  routeKey('POST', '/v1/sales/:id/difference-sale'),
   routeKey('GET', '/v1/sales/:id/collectors'),
 ];
 
+/** `POST /v1/refunds` carries no branch: the guard asks for the sale of `body.sale_id` (add-refunds D2). */
+export const REFUND_CREATE_ROUTE = routeKey('POST', '/v1/refunds');
+
 export const PAYMENT_ROUTES = [
   routeKey('POST', '/v1/payments/:id/void'),
+  routeKey('POST', '/v1/payments/:id/reference'),
   routeKey('PATCH', '/v1/payments/:id'),
 ];
 
@@ -45,23 +56,30 @@ export class SaleAccess {
     private readonly items: SaleItemsRepository,
     private readonly payments: PaymentsRepository,
     private readonly registry: VisitsRegistry,
+    private readonly auditReads: AuditReads,
   ) {}
 
   register(targets: TargetResolvers, orSelf: OrSelfResolvers): void {
     targets.register(SALE_ROUTES, async (id) => branchOf(await this.sale(id)));
     targets.register(PAYMENT_ROUTES, async (id) => branchOf(await this.saleOfPayment(id)));
+    // A missing or non-UUID `sale_id` loads nothing, so the guard answers 404 as for a missing row.
+    targets.register(REFUND_CREATE_ROUTE, async (id) => branchOf(await this.sale(id)));
     // FINISH, payment add and the collector list (a sale id), payment void and collector change (a
     // payment id).
     orSelf.register('sale.checkoutActors', async (parts, caller) => {
       const id = paramAt(parts, 'id');
       const sale = (await this.sale(id)) ?? (await this.saleOfPayment(id));
       const visit = await this.visitOf(sale);
+      if (visit === null) return this.isCreator(sale, caller);
       return (
-        visit !== null &&
-        (visit.performed_by_employee_id === caller.employeeId ||
-          isPhoneUnavailableRecorder(visit, caller.userId))
+        visit.performed_by_employee_id === caller.employeeId ||
+        isPhoneUnavailableRecorder(visit, caller.userId)
       );
     });
+    // The creator of a sale without a visit (P4-RULE-03): the cancel route (a sale id).
+    orSelf.register('sale.creator', async (parts, caller) =>
+      this.isCreator(await this.sale(paramAt(parts, 'id')), caller),
+    );
     // The read of a sale (a sale id) and of a visit (a visit id).
     orSelf.register('sale.readers', async (parts, caller) => {
       const id = paramAt(parts, 'id');
@@ -86,6 +104,12 @@ export class SaleAccess {
     return payment === null ? null : this.sales.find(this.prisma, payment.sale_id);
   }
 
+  /** The creator of a sale without a visit — the user of its trigger INSERT audit row (P4-RULE-03). */
+  private async isCreator(sale: SaleRow | null, caller: Caller): Promise<boolean> {
+    if (sale === null || sale.visit_id !== null) return false;
+    return (await this.auditReads.insertActor(this.prisma, 'sales', sale.id)) === caller.userId;
+  }
+
   private async visitOf(sale: SaleRow | null): Promise<VisitForSale | null> {
     if (sale === null || sale.visit_id === null) return null;
     return this.registry.visits.read(this.prisma, sale.visit_id);
@@ -101,6 +125,7 @@ export class SaleAccess {
       if (visit.started_by_user_id === caller.userId) return true;
     }
     if (sale === null) return false;
+    if (await this.isCreator(sale, caller)) return true;
     if (sale.finished_by_user_id === caller.userId) return true;
     const lines = await this.items.ofSale(this.prisma, sale.id);
     return lines.some((line) => line.performed_by_employee_id === caller.employeeId);

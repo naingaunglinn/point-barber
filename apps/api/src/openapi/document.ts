@@ -1,12 +1,23 @@
 import {
   activeBookingsContextSchema,
+  adjustmentReasonCreateSchema,
+  adjustmentReasonSchema,
   alreadyExistsContextSchema,
+  allocationSharesSchema,
   attachmentSchema,
   attachmentUploadSchema,
+  attendanceEvidenceSchema,
+  attendanceExceptionPageSchema,
+  attendanceExceptionSchema,
   attendanceQrRevokeSchema,
   attendanceQrSchema,
+  attendanceRecordListItemSchema,
+  attendanceRecordPageSchema,
   attendanceRecordSchema,
   attendanceStatusSchema,
+  attendanceSummaryItemSchema,
+  attendanceSummarySchema,
+  attendanceTodaySchema,
   branchAssignSchema,
   branchAssignmentSchema,
   branchCreateSchema,
@@ -14,16 +25,28 @@ import {
   branchInUseContextSchema,
   branchSchema,
   branchStatusSchema,
+  branchStockSummarySchema,
   branchSummarySchema,
+  bookingSearchHitSchema,
   branchUpdateSchema,
   cancelReasonCreateSchema,
   cancelReasonOrderSchema,
   cancelReasonSchema,
   cancelReasonUpdateSchema,
+  cashRefundLineSchema,
   categoryCreateSchema,
   categoryUpdateSchema,
+  closingCloseSchema,
+  closingDraftSchema,
+  closingListItemSchema,
   clockInSchema,
+  correctionSchema,
   clockOutSchema,
+  manualAttendanceSchema,
+  manualClockOutSchema,
+  resolveSchema,
+  todayAttendanceItemSchema,
+  voidSchema,
   commissionEstimateSchema,
   commissionPlanCreateSchema,
   commissionPlanNewVersionSchema,
@@ -32,46 +55,115 @@ import {
   commissionPreviewItemSchema,
   companySchema,
   companyUpdateSchema,
+  countCreateSchema,
+  countItemAddSchema,
+  countItemsUpdateSchema,
+  countReviewSchema,
   customerArchiveSchema,
   customerCreateSchema,
   customerListItemSchema,
+  customerSearchHitSchema,
   customerLookupSchema,
   customerSchema,
   customerStatsSchema,
   customerStatusSchema,
   customerUpdateSchema,
+  applyCodeBodySchema,
+  availableCodeSchema,
+  discountCodeCreateSchema,
+  discountCodeSchema,
+  discountCodeUpdateSchema,
+  productCategoryCreateSchema,
+  productCategorySchema,
+  productCategoryUpdateSchema,
+  productCreateSchema,
+  productListItemSchema,
+  productSchema,
+  productUpdateSchema,
+  saleAdjustmentCreateSchema,
+  customerCorrectionSchema,
+  differenceSaleSchema,
   discountRequestSchema,
+  dailyClosingSchema,
   durationRangeSchema,
   employeeCreateSchema,
   employeeListItemSchema,
   employeeSchema,
   employeeStatusSchema,
   employeeUpdateSchema,
+  exportCreateSchema,
+  exportSchema,
   grantSchema,
   healthSchema,
+  importCreateSchema,
+  importJobSchema,
+  importMappingSchema,
+  importOptionsSchema,
+  importRowSchema,
+  leaveAffectedBookingSchema,
+  leaveCreateSchema,
+  leavePageSchema,
+  leaveSchema,
   leaveTypeCreateSchema,
   leaveTypeSchema,
   leaveTypeUpdateSchema,
+  leaveUpdateSchema,
   maintenanceBodySchema,
   meResponseSchema,
+  openSaleSchema,
   optionGroupSchema,
-  optionValueSchema,
   optionsSetSchema,
   optionsViewSchema,
+  optionValueSchema,
   outstandingItemSchema,
+  paymentListItemSchema,
   paymentMethodCreateSchema,
   paymentMethodSchema,
+  priceCellSchema,
+  priceGridSchema,
+  priceGridWriteSchema,
+  priceRowPageSchema,
+  priceRowSchema,
   collectorSchema,
   paymentCollectorChangeSchema,
   paymentMethodUpdateSchema,
   paymentSchema,
+  commissionLineSchema,
+  commissionResultSchema,
+  payrollAttendanceItemSchema,
+  payrollCategoryCreateSchema,
+  payrollCategoryUpdateSchema,
+  payrollEntryListItemSchema,
+  payrollEntrySchema,
+  payrollItemOverrideSchema,
+  payrollLineCreateSchema,
+  payrollLineSchema,
+  payrollLineUpdateSchema,
+  payrollRunCreateSchema,
+  payrollRunListItemSchema,
+  payrollRunSchema,
+  payrollRunTotalsSchema,
   planAssignmentCreateSchema,
   planAssignmentSchema,
   planAssignmentUpdateSchema,
   publicRatingSchema,
   problemSchema,
+  purchaseCreateSchema,
+  purchaseItemsReplaceSchema,
+  purchaseListItemSchema,
+  purchasePostSchema,
+  purchaseSchema,
+  purchaseUpdateSchema,
   quoteItemSchema,
   quoteSchema,
+  salaryReasonBodySchema,
+  cashOutCreateSchema,
+  cashOutListItemSchema,
+  cashOutReducedSchema,
+  cashOutSchema,
+  cashOutUpdateSchema,
+  cashReturnCreateSchema,
+  cashReturnSchema,
   receiptLineSchema,
   receiptListItemSchema,
   receiptLookupSchema,
@@ -99,8 +191,12 @@ import {
   saleDiscountSchema,
   saleItemSchema,
   saleSchema,
+  saleSearchHitSchema,
+  salarySetSchema,
+  searchHitSchema,
   serviceBranchSchema,
   serviceCategorySchema,
+  referenceCorrectionSchema,
   serviceCreateSchema,
   SETTING_KEY_PATTERN,
   serviceListItemSchema,
@@ -114,8 +210,16 @@ import {
   settingViewSchema,
   signedUrlSchema,
   socialLinksSchema,
+  stockCountListItemSchema,
+  stockCountSchema,
+  stockCountWithWarningsSchema,
   stockTransferSchema,
   stockTransferWithWarningsSchema,
+  supplierCreateSchema,
+  supplierPickSchema,
+  supplierSchema,
+  supplierUpdateSchema,
+  systemJobsSchema,
   systemStatusSchema,
   timelineEntrySchema,
   transferCreateSchema,
@@ -127,6 +231,8 @@ import {
   variantCellSchema,
   variantSchema,
   userAccessSchema,
+  verificationItemSchema,
+  visitListItemSchema,
   visitSchema,
   warningSchema,
 } from '@point/shared';
@@ -168,8 +274,8 @@ const ID_PARAMETER = {
 };
 
 // add-reports-sales task 1.12 — P8.RPT.01 – .06 as OpenAPI Part 8 lists them (P8.RPT.07, report ⑥, comes with its
-// part). The query parameters are the ones of §12; the request schemas of each report are in packages/shared.
-const REPORT_PARAMETERS = (extra: readonly string[]) => [
+// part; P8.RPT.08 – .11 are add-reports-operations's). The query parameters are the ones of §12; the request schemas of each report are in packages/shared.
+const REPORT_PARAMETERS = (extra: readonly (string | Record<string, unknown>)[]) => [
   ...['from', 'to'].map((name) => ({
     name,
     in: 'query',
@@ -182,7 +288,9 @@ const REPORT_PARAMETERS = (extra: readonly string[]) => [
     explode: true,
     schema: { type: 'array', items: { type: 'string', format: 'uuid' } },
   },
-  ...extra.map((name) => ({ name, in: 'query', schema: { type: 'string' } })),
+  ...extra.map((param) =>
+    typeof param === 'string' ? { name: param, in: 'query', schema: { type: 'string' } } : param,
+  ),
   { name: 'cursor', in: 'query', schema: { type: 'string' } },
   {
     name: 'limit',
@@ -190,17 +298,25 @@ const REPORT_PARAMETERS = (extra: readonly string[]) => [
     schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
   },
 ];
+const uuidListParameter = (name: string) => ({
+  name,
+  in: 'query',
+  style: 'form',
+  explode: true,
+  schema: { type: 'array', items: { type: 'string', format: 'uuid' } },
+});
 const reportPath = (
   operationId: string,
   summary: string,
   code: string,
-  extra: readonly string[],
+  extra: readonly (string | Record<string, unknown>)[],
+  permission = `${code} (branch data)`,
 ) => ({
   get: {
     tags: ['reports'],
     operationId,
     summary,
-    'x-permission': `${code} (branch data)`,
+    'x-permission': permission,
     parameters: REPORT_PARAMETERS(extra),
     responses: {
       '200': { description: 'OK', ...json('ReportResult') },
@@ -251,19 +367,47 @@ const REPORT_PATHS = {
     'reportBarberPerformance',
     '② Barber performance (P8.RPT.03)',
     'report_barber_performance.view',
-    ['compare', 'detail', 'sort'],
+    [
+      { name: 'compare', in: 'query', schema: { type: 'boolean' } },
+      {
+        name: 'employee_id',
+        in: 'query',
+        style: 'form',
+        explode: true,
+        schema: { type: 'array', items: { type: 'string', format: 'uuid' } },
+      },
+      { name: 'detail', in: 'query', schema: { type: 'string', enum: ['visits'] } },
+      { name: 'sort', in: 'query', schema: { type: 'string' } },
+    ],
   ),
   '/reports/payments': reportPath(
     'reportPayments',
     '③ Payments and KBZPay (P8.RPT.04)',
     'report_payments.view',
-    ['compare', 'verified', 'detail', 'sort'],
+    [
+      { name: 'compare', in: 'query', schema: { type: 'boolean' } },
+      uuidListParameter('payment_method_id'),
+      { name: 'verified', in: 'query', schema: { type: 'boolean' } },
+      uuidListParameter('collected_by_employee_id'),
+      { name: 'detail', in: 'query', schema: { type: 'string', enum: ['payments'] } },
+      { name: 'sort', in: 'query', schema: { type: 'string' } },
+    ],
   ),
   '/reports/discounts-refunds': reportPath(
     'reportDiscountsRefunds',
     '④ Discounts and refunds (P8.RPT.05)',
     'report_discounts_refunds.view',
-    ['compare', 'detail', 'sort'],
+    [
+      { name: 'compare', in: 'query', schema: { type: 'boolean' } },
+      uuidListParameter('discount_code_id'),
+      uuidListParameter('employee_id'),
+      {
+        name: 'detail',
+        in: 'query',
+        schema: { type: 'string', enum: ['refunds', 'requests', 'adjustments'] },
+      },
+      { name: 'sort', in: 'query', schema: { type: 'string' } },
+    ],
   ),
   '/reports/closing-cash': reportPath(
     'reportClosingCash',
@@ -271,6 +415,47 @@ const REPORT_PATHS = {
     'report_closing_cash.view',
     ['difference_state', 'detail', 'sort'],
   ),
+  // add-reports-operations task 1.8 — P8.RPT.08 – .11 (§12): ⑦ is private (company scope only); ⑨ takes `compare`
+  // (boolean) and the integer filters `channel` / `location_type`; ⑩ takes the id lists and `movement_type` 1 – 8.
+  '/reports/commission-payroll': reportPath(
+    'reportCommissionPayroll',
+    '⑦ Commission & payroll (P8.RPT.08)',
+    'report_commission_payroll.view',
+    [uuidListParameter('employee_id'), 'detail'],
+    'report_commission_payroll.view (private — company scope)',
+  ),
+  '/reports/attendance-leave': reportPath(
+    'reportAttendanceLeave',
+    '⑧ Attendance & leave (P8.RPT.09)',
+    'report_attendance_leave.view',
+    [uuidListParameter('employee_id'), 'detail'],
+  ),
+  '/reports/bookings-customers': reportPath(
+    'reportBookingsCustomers',
+    '⑨ Bookings & customers (P8.RPT.10)',
+    'report_bookings_customers.view',
+    [
+      { name: 'compare', in: 'query', schema: { type: 'boolean' } },
+      { name: 'channel', in: 'query', schema: { type: 'integer', enum: [1, 2] } },
+      uuidListParameter('booked_employee_id'),
+      { name: 'location_type', in: 'query', schema: { type: 'integer', enum: [1, 2] } },
+      'detail',
+      'sort',
+    ],
+  ),
+  '/reports/stock': reportPath('reportStock', '⑩ Stock (P8.RPT.11)', 'report_stock.view', [
+    uuidListParameter('product_id'),
+    uuidListParameter('category_id'),
+    {
+      name: 'movement_type',
+      in: 'query',
+      style: 'form',
+      explode: true,
+      schema: { type: 'array', items: { type: 'integer', enum: [1, 2, 3, 4, 5, 6, 7, 8] } },
+    },
+    'detail',
+    'sort',
+  ]),
 };
 
 // add-branch-management task 3.12 — P1.BR.02 – 05 as Part 1 v1.7 writes them (owner BR1 – BR3).
@@ -532,6 +717,864 @@ const TRANSFER_PATHS = {
   },
 };
 
+// add-stock-counts task 4.5 — P6.CNT.01 – 08 as API Part 6 v1.2 and OpenAPI Part 6 1.2.0 write them. The post and
+// cancel bodies are small and inline, as the contract has them; every other body and answer is a component.
+const COUNT_STATUS_QUERY = {
+  name: 'status',
+  in: 'query',
+  description: 'Repeatable',
+  schema: { type: 'array', items: { type: 'integer', enum: [0, 1, 2] } },
+  style: 'form',
+  explode: true,
+};
+const COUNT_PATHS = {
+  '/stock-counts': {
+    get: {
+      tags: ['counts'],
+      operationId: 'countList',
+      summary: 'Stock counts (P6.CNT.01)',
+      'x-permission': 'stock.view+ (branch data — scope-filtered)',
+      parameters: [
+        { name: 'branch_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        COUNT_STATUS_QUERY,
+        { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'cursor', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+        },
+      ],
+      responses: { '200': transferListOk('StockCountListItem', true), default: PROBLEM_RESPONSE },
+    },
+    post: {
+      tags: ['counts'],
+      operationId: 'countStart',
+      summary:
+        'Start a count — whole branch or categories (P6.CNT.02) — D-STK-05, F-P6-07, owner D8',
+      'x-permission': 'stock.count (branch data — the branch)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('CountCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('StockCount') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-counts/{id}': {
+    get: {
+      tags: ['counts'],
+      operationId: 'countGet',
+      summary: 'Count detail — blind while in progress (P6.CNT.03) — owner D8',
+      'x-permission': 'stock.view+ (branch data)',
+      parameters: [ID_PARAMETER],
+      responses: { '200': { description: 'OK', ...json('StockCount') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/stock-counts/{id}/items': {
+    patch: {
+      tags: ['counts'],
+      operationId: 'countItemsUpdate',
+      summary: 'Enter counted quantities (P6.CNT.04)',
+      'x-permission': 'stock.count (branch data)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('CountItemsUpdate') },
+      responses: { '200': { description: 'OK', ...json('StockCount') }, default: PROBLEM_RESPONSE },
+    },
+    post: {
+      tags: ['counts'],
+      operationId: 'countItemAdd',
+      summary: 'Add a product found on the shelf (P6.CNT.05)',
+      'x-permission': 'stock.count (branch data)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('CountItemAdd') },
+      responses: { '200': { description: 'OK', ...json('StockCount') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/stock-counts/{id}/review': {
+    get: {
+      tags: ['counts'],
+      operationId: 'countReview',
+      summary: 'Review differences before posting (P6.CNT.06) — owner D8',
+      'x-permission': 'stock.count (branch data)',
+      parameters: [
+        ID_PARAMETER,
+        {
+          name: 'filter',
+          in: 'query',
+          schema: { type: 'string', enum: ['all', 'uncounted', 'different'], default: 'all' },
+        },
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('CountReview') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-counts/{id}/post': {
+    post: {
+      tags: ['counts'],
+      operationId: 'countPost',
+      summary: 'Post — COUNT_ADJUST per difference (P6.CNT.07) — owner D9',
+      'x-permission': 'stock.count (branch data)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: {
+        required: false,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: { expected_updated_at: { type: 'string', format: 'date-time' } },
+            },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'OK', ...json('StockCountWithWarnings') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-counts/{id}/cancel': {
+    post: {
+      tags: ['counts'],
+      operationId: 'countCancel',
+      summary: 'Cancel a count (P6.CNT.08)',
+      'x-permission': 'stock.count (branch data)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['reason'],
+              properties: { reason: { type: 'string', minLength: 1, maxLength: 1000 } },
+            },
+          },
+        },
+      },
+      responses: { '200': { description: 'OK', ...json('StockCount') }, default: PROBLEM_RESPONSE },
+    },
+  },
+};
+// add-product-catalogue task 6.4 — P6.CAT.01 – 06, P6.PRD.01 / 03 – 07, P6.SUP.01 / 03 – 07 and P6.RSN.01 – 05 as API Part 6 and
+// OpenAPI Part 6 write them (the two pickers belong to add-stock-levels-usage and add-purchases). The list answers and the
+// small bodies are inline, as the contract has them; every other body and answer is a component.
+const CATALOGUE_PATHS = {
+  '/product-categories': {
+    get: {
+      tags: ['product-categories'],
+      operationId: 'productCategoryList',
+      summary: 'Product categories (P6.CAT.01) — F-P6-01',
+      'x-permission':
+        'any staff (read scope) — operational for ACTIVE rows; status=0 or include_archived=true -> product.view+ (company master, read-only at branch scope)',
+      parameters: [
+        {
+          name: 'status',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [0, 1] } },
+          style: 'form',
+          explode: true,
+        },
+        { name: 'include_archived', in: 'query', schema: { type: 'boolean', default: false } },
+      ],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/ProductCategory' } },
+                },
+                required: ['items'],
+              },
+            },
+          },
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+    post: {
+      tags: ['product-categories'],
+      operationId: 'productCategoryCreate',
+      summary: 'Add a product category (P6.CAT.02)',
+      'x-permission': 'product.create (company master — company scope)',
+      description: 'Name unique among non-archived (409 already_exists).',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ProductCategoryCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('ProductCategory') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/product-categories/order': {
+    put: {
+      tags: ['product-categories'],
+      operationId: 'productCategoryReorder',
+      summary: 'Reorder categories (P6.CAT.06)',
+      'x-permission': 'product.update (company master — company scope)',
+      description: 'Must contain every non-archived id (400 validation).',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: {
+                ids: { type: 'array', items: { type: 'string', format: 'uuid' }, minItems: 1 },
+              },
+              required: ['ids'],
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/ProductCategory' } },
+                },
+                required: ['items'],
+              },
+            },
+          },
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/product-categories/{id}': {
+    patch: {
+      tags: ['product-categories'],
+      operationId: 'productCategoryUpdate',
+      summary: 'Edit a category (P6.CAT.03)',
+      'x-permission': 'product.update (company master — company scope)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      requestBody: { required: true, ...json('ProductCategoryUpdate') },
+      responses: {
+        '200': { description: 'OK', ...json('ProductCategory') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/product-categories/{id}/archive': {
+    post: {
+      tags: ['product-categories'],
+      operationId: 'productCategoryArchive',
+      summary: 'Archive a category (P6.CAT.04)',
+      'x-permission': 'product.delete (company master — company scope)',
+      description: '409 category_in_use { count } while non-archived products belong to it.',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('ProductCategory') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/product-categories/{id}/restore': {
+    post: {
+      tags: ['product-categories'],
+      operationId: 'productCategoryRestore',
+      summary: 'Restore a category (P6.CAT.05)',
+      'x-permission': 'product.delete (company master — company scope)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('ProductCategory') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/products': {
+    get: {
+      tags: ['products'],
+      operationId: 'productList',
+      summary: 'Products list (P6.PRD.01) — AD-STK-01',
+      'x-permission': 'product.view+ (company master — any scope, read-only at branch scope)',
+      parameters: [
+        { name: 'q', in: 'query', schema: { type: 'string' } },
+        { name: 'category_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        { name: 'sellable', in: 'query', schema: { type: 'boolean' } },
+        {
+          name: 'status',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [0, 1] } },
+          style: 'form',
+          explode: true,
+        },
+        { name: 'include_archived', in: 'query', schema: { type: 'boolean', default: false } },
+        { name: 'branch_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        {
+          name: 'sort',
+          in: 'query',
+          schema: {
+            type: 'string',
+            enum: ['name', 'category', '-updated_at'],
+            default: 'category',
+          },
+        },
+        { name: 'cursor', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/ProductListItem' } },
+                  next_cursor: { type: ['string', 'null'] },
+                  total: { type: ['integer', 'null'] },
+                },
+                required: ['items', 'next_cursor'],
+              },
+            },
+          },
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+    post: {
+      tags: ['products'],
+      operationId: 'productCreate',
+      summary: 'Add a product (P6.PRD.03) — F-P6-02',
+      'x-permission': 'product.create (company master — company scope)',
+      description:
+        'Sellable ⇒ sell_price_amount required; shop-use ⇒ no price (400 validation — DB products_sell_price_chk). 409 already_exists (name / SKU among non-archived). 422 category_inactive.',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ProductCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('Product') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/products/{id}': {
+    get: {
+      tags: ['products'],
+      operationId: 'productGet',
+      summary: 'Product detail + stock per branch (P6.PRD.04)',
+      'x-permission': 'product.view+ (company master — any scope)',
+      description:
+        'branches[] = the branches in the caller read scope; last_unit_cost_amount only for purchase.view+ holders (else null).',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+      ],
+      responses: { '200': { description: 'OK', ...json('Product') }, default: PROBLEM_RESPONSE },
+    },
+    patch: {
+      tags: ['products'],
+      operationId: 'productUpdate',
+      summary: 'Edit a product (P6.PRD.05)',
+      'x-permission': 'product.update (company master — company scope)',
+      description:
+        'is_sellable false ⇒ the price is cleared; true ⇒ sell_price_amount required. New price applies to lines added from now (sale lines keep their snapshot). status 0 = INACTIVE: no new sales / purchases; stock can still be moved, counted, adjusted. v1.2 (PC6) — a category_id change to an INACTIVE or archived category → 422 category_inactive.',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      requestBody: { required: true, ...json('ProductUpdate') },
+      responses: { '200': { description: 'OK', ...json('Product') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/products/{id}/archive': {
+    post: {
+      tags: ['products'],
+      operationId: 'productArchive',
+      summary: 'Archive a product (P6.PRD.06) — D-DAT-05, AD-STK-01',
+      'x-permission': 'product.delete (company master — company scope)',
+      description:
+        '409 product_has_stock { branches: [{ branch_id, quantity }], in_transit_quantity } while any branch quantity ≠ 0 or a SENT transfer carries it (research E8) · 409 product_in_open_documents { purchases, transfers, counts, sales } while a DRAFT purchase / DRAFT transfer / IN_PROGRESS count / OPEN sale line has it.',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      responses: { '200': { description: 'OK', ...json('Product') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/products/{id}/restore': {
+    post: {
+      tags: ['products'],
+      operationId: 'productRestore',
+      summary: 'Restore a product (P6.PRD.07)',
+      'x-permission': 'product.delete (company master — company scope)',
+      description:
+        "409 already_exists when the name / SKU is now taken. v1.2 (PC6) — 422 category_inactive when the product's category is INACTIVE or archived now.",
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      responses: { '200': { description: 'OK', ...json('Product') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/suppliers': {
+    get: {
+      tags: ['suppliers'],
+      operationId: 'supplierList',
+      summary: 'Suppliers list (P6.SUP.01)',
+      'x-permission': 'supplier.view+ (company master — any scope, read-only at branch scope)',
+      parameters: [
+        { name: 'q', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'status',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [0, 1] } },
+          style: 'form',
+          explode: true,
+        },
+        { name: 'include_archived', in: 'query', schema: { type: 'boolean', default: false } },
+        { name: 'cursor', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/Supplier' } },
+                  next_cursor: { type: ['string', 'null'] },
+                  total: { type: ['integer', 'null'] },
+                },
+                required: ['items', 'next_cursor'],
+              },
+            },
+          },
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+    post: {
+      tags: ['suppliers'],
+      operationId: 'supplierCreate',
+      summary: 'Add a supplier (P6.SUP.03)',
+      'x-permission': 'supplier.create (company master — company scope)',
+      description: 'Name unique among non-archived (409 already_exists).',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('SupplierCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('Supplier') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/suppliers/{id}': {
+    get: {
+      tags: ['suppliers'],
+      operationId: 'supplierGet',
+      summary: 'Supplier detail (P6.SUP.04)',
+      'x-permission': 'supplier.view+ (company master — any scope)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+      ],
+      responses: { '200': { description: 'OK', ...json('Supplier') }, default: PROBLEM_RESPONSE },
+    },
+    patch: {
+      tags: ['suppliers'],
+      operationId: 'supplierUpdate',
+      summary: 'Edit a supplier (P6.SUP.05)',
+      'x-permission': 'supplier.update (company master — company scope)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      requestBody: { required: true, ...json('SupplierUpdate') },
+      responses: { '200': { description: 'OK', ...json('Supplier') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/suppliers/{id}/archive': {
+    post: {
+      tags: ['suppliers'],
+      operationId: 'supplierArchive',
+      summary: 'Archive a supplier (P6.SUP.06)',
+      'x-permission': 'supplier.delete (company master — company scope)',
+      description: 'Purchases keep the reference; the picker no longer offers it.',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      responses: { '200': { description: 'OK', ...json('Supplier') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/suppliers/{id}/restore': {
+    post: {
+      tags: ['suppliers'],
+      operationId: 'supplierRestore',
+      summary: 'Restore a supplier (P6.SUP.07)',
+      'x-permission': 'supplier.delete (company master — company scope)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      responses: { '200': { description: 'OK', ...json('Supplier') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/stock-adjustment-reasons': {
+    get: {
+      tags: ['adjustment-reasons'],
+      operationId: 'adjustmentReasonList',
+      summary: 'Adjustment reasons (P6.RSN.01) — 🔒 D-STK-05',
+      'x-permission':
+        'any staff (read scope) — operational for ACTIVE rows; status=0 -> stock_adjustment_reason.view+ (company master)',
+      parameters: [
+        {
+          name: 'status',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [0, 1] } },
+          style: 'form',
+          explode: true,
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  items: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/AdjustmentReason' },
+                  },
+                },
+                required: ['items'],
+              },
+            },
+          },
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+    post: {
+      tags: ['adjustment-reasons'],
+      operationId: 'adjustmentReasonCreate',
+      summary: 'Add a reason (P6.RSN.02)',
+      'x-permission': 'stock_adjustment_reason.create (company master — company scope)',
+      description: '409 already_exists (name_mm unique — DB, disabled rows included).',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('AdjustmentReasonCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('AdjustmentReason') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-adjustment-reasons/order': {
+    put: {
+      tags: ['adjustment-reasons'],
+      operationId: 'adjustmentReasonReorder',
+      summary: 'Reorder reasons (P6.RSN.05)',
+      'x-permission': 'stock_adjustment_reason.update (company master — company scope)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: {
+                ids: { type: 'array', items: { type: 'string', format: 'uuid' }, minItems: 1 },
+              },
+              required: ['ids'],
+            },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  items: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/AdjustmentReason' },
+                  },
+                },
+                required: ['items'],
+              },
+            },
+          },
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-adjustment-reasons/{id}': {
+    patch: {
+      tags: ['adjustment-reasons'],
+      operationId: 'adjustmentReasonUpdate',
+      summary: 'Rename a reason (P6.RSN.03)',
+      'x-permission': 'stock_adjustment_reason.update (company master — company scope)',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: {
+                name_mm: { type: 'string', minLength: 1, maxLength: 150 },
+                name_en: { type: ['string', 'null'], maxLength: 150 },
+                expected_updated_at: { type: 'string', format: 'date-time' },
+              },
+              required: ['expected_updated_at'],
+            },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'OK', ...json('AdjustmentReason') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/stock-adjustment-reasons/{id}/status': {
+    post: {
+      tags: ['adjustment-reasons'],
+      operationId: 'adjustmentReasonSetStatus',
+      summary: 'Disable / enable a reason (P6.RSN.04) — 🔒 D-STK-05 "disable only, never delete"',
+      'x-permission': 'stock_adjustment_reason.delete (company master — company scope)',
+      description:
+        '409 reason_in_use_by_setting { key: "stock.refund_damaged_reason_id" } when disabling the reason the refund write-off uses (research E10).',
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+        X_REQUESTED_WITH,
+      ],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              properties: { status: { type: 'integer', enum: [0, 1] } },
+              required: ['status'],
+            },
+          },
+        },
+      },
+      responses: {
+        '200': { description: 'OK', ...json('AdjustmentReason') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
+// add-purchases task 4.8 — P6.PUR.01 – 08 and P6.SUP.02 as API Part 6 v1.2 and OpenAPI Part 6 1.2.0 write them.
+// The cancel body is small and inline, as the contract has it; every other body and answer is a component.
+const PURCHASE_PATHS = {
+  '/purchases': {
+    get: {
+      tags: ['purchases'],
+      operationId: 'purchaseList',
+      summary: 'Purchases list (P6.PUR.01) — AD-STK-03',
+      'x-permission':
+        'purchase.view+ (branch data — a purchase is listed when any line branch is in scope)',
+      parameters: [
+        {
+          name: 'status',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [0, 1, 2] } },
+          style: 'form',
+          explode: true,
+        },
+        { name: 'branch_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        { name: 'supplier_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'q', in: 'query', schema: { type: 'string' } },
+        { name: 'post_requested', in: 'query', schema: { type: 'boolean' } },
+        {
+          name: 'sort',
+          in: 'query',
+          schema: {
+            type: 'string',
+            enum: ['-purchased_at', 'purchased_at', '-created_at'],
+            default: '-purchased_at',
+          },
+        },
+        { name: 'cursor', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['items', 'next_cursor'],
+                properties: {
+                  items: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/PurchaseListItem' },
+                  },
+                  next_cursor: { type: ['string', 'null'] },
+                  total: { type: ['integer', 'null'] },
+                },
+              },
+            },
+          },
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+    post: {
+      tags: ['purchases'],
+      operationId: 'purchaseCreate',
+      summary: 'Create a DRAFT purchase (P6.PUR.02) — D-STK-02, owner D2',
+      'x-permission': 'purchase.create (branch data — every line branch)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('PurchaseCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('Purchase') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/purchases/{id}': {
+    get: {
+      tags: ['purchases'],
+      operationId: 'purchaseGet',
+      summary: 'Purchase detail + per-branch totals (P6.PUR.03) — owner D3 review step',
+      'x-permission': 'purchase.view+ (branch data — any line branch in scope)',
+      parameters: [ID_PARAMETER],
+      responses: { '200': { description: 'OK', ...json('Purchase') }, default: PROBLEM_RESPONSE },
+    },
+    patch: {
+      tags: ['purchases'],
+      operationId: 'purchaseUpdate',
+      summary: 'Edit DRAFT header (P6.PUR.04)',
+      'x-permission': 'purchase.update (branch data — every line branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('PurchaseUpdate') },
+      responses: { '200': { description: 'OK', ...json('Purchase') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/purchases/{id}/items': {
+    put: {
+      tags: ['purchases'],
+      operationId: 'purchaseItemsReplace',
+      summary: 'Replace DRAFT lines by id (P6.PUR.05) — owner OPEN-40 (c)',
+      'x-permission': 'purchase.update (branch data — every old and new line branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('PurchaseItemsReplace') },
+      responses: { '200': { description: 'OK', ...json('Purchase') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/purchases/{id}/request-post': {
+    post: {
+      tags: ['purchases'],
+      operationId: 'purchaseRequestPost',
+      summary: '"Send to admin for posting" (P6.PUR.06) — owner D2',
+      'x-permission': 'purchase.update (branch data — every line branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      responses: { '200': { description: 'OK', ...json('Purchase') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/purchases/{id}/post': {
+    post: {
+      tags: ['purchases'],
+      operationId: 'purchasePost',
+      summary:
+        'Post: stock in + one expense per branch (P6.PUR.07) — F-P6-03, F-P7-05, owner D1 / D2 / D3',
+      'x-permission': 'purchase.post (branch data — every line branch; Admin seed)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('PurchasePost') },
+      responses: { '200': { description: 'OK', ...json('Purchase') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/purchases/{id}/cancel': {
+    post: {
+      tags: ['purchases'],
+      operationId: 'purchaseCancel',
+      summary: 'Cancel a DRAFT (P6.PUR.08)',
+      'x-permission': 'purchase.delete (branch data — every line branch)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              type: 'object',
+              required: ['reason'],
+              properties: { reason: { type: 'string', minLength: 1, maxLength: 1000 } },
+            },
+          },
+        },
+      },
+      responses: { '200': { description: 'OK', ...json('Purchase') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/suppliers/picker': {
+    get: {
+      tags: ['suppliers'],
+      operationId: 'supplierPicker',
+      summary: 'Supplier picker for the purchase form (P6.SUP.02)',
+      'x-permission': 'any staff (read scope) — operational',
+      parameters: [{ name: 'q', in: 'query', schema: { type: 'string' } }],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['items'],
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/SupplierPick' } },
+                },
+              },
+            },
+          },
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 // add-booking-cancel-reasons A2 / A3 — P3.CRS.01 – 05 as API Part 3 v1.2 and OpenAPI Part 3 1.2.0 write
 // them (owner CR1).
 const CANCEL_REASON_LIST = {
@@ -785,6 +1828,102 @@ const ATTENDANCE_QR_PATHS = {
   },
 };
 
+// add-attendance-clock A3 / A4 — P5.ATT.01 – 04 as OpenAPI Part 5 writes them: the own clock, `@Self()`. A repeat
+// within 120 seconds answers 200 with `Idempotent-Replayed: true` (a natural replay — no Idempotency-Key).
+const ATTENDANCE_OWN_PATHS = {
+  '/me/attendance/status': {
+    get: {
+      tags: ['attendance-self'],
+      operationId: 'myAttendanceStatus',
+      summary: 'Clock screen status: mode, open record, today blocks, branches (P5.ATT.01)',
+      'x-permission': 'self',
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceStatus') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/me/attendance/clock-in': {
+    post: {
+      tags: ['attendance-self'],
+      operationId: 'clockIn',
+      summary: 'Clock in with the branch QR token and the position (P5.ATT.02) — AD-ATT-01',
+      'x-permission': 'self',
+      description:
+        'Checks in order: manual_only_mode, qr_invalid / qr_revoked, not_assigned_to_branch, already_clocked_in, branch_location_missing, gps_inaccurate, too_far (the last two only while attendance.gps_required is on). Warnings: late, no_shift_today, previous_record_closed.',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ClockInRequest') },
+      responses: {
+        '200': {
+          description: 'Replay within 120 s (Idempotent-Replayed: true)',
+          ...json('AttendanceRecord'),
+        },
+        '201': { description: 'Created', ...json('AttendanceRecord') },
+        '400': PROBLEM_RESPONSE,
+        '409': PROBLEM_RESPONSE,
+        '422': PROBLEM_RESPONSE,
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/me/attendance/clock-out': {
+    post: {
+      tags: ['attendance-self'],
+      operationId: 'clockOut',
+      summary: 'Clock out with the position, no QR (P5.ATT.03) — owner C10',
+      'x-permission': 'self',
+      description:
+        'Closes the open record of today. A repeat within 120 s of the close answers 200 with the same record. Warning: early_leave.',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ClockOutRequest') },
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceRecord') },
+        '400': PROBLEM_RESPONSE,
+        '409': PROBLEM_RESPONSE,
+        '422': PROBLEM_RESPONSE,
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/me/attendance': {
+    get: {
+      tags: ['attendance-self'],
+      operationId: 'myAttendance',
+      summary: 'My attendance and exceptions (P5.ATT.04)',
+      'x-permission': 'self',
+      parameters: [
+        { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
+      ],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['items', 'exceptions'],
+                properties: {
+                  items: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/AttendanceRecord' },
+                  },
+                  exceptions: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/AttendanceException' },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '400': PROBLEM_RESPONSE,
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 // add-leave-types task 2.11 — P2.LVT.01 – 04 as Part 2 v1.6 (OpenAPI 1.6.0) writes them; the writes
 // are company master (company scope — API-PERM-07) and carry the CSRF header.
 const LEAVE_TYPE_WRITE_RESPONSES = { '200': { description: 'OK', ...json('LeaveType') } };
@@ -860,6 +1999,158 @@ const LEAVE_TYPE_PATHS = {
       'x-permission': 'leave_type.delete (company master: company scope)',
       parameters: [X_REQUESTED_WITH, ID_PARAMETER],
       responses: { ...LEAVE_TYPE_WRITE_RESPONSES, default: PROBLEM_RESPONSE },
+    },
+  },
+};
+
+// add-discount-codes task 2.13 — P4.DSC.01 – 07 and P4.SAL.08 / 09 as API Part 4 (OpenAPI Part 4) writes
+// them; the writes are company master (company scope — API-PERM-07 · owner B7 a) and carry the CSRF header.
+const DISCOUNT_CODE_OK = { '200': { description: 'OK', ...json('DiscountCode') } };
+const SALE_OK = { '200': { description: 'OK', ...json('Sale') } };
+const SALE_DISCOUNT_ACTORS =
+  "self (performer · recorder of a PHONE_UNAVAILABLE proxy visit · creator of a visit-less sale · difference sale: also the original line's effective performer) | sale.finish_override (branch data)";
+const itemsOf = (name: string, extra: Record<string, unknown> = {}, required = ['items']) => ({
+  description: 'OK',
+  content: {
+    'application/json': {
+      schema: {
+        type: 'object',
+        required,
+        properties: {
+          items: { type: 'array', items: { $ref: `#/components/schemas/${name}` } },
+          ...extra,
+        },
+      },
+    },
+  },
+});
+const DISCOUNT_CODE_PATHS = {
+  '/discount-codes': {
+    get: {
+      tags: ['discount-codes'],
+      operationId: 'discountCodeList',
+      summary: 'Discount codes with usage (P4.DSC.01) — D-PAY-04',
+      'x-permission': 'discount.view+ (company master — read-only at branch scope)',
+      parameters: [
+        {
+          name: 'status',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [0, 1] } },
+          description: 'repeatable; default 1',
+          style: 'form',
+          explode: true,
+        },
+        { name: 'include_archived', in: 'query', schema: { type: 'boolean', default: false } },
+        { name: 'is_public', in: 'query', schema: { type: 'boolean' } },
+        { name: 'branch_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        { name: 'q', in: 'query', schema: { type: 'string' } },
+        { name: 'cursor', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+        },
+      ],
+      responses: {
+        '200': itemsOf(
+          'DiscountCode',
+          { next_cursor: { type: ['string', 'null'] }, total: { type: ['integer', 'null'] } },
+          ['items', 'next_cursor'],
+        ),
+        default: PROBLEM_RESPONSE,
+      },
+    },
+    post: {
+      tags: ['discount-codes'],
+      operationId: 'discountCodeCreate',
+      summary: 'Create a discount code (P4.DSC.03) — owner B7 a',
+      'x-permission': 'discount.create (company master: company scope)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('DiscountCodeCreate') },
+      responses: {
+        '201': {
+          description: 'Created',
+          headers: { Location: { schema: { type: 'string' } } },
+          ...json('DiscountCode'),
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/discount-codes/available': {
+    get: {
+      tags: ['discount-codes'],
+      operationId: 'discountCodeAvailable',
+      summary: 'Internal codes valid today at a branch — checkout list (P4.DSC.02) — AD-POS-09',
+      'x-permission': 'any staff (read scope) — operational',
+      parameters: [
+        {
+          name: 'branch_id',
+          in: 'query',
+          required: true,
+          schema: { type: 'string', format: 'uuid' },
+        },
+        { name: 'date', in: 'query', schema: { type: 'string', format: 'date' } },
+      ],
+      responses: { '200': itemsOf('AvailableCode'), default: PROBLEM_RESPONSE },
+    },
+  },
+  '/discount-codes/{id}': {
+    get: {
+      tags: ['discount-codes'],
+      operationId: 'discountCodeGet',
+      summary: 'Discount code detail + usage (P4.DSC.04)',
+      'x-permission': 'discount.view+ (company master)',
+      parameters: [ID_PARAMETER],
+      responses: { ...DISCOUNT_CODE_OK, default: PROBLEM_RESPONSE },
+    },
+    patch: {
+      tags: ['discount-codes'],
+      operationId: 'discountCodeUpdate',
+      summary: 'Edit a discount code (P4.DSC.05)',
+      'x-permission': 'discount.update (company master: company scope)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('DiscountCodeUpdate') },
+      responses: { ...DISCOUNT_CODE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/discount-codes/{id}/archive': {
+    post: {
+      tags: ['discount-codes'],
+      operationId: 'discountCodeArchive',
+      summary: 'Archive (P4.DSC.06)',
+      'x-permission': 'discount.delete (company master: company scope)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      responses: { ...DISCOUNT_CODE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/discount-codes/{id}/restore': {
+    post: {
+      tags: ['discount-codes'],
+      operationId: 'discountCodeRestore',
+      summary: 'Restore an archived code (P4.DSC.07)',
+      'x-permission': 'discount.delete (company master: company scope)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      responses: { ...DISCOUNT_CODE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/sales/{id}/discount-code': {
+    post: {
+      tags: ['sales'],
+      operationId: 'saleDiscountCodeApply',
+      summary: 'Apply a discount code (P4.SAL.08) — D-PAY-04, AD-POS-09',
+      'x-permission': SALE_DISCOUNT_ACTORS,
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ApplyDiscountCode') },
+      responses: { ...SALE_OK, default: PROBLEM_RESPONSE },
+    },
+    delete: {
+      tags: ['sales'],
+      operationId: 'saleDiscountCodeRemove',
+      summary: 'Remove the applied discount code (P4.SAL.09)',
+      'x-permission': SALE_DISCOUNT_ACTORS,
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      responses: { ...SALE_OK, default: PROBLEM_RESPONSE },
     },
   },
 };
@@ -1237,6 +2528,472 @@ const CUSTOMER_PATHS = {
   },
 };
 
+// add-attendance-records task 1.5 — P5.ATR.01 – 09 and P5.EXC.01 – 02 as OpenAPI Part 5 (1.2.0) writes them: the
+// managers' side of attendance, `attendance.view⁺` / `create` / `update` / `resolve` (branch data). The routes come
+// with A2 (the reads) and A3 – A5 (the writes and the resolution).
+const ATTENDANCE_RECORD_PROBLEMS = {
+  '400': PROBLEM_RESPONSE,
+  '401': PROBLEM_RESPONSE,
+  '403': PROBLEM_RESPONSE,
+  '404': PROBLEM_RESPONSE,
+  '409': PROBLEM_RESPONSE,
+  '422': PROBLEM_RESPONSE,
+  '423': PROBLEM_RESPONSE,
+};
+const ATTENDANCE_READ_PROBLEMS = {
+  '400': PROBLEM_RESPONSE,
+  '401': PROBLEM_RESPONSE,
+  '403': PROBLEM_RESPONSE,
+};
+const ATTENDANCE_UUID_QUERY = (name: string, required = false) => ({
+  name,
+  in: 'query',
+  ...(required ? { required: true } : {}),
+  schema: { type: 'string', format: 'uuid' },
+});
+const ATTENDANCE_DATE_QUERY = (name: string, description?: string, required = false) => ({
+  name,
+  in: 'query',
+  ...(required ? { required: true } : {}),
+  schema: { type: 'string', format: 'date' },
+  ...(description === undefined ? {} : { description }),
+});
+const ATTENDANCE_CODES_QUERY = (name: string, values: number[], description: string) => ({
+  name,
+  in: 'query',
+  schema: { type: 'array', items: { type: 'integer', enum: values } },
+  description,
+  style: 'form',
+  explode: true,
+});
+const ATTENDANCE_MANAGER_PATHS = {
+  '/attendance/records': {
+    get: {
+      tags: ['attendance'],
+      operationId: 'attendanceRecordList',
+      summary: 'Attendance records (P5.ATR.01)',
+      'x-permission': 'attendance.view+ (branch data — scope-filtered)',
+      parameters: [
+        ATTENDANCE_UUID_QUERY('branch_id'),
+        ATTENDANCE_UUID_QUERY('employee_id'),
+        ATTENDANCE_DATE_QUERY('from', 'Business date; default today'),
+        ATTENDANCE_DATE_QUERY('to'),
+        { name: 'method', in: 'query', schema: { type: 'integer', enum: [1, 2] } },
+        {
+          name: 'open',
+          in: 'query',
+          schema: { type: 'boolean' },
+          description: 'true = still clocked in',
+        },
+        { name: 'include_voided', in: 'query', schema: { type: 'boolean' } },
+        CURSOR_PARAMETER,
+        LIMIT_PARAMETER,
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceRecordPage') },
+        ...ATTENDANCE_READ_PROBLEMS,
+      },
+    },
+    post: {
+      tags: ['attendance'],
+      operationId: 'attendanceManualCreate',
+      summary: 'Manual attendance (P5.ATR.03) — D-ATT-06, AD-ATT-02',
+      'x-permission': 'attendance.create (branch data — body.branch_id)',
+      description:
+        '422 self_action (owner C11) / not_assigned_to_branch / clock_time_invalid · 409 attendance_overlap / already_clocked_in · 423 payroll_finalized. Covered ABSENT exceptions → VOID (warning absent_voided).',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ManualAttendanceCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('AttendanceRecord') },
+        ...ATTENDANCE_RECORD_PROBLEMS,
+      },
+    },
+  },
+  '/attendance/records/{id}': {
+    parameters: [ID_PARAMETER],
+    get: {
+      tags: ['attendance'],
+      operationId: 'attendanceRecordGet',
+      summary: 'Attendance record detail (P5.ATR.02)',
+      'x-permission': 'attendance.view+ (branch data)',
+      description:
+        'Coordinates only for the employee and for attendance.update holders covering the branch (P5-RULE-13 privacy).',
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceRecord') },
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+      },
+    },
+    patch: {
+      tags: ['attendance'],
+      operationId: 'attendanceRecordCorrect',
+      summary: 'Correct times (P5.ATR.05) — D-ATT-05, AD-ATT-04',
+      'x-permission': 'attendance.update (branch data)',
+      description:
+        'Times only (wrong employee / branch = void + manual entry). 422 self_action / record_voided / clock_time_invalid · 423 payroll_finalized · 409 conflict / attendance_overlap / invalid_transition.',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('AttendanceCorrection') },
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceRecord') },
+        ...ATTENDANCE_RECORD_PROBLEMS,
+      },
+    },
+  },
+  '/attendance/records/{id}/clock-out': {
+    parameters: [ID_PARAMETER],
+    post: {
+      tags: ['attendance'],
+      operationId: 'attendanceManualClockOut',
+      summary: 'Manual clock-out of an open record (P5.ATR.04) — D-ATT-04/06',
+      'x-permission': 'attendance.create (branch data)',
+      description:
+        'clock_out_source 2 MANUAL; 409 not_clocked_in (already closed — use the correction); 422 self_action / clock_time_invalid / record_voided; 423 payroll_finalized.',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ManualClockOut') },
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceRecord') },
+        ...ATTENDANCE_RECORD_PROBLEMS,
+      },
+    },
+  },
+  '/attendance/records/{id}/void': {
+    parameters: [ID_PARAMETER],
+    post: {
+      tags: ['attendance'],
+      operationId: 'attendanceRecordVoid',
+      summary: 'Void a wrong record (P5.ATR.06) — DB Part 5 v1.1, owner G (a)',
+      'x-permission': 'attendance.update (branch data)',
+      description:
+        'voided_at / voided_by_user_id / void_reason; its exceptions → VOID, ABSENT re-detected. 422 self_action · 423 payroll_finalized.',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('VoidRequest') },
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceRecord') },
+        ...ATTENDANCE_RECORD_PROBLEMS,
+      },
+    },
+  },
+  '/attendance/evidence': {
+    get: {
+      tags: ['attendance'],
+      operationId: 'attendanceEvidence',
+      summary: "Evidence panel — that day's visits (P5.ATR.07) — D-ATT-06",
+      'x-permission': "attendance.view+ (branch data — the employee's branches in scope)",
+      parameters: [
+        ATTENDANCE_UUID_QUERY('employee_id', true),
+        ATTENDANCE_DATE_QUERY('date', undefined, true),
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceEvidence') },
+        ...ATTENDANCE_READ_PROBLEMS,
+        '404': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/attendance/summary': {
+    get: {
+      tags: ['attendance'],
+      operationId: 'attendanceSummary',
+      summary: 'Monthly per-employee counts (P5.ATR.08) — AD-ATT-02/03',
+      'x-permission': 'attendance.view+ (branch data — scope-filtered)',
+      parameters: [
+        ATTENDANCE_UUID_QUERY('branch_id'),
+        {
+          name: 'month',
+          in: 'query',
+          description: 'YYYY-MM (MMT); default the current month',
+          schema: { type: 'string', pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' },
+        },
+        ATTENDANCE_UUID_QUERY('employee_id'),
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceSummary') },
+        ...ATTENDANCE_READ_PROBLEMS,
+      },
+    },
+  },
+  '/attendance/today': {
+    get: {
+      tags: ['attendance'],
+      operationId: 'attendanceToday',
+      summary: '"Who is in" today (P5.ATR.09)',
+      'x-permission': 'attendance.view+ (branch data)',
+      parameters: [ATTENDANCE_UUID_QUERY('branch_id', true)],
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceToday') },
+        ...ATTENDANCE_READ_PROBLEMS,
+      },
+    },
+  },
+  '/attendance/exceptions': {
+    get: {
+      tags: ['attendance'],
+      operationId: 'attendanceExceptionList',
+      summary: 'Exceptions board (P5.EXC.01) — AD-ATT-03',
+      'x-permission': 'attendance.view+ (branch data — scope-filtered)',
+      parameters: [
+        ATTENDANCE_UUID_QUERY('branch_id'),
+        ATTENDANCE_UUID_QUERY('employee_id'),
+        ATTENDANCE_DATE_QUERY('from', 'Business date; default today'),
+        ATTENDANCE_DATE_QUERY('to'),
+        ATTENDANCE_CODES_QUERY(
+          'type',
+          [1, 2, 3, 4],
+          'Repeatable · 1 LATE · 2 EARLY_LEAVE · 3 ABSENT · 4 INCOMPLETE (D-ATT-03)',
+        ),
+        ATTENDANCE_CODES_QUERY(
+          'status',
+          [0, 1, 2, 3, 4],
+          'Repeatable; default 1 OPEN · 0 VOID · 1 OPEN · 2 EXCUSED · 3 CONFIRMED · 4 LEAVE (F-P5-05) — OPEN + CONFIRMED are deducted',
+        ),
+        CURSOR_PARAMETER,
+        LIMIT_PARAMETER,
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceExceptionPage') },
+        ...ATTENDANCE_READ_PROBLEMS,
+      },
+    },
+  },
+  '/attendance/exceptions/{id}/resolve': {
+    parameters: [ID_PARAMETER],
+    post: {
+      tags: ['attendance'],
+      operationId: 'attendanceExceptionResolve',
+      summary: 'Resolve an exception (P5.EXC.02) — F-P5-05, owner C11',
+      'x-permission':
+        'attendance.resolve (branch data — the exception branch) (+ leave.create for create_leave)',
+      description:
+        '400 reason_required (VOID / EXCUSED) · 422 self_action / leave_not_covering · 423 payroll_finalized · 409 already_exists (undo) · Part 2 leave errors for create_leave. status 1 = undo.',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ExceptionResolveRequest') },
+      responses: {
+        '200': { description: 'OK', ...json('AttendanceException') },
+        ...ATTENDANCE_RECORD_PROBLEMS,
+      },
+    },
+  },
+};
+
+// add-leave-requests task 5.1 — P2.LV.01 – 09 as API Part 2 v1.6 and OpenAPI Part 2 1.6.0 write them (owner
+// LR1 – LR6). Cancel, approve and reject carry their small bodies inline, and the affected-bookings answer is
+// `{ items }`, as the contract does; every other body and answer is a component. The routes come with A2 – A4.
+const LEAVE_STATUS_QUERY = {
+  name: 'status',
+  in: 'query',
+  schema: { type: 'array', items: { type: 'integer', enum: [0, 1, 2, 3] } },
+  description: 'repeatable',
+  style: 'form',
+  explode: true,
+};
+const LEAVE_DATE_QUERY = (name: string) => ({
+  name,
+  in: 'query',
+  schema: { type: 'string', format: 'date' },
+});
+const LEAVE_OK = { '200': { description: 'OK', ...json('Leave') } };
+const leaveNote = (member: string, extra: JsonSchema = {}) => ({
+  type: 'object',
+  properties: { [member]: { type: 'string', maxLength: 500, ...extra } },
+});
+const LEAVE_PATHS = {
+  '/leaves': {
+    get: {
+      tags: ['leave'],
+      operationId: 'leaveList',
+      summary: 'Leaves in scope — approval inbox with status=1 (P2.LV.01) — leave.view+',
+      'x-permission': 'leave.view+',
+      parameters: [
+        { name: 'branch_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        { name: 'employee_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        LEAVE_STATUS_QUERY,
+        LEAVE_DATE_QUERY('from'),
+        LEAVE_DATE_QUERY('to'),
+        CURSOR_PARAMETER,
+        LIMIT_PARAMETER,
+      ],
+      responses: { '200': { description: 'OK', ...json('LeavePage') }, default: PROBLEM_RESPONSE },
+    },
+    post: {
+      tags: ['leave'],
+      operationId: 'leaveCreate',
+      summary: 'Request leave for self or on behalf (P2.LV.03) — D-LV-02..05',
+      'x-permission': 'self | leave.create (on behalf)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('LeaveCreate') },
+      responses: {
+        '201': {
+          description: 'Created',
+          headers: { Location: { schema: { type: 'string' } } },
+          ...json('Leave'),
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/me/leaves': {
+    get: {
+      tags: ['leave'],
+      operationId: 'myLeaves',
+      summary: 'Own leave requests (P2.LV.02)',
+      'x-permission': 'self',
+      parameters: [LEAVE_STATUS_QUERY, CURSOR_PARAMETER, LIMIT_PARAMETER],
+      responses: { '200': { description: 'OK', ...json('LeavePage') }, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/leaves/{id}': {
+    get: {
+      tags: ['leave'],
+      operationId: 'leaveGet',
+      summary: 'Leave detail (P2.LV.04)',
+      'x-permission': 'requester | employee | leave.view+',
+      parameters: [ID_PARAMETER],
+      responses: { ...LEAVE_OK, default: PROBLEM_RESPONSE },
+    },
+    patch: {
+      tags: ['leave'],
+      operationId: 'leaveUpdate',
+      summary: 'Edit while PENDING (P2.LV.05) — requester / employee or leave.update',
+      'x-permission': 'requester | employee (PENDING) | leave.update',
+      parameters: [X_REQUESTED_WITH, ID_PARAMETER],
+      requestBody: { required: true, ...json('LeaveUpdate') },
+      responses: { ...LEAVE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/leaves/{id}/cancel': {
+    post: {
+      tags: ['leave'],
+      operationId: 'leaveCancel',
+      summary:
+        'Cancel (P2.LV.06) — leave.cancel policy: PENDING by its parties or leave.delete, APPROVED by leave.approve',
+      'x-permission':
+        'requester | employee (PENDING) | leave.delete (PENDING) | leave.approve (APPROVED)',
+      parameters: [X_REQUESTED_WITH, ID_PARAMETER],
+      requestBody: {
+        required: false,
+        content: { 'application/json': { schema: leaveNote('note') } },
+      },
+      responses: { ...LEAVE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/leaves/{id}/approve': {
+    post: {
+      tags: ['leave'],
+      operationId: 'leaveApprove',
+      summary: 'Approve (P2.LV.07) — leave.approve, not own request',
+      'x-permission': 'leave.approve (not own)',
+      parameters: [X_REQUESTED_WITH, ID_PARAMETER],
+      requestBody: {
+        required: false,
+        content: { 'application/json': { schema: leaveNote('decision_note') } },
+      },
+      responses: { ...LEAVE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/leaves/{id}/reject': {
+    post: {
+      tags: ['leave'],
+      operationId: 'leaveReject',
+      summary: 'Reject with a note (P2.LV.08) — leave.approve, not own request',
+      'x-permission': 'leave.approve (not own)',
+      parameters: [X_REQUESTED_WITH, ID_PARAMETER],
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: {
+              ...leaveNote('decision_note', { minLength: 1 }),
+              required: ['decision_note'],
+            },
+          },
+        },
+      },
+      responses: { ...LEAVE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+  '/leaves/{id}/affected-bookings': {
+    get: {
+      tags: ['leave'],
+      operationId: 'leaveAffectedBookings',
+      summary: 'Bookings inside the leave period (P2.LV.09) — D-LV-04 / D-BKG-19',
+      'x-permission': 'requester | employee | leave.view+',
+      parameters: [ID_PARAMETER],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['items'],
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/AffectedBooking' } },
+                },
+              },
+            },
+          },
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
+// add-global-search task 2.6 — P1.SYS.04 `globalSearch` as API Part 1 v1.12 writes it (owner GS-A / GS-C /
+// GS-D): four groups, the customers and bookings items of Part 3 section 6, a group the caller may not see `[]`.
+const SEARCH_PATHS = {
+  '/search': {
+    get: {
+      tags: ['system'],
+      operationId: 'globalSearch',
+      summary: 'Global search grouped by type, within scope (P1.SYS.04)',
+      'x-permission': 'any staff (read scope)',
+      parameters: [
+        {
+          name: 'q',
+          in: 'query',
+          required: true,
+          schema: { type: 'string', minLength: 2, maxLength: 100 },
+        },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 10, default: 5 },
+          description: 'Per group',
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'OK — groups the caller may not see are empty arrays',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['customers', 'bookings', 'sales', 'employees'],
+                properties: {
+                  customers: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/CustomerSearchHit' },
+                  },
+                  bookings: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/BookingSearchHit' },
+                  },
+                  sales: { type: 'array', items: { $ref: '#/components/schemas/SaleSearchHit' } },
+                  employees: { type: 'array', items: { $ref: '#/components/schemas/SearchHit' } },
+                },
+              },
+            },
+          },
+        },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 export function buildOpenApiDocument(version: string): JsonSchema {
   return {
     openapi: '3.1.0',
@@ -1259,6 +3016,21 @@ export function buildOpenApiDocument(version: string): JsonSchema {
           },
         },
       },
+      // add-jobs-panel task 2.6 — P1.SYS.05 (Part 1 v1.9).
+      '/system/jobs': {
+        get: {
+          tags: ['system'],
+          operationId: 'systemJobs',
+          summary:
+            'Background job and backup status for the admin Jobs panel (P1.SYS.05) — settings.view+',
+          'x-permission': 'settings.view+ with company scope',
+          responses: {
+            '200': { description: 'OK', ...json('SystemJobs') },
+            '401': PROBLEM_RESPONSE,
+            '403': PROBLEM_RESPONSE,
+          },
+        },
+      },
       '/system/status': {
         get: {
           tags: ['system'],
@@ -1278,7 +3050,9 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         },
       },
       ...BRANCH_PATHS,
+      ...ATTENDANCE_OWN_PATHS,
       ...ATTENDANCE_QR_PATHS,
+      ...ATTENDANCE_MANAGER_PATHS,
       // add-company-profile task 2.10 — P1.CO.01 / P1.CO.02 as Part 1 v1.7 lists them.
       '/company': {
         get: {
@@ -1312,9 +3086,15 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...CANCEL_REASON_PATHS,
       ...COMMISSION_PATHS,
       ...CUSTOMER_PATHS,
+      ...SEARCH_PATHS,
       ...LEAVE_TYPE_PATHS,
+      ...LEAVE_PATHS,
       ...TRANSFER_PATHS,
+      ...COUNT_PATHS,
+      ...PURCHASE_PATHS,
+      ...CATALOGUE_PATHS,
       ...REPORT_PATHS,
+      ...DISCOUNT_CODE_PATHS,
     },
     components: {
       schemas: {
@@ -1325,7 +3105,15 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         MeResponse: schema(meResponseSchema),
         Problem: schema(problemSchema),
         SystemStatus: schema(systemStatusSchema),
+        // add-jobs-panel task 2.6 — P1.SYS.05.
+        SystemJobs: schema(systemJobsSchema),
         // add-company-profile tasks 1.5 / 2.10 — P1.CO.01 / P1.CO.02.
+        // add-data-import task 1.4 - P8.IMP.03 - 10 (Part 8); the paths come with the controller (PR 3).
+        ImportCreate: schema(importCreateSchema, 'input'),
+        ImportJob: schema(importJobSchema),
+        ImportMapping: schema(importMappingSchema, 'input'),
+        ImportOptions: schema(importOptionsSchema, 'input'),
+        ImportRow: schema(importRowSchema),
         Company: schema(companySchema),
         CompanyUpdate: schema(companyUpdateSchema),
         SocialLinks: schema(socialLinksSchema),
@@ -1347,12 +3135,23 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         Customer: schema(customerSchema),
         CustomerCreate: schema(customerCreateSchema, 'input'),
         CustomerListItem: schema(customerListItemSchema),
+        // add-global-search task 2.6 — the four result items of P1.SYS.04 (API Part 1 v1.12).
+        CustomerSearchHit: schema(customerSearchHitSchema),
+        BookingSearchHit: schema(bookingSearchHitSchema),
+        SaleSearchHit: schema(saleSearchHitSchema),
+        SearchHit: schema(searchHitSchema),
         CustomerStats: schema(customerStatsSchema),
         CustomerUpdate: schema(customerUpdateSchema, 'input'),
         TimelineEntry: schema(timelineEntrySchema),
         AlreadyExistsContext: schema(alreadyExistsContextSchema),
         ActiveBookingsContext: schema(activeBookingsContextSchema),
         DiscountRequest: schema(discountRequestSchema),
+        // add-discount-codes task 2.13 — P4.DSC.01 – 07 and the body of P4.SAL.08.
+        DiscountCode: schema(discountCodeSchema),
+        DiscountCodeCreate: schema(discountCodeCreateSchema, 'input'),
+        DiscountCodeUpdate: schema(discountCodeUpdateSchema, 'input'),
+        AvailableCode: schema(availableCodeSchema),
+        ApplyDiscountCode: schema(applyCodeBodySchema, 'input'),
         DurationRange: schema(durationRangeSchema),
         // add-payment-collector-picker task 1.2 — P4.SAL.14 / P4.PAY.04 (Part 4 v1.3).
         Collector: schema(collectorSchema),
@@ -1385,6 +3184,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ServiceListItem: schema(serviceListItemSchema),
         UpcomingBooking: schema(upcomingBookingSchema),
         Visit: schema(visitSchema),
+        VisitListItem: schema(visitListItemSchema),
         Warning: schema(warningSchema),
         // add-branch-management tasks 1.7 / 3.12 — P1.BR.02 – 05 (Part 1 v1.7 · owner BR1 – BR3).
         Branch: schema(branchSchema),
@@ -1397,6 +3197,9 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         AttachmentUpload: schema(attachmentUploadSchema, 'input'),
         RemoveRequest: schema(removeRequestSchema, 'input'),
         SignedUrl: schema(signedUrlSchema),
+        // add-data-export task 1.3 - P8.EXP.01 - 04 (Part 8); the paths come with the controller (part B).
+        Export: schema(exportSchema),
+        ExportCreate: schema(exportCreateSchema, 'input'),
         // add-booking-cancel-reasons A2 — P3.CRS.01 / 02 (Part 3 §11 `CancelReason`).
         CancelReason: schema(cancelReasonSchema),
         CancelReasonCreate: schema(cancelReasonCreateSchema, 'input'),
@@ -1407,6 +3210,12 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         LeaveType: schema(leaveTypeSchema),
         LeaveTypeCreate: schema(leaveTypeCreateSchema),
         LeaveTypeUpdate: schema(leaveTypeUpdateSchema),
+        // add-leave-requests task 5.1 — P2.LV.01 – 09 (Part 2 v1.6 · OpenAPI 1.6.0 · owner LR1 – LR6).
+        AffectedBooking: schema(leaveAffectedBookingSchema),
+        Leave: schema(leaveSchema),
+        LeaveCreate: schema(leaveCreateSchema),
+        LeavePage: schema(leavePageSchema),
+        LeaveUpdate: schema(leaveUpdateSchema),
         // add-service-catalogue task 2.1 — the request bodies of P2.CAT.02 / 03 and P2.SVC.02 / 04
         // (Part 2 v1.6); their paths are added with the endpoints.
         CategoryCreate: schema(categoryCreateSchema, 'input'),
@@ -1435,27 +3244,94 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         OptionsView: schema(optionsViewSchema),
         OptionsSet: schema(optionsSetSchema, 'input'),
         VariantCell: schema(variantCellSchema),
+        // add-service-prices task 2.1 — the price grid of P2.PRC.01 – 05 (paths come with the controller).
+        PriceCell: schema(priceCellSchema),
+        PriceGrid: schema(priceGridSchema),
+        PriceGridWrite: schema(priceGridWriteSchema, 'input'),
+        PriceRow: schema(priceRowSchema),
+        PriceRowPage: schema(priceRowPageSchema),
         Service: schema(serviceSchema),
+        // add-salaries-pay-tab task 1.5 — P5.EPY.03 – 05 and P5.CAT.02 / 03 (Part 5 §5 · §6); the paths come
+        // with the controllers (A2 – A5). `SalaryEnd` joins after the locked OpenAPI edit (proposal edit 2).
+        SalaryCreate: schema(salarySetSchema, 'input'),
+        ReasonBody: schema(salaryReasonBodySchema, 'input'),
+        AllocationSharesRequest: schema(allocationSharesSchema, 'input'),
+        PayrollCategoryCreate: schema(payrollCategoryCreateSchema, 'input'),
+        PayrollCategoryUpdate: schema(payrollCategoryUpdateSchema, 'input'),
         // add-receivables task 1.6 — P5.RCV.01 – 08 (Part 5 §8); the paths come with the controllers (A2 – A4).
         Receivable: schema(receivableSchema),
         ReceivableCreate: schema(receivableCreateSchema, 'input'),
         ReceivableUpdate: schema(receivableUpdateSchema, 'input'),
         RepaymentCreate: schema(repaymentCreateSchema, 'input'),
         OutstandingItem: schema(outstandingItemSchema),
+        // add-payroll-runs task 1.11 — P5.RUN.01 – 10, 15 (Part 5 §9); the paths come with the controllers (A2 – A6).
+        PayrollRunCreate: schema(payrollRunCreateSchema, 'input'),
+        PayrollLineCreate: schema(payrollLineCreateSchema, 'input'),
+        PayrollLineUpdate: schema(payrollLineUpdateSchema, 'input'),
+        AttendanceItemOverride: schema(payrollItemOverrideSchema, 'input'),
+        RunTotals: schema(payrollRunTotalsSchema),
+        PayrollRunListItem: schema(payrollRunListItemSchema),
+        PayrollRun: schema(payrollRunSchema),
+        PayrollEntryListItem: schema(payrollEntryListItemSchema),
+        PayrollLine: schema(payrollLineSchema),
+        PayrollAttendanceItem: schema(payrollAttendanceItemSchema),
+        CommissionLine: schema(commissionLineSchema),
+        CommissionResult: schema(commissionResultSchema),
+        PayrollEntry: schema(payrollEntrySchema),
+        // add-cash-outs-returns task 2.2 — P7.CSO.01 – 06 · P7.CRT.01 – 03 (Part 7 §3); the paths come with the controllers.
+        CashOutCreate: schema(cashOutCreateSchema, 'input'),
+        CashOutUpdate: schema(cashOutUpdateSchema, 'input'),
+        CashReturn: schema(cashReturnSchema),
+        CashReturnCreate: schema(cashReturnCreateSchema, 'input'),
+        CashOutListItem: schema(cashOutListItemSchema),
+        CashOut: schema(cashOutSchema),
+        CashOutReduced: schema(cashOutReducedSchema),
+        // add-sale-adjustments task 1.5 — the request bodies of P4.ADJ.01, P4.SAL.12, P4.SAL.13 and
+        // P4.PAY.07; their paths are added with the endpoints (PRs A2 – A8).
+        AdjustmentCreate: schema(saleAdjustmentCreateSchema, 'input'),
+        CustomerCorrectionRequest: schema(customerCorrectionSchema, 'input'),
+        DifferenceSaleRequest: schema(differenceSaleSchema, 'input'),
+        PaymentReferenceCorrectRequest: schema(referenceCorrectionSchema, 'input'),
         // add-attendance-clock task 1.5 — P5.ATT.01 – 04 and P5.QR.01 – 03 (Part 5 §10 / §13); the QR
         // paths come with A2, the own-clock paths with A3 and A4.
+        AttendanceException: schema(attendanceExceptionSchema),
         AttendanceQr: schema(attendanceQrSchema),
         AttendanceQrRevokeRequest: schema(attendanceQrRevokeSchema, 'input'),
         AttendanceRecord: schema(attendanceRecordSchema),
         AttendanceStatus: schema(attendanceStatusSchema),
         ClockInRequest: schema(clockInSchema, 'input'),
         ClockOutRequest: schema(clockOutSchema, 'input'),
+        // add-attendance-records task 1.5 — P5.ATR.01 – 09 and P5.EXC.01 – 02 (Part 5 §10 / §11); the routes
+        // come with A2 (the reads) and A3 – A5.
+        AttendanceCorrection: schema(correctionSchema, 'input'),
+        AttendanceEvidence: schema(attendanceEvidenceSchema),
+        AttendanceExceptionPage: schema(attendanceExceptionPageSchema),
+        AttendanceRecordListItem: schema(attendanceRecordListItemSchema),
+        AttendanceRecordPage: schema(attendanceRecordPageSchema),
+        AttendanceSummary: schema(attendanceSummarySchema),
+        AttendanceSummaryItem: schema(attendanceSummaryItemSchema),
+        AttendanceToday: schema(attendanceTodaySchema),
+        ExceptionResolveRequest: schema(resolveSchema, 'input'),
+        ManualAttendanceCreate: schema(manualAttendanceSchema, 'input'),
+        ManualClockOut: schema(manualClockOutSchema, 'input'),
+        TodayAttendanceItem: schema(todayAttendanceItemSchema),
+        VoidRequest: schema(voidSchema, 'input'),
         // add-reports-sales task 1.3 / 1.12 — P8.RPT.01 – .07 (Part 8 §12): the result shapes.
         Metric: schema(metricSchema),
         ReportCatalogItem: schema(reportCatalogItemSchema),
         ReportResult: schema(reportResultSchema),
         ReportTable: schema(reportTableSchema),
 
+        // add-daily-closing tasks 1.5 / 1.6 — P7.CLS.01 – 05 (Part 7 §14) and P4.PAY.01; the paths come
+        // with the controllers (A3 – A5).
+        ClosingDraft: schema(closingDraftSchema, 'input'),
+        ClosingClose: schema(closingCloseSchema, 'input'),
+        DailyClosing: schema(dailyClosingSchema),
+        ClosingListItem: schema(closingListItemSchema),
+        VerificationItem: schema(verificationItemSchema),
+        OpenSale: schema(openSaleSchema),
+        CashRefundLine: schema(cashRefundLineSchema),
+        PaymentListItem: schema(paymentListItemSchema),
         // add-commission-plans task 1.6 — P5.COM / P5.CPA / P5.CMS (Part 5 §2 – §4); the paths come with the controllers (A2 – A6).
         CommissionPlan: schema(commissionPlanSchema),
         CommissionPlanCreate: schema(commissionPlanCreateSchema, 'input'),
@@ -1473,6 +3349,36 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         TransferUpdate: schema(transferUpdateSchema, 'input'),
         TransferItemsReplace: schema(transferItemsReplaceSchema, 'input'),
         TransferReceive: schema(transferReceiveSchema, 'input'),
+        // add-stock-counts task 4.5 — P6.CNT.01 – 08 (Part 6 §14 · OpenAPI Part 6 1.2.0).
+        StockCount: schema(stockCountSchema),
+        StockCountWithWarnings: schema(stockCountWithWarningsSchema),
+        StockCountListItem: schema(stockCountListItemSchema),
+        CountCreate: schema(countCreateSchema, 'input'),
+        CountItemsUpdate: schema(countItemsUpdateSchema, 'input'),
+        CountItemAdd: schema(countItemAddSchema, 'input'),
+        CountReview: schema(countReviewSchema),
+        // add-product-catalogue task 6.4 — P6.CAT / P6.PRD / P6.SUP / P6.RSN (Part 6 §2 – §5 · OpenAPI Part 6).
+        ProductCategory: schema(productCategorySchema),
+        ProductCategoryCreate: schema(productCategoryCreateSchema, 'input'),
+        ProductCategoryUpdate: schema(productCategoryUpdateSchema, 'input'),
+        BranchStockSummary: schema(branchStockSummarySchema),
+        ProductListItem: schema(productListItemSchema),
+        Product: schema(productSchema),
+        ProductCreate: schema(productCreateSchema, 'input'),
+        ProductUpdate: schema(productUpdateSchema, 'input'),
+        Supplier: schema(supplierSchema),
+        SupplierCreate: schema(supplierCreateSchema, 'input'),
+        SupplierUpdate: schema(supplierUpdateSchema, 'input'),
+        AdjustmentReason: schema(adjustmentReasonSchema),
+        AdjustmentReasonCreate: schema(adjustmentReasonCreateSchema, 'input'),
+        // add-purchases task 4.8 — P6.PUR.01 – 08 and P6.SUP.02 (Part 6 §14 · OpenAPI Part 6 1.2.0).
+        SupplierPick: schema(supplierPickSchema),
+        Purchase: schema(purchaseSchema),
+        PurchaseListItem: schema(purchaseListItemSchema),
+        PurchaseCreate: schema(purchaseCreateSchema, 'input'),
+        PurchaseUpdate: schema(purchaseUpdateSchema, 'input'),
+        PurchaseItemsReplace: schema(purchaseItemsReplaceSchema, 'input'),
+        PurchasePost: schema(purchasePostSchema, 'input'),
       },
     },
   };

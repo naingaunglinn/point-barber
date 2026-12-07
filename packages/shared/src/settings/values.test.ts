@@ -299,6 +299,30 @@ describe('add-website-management · website · The site.* values', () => {
   });
 });
 
+// add-salaries-pay-tab task 1.6 — the value of payroll.manual_allocation (design D5): an object
+// { "<employee_id>": { "<branch_id>": <percent> } }, each percent a decimal above 0, at most 100, with at
+// most 2 decimals.
+describe('payroll.manual_allocation value schema', () => {
+  const schema = valueSchema(settingEntry('payroll.manual_allocation'));
+  const EMPLOYEE = '0194a1c0-0000-7000-8000-0000000000e1';
+  const BRANCH_1 = '0194a1c0-0000-7000-8000-0000000000b1';
+  const BRANCH_2 = '0194a1c0-0000-7000-8000-0000000000b2';
+
+  it('takes the empty default and a split of 33.33 / 66.67', () => {
+    expect(schema.safeParse({}).success).toBe(true);
+    expect(schema.safeParse({ [EMPLOYEE]: { [BRANCH_1]: 33.33, [BRANCH_2]: 66.67 } }).success).toBe(
+      true,
+    );
+  });
+
+  it('refuses a key that is no id and a percent out of range or with three decimals', () => {
+    expect(schema.safeParse({ nobody: { [BRANCH_1]: 100 } }).success).toBe(false);
+    expect(schema.safeParse({ [EMPLOYEE]: { branch: 100 } }).success).toBe(false);
+    for (const percent of [0, 100.01, 33.333, '50'])
+      expect(schema.safeParse({ [EMPLOYEE]: { [BRANCH_1]: percent } }).success).toBe(false);
+  });
+});
+
 // add-discount-codes task 1.7 — "A value outside the choices": 75 is refused with the Zod issue
 // `invalid_value`, the four listed choices pass (D12 · owner B6).
 describe('add-discount-codes · settings · sales.discount_round_to_amount takes 1, 50, 100 or 500', () => {
@@ -332,6 +356,26 @@ describe('add-product-lines · settings · The write-off reason value is a UUID'
   });
 });
 
+describe('add-availability-lookup · settings · The half-day cut-off is a 24-hour time (task 1.4 · D-LV-05)', () => {
+  const cutoff = schemaOf('leave.half_day_cutoff_time');
+
+  it('the default and the other times of the day pass', () => {
+    for (const value of ['13:00', '12:00', '00:00', '09:05', '23:59']) {
+      expect(cutoff.parse(value)).toBe(value);
+    }
+  });
+
+  it('a 12-hour text, an hour of 24, minutes of 60, seconds and a missing zero are invalid_format', () => {
+    for (const value of ['1:00 PM', '24:00', '13:60', '13:00:00', '9:05', '13.00', '']) {
+      expect(issuesOf(cutoff, value), value).toMatchObject([{ code: 'invalid_format', path: [] }]);
+    }
+  });
+
+  it('null and a number are refused', () => {
+    for (const value of [null, 13, 1300]) expect(issuesOf(cutoff, value)).not.toStrictEqual([]);
+  });
+});
+
 // add-attendance-clock task 1.4 — "Four company settings control the clock" (Part 5 §17 · owner AC-S2 = A ·
 // owner AC2 ★): the accuracy limit 10 – 2,000 m and the late grace from 0 with no maximum; the two
 // switches are booleans.
@@ -349,6 +393,14 @@ describe('add-attendance-clock · attendance · Four company settings control th
     expect(grace.parse(0)).toBe(0);
     expect(grace.parse(240)).toBe(240);
     expect(issuesOf(grace, -1)).toMatchObject([{ code: 'too_small', minimum: 0 }]);
+  });
+
+  it('Scenario (add-attendance-records): the automatic clock-out — 0 and 30 pass, −1 is too_small with minimum 0, no maximum', () => {
+    const minutes = schemaOf('attendance.auto_clock_out_after_shift_minutes');
+    expect(minutes.parse(0)).toBe(0);
+    expect(minutes.parse(30)).toBe(30);
+    expect(minutes.parse(100_000)).toBe(100_000);
+    expect(issuesOf(minutes, -1)).toMatchObject([{ code: 'too_small', minimum: 0 }]);
   });
 
   it('the two switches are booleans', () => {

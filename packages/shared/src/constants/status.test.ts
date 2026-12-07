@@ -9,32 +9,50 @@ import { describe, expect, it } from 'vitest';
 
 import {
   AdjustmentReasonStatus,
+  AllocationBasis,
   AttachmentKind,
   AttendanceExceptionStatus,
   AttendanceExceptionType,
   AttendanceMethod,
   AuditSource,
+  BackupRunKind,
+  BookingCancelActor,
+  BookingChannel,
   BranchStatus,
   CancelReasonStatus,
   CancelReasonSystemCode,
+  CommissionResultLineKind,
+  CashOutAccountingType,
+  CashOutReasonStatus,
+  CashOutState,
   ClockOutSource,
   CompanyStatus,
   CustomerStatus,
+  DayPortion,
   DiscountCodeStatus,
   DiscountInvalidReason,
   DiscountScope,
   DiscountType,
   EmployeeStatus,
+  ExpenseCategorySystemCode,
+  FinanceCategoryStatus,
   ExpenseCorrectionPath,
   ExpensePaidVia,
   ExpenseSource,
   LateEntryReason,
+  LeaveStatus,
   LeaveTypeStatus,
   LocationType,
   LoginMethod,
   ManualReason,
   MovementType,
   PaymentMethodKind,
+  PayrollAttendanceItemType,
+  PayrollLineKind,
+  PayrollLineSource,
+  PayrollPeriodType,
+  PayrollSystemCode,
+  PayrollWarningCode,
   PaymentMethodStatus,
   PriceSource,
   ProductCategoryStatus,
@@ -94,6 +112,9 @@ describe('status constants', () => {
       services: { INACTIVE: 0, ACTIVE: 1 },
       booking_cancel_reasons: { INACTIVE: 0, ACTIVE: 1 },
       customers: { INACTIVE: 0, ACTIVE: 1 },
+      products: { INACTIVE: 0, ACTIVE: 1 },
+      suppliers: { INACTIVE: 0, ACTIVE: 1 },
+      stock_adjustment_reasons: { INACTIVE: 0, ACTIVE: 1 },
     });
   });
 
@@ -119,10 +140,16 @@ describe('status constants', () => {
     expect(STATUS_BY_TABLE.customers).toBe(CustomerStatus);
   });
 
-  it('holds the 71 (table, code) pairs of AD-CMP-05 and the 2 each of branches, leave_types, services, booking_cancel_reasons and customers, codes unique per table', () => {
+  // add-product-catalogue — products.status and suppliers.status likewise (design D11).
+  it('holds products.status and suppliers.status (part6) as the tables `products` and `suppliers`', () => {
+    expect(STATUS_BY_TABLE.products).toBe(ProductStatus);
+    expect(STATUS_BY_TABLE.suppliers).toBe(SupplierStatus);
+  });
+
+  it('holds the 71 (table, code) pairs of AD-CMP-05 and the 2 each of branches, leave_types, services, booking_cancel_reasons, customers, products, suppliers and stock_adjustment_reasons, codes unique per table', () => {
     const tables = Object.values(STATUS_BY_TABLE);
-    expect(tables).toHaveLength(24);
-    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(81);
+    expect(tables).toHaveLength(27);
+    expect(tables.reduce((sum, codes) => sum + Object.keys(codes).length, 0)).toBe(87);
     for (const codes of tables) {
       const values = Object.values(codes);
       expect(new Set(values).size).toBe(values.length);
@@ -142,6 +169,7 @@ const files = [
   'part3-customers-booking-v3-constraints.sql',
   'part5-commission-payroll-attendance-v1-constraints.sql',
   'part6-inventory-v1-constraints.sql',
+  'part7-finance-closing-v1-constraints.sql',
 ].map((name) => readFileSync(join(source, name), 'utf8'));
 
 /** The values of `CHECK (<column> IN (…))` (or `<column> IS NULL OR <column> IN (…)`). */
@@ -172,6 +200,9 @@ describe('status constants = the CHECK lists of db/source', () => {
     // add-walkin-visit-checkout task 2.1
     ['VisitStatus', VisitStatus, 'visits', 'status'],
     ['LocationType', LocationType, 'visits', 'location_type'],
+    // add-staff-booking task 1.4 — the channel and the cancel actor of a booking (DB Part 3)
+    ['BookingChannel', BookingChannel, 'bookings', 'channel'],
+    ['BookingCancelActor', BookingCancelActor, 'bookings', 'cancelled_by_actor'],
     ['SaleStatus', SaleStatus, 'sales', 'status'],
     ['SaleItemLineType', SaleItemLineType, 'sale_items', 'line_type'],
     ['PaymentMethodKind', PaymentMethodKind, 'payment_methods', 'kind'],
@@ -202,6 +233,9 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['AttachmentKind', AttachmentKind, 'attachments', 'kind'],
     // add-company-profile task 1.5 — Company.status
     ['CompanyStatus', CompanyStatus, 'companies', 'status'],
+    // add-leave-requests task 1.3 — the `status` and the `day_portion` of a leave (leaves_status_chk, leaves_portion_chk)
+    ['LeaveStatus', LeaveStatus, 'leaves', 'status'],
+    ['DayPortion', DayPortion, 'leaves', 'day_portion'],
     // add-leave-types task 1.4 — the `status` of the leave-type schemas
     ['LeaveTypeStatus', LeaveTypeStatus, 'leave_types', 'status'],
     // add-booking-cancel-reasons task 1.3 — the cancel-reason master list
@@ -216,6 +250,24 @@ describe('status constants = the CHECK lists of db/source', () => {
     ['PurchaseStatus', PurchaseStatus, 'purchases', 'status'],
     ['StockTransferStatus', StockTransferStatus, 'stock_transfers', 'status'],
     ['StockCountStatus', StockCountStatus, 'stock_counts', 'status'],
+    // add-payroll-runs task 1.3 — the Part 5 run, line, item and result-line codes
+    ['PayrollPeriodType', PayrollPeriodType, 'payroll_runs', 'period_type'],
+    ['PayrollLineKind', PayrollLineKind, 'payroll_lines', 'kind'],
+    ['PayrollLineSource', PayrollLineSource, 'payroll_lines', 'source'],
+    [
+      'PayrollAttendanceItemType',
+      PayrollAttendanceItemType,
+      'payroll_attendance_items',
+      'item_type',
+    ],
+    ['CommissionResultLineKind', CommissionResultLineKind, 'commission_result_lines', 'kind'],
+    // add-cash-outs-returns task 1.3
+    ['CashOutAccountingType', CashOutAccountingType, 'cash_outs', 'accounting_type'],
+    // add-finance-master-lists task 1.3 — the three master lists of Part 7
+    ['CashOutAccountingType', CashOutAccountingType, 'cash_out_reasons', 'accounting_type'],
+    ['CashOutReasonStatus', CashOutReasonStatus, 'cash_out_reasons', 'status'],
+    ['FinanceCategoryStatus (expense)', FinanceCategoryStatus, 'expense_categories', 'status'],
+    ['FinanceCategoryStatus (income)', FinanceCategoryStatus, 'income_categories', 'status'],
     // add-discount-codes task 1.3 — the discount-code master
     ['DiscountScope', DiscountScope, 'discount_codes', 'scope_type'],
     ['DiscountCodeStatus', DiscountCodeStatus, 'discount_codes', 'status'],
@@ -224,7 +276,46 @@ describe('status constants = the CHECK lists of db/source', () => {
   });
 });
 
+// The two sets whose CHECK is not a plain `IN` list (task 1.3): the system codes sit inside the
+// `system_code IS NULL OR (system_code IN (1, 2, 3) AND archived_at IS NULL)` of expense_categories, the
+// receivable kinds inside `cash_out_reasons_type_fields_chk`.
+describe('add-finance-master-lists · the Part 7 sets of a compound CHECK', () => {
+  const part7 = files[files.length - 1] ?? '';
+  const numbers = (list: string | undefined) =>
+    (list ?? '').split(',').map((value) => Number(value.trim()));
+
+  it('ExpenseCategorySystemCode = system_code 1 – 3 of expense_categories_system_chk', () => {
+    const match =
+      /expense_categories_system_chk\s+CHECK \(system_code IS NULL OR \(system_code IN \(([0-9, ]+)\)/.exec(
+        part7,
+      );
+    expect(sorted(ExpenseCategorySystemCode)).toStrictEqual(numbers(match?.[1]));
+    expect(ExpenseCategorySystemCode).toStrictEqual({
+      SALARY: 1,
+      PRODUCT_PURCHASE: 2,
+      HOME_SERVICE_TRANSPORT: 3,
+    });
+  });
+
+  it('ReceivableKind = receivable_kind IN (1, 2) of cash_out_reasons_type_fields_chk', () => {
+    const match = /receivable_kind IS NOT NULL AND receivable_kind IN \(([0-9, ]+)\)/.exec(part7);
+    expect(sorted(ReceivableKind)).toStrictEqual(numbers(match?.[1]));
+  });
+});
+
 // add-stock-transfers task 1.3 — `ReceiverType` equals the two cases of `stock_transfers_receiver_chk` (D-DB-03).
+// add-backup-restore task 1.4 — `BackupRunKind` equals `backup_runs_kind_chk` (kind IN (1, 2, 3, 4)).
+describe('BackupRunKind = backup_runs.kind', () => {
+  it('names exactly the values of backup_runs_kind_chk', () => {
+    const check = /backup_runs_kind_chk\s+CHECK \(kind IN \(([^)]*)\)\)/;
+    const text = files.map((sql) => check.exec(sql)?.[1]).find((found) => found !== undefined);
+    if (text === undefined) throw new Error('no backup_runs_kind_chk');
+    const used = text.split(',').map((value) => Number(value.trim()));
+    expect(sorted(BackupRunKind)).toStrictEqual(used.sort());
+    expect(BackupRunKind).toStrictEqual({ DAILY: 1, WEEKLY: 2, RESTORE_TEST: 3, RESTORE: 4 });
+  });
+});
+
 describe('ReceiverType = stock_transfers.receiver_type', () => {
   it('names exactly the receiver_type values of the receiver CHECK', () => {
     const check = /stock_transfers_receiver_chk CHECK \(\s*([^;]*?)\s*\);/;
@@ -334,6 +425,84 @@ describe('expense constants = the CHECK lists of DB Part 7', () => {
       'payroll_reopen',
       'cash_return',
       'cancel_cash_return',
+    ]);
+  });
+});
+
+// add-payroll-runs task 1.3 — the two codes whose CHECK is not a plain IN list (system_code BETWEEN 1 AND 8,
+// the allocation basis inside a longer CHECK), and the warning codes (an API value, no column).
+describe('payroll constants of DB Part 5', () => {
+  const part5 = readFileSync(
+    join(source, 'part5-commission-payroll-attendance-v1-constraints.sql'),
+    'utf8',
+  );
+
+  it('PayrollSystemCode = payroll_line_categories.system_code, 1 to 8, EARNING 1 – 2', () => {
+    const between = /system_code IS NULL OR system_code BETWEEN (\d+) AND (\d+)/.exec(part5);
+    expect(sorted(PayrollSystemCode)).toStrictEqual(
+      Array.from(
+        { length: Number(between?.[2]) - Number(between?.[1]) + 1 },
+        (_, index) => Number(between?.[1]) + index,
+      ),
+    );
+    expect(PayrollSystemCode.COMMISSION).toBe(2);
+    expect(PayrollSystemCode.COMMISSION_REVERSAL).toBe(3);
+  });
+
+  it('AllocationBasis = payroll_entry_branch_allocations.basis, 1 to 4', () => {
+    const list = /allocated_gross_amount >= 0 AND basis IN \(([0-9, ]+)\)/.exec(part5);
+    expect(sorted(AllocationBasis)).toStrictEqual(list?.[1]?.split(',').map(Number));
+  });
+
+  it('PayrollWarningCode holds the thirteen codes of P5-RULE-06 #7', () => {
+    expect(Object.values(PayrollWarningCode).sort()).toStrictEqual([
+      'capped',
+      'closings_open',
+      'employees_left',
+      'no_salary',
+      'open_exceptions',
+      'override_dropped',
+      'override_stale',
+      'pending_leaves',
+      'period_gap',
+      'period_not_ended',
+      'reopened_not_recalculated',
+      'resigned',
+      'stale',
+    ]);
+  });
+});
+
+// add-cash-outs-returns task 1.3 — `ExpenseSource` equals `expenses_source_chk` (source 1 – 6); `CashOutState`
+// is the closed list of the DTO's `state` (OpenAPI Part 7 `CashOut.state`), no column.
+describe('add-cash-outs-returns constants', () => {
+  it('ExpenseSource = expenses.source, 1 to 6', () => {
+    const part7 = files[files.length - 1] ?? '';
+    const between =
+      /ALTER TABLE expenses\s+ADD CONSTRAINT expenses_source_chk\s+CHECK \(source BETWEEN (\d+) AND (\d+)\)/.exec(
+        part7,
+      );
+    const [low, high] = [Number(between?.[1]), Number(between?.[2])];
+    expect(sorted(ExpenseSource)).toStrictEqual(
+      Array.from({ length: high - low + 1 }, (_, index) => low + index),
+    );
+    expect(ExpenseSource).toStrictEqual({
+      MANUAL: 1,
+      CASH_OUT: 2,
+      PAYROLL: 3,
+      PURCHASE: 4,
+      MUST_RETURN_AUTO: 5,
+      CASH_RETURN_REVERSAL: 6,
+    });
+  });
+
+  it('CashOutState holds the five strings of the DTO', () => {
+    expect(Object.values(CashOutState)).toStrictEqual([
+      'done',
+      'outstanding',
+      'charged_to_expense',
+      'returned',
+      'cancelled',
     ]);
   });
 });

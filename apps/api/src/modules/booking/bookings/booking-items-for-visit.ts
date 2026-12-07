@@ -10,6 +10,6 @@ export class BookingItemsForVisit {
   constructor(private readonly bookings: BookingsRepository) {}
 
   of(db: Tx, bookingId: string): Promise<BookingItemRow[]> {
-    return this.bookings.itemsOf(db, bookingId);
+    return this.bookings.itemsOfBooking(db, bookingId);
   }
 }

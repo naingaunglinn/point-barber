@@ -138,3 +138,151 @@ describe('DayLock.closedDay (read only, for the quote)', () => {
     expect(await dayLock.closedDay(prisma, branchId, '2026-09-01')).toBeNull();
   });
 });
+
+// add-daily-closing task 1.9 — spec "`DayLock.lockExclusive` is the first statement of close and
+// reopen" (P7-RULE-02 · API-IDEM-06 · CG-DB-08): the exclusive lock has the key of the shared one, waits
+// for a writer in flight and makes every later writer wait. Two real transactions on two connections;
+// a gate holds the first one open until the second is seen waiting in pg_locks.
+const gate = () => {
+  let open = () => {};
+  const wait = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { wait, open };
+};
+
+/** How many advisory-lock requests are waiting, seen from another connection. */
+async function waiting(): Promise<number> {
+  const rows = await prisma.$queryRaw<{ n: bigint }[]>`
+    SELECT count(*) AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`;
+  return Number(rows[0]?.n ?? 0n);
+}
+
+async function untilWaiting(): Promise<void> {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    if ((await waiting()) > 0) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error('no transaction waits for a day lock');
+}
+
+/** The promise, or a failure after `ms` — a transaction that must not be blocked. */
+function within<T>(work: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    work,
+    new Promise<never>((_, reject) => {
+      setTimeout(() => {
+        reject(new Error(`still waiting after ${ms} ms`));
+      }, ms);
+    }),
+  ]);
+}
+
+describe('DayLock.lockExclusive (P7-RULE-02 · task 1.9)', () => {
+  it('holds an exclusive advisory lock to commit, as the shared one holds a share lock', async () => {
+    const locks = await runner.run(async (tx) => {
+      await dayLock.lockExclusive(tx, branchId, '2026-09-10');
+      return advisoryLocks(tx);
+    });
+    expect(locks).toStrictEqual(['ExclusiveLock']);
+  });
+
+  it('spec "A writer in flight delays the close": the closer gets the lock after the writer commits', async () => {
+    const written = gate();
+    const release = gate();
+    const order: string[] = [];
+    const writer = runner.run(async (tx) => {
+      await dayLock.assertOpen(tx, branchId, '2026-09-11');
+      written.open();
+      await release.wait;
+    });
+    await written.wait;
+    const closer = runner.run(async (tx) => {
+      await dayLock.lockExclusive(tx, branchId, '2026-09-11');
+      order.push('closer has the lock');
+    });
+    await untilWaiting();
+    expect(order).toStrictEqual([]);
+    order.push('writer commits');
+    release.open();
+    await Promise.all([writer, closer]);
+    expect(order).toStrictEqual(['writer commits', 'closer has the lock']);
+  });
+
+  it('spec "A closer in flight delays a writer": the writer then finds the day closed', async () => {
+    const locked = gate();
+    const release = gate();
+    const closing = runner.run(async (tx) => {
+      await dayLock.lockExclusive(tx, branchId, '2026-09-12');
+      await tx.daily_closings.create({
+        data: {
+          id: randomUUID(),
+          branch_id: branchId,
+          business_date: new Date('2026-09-12T00:00:00Z'),
+          status: DailyClosingStatus.CLOSED,
+          counted_cash_amount: 0n,
+          closed_at: new Date('2026-10-05T21:05:00+06:30'),
+          closed_by_user_id: closer.userId,
+        },
+      });
+      locked.open();
+      await release.wait;
+    });
+    await locked.wait;
+    const writer = assertOpen('2026-09-12');
+    await untilWaiting();
+    release.open();
+    await closing;
+    expect((await writer).error?.code).toBe(ErrorCode.DAY_CLOSED);
+  });
+
+  it('spec "Another branch-day is not blocked": another branch and another date pass at once', async () => {
+    const locked = gate();
+    const release = gate();
+    const holder = runner.run(async (tx) => {
+      await dayLock.lockExclusive(tx, branchId, '2026-09-13');
+      locked.open();
+      await release.wait;
+    });
+    await locked.wait;
+    const other = await createBranch(prisma, await testCompany(prisma));
+    try {
+      await within(
+        runner.run((tx) => dayLock.assertOpen(tx, other, '2026-09-13')),
+        2_000,
+      );
+      await within(
+        runner.run((tx) => dayLock.assertOpen(tx, branchId, '2026-09-14')),
+        2_000,
+      );
+      await within(
+        runner.run((tx) => dayLock.lockExclusive(tx, other, '2026-09-13')),
+        2_000,
+      );
+    } finally {
+      release.open();
+      await holder;
+    }
+  });
+
+  it('two closers of one branch-day take the lock one after the other', async () => {
+    const locked = gate();
+    const release = gate();
+    const first = runner.run(async (tx) => {
+      await dayLock.lockExclusive(tx, branchId, '2026-09-15');
+      locked.open();
+      await release.wait;
+    });
+    await locked.wait;
+    const order: string[] = [];
+    const second = runner.run(async (tx) => {
+      await dayLock.lockExclusive(tx, branchId, '2026-09-15');
+      order.push('second');
+    });
+    await untilWaiting();
+    expect(order).toStrictEqual([]);
+    release.open();
+    await Promise.all([first, second]);
+    expect(order).toStrictEqual(['second']);
+  });
+});

@@ -11,7 +11,7 @@ export {
   type GuardedRouter,
 } from './navigation/unsaved-changes';
 
-export { ClockProvider, useNow } from './providers/clock';
+export { ClockProvider, deviceInstant, useNow } from './providers/clock';
 export { FormatProvider, useFormat, type FormatSettings } from './providers/format';
 export { createQueryClient, QueryProvider } from './providers/query';
 
@@ -21,6 +21,8 @@ export {
   type ActionMenuProps,
 } from './components/ActionMenu/ActionMenu';
 export { Button, type ButtonProps, type ButtonVariant } from './components/Button/Button';
+export { buttonClassName, type ButtonStyleOptions } from './components/Button/button-styles';
+export { CheckboxGroup, type CheckboxGroupProps } from './components/CheckboxGroup/CheckboxGroup';
 export {
   ChoiceGroup,
   RADIO_LIMIT,
@@ -166,7 +168,10 @@ export {
 } from './components/PhoneInput/PhoneInput';
 export {
   PriceGridEditor,
+  type BarberPriceCell,
+  type GridBarber,
   type GridBranch,
+  type GridCellKey,
   type GridLocation,
   type PriceCell,
   type PriceGridEditorProps,

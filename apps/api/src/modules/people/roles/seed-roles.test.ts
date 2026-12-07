@@ -2,21 +2,29 @@ import { PERMISSIONS } from '@point/shared';
 import { describe, expect, it } from 'vitest';
 
 import {
+  BARBER_BOOKING_SEED_CODES,
   BARBER_PART3_SEED_CODES,
   BARBER_PART6_STOCK_SEED_CODES,
   BARBER_SEED_CODES,
+  MANAGER_CLOSING_SEED_CODES,
   MANAGER_ATTENDANCE_QR_SEED_CODES,
+  MANAGER_ATTENDANCE_SEED_CODES,
+  MANAGER_BOOKING_SEED_CODES,
   MANAGER_ELIGIBILITY_SEED_CODES,
+  MANAGER_LEAVE_SEED_CODES,
   MANAGER_PART2_SEED_CODES,
   MANAGER_PART3_SEED_CODES,
   MANAGER_PART4_SEED_CODES,
+  MANAGER_PART6_COUNT_SEED_CODES,
   MANAGER_PART6_SEED_CODES,
   MANAGER_PRICE_SEED_CODES,
+  MANAGER_PART7_PNL_SEED_CODES,
   MANAGER_PART7_SEED_CODES,
   MANAGER_PART6_PURCHASE_SEED_CODES,
   MANAGER_PART6_STOCK_SEED_CODES,
   MANAGER_REPORT_SEED_CODES,
   MANAGER_PART6_TRANSFER_SEED_CODES,
+  MANAGER_PART7_CASHOUT_SEED_CODES,
   MANAGER_SCHEDULE_SEED_CODES,
   MANAGER_SEED_CODES,
   MANAGER_WEBSITE_SEED_CODES,
@@ -77,13 +85,19 @@ describe('seed roles — Part 4 codes', () => {
       ...MANAGER_PART6_SEED_CODES,
       ...MANAGER_PART7_SEED_CODES,
       ...MANAGER_PART6_STOCK_SEED_CODES,
+      ...MANAGER_PART6_COUNT_SEED_CODES,
       ...MANAGER_REPORT_SEED_CODES,
       ...MANAGER_PART6_TRANSFER_SEED_CODES,
+      ...MANAGER_PART7_CASHOUT_SEED_CODES,
       ...MANAGER_PART6_PURCHASE_SEED_CODES,
+      ...MANAGER_BOOKING_SEED_CODES,
+      ...MANAGER_LEAVE_SEED_CODES,
+      ...MANAGER_ATTENDANCE_SEED_CODES,
       ...MANAGER_SCHEDULE_SEED_CODES,
       ...MANAGER_WEBSITE_SEED_CODES,
       ...BARBER_SEED_CODES,
       ...BARBER_PART6_STOCK_SEED_CODES,
+      ...BARBER_BOOKING_SEED_CODES,
     ])
       expect(known.has(code)).toBe(true);
   });
@@ -234,6 +248,20 @@ describe('seed roles — Part 7 expense and income codes', () => {
   });
 });
 
+// add-pnl task 1.2 — "The code pnl.view exists at mixed level and the Manager holds it" (Part 7 §10 · D-ROLE-09):
+// the Manager seed holds `pnl.view` (branch scope), the Barber seed none. The roles on an empty database:
+// base-seed.int.test.ts.
+describe('seed roles — Part 7 pnl.view', () => {
+  it('Manager: pnl.view', () => {
+    expect([...MANAGER_PART7_PNL_SEED_CODES]).toStrictEqual(['pnl.view']);
+  });
+
+  it('Barber: no pnl code', () => {
+    const barber = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
+    expect(barber.filter((code) => code.startsWith('pnl.'))).toStrictEqual([]);
+  });
+});
+
 // add-service-eligibility task 1.2 — spec "Two eligibility codes exist and the Manager seed holds both"
 // (Part 2 §12 · D-ROLE-09 · API-PERM-06): the Manager seed holds both, the Barber seed neither. The
 // roles on an empty database: base-seed.int.test.ts.
@@ -267,6 +295,36 @@ describe('seed roles — Part 2 eligibility codes', () => {
   });
 });
 
+// add-daily-closing task 1.2 — finance-closing "Three closing permission codes at branch level" (Part 7
+// §10 · D-FIN-06 (2) · D-ROLE-09): the Manager seed holds `closing.view` and `closing.close` and not
+// `closing.reopen`; the Barber seed holds none. The roles on an empty database: base-seed.int.test.ts.
+describe('seed roles — Part 7 closing codes', () => {
+  it('Manager: closing.view and closing.close', () => {
+    expect([...MANAGER_CLOSING_SEED_CODES]).toStrictEqual(['closing.view', 'closing.close']);
+  });
+
+  it('keeps closing.reopen with the Admin; the Barber holds no closing code', () => {
+    const others = [
+      ...MANAGER_SEED_CODES,
+      ...MANAGER_PART2_SEED_CODES,
+      ...MANAGER_PART3_SEED_CODES,
+      ...MANAGER_PART4_SEED_CODES,
+      ...MANAGER_PART6_SEED_CODES,
+      ...MANAGER_SCHEDULE_SEED_CODES,
+      ...MANAGER_WEBSITE_SEED_CODES,
+      ...MANAGER_CLOSING_SEED_CODES,
+    ];
+    expect(others).not.toContain('closing.reopen');
+    const barber = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
+    expect(barber.filter((code) => code.startsWith('closing.'))).toStrictEqual([]);
+  });
+
+  it('names only codes of the catalogue', () => {
+    for (const code of [...MANAGER_CLOSING_SEED_CODES, 'closing.reopen' as const])
+      expect(known.has(code)).toBe(true);
+  });
+});
+
 // add-stock-levels-usage task 1.3 — inventory "Stock has four permission codes of this change" (Part 6 §10 ·
 // D-ROLE-09 · D-STK-04): the Manager holds all four, the Barber `stock.usage` only. The roles on an empty
 // database: base-seed.int.test.ts.
@@ -291,7 +349,10 @@ describe('seed roles — Part 6 stock codes', () => {
       SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
         role.codes === 'all' ? [] : [...role.codes],
       );
-    expect(codes('Manager').filter((code) => code.startsWith('stock.'))).toHaveLength(4);
+    // `stock.count` is the fifth code, of add-stock-counts (its own describe below).
+    expect(
+      codes('Manager').filter((code) => code.startsWith('stock.') && code !== 'stock.count'),
+    ).toHaveLength(4);
     expect(codes('Barber').filter((code) => code.startsWith('stock.'))).toStrictEqual([
       'stock.usage',
     ]);
@@ -327,14 +388,18 @@ describe('seed roles — Part 2 price codes', () => {
 // add-reports-sales task 1.2 — spec "Reports ① – ⑤ have one view code each" (Part 8 §14 · D-ROLE-09): the Manager seed
 // holds the five codes, the Barber none. The roles on an empty database: base-seed.int.test.ts.
 describe('seed roles — Part 8 report codes', () => {
-  it('Manager: the five report codes, no code for report ⑥', () => {
+  it('Manager: the codes of reports ① – ⑤ and ⑧ ⑨ ⑩, none for report ⑥ or the private ⑦', () => {
     expect([...MANAGER_REPORT_SEED_CODES]).toStrictEqual([
       'report_sales.view',
       'report_barber_performance.view',
       'report_payments.view',
       'report_discounts_refunds.view',
       'report_closing_cash.view',
+      'report_attendance_leave.view',
+      'report_bookings_customers.view',
+      'report_stock.view',
     ]);
+    expect([...MANAGER_REPORT_SEED_CODES]).not.toContain('report_commission_payroll.view');
   });
 
   it('Barber: none', () => {
@@ -367,6 +432,30 @@ describe('seed roles — Part 6 transfer codes', () => {
   });
 });
 
+// add-leave-requests task 1.2 — leave "The leave module has five permission codes" (Part 2 §12 · D-ROLE-09):
+// the Manager holds all five, `leave.approve` among them; the Barber none (a barber asks for their own leave
+// without a code).
+describe('seed roles — Part 2 leave codes', () => {
+  it('Manager: the five leave codes', () => {
+    expect([...MANAGER_LEAVE_SEED_CODES]).toStrictEqual([
+      'leave.view',
+      'leave.create',
+      'leave.update',
+      'leave.delete',
+      'leave.approve',
+    ]);
+  });
+
+  it('the seed roles list them for the Manager and for no Barber', () => {
+    const codes = (name: string) =>
+      SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
+        role.codes === 'all' ? [] : [...role.codes],
+      );
+    expect(codes('Manager').filter((code) => code.startsWith('leave.'))).toHaveLength(5);
+    expect(codes('Barber').filter((code) => code.startsWith('leave.'))).toStrictEqual([]);
+  });
+});
+
 // add-attendance-clock task 1.2 — attendance "The branch QR module has three permission codes" (Part 5
 // §14 · D-ROLE-09): the Manager seed holds view and create, not delete; the Barber none. The roles on an
 // empty database: base-seed.int.test.ts.
@@ -381,6 +470,29 @@ describe('seed roles — Part 5 branch QR codes', () => {
   it('Barber: no branch QR code', () => {
     const barber = [...BARBER_SEED_CODES, ...BARBER_PART3_SEED_CODES];
     expect(barber.filter((code) => code.startsWith('attendance_qr.'))).toStrictEqual([]);
+  });
+});
+
+// add-attendance-records task 1.2 — attendance "The attendance module has four permission codes" (Part 5 §14 ·
+// D-ROLE-09): the Manager seed holds all four, `attendance.resolve` among them; the Barber none. The roles on an
+// empty database: base-seed.int.test.ts.
+describe('seed roles — Part 5 attendance codes', () => {
+  it('Manager: the four attendance codes', () => {
+    expect([...MANAGER_ATTENDANCE_SEED_CODES]).toStrictEqual([
+      'attendance.view',
+      'attendance.create',
+      'attendance.update',
+      'attendance.resolve',
+    ]);
+  });
+
+  it('the seed roles list them for the Manager and for no Barber', () => {
+    const codes = (name: string) =>
+      SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
+        role.codes === 'all' ? [] : [...role.codes],
+      );
+    expect(codes('Manager').filter((code) => code.startsWith('attendance.'))).toHaveLength(4);
+    expect(codes('Barber').filter((code) => code.startsWith('attendance.'))).toStrictEqual([]);
   });
 });
 
@@ -405,5 +517,78 @@ describe('seed roles — Part 6 purchase codes', () => {
     expect(codes('Manager').filter((code) => code.startsWith('purchase.'))).toHaveLength(4);
     expect(codes('Manager')).not.toContain('purchase.post');
     expect(codes('Barber').filter((code) => code.startsWith('purchase.'))).toStrictEqual([]);
+  });
+});
+
+// add-stock-counts task 1.2 — inventory "Stock counts have one permission code" (Part 6 §10 · D-ROLE-09): the
+// Manager holds `stock.count`, the Barber does not.
+describe('seed roles — Part 6 count code', () => {
+  it('Manager: stock.count', () => {
+    expect([...MANAGER_PART6_COUNT_SEED_CODES]).toStrictEqual(['stock.count']);
+  });
+
+  it('the seed roles list it for the Manager and not for the Barber', () => {
+    const codes = (name: string) =>
+      SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
+        role.codes === 'all' ? [] : [...role.codes],
+      );
+    expect(codes('Manager')).toContain('stock.count');
+    expect(codes('Barber')).not.toContain('stock.count');
+  });
+});
+
+// add-staff-booking task 1.3 — spec "Four booking permission codes exist and the seed roles hold them" (Part 3 §7 ·
+// D-ROLE-09 · owner #9): the Manager holds all four, the Barber `booking.view` only. The roles on an empty database:
+// base-seed.int.test.ts.
+describe('seed roles — Part 3 booking codes', () => {
+  it('Manager: the four booking codes; Barber: booking.view only', () => {
+    expect([...MANAGER_BOOKING_SEED_CODES]).toStrictEqual([
+      'booking.view',
+      'booking.create',
+      'booking.update',
+      'booking.delete',
+    ]);
+    expect([...BARBER_BOOKING_SEED_CODES]).toStrictEqual(['booking.view']);
+  });
+
+  it('the seed roles list them for the Manager and the Barber, the Admin takes every code', () => {
+    const codes = (name: string) =>
+      SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
+        role.codes === 'all' ? [] : [...role.codes],
+      );
+    expect(codes('Manager').filter((code) => code.startsWith('booking.'))).toStrictEqual([
+      'booking.view',
+      'booking.create',
+      'booking.update',
+      'booking.delete',
+    ]);
+    expect(codes('Barber').filter((code) => code.startsWith('booking.'))).toStrictEqual([
+      'booking.view',
+    ]);
+    expect(SEED_ROLES.find((role) => role.name_en === 'Admin')?.codes).toBe('all');
+  });
+});
+
+// add-cash-outs-returns task 1.2 — finance-closing "Five cash-out permission codes exist at branch level"
+// (Part 7 §10 · D-ROLE-09): the Manager holds all five, the Barber none. The roles on an empty database:
+// base-seed.int.test.ts.
+describe('seed roles — Part 7 cash-out codes', () => {
+  it('Manager: cashout.view, create, update, delete and return', () => {
+    expect([...MANAGER_PART7_CASHOUT_SEED_CODES]).toStrictEqual([
+      'cashout.view',
+      'cashout.create',
+      'cashout.update',
+      'cashout.delete',
+      'cashout.return',
+    ]);
+  });
+
+  it('the seed roles list them: Manager five, Barber none', () => {
+    const codes = (name: string) =>
+      SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
+        role.codes === 'all' ? [] : [...role.codes],
+      );
+    expect(codes('Manager').filter((code) => code.startsWith('cashout.'))).toHaveLength(5);
+    expect(codes('Barber').filter((code) => code.startsWith('cashout.'))).toStrictEqual([]);
   });
 });

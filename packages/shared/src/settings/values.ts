@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { sharePercentSchema } from '../schemas/salaries.js';
 import { siteContentWriteSchema } from '../schemas/website.js';
 import type { Instant } from '../time/instant.js';
 import { toMmtIso } from '../time/mmt-iso.js';
@@ -90,7 +91,12 @@ const boundOf = (bounds: ValueBounds, key: string | undefined): number | undefin
 const JSON_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   'system.maintenance': maintenanceBodySchema,
   'site.announcement': siteContentWriteSchema.shape.announcement,
+  // add-salaries-pay-tab D5 · Part 5 §17: `{ "<employee_id>": { "<branch_id>": <percent> } }`.
+  'payroll.manual_allocation': z.record(z.uuid(), z.record(z.uuid(), sharePercentSchema)),
 };
+
+/** A `time` value: `HH:mm`, 24-hour, Myanmar Time (API-DATA-03 · add-settings-store design D2 note 05/Nov/2026). */
+export const TIME_PATTERN = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
 /** The Zod schema of a value of `entry` (design D2), with the cross-key bounds of `bounds`. */
 export function valueSchema(entry: ValueSchemaEntry, bounds: ValueBounds = {}): z.ZodType {
@@ -114,6 +120,8 @@ export function valueSchema(entry: ValueSchemaEntry, bounds: ValueBounds = {}): 
     }
     case 'boolean':
       return z.boolean();
+    case 'time':
+      return z.string().regex(TIME_PATTERN);
     case 'text_mm_en': {
       if (validation.max_length === undefined) {
         throw new Error(`the text setting ${entry.key} has no max_length`);

@@ -37,12 +37,15 @@ import { Assignments } from '../../people/index.js';
 import { Audit, Idempotency } from '../../platform/index.js';
 import {
   Payments,
+  RefundsRepository,
+  SaleEventCollector,
   Sales,
   type SaleViewer,
   assertLateEntryOrder,
   enteredTime,
 } from '../../sales/index.js';
 import { type VisitRow, VisitsRepository } from '../repositories/visits.repository.js';
+import { VisitEventCollector } from './visit-event-collector.js';
 import { VisitView, visitForSale } from './visit-view.js';
 
 // The visit endpoints of the walk-in (P4.VIS.02 – .06 · P4-RULE-02 / 11 · design D4 / D7). Who may call
@@ -78,6 +81,7 @@ export class Visits {
     private readonly visits: VisitsRepository,
     private readonly sales: Sales,
     private readonly payments: Payments,
+    private readonly refunds: RefundsRepository,
     private readonly stockMovements: StockMovements,
     private readonly view: VisitView,
     private readonly dayLock: DayLock,
@@ -86,6 +90,8 @@ export class Visits {
     private readonly bookings: Bookings,
     private readonly lifecycle: BookingLifecycle,
     private readonly audit: Audit,
+    private readonly visitEvents: VisitEventCollector,
+    private readonly saleEvents: SaleEventCollector,
     private readonly clock: Clock,
   ) {}
 
@@ -231,6 +237,7 @@ export class Visits {
                   },
             actor_user_id: actor.user_id,
           });
+          await this.visitEvents.started(tx, visit, sale.id, actor.user_id);
           return visit;
         },
       });
@@ -386,6 +393,7 @@ export class Visits {
         after: { status: VisitStatus.COMPLETED },
         actor_user_id: viewer.actor.user_id,
       });
+      await this.visitEvents.completed(tx, locked, saleId, viewer.actor.user_id);
       return locked;
     });
     return this.read(viewer, visit.id);
@@ -427,6 +435,13 @@ export class Visits {
         reason: text,
         actor_user_id: viewer.actor.user_id,
       });
+      // INCOMPLETE is one transaction with two events (P4.VIS.06): the visit's, then the sale's.
+      await this.visitEvents.incomplete(tx, locked, saleId, viewer.actor.user_id);
+      this.saleEvents.cancelled(
+        { id: saleId, branch_id: locked.branch_id, visit_id: locked.id },
+        await this.visitEvents.partiesOf(tx, locked),
+        viewer.actor.user_id,
+      );
     });
     return this.read(viewer, visitId);
   }
@@ -454,8 +469,9 @@ export class Visits {
 
   /**
    * P4.REQ.01 — what the caller saved under a client request id (design D7): a visit (with its sale),
-   * else a payment (with its sale and visit), else a usage or manual adjustment of stock (add-stock-levels-usage
-   * D7); null when nothing was saved or another user saved it.
+   * else a product-only sale (the key it was created under), else a payment (with its sale and visit), else a
+   * refund (with its sale), else a usage or manual adjustment of stock (add-stock-levels-usage D7); null when nothing was saved or another
+   * user saved it.
    */
   async lookupRequest(userId: string, key: string): Promise<RequestLookupDto | null> {
     const visit = await this.visits.findByClientRequestId(this.prisma, key);
@@ -469,6 +485,16 @@ export class Visits {
         visit_id: null,
       };
     }
+    // A product-only sale (P4.SAL.03 — the sale carries the key); only its creator finds it.
+    const sale = await this.sales.findProductOnlyByKey(this.prisma, key);
+    if (sale !== null && (await this.sales.creatorOf(this.prisma, sale.id)) === userId)
+      return {
+        client_request_id: key,
+        resource_type: 'sale',
+        id: sale.id,
+        sale_id: sale.id,
+        visit_id: null,
+      };
     const payment = await this.payments.createdBy(userId, key);
     if (payment !== null) {
       return {
@@ -479,6 +505,16 @@ export class Visits {
         visit_id: payment.visit_id,
       };
     }
+    // A manual refund (add-refunds design D1 · P4.REQ.01); only the refunder finds it.
+    const refund = await this.refunds.createdBy(this.prisma, userId, key);
+    if (refund !== null)
+      return {
+        client_request_id: key,
+        resource_type: 'refund',
+        id: refund.id,
+        sale_id: refund.sale_id,
+        visit_id: null,
+      };
     const movement = await this.stockMovements.findByClientRequestId(this.prisma, userId, key);
     if (movement === null) return null;
     return {

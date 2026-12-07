@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { BranchClosures } from '../src/modules/platform/index.js';
 import { bookingAt } from './builders/bookings.js';
+import { answerAfterLockHeld } from './helpers/advisory-lock.js';
 import { UNKNOWN_ID, revalidateJobs } from './helpers/branches.js';
 import { assignRole } from './helpers/roles.js';
 import { type FixturePerson, type SeededApp, seededApp } from './helpers/seeded.js';
@@ -271,6 +272,15 @@ describe('add-website-management · website · Closures of one branch never over
       start_date: '2026-10-12',
       end_date: '2026-10-13',
     });
+    expect(res.status).toBe(201);
+  });
+
+  // The EXCLUDE inserts its tuple, then checks: two overlapping inserts in flight wait for each other and
+  // PostgreSQL ends one with 40P01, a 500 (seen twice in CI on 03/Dec). The branch's closure lock prevents it.
+  it('a create takes the branch closure lock before it checks the overlap', async () => {
+    const res = await answerAfterLockHeld(s.prisma, `closure:${B3}`, () =>
+      create('E002', THINGYAN),
+    );
     expect(res.status).toBe(201);
   });
 

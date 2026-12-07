@@ -36,9 +36,12 @@ export class VisitAccess {
   register(targets: TargetResolvers, orSelf: OrSelfResolvers): void {
     targets.register(VISIT_ROUTES, (id) => this.target(id));
     // COMPLETE (a visit id) and the line routes (a sale id).
+    // A sale without a visit has its creator instead (P4-RULE-03 · add-product-lines design D2).
     orSelf.register('visit.lineActors', async (parts, caller) => {
-      const visit = await this.visitOrSaleVisit(paramAt(parts, 'id'));
-      return visit !== null && (isPerformer(visit, caller) || isRecorder(visit, caller));
+      const id = paramAt(parts, 'id');
+      const visit = await this.visitOrSaleVisit(id);
+      if (visit !== null) return isPerformer(visit, caller) || isRecorder(visit, caller);
+      return this.isCreatorOfVisitlessSale(id, caller);
     });
     // INCOMPLETE (a visit id).
     orSelf.register('visit.incompleteActors', async (parts, caller) => {
@@ -58,6 +61,14 @@ export class VisitAccess {
   private visit(id: string | undefined): Promise<VisitRow | null> {
     if (id === undefined || !isUuid(id)) return Promise.resolve(null);
     return this.visits.find(this.prisma, id);
+  }
+
+  /** A sale id whose sale has no visit, created by the caller. */
+  private async isCreatorOfVisitlessSale(id: string | undefined, caller: Caller): Promise<boolean> {
+    if (id === undefined || !isUuid(id)) return false;
+    const sale = await this.sales.find(this.prisma, id);
+    if (sale === null || sale.visit_id !== null) return false;
+    return (await this.sales.creatorOf(this.prisma, sale.id)) === caller.userId;
   }
 
   /** The visit by its id, else the visit of the sale with that id. */

@@ -36,9 +36,24 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
     // MANAGER list of base-seed.int.test.ts), sorted: a change that adds one adds its line, no count.
     expect(res.body.grants).toStrictEqual(
       [
+        'attendance.create',
+        'attendance.resolve',
+        'attendance.update',
+        'attendance.view',
         'attendance_qr.create',
         'attendance_qr.view',
+        'booking.create',
+        'booking.delete',
+        'booking.update',
+        'booking.view',
         'branch.view',
+        'cashout.create',
+        'cashout.delete',
+        'cashout.return',
+        'cashout.update',
+        'cashout.view',
+        'closing.close',
+        'closing.view',
         'customer.create',
         'customer.update',
         'customer.view',
@@ -54,19 +69,28 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'income.create',
         'income.update',
         'income.view',
+        'leave.approve',
+        'leave.create',
+        'leave.delete',
+        'leave.update',
+        'leave.view',
         'payment.verify',
         'payment.view',
+        'pnl.view',
         'price.view',
         'product.view',
         'purchase.create',
         'purchase.delete',
         'purchase.update',
         'purchase.view',
+        'report_attendance_leave.view',
         'report_barber_performance.view',
+        'report_bookings_customers.view',
         'report_closing_cash.view',
         'report_discounts_refunds.view',
         'report_payments.view',
         'report_sales.view',
+        'report_stock.view',
         'role.assign',
         'sale.create',
         'sale.delete',
@@ -83,6 +107,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'settings.update',
         'settings.view',
         'stock.adjust',
+        'stock.count',
         'stock.update',
         'stock.usage',
         'stock.view',
@@ -138,12 +163,24 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'stock.update',
         'stock.usage',
         'stock.adjust',
+        // add-cash-outs-returns "Five cash-out permission codes exist at branch level" (Part 7 §10 · D-ROLE-09).
+        'cashout.view',
+        'cashout.create',
+        'cashout.update',
+        'cashout.delete',
+        'cashout.return',
+        // add-stock-counts "Stock counts have one permission code" (Part 6 §10 · D-ROLE-09 · owner D9).
+        'stock.count',
         // add-reports-sales "Seeds after the catalogue sync" (Part 8 §14 · D-ROLE-09): the five report codes.
         'report_sales.view',
         'report_barber_performance.view',
         'report_payments.view',
         'report_discounts_refunds.view',
         'report_closing_cash.view',
+        // add-reports-operations "Seeds after the catalogue sync" (Part 8 §14): ⑧ ⑨ ⑩, never ⑦.
+        'report_attendance_leave.view',
+        'report_bookings_customers.view',
+        'report_stock.view',
         // add-stock-transfers "Transfers have six permission codes" (Part 6 §10 · D-ROLE-09).
         'transfer.view',
         'transfer.create',
@@ -151,6 +188,22 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'transfer.delete',
         'transfer.send',
         'transfer.receive',
+        // add-staff-booking "Four booking permission codes exist" (Part 3 §7 · D-ROLE-09).
+        'booking.view',
+        'booking.create',
+        'booking.update',
+        'booking.delete',
+        // add-leave-requests "The leave module has five permission codes" (Part 2 §12 · D-ROLE-09).
+        'leave.view',
+        'leave.create',
+        'leave.update',
+        'leave.delete',
+        'leave.approve',
+        // add-attendance-records "The attendance module has four permission codes" (Part 5 §14 · D-ROLE-09).
+        'attendance.view',
+        'attendance.create',
+        'attendance.update',
+        'attendance.resolve',
         // add-purchases "Purchases have five permission codes" (Part 6 §10 · D-ROLE-09).
         'purchase.view',
         'purchase.create',
@@ -163,6 +216,26 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         ),
       ]),
     );
+    // add-reports-operations "Seeds after the catalogue sync" (Part 8 §14): the four codes of reports ⑦ – ⑩ at
+    // company scope — and Ma Hnin's list above holds ⑧ ⑨ ⑩ at B3, never `report_commission_payroll.view`.
+    expect(
+      catalogue
+        .filter((grant) =>
+          [
+            'report_commission_payroll.view',
+            'report_attendance_leave.view',
+            'report_bookings_customers.view',
+            'report_stock.view',
+          ].includes(grant.code),
+        )
+        .map((grant) => grant.code)
+        .sort(),
+    ).toStrictEqual([
+      'report_attendance_leave.view',
+      'report_bookings_customers.view',
+      'report_commission_payroll.view',
+      'report_stock.view',
+    ]);
     expect(
       catalogue.map((grant) => grant.code).filter((code) => code.startsWith('website.')),
     ).toStrictEqual(['website.update', 'website.view']);
@@ -189,6 +262,8 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         // The Part 4 codes of the seed Barber role (add-walkin-visit-checkout design D3 · API Part 4 §9)
         // and its Part 3 customer.view / customer.create (add-customer-management task 1.3).
         grants: [
+          // add-staff-booking "Four booking permission codes exist": the Barber holds `booking.view` only.
+          { code: 'booking.view', scope_type: 2, branch_ids: [B3] },
           { code: 'customer.create', scope_type: 2, branch_ids: [B3] },
           { code: 'customer.view', scope_type: 2, branch_ids: [B3] },
           { code: 'sale.create', scope_type: 2, branch_ids: [B3] },
@@ -200,7 +275,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         session: { device_label: 'Android · Chrome' },
       });
       expect(body.branches_in_scope).toMatchObject([{ code: 'B3' }]);
-      // add-reports-sales "Seeds after the catalogue sync": Ko Aung holds none of the five report codes.
+      // add-reports-sales / add-reports-operations "Seeds after the catalogue sync": Ko Aung holds none of the report codes.
       expect(
         (body.grants as { code: string }[]).filter((g) => g.code.startsWith('report_')),
       ).toStrictEqual([]);
@@ -223,6 +298,8 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
             'eligibility.',
             'purchase.',
             'transfer.',
+            'leave.',
+            'attendance.',
           ].some((prefix) => g.code.startsWith(prefix)),
         ),
       ).toStrictEqual([]);
@@ -254,6 +331,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
       'system.upload_max_mb': 10,
       'receipt.printer_width_mm': 58,
       'receipt.auto_print': false,
+      'leave.half_day_cutoff_time': '13:00',
     });
     expect(res.body.system).toStrictEqual({
       maintenance: false,

@@ -11,6 +11,30 @@
     "emitted_by": "Part 5 · §15"
   },
   {
+    "code": "cash_out.cancelled",
+    "category": 3,
+    "mandatory": false,
+    "recipient_rule": 1,
+    "related_code": "cashout.view",
+    "exclude_actor": true,
+    "template_key": "notification.cash_out.cancelled",
+    "link_pattern": "/finance/cash-outs?open={cash_out_id}",
+    "toast": false,
+    "emitted_by": "Part 7 · P7.CSO.06 / P7.CRT.03"
+  },
+  {
+    "code": "cash_out.must_return_converted",
+    "category": 3,
+    "mandatory": false,
+    "recipient_rule": 1,
+    "related_code": "cashout.view",
+    "exclude_actor": true,
+    "template_key": "notification.cash_out.must_return_converted",
+    "link_pattern": null,
+    "toast": false,
+    "emitted_by": "Part 7 · job `closing.month_end_must_return`"
+  },
+  {
     "code": "expense.pending",
     "category": 3,
     "mandatory": false,
@@ -51,5 +75,27 @@
     "link_pattern": "/finance/incomes/{income_id}",
     "toast": false,
     "emitted_by": "Part 7 · P7.INC.03 / 04 / 05 / 06"
+  },
+  {
+    "code": "login.new_device",
+    "category": 6,
+    "mandatory": true,
+    "recipient_rule": 3,
+    "exclude_actor": false,
+    "template_key": "notification.login.new_device",
+    "link_pattern": null,
+    "toast": false,
+    "emitted_by": "Part 1 · D-AUTH-05"
+  },
+  {
+    "code": "job.failed",
+    "category": 6,
+    "mandatory": true,
+    "recipient_rule": 1,
+    "related_code": "settings.update",
+    "template_key": "notification.job.failed",
+    "link_pattern": null,
+    "toast": false,
+    "emitted_by": "Part 1 · ADR-002"
   }
 ]

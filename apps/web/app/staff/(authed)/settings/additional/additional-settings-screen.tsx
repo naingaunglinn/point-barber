@@ -40,7 +40,15 @@ type Module =
 function groupsOf(items: readonly SettingView[]): { module: Module; items: SettingView[] }[] {
   const groups: { module: Module; items: SettingView[] }[] = [];
   for (const item of items) {
-    const module = item.definition.module as Module;
+    // `leave.*` keys sit in the Schedule & leave group (add-settings-store design D10 note 05/Nov/2026).
+    // The payroll rules (add-payroll-runs) share the group of the attendance ones: Payroll & attendance.
+    const definitionModule = item.definition.module as Module | 'leave' | 'payroll';
+    const module: Module =
+      definitionModule === 'leave'
+        ? 'schedule'
+        : definitionModule === 'payroll'
+          ? 'attendance'
+          : definitionModule;
     const last = groups.at(-1);
     if (last?.module === module) last.items.push(item);
     else groups.push({ module, items: [item] });

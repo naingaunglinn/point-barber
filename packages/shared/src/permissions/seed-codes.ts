@@ -58,10 +58,29 @@ export const MANAGER_PART3_CUSTOMER_CODES = [
 export const BARBER_PART3_CUSTOMER_CODES = ['customer.view', 'customer.create'] as const;
 
 /**
+ * Part 3 §7 (owner #9 · D-ROLE-09 · add-staff-booking task 1.3): the Manager holds all four booking codes for
+ * its branches, the Barber `booking.view` only (his own bookings need no code — P3-RULE-11). Fixture module
+ * 180 adds them to roles created before this change.
+ */
+export const MANAGER_BOOKING_CODES = [
+  'booking.view',
+  'booking.create',
+  'booking.update',
+  'booking.delete',
+] as const;
+export const BARBER_BOOKING_CODES = ['booking.view'] as const;
+
+/**
  * Manager — the two website codes of add-website-management (Part 8 §14: Admin; Manager — branch
  * scope reaches its own branches' hours and closures, owner F7); the Barber seed role gets none.
  */
 export const MANAGER_WEBSITE_CODES = ['website.view', 'website.update'] as const;
+
+/**
+ * Manager — Part 7 §10 seed (add-daily-closing task 1.2 · D-FIN-06 (2)): the Manager saves the count and
+ * closes the day; `closing.reopen` stays with the Admin and the Barber holds none.
+ */
+export const MANAGER_CLOSING_CODES = ['closing.view', 'closing.close'] as const;
 
 /**
  * Manager — the two eligibility codes of add-service-eligibility (Part 2 §12: Admin; Manager — branch
@@ -117,6 +136,12 @@ export const MANAGER_PART6_STOCK_CODES = [
   'stock.adjust',
 ] as const;
 
+/**
+ * Manager — Part 6 §10 seed (add-stock-counts design D3 · owner D9): `stock.count` for the Manager's branches;
+ * the Barber holds none. Fixture module 230 adds it to a Manager role created before this change.
+ */
+export const MANAGER_PART6_COUNT_CODES = ['stock.count'] as const;
+
 /** Barber — Part 6 §10 seed (D-STK-04): "used up a bottle / box" only; the other three stay with the Manager. */
 export const BARBER_PART6_STOCK_CODES = ['stock.usage'] as const;
 
@@ -133,8 +158,9 @@ export const MANAGER_PART6_PURCHASE_CODES = [
 ] as const;
 
 /**
- * Manager — Part 8 §14 seed (add-reports-sales task 1.2 · D-ROLE-09): the five `report_*.view` codes for the
- * Manager's branches. The Barber seed holds none. Report ⑥ is gated by `pnl.view` (add-pnl), not here.
+ * Manager — Part 8 §14 seed (add-reports-sales task 1.2 · add-reports-operations task 1.2 · D-ROLE-09 · owner F1): the
+ * `report_*.view` codes for the Manager's branches — ① – ⑤ and ⑧ ⑨ ⑩. Not ⑦ (`report_commission_payroll.view` is
+ * private — Admin only) and not ⑥ (`pnl.view`, add-pnl). The Barber seed holds none.
  */
 export const MANAGER_REPORT_CODES = [
   'report_sales.view',
@@ -142,6 +168,9 @@ export const MANAGER_REPORT_CODES = [
   'report_payments.view',
   'report_discounts_refunds.view',
   'report_closing_cash.view',
+  'report_attendance_leave.view',
+  'report_bookings_customers.view',
+  'report_stock.view',
 ] as const;
 
 /**
@@ -156,4 +185,49 @@ export const MANAGER_PART6_TRANSFER_CODES = [
   'transfer.delete',
   'transfer.send',
   'transfer.receive',
+] as const;
+
+/**
+ * Manager — Part 7 §10 seed (add-pnl task 1.2 · D-ROLE-09): `pnl.view` at branch scope, so a manager reads the P&L of
+ * the branches they cover; the company P&L needs company scope (company-admin roles get the code from the catalogue
+ * sync) and the Barber holds none.
+ */
+export const MANAGER_PART7_PNL_CODES = ['pnl.view'] as const;
+
+/**
+ * Manager — Part 7 §10 seed (add-cash-outs-returns design D3): the five cash-out codes at branch scope
+ * (view, create, update, delete, return); the Barber seed holds none. Fixture module 210 adds them to
+ * a Manager role created before this change.
+ */
+export const MANAGER_PART7_CASHOUT_CODES = [
+  'cashout.view',
+  'cashout.create',
+  'cashout.update',
+  'cashout.delete',
+  'cashout.return',
+] as const;
+
+/**
+ * Manager — Part 2 §12 seed (add-leave-requests design D1 · D-ROLE-09): all five `leave.*` codes for the
+ * Manager's branches, `leave.approve` among them; the Barber holds none (a barber requests and cancels their own
+ * leave without a code). Fixture module 160 adds them to a Manager role created before this change.
+ */
+export const MANAGER_LEAVE_CODES = [
+  'leave.view',
+  'leave.create',
+  'leave.update',
+  'leave.delete',
+  'leave.approve',
+] as const;
+
+/**
+ * Manager — Part 5 §14 seed (add-attendance-records design D1 · D-ROLE-09): all four `attendance.*` codes for the
+ * Manager's branches; the Barber holds none (the own clock needs no code). Fixture module 340 adds them to a Manager
+ * role created before this change.
+ */
+export const MANAGER_ATTENDANCE_CODES = [
+  'attendance.view',
+  'attendance.create',
+  'attendance.update',
+  'attendance.resolve',
 ] as const;

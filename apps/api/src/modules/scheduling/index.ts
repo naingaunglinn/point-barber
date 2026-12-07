@@ -6,7 +6,12 @@ export { LeaveTypes } from './leave-types/leave-types.js';
 export type { LeaveTypeRow } from './leave-types/leave-type-mapper.js';
 // add-schedule-patterns (design D1 · D8): the booking port — declared here, implemented by `booking`, which
 // registers it through `BookingsOutsideShift.use` — and the warning of a shift change.
-export type { BookedBlock, BookedBlocksPort } from './bookings/booked-blocks.js';
+export type {
+  BookedBlock,
+  BookedBlocksPort,
+  BookedItem,
+  BranchBookedBlock,
+} from './bookings/booked-blocks.js';
 export { BookingsOutsideShift } from './bookings/bookings-outside-shift.js';
 // add-payment-collector-picker (design D4 · owner CL1): the open attendance records of a branch — the
 // read of add-attendance-clock (#47), created here until #47 merges.
@@ -22,3 +27,22 @@ export type { EmployeeOpenRecord } from './repositories/attendance.repository.js
 // add-stock-levels-usage (design D9 · SL1 ★): the active shifts of employees — first merge creates it, exactly as
 // add-schedule-patterns (design D2 · D7) names it; the roster reads of add-schedule-patterns A6 sit beside it.
 export { type ActiveShift, ShiftsRepository } from './repositories/shifts.repository.js';
+// add-availability-lookup (design D1): the port to the in-progress visits — declared here, implemented by `delivery`.
+export {
+  type InProgressVisit,
+  type VisitBusyPort,
+  VisitBusyRegistry,
+} from './availability/visit-busy-port.js';
+// add-availability-lookup (design D3 · D11 part A4): the function every booking path calls, and what it answers.
+export { Availability } from './availability/availability.js';
+export type {
+  AvailabilityDay,
+  AvailabilityDays,
+  AvailabilityItem,
+  FixedAvailabilityItem,
+  AvailabilityQuery,
+  AvailabilitySlots,
+  AvailabilityStart,
+  NextAvailable,
+  Unqualified,
+} from './availability/availability-types.js';

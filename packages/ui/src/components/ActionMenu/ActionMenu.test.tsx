@@ -36,6 +36,11 @@ describe('ActionMenu', () => {
     expect(trigger('နောက်ထပ်').getAttribute('aria-haspopup')).toBe('menu');
   });
 
+  it('Scenario: A caller may give the trigger another icon (the user menu ▾) — the name stays "More"', () => {
+    renderIntl(<ActionMenu actions={[item(PRINT)]} icon={<span data-testid="chevron" />} />);
+    expect(trigger().querySelector('[data-testid="chevron"]')).not.toBeNull();
+  });
+
   it('Scenario: Kebab with a destructive action — the order given, the destructive style, 44 px items 8 px apart', () => {
     const cancel = item(CANCEL_BOOKING, { destructive: true });
     renderIntl(<ActionMenu actions={[item(PRINT), item(EXPORT), cancel]} />);

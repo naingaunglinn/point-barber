@@ -24,8 +24,9 @@ import { uuidV7 } from '../../../common/http/uuid-v7.js';
 import { DayLock } from '../../cash-closing/index.js';
 import { Assignments, PeopleDirectory } from '../../people/index.js';
 import { Audit, Idempotency } from '../../platform/index.js';
+import { SaleEventCollector } from '../events/sale-event-collector.js';
 import { assertLateEntryOrder, enteredTime } from '../late-entry/late-entry-times.js';
-import { defaultCollectorOf } from './default-collector.js';
+import { creatorCollectorOf, defaultCollectorOf } from './default-collector.js';
 import { Sales, assertSaleOpen } from '../lines/sales.js';
 import type { VisitForSale } from '../ports/visits-port.js';
 import { VisitsRegistry } from '../ports/visits-registry.js';
@@ -94,6 +95,7 @@ export class Payments {
     private readonly dayLock: DayLock,
     private readonly assignments: Assignments,
     private readonly people: PeopleDirectory,
+    private readonly saleEvents: SaleEventCollector,
     private readonly audit: Audit,
     private readonly clock: Clock,
   ) {}
@@ -180,14 +182,19 @@ export class Payments {
         });
     }
 
-    // Collected by: the default collector (the performer, or the reason-1 recorder) unless named; a named one ACTIVE and assigned to the branch today.
+    // Collected by: the default collector (the performer, or the reason-1 recorder; the creator on a sale
+    // without a visit — P4-RULE-12) unless named; a named one ACTIVE and assigned to the branch today.
     const visit =
       sale.visit_id === null ? null : await this.registry.visits.read(tx, sale.visit_id);
-    if (visit === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+    if (sale.visit_id !== null && visit === null)
+      throw new ProblemException(ErrorCode.NOT_FOUND, 404);
     // Again under the sale lock: a COMPLETE that ran meanwhile set the completed time.
-    if (late) paymentOrder(visit, receivedAt, now);
+    if (visit !== null && late) paymentOrder(visit, receivedAt, now);
     const collector =
-      body.collected_by_employee_id ?? (await defaultCollectorOf(this.people, visit));
+      body.collected_by_employee_id ??
+      (visit === null
+        ? await creatorCollectorOf(this.people, await this.sales.creatorOf(tx, sale.id))
+        : await defaultCollectorOf(this.people, visit));
     if (body.collected_by_employee_id !== undefined && body.collected_by_employee_id !== null) {
       const assigned = await this.assignments.isActiveAndAssigned(tx, {
         employee_id: collector,
@@ -233,6 +240,7 @@ export class Payments {
       },
       actor_user_id: actor.user_id,
     });
+    await this.saleEvents.updated(tx, sale, visit, 'payments', actor.user_id);
     return {
       id,
       sale_id: sale.id,
@@ -288,6 +296,7 @@ export class Payments {
         reason: text,
         actor_user_id: viewer.actor.user_id,
       });
+      await this.saleEvents.voided(tx, sale, visit, payment.id, viewer.actor.user_id);
       return sale.id;
     });
     return this.saleOf(viewer, saleId);
@@ -344,6 +353,9 @@ export class Payments {
         after: { payment_id: payment.id, collected_by_employee_id: collectorId },
         actor_user_id: viewer.actor.user_id,
       });
+      // The last write: `sale.updated` `payments`, ids only (P4-RULE-21 · Part 4 §10); none on a repeat, a voided
+      // payment or a refusal, which return or throw above.
+      await this.saleEvents.updated(tx, sale, visit, 'payments', viewer.actor.user_id);
       return sale.id;
     });
     return this.saleOf(viewer, saleId);
