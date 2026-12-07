@@ -29,6 +29,8 @@ import {
 import { useProduct, useUpdateProduct } from '../../../../../../lib/products/queries';
 import { MainQueryState, RefusedPage } from '../../../../../../lib/session/main-query-state';
 import { useProductCategories } from '../../../../../../lib/stock/queries';
+import { PURCHASES_REALTIME_MAP } from '../../../../../../lib/realtime/purchases-map';
+import { useRealtime } from '../../../../../../lib/realtime/use-realtime';
 
 // /stock/products/[id] — a product (add-product-catalogue spec "The product page creates and edits a product
 // with the messages at the fields" · AD-STK-01 · AD-DET-01 · AD-FORM-08 · AD-RT-02 · AD-PERM-02 · AD-STATE-01
@@ -161,6 +163,7 @@ function Detail({ product, reload }: Readonly<{ product: Product; reload: Reload
 }
 
 export function ProductScreen({ id }: Readonly<{ id: string }>) {
+  useRealtime(PURCHASES_REALTIME_MAP);
   const access = useProductAccess();
   const product = useProduct(id, access.any);
   if (!access.any) return <RefusedPage code="forbidden" />;

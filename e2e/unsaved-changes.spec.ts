@@ -60,11 +60,33 @@ test.afterAll(() => {
 const phoneOf = (page: Page) => page.getByTestId('company-phone');
 const question = (page: Page) => page.getByRole('alertdialog');
 
-/** Opens the company form and types the new phone (a click first: a reload question needs an interaction). */
+/**
+ * Axe reads the colours at the moment it runs, so the question still fading in (its overlay and its text) would
+ * read as low contrast. Wait until every animation of the page has finished; the rule stays on.
+ */
+async function animationsSettled(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished),
+    ),
+  );
+}
+
+/**
+ * Opens the company form and types the new phone (a click first: a reload question needs an interaction), then
+ * waits until the guard has pushed its own history entry (design D4). The entry follows the typing by a few
+ * renders (the form's dirty flag, the provider's state, an effect), so a Back right after `fill()` could run
+ * before it and leave the page without a question (CI: Back 9 ms after `fill`, no `alertdialog`).
+ */
 async function typePhone(page: Page): Promise<void> {
   await expect(page.getByTestId('company-form')).toBeVisible();
+  const entries = await page.evaluate(() => window.history.length);
   await phoneOf(page).click();
   await phoneOf(page).fill(TYPED);
+  await expect.poll(() => page.evaluate(() => window.history.length)).toBe(entries + 1);
 }
 
 test.describe('5.1 laptop at 1280 × 800', () => {
@@ -122,6 +144,9 @@ test.describe('5.1 laptop at 1280 × 800', () => {
     await page.locator(RAIL_TODAY).click({ modifiers: ['Control'] });
     const tab = await opened;
     await tab.close();
+    // Playwright's waits poll on animation frames; a page left in the background by the closed tab gets none
+    // (CI: the test timed out here with the count never read).
+    await page.bringToFront();
     await expect(question(page)).toHaveCount(0);
     await expect(page).toHaveURL(/\/settings\/company$/);
     await expect(phoneOf(page)).toHaveValue(TYPED);
@@ -174,6 +199,7 @@ test.describe('5.2 phone at 360 × 800', () => {
     await page.locator(NAV_TODAY).click();
     await expect(question(page)).toBeVisible();
     await expect(page).toHaveURL(/\/settings\/company$/);
+    await animationsSettled(page);
     expect(
       (await new AxeBuilder({ page }).withTags(WCAG_21_AA).analyze()).violations.map(
         ({ id }) => id,
