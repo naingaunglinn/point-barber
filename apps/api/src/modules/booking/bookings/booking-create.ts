@@ -382,7 +382,7 @@ export class BookingCreate {
 }
 
 /** 409 `slot_taken` with `errors[0].params.next_free` (SB2 ★ · AD-CAL-05). */
-function slotTakenProblem(nextFree: readonly string[]): ProblemException {
+export function slotTakenProblem(nextFree: readonly string[]): ProblemException {
   return new ProblemException(ErrorCode.SLOT_TAKEN, 409, {
     errors: [
       {

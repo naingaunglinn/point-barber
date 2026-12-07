@@ -139,6 +139,7 @@
   "reason_in_use": "This reason is used by {cash_out_count} cash outs, so its type can't be changed.",
   "reason_in_use_by_setting": "This reason is used for damaged refunds. Choose another reason in Settings first.",
   "reason_inactive": "This reason is turned off — choose an active one.",
+  "reason_not_allowed": "This reason can't be used. Choose another one.",
   "reason_required": "Enter a reason.",
   "reason_type_change": "Choose a reason of the same type as before.",
   "receivable_in_use": "This advance or loan has repayments or a payroll deduction, so it can't be cancelled.",
