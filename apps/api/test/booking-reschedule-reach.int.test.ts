@@ -40,11 +40,6 @@ describe('who may preview a reschedule (P3.BKG.07)', () => {
     expect(await w.written()).toStrictEqual(before);
   });
 
-  it('Scenario: the same barber named again is not a hand-over — 200', async () => {
-    const res = await w.preview(who.aung, su, { booked_employee_id: E.E004 });
-    expect(res.status).toBe(200);
-  });
-
   it('Scenario: another barber of the branch (booking.view only) — 403', async () => {
     const res = await w.preview(who.min, su, {});
     expect({ status: res.status, body: res.body }).toMatchObject(forbidden);

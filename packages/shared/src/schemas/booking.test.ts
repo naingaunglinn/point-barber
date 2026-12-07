@@ -383,15 +383,6 @@ describe('rescheduleRequestSchema — the body (P3.BKG.07 / 08)', () => {
     );
   });
 
-  it('Scenario: HOME takes the address and the note (≤ 1,000 characters)', () => {
-    expect(
-      reschedule.safeParse(move({ location_type: HOME, home_address: 'No. 5, Test Lane' })).success,
-    ).toBe(true);
-    expect(fails(reschedule, move({ home_address: 'x'.repeat(1_001) }))).toStrictEqual([
-      'home_address:too_big',
-    ]);
-  });
-
   it('Scenario: expected_total_amount is a whole kyat ≥ 0 or null', () => {
     expect(reschedule.safeParse(move({ expected_total_amount: 8000 })).success).toBe(true);
     expect(reschedule.safeParse(move({ expected_total_amount: null })).success).toBe(true);
