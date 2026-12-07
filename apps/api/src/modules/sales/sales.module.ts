@@ -2,7 +2,7 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 
 import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
-import { BookingModule, Customers } from '../booking/index.js';
+import { BookingModule, Customers, VisitCustomersRegistry } from '../booking/index.js';
 import { CashClosingModule } from '../cash-closing/index.js';
 import { CatalogModule } from '../catalog/index.js';
 import { FinanceModule, SalesRevenueRegistry } from '../finance/index.js';
@@ -25,6 +25,7 @@ import { AdjustmentsController } from './adjustments/adjustments.controller.js';
 import { Adjustments } from './adjustments/adjustments.js';
 import { SalesCommissionableSales } from './commissionable/sales-commissionable-sales.js';
 import { SalesCustomerActivity } from './customer-activity/sales-customer-activity.js';
+import { SalesVisitCustomers } from './customer-activity/sales-visit-customers.js';
 import { ReceiptNumbers } from './finish/receipt-numbers.js';
 import { SalesFinish } from './finish/sales-finish.js';
 import { ProductSales } from './lines/product-sales.js';
@@ -69,7 +70,11 @@ import { BarberPerformance } from './reports/barber-performance.report.js';
 import { SalesReport } from './reports/sales.report.js';
 import { SalesReportRepository } from './repositories/sales-report.repository.js';
 import { SalesRevenueBreakdownRepository } from './repositories/sales-revenue-breakdown.repository.js';
+import { DiscountsRefundsReport } from './reports/discounts-refunds.report.js';
+import { PaymentsReport } from './reports/payments.report.js';
 import { BarberPerformanceRepository } from './repositories/barber-performance.repository.js';
+import { DiscountsRefundsReportRepository } from './repositories/discounts-refunds-report.repository.js';
+import { PaymentsReportRepository } from './repositories/payments-report.repository.js';
 import { SalesStockRepository } from './repositories/sales-stock.repository.js';
 import { SalesRevenue } from './revenue/sales-revenue.js';
 import { SalesController } from './sales.controller.js';
@@ -127,6 +132,7 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     SalesStockAdapter,
     PaymentMethodSeed,
     SalesCustomerActivity,
+    SalesVisitCustomers,
     VisitsRegistry,
     Sales,
     SaleEventCollector,
@@ -155,6 +161,10 @@ import { PilotPaymentMethods } from './pilot/pilot-payment-methods.js';
     SalesReportRepository,
     SalesRevenueBreakdownRepository,
     SalesReport,
+    PaymentsReportRepository,
+    PaymentsReport,
+    DiscountsRefundsReportRepository,
+    DiscountsRefundsReport,
     SaleSearchRepository,
     SalesRevenue,
     SalesRevenueRepository,
@@ -189,6 +199,8 @@ export class SalesModule implements OnModuleInit {
     private readonly paymentMethods: PaymentMethodSeed,
     private readonly customers: Customers,
     private readonly customerActivity: SalesCustomerActivity,
+    private readonly visitCustomers: SalesVisitCustomers,
+    private readonly visitCustomersRegistry: VisitCustomersRegistry,
     private readonly jobs: Jobs,
     private readonly receiptRender: ReceiptRenderHandler,
     private readonly access: SaleAccess,
@@ -202,6 +214,8 @@ export class SalesModule implements OnModuleInit {
     private readonly reportRegistry: ReportRegistry,
     private readonly barberPerformance: BarberPerformance,
     private readonly salesReport: SalesReport,
+    private readonly paymentsReport: PaymentsReport,
+    private readonly discountsRefundsReport: DiscountsRefundsReport,
     private readonly searchPorts: SearchPorts,
     private readonly saleSearch: SaleSearchRepository,
     private readonly revenue: SalesRevenue,
@@ -213,6 +227,8 @@ export class SalesModule implements OnModuleInit {
   onModuleInit(): void {
     // booking declares the port of last_visit_at; sales owns the finished sales (design D1).
     this.customers.useActivity(this.customerActivity);
+    // report ⑨'s customer members (add-reports-operations 3.3): booking declares the port, sales answers it.
+    this.visitCustomersRegistry.use(this.visitCustomers);
     // After people's 'base seed' (20), which creates the company row.
     this.codeTables.contribute('payment methods', 30, () =>
       this.runner.run((tx) => this.paymentMethods.ensure(tx)),
@@ -233,6 +249,8 @@ export class SalesModule implements OnModuleInit {
     // add-reports-sales design D1: a report is registered at module start by the module that owns its data.
     this.salesReport.register(this.reportRegistry);
     this.barberPerformance.register(this.reportRegistry);
+    this.paymentsReport.register(this.reportRegistry);
+    this.discountsRefundsReport.register(this.reportRegistry);
     // add-global-search design D1: `platform` declares the ports, `sales` answers the sales group.
     this.searchPorts.useSales(this.saleSearch);
     // add-pnl design D1 · D2: `finance` declares the port `SalesRevenueReads`, `sales` implements it.

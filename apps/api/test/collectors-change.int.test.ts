@@ -5,6 +5,9 @@ import {
   DailyClosingStatus,
   ErrorCode,
   SaleStatus,
+  branchRoom,
+  firstMoneyMember,
+  userRoom,
   UiLanguage,
   saleSchema,
 } from '@point/shared';
@@ -12,6 +15,8 @@ import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { PrismaService } from '../src/common/database/prisma.service.js';
+import { type DomainEvent, DomainEvents } from '../src/common/events/domain-events.js';
+import { BackgroundTasks } from '../src/common/http/background-tasks.js';
 import { type SeededApp, seededApp } from './helpers/seeded.js';
 import { type WalkinHttp, walkinHttp } from './helpers/walkin-http.js';
 
@@ -202,6 +207,58 @@ describe('the two routes over HTTP (API-PERM-02 · API-AUTH-02)', () => {
       .send(body);
     expect([raw.status, raw.body.code]).toStrictEqual([403, 'csrf']);
     expect(await collectorOf(paymentId)).toBe(employees.E004);
+  });
+});
+
+describe('a collector change tells the branch (task 3.4 · P4-RULE-21 · API-RT-02)', () => {
+  // The collected events are read as the bridge gets them (after the commit): the publisher's one-per-second
+  // coalescing of `sale.*` is the gateway's own business and is proven in realtime-part4-events.
+  const events: DomainEvent[] = [];
+  beforeAll(() => {
+    s.app.get(DomainEvents).on('sale.updated', (event) => {
+      events.push(event);
+    });
+  });
+  const delivered = async () => {
+    await s.app.get(BackgroundTasks).drain();
+    return events.splice(0);
+  };
+
+  it('Scenario: Ko Aung hands the cash to Ko Min — one sale.updated `payments` to the branch and the performer, ids only', async () => {
+    const { saleId, visitId, paymentId } = await paidSale();
+    await delivered();
+    expect((await change(AUNG, paymentId, employees.E005)).status).toBe(200);
+    const [event, ...rest] = await delivered();
+    expect(rest).toStrictEqual([]);
+    expect(event?.rooms).toStrictEqual([branchRoom(branches.B3), userRoom(users.E004)]);
+    expect(event?.payload).toStrictEqual({
+      sale_id: saleId,
+      visit_id: visitId,
+      change: 'payments',
+      branch_id: branches.B3,
+      actor_user_id: users.E004,
+    });
+    expect(firstMoneyMember(event?.payload ?? {})).toBeUndefined();
+  });
+
+  it('Scenario: Ma Hnin changes it — the actor of the event is Ma Hnin', async () => {
+    const { paymentId } = await paidSale();
+    await delivered();
+    expect((await change(HNIN, paymentId, employees.E005)).status).toBe(200);
+    const [event] = await delivered();
+    expect(event?.payload['actor_user_id']).toBe(users.E002);
+  });
+
+  it('a repeat, a voided payment and a refused change publish nothing', async () => {
+    const { paymentId } = await paidSale();
+    await change(AUNG, paymentId, employees.E005);
+    const voided = await paidSale();
+    await api.post(AUNG, `/payments/${voided.paymentId}/void`, { reason: 'Wrong amount' });
+    await delivered();
+    expect((await change(AUNG, paymentId, employees.E005)).status).toBe(200);
+    expect((await change(AUNG, paymentId, employees.E006)).status).toBe(422);
+    expect((await change(AUNG, voided.paymentId, employees.E005)).status).toBe(200);
+    expect(await delivered()).toStrictEqual([]);
   });
 });
 

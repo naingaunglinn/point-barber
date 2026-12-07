@@ -9,6 +9,7 @@ import { type AttendanceRecord, formatDate, todayMmt } from '@point/shared';
 import { Button, Skeleton, useNow } from '@point/ui';
 
 import { ApiProblem } from '../../lib/api/client';
+import { useAttendanceRealtime } from '../../lib/attendance/attendance-map';
 import { tokenOfClockAddress } from '../../lib/attendance/clock-address';
 import { type ClockMessages, useClockMessages } from '../../lib/attendance/clock-messages';
 import {
@@ -62,6 +63,7 @@ export function ClockInFlow({
 }>) {
   const t = useTranslations('attendance.clock');
   const status = useAttendanceStatus();
+  useAttendanceRealtime();
   const clockIn = useClockIn();
   const clockOut = useClockOut();
   const messages = useClockMessages();

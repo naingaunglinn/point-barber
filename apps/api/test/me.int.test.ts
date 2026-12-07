@@ -36,6 +36,10 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
     // MANAGER list of base-seed.int.test.ts), sorted: a change that adds one adds its line, no count.
     expect(res.body.grants).toStrictEqual(
       [
+        'attendance.create',
+        'attendance.resolve',
+        'attendance.update',
+        'attendance.view',
         'attendance_qr.create',
         'attendance_qr.view',
         'booking.create',
@@ -195,6 +199,11 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'leave.update',
         'leave.delete',
         'leave.approve',
+        // add-attendance-records "The attendance module has four permission codes" (Part 5 §14 · D-ROLE-09).
+        'attendance.view',
+        'attendance.create',
+        'attendance.update',
+        'attendance.resolve',
         // add-purchases "Purchases have five permission codes" (Part 6 §10 · D-ROLE-09).
         'purchase.view',
         'purchase.create',
@@ -290,6 +299,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
             'purchase.',
             'transfer.',
             'leave.',
+            'attendance.',
           ].some((prefix) => g.code.startsWith(prefix)),
         ),
       ).toStrictEqual([]);

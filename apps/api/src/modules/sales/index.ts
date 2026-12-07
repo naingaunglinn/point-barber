@@ -71,3 +71,5 @@ export {
   type BarberPerformanceInput,
   type BarberPerformanceResult,
 } from './reports/barber-performance.report.js';
+export { DiscountsRefundsReport } from './reports/discounts-refunds.report.js';
+export { PaymentsReport } from './reports/payments.report.js';

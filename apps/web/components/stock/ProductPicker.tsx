@@ -34,7 +34,9 @@ import { ChipToggle } from './ChipToggle';
 // dialog, a bottom sheet on a phone, a panel from 768 px) decides the frame; the usage form (#57 / #59 / #60
 // / part B2) uses the same component. Quantities are right-aligned tabular digits. For `purpose` = `sale`
 // each row shows the price and "5 in stock" under the name (add-product-lines design D14 · AD-POS-04),
-// with the same flags.
+// with the same flags. For `purpose` = `count` the rows show no quantity and no flag: the counter must not see
+// the system quantity before the review (add-stock-counts spec "The counter does not see the system quantity
+// while counting" · owner D8).
 
 const SEARCH_DELAY_MS = 300;
 
@@ -55,6 +57,7 @@ export function ProductPicker({ branchId, purpose, onPick, selectedId }: Product
   const [categoryId, setCategoryId] = useState('');
   const categories = useProductCategories().data ?? [];
   const picker = useProductPicker({ branchId, purpose, q, categoryId });
+  const blind = purpose === 'count';
 
   // The request follows the box 300 ms after the last key.
   useEffect(() => {
@@ -112,15 +115,17 @@ export function ProductPicker({ branchId, purpose, onPick, selectedId }: Product
                   ) : null}
                 </span>
                 <span className="flex shrink-0 flex-col items-end gap-1">
-                  {purpose === 'sale' ? null : (
+                  {purpose === 'sale' || blind ? null : (
                     <span className="tabular-nums text-end font-semibold">
                       {quantityText(product.quantity_on_hand)}
                     </span>
                   )}
-                  {product.state === StockState.NEGATIVE ? (
+                  {!blind && product.state === StockState.NEGATIVE ? (
                     <FlagChip flag="negative_stock" />
                   ) : null}
-                  {product.state === StockState.LOW ? <FlagChip flag="low_stock" /> : null}
+                  {!blind && product.state === StockState.LOW ? (
+                    <FlagChip flag="low_stock" />
+                  ) : null}
                 </span>
               </span>
             </Button>
