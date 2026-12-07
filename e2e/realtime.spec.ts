@@ -201,6 +201,9 @@ test.describe('7.3 A role change reaches the open app', () => {
     browser,
     playwright,
   }) => {
+    // One code request per address per 60 seconds: U Kyaw Zin signed in for the revoke case just before, so the
+    // limiter is emptied first (e2e/README.md).
+    await restartApi(playwright);
     const adminApi = await apiAs(playwright, await sessionOf(playwright, EMAIL.kyawZin));
     const aung = await pageAs(browser, laptopSession, DESKTOP);
     const meCalls: string[] = [];
