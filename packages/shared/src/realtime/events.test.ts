@@ -41,6 +41,7 @@ import {
   sessionUpdatedEvent,
   settingsChanged,
   stockCountUpdated,
+  stockPurchasePosted,
   visitCompleted,
   visitFinished,
   visitIncomplete,
@@ -80,6 +81,7 @@ describe('realtime catalogue — finance entries', () => {
       'session.updated',
       'settings.changed',
       'stock.count_updated',
+      'stock.purchase_posted',
       'visit.completed',
       'visit.finished',
       'visit.incomplete',
@@ -600,6 +602,40 @@ describe('add-service-eligibility · the eligibility.changed catalogue row (task
     expect(
       eligibilityChanged.payload.safeParse({ branch_id: BRANCH, employee_ids: ['x'] }).success,
     ).toBe(false);
+  });
+});
+
+// add-purchases task 5.2 — spec "Post tells the drafter and the branches" (API-RT-02 · ADR-008 · RT-11 = B): the
+// entry holds ids only, is strict and names its entity; no member is an amount or a text.
+describe('add-purchases · the stock.purchase_posted event (task 5.2)', () => {
+  const PURCHASE = '0199a3f2-0000-7000-9000-0000000000a1';
+  const BRANCH_A = '0199a3f2-0000-7000-8002-000000000003';
+
+  it('carries { purchase_id, branch_ids } and names its entity', () => {
+    expect(Object.keys(stockPurchasePosted.payload.shape)).toStrictEqual([
+      'purchase_id',
+      'branch_ids',
+    ]);
+    expect(stockPurchasePosted.entity).toStrictEqual({
+      type: 'purchases',
+      id_member: 'purchase_id',
+    });
+    expect(
+      stockPurchasePosted.payload.safeParse({ purchase_id: PURCHASE, branch_ids: [BRANCH_A] })
+        .success,
+    ).toBe(true);
+  });
+
+  it('is strict: no amount, no name, no line count, and ids must be uuids', () => {
+    const payload = { purchase_id: PURCHASE, branch_ids: [BRANCH_A] };
+    for (const extra of [{ total_amount: 85000 }, { supplier: 'Shwe Hla' }, { line_count: 2 }]) {
+      expect(stockPurchasePosted.payload.safeParse({ ...payload, ...extra }).success).toBe(false);
+    }
+    expect(
+      stockPurchasePosted.payload.safeParse({ purchase_id: 'x', branch_ids: [] }).success,
+    ).toBe(false);
+    expect(moneyMembersOf(stockPurchasePosted.payload)).toStrictEqual([]);
+    expect(openStringMembers(stockPurchasePosted.payload)).toStrictEqual([]);
   });
 });
 

@@ -1,0 +1,56 @@
+{
+  "list": {
+    "new": "[needs text] commission.list.new",
+    "showArchived": "[needs text] commission.list.showArchived",
+    "inUse": "[needs text] commission.list.inUse",
+    "archived": "[needs text] commission.list.archived",
+    "empty": "[needs text] commission.list.empty",
+    "emptyFiltered": "[needs text] commission.list.emptyFiltered",
+    "column": {
+      "name": "[needs text] commission.list.column.name",
+      "tiers": "[needs text] commission.list.column.tiers",
+      "status": "[needs text] commission.list.column.status"
+    }
+  },
+  "plan": {
+    "new_version": "[needs text] commission.plan.new_version",
+    "lockedTiers": "[needs text] commission.plan.lockedTiers"
+  },
+  "form": {
+    "newTitle": "[needs text] commission.form.newTitle",
+    "saved": "[needs text] commission.form.saved",
+    "conflict": "[needs text] commission.form.conflict",
+    "reload": "[needs text] commission.form.reload",
+    "section": {
+      "plan": "[needs text] commission.form.section.plan",
+      "tiers": "[needs text] commission.form.section.tiers"
+    },
+    "field": {
+      "name": "[needs text] commission.form.field.name",
+      "description": "[needs text] commission.form.field.description",
+      "status": "[needs text] commission.form.field.status"
+    }
+  },
+  "tier": {
+    "from": "[needs text] commission.tier.from",
+    "to": "[needs text] commission.tier.to",
+    "rate": "[needs text] commission.tier.rate",
+    "noLimit": "[needs text] commission.tier.noLimit",
+    "row": "[needs text] commission.tier.row {n}",
+    "add": "[needs text] commission.tier.add",
+    "remove": "[needs text] commission.tier.remove",
+    "max": "[needs text] commission.tier.max",
+    "bar": "[needs text] commission.tier.bar",
+    "reasonHeading": "[needs text] commission.tier.reasonHeading"
+  },
+  "tiersReason": {
+    "first_not_zero": "[needs text] commission.tiersReason.first_not_zero",
+    "gap": "[needs text] commission.tiersReason.gap",
+    "overlap": "[needs text] commission.tiersReason.overlap",
+    "last_not_open": "[needs text] commission.tiersReason.last_not_open",
+    "middle_open": "[needs text] commission.tiersReason.middle_open",
+    "range_empty": "[needs text] commission.tiersReason.range_empty",
+    "rate_out_of_range": "[needs text] commission.tiersReason.rate_out_of_range",
+    "rate_decimals": "[needs text] commission.tiersReason.rate_decimals"
+  }
+}
