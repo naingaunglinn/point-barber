@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type BranchSummary, BranchStatus } from '@point/shared';
@@ -40,7 +40,12 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/settings/branches');
   mockViewport(1280);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  // Unmount first: `useMinWidth` calls `window.matchMedia` in every passive effect, and a render still pending here
+  // must not meet the stub already removed (CI: "matchMedia is not a function").
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const listOf = (items: readonly BranchSummary[]) =>
   routeFetch(fetchMock, { 'GET /api/v1/branches': json(200, { items }) });

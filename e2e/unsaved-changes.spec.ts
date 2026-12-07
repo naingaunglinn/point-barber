@@ -75,11 +75,18 @@ async function animationsSettled(page: Page): Promise<void> {
   );
 }
 
-/** Opens the company form and types the new phone (a click first: a reload question needs an interaction). */
+/**
+ * Opens the company form and types the new phone (a click first: a reload question needs an interaction), then
+ * waits until the guard has pushed its own history entry (design D4). The entry follows the typing by a few
+ * renders (the form's dirty flag, the provider's state, an effect), so a Back right after `fill()` could run
+ * before it and leave the page without a question (CI: Back 9 ms after `fill`, no `alertdialog`).
+ */
 async function typePhone(page: Page): Promise<void> {
   await expect(page.getByTestId('company-form')).toBeVisible();
+  const entries = await page.evaluate(() => window.history.length);
   await phoneOf(page).click();
   await phoneOf(page).fill(TYPED);
+  await expect.poll(() => page.evaluate(() => window.history.length)).toBe(entries + 1);
 }
 
 test.describe('5.1 laptop at 1280 × 800', () => {
@@ -137,6 +144,9 @@ test.describe('5.1 laptop at 1280 × 800', () => {
     await page.locator(RAIL_TODAY).click({ modifiers: ['Control'] });
     const tab = await opened;
     await tab.close();
+    // Playwright's waits poll on animation frames; a page left in the background by the closed tab gets none
+    // (CI: the test timed out here with the count never read).
+    await page.bringToFront();
     await expect(question(page)).toHaveCount(0);
     await expect(page).toHaveURL(/\/settings\/company$/);
     await expect(phoneOf(page)).toHaveValue(TYPED);
