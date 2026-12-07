@@ -35,6 +35,12 @@
     "delete": "Cancel others' pending leave",
     "approve": "Approve or reject leave"
   },
+  "attendance": {
+    "view": "View attendance",
+    "create": "Enter attendance",
+    "update": "Correct and void attendance",
+    "resolve": "Resolve exceptions"
+  },
   "attendance_qr": {
     "view": "View branch QR",
     "create": "Issue branch QR",

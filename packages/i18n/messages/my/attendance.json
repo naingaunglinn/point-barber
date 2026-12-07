@@ -54,5 +54,52 @@
     "history": "မှတ်တမ်း",
     "active": "သုံးနေဆဲ",
     "revoked": "{date} မှာ {name} ပိတ်ခဲ့"
+  },
+  "nav": {
+    "today": "ဒီနေ့",
+    "exceptions": "Exception များ",
+    "records": "မှတ်တမ်း"
+  },
+  "state": {
+    "clocked_in": "ရောက်နေ",
+    "clocked_out": "ပြန်ပြီ",
+    "not_yet": "မရောက်သေး",
+    "late": "နောက်ကျ",
+    "absent": "ပျက်",
+    "on_leave": "ခွင့်",
+    "unscheduled_in": "ရောက်နေ (shift မရှိ)"
+  },
+  "records": {
+    "add": "Attendance ထည့်မယ်"
+  },
+  "form": {
+    "reason": {
+      "phone": "ဖုန်းမပါ / ပျက်",
+      "other": "အခြား"
+    },
+    "evidence": "အဲ့နေ့က သူ့ visit များ",
+    "evidenceEmpty": "အဲ့နေ့ visit မရှိပါ။"
+  },
+  "record": {
+    "clockOut": "Clock out လုပ်ပေးမယ်",
+    "correct": "ပြင်မယ်",
+    "void": "ပယ်ဖျက်မယ်",
+    "voidConfirm": "ဒီမှတ်တမ်းကို ပယ်ဖျက်မလား? မှတ်တမ်းထဲ ကျန်ပေမဲ့ မရေတွက်တော့ပါ။",
+    "manualCount": "Manual ထည့်တာ: {count} ကြိမ်"
+  },
+  "exceptions": {
+    "tabToday": "ဒီနေ့",
+    "tabMonth": "ဒီလ",
+    "deductHint": "OPEN နဲ့ CONFIRMED ကို လစာမှာ ဖြတ်ပါမယ်",
+    "excused": "ခွင့်လွှတ်",
+    "confirmed": "အတည်ပြု",
+    "leave": "ခွင့်",
+    "void": "ပယ်ဖျက်",
+    "undo": "ပြန်ဖွင့်",
+    "changed": "ဖြေရှင်းပြီးမှ ပြောင်းသွား",
+    "newLeave": "ခွင့်အသစ်"
+  },
+  "inbox": {
+    "tab": "Attendance"
   }
 }

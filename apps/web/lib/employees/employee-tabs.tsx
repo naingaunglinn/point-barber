@@ -2,6 +2,7 @@
 
 import { AccessTab } from '../../components/employees/AccessTab';
 import { BranchesTab } from '../../components/employees/BranchesTab';
+import { ProfileTab } from '../../components/employees/ProfileTab';
 import { holdsForEmployee } from './access';
 import { registerEmployeeTab } from './registry';
 
@@ -10,20 +11,12 @@ import { registerEmployeeTab } from './registry';
 // module; a change that owns another tab (Roles 3 · Services 4 · Schedule 5 · Attendance 5.5 · Pay 6 · Documents 7 ·
 // Activity 9) calls `registerEmployeeTab` from its own client module and adds one `import` line here.
 
-/**
- * Profile — what a page reader sees first. Its content is the Profile tab of task 10.2 (the next pull
- * request); until then the panel is empty.
- */
-function ProfilePending() {
-  return <div data-testid="employee-profile-pending" />;
-}
-
 registerEmployeeTab({
   key: 'profile',
   labelKey: 'employee.tab.profile',
   order: 1,
   visible: () => true,
-  content: ProfilePending,
+  content: ProfileTab,
 });
 
 registerEmployeeTab({

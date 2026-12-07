@@ -26,6 +26,7 @@ import { ButtonLoadingDemo, ButtonVariantsDemo, FormDemo } from './demos/form-de
 import { LanguageSwitchDemo } from './demos/frame-controls';
 import {
   BilingualInputDemo,
+  CheckboxGroupDemo,
   ChoiceEightDemo,
   ChoiceSevenDemo,
   DateInputDemo,
@@ -163,6 +164,13 @@ export const MANIFEST: readonly ManifestEntry[] = [
       { id: 'seven', title: 'choiceSeven', Demo: ChoiceSevenDemo },
       { id: 'eight', title: 'choiceEight', Demo: ChoiceEightDemo },
     ],
+  },
+  // add-employee-management task 9.5 — the check boxes of the branches of the employee form (AD-FORM-14).
+  {
+    name: 'CheckboxGroup',
+    section: 'inputs',
+    rules: ['AD-FORM-14', 'AD-A11Y-04', 'AD-A11Y-05', 'D-UI-01'],
+    demos: [{ id: 'three', title: 'checkboxThree', Demo: CheckboxGroupDemo }],
   },
   // add-settings-store task 5.1 — the switch of Additional settings (AD-SET-01).
   {
