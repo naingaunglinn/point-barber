@@ -37,13 +37,16 @@ import {
   paymentVoided,
   receivableChanged,
   SESSION_UPDATE_REASONS,
+  STOCK_CHANGE_SOURCES,
   saleFinished,
   saleUpdated,
   scheduleChanged,
   sessionRevoked,
   sessionUpdatedEvent,
   settingsChanged,
+  stockChanged,
   stockCountUpdated,
+  stockLow,
   stockPurchasePosted,
   visitCompleted,
   visitFinished,
@@ -86,7 +89,9 @@ describe('realtime catalogue — finance entries', () => {
       'session.revoked',
       'session.updated',
       'settings.changed',
+      'stock.changed',
       'stock.count_updated',
+      'stock.low',
       'stock.purchase_posted',
       'visit.completed',
       'visit.finished',
@@ -755,6 +760,68 @@ describe('add-stock-counts · the stock.count_updated catalogue row', () => {
   it('holds no money member and no open text member', () => {
     expect(moneyMembersOf(stockCountUpdated.payload)).toStrictEqual([]);
     expect(openStringMembers(stockCountUpdated.payload)).toStrictEqual([]);
+  });
+});
+
+// add-stock-levels-usage task 5.6 — spec "Stock events carry ids, status and counts only" (Part 6 §11 · API-RT-02 /
+// 03 · RT-11 = B · design D5 step 6 · D6): `stock.changed` and `stock.low`, strict, ids and counts, no name, note
+// or amount.
+describe('add-stock-levels-usage · the stock.changed and stock.low catalogue rows', () => {
+  const BRANCH = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1c01';
+  const PRODUCT = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1c02';
+
+  it('are registered once each, with no family', () => {
+    for (const entry of [stockChanged, stockLow]) {
+      expect(REALTIME_EVENTS.filter((row) => row.name === entry.name)).toHaveLength(1);
+      expect(entry.family).toBeUndefined();
+    }
+    expect(stockChanged.entity).toBeNull();
+    expect(stockLow.entity).toStrictEqual({ type: 'products', id_member: 'product_id' });
+  });
+
+  it('stock.changed carries the branch, the products and one of seven sources, strictly', () => {
+    const ok = { branch_id: BRANCH, product_ids: [PRODUCT], source: 'usage' };
+    expect(stockChanged.payload.safeParse(ok).success).toBe(true);
+    expect(Object.keys(stockChanged.payload.shape)).toStrictEqual([
+      'branch_id',
+      'product_ids',
+      'source',
+    ]);
+    expect(STOCK_CHANGE_SOURCES).toHaveLength(7);
+    for (const source of STOCK_CHANGE_SOURCES) {
+      expect(stockChanged.payload.safeParse({ ...ok, source }).success).toBe(true);
+    }
+    for (const bad of [
+      { source: 'threshold' },
+      { product_ids: ['Pomade'] },
+      { name: 'Pomade' },
+      { note: 'x' },
+      { quantity_delta: -1 },
+    ]) {
+      expect(stockChanged.payload.safeParse({ ...ok, ...bad }).success).toBe(false);
+    }
+    expect(openStringMembers(stockChanged.payload)).toStrictEqual([]);
+  });
+
+  it('stock.low carries ids and the two counts, strictly', () => {
+    const ok = { branch_id: BRANCH, product_id: PRODUCT, quantity_on_hand: -1, threshold: 2 };
+    expect(stockLow.payload.safeParse(ok).success).toBe(true);
+    expect(Object.keys(stockLow.payload.shape)).toStrictEqual([
+      'branch_id',
+      'product_id',
+      'quantity_on_hand',
+      'threshold',
+    ]);
+    for (const bad of [
+      { threshold: 1.5 },
+      { product_name: 'Shampoo' },
+      { branch_name: 'Point 3.0' },
+      { note: 'x' },
+    ]) {
+      expect(stockLow.payload.safeParse({ ...ok, ...bad }).success).toBe(false);
+    }
+    expect(moneyMembersOf(stockLow.payload)).toStrictEqual([]);
+    expect(openStringMembers(stockLow.payload)).toStrictEqual([]);
   });
 });
 

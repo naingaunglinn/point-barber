@@ -11,7 +11,10 @@
     "new_device": "{at_date} {at_time} မှာ {device_label} ကနေ အကောင့်ထဲ ဝင်ထားပါတယ်။"
   },
   "stock": {
+    "adjusted": "Stock ကို လက်နဲ့ {quantity_delta} ပြင်ထားတယ်။ ကြည့်ရန် ဖွင့်ပါ။",
     "count_posted": "Stock count တစ်ခု post လုပ်ပြီး — ပစ္စည်း {different} မျိုး ကွာ (လို {short_quantity}၊ ပို {over_quantity})။",
+    "level_mismatch": "ညစဉ် stock စစ်ချက် — အရေအတွက် {count} ခု movement စာရင်းနဲ့ မကိုက်ဘူး။",
+    "low": "Stock နည်းနေပြီ — {quantity_on_hand} ခုပဲ ကျန်တယ် (သတ်မှတ်ချက် {threshold})။ ပစ္စည်းကို ကြည့်ရန် ဖွင့်ပါ။",
     "purchase_post_requested": "Post ရန် ဝယ်စာရင်း တစ်ခု — {line_count} line။",
     "purchase_posted": "သင့် ဝယ်စာရင်း post ပြီး — {line_count} line stock ထဲ ဝင်ပြီ။"
   },

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ErrorCode, StockState, type WarningDto } from '@point/shared';
+import { ErrorCode, StockState, type WarningDto, branchRoom } from '@point/shared';
 
 import { Clock } from '../../../common/clock/clock.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
@@ -187,6 +187,7 @@ export class StockLedger {
       this.events.collect({
         name: 'stock.changed',
         payload: { branch_id, product_ids: [...new Set(product_ids)], source },
+        rooms: [branchRoom(branch_id)],
       });
     }
   }

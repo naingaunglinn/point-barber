@@ -419,6 +419,49 @@ export const leaveRequested = defineRealtimeEvent({
   entity: { type: 'leaves', id_member: 'leave_id' },
 });
 
+/** `source` of `stock.changed` (Part 6 §11 · design D5 step 6): the kind of the call's first movement. */
+export const STOCK_CHANGE_SOURCES = [
+  'usage',
+  'adjustment',
+  'sale',
+  'refund',
+  'purchase',
+  'transfer',
+  'count',
+] as const;
+
+/**
+ * add-stock-levels-usage task 5.6 · Part 6 §11 · API-RT-02 / 03 (design D5 step 6): a stock write changed the
+ * quantities of a branch — the levels, the movements and the product picker of that branch are read again. Ids
+ * and the source only: no product, branch or person name, no note, no amount (owner RT-11 = B). The room is
+ * `branch:<branch_id>`.
+ */
+export const stockChanged = defineRealtimeEvent({
+  name: 'stock.changed',
+  payload: z.strictObject({
+    branch_id: z.uuid(),
+    product_ids: z.array(z.uuid()),
+    source: z.enum(STOCK_CHANGE_SOURCES),
+  }),
+  entity: null,
+});
+
+/**
+ * add-stock-levels-usage task 5.6 · Part 6 §11 (design D6 · D12): a row crossed to low stock. Ids and the two
+ * counts only. The rooms are `branch:<branch_id>` and the `user:` room of each recipient (the same set as the
+ * notification — P6-RULE-04).
+ */
+export const stockLow = defineRealtimeEvent({
+  name: 'stock.low',
+  payload: z.strictObject({
+    branch_id: z.uuid(),
+    product_id: z.uuid(),
+    quantity_on_hand: z.int(),
+    threshold: z.int(),
+  }),
+  entity: { type: 'products', id_member: 'product_id' },
+});
+
 /**
  * add-stock-counts task 5.2 · Part 6 §11 · API-RT-02 / 03 (design D12): a count was started, entered, added to,
  * posted or cancelled — the phones counting together refetch it. Ids, the status and the two progress numbers
@@ -462,7 +505,9 @@ export const REALTIME_EVENTS = [
   sessionRevoked,
   sessionUpdatedEvent,
   settingsChanged,
+  stockChanged,
   stockCountUpdated,
+  stockLow,
   stockPurchasePosted,
   visitCompleted,
   visitFinished,
