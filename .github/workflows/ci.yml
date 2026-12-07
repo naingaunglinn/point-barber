@@ -149,6 +149,7 @@ jobs:
       POSTGRES_USER: point
       POSTGRES_DB: point
       POINT_APP_DB_PASSWORD: app_ci
+      POINT_BACKUP_DB_PASSWORD: backup_ci
     steps:
       - uses: actions/checkout@v7
 
@@ -209,6 +210,7 @@ jobs:
       POSTGRES_USER: point
       POSTGRES_DB: point
       POINT_APP_DB_PASSWORD: app_ci
+      POINT_BACKUP_DB_PASSWORD: backup_ci
       SMTP_HOST: localhost
       MAIL_TRANSPORT: mailpit
     steps:

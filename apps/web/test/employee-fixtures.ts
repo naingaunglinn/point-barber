@@ -1,12 +1,16 @@
 import {
+  type BranchAssignment,
   type BranchSummary,
+  type EmployeeDto,
   type EmployeeListItem,
   type Grant,
   type MeResponse,
   EmployeeStatus,
   ScopeType,
   UserStatus,
+  branchAssignmentSchema,
   employeeListItemSchema,
+  employeeSchema,
 } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
@@ -57,7 +61,7 @@ const meAs = (
   });
 };
 
-export const PEOPLE: Readonly<Record<'kyawZin' | 'hnin' | 'aung', MeResponse>> = {
+export const PEOPLE: Readonly<Record<'kyawZin' | 'hnin' | 'editor' | 'aung', MeResponse>> = {
   kyawZin: meAs(EMPLOYEE_IDS.E001, 'E001', 'ဦးကျော်ဇင်', 'U Kyaw Zin', ADMIN_CODES.map(company), [
     SUMMARIES.B1,
     SUMMARIES.B2,
@@ -69,6 +73,21 @@ export const PEOPLE: Readonly<Record<'kyawZin' | 'hnin' | 'aung', MeResponse>> =
     'မနှင်း',
     'Ma Hnin',
     [atB3('employee.view'), atB3('employee.rating_update')],
+    [SUMMARIES.B3],
+  ),
+  /** Ma Hnin with the test role "Staff editor" at B3 (spec-fixtures §12.1): the codes that change an employee. */
+  editor: meAs(
+    EMPLOYEE_IDS.E002,
+    'E002',
+    'မနှင်း',
+    'Ma Hnin',
+    [
+      'employee.view',
+      'employee.update',
+      'employee.delete',
+      'employee.access_update',
+      'employee.branch_assign',
+    ].map(atB3),
     [SUMMARIES.B3],
   ),
   aung: meOf({ grants: [atB3('sale.create')] }),
@@ -177,3 +196,55 @@ export const B3_EMPLOYEES: readonly EmployeeListItem[] = [
   EMPLOYEES.E005,
   EMPLOYEES.E008,
 ];
+
+/** One branch assignment (P1.EMP.06): from `2026-09-01`, open unless `to` is given. */
+export function assignmentOf(
+  branch: BranchSummary,
+  members: { readonly id?: string; readonly from?: string; readonly to?: string | null } = {},
+): BranchAssignment {
+  return branchAssignmentSchema.parse({
+    id: members.id ?? `0199a3f2-0000-7000-800d-${branch.id.slice(-12)}`,
+    branch,
+    effective_from: members.from ?? '2026-09-01',
+    effective_to: members.to ?? null,
+  });
+}
+
+/** An employee as P1.EMP.03 answers it; Ko Aung, Barber of B3, Active, unless said otherwise. */
+export function employeeOf(overrides: Partial<EmployeeDto> = {}): EmployeeDto {
+  const id = overrides.id ?? EMPLOYEE_IDS.E004;
+  return employeeSchema.parse({
+    id,
+    employee_code: 'E004',
+    name_mm: 'ကိုအောင်',
+    name_en: 'Ko Aung',
+    photo_url: null,
+    phone: null,
+    join_date: '2026-09-01',
+    status: EmployeeStatus.ACTIVE,
+    internal_notes: null,
+    public_profile: false,
+    public_specialty_mm: null,
+    public_specialty_en: null,
+    public_rating: null,
+    show_own_earnings: null,
+    effective_show_own_earnings: false,
+    user: {
+      id: id.replace('-8003-', '-8002-'),
+      email: 'aung@point.test',
+      status: UserStatus.ACTIVE,
+      ui_language: null,
+      invited_at: '2026-09-01T09:00:00+06:30',
+      invite_last_sent_at: null,
+      activated_at: '2026-09-02T09:00:00+06:30',
+      last_login_at: '2026-10-05T09:02:00+06:30',
+      login_locked_until: null,
+    },
+    branches: [assignmentOf(SUMMARIES.B3)],
+    roles: [],
+    sessions_count: 0,
+    created_at: '2026-09-01T09:00:00+06:30',
+    updated_at: '2026-09-01T09:00:00+06:30',
+    ...overrides,
+  });
+}

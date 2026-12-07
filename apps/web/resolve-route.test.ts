@@ -181,6 +181,23 @@ describe("add-foundation-auth-access · platform-runtime · API is served under 
   });
 });
 
+describe('add-attendance-clock · attendance · The poster address opens the clock-in with its token', () => {
+  const TOKEN = 'abababababababababababababababababababababa';
+
+  it('Scenario: Signed out — sign-in first, with the poster address as the way back', () => {
+    expect(resolveRoute('app.point.test', '/clock', hosts, { search: `?t=${TOKEN}` })).toEqual({
+      kind: 'redirect',
+      location: `/login?return_to=${encodeURIComponent(`/clock?t=${TOKEN}`)}`,
+    });
+  });
+
+  it('Scenario: Signed in — the clock page of the staff tree', () => {
+    expect(
+      resolveRoute('app.point.test', '/clock', hosts, { ...signedIn, search: `?t=${TOKEN}` }),
+    ).toEqual({ kind: 'rewrite', pathname: '/staff/clock' });
+  });
+});
+
 // add-public-website-pages task 4.3 — spec "Every page has a language in its address …" (FE-IA-02 · D-BKG-01 ·
 // owner PS4 ★ · design D7): the site rule. The proxy applies the decision; the default-language read is its.
 describe('resolveRoute · the language of a site path', () => {
