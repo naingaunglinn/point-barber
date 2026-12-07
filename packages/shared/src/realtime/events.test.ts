@@ -37,6 +37,7 @@ import {
   scheduleChanged,
   sessionRevoked,
   sessionUpdatedEvent,
+  stockCountUpdated,
   stockPurchasePosted,
   visitCompleted,
   visitFinished,
@@ -74,6 +75,7 @@ describe('realtime catalogue — finance entries', () => {
       'schedule.changed',
       'session.revoked',
       'session.updated',
+      'stock.count_updated',
       'stock.purchase_posted',
       'visit.completed',
       'visit.finished',
@@ -604,6 +606,54 @@ describe('add-purchases · the stock.purchase_posted event (task 5.2)', () => {
     ).toBe(false);
     expect(moneyMembersOf(stockPurchasePosted.payload)).toStrictEqual([]);
     expect(openStringMembers(stockPurchasePosted.payload)).toStrictEqual([]);
+  });
+});
+
+// add-stock-counts task 5.2 — spec "Phones counting together stay in step" (Part 6 §11 · API-RT-02 / 03 · RT-11 = B):
+// one entry, ids, the status and the two progress numbers, strictly; the count is the entity; no amount, no name.
+describe('add-stock-counts · the stock.count_updated catalogue row', () => {
+  const COUNT = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1b01';
+
+  it('is registered once, for the stock_counts entity, with no family', () => {
+    expect(REALTIME_EVENTS.filter((entry) => entry.name === 'stock.count_updated')).toHaveLength(1);
+    expect(stockCountUpdated.entity).toStrictEqual({ type: 'stock_counts', id_member: 'count_id' });
+    expect(stockCountUpdated.family).toBeUndefined();
+  });
+
+  it('carries the count, its status and the progress, strictly', () => {
+    expect(
+      stockCountUpdated.payload.safeParse({ count_id: COUNT, status: 1, counted: 2, total: 3 })
+        .success,
+    ).toBe(true);
+    expect(Object.keys(stockCountUpdated.payload.shape)).toStrictEqual([
+      'count_id',
+      'status',
+      'counted',
+      'total',
+    ]);
+    for (const bad of [
+      { status: 3 },
+      { counted: -1 },
+      { total: 1.5 },
+      { expected_quantity: 5 },
+      { name: 'Pomade' },
+      { note: 'x' },
+    ]) {
+      expect(
+        stockCountUpdated.payload.safeParse({
+          count_id: COUNT,
+          status: 1,
+          counted: 2,
+          total: 3,
+          ...bad,
+        }).success,
+      ).toBe(false);
+    }
+  });
+
+  it('holds no money member and no open text member', () => {
+    expect(moneyMembersOf(stockCountUpdated.payload)).toStrictEqual([]);
+    expect(openStringMembers(stockCountUpdated.payload)).toStrictEqual([]);
   });
 });
 

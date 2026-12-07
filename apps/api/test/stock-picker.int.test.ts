@@ -49,11 +49,25 @@ describe('add-stock-levels-usage · inventory · The product picker answers each
       id: products.POMADE,
       sku: 'PMD-001',
       is_sellable: true,
+      sell_price_amount: 12_000,
       status: 1,
       quantity_on_hand: 5,
       state: 'ok',
       recent: false,
     });
+  });
+
+  it('Scenario: Only the sale picker carries the sell price (add-product-lines D14 — "12,000 Ks · 5 in stock")', async () => {
+    for (const purpose of ['usage', 'purchase', 'transfer', 'adjust', 'count']) {
+      const res = await pick(hnin, `branch_id=${branches.B3}&purpose=${purpose}`);
+      expect(res.status, purpose).toBe(200);
+      for (const item of res.body.items)
+        expect(item, purpose).not.toHaveProperty('sell_price_amount');
+    }
+    const sale = await pick(aung, `branch_id=${branches.B3}&purpose=sale`);
+    expect(
+      sale.body.items.map((i: { sell_price_amount: number }) => i.sell_price_amount),
+    ).toStrictEqual([12_000]);
   });
 
   it('Scenario: A branch with no row answers 0 and the state against the product default', async () => {

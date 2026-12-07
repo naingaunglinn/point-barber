@@ -99,6 +99,18 @@
     "emitted_by": "Part 1 · ADR-002"
   },
   {
+    "code": "stock.count_posted",
+    "category": 4,
+    "mandatory": false,
+    "recipient_rule": 1,
+    "related_code": "stock.count",
+    "exclude_actor": true,
+    "template_key": "notification.stock.count_posted",
+    "link_pattern": "/stock/counts/{count_id}",
+    "toast": false,
+    "emitted_by": "Part 6 · P6.CNT.07"
+  },
+  {
     "code": "stock.purchase_post_requested",
     "category": 4,
     "mandatory": false,

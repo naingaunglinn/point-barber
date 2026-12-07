@@ -16,6 +16,8 @@ import { SchedulingModule } from '../scheduling/index.js';
 import { ProductCategoriesController } from './categories/product-categories.controller.js';
 import { CountAccess } from './counts/count-access.js';
 import { CountCancel } from './counts/count-cancel.js';
+import { CountEvents } from './counts/count-events.js';
+import { CountNotifier } from './counts/count-notifier.js';
 import { CountDto } from './counts/count-dto.js';
 import { CountEntries } from './counts/count-entries.js';
 import { CountPost } from './counts/count-post.js';
@@ -193,6 +195,8 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     CountReviews,
     CountPost,
     CountCancel,
+    CountEvents,
+    CountNotifier,
     CountAccess,
     StockReportRepository,
     StockReport,
