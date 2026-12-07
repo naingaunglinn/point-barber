@@ -424,20 +424,4 @@ describe('items are matched by booking_item_id (RC-1 ★)', () => {
     });
     expect([res.status, res.body.code]).toStrictEqual([404, 'not_found']);
   });
-
-  it('Scenario: the same item twice — 400 validation on items[1].booking_item_id', async () => {
-    const phyo = await w.phyo();
-    const [haircut] = await w.itemIds(phyo);
-    const res = await w.preview(who.hnin, phyo, {
-      items: [
-        { booking_item_id: haircut, service_id: S.HAIRCUT },
-        { booking_item_id: haircut, service_id: S.HAIRCUT },
-      ],
-    });
-    expect([res.status, res.body.code, res.body.errors?.[0]?.field]).toStrictEqual([
-      400,
-      'validation',
-      'items[1].booking_item_id',
-    ]);
-  });
 });

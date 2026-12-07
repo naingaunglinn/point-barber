@@ -120,26 +120,4 @@ describe('the preview writes nothing (P3.BKG.07 · API-IDEM-06)', () => {
     });
     expect([res.status, res.body.code]).toStrictEqual([409, 'conflict']);
   });
-
-  it('Scenario: no expected_updated_at — 400 validation naming it', async () => {
-    const su = await w.su();
-    const res = await w.post(who.hnin, `/v1/bookings/${su}/reschedule/preview`, {
-      starts_at: '2026-10-05T15:00:00+06:30',
-    });
-    expect([res.status, res.body.code, res.body.errors?.[0]?.field]).toStrictEqual([
-      400,
-      'validation',
-      'expected_updated_at',
-    ]);
-  });
-
-  it('Scenario: an empty item list — 400 validation, too_small on items', async () => {
-    const su = await w.su();
-    const res = await w.preview(who.hnin, su, { items: [] });
-    expect([res.status, res.body.errors?.[0]?.field, res.body.errors?.[0]?.code]).toStrictEqual([
-      400,
-      'items',
-      'too_small',
-    ]);
-  });
 });

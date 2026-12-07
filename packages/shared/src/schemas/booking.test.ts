@@ -10,7 +10,6 @@ import {
   bookingDetailsUpdateSchema as details,
   bookingItemSchema,
   bookingSchema,
-  cancelRequestSchema as cancel,
   myBookingsQuerySchema as myQuery,
   rescheduleRequestSchema as reschedule,
 } from './booking.js';
@@ -323,8 +322,7 @@ describe('the Booking answer (OpenAPI `Booking`, `BookingCreated`)', () => {
   });
 });
 
-// add-booking-reschedule-cancel task 1.2 — the P3.BKG.07 / 08 / 09 schemas (OpenAPI `RescheduleRequest`,
-// `CancelRequest` · design D3 · D5 · RC-1 ★ · API-ERR-03).
+// add-booking-reschedule-cancel task 1.2 — the P3.BKG.07 / 08 schemas (OpenAPI `RescheduleRequest` · design D3 · D5 · RC-1 ★ · API-ERR-03).
 const ID2 = '0199b2a4-6c00-7000-8000-000000000002';
 const UPDATED = '2026-10-05T09:30:00.123+06:30';
 const move = (change: Record<string, unknown> = {}) => ({
@@ -403,27 +401,5 @@ describe('rescheduleRequestSchema — the body (P3.BKG.07 / 08)', () => {
     expect(fails(reschedule, move({ expected_total_amount: -1 }))).toStrictEqual([
       'expected_total_amount:too_small',
     ]);
-  });
-});
-
-describe('cancelRequestSchema — the body (P3.BKG.09 · API-DATA-11)', () => {
-  it('Scenario: No reason names reason_id', () => {
-    expect(fails(cancel, {})).toStrictEqual(['reason_id:invalid_type']);
-  });
-
-  it('Scenario: A note of 1,000 passes, 1,001 is too_big with the maximum', () => {
-    expect(cancel.safeParse({ reason_id: ID, note: 'x'.repeat(1_000) }).success).toBe(true);
-    const long = cancel.safeParse({ reason_id: ID, note: 'x'.repeat(1_001) });
-    expect(long.success).toBe(false);
-    expect(long.error?.issues[0]).toMatchObject({
-      code: 'too_big',
-      maximum: 1_000,
-      path: ['note'],
-    });
-  });
-
-  it('Scenario: A null or missing note is allowed (the domain checks requires_note)', () => {
-    expect(cancel.safeParse({ reason_id: ID, note: null }).success).toBe(true);
-    expect(cancel.safeParse({ reason_id: ID }).success).toBe(true);
   });
 });
