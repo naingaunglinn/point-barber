@@ -46,6 +46,36 @@ export function defineRealtimeEvent<Shape extends z.ZodRawShape>(entry: {
   return entry;
 }
 
+/** `action` of `attendance.clocked` (Part 5 §15): a self clock-in / out, an automatic close, a manager's entry, a correction, a void. */
+export const ATTENDANCE_CLOCK_ACTIONS = [
+  'in',
+  'out',
+  'auto_out',
+  'manual',
+  'corrected',
+  'voided',
+] as const;
+
+/**
+ * Part 5 §15 · P5-RULE-19 · add-attendance-clock design D7a: an attendance record was clocked in or out,
+ * closed by the rule, entered, corrected or voided. Ids, the action and the time only (owner RT-11 = B): no
+ * name, note, amount or coordinate. The envelope lifts `branch_id` and `actor_user_id`, so the socket
+ * `data` is `{ record_id, employee_id, action, at }`. Rooms: the employee's `user:` room and the `user:`
+ * rooms of the `attendance.view` holders of the branch — never `branch:` or `company`.
+ */
+export const attendanceClocked = defineRealtimeEvent({
+  name: 'attendance.clocked',
+  payload: z.strictObject({
+    record_id: z.uuid(),
+    employee_id: z.uuid(),
+    branch_id: z.uuid(),
+    action: z.enum(ATTENDANCE_CLOCK_ACTIONS),
+    at: wireDateTime,
+    actor_user_id: z.uuid().nullable(),
+  }),
+  entity: { type: 'attendance_records', id_member: 'record_id' },
+});
+
 /** `change` of `expense.updated` and `income.updated` (P7 §11; an attachment add is `edited`). */
 export const FINANCE_CHANGES = ['created', 'edited', 'approved', 'rejected', 'deleted'] as const;
 
@@ -245,6 +275,22 @@ export const saleUpdated = defineRealtimeEvent({
   family: 'visit_sale',
 });
 
+/**
+ * Part 2 §13 · API-RT-03 · add-schedule-patterns task 5.9: a pattern save, a generation, a roster write or a branch
+ * closure changed the shifts of the range `dates = [from, to]` (business dates, both ends counted). Ids and
+ * dates only. `branch_id` is lifted into the envelope (null when the write touched several branches);
+ * `employee_id` is absent in a closure copy.
+ */
+export const scheduleChanged = defineRealtimeEvent({
+  name: 'schedule.changed',
+  payload: z.strictObject({
+    branch_id: z.uuid().optional(),
+    employee_id: z.uuid().optional(),
+    dates: z.array(wireDate).length(2),
+  }),
+  entity: { type: 'employees', id_member: 'employee_id' },
+});
+
 /** Part 1 §11 · D-AUTH-05: the session ended; the sockets of that session are closed after it. */
 export const sessionRevoked = defineRealtimeEvent({
   name: 'session.revoked',
@@ -309,6 +355,7 @@ export const visitStarted = defineRealtimeEvent({
 
 /** The catalogue, in alphabetical order of the event names. */
 export const REALTIME_EVENTS = [
+  attendanceClocked,
   cashOutCreated,
   cashOutUpdated,
   cashReturnCancelled,
@@ -325,6 +372,7 @@ export const REALTIME_EVENTS = [
   saleCancelled,
   saleFinished,
   saleUpdated,
+  scheduleChanged,
   sessionRevoked,
   sessionUpdatedEvent,
   stockPurchasePosted,

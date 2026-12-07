@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { recordOf, statusOf } from '../../test/attendance-fixtures';
+import { FakeRealtimeClient } from '../../lib/realtime/client';
+import { RealtimeProvider } from '../../lib/realtime/provider';
+import { IDS } from '../../test/pos-fixtures';
 import { renderPos, routeFetch } from '../../test/pos-render';
 import { json, problem } from '../../test/render';
 
@@ -76,5 +79,39 @@ describe('add-attendance-clock · the Today chip', () => {
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
     await new Promise((done) => setTimeout(done, 20));
     expect(container.textContent).toBe('');
+  });
+
+  it('Scenario: an `attendance.clocked` of Ko Aung loads the status again — Clocked in appears without a reload', async () => {
+    let open = false;
+    routeFetch(fetchMock, {
+      [STATUS]: () => json(200, statusOf({ open_record: open ? recordOf() : null })),
+    });
+    const fake = new FakeRealtimeClient();
+    renderPos(
+      <RealtimeProvider createClient={() => fake}>
+        <ClockChip />
+      </RealtimeProvider>,
+    );
+    await screen.findByTestId('clock-chip-in');
+    open = true;
+    act(() =>
+      fake.emit('attendance.clocked', {
+        event: 'attendance.clocked',
+        at: '2026-10-05T09:02:01+06:30',
+        branch_id: IDS.B3,
+        entity_type: 'attendance_records',
+        entity_id: recordOf().id,
+        actor_user_id: null,
+        data: {
+          record_id: recordOf().id,
+          employee_id: IDS.AUNG,
+          action: 'in',
+          at: '2026-10-05T09:02:00+06:30',
+        },
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('clock-chip').textContent).toBe('Clocked in 9:02 AM · Point 3.0'),
+    );
   });
 });
