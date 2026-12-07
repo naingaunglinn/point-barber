@@ -9,6 +9,7 @@ import {
   publicBranchListSchema,
   publicBranchSchema,
   publicSiteSchema,
+  systemStatusSchema,
 } from '@point/shared';
 
 import { getEnv } from '../../env';
@@ -80,6 +81,9 @@ export async function getBranch(code: string) {
   return branch;
 }
 
+/** The same read for the `/book` route, which never answers 404 for a branch it cannot show: `null` instead. */
+export const findBranch = cachedBranch;
+
 /** P8.PUB.04 — the public barbers (empty while the owner keeps the switch off). */
 export async function getBarbers({
   branch,
@@ -91,4 +95,12 @@ export async function getBarbers({
   const query = new URLSearchParams({ limit: String(limit) });
   if (branch !== undefined) query.set('branch', branch);
   return required(`/public/barbers?${query.toString()}`, publicBarberListSchema);
+}
+
+/** P1.SYS.02 — the service state for the status page: read on every request, never cached (it is the live truth). */
+export async function getSystemStatus() {
+  const { API_INTERNAL_BASE } = getEnv();
+  const response = await fetch(`${API_INTERNAL_BASE}/system/status`, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`GET /system/status answered ${String(response.status)}`);
+  return systemStatusSchema.parse(await response.json());
 }
