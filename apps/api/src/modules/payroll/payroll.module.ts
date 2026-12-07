@@ -1,9 +1,10 @@
 import { Module, type OnModuleInit } from '@nestjs/common';
 
+import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { CommissionModule, CommissionRegistry } from '../commission/index.js';
 import { PeopleModule } from '../people/index.js';
 import { PayrollInputRegistry } from './inputs/payroll-input-registry.js';
-import { PlatformModule } from '../platform/index.js';
+import { CodeTables, PlatformModule } from '../platform/index.js';
 import { PayrollAssignmentUsage } from './assignment-usage/payroll-assignment-usage.js';
 import { PayrollCategories } from './categories/payroll-categories.js';
 import { PayrollCategoriesController } from './categories/payroll-categories.controller.js';
@@ -18,6 +19,7 @@ import { Receivables } from './receivables/receivables.service.js';
 import { PayrollCategoriesRepository } from './repositories/payroll-categories.repository.js';
 import { PayrollRunsRepository } from './repositories/payroll-runs.repository.js';
 import { SalariesRepository } from './repositories/salaries.repository.js';
+import { PayrollCategorySeed } from './seed/payroll-category-seed.js';
 
 // Bounded context `payroll` (ADR-001 · docs/engineering/module-map.md): Part 5 salaries, payroll runs,
 // payslips, receivables. add-walkin-visit-checkout adds only PayrollLock, the gate other modules call.
@@ -30,6 +32,7 @@ import { SalariesRepository } from './repositories/salaries.repository.js';
     PayrollRunsRepository,
     PayrollCategoriesRepository,
     PayrollCategories,
+    PayrollCategorySeed,
     SalariesRepository,
     PayrollLock,
     PayrollAssignmentUsage,
@@ -48,10 +51,17 @@ export class PayrollModule implements OnModuleInit {
     private readonly commission: CommissionRegistry,
     private readonly lock: PayrollLock,
     private readonly usage: PayrollAssignmentUsage,
+    private readonly codeTables: CodeTables,
+    private readonly runner: TransactionRunner,
+    private readonly categorySeed: PayrollCategorySeed,
   ) {}
 
   onModuleInit(): void {
     this.commission.useLock(this.lock);
     this.commission.useUsage(this.usage);
+    // add-salaries-pay-tab design D8: after the payment methods (30), before the stock adjustment reasons (35).
+    this.codeTables.contribute('payroll categories', 31, () =>
+      this.runner.run((tx) => this.categorySeed.ensure(tx)),
+    );
   }
 }
