@@ -252,7 +252,10 @@ describe('add-stock-levels-usage · inventory · A manual adjustment notifies th
     await settle();
 
     const movementId: unknown = res.body.movement.id;
-    const rows = await notificationsOf(users.E001, 'stock.adjusted');
+    // Ma Hnin's two adjustments of Shampoo above were announced too: this movement is told once.
+    const rows = (await notificationsOf(users.E001, 'stock.adjusted')).filter(
+      (row) => row.entity_id === movementId,
+    );
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       link_path: `/stock/movements/${String(movementId)}`,
@@ -266,6 +269,7 @@ describe('add-stock-levels-usage · inventory · A manual adjustment notifies th
     });
     expect(JSON.stringify(rows[0]?.payload)).not.toMatch(/Hair|Point|Ma Hnin|Damaged|note/);
     expect(await countOf(users.E002, 'stock.adjusted')).toBe(0);
+    expect(await countOf(users.E001, 'stock.adjusted')).toBe(3);
     // The in-process event has no rooms, so no socket gets it.
     expect(adjusted[0]?.rooms).toBeUndefined();
   });
@@ -296,7 +300,9 @@ describe('add-stock-levels-usage · inventory · Stock events carry ids, status 
     await prisma.products.update({ where: { id: products.POMADE }, data: { archived_at: null } });
     expect(res.status).toBe(422);
     await settle();
-    expect([changed, low, crossed, adjusted].map((list) => list.length)).toStrictEqual([0, 0, 0, 0]);
+    expect([changed, low, crossed, adjusted].map((list) => list.length)).toStrictEqual([
+      0, 0, 0, 0,
+    ]);
     expect(await prisma.notifications.count()).toBe(before);
   });
 
