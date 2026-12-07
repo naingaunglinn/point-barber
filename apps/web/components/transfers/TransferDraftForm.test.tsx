@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StockTransferStatus } from '@point/shared';
 import { Toaster } from '@point/ui';
@@ -40,6 +40,12 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+// sonner's `deleteToast` starts a 200 ms timer (TIME_BEFORE_UNMOUNT) that unmounting does not clear; one that
+// fires after this file's jsdom is gone throws "window is not defined" and Vitest fails the whole run (CI,
+// #322). Let the last such timer fire while the window still exists.
+afterAll(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 300));
 });
 
 const POMADE = pickOf('POMADE', { quantity_on_hand: 2 });

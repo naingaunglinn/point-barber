@@ -16,6 +16,8 @@ import { SchedulingModule } from '../scheduling/index.js';
 import { ProductCategoriesController } from './categories/product-categories.controller.js';
 import { CountAccess } from './counts/count-access.js';
 import { CountCancel } from './counts/count-cancel.js';
+import { CountEvents } from './counts/count-events.js';
+import { CountNotifier } from './counts/count-notifier.js';
 import { CountDto } from './counts/count-dto.js';
 import { CountEntries } from './counts/count-entries.js';
 import { CountPost } from './counts/count-post.js';
@@ -35,6 +37,7 @@ import { ProductsController } from './products/products.controller.js';
 import { StockSummary } from './products/stock-summary.js';
 import { AdjustmentReasonReads } from './reasons/adjustment-reason-reads.js';
 import { AdjustmentReasonWrites } from './reasons/adjustment-reason-writes.js';
+import { WriteOffSetting } from './reasons/write-off-setting.js';
 import { AdjustmentReasons } from './reasons/adjustment-reasons.js';
 import { AdjustmentReasonsController } from './reasons/adjustment-reasons.controller.js';
 import { StockAdjustmentReasonSeed } from './reasons/stock-adjustment-reason-seed.js';
@@ -55,6 +58,7 @@ import { PurchaseChecks } from './purchases/purchase-checks.js';
 import { PurchaseDtos } from './purchases/purchase-dtos.js';
 import { PurchaseCosts } from './purchases/purchase-costs.js';
 import { PurchaseLabelsAdapter } from './purchases/purchase-labels-adapter.js';
+import { PurchaseNotifier } from './purchases/purchase-notifier.js';
 import { PurchasePost } from './purchases/purchase-post.js';
 import { PurchaseReads } from './purchases/purchase-reads.js';
 import { PurchaseWrites } from './purchases/purchase-writes.js';
@@ -161,6 +165,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     SupplierWrites,
     AdjustmentReasonReads,
     AdjustmentReasonWrites,
+    WriteOffSetting,
     StockAdjustmentReasonsRepository,
     StockAdjustmentReasonSeed,
     AdjustmentReasons,
@@ -173,6 +178,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     PurchaseCosts,
     SupplierPicker,
     PurchaseLabelsAdapter,
+    PurchaseNotifier,
     PurchaseAccess,
     TransfersRepository,
     TransferDtos,
@@ -191,6 +197,8 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     CountReviews,
     CountPost,
     CountCancel,
+    CountEvents,
+    CountNotifier,
     CountAccess,
     StockReportRepository,
     StockReport,
@@ -219,6 +227,7 @@ export class InventoryModule implements OnModuleInit {
     private readonly reasons: AdjustmentReasons,
     private readonly purchaseAccess: PurchaseAccess,
     private readonly purchaseLabels: PurchaseLabelsAdapter,
+    private readonly purchaseNotifier: PurchaseNotifier,
     private readonly labelsRegistry: PurchaseLabelsRegistry,
     private readonly orSelf: OrSelfResolvers,
     private readonly jobs: Jobs,
@@ -229,6 +238,8 @@ export class InventoryModule implements OnModuleInit {
 
   onModuleInit(): void {
     this.access.register(this.targets);
+    // add-purchases design D10: the two notifications, after the commit of a send to admin and of a post.
+    this.purchaseNotifier.register();
     // add-stock-levels-usage design D11: the nightly comparison of the cache with the ledger, 01:30 Myanmar time.
     this.jobs.register<unknown>(STOCK_RECONCILE_LEVELS, () =>
       this.reconcileJob.run().then(() => undefined),
