@@ -54,19 +54,26 @@ interface Line {
   readonly performed_by: { id: string } | null;
   readonly removed_at: string | null;
 }
-const setPrice = (who: 'E001' | 'E002' | 'E003' | 'E004', saleId: string, itemId: string, body: object) =>
-  api.post(who, `/sales/${saleId}/items/${itemId}/price`, body);
+const setPrice = (
+  who: 'E001' | 'E002' | 'E003' | 'E004',
+  saleId: string,
+  itemId: string,
+  body: object,
+) => api.post(who, `/sales/${saleId}/items/${itemId}/price`, body);
 const linesOf = (body: { items: Line[] }) => body.items;
 const first = (visit: { sale: { items: readonly unknown[] } }) => visit.sale.items[0] as Line;
 const priceAudits = (saleId: string) =>
   s.prisma.audit_events.findMany({
     where: { action: 'sale.price_override', entity_id: saleId },
-    orderBy: { id: 'asc' },
+    orderBy: [{ occurred_at: 'asc' }, { id: 'asc' }],
   });
 const triggerRows = (itemId: string) =>
   s.prisma.audit_events.count({
     where: { entity_type: 'sale_items', entity_id: itemId, source: AuditSource.DB_TRIGGER },
   });
+// Rows tie on `occurred_at` at one fixed clock instant, so a test that asserts the order of two audited writes
+// moves the clock between them (the audit-order rule of the coding rules).
+const tick = () => s.clock?.set(new Date(s.clock.now().getTime() + 1_000));
 const stored = (itemId: string) => s.prisma.sale_items.findUniqueOrThrow({ where: { id: itemId } });
 const saleOf = async (who: 'E001' | 'E002' | 'E004', saleId: string) => {
   const res = await api.get(who, `/sales/${saleId}`);
@@ -105,7 +112,10 @@ describe('a holder of sale.override_price sets the charged price of a line (P4.S
       reason: 'Very long hair',
     });
     expect(res.status).toBe(200);
-    expect(linesOf(res.body)[0]).toMatchObject({ list_price_amount: 8_000, unit_price_amount: 9_000 });
+    expect(linesOf(res.body)[0]).toMatchObject({
+      list_price_amount: 8_000,
+      unit_price_amount: 9_000,
+    });
     expect(res.body.total_amount).toBe(9_000);
   });
 
@@ -164,7 +174,10 @@ describe('a holder of sale.override_price sets the charged price of a line (P4.S
     const visit = await api.start(AUNG, [services.HAIRCUT]);
     const id = first(visit).id;
     for (const price of [-1, 8_000.5, '8000', 2 ** 53]) {
-      const res = await setPrice(HNIN, visit.sale.id, id, { unit_price_amount: price, reason: 'x' });
+      const res = await setPrice(HNIN, visit.sale.id, id, {
+        unit_price_amount: price,
+        reason: 'x',
+      });
       expect(res.status, String(price)).toBe(400);
       expect(res.body.code).toBe(ErrorCode.VALIDATION);
       expect(res.body.errors[0].field).toBe('unit_price_amount');
@@ -272,6 +285,7 @@ describe('sending the list price back resets the override (F-P4-03 · P4-RULE-22
     const visit = await api.start(AUNG, [services.HAIRCUT]);
     const id = first(visit).id;
     await setPrice(HNIN, visit.sale.id, id, { unit_price_amount: 8_000, reason: COMPLAINT });
+    tick();
     const res = await setPrice(HNIN, visit.sale.id, id, { unit_price_amount: 10_000 });
     expect(res.status).toBe(200);
     expect(linesOf(res.body)[0]).toMatchObject({
@@ -296,6 +310,7 @@ describe('sending the list price back resets the override (F-P4-03 · P4-RULE-22
     const visit = await api.start(AUNG, [services.HAIRCUT]);
     const id = first(visit).id;
     await setPrice(HNIN, visit.sale.id, id, { unit_price_amount: 8_000, reason: COMPLAINT });
+    tick();
     const res = await setPrice(HNIN, visit.sale.id, id, {
       unit_price_amount: 10_000,
       reason: 'ignored',
@@ -448,8 +463,14 @@ describe('a price is changed only on an active line of an open sale (P4-RULE-01 
     });
     expect(res.status).toBe(404);
     expect(res.body.code).toBe(ErrorCode.NOT_FOUND);
-    expect((await setPrice(HNIN, one.sale.id, randomUUID(), { unit_price_amount: 1, reason: 'x' })).status).toBe(404);
-    expect((await setPrice(HNIN, randomUUID(), randomUUID(), { unit_price_amount: 1, reason: 'x' })).status).toBe(404);
+    expect(
+      (await setPrice(HNIN, one.sale.id, randomUUID(), { unit_price_amount: 1, reason: 'x' }))
+        .status,
+    ).toBe(404);
+    expect(
+      (await setPrice(HNIN, randomUUID(), randomUUID(), { unit_price_amount: 1, reason: 'x' }))
+        .status,
+    ).toBe(404);
   });
 
   it('Scenario: A difference sale — 422 difference_line_type, the line keeps 3,000', async () => {
@@ -518,9 +539,15 @@ describe('the transport fee line takes a price override like any line (D-SVC-06 
       payments: [],
     });
     const fee = built.items[1] ?? '';
-    const lower = await setPrice(HNIN, built.saleId, fee, { unit_price_amount: 3_000, reason: 'x' });
+    const lower = await setPrice(HNIN, built.saleId, fee, {
+      unit_price_amount: 3_000,
+      reason: 'x',
+    });
     expect(lower.body.context).toStrictEqual({ status: 2, correction_path: 'refund' });
-    const higher = await setPrice(HNIN, built.saleId, fee, { unit_price_amount: 9_000, reason: 'x' });
+    const higher = await setPrice(HNIN, built.saleId, fee, {
+      unit_price_amount: 9_000,
+      reason: 'x',
+    });
     expect(higher.body.context).toStrictEqual({ status: 2, correction_path: 'difference_sale' });
   });
 });
@@ -542,6 +569,7 @@ describe('a price change writes one audit row (P4-RULE-21 · API-AUD-01)', () =>
       reason: COMPLAINT,
     });
     expect(await triggerRows(id)).toBe(before + 1);
+    tick();
     await setPrice(HNIN, visit.sale.id, id, { unit_price_amount: 10_000 });
     expect(await priceAudits(visit.sale.id)).toHaveLength(2);
     expect(await triggerRows(id)).toBe(before + 2);
@@ -568,8 +596,12 @@ describe('a price change writes one audit row (P4-RULE-21 · API-AUD-01)', () =>
     expect([a.status, b.status]).toStrictEqual([200, 200]);
     const audits = await priceAudits(visit.sale.id);
     expect(audits).toHaveLength(2);
-    const afters = audits.map((row) => (row.after_data as { unit_price_amount: number }).unit_price_amount);
-    const befores = audits.map((row) => (row.before_data as { unit_price_amount: number }).unit_price_amount);
+    const afters = audits.map(
+      (row) => (row.after_data as { unit_price_amount: number }).unit_price_amount,
+    );
+    const befores = audits.map(
+      (row) => (row.before_data as { unit_price_amount: number }).unit_price_amount,
+    );
     // The sale row lock orders the two writes: one starts at 10,000, the other at the first one's result.
     expect(befores).toContain(10_000);
     const chained = befores.find((price) => price !== 10_000);
@@ -593,6 +625,8 @@ describe('sale.updated change lines is collected after the commit (task 3.3 · A
       sale_id: visit.sale.id,
       visit_id: visit.id,
       change: 'lines',
+      branch_id: branches.B3,
+      actor_user_id: users.E002,
     });
     expect(JSON.stringify(updated[0])).not.toContain('8000');
   });

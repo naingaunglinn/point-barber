@@ -97,10 +97,14 @@ describe('totals and FINISH follow the charged price (P4-RULE-06 · P4-RULE-10)'
     s.clock?.set(AT_OVERRIDE);
     const visit = await api.start(MIN, [services.HAIRCUT]);
     await api.pay(MIN, visit.sale.id, { payment_method_id: cash, amount: 8_000 });
-    const res = await api.post(HNIN, `/sales/${visit.sale.id}/items/${visit.sale.items[0]?.id}/price`, {
-      unit_price_amount: 9_000,
-      reason: 'Very long hair',
-    });
+    const res = await api.post(
+      HNIN,
+      `/sales/${visit.sale.id}/items/${visit.sale.items[0]?.id}/price`,
+      {
+        unit_price_amount: 9_000,
+        reason: 'Very long hair',
+      },
+    );
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ total_amount: 9_000, remaining_amount: 1_000 });
     await api.complete(MIN, visit.id);
