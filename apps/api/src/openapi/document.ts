@@ -371,13 +371,30 @@ const REPORT_PATHS = {
     'reportPayments',
     '③ Payments and KBZPay (P8.RPT.04)',
     'report_payments.view',
-    ['compare', 'verified', 'detail', 'sort'],
+    [
+      { name: 'compare', in: 'query', schema: { type: 'boolean' } },
+      uuidListParameter('payment_method_id'),
+      { name: 'verified', in: 'query', schema: { type: 'boolean' } },
+      uuidListParameter('collected_by_employee_id'),
+      { name: 'detail', in: 'query', schema: { type: 'string', enum: ['payments'] } },
+      { name: 'sort', in: 'query', schema: { type: 'string' } },
+    ],
   ),
   '/reports/discounts-refunds': reportPath(
     'reportDiscountsRefunds',
     '④ Discounts and refunds (P8.RPT.05)',
     'report_discounts_refunds.view',
-    ['compare', 'detail', 'sort'],
+    [
+      { name: 'compare', in: 'query', schema: { type: 'boolean' } },
+      uuidListParameter('discount_code_id'),
+      uuidListParameter('employee_id'),
+      {
+        name: 'detail',
+        in: 'query',
+        schema: { type: 'string', enum: ['refunds', 'requests', 'adjustments'] },
+      },
+      { name: 'sort', in: 'query', schema: { type: 'string' } },
+    ],
   ),
   '/reports/closing-cash': reportPath(
     'reportClosingCash',
