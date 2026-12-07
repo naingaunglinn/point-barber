@@ -22,7 +22,10 @@ afterEach(async () => {
 });
 afterAll(() => w.close());
 
-const forbidden = { status: 403, body: { code: 'forbidden', context: { required: 'booking.update' } } };
+const forbidden = {
+  status: 403,
+  body: { code: 'forbidden', context: { required: 'booking.update' } },
+};
 
 describe('who may preview a reschedule (P3.BKG.07)', () => {
   it('Scenario: the booked barber moves his own booking — 200', async () => {
@@ -70,7 +73,8 @@ describe('who may preview a reschedule (P3.BKG.07)', () => {
 });
 
 describe('who may read the reschedule availability (P3.BKG.11 / 12)', () => {
-  const slots = (id: string, query = '') => `/v1/bookings/${id}/availability/slots?date=2026-10-05${query}`;
+  const slots = (id: string, query = '') =>
+    `/v1/bookings/${id}/availability/slots?date=2026-10-05${query}`;
 
   it('Scenario: the booked barber reads his own slots — 200, with or without his own employee_id', async () => {
     expect((await w.get(who.aung, slots(su))).status).toBe(200);
@@ -80,7 +84,10 @@ describe('who may read the reschedule availability (P3.BKG.11 / 12)', () => {
   it('Scenario: the barber asks for another barber’s slots — 403 with context.required = booking.update', async () => {
     const res = await w.get(who.aung, slots(su, `&employee_id=${E.E005}`));
     expect({ status: res.status, body: res.body }).toMatchObject(forbidden);
-    const dates = await w.get(who.aung, `/v1/bookings/${su}/availability/dates?employee_id=${E.E005}`);
+    const dates = await w.get(
+      who.aung,
+      `/v1/bookings/${su}/availability/dates?employee_id=${E.E005}`,
+    );
     expect(dates.status).toBe(403);
   });
 

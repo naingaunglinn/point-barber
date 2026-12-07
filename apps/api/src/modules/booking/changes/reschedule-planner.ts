@@ -162,7 +162,8 @@ export class ReschedulePlanner {
 
     // D4: the transport fee is read again when the barber or the location changed, else the booking's own is kept.
     let fee: Mmk | null = null;
-    if (location === LocationType.HOME) fee = mode ? quoteFee : (booking.transport_fee ?? (0n as Mmk));
+    if (location === LocationType.HOME)
+      fee = mode ? quoteFee : (booking.transport_fee ?? (0n as Mmk));
     const times = BookingBlock.compute({ starts_at: startsAt, items, travel_minutes: travel });
     const oldTotal = totalOf(booking.items, booking.transport_fee);
     const newTotal = totalOf(items, fee);
@@ -190,7 +191,9 @@ export class ReschedulePlanner {
       !mode &&
       removed.length === 0 &&
       items.length === booking.items.length &&
-      items.every((item, index) => item.kind === 'kept' && item.booking_item_id === booking.items[index]?.id) &&
+      items.every(
+        (item, index) => item.kind === 'kept' && item.booking_item_id === booking.items[index]?.id,
+      ) &&
       startsAt.getTime() === booking.starts_at.getTime() &&
       address.home_address === booking.home_address &&
       address.home_address_note === booking.home_address_note;
@@ -231,7 +234,13 @@ export class ReschedulePlanner {
       const variant = sentItem.service_variant_id ?? null;
       const id = sentItem.booking_item_id ?? null;
       if (id === null) {
-        return { booking_item_id: null, service_id: sentItem.service_id, service_variant_id: variant, kind: 'added', current: null };
+        return {
+          booking_item_id: null,
+          service_id: sentItem.service_id,
+          service_variant_id: variant,
+          kind: 'added',
+          current: null,
+        };
       }
       const current = byId.get(id);
       if (current === undefined) {
@@ -239,7 +248,9 @@ export class ReschedulePlanner {
           errors: [{ field: `items[${index}].booking_item_id`, code: ErrorCode.NOT_FOUND }],
         });
       }
-      const same = current.service_id === sentItem.service_id && sameVariant(current.service_variant_id, variant);
+      const same =
+        current.service_id === sentItem.service_id &&
+        sameVariant(current.service_variant_id, variant);
       return {
         booking_item_id: id,
         service_id: sentItem.service_id,
@@ -268,8 +279,18 @@ export class ReschedulePlanner {
       return { home_address: null, home_address_note: null };
     }
     const wasHome = booking.location_type === LocationType.HOME;
-    const homeAddress = request.home_address === undefined ? (wasHome ? booking.home_address : null) : request.home_address;
-    const note = request.home_address_note === undefined ? (wasHome ? booking.home_address_note : null) : request.home_address_note;
+    const homeAddress =
+      request.home_address === undefined
+        ? wasHome
+          ? booking.home_address
+          : null
+        : request.home_address;
+    const note =
+      request.home_address_note === undefined
+        ? wasHome
+          ? booking.home_address_note
+          : null
+        : request.home_address_note;
     if (homeAddress === null || homeAddress.trim() === '') {
       throw new ProblemException(ErrorCode.HOME_ADDRESS_REQUIRED, 422, {
         errors: [{ field: 'home_address', code: ErrorCode.HOME_ADDRESS_REQUIRED }],
@@ -284,7 +305,10 @@ export class ReschedulePlanner {
     if (booking.location_type === LocationType.HOME) {
       return Math.round((booking.starts_at.getTime() - booking.block_starts_at.getTime()) / 60_000);
     }
-    const settings = await this.settings.effective(['home_service.travel_minutes'], booking.branch_id);
+    const settings = await this.settings.effective(
+      ['home_service.travel_minutes'],
+      booking.branch_id,
+    );
     return settings['home_service.travel_minutes'];
   }
 
@@ -305,7 +329,10 @@ export class ReschedulePlanner {
     const items = input.items.map((item): AvailabilityItem | FixedAvailabilityItem => {
       const base = { service_id: item.service_id, service_variant_id: item.service_variant_id };
       if (input.mode || item.kind !== 'kept') return base;
-      return { ...base, fixed: { duration_minutes: item.duration_minutes, buffer_minutes: item.buffer_minutes } };
+      return {
+        ...base,
+        fixed: { duration_minutes: item.duration_minutes, buffer_minutes: item.buffer_minutes },
+      };
     });
     let day: AvailabilityDay;
     try {

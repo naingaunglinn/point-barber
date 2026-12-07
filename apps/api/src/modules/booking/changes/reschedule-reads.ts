@@ -67,8 +67,7 @@ export class RescheduleReads {
     if (booking === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
     const employeeId = query.employee_id ?? booking.booked_employee_id;
     const location = query.location_type ?? booking.location_type;
-    const reprice =
-      employeeId !== booking.booked_employee_id || location !== booking.location_type;
+    const reprice = employeeId !== booking.booked_employee_id || location !== booking.location_type;
 
     const byId = new Map(booking.items.map((item) => [item.id, item]));
     const kept = query.keep.length === 0 && query.item.length === 0 ? [...byId.keys()] : query.keep;

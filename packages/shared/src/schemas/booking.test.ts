@@ -342,7 +342,9 @@ describe('rescheduleRequestSchema — the body (P3.BKG.07 / 08)', () => {
   });
 
   it('Scenario: No expected_updated_at names it', () => {
-    expect(fails(reschedule, { starts_at: AT })).toStrictEqual(['expected_updated_at:invalid_type']);
+    expect(fails(reschedule, { starts_at: AT })).toStrictEqual([
+      'expected_updated_at:invalid_type',
+    ]);
   });
 
   it('Scenario: An empty item list is too_small on items', () => {
@@ -350,12 +352,19 @@ describe('rescheduleRequestSchema — the body (P3.BKG.07 / 08)', () => {
   });
 
   it('Scenario: The same booking_item_id twice is one issue on the second place', () => {
-    const items = [{ booking_item_id: ID, service_id: ID }, { booking_item_id: ID, service_id: ID2 }];
+    const items = [
+      { booking_item_id: ID, service_id: ID },
+      { booking_item_id: ID, service_id: ID2 },
+    ];
     expect(fails(reschedule, move({ items }))).toStrictEqual(['items.1.booking_item_id:custom']);
   });
 
   it('Scenario: Added items (no id) may repeat a service', () => {
-    const items = [{ service_id: ID }, { service_id: ID }, { booking_item_id: null, service_id: ID }];
+    const items = [
+      { service_id: ID },
+      { service_id: ID },
+      { booking_item_id: null, service_id: ID },
+    ];
     expect(reschedule.safeParse(move({ items })).success).toBe(true);
   });
 
@@ -367,15 +376,15 @@ describe('rescheduleRequestSchema — the body (P3.BKG.07 / 08)', () => {
   });
 
   it('Scenario: An address on a request that says BRANCH is refused on that member', () => {
-    expect(fails(reschedule, move({ location_type: BRANCH, home_address: 'No. 5' }))).toStrictEqual([
-      'home_address:custom',
-    ]);
+    expect(fails(reschedule, move({ location_type: BRANCH, home_address: 'No. 5' }))).toStrictEqual(
+      ['home_address:custom'],
+    );
     expect(
       fails(reschedule, move({ location_type: BRANCH, home_address_note: 'blue gate' })),
     ).toStrictEqual(['home_address_note:custom']);
-    expect(
-      reschedule.safeParse(move({ location_type: BRANCH, home_address: null })).success,
-    ).toBe(true);
+    expect(reschedule.safeParse(move({ location_type: BRANCH, home_address: null })).success).toBe(
+      true,
+    );
   });
 
   it('Scenario: HOME takes the address and the note (≤ 1,000 characters)', () => {
@@ -408,7 +417,11 @@ describe('cancelRequestSchema — the body (P3.BKG.09 · API-DATA-11)', () => {
     expect(cancel.safeParse({ reason_id: ID, note: 'x'.repeat(1_000) }).success).toBe(true);
     const long = cancel.safeParse({ reason_id: ID, note: 'x'.repeat(1_001) });
     expect(long.success).toBe(false);
-    expect(long.error?.issues[0]).toMatchObject({ code: 'too_big', maximum: 1_000, path: ['note'] });
+    expect(long.error?.issues[0]).toMatchObject({
+      code: 'too_big',
+      maximum: 1_000,
+      path: ['note'],
+    });
   });
 
   it('Scenario: A null or missing note is allowed (the domain checks requires_note)', () => {
@@ -436,8 +449,12 @@ describe('rescheduleDatesQuerySchema / rescheduleSlotsQuerySchema — P3.BKG.11 
   });
 
   it('Scenario: a keep that is no uuid, an item off the pattern and a missing date are refused', () => {
-    expect(fails(slotsQuery, { date: '2026-10-05', keep: 'x' })).toStrictEqual(['keep.0:invalid_format']);
-    expect(fails(slotsQuery, { date: '2026-10-05', item: 'x' })).toStrictEqual(['item.0:invalid_format']);
+    expect(fails(slotsQuery, { date: '2026-10-05', keep: 'x' })).toStrictEqual([
+      'keep.0:invalid_format',
+    ]);
+    expect(fails(slotsQuery, { date: '2026-10-05', item: 'x' })).toStrictEqual([
+      'item.0:invalid_format',
+    ]);
     expect(fails(slotsQuery, {})).toStrictEqual(['date:invalid_type']);
   });
 
@@ -448,6 +465,8 @@ describe('rescheduleDatesQuerySchema / rescheduleSlotsQuerySchema — P3.BKG.11 
 
   it('Scenario: the date strip refuses to before from', () => {
     expect(datesQuery.safeParse({ from: '2026-10-05', to: '2026-10-19' }).success).toBe(true);
-    expect(fails(datesQuery, { from: '2026-10-06', to: '2026-10-05' })).toStrictEqual(['to:custom']);
+    expect(fails(datesQuery, { from: '2026-10-06', to: '2026-10-05' })).toStrictEqual([
+      'to:custom',
+    ]);
   });
 });

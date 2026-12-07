@@ -46,7 +46,12 @@ async function higherHaircutFrom6Oct(): Promise<void> {
 }
 
 interface Proposed {
-  readonly items: { unit_price_amount: number; repriced: boolean; reason: string; sort_order?: number }[];
+  readonly items: {
+    unit_price_amount: number;
+    repriced: boolean;
+    reason: string;
+    sort_order?: number;
+  }[];
   readonly total_amount: number;
   readonly ends_at: string;
   readonly block_starts_at: string;
@@ -71,7 +76,9 @@ describe('a time-only move keeps the snapshot (D-BKG-12)', () => {
     expect(res.status).toBe(200);
     const body = previewBody(res);
     expect(body.available).toBe(true);
-    expect(body.proposed.items.map((item) => [item.unit_price_amount, item.repriced, item.reason])).toStrictEqual([
+    expect(
+      body.proposed.items.map((item) => [item.unit_price_amount, item.repriced, item.reason]),
+    ).toStrictEqual([
       [8000, false, 'kept'],
       [3000, false, 'kept'],
     ]);
@@ -90,12 +97,18 @@ describe('a time-only move keeps the snapshot (D-BKG-12)', () => {
     cleanup.push(() => storeSetting(w.s, 'home_service.transport_fee_amount', 0, { branchId: B3 }));
     const made = await w.book(
       who.hnin,
-      bookingBody({ location_type: 2, home_address: 'No. 5, Test Lane, Yangon', starts_at: '2026-10-05T14:00:00+06:30' }),
+      bookingBody({
+        location_type: 2,
+        home_address: 'No. 5, Test Lane, Yangon',
+        starts_at: '2026-10-05T14:00:00+06:30',
+      }),
     );
     expect(made.status).toBe(201);
     await storeSetting(w.s, 'home_service.transport_fee_amount', 7000, { branchId: B3 });
     await w.changes.setting('home_service.travel_minutes', 45);
-    const res = await w.preview(who.hnin, String(made.body.id), { starts_at: '2026-10-05T16:00:00+06:30' });
+    const res = await w.preview(who.hnin, String(made.body.id), {
+      starts_at: '2026-10-05T16:00:00+06:30',
+    });
     const body = previewBody(res);
     expect(body.available).toBe(true);
     expect(body.proposed.transport_fee_amount).toBe(6000);
@@ -136,7 +149,9 @@ describe('changed and added items are repriced, kept items stay (D-BKG-12)', () 
       ],
     });
     const body = previewBody(res);
-    expect(body.proposed.items.map((item) => item.unit_price_amount)).toStrictEqual([8000, 3000, 2000]);
+    expect(body.proposed.items.map((item) => item.unit_price_amount)).toStrictEqual([
+      8000, 3000, 2000,
+    ]);
     expect(body.proposed.total_amount).toBe(13000);
     expect(body.proposed.ends_at).toBe('2026-10-06T16:55:00+06:30');
   });
@@ -145,7 +160,12 @@ describe('changed and added items are repriced, kept items stay (D-BKG-12)', () 
     const made = await w.book(
       who.hnin,
       bookingBody({
-        items: [{ service_id: S.HAIR_COLOUR, service_variant_id: FIXTURE_IDS.hairColour.variants.BLACK_SHORT }],
+        items: [
+          {
+            service_id: S.HAIR_COLOUR,
+            service_variant_id: FIXTURE_IDS.hairColour.variants.BLACK_SHORT,
+          },
+        ],
         starts_at: '2026-10-06T11:00:00+06:30',
         phone: '09 7712 3456',
       }),
@@ -164,7 +184,11 @@ describe('changed and added items are repriced, kept items stay (D-BKG-12)', () 
       ],
     });
     const body = previewBody(res);
-    expect(body.proposed.items[0]).toMatchObject({ unit_price_amount: 30000, reason: 'changed', repriced: true });
+    expect(body.proposed.items[0]).toMatchObject({
+      unit_price_amount: 30000,
+      reason: 'changed',
+      repriced: true,
+    });
     expect(body.price_change).toStrictEqual({
       old_total_amount: 25000,
       new_total_amount: 30000,
@@ -210,7 +234,11 @@ describe('a barber or location change reprices every item (D-BKG-12 · D-SVC-03 
     const body = previewBody(res);
     expect(body.available).toBe(true);
     expect(body.current.total_amount).toBe(10000);
-    expect(body.proposed.items[0]).toMatchObject({ unit_price_amount: 8000, repriced: true, reason: 'barber_or_location_changed' });
+    expect(body.proposed.items[0]).toMatchObject({
+      unit_price_amount: 8000,
+      repriced: true,
+      reason: 'barber_or_location_changed',
+    });
     expect(body.price_change).toStrictEqual({
       old_total_amount: 10000,
       new_total_amount: 8000,
@@ -220,7 +248,10 @@ describe('a barber or location change reprices every item (D-BKG-12 · D-SVC-03 
 
   it('Scenario: Ko Min’s booking given to Ko Aung — Haircut 10,000 + Shave 3,000 = 13,000', async () => {
     const phyo = await w.phyo();
-    const res = await w.preview(who.hnin, phyo, { booked_employee_id: E.E004, starts_at: '2026-10-05T16:00:00+06:30' });
+    const res = await w.preview(who.hnin, phyo, {
+      booked_employee_id: E.E004,
+      starts_at: '2026-10-05T16:00:00+06:30',
+    });
     const body = previewBody(res);
     expect(body.proposed.items.map((item) => item.unit_price_amount)).toStrictEqual([10000, 3000]);
     expect(body.proposed.total_amount).toBe(13000);
@@ -229,7 +260,10 @@ describe('a barber or location change reprices every item (D-BKG-12 · D-SVC-03 
   it('Scenario: a barber change on the day of the new price — 9,000', async () => {
     await higherHaircutFrom6Oct();
     const su = await w.su();
-    const res = await w.preview(who.hnin, su, { booked_employee_id: E.E005, starts_at: '2026-10-06T14:00:00+06:30' });
+    const res = await w.preview(who.hnin, su, {
+      booked_employee_id: E.E005,
+      starts_at: '2026-10-06T14:00:00+06:30',
+    });
     expect(previewBody(res).proposed.total_amount).toBe(9000);
   });
 
@@ -240,7 +274,11 @@ describe('a barber or location change reprices every item (D-BKG-12 · D-SVC-03 
     cleanup.push(() => storeSetting(w.s, 'home_service.transport_fee_amount', 0, { branchId: B3 }));
     const made = await w.book(
       who.hnin,
-      bookingBody({ location_type: 2, home_address: 'No. 5, Test Lane, Yangon', starts_at: '2026-10-05T14:00:00+06:30' }),
+      bookingBody({
+        location_type: 2,
+        home_address: 'No. 5, Test Lane, Yangon',
+        starts_at: '2026-10-05T14:00:00+06:30',
+      }),
     );
     expect(made.status).toBe(201);
     await storeSetting(w.s, 'home_service.transport_fee_amount', 7000, { branchId: B3 });
@@ -286,8 +324,15 @@ describe('location rules on a reschedule (D-BKG-22 · D-SCH-03 · P3-RULE-05)', 
 
   it('Scenario: an address note on a shop booking — 400 validation on that member', async () => {
     const phyo = await w.phyo();
-    const res = await w.preview(who.hnin, phyo, { starts_at: '2026-10-05T17:00:00+06:30', home_address_note: 'blue gate' });
-    expect([res.status, res.body.code, res.body.errors?.[0]?.field]).toStrictEqual([400, 'validation', 'home_address_note']);
+    const res = await w.preview(who.hnin, phyo, {
+      starts_at: '2026-10-05T17:00:00+06:30',
+      home_address_note: 'blue gate',
+    });
+    expect([res.status, res.body.code, res.body.errors?.[0]?.field]).toStrictEqual([
+      400,
+      'validation',
+      'home_address_note',
+    ]);
   });
 
   it('Scenario: home back to shop — fee and address gone, Haircut 10,000 again, block 2:00 – 2:30 PM', async () => {
@@ -296,7 +341,11 @@ describe('location rules on a reschedule (D-BKG-22 · D-SCH-03 · P3-RULE-05)', 
     cleanup.push(() => storeSetting(w.s, 'home_service.transport_fee_amount', 0, { branchId: B3 }));
     const made = await w.book(
       who.hnin,
-      bookingBody({ location_type: 2, home_address: 'No. 5, Test Lane, Yangon', starts_at: '2026-10-05T14:00:00+06:30' }),
+      bookingBody({
+        location_type: 2,
+        home_address: 'No. 5, Test Lane, Yangon',
+        starts_at: '2026-10-05T14:00:00+06:30',
+      }),
     );
     const res = await w.preview(who.hnin, String(made.body.id), {
       starts_at: '2026-10-05T14:00:00+06:30',
@@ -335,20 +384,32 @@ describe('item and eligibility checks (P3-RULE-06 · D-BKG-19 · P2-RULE-10)', (
   it('Scenario: an inactive kept item with a barber change answers its item code', async () => {
     const phyo = await w.phyo();
     await w.changes.serviceStatus(S.SHAVE, 0);
-    const res = await w.preview(who.hnin, phyo, { booked_employee_id: E.E004, starts_at: '2026-10-05T17:00:00+06:30' });
-    expect([previewBody(res).available, previewBody(res).unavailable_reason]).toStrictEqual([false, 'service_inactive']);
+    const res = await w.preview(who.hnin, phyo, {
+      booked_employee_id: E.E004,
+      starts_at: '2026-10-05T17:00:00+06:30',
+    });
+    expect([previewBody(res).available, previewBody(res).unavailable_reason]).toStrictEqual([
+      false,
+      'service_inactive',
+    ]);
   });
 
   it('Scenario: a barber of another branch — not_assigned_to_branch', async () => {
     const su = await w.su();
     const res = await w.preview(who.hnin, su, { booked_employee_id: E.E006 });
-    expect([previewBody(res).available, previewBody(res).unavailable_reason]).toStrictEqual([false, 'not_assigned_to_branch']);
+    expect([previewBody(res).available, previewBody(res).unavailable_reason]).toStrictEqual([
+      false,
+      'not_assigned_to_branch',
+    ]);
   });
 
   it('Scenario: a person without eligibility — not_eligible', async () => {
     const su = await w.su();
     const res = await w.preview(who.kyawZin, su, { booked_employee_id: E.E002 });
-    expect([previewBody(res).available, previewBody(res).unavailable_reason]).toStrictEqual([false, 'not_eligible']);
+    expect([previewBody(res).available, previewBody(res).unavailable_reason]).toStrictEqual([
+      false,
+      'not_eligible',
+    ]);
   });
 });
 

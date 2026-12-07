@@ -20,7 +20,12 @@ afterAll(() => w.close());
 interface Preview {
   readonly available: boolean;
   readonly unavailable_reason: string | null;
-  readonly proposed: { block_starts_at: string; block_ends_at: string; starts_at: string; ends_at: string };
+  readonly proposed: {
+    block_starts_at: string;
+    block_ends_at: string;
+    starts_at: string;
+    ends_at: string;
+  };
 }
 async function previewOf(
   id: string,
@@ -56,7 +61,10 @@ describe('the new time must be an offered slot (preview: available and unavailab
   it('Scenario: the new barber is busy — Ko Min at 4:00 PM while BK-PHYO holds 4:00 – 4:45 PM', async () => {
     const su = await w.su();
     await w.phyo();
-    const body = await previewOf(su, { booked_employee_id: E.E005, starts_at: '2026-10-05T16:00:00+06:30' });
+    const body = await previewOf(su, {
+      booked_employee_id: E.E005,
+      starts_at: '2026-10-05T16:00:00+06:30',
+    });
     expect([body.available, body.unavailable_reason]).toStrictEqual([false, 'slot_taken']);
   });
 });
@@ -97,20 +105,27 @@ describe('the preview writes nothing (P3.BKG.07 · API-IDEM-06)', () => {
 
   it('Scenario: a started booking — 409 invalid_transition', async () => {
     const phyo = await w.phyo();
-    await w.prisma.bookings.update({ where: { id: phyo }, data: { status: BookingStatus.STARTED } });
+    await w.prisma.bookings.update({
+      where: { id: phyo },
+      data: { status: BookingStatus.STARTED },
+    });
     const res = await w.preview(who.hnin, phyo, { starts_at: '2026-10-05T17:00:00+06:30' });
     expect([res.status, res.body.code]).toStrictEqual([409, 'invalid_transition']);
   });
 
   it('Scenario: a stale expected_updated_at — 409 conflict', async () => {
     const su = await w.su();
-    const res = await w.preview(who.hnin, su, { expected_updated_at: '2026-10-05T09:00:00.000+06:30' });
+    const res = await w.preview(who.hnin, su, {
+      expected_updated_at: '2026-10-05T09:00:00.000+06:30',
+    });
     expect([res.status, res.body.code]).toStrictEqual([409, 'conflict']);
   });
 
   it('Scenario: no expected_updated_at — 400 validation naming it', async () => {
     const su = await w.su();
-    const res = await w.post(who.hnin, `/v1/bookings/${su}/reschedule/preview`, { starts_at: '2026-10-05T15:00:00+06:30' });
+    const res = await w.post(who.hnin, `/v1/bookings/${su}/reschedule/preview`, {
+      starts_at: '2026-10-05T15:00:00+06:30',
+    });
     expect([res.status, res.body.code, res.body.errors?.[0]?.field]).toStrictEqual([
       400,
       'validation',
@@ -121,7 +136,11 @@ describe('the preview writes nothing (P3.BKG.07 · API-IDEM-06)', () => {
   it('Scenario: an empty item list — 400 validation, too_small on items', async () => {
     const su = await w.su();
     const res = await w.preview(who.hnin, su, { items: [] });
-    expect([res.status, res.body.errors?.[0]?.field, res.body.errors?.[0]?.code]).toStrictEqual([400, 'items', 'too_small']);
+    expect([res.status, res.body.errors?.[0]?.field, res.body.errors?.[0]?.code]).toStrictEqual([
+      400,
+      'items',
+      'too_small',
+    ]);
   });
 });
 
@@ -145,7 +164,9 @@ describe('the reschedule availability reads (P3.BKG.11 · P3.BKG.12)', () => {
     const phyo = await w.phyo();
     const [haircut] = await w.itemIds(phyo);
     const res = await w.get(who.hnin, slots(phyo, `date=2026-10-06&keep=${haircut}`));
-    expect([res.status, res.body.duration_minutes, res.body.block_minutes]).toStrictEqual([200, 30, 30]);
+    expect([res.status, res.body.duration_minutes, res.body.block_minutes]).toStrictEqual([
+      200, 30, 30,
+    ]);
   });
 
   it('Scenario: neither keep nor item — every item kept, 45 minutes', async () => {
@@ -164,7 +185,11 @@ describe('the reschedule availability reads (P3.BKG.11 · P3.BKG.12)', () => {
     const phyo = await w.phyo();
     const res = await w.get(who.hnin, slots(phyo, `date=2026-10-06&employee_id=${E.E004}`));
     expect(res.status).toBe(200);
-    expect(res.body.slots.every((slot: { employee_ids: string[] }) => slot.employee_ids.includes(E.E004))).toBe(true);
+    expect(
+      res.body.slots.every((slot: { employee_ids: string[] }) =>
+        slot.employee_ids.includes(E.E004),
+      ),
+    ).toBe(true);
   });
 
   it('Scenario: a kept item of another booking — 404 not_found', async () => {
@@ -183,6 +208,8 @@ describe('the reschedule availability reads (P3.BKG.11 · P3.BKG.12)', () => {
     expect(res.body.dates).toHaveLength(15);
     expect(res.body.dates[0].date).toBe('2026-10-05');
     expect(res.body.dates[14].date).toBe('2026-10-19');
-    expect(res.body.dates.find((d: { date: string }) => d.date === '2026-10-07').state).toBe('closed');
+    expect(res.body.dates.find((d: { date: string }) => d.date === '2026-10-07').state).toBe(
+      'closed',
+    );
   });
 });

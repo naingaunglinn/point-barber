@@ -27,7 +27,11 @@ export interface ChangeWorld extends BookingWorld {
   /** `updated_at` of a booking as `expected_updated_at` takes it. */
   stamp(id: string): Promise<string>;
   /** A request as the person: the path is below `/api`. */
-  post(person: FixturePerson, path: string, body: object): ReturnType<BookingWorld['s']['http']['post']>;
+  post(
+    person: FixturePerson,
+    path: string,
+    body: object,
+  ): ReturnType<BookingWorld['s']['http']['post']>;
   get(person: FixturePerson, path: string): ReturnType<BookingWorld['s']['http']['get']>;
   /** `POST /v1/bookings/:id/reschedule/preview` with the booking's current `expected_updated_at`. */
   preview(
@@ -49,15 +53,22 @@ export async function changeWorld(): Promise<ChangeWorld> {
   };
   const make = async (payload: Record<string, unknown>): Promise<string> => {
     const res = await w.book(who.hnin, payload);
-    if (res.status !== 201) throw new Error(`booking not made: ${res.status} ${JSON.stringify(res.body)}`);
+    if (res.status !== 201)
+      throw new Error(`booking not made: ${res.status} ${JSON.stringify(res.body)}`);
     return String((res.body as { id: string }).id);
   };
   const stamp = async (id: string): Promise<string> => {
-    const row = await w.prisma.bookings.findUniqueOrThrow({ where: { id }, select: { updated_at: true } });
+    const row = await w.prisma.bookings.findUniqueOrThrow({
+      where: { id },
+      select: { updated_at: true },
+    });
     return toMmtIsoMillis(row.updated_at);
   };
   const post: ChangeWorld['post'] = async (person, path, body) =>
-    w.s.http.post(`/api${path}`).set('Cookie', await cookie(person)).send(body);
+    w.s.http
+      .post(`/api${path}`)
+      .set('Cookie', await cookie(person))
+      .send(body);
   return {
     ...w,
     su: () => make(bookingBody({ starts_at: '2026-10-05T14:00:00+06:30' })),
