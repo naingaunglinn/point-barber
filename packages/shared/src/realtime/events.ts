@@ -47,6 +47,24 @@ export function defineRealtimeEvent<Shape extends z.ZodRawShape>(entry: {
   return entry;
 }
 
+/** `entity` of `catalogue.changed` (Part 2 §13) — the closed list, never a name. */
+export const CATALOGUE_ENTITIES = ['category', 'service', 'options', 'prices'] as const;
+
+/**
+ * Part 2 §13 · API-RT-03 (add-service-prices task 4.9): the catalogue changed — every PWA of the branch
+ * refetches its reference data (AD-PERF-03). Ids only; `branch_id` is the affected branch of a price write and
+ * is absent for a company-wide entity. The envelope lifts `branch_id` and names no entity.
+ */
+export const catalogueChanged = defineRealtimeEvent({
+  name: 'catalogue.changed',
+  payload: z.strictObject({
+    entity: z.enum(CATALOGUE_ENTITIES),
+    id: z.uuid(),
+    branch_id: z.uuid().optional(),
+  }),
+  entity: null,
+});
+
 /** `action` of `attendance.clocked` (Part 5 §15): a self clock-in / out, an automatic close, a manager's entry, a correction, a void. */
 export const ATTENDANCE_CLOCK_ACTIONS = [
   'in',
@@ -366,6 +384,7 @@ export const REALTIME_EVENTS = [
   cashOutUpdated,
   cashReturnCancelled,
   cashReturnCreated,
+  catalogueChanged,
   eligibilityChanged,
   expenseUpdated,
   importUpdated,
