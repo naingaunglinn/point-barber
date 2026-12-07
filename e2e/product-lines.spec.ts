@@ -130,6 +130,19 @@ async function resetPomade(): Promise<void> {
   expect(res.status()).toBe(201);
 }
 
+/**
+ * Waits until the open sheet has stopped animating. It slides and fades in over its overlay motion; while its
+ * opacity is below 1, axe blends the muted text of the rows (`--muted-foreground`, 4.74 : 1 on `--background`)
+ * with what is behind it and reports a contrast it does not have once the sheet is open.
+ */
+async function sheetSettled(page: Page): Promise<void> {
+  await page.getByRole('dialog').evaluate(async (dialog) => {
+    await Promise.all(
+      dialog.getAnimations({ subtree: true }).map((animation) => animation.finished),
+    );
+  });
+}
+
 async function violations(page: Page): Promise<string[]> {
   const { violations: found } = await new AxeBuilder({ page }).withTags(WCAG_21_AA).analyze();
   return found.map(
@@ -331,6 +344,7 @@ test.describe('8.3 The write-off reason and accessibility — U Kyaw Zin, 1280 �
     await page.getByTestId('add-product').click();
     // The picker sheet itself, with its rows open.
     await expect(page.getByTestId(`picker-row-${pomadeId}`)).toBeVisible();
+    await sheetSettled(page);
     expect(await violations(page)).toStrictEqual([]);
     await page.getByTestId(`picker-row-${pomadeId}`).click();
     await expect(page.getByTestId('line-quantity-times')).toHaveText('1 × 12,000 Ks');
