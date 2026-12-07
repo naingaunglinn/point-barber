@@ -23,7 +23,7 @@ export function matchesFilter(line: CountedLine, filter: CountReviewFilter): boo
   return true;
 }
 
-/** The summary over every line, whatever the filter; `approx_cost_amount` stays null until add-purchases (CN1 ★). */
+/** The summary over every line, whatever the filter; `approx_cost_amount` is null here — the review fills it (`approxCostOf`, CN-R1 = A). */
 export function summarise(lines: readonly CountedLine[]): CountReviewSummary {
   let counted = 0;
   let different = 0;
@@ -65,4 +65,24 @@ export function adjustmentsOf(
       ? []
       : [{ item_id: line.id, product_id: line.product_id, quantity_delta: difference }];
   });
+}
+
+/**
+ * P6.CNT.06 — the approximate cost of the differences (add-purchases design D9 · owner CN-R1 = A): Σ |difference| ×
+ * last unit cost over the counted lines whose cost is known, in whole MMK (`bigint`). A line that is not counted or has
+ * no known cost is left out; null when no counted line has a known cost, and for a caller without costs (`null`).
+ */
+export function approxCostOf(
+  lines: readonly (CountedLine & { readonly product_id: string })[],
+  costs: ReadonlyMap<string, bigint> | null,
+): bigint | null {
+  if (costs === null) return null;
+  let sum: bigint | null = null;
+  for (const line of lines) {
+    const difference = differenceOf(line);
+    const cost = costs.get(line.product_id);
+    if (difference === null || cost === undefined) continue;
+    sum = (sum ?? 0n) + BigInt(Math.abs(difference)) * cost;
+  }
+  return sum;
 }

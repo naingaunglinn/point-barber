@@ -8,6 +8,7 @@ import { isLocale } from '@point/i18n';
 import { type EmployeeDto, localized, todayMmt } from '@point/shared';
 import { Button, DataText, ErrorState, PageHeader, Skeleton, StatusBadge, useNow } from '@point/ui';
 
+import { useStatusActions } from '../../../../../components/employees/StatusActions';
 import { useEmployeeAccess } from '../../../../../lib/employees/access';
 import { activeBranchIds } from '../../../../../lib/employees/assignments';
 import '../../../../../lib/employees/employee-tabs';
@@ -94,11 +95,13 @@ function Detail({ employee }: Readonly<{ employee: EmployeeDto }>) {
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
   const name = localized(employee, 'name', locale);
+  const { actions, dialog, alert } = useStatusActions(employee);
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-6" data-testid="employee-header">
       <title>{`${name} · ${employee.employee_code}`}</title>
       <PageHeader
         title={name}
+        secondary={actions}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
             <DataText>{employee.employee_code}</DataText>
@@ -111,7 +114,9 @@ function Detail({ employee }: Readonly<{ employee: EmployeeDto }>) {
           </span>
         }
       />
+      {alert}
       <Tabs employee={employee} />
+      {dialog}
     </div>
   );
 }

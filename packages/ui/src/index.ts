@@ -22,6 +22,7 @@ export {
 } from './components/ActionMenu/ActionMenu';
 export { Button, type ButtonProps, type ButtonVariant } from './components/Button/Button';
 export { buttonClassName, type ButtonStyleOptions } from './components/Button/button-styles';
+export { CheckboxGroup, type CheckboxGroupProps } from './components/CheckboxGroup/CheckboxGroup';
 export {
   ChoiceGroup,
   RADIO_LIMIT,

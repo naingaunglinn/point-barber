@@ -4,15 +4,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { bookingAt } from './builders/bookings.js';
 import { SCENARIO_PHONES, seedBookingScenario } from './builders/report-ops-bookings.js';
-import { mmt } from './builders/report-scenario.js';
+import { mmt, seedSalesScenario } from './builders/report-scenario.js';
 import { type FixturePerson, type SeededApp, seededApp } from './helpers/seeded.js';
 import { statementsOf } from './helpers/statements.js';
 
-// add-reports-operations tasks 1.7, 3.1, 3.4 — report ⑨ Bookings & customers, the booking members (P8.RPT.10 ·
+// add-reports-operations tasks 1.7, 3.1, 3.3, 3.4 — report ⑨ Bookings & customers, the booking members (P8.RPT.10 ·
 // P8-RULE-15 ⑨ · D-BKG-17 / 18 · P3-RULE-07 / 13 · owner CM2 · OP4 / OP5 ★ · owner OP-S2 = A): bookings by their
 // business date, no-shows and reschedules, by day / barber / cancel reason, the bookings detail without phones and
-// `compare`. Scenario rows BK0 – BK6 of design.md. The customer members (task 3.3) wait for row 66's returning
-// fragment and are not tested here. Monday 05/Oct/2026 6:00 PM MMT; U Kyaw Zin is Admin, Ma Hnin Manager (B3),
+// `compare`; task 3.3 the customer members by the visit date (OP6 ★) through the port booking declares and sales
+// implements. Scenario rows BK0 – BK6 and S1 – S6 of design.md. Monday 05/Oct/2026 6:00 PM MMT; U Kyaw Zin is Admin, Ma Hnin Manager (B3),
 // Ko Zaw Manager (B1), Ko Aung Barber (B3, E004), Ko Min Barber (B3, E005).
 const { B1, B3 } = FIXTURE_IDS.branches;
 const { E004, E005 } = FIXTURE_IDS.employees;
@@ -22,6 +22,7 @@ let bk: readonly string[] = [];
 
 beforeAll(async () => {
   t = await seededApp(NOW);
+  await seedSalesScenario(t.prisma);
   bk = (await seedBookingScenario(t.prisma)).bk;
 }, 90_000);
 afterAll(() => t.close());
@@ -162,6 +163,76 @@ describe('add-reports-operations · reports-dashboards · Report ⑨ counts no-s
     expect(Number(value(body, 'cancelled_count'))).toBeGreaterThanOrEqual(
       Number(value(body, 'no_show_count')),
     );
+  });
+});
+
+describe('add-reports-operations · reports-dashboards · Report ⑨ counts customers by the visit date', () => {
+  const customers = (body: Body) =>
+    Object.fromEntries(
+      [
+        'customers_served_count',
+        'returning_customers_count',
+        'new_customers_count',
+        'returning_rate_percent',
+        'unidentified_visits_count',
+      ].map((key) => [key, value(body, key)]),
+    );
+
+  it('Scenario: B3 today — served 2, returning 1 (Ma Su, S1 on 04/Oct), new 1, rate 50, unidentified 1 (S3; S5 is product-only)', async () => {
+    expect(customers((await get('E002')).body as Body)).toStrictEqual({
+      customers_served_count: 2,
+      returning_customers_count: 1,
+      new_customers_count: 1,
+      returning_rate_percent: 50,
+      unidentified_visits_count: 1,
+    });
+  });
+
+  it('Scenario: Filters leave the customer members alone — channel=1, location_type=2 and a barber change none of them', async () => {
+    const plain = customers((await get('E002')).body as Body);
+    for (const query of ['?channel=1', '?location_type=2', `?booked_employee_id=${E005}`]) {
+      expect(customers((await get('E002', query)).body as Body), query).toStrictEqual(plain);
+    }
+  });
+
+  it('a first visit has no earlier visit: 04/Oct has Ma Su served, new, rate 0 and nobody unidentified', async () => {
+    expect(
+      customers((await get('E002', '?from=2026-10-04&to=2026-10-04')).body as Body),
+    ).toStrictEqual({
+      customers_served_count: 1,
+      returning_customers_count: 0,
+      new_customers_count: 1,
+      returning_rate_percent: 0,
+      unidentified_visits_count: 0,
+    });
+  });
+
+  it('an empty period has no rate (null), not 0', async () => {
+    const body = (await get('E002', '?from=2026-10-06&to=2026-10-06')).body as Body;
+    expect(customers(body)).toStrictEqual({
+      customers_served_count: 0,
+      returning_customers_count: 0,
+      new_customers_count: 0,
+      returning_rate_percent: null,
+      unidentified_visits_count: 0,
+    });
+  });
+
+  it('reads the branches of the grant: the company also counts the B1 visit S6 (no customer) as unidentified', async () => {
+    const hnin = (await get('E002')).body as Body;
+    const admin = (await get('E001')).body as Body;
+    expect([
+      value(hnin, 'unidentified_visits_count'),
+      value(admin, 'unidentified_visits_count'),
+    ]).toStrictEqual([1, 2]);
+  });
+
+  it('compare fills the customer members too: 2 served today against 1 yesterday is 100 %', async () => {
+    const body = (await get('E002', '?compare=true')).body as Body;
+    expect(metric(body, 'customers_served_count')).toMatchObject({
+      value: 2,
+      comparison: { previous_value: 1, change_percent: 100 },
+    });
   });
 });
 
