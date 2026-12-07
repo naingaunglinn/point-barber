@@ -35,6 +35,7 @@ import { ProductsController } from './products/products.controller.js';
 import { StockSummary } from './products/stock-summary.js';
 import { AdjustmentReasonReads } from './reasons/adjustment-reason-reads.js';
 import { AdjustmentReasonWrites } from './reasons/adjustment-reason-writes.js';
+import { WriteOffSetting } from './reasons/write-off-setting.js';
 import { AdjustmentReasons } from './reasons/adjustment-reasons.js';
 import { AdjustmentReasonsController } from './reasons/adjustment-reasons.controller.js';
 import { StockAdjustmentReasonSeed } from './reasons/stock-adjustment-reason-seed.js';
@@ -161,6 +162,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     SupplierWrites,
     AdjustmentReasonReads,
     AdjustmentReasonWrites,
+    WriteOffSetting,
     StockAdjustmentReasonsRepository,
     StockAdjustmentReasonSeed,
     AdjustmentReasons,
