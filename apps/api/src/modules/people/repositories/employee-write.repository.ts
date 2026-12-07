@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { businessDateOf } from '@point/shared';
 
+import { PrismaService } from '../../../common/database/prisma.service.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 
 // The employee row as the update reads and writes it (add-employee-management design D3 step 2 · D4).
@@ -42,8 +43,16 @@ const MEMBERS = {
   updated_at: true,
 } as const;
 
+export interface EmployeeUser {
+  readonly id: string;
+  readonly status: number;
+  readonly invite_last_sent_at: Date | null;
+}
+
 @Injectable()
 export class EmployeeWriteRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
   /** The employee row locked FOR UPDATE until commit (design D3); null when there is none. */
   async lockById(tx: Tx, id: string): Promise<EmployeeRow | null> {
     const locked = await tx.$queryRaw<{ id: string }[]>`
@@ -55,6 +64,28 @@ export class EmployeeWriteRepository {
       join_date: row.join_date === null ? null : businessDateOf(row.join_date),
       public_rating: row.public_rating === null ? null : Number(row.public_rating),
     };
+  }
+
+  /** The id of the employee's login user (a read; the device list takes no lock), null for no employee. */
+  async userIdOfUnlocked(id: string): Promise<string | null> {
+    const rows = await this.prisma.$queryRaw<{ user_id: string }[]>`
+      SELECT user_id FROM employees WHERE id = ${id}::uuid`;
+    return rows[0]?.user_id ?? null;
+  }
+
+  /** The login user of a locked employee: its id, status and `invite_last_sent_at` (D3 steps 5 – 6). */
+  async userOf(tx: Tx, employeeId: string): Promise<EmployeeUser> {
+    const row = await tx.employees.findUniqueOrThrow({
+      where: { id: employeeId },
+      select: { users: { select: { id: true, status: true, invite_last_sent_at: true } } },
+    });
+    return row.users;
+  }
+
+  /** The login user of the employee (the target of the events); null when there is no employee. */
+  async userIdOf(tx: Tx, id: string): Promise<string | null> {
+    const row = await tx.employees.findUnique({ where: { id }, select: { user_id: true } });
+    return row?.user_id ?? null;
   }
 
   /** Writes exactly the given members and `updated_at`. */

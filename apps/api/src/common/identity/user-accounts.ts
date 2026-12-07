@@ -1,3 +1,5 @@
+import type { SessionDto } from '@point/shared';
+
 import type { Tx } from '../database/transaction-runner.js';
 
 // The port `UserAccounts` (add-employee-management design D1 · ADR-001 rule 1): the `users` row of a
@@ -35,4 +37,18 @@ export abstract class UserAccounts {
 
   /** An INVITED user becomes DISABLED (P1.EMP.14). */
   abstract cancelInvite(tx: Tx, userId: string): Promise<void>;
+
+  /** The user's unrevoked sessions, newest `last_seen_at` first (P1.EMP.15); `is_current` is false here. */
+  abstract sessionsOf(userId: string, currentSessionId: string | null): Promise<SessionDto[]>;
+
+  /**
+   * Revokes every unrevoked session of the user with `reason` and raises `auth.session_revoked` for each
+   * after commit; writes no audit row (the caller writes one for the whole request). Returns the count.
+   */
+  abstract revokeAllSessions(
+    tx: Tx,
+    userId: string,
+    reason: number,
+    byUserId: string | null,
+  ): Promise<number>;
 }

@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { FakeRealtimeClient } from '../../../../../lib/realtime/client';
+import { RealtimeProvider } from '../../../../../lib/realtime/provider';
 import { exceptionOf, recordOf } from '../../../../../test/attendance-fixtures';
+import { IDS } from '../../../../../test/pos-fixtures';
 import { renderPos, routeFetch } from '../../../../../test/pos-render';
 import { json, problem } from '../../../../../test/render';
 
@@ -136,5 +139,37 @@ describe('add-attendance-clock · My attendance', () => {
     routeFetch(fetchMock, { [OCT]: json(500, problem(500, 'internal_error')) });
     renderPos(<MyAttendanceScreen />);
     expect(await screen.findByRole('alert')).toBeTruthy();
+  });
+
+  it('Scenario: an `attendance.clocked` of Ko Aung loads the month again — the new record appears', async () => {
+    let records = [SATURDAY];
+    routeFetch(fetchMock, {
+      [OCT]: () => json(200, { items: records, exceptions: [] }),
+    });
+    const fake = new FakeRealtimeClient();
+    renderPos(
+      <RealtimeProvider createClient={() => fake}>
+        <MyAttendanceScreen />
+      </RealtimeProvider>,
+    );
+    await screen.findByTestId(`my-record-${SATURDAY.id}`);
+    records = [TODAY, SATURDAY];
+    act(() =>
+      fake.emit('attendance.clocked', {
+        event: 'attendance.clocked',
+        at: '2026-10-05T10:12:01+06:30',
+        branch_id: IDS.B3,
+        entity_type: 'attendance_records',
+        entity_id: TODAY.id,
+        actor_user_id: null,
+        data: {
+          record_id: TODAY.id,
+          employee_id: IDS.AUNG,
+          action: 'in',
+          at: '2026-10-05T10:12:00+06:30',
+        },
+      }),
+    );
+    expect(await screen.findByTestId(`my-record-${TODAY.id}`)).toBeTruthy();
   });
 });

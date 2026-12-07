@@ -30,6 +30,8 @@ export const ErrorCode = {
   ATTACHMENT_INVALID: 'attachment_invalid',
   // add-attachments-upload — API-ERR-02 · Part 8 · P8-RULE-03 · P8.ATT.05 (task 1.2)
   ATTACHMENT_IN_USE: 'attachment_in_use',
+  // add-attendance-records — Part 5 §16 · P5.ATR.03 / 04 / 05 (task 1.4; text: design D11, S18)
+  ATTENDANCE_OVERLAP: 'attendance_overlap',
   // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
   AUTO_LINE: 'auto_line',
   // add-backup-restore — API-ERR-02 · P8-RULE-10 · P8.BAK.03
@@ -58,6 +60,8 @@ export const ErrorCode = {
   CATEGORY_NOT_ALLOWED: 'category_not_allowed',
   // add-walkin-visit-checkout — API Part 4 v1.4 §11 · owner WR1 (change above 10,000 Ks)
   CHANGE_TOO_LARGE: 'change_too_large',
+  // add-attendance-records — Part 5 §16 · P5.ATR.03 / 04 / 05 (task 1.4; text: design D11, S18)
+  CLOCK_TIME_INVALID: 'clock_time_invalid',
   // add-website-management — Part 8 §16 · API-ERR-02 · P8-RULE-12 · P8.WEB.04 – 08 (task 1.4)
   CLOSES_BEFORE_OPENS: 'closes_before_opens',
   // add-daily-closing — Part 7 §12 · API-ERR-02 (task 1.4; placeholder texts)
@@ -162,6 +166,8 @@ export const ErrorCode = {
   LAST_ADMIN: 'last_admin',
   // add-late-entry — P4-RULE-13 · LE-1 (the four late-entry times out of order or after now)
   LATE_ENTRY_TIME: 'late_entry_time',
+  // add-attendance-records — Part 5 §16 · P5.EXC.02 · P2.LV.03 (task 1.4; text: design D11, S18)
+  LEAVE_NOT_COVERING: 'leave_not_covering',
   // add-leave-requests — Part 2 §13b · API-ERR-02 · P2.LV.06 – 08 · owner LR1 (task 1.3)
   LEAVE_NOT_PENDING: 'leave_not_pending',
   // add-leave-requests — Part 2 §13b · API-ERR-02 · P2-RULE-09 · D-LV-02 (task 1.3)
@@ -272,6 +278,8 @@ export const ErrorCode = {
   RECEIVABLE_IN_USE: 'receivable_in_use',
   // add-stock-transfers — API-ERR-02 · Part 6 §12 · P6-RULE-09 (task 1.3)
   RECEIVER_NOT_AT_BRANCH: 'receiver_not_at_branch',
+  // add-attendance-records — Part 5 §16 · P5.ATR.04 / 05 / 06 (task 1.4; text: design D11, S18)
+  RECORD_VOIDED: 'record_voided',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   REFERENCE_FORMAT: 'reference_format',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)

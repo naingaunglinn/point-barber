@@ -57,6 +57,7 @@ and fails a repository that writes a table its module does not own.
 | `scheduling`   | `leave_types` — P2.LVT.02 – 04 (reads `leaves` for the archive's PENDING check)                                                                                                                                                                                              | `add-leave-types`            |
 | `scheduling`   | `schedule_shifts` — the single-day writes P2.SHF.03 / 04 / 05 / 08 (reads `leaves`, `bookings` through its port)                                                                                                                                                             | `add-schedule-roster`        |
 | `scheduling`   | `branch_attendance_qr_tokens`, `attendance_records`, `attendance_exceptions` — the branch QR (P5.QR.01 – 03), the own clock-in / clock-out and the clock-time exceptions; the folder `scheduling/attendance/`                                                                | `add-attendance-clock`       |
+| `scheduling`   | `attendance_records` (manual entry, close, correction, void) and `attendance_exceptions` (statuses) — P5.ATR.03 – 06 and P5.EXC.02, the job `attendance.detect_exceptions` (queue in `db/scripts/migrate.mjs`); the folder `scheduling/attendance/`                          | `add-attendance-records`     |
 | `scheduling`   | `leaves` — P2.LV.03 / 05 – 08 (the leave requests; reads `bookings` through `BookedBlocksPort`); the folder `scheduling/leave/`                                                                                                                                              | `add-leave-requests`         |
 | `booking`      | `booking_cancel_reasons` — the P3.CRS writes and the base-seed step `cancel reasons` (order 40, after payment methods 30)                                                                                                                                                    | `add-booking-cancel-reasons` |
 | `platform`     | `notifications`, `notification_types` — the emit, the bell's reads and the catalogue sync (P8.NTF.01 / 02; the writes and the types screens follow)                                                                                                                          | `add-notifications-inbox`    |
@@ -91,15 +92,19 @@ period, scope, runner, comparison, tables, catalogue and the one controller of P
 and imports no business module. Each report is a definition registered at module start by the module that owns its
 data: `sales/reports` (① – ④), `cash-closing/reports` (⑤) and `finance/reports` (⑥). The report queries are read-only
 and run in one `REPEATABLE READ READ ONLY` snapshot (`TransactionRunner.snapshot`); ② and ④ join `visits` (`delivery`)
-and `customers` (`booking`) inside `sales` repositories, and the shell reads `branches` (`people`) for the company
+and `customers` (`booking`) inside `sales` repositories, ① also reads `services`, `products`, the two category tables,
+`visits`, `employees` and `branches` for names, line kinds and flags, and the shell reads `branches` (`people`) for the company
 scope. These are the standing read-only cross-module exception of CG-ARCH-02 ("the report queries of ADR-015"); no
 report writes a table, so the ownership list gains no write.
 
 `add-reports-operations` (design D1 · task 1.1) adds the four report definitions of ⑦ – ⑩ to that layer, each registered
 at module start by the module that owns its data: `payroll/reports` (⑦), `scheduling/attendance/reports` (⑧),
 `booking/reports` (⑨) and `inventory/reports` (⑩). They write no table, so the ownership list gains no row. ⑨'s
-read-only joins of `visits`, `sales` (`delivery`, `sales`) and `audit_events` (`platform`) inside `booking`
-repositories are the same standing read-only exception of CG-ARCH-02 (the report queries of ADR-015). ⑦'s `PrivateScope`
+read-only join of `audit_events` (`platform`) inside a `booking` repository is the same standing read-only exception of
+CG-ARCH-02 (the report queries of ADR-015). Its customer members (served, returning, unidentified visits) count
+FINISHED visits, which `sales` owns, so they come through a port: `booking` declares `VisitCustomersPort`
+(`VisitCustomersRegistry`) and `sales` implements and registers it at start-up, as for `CustomerActivity` — `booking`
+never imports `sales`. ⑦'s `PrivateScope`
 (`platform/reports`) resolves the company-scope-only read of a private code (P5-RULE-01); the exports of the four
 reports are `<module>/reports/<key>.export.ts` (part F).
 
