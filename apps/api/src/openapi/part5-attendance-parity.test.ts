@@ -92,11 +92,22 @@ describe('add-attendance-clock task 1.5 — the attendance schemas = OpenAPI Par
     }).toThrow(/AttendanceRecord\.clock_out_at type/);
   });
 
-  it('lists the seven operations of P5.ATT.01 – 04 and P5.QR.01 – 03', () => {
+  it('lists the eighteen operations of P5.ATT.01 – 04, P5.QR.01 – 03, P5.ATR.01 – 09 and P5.EXC.01 – 02', () => {
     expect(Object.keys(ATTENDANCE_OPERATIONS).sort()).toStrictEqual([
+      'get /attendance/evidence',
+      'get /attendance/exceptions',
+      'get /attendance/records',
+      'get /attendance/records/{id}',
+      'get /attendance/summary',
+      'get /attendance/today',
       'get /branches/{id}/attendance-qr',
       'get /me/attendance',
       'get /me/attendance/status',
+      'patch /attendance/records/{id}',
+      'post /attendance/exceptions/{id}/resolve',
+      'post /attendance/records',
+      'post /attendance/records/{id}/clock-out',
+      'post /attendance/records/{id}/void',
       'post /branches/{id}/attendance-qr',
       'post /branches/{id}/attendance-qr/revoke',
       'post /me/attendance/clock-in',
@@ -104,7 +115,7 @@ describe('add-attendance-clock task 1.5 — the attendance schemas = OpenAPI Par
     ]);
   });
 
-  it('the document holds the seven paths with their operation ids', () => {
+  it('the document holds the eighteen operations with their operation ids', () => {
     for (const [operation, operationId] of Object.entries(ATTENDANCE_OPERATIONS)) {
       const [method, path] = operation.split(' ') as [string, string];
       expect(paths[path]?.[method]?.operationId, operation).toBe(operationId);

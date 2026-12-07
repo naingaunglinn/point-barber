@@ -35,6 +35,12 @@
     "delete": "တခြားသူ့ စောင့်ဆိုင်းဆဲခွင့် cancel လုပ်ရန်",
     "approve": "ခွင့် ခွင့်ပြု / ငြင်းရန်"
   },
+  "attendance": {
+    "view": "Attendance ကြည့်",
+    "create": "Attendance ထည့်",
+    "update": "Attendance ပြင်၊ ပယ်ဖျက်",
+    "resolve": "Exception ဖြေရှင်း"
+  },
   "attendance_qr": {
     "view": "ဆိုင်ခွဲ QR ကြည့်",
     "create": "ဆိုင်ခွဲ QR ထုတ်",
