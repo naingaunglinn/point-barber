@@ -18,6 +18,9 @@ import { Receivables } from './receivables/receivables.service.js';
 import { PayrollCategoriesRepository } from './repositories/payroll-categories.repository.js';
 import { PayrollRunsRepository } from './repositories/payroll-runs.repository.js';
 import { SalariesRepository } from './repositories/salaries.repository.js';
+import { SalariesController } from './salaries/salaries.controller.js';
+import { Salaries } from './salaries/salaries.service.js';
+import { SalaryReads } from './salaries/salary-reads.js';
 
 // Bounded context `payroll` (ADR-001 · docs/engineering/module-map.md): Part 5 salaries, payroll runs,
 // payslips, receivables. add-walkin-visit-checkout adds only PayrollLock, the gate other modules call.
@@ -25,12 +28,14 @@ import { SalariesRepository } from './repositories/salaries.repository.js';
 // start-up (add-commission-plans design D1).
 @Module({
   imports: [PeopleModule, PlatformModule, CommissionModule],
-  controllers: [ReceivablesController, PayrollCategoriesController],
+  controllers: [ReceivablesController, SalariesController, PayrollCategoriesController],
   providers: [
     PayrollRunsRepository,
     PayrollCategoriesRepository,
     PayrollCategories,
     SalariesRepository,
+    Salaries,
+    SalaryReads,
     PayrollLock,
     PayrollAssignmentUsage,
     PayrollInputRegistry,
@@ -41,7 +46,7 @@ import { SalariesRepository } from './repositories/salaries.repository.js';
     ReceivableRecipients,
     Receivables,
   ],
-  exports: [PayrollCategories, PayrollLock, PayrollInputRegistry, ReceivableReads],
+  exports: [PayrollCategories, PayrollLock, PayrollInputRegistry, ReceivableReads, SalaryReads],
 })
 export class PayrollModule implements OnModuleInit {
   constructor(

@@ -196,8 +196,13 @@ test('7.3 Flow "maintenance" — on with an expected end, the notice on the phon
     const date = until.getByRole('textbox');
     await date.fill(`${day}/${MONTHS[Number(month) - 1] ?? ''}/${year}`);
     await date.blur();
-    await until.getByTestId('maintenance-until-time').click();
-    await desk.page.getByPlaceholder('Search').fill('11:55 PM');
+    const time = until.getByTestId('maintenance-until-time');
+    await time.click();
+    await expect(time).toHaveAttribute('aria-expanded', 'true');
+    // The popover is portaled to the end of the page, and the shell's global search box also has a "Search"
+    // placeholder, so the time's own search field is found through the trigger's `aria-controls`.
+    const timePopup = desk.page.locator(`[id="${await time.getAttribute('aria-controls')}"]`);
+    await timePopup.getByRole('combobox').fill('11:55 PM');
     await desk.page.getByTestId('maintenance-until-time-23:55').click();
     await desk.page.locator('[data-slot="bilingual-input"] input[lang="en"]').fill('Server update');
     await desk.page.getByTestId('maintenance-save').click();

@@ -40,6 +40,7 @@ import {
   EMPLOYEE_INVITE_CANCEL,
   EMPLOYEE_INVITE_RESEND,
   EMPLOYEE_RATING_SET,
+  EMPLOYEE_STATUS,
   EMPLOYEE_UPDATE,
   Employees,
   SESSION_REVOKED,
@@ -99,6 +100,7 @@ export class EmployeesController {
   @Post(':id/status')
   @HttpCode(200)
   @Can('employee.delete', { target: 'employee:id' })
+  @Audited({ actions: [EMPLOYEE_STATUS], target: 'employee' })
   setStatus(
     @Param('id') id: string,
     @ZBody(employeeStatusSchema) body: EmployeeStatusBody,

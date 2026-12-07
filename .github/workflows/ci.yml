@@ -320,8 +320,9 @@ jobs:
 
       - uses: ./.github/actions/setup
 
-      - name: Chromium for Playwright (the only browser — task 8.1)
-        run: pnpm --filter e2e exec playwright install --with-deps chromium
+      # Chromium runs every spec; WebKit only realtime-csp.spec.ts (add-realtime-gateway task 7.4).
+      - name: Chromium and WebKit for Playwright (task 8.1 · add-realtime-gateway 7.4)
+        run: pnpm --filter e2e exec playwright install --with-deps chromium webkit
 
       - name: Playwright — smoke, edge and catalogue (404) specs against the stack (D15 · D18)
         env:
