@@ -317,9 +317,11 @@ describe('add-booking-list · booking · Each bookings list item carries the tim
     expect(page.items[0]?.services_label_mm).toBe('ဆံပင်ညှပ်, မုတ်ဆိတ်ရိတ်');
   });
 
-  it('Scenario: The B3 page total is 50,000', async () => {
+  it('Scenario: The five B3 rows hold 13,000 · 3,000 · 14,000 · 10,000 · 10,000 (page total 50,000)', async () => {
     const page = await list(who.hnin);
-    expect(page.items.reduce((sum, item) => sum + item.total_amount, 0)).toBe(50_000);
+    expect(page.items.map((item) => item.total_amount)).toStrictEqual([
+      13_000, 3_000, 14_000, 10_000, 10_000,
+    ]);
   });
 
   it('Scenario: The page reads its services and names in the same number of statements however many rows it holds', async () => {
