@@ -43,7 +43,8 @@
     "profile": "Profile",
     "branches": "Branches",
     "schedule": "Schedule",
-    "access": "Access"
+    "access": "Access",
+    "services": "Services"
   },
   "toast": {
     "created": "Employee added",

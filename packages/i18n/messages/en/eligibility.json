@@ -26,5 +26,11 @@
   },
   "toast": {
     "saved": "Eligibility saved"
+  },
+  "services": {
+    "history": "History",
+    "empty": "No services yet.",
+    "homeOn": "Home service allowed",
+    "homeOff": "No home service"
   }
 }

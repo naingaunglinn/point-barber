@@ -14,7 +14,7 @@ import { type BookingReach, SearchPorts } from './search-ports.js';
 
 // P1.SYS.04 (add-global-search design D1): which groups the caller's codes open, and what each is asked
 // for. A group whose code is missing is `[]` without a query, and nothing is decided by a role's name
-// (D-SRC-01 · AD-NAV-01). The employees group is built in part A2 and is `[]` until then.
+// (D-SRC-01 · AD-NAV-01).
 
 /** The caller as the search sees them: the grants the access guard built, and their employee. */
 export interface SearchCaller {
@@ -36,7 +36,7 @@ export class GlobalSearch {
     if (parsed === null) return none;
     const reach = this.bookingReach(caller);
     const today = businessDateOf(this.clock.now());
-    const [customers, bookings, sales] = await Promise.all([
+    const [customers, bookings, sales, employees] = await Promise.all([
       grants.anyOf('customer')
         ? this.ports.customers.find(db, parsed, toReadScope(grants.readScope), query.limit)
         : [],
@@ -46,8 +46,18 @@ export class GlobalSearch {
       grants.has('sale.view')
         ? this.ports.sales.find(db, query.q, toReadScope(grants.branches('sale.view')), query.limit)
         : [],
+      // Any `employee.*` code, at the branches of the employee codes (owner GS-A = A): what the Employees
+      // screen would show the caller for the same text.
+      grants.anyOf('employee')
+        ? this.ports.employees.find(
+            db,
+            query.q,
+            toReadScope(grants.branchesOfModule('employee')),
+            query.limit,
+          )
+        : [],
     ]);
-    return { ...none, customers, bookings, sales };
+    return { ...none, customers, bookings, sales, employees };
   }
 
   /** A booking code → the branches the codes cover; none → the caller's own bookings (P3-RULE-11). */

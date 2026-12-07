@@ -3,6 +3,12 @@
 
 export const scheduleKeys = {
   all: ['schedule'] as const,
+  /** The prefix of every roster read (P2.SHF.01), whatever its branch, employee and dates. */
+  rosterAll: ['schedule', 'roster'] as const,
+  /** The prefix of every "Conflicts to fix" read (P2.SHF.07). */
+  conflictsAll: ['schedule', 'conflicts'] as const,
+  /** The prefix of every own-shifts read of *My schedule* (P2.SHF.02). */
+  mineAll: ['schedule', 'mine'] as const,
   pattern: (employeeId: string, history: boolean) =>
     ['schedule', 'pattern', employeeId, { history }] as const,
   employees: (branchId: string) => ['schedule', 'employees', branchId] as const,

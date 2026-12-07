@@ -13,6 +13,7 @@ import {
   RealtimeDirectory,
   RecipientDirectory,
   RegisteredGrantSource,
+  SearchPorts,
   SettingBranches,
   UploaderNames,
   UserNames,
@@ -40,7 +41,9 @@ import { EmployeeEvents } from './employees/employee-events.js';
 import { StatusWarnings } from './employees/status-warnings.js';
 import { EmployeeCodes } from './employees/employee-codes.js';
 import { InvitedUsers } from './employees/invited-users.js';
+import { InviteMail } from './employees/invite-mail.js';
 import { EmployeeDirectory } from './employees/employee-directory.js';
+import { EmployeeSearch } from './employees/employee-search.js';
 import { Employees } from './employees/employees.js';
 import { SessionAdminEvents } from './employees/session-admin-events.js';
 import { EmployeesController } from './employees/employees.controller.js';
@@ -131,10 +134,12 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     EmployeeCodes,
     // The INVITED users row is written by auth (add-ci-guards design D5, reading 1).
     InvitedUsers,
+    InviteMail,
     EmployeeListRepository,
     EmployeeDetailRepository,
     EmployeeWriteRepository,
     EmployeeDirectory,
+    EmployeeSearch,
     Employees,
     SessionAdminEvents,
     EmployeeAssignments,
@@ -200,6 +205,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly websiteRepository: WebsiteRepository,
     private readonly recipientDirectory: RecipientDirectory,
     private readonly recipients: RecipientsRepository,
+    private readonly searchPorts: SearchPorts,
+    private readonly employeeSearch: EmployeeSearch,
   ) {}
 
   onModuleInit(): void {
@@ -245,6 +252,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     });
     // The recipient queries of the notifications emit (add-notifications-inbox design D1 · D4).
     this.recipientDirectory.use(this.recipients);
+    // add-global-search design D1: `platform` declares the ports, `people` answers the employees group.
+    this.searchPorts.useEmployees(this.employeeSearch);
     // The maintenance gate decides on the same grant rows as the access guard (design D9).
     this.gateGrants.use(this.grantSource);
     // The realtime gateway's rooms for a company-scope reader: every branch (add-realtime-gateway design D1).

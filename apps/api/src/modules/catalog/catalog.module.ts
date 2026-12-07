@@ -13,6 +13,7 @@ import { EligibilityMatrixReader } from './eligibility/eligibility-matrix.js';
 import { EligibilityWriter } from './eligibility/eligibility-writer.js';
 import { EligibleEmployees } from './eligibility/eligible-employees.js';
 import { EmployeeEligibilities } from './eligibility/employee-eligibilities.js';
+import { CatalogueAnnouncer } from './catalogue-announcer.js';
 import { CatalogueOrder } from './catalogue-order.js';
 import { CategoryWrites } from './category-writes/category-writes.js';
 import { CategoryWritesRepository } from './repositories/category-writes.repository.js';
@@ -20,6 +21,7 @@ import { Eligibility } from './eligibility/eligibility.js';
 import { ServiceOptions } from './options/service-options.js';
 import { ServiceOptionsWrites } from './options/service-options-writes.js';
 import { VariantCells } from './options/variant-cells.js';
+import { VariantLabels } from './options/variant-labels.js';
 import { PriceGridReader } from './prices/price-grid-reader.js';
 import { PriceCopy } from './prices/price-copy.js';
 import { PriceGridWriter } from './prices/price-grid-writer.js';
@@ -32,6 +34,7 @@ import { CatalogRepository } from './repositories/catalog.repository.js';
 import { OptionsRepository } from './repositories/options.repository.js';
 import { EligibilityRepository } from './repositories/eligibility.repository.js';
 import { ServiceListRepository } from './repositories/service-list.repository.js';
+import { PriceRows } from './prices/price-rows.js';
 import { ServiceWritesRepository } from './repositories/service-writes.repository.js';
 import { ServiceWrites } from './service-writes/service-writes.js';
 import { ServiceCatalog } from './service-list/service-catalog.js';
@@ -55,6 +58,7 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
   ],
   providers: [
     CatalogRepository,
+    CatalogueAnnouncer,
     CatalogueOrder,
     CategoryWrites,
     CategoryWritesRepository,
@@ -63,12 +67,14 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     ServiceOptions,
     ServiceOptionsWrites,
     VariantCells,
+    VariantLabels,
     PriceGridReader,
     PriceGridRepository,
     PriceGridWriter,
     PriceCopy,
     PriceWithdraw,
     PriceWriteRepository,
+    PriceRows,
     ServiceWritesRepository,
     ServiceWrites,
     PriceQuote,
@@ -95,6 +101,7 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
     PilotCatalogue,
     PublicCatalog,
     HomeService,
+    VariantLabels,
   ],
 })
 export class CatalogModule implements OnModuleInit {

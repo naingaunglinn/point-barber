@@ -74,6 +74,8 @@ export class Audit {
 
   /** One source-3 row for a job's own change: no actor (design D12). */
   emitSystem(event: AuditEvent): void {
+    const intent = RequestContext.current()?.audit;
+    if (intent !== undefined) intent.done = true; // a system row on an @Audited internal route
     TransactionScope.require('Audit.emitSystem').audit.push(
       this.row(AuditSource.SYSTEM_JOB, event, {
         actor_user_id: null,

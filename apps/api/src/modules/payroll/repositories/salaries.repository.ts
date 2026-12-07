@@ -20,6 +20,33 @@ export interface SalaryInsert {
   readonly now: Date;
 }
 
+/** A stored salary row as the reads and the history present it (dates are UTC-midnight `date` values). */
+export interface SalaryRecord {
+  readonly id: string;
+  readonly employee_id: string;
+  readonly basic_salary_amount: bigint;
+  readonly effective_from: Date;
+  readonly effective_to: Date | null;
+  readonly set_by_user_id: string;
+  readonly note: string | null;
+  readonly archived_at: Date | null;
+  readonly created_at: Date;
+  readonly updated_at: Date;
+}
+
+const RECORD = {
+  id: true,
+  employee_id: true,
+  basic_salary_amount: true,
+  effective_from: true,
+  effective_to: true,
+  set_by_user_id: true,
+  note: true,
+  archived_at: true,
+  created_at: true,
+  updated_at: true,
+} as const;
+
 interface RawSalary {
   readonly id: string;
   readonly basic_salary_amount: bigint;
@@ -101,9 +128,70 @@ export class SalariesRepository {
 
   /** Closes a row (or moves its end): one `UPDATE` of `effective_to`. */
   async close(tx: Tx, id: string, effectiveTo: string, now: Date): Promise<void> {
+    await this.relink(tx, id, effectiveTo, now);
+  }
+
+  /** One row by id, archived or not; null when there is none. */
+  async find(db: Tx, id: string): Promise<SalaryRecord | null> {
+    return db.employee_salaries.findUnique({ where: { id }, select: RECORD });
+  }
+
+  /** The employee's non-archived rows in `effective_from` order, bounded by the read ceiling. */
+  async rowsOf(db: Tx, employeeId: string): Promise<SalaryRecord[]> {
+    const rows = await db.employee_salaries.findMany({
+      where: { employee_id: employeeId, archived_at: null },
+      orderBy: [{ effective_from: 'asc' }, { id: 'asc' }],
+      take: READ_ROW_CEILING + 1,
+      select: RECORD,
+    });
+    return assertWithinCeiling(rows, 'salaries.rowsOf');
+  }
+
+  /** The non-archived rows of `employeeIds` that contain `date` or overlap `from` … `to` (both inclusive). */
+  async overlapping(
+    db: Tx,
+    employeeIds: readonly string[],
+    range: { readonly from: string; readonly to: string },
+  ): Promise<SalaryRecord[]> {
+    const rows = await db.employee_salaries.findMany({
+      where: {
+        employee_id: { in: [...employeeIds] },
+        archived_at: null,
+        effective_from: { lte: dateColumn(range.to) },
+        OR: [{ effective_to: null }, { effective_to: { gte: dateColumn(range.from) } }],
+      },
+      orderBy: [{ employee_id: 'asc' }, { effective_from: 'asc' }, { id: 'asc' }],
+      take: READ_ROW_CEILING + 1,
+      select: RECORD,
+    });
+    return assertWithinCeiling(rows, 'salaries.overlapping');
+  }
+
+  /** Archives a row: `archived_at`, `archived_by_user_id` and `archive_reason` (never a delete — D-DAT-05). */
+  async archive(
+    tx: Tx,
+    id: string,
+    by: { readonly user_id: string; readonly reason: string; readonly now: Date },
+  ): Promise<void> {
     await tx.employee_salaries.update({
       where: { id },
-      data: { effective_to: dateColumn(effectiveTo), updated_at: now },
+      data: {
+        archived_at: by.now,
+        archived_by_user_id: by.user_id,
+        archive_reason: by.reason,
+        updated_at: by.now,
+      },
+    });
+  }
+
+  /** The re-linked end of the previous row: one `UPDATE` of `effective_to` (null = open again). */
+  async relink(tx: Tx, id: string, effectiveTo: string | null, now: Date): Promise<void> {
+    await tx.employee_salaries.update({
+      where: { id },
+      data: {
+        effective_to: effectiveTo === null ? null : dateColumn(effectiveTo),
+        updated_at: now,
+      },
     });
   }
 }
