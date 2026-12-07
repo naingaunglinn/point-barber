@@ -1,0 +1,38 @@
+{
+  "catalog": {
+    "title": "Reports"
+  },
+  "compare": {
+    "toggle": "Compare with previous period",
+    "vs": "vs previous period ({value})"
+  },
+  "desc": {
+    "barber_performance": "Visits, revenue and phone capture per barber",
+    "closing_cash": "Each day's count and difference; cash outs and money still to return",
+    "discounts_refunds": "Code use, discount requests, refunds and corrections",
+    "expenses_pnl": "Monthly profit and loss, expenses and other income",
+    "payments": "Money by method and collector; KBZPay checked and not checked",
+    "sales": "Revenue by day, branch, category and service; sales and visits"
+  },
+  "detail": "Details",
+  "empty": "Nothing in this period. Try another date range or branch.",
+  "filter": {
+    "discount_code_id": "Discount code",
+    "employee_id": "Barber"
+  },
+  "filters": "Filters",
+  "generated": "Generated {date} {time}",
+  "name": {
+    "barber_performance": "Barber performance",
+    "closing_cash": "Daily closing & cash",
+    "discounts_refunds": "Discounts & refunds",
+    "expenses_pnl": "Expenses & P&L",
+    "payments": "Payments & KBZPay",
+    "sales": "Sales summary"
+  },
+  "nav": {
+    "title": "Reports"
+  },
+  "summary": "Summary",
+  "totals": "Total"
+}

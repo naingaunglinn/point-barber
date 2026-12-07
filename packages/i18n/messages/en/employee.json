@@ -18,7 +18,8 @@
       "login": "Login",
       "branches": "Branches"
     },
-    "conflict": "This employee was changed by someone else. Reload to see the changes."
+    "conflict": "This employee was changed by someone else. Reload to see the changes.",
+    "reload": "Reload"
   },
   "field": {
     "code": "Code",
@@ -74,7 +75,9 @@
     "lastSent": "Invite last sent",
     "activatedAt": "Activated",
     "lastLogin": "Last sign-in",
-    "lockedUntil": "Locked until"
+    "lockedUntil": "Locked until",
+    "devices": "Devices",
+    "noDevices": "No devices"
   },
   "invite": {
     "resend": "Resend invite",
