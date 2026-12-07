@@ -50,6 +50,12 @@ describe('the Socket.IO client', () => {
     expect(REALTIME_SOCKET_OPTIONS).toMatchObject({ path: '/rt', auth: { client: 'point-app' } });
   });
 
+  it('Scenario: The staff page connects its socket — WebSocket only, never a polling request without Origin', () => {
+    createRealtimeClient();
+    expect(REALTIME_SOCKET_OPTIONS.transports).toStrictEqual(['websocket']);
+    expect(io).toHaveBeenCalledWith(expect.objectContaining({ transports: ['websocket'] }));
+  });
+
   it('connect() closes the waiting manager first, so the back-off starts again; a connected socket is left alone', () => {
     const client = createRealtimeClient();
     client.connect();
