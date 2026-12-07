@@ -29,6 +29,8 @@ import { SchedulingPayrollInputs } from './payroll-inputs/scheduling-payroll-inp
 import { PayrollInputsRepository } from './repositories/payroll-inputs.repository.js';
 import { LeaveAccess } from './leave/leave-access.js';
 import { LeaveAffected } from './leave/leave-affected.js';
+import { LeaveEvents } from './leave/leave-events.js';
+import { LeaveNotifier } from './leave/leave-notifier.js';
 import { LeavesController, MyLeavesController } from './leave/leaves.controller.js';
 import { Leaves } from './leave/leaves.js';
 import { LeaveTypesController } from './leave-types/leave-types.controller.js';
@@ -111,6 +113,8 @@ import { TodayShifts } from './shifts/today-shifts.js';
     LeaveTypesRepository,
     Leaves,
     LeaveAffected,
+    LeaveEvents,
+    LeaveNotifier,
     LeaveAccess,
     LeavesRepository,
     AttendanceExceptions,

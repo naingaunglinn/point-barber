@@ -7,6 +7,7 @@ import {
   ExpenseSource,
   ExpenseStatus,
   ImportJobStatus,
+  LeaveStatus,
   ManualIncomeStatus,
   ProxyReason,
   RevokeReason,
@@ -387,6 +388,37 @@ export const visitStarted = defineRealtimeEvent({
   family: 'visit_sale',
 });
 
+/** add-leave-requests design D9 · task 4.5 — the data of the three leave events (ids, status and dates only; the
+ * decision note and the reason stay out — RT-11 = B). */
+const leavePayload = z.strictObject({
+  leave_id: z.uuid(),
+  employee_id: z.uuid(),
+  status: codeOf(LeaveStatus),
+  start_date: wireDate,
+  end_date: wireDate,
+});
+
+/** A leave was cancelled (P2.LV.06). */
+export const leaveCancelled = defineRealtimeEvent({
+  name: 'leave.cancelled',
+  payload: leavePayload,
+  entity: { type: 'leaves', id_member: 'leave_id' },
+});
+
+/** A leave was approved or rejected (P2.LV.07 / 08). */
+export const leaveDecided = defineRealtimeEvent({
+  name: 'leave.decided',
+  payload: leavePayload,
+  entity: { type: 'leaves', id_member: 'leave_id' },
+});
+
+/** A leave was requested or edited (P2.LV.03 / 05). */
+export const leaveRequested = defineRealtimeEvent({
+  name: 'leave.requested',
+  payload: leavePayload,
+  entity: { type: 'leaves', id_member: 'leave_id' },
+});
+
 /**
  * add-stock-counts task 5.2 · Part 6 §11 · API-RT-02 / 03 (design D12): a count was started, entered, added to,
  * posted or cancelled — the phones counting together refetch it. Ids, the status and the two progress numbers
@@ -415,6 +447,9 @@ export const REALTIME_EVENTS = [
   expenseUpdated,
   importUpdated,
   incomeUpdated,
+  leaveCancelled,
+  leaveDecided,
+  leaveRequested,
   notificationCreated,
   notificationReadAll,
   notificationUpdated,
