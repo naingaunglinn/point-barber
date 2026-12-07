@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { READ_ROW_CEILING, assertWithinCeiling } from '../../../common/limits.js';
+import type { TierRow } from '../dto/commission-dto.js';
 
 // Table `employee_commission_plans`, written only by `commission` (ADR-001 rule 1 · CG-ARCH-02 · design D1 ·
 // D5): `activeRows` and the reads built on it filter `archived_at IS NULL`, so a list cannot forget the
@@ -21,6 +22,25 @@ export interface AssignmentRecord {
   readonly created_at: Date;
   readonly updated_at: Date;
   readonly archived_at: Date | null;
+}
+
+/** An assignment with its plan and the plan's tiers in `tier_order` (the reads of design D3 and the preview). */
+export interface AssignmentWithPlan extends AssignmentRecord {
+  readonly plan: {
+    readonly id: string;
+    readonly name_mm: string;
+    readonly name_en: string | null;
+    readonly tiers: readonly TierRow[];
+  };
+}
+
+/** The filters of the period read: the days `from`..`to`, one employee set, one branch-scope row set. */
+export interface PeriodFilter {
+  readonly from: Date;
+  readonly to: Date;
+  readonly employee_ids?: readonly string[];
+  /** Only the rows of this branch (an all-branch row is not returned). */
+  readonly branch_id?: string;
 }
 
 const ROW = {
@@ -57,6 +77,34 @@ export interface AssignmentInsert {
   readonly assigned_by_user_id: string;
   readonly note: string | null;
 }
+
+const WITH_PLAN = {
+  ...ROW,
+  commission_plans: {
+    select: {
+      id: true,
+      name_mm: true,
+      name_en: true,
+      commission_plan_tiers: {
+        orderBy: { tier_order: 'asc' },
+        select: { tier_order: true, from_amount: true, to_amount: true, rate_percent: true },
+        take: 11,
+      },
+    },
+  },
+} as const;
+
+const withPlan = ({
+  commission_plans: { commission_plan_tiers: tiers, ...plan },
+  ...row
+}: AssignmentRecord & {
+  commission_plans: {
+    id: string;
+    name_mm: string;
+    name_en: string | null;
+    commission_plan_tiers: TierRow[];
+  };
+}): AssignmentWithPlan => ({ ...row, plan: { ...plan, tiers } });
 
 @Injectable()
 export class EmployeeCommissionPlansRepository {
@@ -110,6 +158,55 @@ export class EmployeeCommissionPlansRepository {
       take: READ_ROW_CEILING + 1,
     });
     return assertWithinCeiling(rows, 'employee commission plans list');
+  }
+
+  /**
+   * Design D3 `assignmentsInPeriod` and the preview: the non-archived rows overlapping `from`..`to`, with plan
+   * and tiers, by `employee_id`, `effective_from`, `id`.
+   */
+  async inPeriod(tx: Tx, filter: PeriodFilter): Promise<AssignmentWithPlan[]> {
+    const rows = await tx.employee_commission_plans.findMany({
+      where: {
+        archived_at: null,
+        effective_from: { lte: filter.to },
+        OR: [{ effective_to: null }, { effective_to: { gte: filter.from } }],
+        ...(filter.employee_ids === undefined
+          ? {}
+          : { employee_id: { in: [...filter.employee_ids] } }),
+        ...(filter.branch_id === undefined ? {} : { branch_id: filter.branch_id }),
+      },
+      orderBy: [{ employee_id: 'asc' }, { effective_from: 'asc' }, { id: 'asc' }],
+      select: WITH_PLAN,
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'employee commission plans of a period').map(withPlan);
+  }
+
+  /**
+   * Design D3 `assignmentOn`: the non-archived rows of the employee effective on `date` that cover `branchId`,
+   * the branch row first (the two scopes never overlap, D5, so at most two rows exist).
+   */
+  async onDate(
+    tx: Tx,
+    employeeId: string,
+    branchId: string,
+    date: Date,
+  ): Promise<AssignmentWithPlan[]> {
+    const rows = await tx.employee_commission_plans.findMany({
+      where: {
+        employee_id: employeeId,
+        archived_at: null,
+        effective_from: { lte: date },
+        AND: [
+          { OR: [{ effective_to: null }, { effective_to: { gte: date } }] },
+          { OR: [{ branch_id: null }, { branch_id: branchId }] },
+        ],
+      },
+      orderBy: [{ branch_id: { sort: 'asc', nulls: 'last' } }, { id: 'asc' }],
+      select: WITH_PLAN,
+      take: 2,
+    });
+    return rows.map(withPlan);
   }
 
   /** P5.COM.03 — the current and future rows of one plan, `effective_from` then `id`. */

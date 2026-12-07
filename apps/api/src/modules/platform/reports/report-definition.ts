@@ -9,6 +9,7 @@ import type {
 import type { z } from 'zod';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
+import type { SettingsReader } from '../settings/settings-reader.js';
 
 // What a report module hands to the shell (add-reports-sales design D1): a definition is registered at module
 // start by the module that owns the data — `platform` imports no business module. The shell resolves the
@@ -54,12 +55,20 @@ export interface ReportBody {
 
 export interface ReportDefinition<Q extends ReportCommonQuery> {
   readonly key: ReportKey;
-  readonly number: 1 | 2 | 3 | 4 | 5 | 6;
-  /** The view code: `report_sales.view` … `pnl.view` (⑥). */
+  readonly number: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  /** The view code: `report_sales.view` … `pnl.view` (⑥) … `report_stock.view` (⑩). */
   readonly code: string;
-  readonly level: 'branch' | 'mixed';
-  /** ⑥ only: the range snaps to whole months. */
+  /** `private` (⑦): company scope only — a branch-scope grant reaches nothing (P5-RULE-01 · PrivateScope). */
+  readonly level: 'branch' | 'mixed' | 'private';
+  /** ⑥ ⑦ ⑧: the range snaps to whole months. */
   readonly monthly: boolean;
+  /** What a request without dates opens on: This month (the default, ① – ⑦) or Today (⑧ ⑨ ⑩ — AD-RPT-02). */
+  readonly defaultPreset?: 'today' | 'this_month';
+  /**
+   * ⑨ only: how many days after today `to` may reach — `booking.advance_window_days`, read once per request
+   * after the scope is resolved (add-reports-operations D2). Absent = 0: `to ≤ today`.
+   */
+  readonly futureDays?: (settings: SettingsReader) => Promise<number>;
   /** ① – ④ take `compare` (reading 1). */
   readonly compare: boolean;
   /** The filter parameters the catalogue lists. */
@@ -96,7 +105,8 @@ export type ReportMeta = Pick<
   | 'filters'
   | 'details'
   | 'defaultDetail'
->;
+  | 'futureDays'
+> & { readonly defaultPreset: 'today' | 'this_month' };
 
 export interface RegisteredReport {
   readonly meta: ReportMeta;

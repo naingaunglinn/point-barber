@@ -10,7 +10,8 @@ import { ReportsService } from './reports.service.js';
 // P8.RPT.01 – .06 (add-reports-sales design D1 · D2): one handler body per report path. The guard declares the
 // report's code for any branch (`level: 'shared'` — holders only); the branches the code reaches are then
 // resolved by ReportScope, which answers 403 `out_of_scope` for a `branch_id` outside the grant. Report ⑥ (P8.RPT.07,
-// `pnl.view`) is added with its own part.
+// `pnl.view`) is added with its own part. ⑦ – ⑩ (P8.RPT.08 – .11, add-reports-operations) join here: ⑦ is `level:
+// 'private'` — company scope only, 403 `company_scope_required` for a branch-scope holder of its code.
 @Controller('v1/reports')
 export class ReportsController {
   constructor(
@@ -64,5 +65,33 @@ export class ReportsController {
   @Can('report_closing_cash.view', { level: 'shared' })
   closingCash(@Query() query: unknown): Promise<ReportResult> {
     return this.reports.answer('closing_cash', query, ReportsController.grants());
+  }
+
+  /** P8.RPT.08 — ⑦ Commission & payroll (private: company scope only). */
+  @Get('commission-payroll')
+  @Can('report_commission_payroll.view', { level: 'private' })
+  commissionPayroll(@Query() query: unknown): Promise<ReportResult> {
+    return this.reports.answer('commission_payroll', query, ReportsController.grants());
+  }
+
+  /** P8.RPT.09 — ⑧ Attendance & leave. */
+  @Get('attendance-leave')
+  @Can('report_attendance_leave.view', { level: 'shared' })
+  attendanceLeave(@Query() query: unknown): Promise<ReportResult> {
+    return this.reports.answer('attendance_leave', query, ReportsController.grants());
+  }
+
+  /** P8.RPT.10 — ⑨ Bookings & customers. */
+  @Get('bookings-customers')
+  @Can('report_bookings_customers.view', { level: 'shared' })
+  bookingsCustomers(@Query() query: unknown): Promise<ReportResult> {
+    return this.reports.answer('bookings_customers', query, ReportsController.grants());
+  }
+
+  /** P8.RPT.11 — ⑩ Stock. */
+  @Get('stock')
+  @Can('report_stock.view', { level: 'shared' })
+  stock(@Query() query: unknown): Promise<ReportResult> {
+    return this.reports.answer('stock', query, ReportsController.grants());
   }
 }

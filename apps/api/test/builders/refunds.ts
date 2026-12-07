@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { type Mmk, type RefundKind, businessDateOf } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
-import type { PrismaService } from '../../src/common/database/prisma.service.js';
+import type { Tx } from '../../src/common/database/transaction-runner.js';
 
 // add-refunds — refunds written directly, as a builder of the read tests (spec "Fixture builders": A refund
 // is made at 3:15 PM on 05/Oct/2026 by U Kyaw Zin unless said). Each row meets the Part 4 checks: the RF
@@ -28,7 +28,7 @@ export interface RefundSpec {
 }
 
 /** Writes one refund and its items; returns its id. */
-export async function insertRefund(prisma: PrismaService, spec: RefundSpec): Promise<string> {
+export async function insertRefund(prisma: Tx, spec: RefundSpec): Promise<string> {
   const match = /-(\d{4})-([A-Z]{3})-(\d{5,})$/.exec(spec.receipt);
   if (match === null) throw new Error(`Not an RF number: ${spec.receipt}`);
   const at = spec.at ?? new Date('2026-10-05T15:15:00+06:30');

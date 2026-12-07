@@ -5,7 +5,7 @@ import { APP_ORIGIN, SITE_ORIGIN } from './hosts.js';
 // D11 · D18). Pages are opened with full URLs; `site` and `app` are the request contexts of the two
 // hosts (fixtures.ts).
 
-const SITE_PLACEHOLDER = '[data-testid="site-placeholder"]';
+const SITE_HOME = '[data-testid="site-home"]';
 const LOGIN_EMAIL = '[data-testid="login-email"]';
 const LOGIN_GOOGLE = '[data-testid="login-google"]';
 const TODAY = '[data-testid="today"]';
@@ -29,7 +29,7 @@ test.describe('add-foundation-auth-access · platform-runtime · The Host header
   test('Scenario: Public host shows the site tree', async ({ page }) => {
     const res = await page.goto(`${SITE_ORIGIN}/`);
     expect(res?.status()).toBe(200);
-    await expect(page.locator(SITE_PLACEHOLDER)).toHaveCount(1);
+    await expect(page.locator(SITE_HOME)).toHaveCount(1);
     await expect(page.locator(LOGIN_EMAIL)).toHaveCount(0);
     await expect(page.locator(TODAY)).toHaveCount(0);
   });
@@ -44,7 +44,7 @@ test.describe('add-foundation-auth-access · platform-runtime · The Host header
     await page.goto(`${APP_ORIGIN}/`);
     await expect(page.locator(LOGIN_EMAIL)).toHaveCount(1);
     await expect(page.locator(LOGIN_GOOGLE)).toHaveCount(1);
-    await expect(page.locator(SITE_PLACEHOLDER)).toHaveCount(0);
+    await expect(page.locator(SITE_HOME)).toHaveCount(0);
   });
 
   test('Scenario: The path and query asked for are kept', async ({ app }) => {

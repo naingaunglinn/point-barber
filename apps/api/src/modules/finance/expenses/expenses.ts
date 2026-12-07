@@ -199,14 +199,38 @@ export class Expenses {
   async liveForCashOuts(
     db: Tx,
     cashOutIds: readonly string[],
-  ): Promise<ReadonlyMap<string, { readonly id: string; readonly source: number }>> {
+  ): Promise<
+    ReadonlyMap<
+      string,
+      { readonly id: string; readonly source: number; readonly category_id: string }
+    >
+  > {
     if (cashOutIds.length === 0) return new Map();
     const rows = await this.repository.liveForCashOuts(db, cashOutIds);
     return new Map(
       rows.flatMap((row) =>
         row.cash_out_id === null
           ? []
-          : [[row.cash_out_id, { id: row.id, source: row.source }] as const],
+          : [
+              [
+                row.cash_out_id,
+                { id: row.id, source: row.source, category_id: row.category_id },
+              ] as const,
+            ],
+      ),
+    );
+  }
+
+  /** The live reversal expense of each cash return that has one, by return id (the `CashReturn` DTO). */
+  async reversalsOf(
+    db: Tx,
+    cashReturnIds: readonly string[],
+  ): Promise<ReadonlyMap<string, string>> {
+    if (cashReturnIds.length === 0) return new Map();
+    const rows = await this.repository.liveForCashReturns(db, cashReturnIds);
+    return new Map(
+      rows.flatMap((row) =>
+        row.cash_return_id === null ? [] : [[row.cash_return_id, row.id] as const],
       ),
     );
   }

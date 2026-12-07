@@ -11,7 +11,7 @@ export {
   type GuardedRouter,
 } from './navigation/unsaved-changes';
 
-export { ClockProvider, useNow } from './providers/clock';
+export { ClockProvider, deviceInstant, useNow } from './providers/clock';
 export { FormatProvider, useFormat, type FormatSettings } from './providers/format';
 export { createQueryClient, QueryProvider } from './providers/query';
 
@@ -21,6 +21,7 @@ export {
   type ActionMenuProps,
 } from './components/ActionMenu/ActionMenu';
 export { Button, type ButtonProps, type ButtonVariant } from './components/Button/Button';
+export { buttonClassName, type ButtonStyleOptions } from './components/Button/button-styles';
 export {
   ChoiceGroup,
   RADIO_LIMIT,
