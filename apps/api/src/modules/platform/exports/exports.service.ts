@@ -9,6 +9,7 @@ import {
   FieldIssueCode,
   UiLanguage,
   businessDateOf,
+  isPosterKind,
   toMmtIso,
 } from '@point/shared';
 import { ZodError } from 'zod';
@@ -89,6 +90,23 @@ function branchOfQuery(query: Readonly<Record<string, unknown>>): string | null 
   return typeof branch === 'string' ? branch : null;
 }
 
+/**
+ * The body with only the members of its kind (DB Part 8 v1.3, app rules: key NULL ⇔ poster, branch_id and size
+ * set ⇔ poster): a stray `branch_id` or `size` of a list or report, or a `key` of a poster, is not stored or
+ * audited. The filter of a list stays in `query`.
+ */
+function membersOfKind(body: ExportCreate): ExportCreate {
+  const { key, branch_id, size, ...rest } = body;
+  if (isPosterKind(body.kind)) {
+    return {
+      ...rest,
+      ...(branch_id === undefined ? {} : { branch_id }),
+      ...(size === undefined ? {} : { size }),
+    };
+  }
+  return { ...rest, ...(key === undefined ? {} : { key }) };
+}
+
 @Injectable()
 export class ExportsService {
   private readonly builds = new Gate(MAX_SYNC_BUILDS);
@@ -103,9 +121,10 @@ export class ExportsService {
     private readonly clock: Clock,
   ) {}
 
-  async create(body: ExportCreate, caller: ExportCaller): Promise<ExportOutcome> {
+  async create(request: ExportCreate, caller: ExportCaller): Promise<ExportOutcome> {
     // The policy is the first statement (API-PERM-02): nothing is counted or read before it answers.
-    const access = this.policy.check(body, caller.grants);
+    const access = this.policy.check(request, caller.grants);
+    const body = membersOfKind(request);
     const query = body.query ?? {};
     const requestedAt = this.clock.now();
     const businessDate = businessDateOf(requestedAt);
@@ -206,7 +225,7 @@ export class ExportsService {
     rowCount: number | null,
     entityId: string | null,
   ): Promise<void> {
-    const poster = body.branch_id !== undefined;
+    const poster = isPosterKind(body.kind);
     await this.audit.emit({
       action: EXPORT_AUDIT_ACTION,
       entity_type: 'exports',

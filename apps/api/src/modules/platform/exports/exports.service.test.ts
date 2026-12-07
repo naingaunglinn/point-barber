@@ -284,6 +284,24 @@ describe('POST /v1/exports - the audit row (P8-RULE-20)', () => {
     expect(JSON.stringify(audits)).not.toContain('7712');
   });
 
+  it('stores and audits a list without a stray branch_id or size (branch_id set only for a poster)', async () => {
+    const { service, audits, inserted } = setup(5001);
+    await service.create({ ...csv, branch_id: B3, size: ExportSize.A5 }, caller);
+    expect(inserted[0]).toMatchObject({ key: 'bookings', branch_id: null, size: null });
+    expect(audits[0]?.branch_id).toBeNull();
+  });
+
+  it('stores and audits a poster without a stray key (key NULL for a poster)', async () => {
+    const { service, audits, inserted } = setup(2);
+    const poster = { kind: ExportKind.BOOKING_QR_POSTER, format: ExportFormat.PDF } as const;
+    await service.create(
+      { ...poster, key: 'customers', branch_id: B3, size: ExportSize.A6 },
+      caller,
+    );
+    expect(inserted[0]).toMatchObject({ key: null, branch_id: B3, size: ExportSize.A6 });
+    expect(audits[0]?.after).toMatchObject({ key: null });
+  });
+
   it('takes the branch of a poster, and omits the row count', async () => {
     const { service, audits } = setup(2);
     const poster = {
