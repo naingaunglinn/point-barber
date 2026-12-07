@@ -56,6 +56,14 @@ export class AttendanceDetector {
     return this.redetection.run(tx, input);
   }
 
+  /** The job's ABSENT for the employee's ended shifts of `dates` — creates only, never voids (design D6). */
+  detectAbsences(
+    tx: Tx,
+    input: { readonly employee_id: string; readonly dates: readonly string[] },
+  ): Promise<number> {
+    return this.redetection.createAbsent(tx, input);
+  }
+
   /** LATE on the attended shift when `minutes` pass the grace (owner C8 · AC3 ★). */
   atClockIn(
     tx: Tx,

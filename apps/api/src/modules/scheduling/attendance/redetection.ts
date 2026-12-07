@@ -99,6 +99,45 @@ export class Redetection {
     }
   }
 
+  /**
+   * The job's write (design D6 · P5-RULE-14): one OPEN ABSENT for each ended shift of `dates` that still holds
+   * and has no non-void exception; it never voids, links or changes one. Dates after today and inside a
+   * finalized payroll period are skipped. Returns the number written.
+   */
+  async createAbsent(
+    tx: Tx,
+    input: { readonly employee_id: string; readonly dates: readonly string[] },
+  ): Promise<number> {
+    const now = this.clock.now();
+    const today = todayMmt(now);
+    const dates = [...new Set(input.dates)].filter((date) => date <= today).sort();
+    if (dates.length === 0) return 0;
+    await this.lock.acquire(tx, input.employee_id);
+    const values = await this.settings.effective([
+      'payroll.late_grace_minutes',
+      'leave.half_day_cutoff_time',
+    ]);
+    let written = 0;
+    for (const date of dates) {
+      if ((await this.payrollLock.finalizedRunFor(tx, date)) !== null) continue;
+      const ctx: DateContext = {
+        date,
+        now,
+        grace: values['payroll.late_grace_minutes'],
+        cutoff: values['leave.half_day_cutoff_time'],
+      };
+      const expected = await this.expected(tx, input.employee_id, ctx);
+      const have = new Set((await this.existing.liveOn(tx, input.employee_id, date)).map(keyOf));
+      for (const item of expected.exceptions) {
+        if (item.exception_type !== AttendanceExceptionType.ABSENT || have.has(keyOf(item)))
+          continue;
+        await this.create(tx, input.employee_id, ctx, item);
+        written += 1;
+      }
+    }
+    return written;
+  }
+
   /** The exceptions that hold for the employee on `ctx.date` (the shifts of the next date are read for blocks only). */
   private async expected(tx: Tx, employeeId: string, ctx: DateContext): Promise<Expected> {
     const [records, shifts, leaves] = await Promise.all([
