@@ -152,7 +152,7 @@ describe('Service writes announce one event to every branch room (task 6.4 · P2
   });
 
   it('Scenario: create and archive a service — one event each', async () => {
-    const category = await build.category(KIDS);
+    const category = await build.category({ ...KIDS, sort_order: 2 });
     const created = await send('post', '/services', {
       category_id: category,
       name_mm: 'ကလေးဆံပင်ညှပ်',
