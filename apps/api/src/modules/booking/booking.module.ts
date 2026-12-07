@@ -3,7 +3,7 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { CatalogModule } from '../catalog/index.js';
-import { BranchUsage, PeopleModule } from '../people/index.js';
+import { BranchUsage, PeopleModule, StatusWarnings } from '../people/index.js';
 import {
   ClosureBookings,
   CodeTables,
@@ -32,6 +32,7 @@ import { CustomerTimeline } from './customers/customer-timeline.js';
 import { CustomersController } from './customers/customers.controller.js';
 import { Customers } from './customers/customers.js';
 import { BookingReads } from './reads/booking-reads.js';
+import { FutureBookingWarnings } from './reads/future-booking-warnings.js';
 import { BookingsCustomersReport } from './reports/bookings-customers.report.js';
 import { VisitCustomersRegistry } from './reports/visit-customers-port.js';
 import { BookingSearchRepository } from './repositories/booking-search.repository.js';
@@ -78,6 +79,7 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingTokenLock,
     BookingView,
     BookingReplayInterceptor,
+    FutureBookingWarnings,
     BookingsReportRepository,
     BookingsCustomersReport,
     VisitCustomersRegistry,
@@ -109,6 +111,8 @@ export class BookingModule implements OnModuleInit {
     private readonly searchPorts: SearchPorts,
     private readonly customers: Customers,
     private readonly bookingSearch: BookingSearchRepository,
+    private readonly statusWarnings: StatusWarnings,
+    private readonly futureBookings: FutureBookingWarnings,
     private readonly reportRegistry: ReportRegistry,
     private readonly bookingsReport: BookingsCustomersReport,
   ) {}
@@ -130,6 +134,8 @@ export class BookingModule implements OnModuleInit {
       find: (db, query, scope, limit) => this.customers.search(db, query, scope, limit),
     });
     this.searchPorts.useBookings(this.bookingSearch);
+    // add-employee-management design D7: the `future_bookings` warning of P1.EMP.08.
+    this.statusWarnings.register((tx, ctx) => this.futureBookings.collect(tx, ctx));
     this.usage.register('open_bookings', (tx, branchId) => this.bookings.openAt(tx, branchId));
     // add-booking-cancel-reasons design D3: after people's 'base seed' (20) and the payment methods (30).
     this.codeTables.contribute('cancel reasons', 40, () =>
