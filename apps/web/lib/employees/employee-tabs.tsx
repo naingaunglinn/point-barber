@@ -4,6 +4,7 @@ import { AccessTab } from '../../components/employees/AccessTab';
 import { BranchesTab } from '../../components/employees/BranchesTab';
 import { ProfileTab } from '../../components/employees/ProfileTab';
 import { EmployeeScheduleTab } from '../../components/schedule/EmployeeScheduleTab';
+import '../eligibility/employee-services-tab';
 import { holdsScheduleAt } from '../schedule/access';
 import { holdsForEmployee } from './access';
 import { registerEmployeeTab } from './registry';

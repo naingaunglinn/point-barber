@@ -1,5 +1,6 @@
 import { Controller, HttpCode, Param, Patch, Post, Put, Res } from '@nestjs/common';
 import {
+  type BranchesSetBody,
   type CategoryCreateBody,
   type CategoryOrderBody,
   type CategoryUpdateBody,
@@ -9,6 +10,7 @@ import {
   type ServiceListItemDto,
   type ServiceOrderBody,
   type ServiceUpdateBody,
+  branchesSetSchema,
   categoryCreateSchema,
   categoryOrderSchema,
   categoryUpdateSchema,
@@ -29,6 +31,8 @@ import {
   CategoryWrites,
 } from './category-writes/category-writes.js';
 import {
+  SERVICE_ARCHIVE,
+  SERVICE_BRANCHES_SET,
   SERVICE_CREATE,
   SERVICE_REORDER,
   SERVICE_UPDATE,
@@ -110,6 +114,26 @@ export class CatalogAdminController {
     @ZBody(serviceOrderSchema) body: ServiceOrderBody,
   ): Promise<{ items: ServiceListItemDto[] }> {
     return this.services.reorder(body);
+  }
+
+  /** P2.SVC.05 — 200 with the archived service; a repeat answers the same row. */
+  @Post('services/:id/archive')
+  @HttpCode(200)
+  @Can('service.delete', { level: 'company' })
+  @Audited({ actions: [SERVICE_ARCHIVE] })
+  archiveService(@Param('id') id: string): Promise<ServiceDto & { warnings: [] }> {
+    return this.services.archive(id);
+  }
+
+  /** P2.SVC.06 — the caller's grant must cover every item's branch (`out_of_scope` names the item). */
+  @Put('services/:id/branches')
+  @Can('service.update', { branch: 'body.items[].branch_id', scopeError: 'out_of_scope' })
+  @Audited({ actions: [SERVICE_BRANCHES_SET] })
+  setServiceBranches(
+    @Param('id') id: string,
+    @ZBody(branchesSetSchema) body: BranchesSetBody,
+  ): Promise<ServiceDto & { warnings: [] }> {
+    return this.services.setBranches(id, body);
   }
 
   /** P2.SVC.04 */

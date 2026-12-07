@@ -1,14 +1,17 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type {
   EligibilityMatrix,
   EligibilitySetRequest,
   EligibilitySetResponse,
+  EmployeeEligibilities,
+  ServiceDto,
 } from '@point/shared';
 
 import { api } from '../api/client';
+import { priceKeys } from '../prices/prices.keys';
 import { eligibilityKeys } from './eligibility.keys';
 
 // The Settings › Eligibility screen's server state (AD-STATE-01 · add-service-eligibility design D6): the
@@ -48,4 +51,45 @@ export function useSetEligibility(branchId: string) {
       });
     },
   });
+}
+
+/**
+ * P2.ELG.03 — the rows of one employee for the Services tab: effective today, or every non-archived row with
+ * `include_history=true`. Loaded again on mount and on window focus (no realtime event reaches the tab yet).
+ */
+export function useEmployeeEligibilities(employeeId: string, history: boolean) {
+  return useQuery({
+    queryKey: eligibilityKeys.employee(employeeId, history),
+    queryFn: () =>
+      api<EmployeeEligibilities>(
+        `/employees/${employeeId}/eligibilities${history ? '?include_history=true' : ''}`,
+      ),
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+  });
+}
+
+/**
+ * The names of the services a list of rows points at (P2.SVC.03, any staff): one read per service, shared with
+ * the price page's cache. `data` is by id once every name is known.
+ */
+export function useServiceNames(serviceIds: readonly string[]) {
+  const results = useQueries({
+    queries: serviceIds.map((serviceId) => ({
+      queryKey: priceKeys.detail(serviceId),
+      queryFn: () => api<ServiceDto>(`/services/${serviceId}`),
+    })),
+  });
+  const failed = results.find((result) => result.isError);
+  return {
+    isPending: results.some((result) => result.isPending),
+    error: failed === undefined ? null : failed.error,
+    refetch: () => Promise.all(results.map((result) => result.refetch())),
+    names: new Map(
+      results.flatMap((result) =>
+        result.data === undefined ? [] : [[result.data.id, result.data] as const],
+      ),
+    ),
+  };
 }
