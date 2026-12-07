@@ -8,24 +8,29 @@ import {
 } from '@point/shared';
 
 import { Clock } from '../../../common/clock/clock.js';
-import { isEmployeeCodeTaken } from '../../../common/database/errors.js';
-import { TransactionRunner } from '../../../common/database/transaction-runner.js';
+import { isEmployeeCodeTaken, isUserEmailTaken } from '../../../common/database/errors.js';
+import { type Tx, TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { RequestContext } from '../../../common/http/request-context.js';
 import { uuidV7 } from '../../../common/http/uuid-v7.js';
+import { zawgyiCheck } from '../../../common/http/zawgyi-check.js';
 import { UserAccounts } from '../../../common/identity/user-accounts.js';
 import { Audit } from '../../platform/index.js';
 import { CurrentCompany } from '../company/current-company.js';
 import { EmployeeCreateRepository } from '../repositories/employee-create.repository.js';
+import { EmployeeCodes } from './employee-codes.js';
 import { EmployeeDirectory } from './employee-directory.js';
+import { InviteMail } from './invite-mail.js';
 
 export const EMPLOYEE_CREATE = 'employee.create';
 
 // P1.EMP.02, the core (add-employee-management design D3 step 1 · D6): in ONE transaction the INVITED
 // `users` row (through the port UserAccounts), the ACTIVE `employees` row and one open
 // `employee_branches` row per `branch_ids` entry. Inserting rows nobody can reference yet takes no lock
-// (D1). The rest of the create arrives with later tasks: the next code (3.3), the Zawgyi check (3.4),
-// the branch `FOR SHARE` and the website refresh (3.5), roles (3.6) and the invite mail (3.7).
+// (D1). Order (D3): Zawgyi check → `empcode` lock and the next code when none is sent (3.3 · 3.4) → the
+// user (a taken e-mail → 409, `context.field = "email"`) → the employee (a taken code → 409,
+// `context.field = "employee_code"`) → the invite mail when `send_invite` is not false (3.7). The branch
+// `FOR SHARE` and the website refresh (3.5) and roles (3.6) arrive with later tasks.
 @Injectable()
 export class EmployeeCreator {
   constructor(
@@ -36,30 +41,32 @@ export class EmployeeCreator {
     private readonly company: CurrentCompany,
     private readonly directory: EmployeeDirectory,
     private readonly clock: Clock,
+    private readonly codes: EmployeeCodes,
+    private readonly invite: InviteMail,
   ) {}
 
   create(body: EmployeeCreateBody): Promise<EmployeeDto> {
-    const code = body.employee_code;
-    // Task 3.3 builds `EmployeeCodes.next`; until then a create names its code.
-    if (code === undefined || code === null) {
-      throw new Error('not built yet: add-employee-management task 3.3 (the next employee code)');
-    }
+    const members = normalizeEmployeeMembers(body);
+    // After the schema, before any lock or write: Zawgyi text answers zawgyi_text and stores nothing (3.4).
+    zawgyiCheck({
+      name_mm: body.name_mm,
+      name_en: members.name_en,
+      internal_notes: members.internal_notes,
+    });
     return this.runner.run(async (tx) => {
       const now = this.clock.now();
-      const members = normalizeEmployeeMembers(body);
+      const companyId = await this.company.id(tx);
       const branchIds = body.branch_ids ?? [];
-      const userId = await this.accounts.createInvited(tx, {
-        email: body.email,
-        invitedBy: RequestContext.current()?.user_id ?? null,
-        now,
-      });
+      // No code sent (absent or null): the next number of the company format, under the `empcode` lock (3.3).
+      const code = body.employee_code ?? (await this.codes.next(tx, companyId));
+      const userId = await this.createUser(tx, body.email, now);
       const id = uuidV7(now.getTime());
       try {
         await this.repository.insert(
           tx,
           {
             id,
-            companyId: await this.company.id(tx),
+            companyId,
             userId,
             code,
             nameMm: body.name_mm,
@@ -86,6 +93,14 @@ export class EmployeeCreator {
         todayMmt(now),
         now,
       );
+      // The default sends the invite; `send_invite = false` queues nothing and leaves `invite_last_sent_at` NULL.
+      if (body.send_invite !== false) {
+        await this.invite.send(
+          tx,
+          { id: userId, email: body.email.toLowerCase(), ui_language: null },
+          body.name_mm,
+        );
+      }
       await this.audit.emit({
         action: EMPLOYEE_CREATE,
         entity_type: 'employees',
@@ -106,5 +121,21 @@ export class EmployeeCreator {
       });
       return this.directory.detail(id);
     });
+  }
+
+  /** The INVITED user; a taken address (any status, any case) is the unique constraint's 409 (P1-RULE-01). */
+  private async createUser(tx: Tx, email: string, now: Date): Promise<string> {
+    try {
+      return await this.accounts.createInvited(tx, {
+        email,
+        invitedBy: RequestContext.current()?.user_id ?? null,
+        now,
+      });
+    } catch (error) {
+      if (isUserEmailTaken(error)) {
+        throw new ProblemException(ErrorCode.ALREADY_EXISTS, 409, { context: { field: 'email' } });
+      }
+      throw error;
+    }
   }
 }

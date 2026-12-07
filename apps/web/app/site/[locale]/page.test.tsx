@@ -15,7 +15,7 @@ vi.mock('next/navigation', () => ({
   },
 }));
 
-const { default: HomePage } = await import('./page');
+const { default: HomePage, generateMetadata } = await import('./page');
 
 const home = async (locale: string) =>
   (await HomePage({ params: Promise.resolve({ locale }) })) as ReactElement;
@@ -63,6 +63,33 @@ describe('the home page', () => {
     const headings = screen.getAllByRole('heading').map((heading) => heading.textContent);
     expect(headings.indexOf('Our barbers')).toBeGreaterThan(headings.indexOf('Services'));
     expect(screen.getByRole('link', { name: 'Book with Ko Aung' })).not.toBeNull();
+  });
+
+  it('carries one Organization block with the branches and the social links', async () => {
+    loaders.getSite.mockResolvedValue(site());
+    const { container } = renderSite(await home('en'));
+    const scripts = container.querySelectorAll('script[type="application/ld+json"]');
+    expect(scripts).toHaveLength(1);
+    const data: unknown = JSON.parse(scripts[0]?.textContent ?? '');
+    expect(data).toMatchObject({
+      '@type': 'Organization',
+      name: 'Point Barbershop',
+      sameAs: ['https://www.facebook.com/point.test', 'https://www.tiktok.com/@point.test'],
+    });
+  });
+
+  it('Scenario: the head — the home title, no description tags when none is set, canonical and hreflang', async () => {
+    loaders.getSite.mockResolvedValue(site());
+    const metadata = await generateMetadata({ params: Promise.resolve({ locale: 'my' }) });
+    expect(metadata.title).toBe('ပွိုင့် ဘာဘာရှော့');
+    expect(metadata).not.toHaveProperty('description');
+    expect(metadata.openGraph).not.toHaveProperty('description');
+    expect(metadata.alternates?.canonical).toBe('https://point.test/my');
+    expect(metadata.alternates?.languages).toEqual({
+      my: 'https://point.test/my',
+      en: 'https://point.test/en',
+      'x-default': 'https://point.test/',
+    });
   });
 
   it('a first segment that is not a language is a 404', async () => {

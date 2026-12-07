@@ -5,18 +5,10 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
 import type { Locale } from '@point/i18n';
-import { formatDate, localized, type PatternSet } from '@point/shared';
-import {
-  ChoiceGroup,
-  EmptyState,
-  ErrorState,
-  PageHeader,
-  Skeleton,
-  Switch,
-  useFormat,
-  useGuardedRouter,
-} from '@point/ui';
+import { localized } from '@point/shared';
+import { ChoiceGroup, EmptyState, PageHeader, Skeleton, Switch, useGuardedRouter } from '@point/ui';
 
+import { PatternFailed, PatternHistory } from '../../../../../../components/schedule/PatternPanels';
 import { WeeklyPatternEditor } from '../../../../../../components/schedule/WeeklyPatternEditor';
 import { useScheduleAccess } from '../../../../../../lib/schedule/access';
 import {
@@ -24,9 +16,8 @@ import {
   useBranchEmployees,
   usePattern,
 } from '../../../../../../lib/schedule/queries';
-import { screenProblem } from '../../../../../../lib/pos/problem';
 import { useBranch } from '../../../../../../lib/session/branch';
-import { MainQueryState, RefusedPage } from '../../../../../../lib/session/main-query-state';
+import { RefusedPage } from '../../../../../../lib/session/main-query-state';
 import { useMe } from '../../../../../../lib/session/use-me';
 
 // /team/schedule/pattern?branch=&employee= — Team › Schedule › Weekly pattern (add-schedule-patterns spec
@@ -36,37 +27,6 @@ import { useMe } from '../../../../../../lib/session/use-me';
 // editor below holds "From" (tomorrow — owner PT3) and "Until". The address follows the two choices; changing
 // one with unsaved edits asks "Discard changes?" first (AD-FORM-08). The entry is hidden — and the page 403 —
 // without a `schedule.*` code.
-
-function Failed({
-  error,
-  onRetry,
-}: Readonly<{ error: unknown; onRetry: () => void | Promise<unknown> }>) {
-  const { code, request_id } = screenProblem(error);
-  return (
-    <MainQueryState error={error}>
-      <ErrorState
-        problem={{ code, ...(request_id === '' ? {} : { request_id }) }}
-        onRetry={onRetry}
-      />
-    </MainQueryState>
-  );
-}
-
-/** Every set of the employee — past, current and scheduled — with its dates (the History switch). */
-function History({ sets }: Readonly<{ sets: readonly PatternSet[] }>) {
-  const t = useTranslations('schedule.pattern');
-  const { locale } = useFormat('PatternHistory');
-  return (
-    <ul className="grid gap-1 rounded-md border border-border p-3" data-testid="pattern-history">
-      {sets.map((set) => (
-        <li key={set.effective_from} className="text-sm">
-          {t('from')} {formatDate(set.effective_from ?? '', { locale })} · {t('until')}{' '}
-          {set.effective_to === null ? t('untilOpen') : formatDate(set.effective_to, { locale })}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export function PatternScreen() {
   const t = useTranslations('schedule.pattern');
@@ -109,9 +69,9 @@ export function PatternScreen() {
       <EmptyState title={employees.data?.length === 0 ? t('noEmployees') : t('chooseEmployee')} />
     );
   } else if (pattern.data === undefined && pattern.isError) {
-    body = <Failed error={pattern.error} onRetry={() => pattern.refetch()} />;
+    body = <PatternFailed error={pattern.error} onRetry={() => pattern.refetch()} />;
   } else if (assignments.data === undefined && assignments.isError) {
-    body = <Failed error={assignments.error} onRetry={() => assignments.refetch()} />;
+    body = <PatternFailed error={assignments.error} onRetry={() => assignments.refetch()} />;
   } else if (pattern.data === undefined || assignments.data === undefined) {
     body = <Skeleton shape="text" count={4} />;
   } else {
@@ -125,7 +85,7 @@ export function PatternScreen() {
           assignments={assignments.data}
         />
         {history && pattern.data.history !== undefined ? (
-          <History sets={pattern.data.history} />
+          <PatternHistory sets={pattern.data.history} />
         ) : null}
       </div>
     );
@@ -148,7 +108,7 @@ export function PatternScreen() {
           data-testid="pattern-branch"
         />
         {employees.data === undefined && employees.isError ? (
-          <Failed error={employees.error} onRetry={() => employees.refetch()} />
+          <PatternFailed error={employees.error} onRetry={() => employees.refetch()} />
         ) : (
           <ChoiceGroup
             label={t('employee')}

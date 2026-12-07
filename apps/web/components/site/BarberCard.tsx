@@ -49,12 +49,23 @@ function whereLine(
 // photo, so the card starts with the name — the name, the branch of today's shift ("Today at …", the branches of
 // a split day in shift order) or "Off today · usually at …", the specialty clamped to 3 lines, the shop's rating
 // (no rating, no row) and *Book with <name>*, a link to `/<locale>/book?branch=<code>&barber=<id>`; the whole card
-// is the link's target. Never a phone or an e-mail: the API sends none.
-export function BarberCard({ locale, barber }: Readonly<{ locale: Locale; barber: PublicBarber }>) {
+// is the link's target. Never a phone or an e-mail: the API sends none. On a branch page (`here` = its code,
+// FE-BR-05) the line reads "Today here" or "Not here today" and the link names that branch.
+export function BarberCard({
+  locale,
+  barber,
+  here,
+}: Readonly<{ locale: Locale; barber: PublicBarber; here?: string }>) {
   const t = useTranslations('site.barber');
   const name = localized(barber, 'name', locale);
   const specialty = textIn(locale, barber.specialty_mm, barber.specialty_en);
-  const branch = barber.today_branches[0]?.code ?? barber.branches[0]?.code;
+  const branch = here ?? barber.today_branches[0]?.code ?? barber.branches[0]?.code;
+  const line =
+    here === undefined
+      ? whereLine(t, locale, barber)
+      : (barber.today_here ?? barber.today_branches.some((today) => today.code === here))
+        ? t('today_here')
+        : t('not_here_today');
   return (
     <article
       data-slot="barber-card"
@@ -72,7 +83,7 @@ export function BarberCard({ locale, barber }: Readonly<{ locale: Locale; barber
         <h3 className="text-lg font-semibold">{name}</h3>
         <p className="flex items-start gap-2 text-base">
           <MapPin aria-hidden className="mt-0.5 size-5 shrink-0" />
-          <span>{whereLine(t, locale, barber)}</span>
+          <span>{line}</span>
         </p>
         {specialty === null ? null : <Specialty text={specialty} />}
         {barber.public_rating === null ? null : <RatingRow rating={barber.public_rating} />}

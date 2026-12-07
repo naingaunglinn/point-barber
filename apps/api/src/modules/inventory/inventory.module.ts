@@ -5,11 +5,19 @@ import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { FinanceModule, PurchaseLabelsRegistry } from '../finance/index.js';
 import { PeopleModule } from '../people/index.js';
-import { CodeTables, Jobs, PlatformModule, SettingRefs } from '../platform/index.js';
+import {
+  CodeTables,
+  Jobs,
+  PlatformModule,
+  ReportRegistry,
+  SettingRefs,
+} from '../platform/index.js';
 import { SchedulingModule } from '../scheduling/index.js';
 import { ProductCategoriesController } from './categories/product-categories.controller.js';
 import { CountAccess } from './counts/count-access.js';
 import { CountCancel } from './counts/count-cancel.js';
+import { CountEvents } from './counts/count-events.js';
+import { CountNotifier } from './counts/count-notifier.js';
 import { CountDto } from './counts/count-dto.js';
 import { CountEntries } from './counts/count-entries.js';
 import { CountPost } from './counts/count-post.js';
@@ -29,9 +37,12 @@ import { ProductsController } from './products/products.controller.js';
 import { StockSummary } from './products/stock-summary.js';
 import { AdjustmentReasonReads } from './reasons/adjustment-reason-reads.js';
 import { AdjustmentReasonWrites } from './reasons/adjustment-reason-writes.js';
+import { WriteOffSetting } from './reasons/write-off-setting.js';
 import { AdjustmentReasons } from './reasons/adjustment-reasons.js';
 import { AdjustmentReasonsController } from './reasons/adjustment-reasons.controller.js';
 import { StockAdjustmentReasonSeed } from './reasons/stock-adjustment-reason-seed.js';
+import { StockReport } from './reports/stock.report.js';
+import { StockReportRepository } from './repositories/stock-report.repository.js';
 import { ProductCategoriesRepository } from './repositories/product-categories.repository.js';
 import { ProductsRepository } from './repositories/products.repository.js';
 import { StockAdjustmentReasonsRepository } from './repositories/stock-adjustment-reasons.repository.js';
@@ -47,6 +58,7 @@ import { PurchaseChecks } from './purchases/purchase-checks.js';
 import { PurchaseDtos } from './purchases/purchase-dtos.js';
 import { PurchaseCosts } from './purchases/purchase-costs.js';
 import { PurchaseLabelsAdapter } from './purchases/purchase-labels-adapter.js';
+import { PurchaseNotifier } from './purchases/purchase-notifier.js';
 import { PurchasePost } from './purchases/purchase-post.js';
 import { PurchaseReads } from './purchases/purchase-reads.js';
 import { PurchaseWrites } from './purchases/purchase-writes.js';
@@ -153,6 +165,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     SupplierWrites,
     AdjustmentReasonReads,
     AdjustmentReasonWrites,
+    WriteOffSetting,
     StockAdjustmentReasonsRepository,
     StockAdjustmentReasonSeed,
     AdjustmentReasons,
@@ -165,6 +178,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     PurchaseCosts,
     SupplierPicker,
     PurchaseLabelsAdapter,
+    PurchaseNotifier,
     PurchaseAccess,
     TransfersRepository,
     TransferDtos,
@@ -183,7 +197,11 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     CountReviews,
     CountPost,
     CountCancel,
+    CountEvents,
+    CountNotifier,
     CountAccess,
+    StockReportRepository,
+    StockReport,
   ],
   exports: [
     SalesStockRegistry,
@@ -193,6 +211,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     AdjustmentReasons,
     ProductCatalog,
     StockSummary,
+    StockReport,
   ],
 })
 export class InventoryModule implements OnModuleInit {
@@ -208,14 +227,19 @@ export class InventoryModule implements OnModuleInit {
     private readonly reasons: AdjustmentReasons,
     private readonly purchaseAccess: PurchaseAccess,
     private readonly purchaseLabels: PurchaseLabelsAdapter,
+    private readonly purchaseNotifier: PurchaseNotifier,
     private readonly labelsRegistry: PurchaseLabelsRegistry,
     private readonly orSelf: OrSelfResolvers,
     private readonly jobs: Jobs,
     private readonly reconcileJob: ReconcileLevelsJob,
+    private readonly reportRegistry: ReportRegistry,
+    private readonly stockReport: StockReport,
   ) {}
 
   onModuleInit(): void {
     this.access.register(this.targets);
+    // add-purchases design D10: the two notifications, after the commit of a send to admin and of a post.
+    this.purchaseNotifier.register();
     // add-stock-levels-usage design D11: the nightly comparison of the cache with the ledger, 01:30 Myanmar time.
     this.jobs.register<unknown>(STOCK_RECONCILE_LEVELS, () =>
       this.reconcileJob.run().then(() => undefined),
@@ -236,5 +260,7 @@ export class InventoryModule implements OnModuleInit {
     this.labelsRegistry.use(this.purchaseLabels);
     this.transfers.register(this.targets, this.orSelf);
     this.counts.register(this.targets);
+    // add-reports-operations design D1: report ⑩ registers itself on the shell of `platform/reports` at start.
+    this.stockReport.register(this.reportRegistry);
   }
 }

@@ -61,13 +61,13 @@ function Checkout() {
   );
 }
 
-function render(routes: Record<string, Route>, locale: Locale = 'my') {
+function render(routes: Record<string, Route>, locale: Locale = 'my', statusUrl?: string) {
   routeFetch(fetchMock, {
     'GET /api/v1/me/visits?status=1&status=2': json(200, { items: [] }),
     ...routes,
   });
   return renderStaff(
-    <SessionLayer locale={locale}>
+    <SessionLayer locale={locale} statusUrl={statusUrl}>
       <Checkout />
     </SessionLayer>,
     { locale },
@@ -87,6 +87,19 @@ describe('add-settings-store · settings · Staff who cannot pass see the mainte
     expect(screen.queryByTestId('checkout')).toBeNull();
     // No Sign out: it would answer 503 too (proposal reading 8).
     expect(screen.queryByTestId('user-menu-sign-out')).toBeNull();
+  });
+
+  it('Scenario: The staff notice link — a link to SITE_ORIGIN/status (add-public-website-pages task 7.5 · PS7 ★)', async () => {
+    render({ 'GET /api/v1/me': maintenance() }, 'en', 'https://point.test/status');
+    const link = await screen.findByTestId('maintenance-notice-status');
+    expect(link.getAttribute('href')).toBe('https://point.test/status');
+    expect(link.textContent).toBe('See the public status page');
+  });
+
+  it('shows no status link while the layout gives none', async () => {
+    render({ 'GET /api/v1/me': maintenance() });
+    await screen.findByTestId('maintenance-notice');
+    expect(screen.queryByTestId('maintenance-notice-status')).toBeNull();
   });
 
   it('Scenario: A message in one language only — Myanmar empty, the English message is shown', async () => {

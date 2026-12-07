@@ -33,6 +33,7 @@ export interface ServiceChanges {
   description_en?: string | null;
   public_description_mm?: string | null;
   public_description_en?: string | null;
+  pricing_mode?: number;
   buffer_minutes?: number;
   show_on_website?: boolean;
   status?: number;
@@ -57,6 +58,14 @@ const SELECT = {
   archived_at: true,
   updated_at: true,
 } as const;
+
+/** One `branch_services` row as the sale write reads it. */
+export interface BranchServiceRow {
+  readonly id: string;
+  readonly branch_id: string;
+  readonly status: number;
+  readonly duration_minutes: number;
+}
 
 @Injectable()
 export class ServiceWritesRepository {
@@ -170,6 +179,42 @@ export class ServiceWritesRepository {
         updated_at: at,
       })),
     });
+  }
+
+  /** The branch rows of the listed branches, locked `FOR UPDATE` in `branch_id` order (design D4). */
+  async lockBranchRows(
+    tx: Tx,
+    serviceId: string,
+    branchIds: readonly string[],
+  ): Promise<readonly BranchServiceRow[]> {
+    if (branchIds.length === 0) return [];
+    return tx.$queryRaw<BranchServiceRow[]>`
+      SELECT id, branch_id, status, duration_minutes FROM branch_services
+       WHERE service_id = ${serviceId}::uuid AND branch_id = ANY(${[...branchIds]}::uuid[])
+       ORDER BY branch_id FOR UPDATE`;
+  }
+
+  /** The branches where the service is sold (status 1), in `branch_id` order. */
+  async soldBranchIds(tx: Tx, serviceId: string): Promise<readonly string[]> {
+    const rows = await tx.branch_services.findMany({
+      where: { service_id: serviceId, status: 1 },
+      select: { branch_id: true },
+      orderBy: { branch_id: 'asc' },
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'ServiceWritesRepository.soldBranchIds').map(
+      (row) => row.branch_id,
+    );
+  }
+
+  /** The sale switch and duration of one branch row. */
+  updateBranchRow(
+    tx: Tx,
+    id: string,
+    members: { readonly status: number; readonly duration_minutes: number },
+    at: Date,
+  ): Promise<unknown> {
+    return tx.branch_services.update({ where: { id }, data: { ...members, updated_at: at } });
   }
 
   update(tx: Tx, id: string, members: ServiceChanges, at: Date): Promise<unknown> {

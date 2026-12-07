@@ -57,6 +57,7 @@ const SUPPORTING = [
   'DataText',
   'ActionMenu',
   'ChoiceGroup',
+  'CheckboxGroup',
   'Switch',
   'UnsavedChanges',
 ];
@@ -65,9 +66,9 @@ const SUPPORTING = [
 const PENDING: readonly string[] = [];
 
 describe('catalogue manifest', () => {
-  it('Scenario: Every shared component has a demo — 38 + 11 names, each with at least one demo', () => {
+  it('Scenario: Every shared component has a demo — 38 + 12 names, each with at least one demo', () => {
     expect(AD_IMPL_02).toHaveLength(38);
-    expect(SUPPORTING).toHaveLength(11);
+    expect(SUPPORTING).toHaveLength(12);
     const expected = [...AD_IMPL_02, ...SUPPORTING].filter((name) => !PENDING.includes(name));
     expect(MANIFEST.map((entry) => entry.name).sort()).toEqual([...expected].sort());
     for (const entry of MANIFEST) expect(entry.demos.length).toBeGreaterThan(0);

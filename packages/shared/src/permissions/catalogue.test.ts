@@ -60,18 +60,24 @@ const PART6_STOCK_MODULES = new Set(['stock']);
 const PART7_CASHOUT_MODULES = new Set(['cashout']);
 /** The Part 7 §10 modules of add-finance-master-lists: the cash-out reason and the finance category lists. */
 const PART7_FINANCE_LIST_MODULES = new Set(['cashout_reason', 'finance_category']);
-/** The five report modules of add-reports-sales (below); report ⑥ is gated by `pnl.view`. */
+/** The nine report modules of add-reports-sales and add-reports-operations (below); report ⑥ is gated by `pnl.view`. */
 const PART8_REPORT_MODULES = new Set([
   'report_sales',
   'report_barber_performance',
   'report_payments',
   'report_discounts_refunds',
   'report_closing_cash',
+  'report_commission_payroll',
+  'report_attendance_leave',
+  'report_bookings_customers',
+  'report_stock',
 ]);
 /** The `transfer` module of add-stock-transfers (below); `purchase` comes with add-purchases. */
 const PART6_TRANSFER_MODULES = new Set(['transfer']);
 /** The `leave` module of add-leave-requests (below); `leave_type` is the master list of add-leave-types. */
 const PART2_LEAVE_MODULES = new Set(['leave']);
+/** The `attendance` module of add-attendance-records (below); `attendance_qr` is the branch QR of add-attendance-clock. */
+const PART5_ATTENDANCE_MODULES = new Set(['attendance']);
 /** The `purchase` module of add-purchases (below). */
 const PART6_PURCHASE_MODULES = new Set(['purchase']);
 
@@ -154,6 +160,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART3_MODULES,
       ...PART4_MODULES,
       ...PART5_ATTENDANCE_QR_MODULES,
+      ...PART5_ATTENDANCE_MODULES,
       ...PART5_MODULES,
       ...PART5_CATEGORY_MODULES,
       ...PART5_COMMISSION_MODULES,
@@ -562,7 +569,7 @@ describe('add-stock-counts · inventory · Stock counts have one permission code
 // add-reports-sales task 1.2 — spec "Reports ① – ⑤ have one view code each" (Part 8 §14 · D-RPT-01): five crud codes
 // at branch level, module `report_<key>`, and no code for report ⑥. The seed roles: base-seed.int.test.ts.
 describe('add-reports-sales · reports-dashboards · Reports ① – ⑤ have one view code each', () => {
-  it('holds the five codes, each branch level with its label key', () => {
+  it('holds the nine codes, each branch level with its label key — ⑦ is private', () => {
     const reports = PERMISSIONS.filter((entry) => PART8_REPORT_MODULES.has(entry.module));
     expect(
       reports.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
@@ -573,7 +580,15 @@ describe('add-reports-sales · reports-dashboards · Reports ① – ⑤ have on
         'report_payments',
         'report_discounts_refunds',
         'report_closing_cash',
-      ].map((module) => [`${module}.view`, 'crud · branch', `permission.${module}.view`]),
+        'report_commission_payroll',
+        'report_attendance_leave',
+        'report_bookings_customers',
+        'report_stock',
+      ].map((module) => [
+        `${module}.view`,
+        module === 'report_commission_payroll' ? 'crud · private' : 'crud · branch',
+        `permission.${module}.view`,
+      ]),
     );
   });
 
@@ -678,6 +693,28 @@ describe('add-leave-requests · leave · The leave module has five permission co
 
   it('types a leave code', () => {
     const code: PermissionCode = 'leave.approve';
+    expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-attendance-records task 1.2 — spec "The attendance module has four permission codes" (Part 5 §14 ·
+// ADR-011 · ADR-012 · API-PERM-06 · D-ROLE-09): three crud codes and the special `attendance.resolve`, all at
+// branch level, each with its label key. The seed roles: base-seed.int.test.ts.
+describe('add-attendance-records · attendance · The attendance module has four permission codes', () => {
+  it('holds the four codes, each branch level with its label key', () => {
+    const attendance = PERMISSIONS.filter((entry) => PART5_ATTENDANCE_MODULES.has(entry.module));
+    expect(
+      attendance.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['attendance.view', 'crud · branch', 'permission.attendance.view'],
+      ['attendance.create', 'crud · branch', 'permission.attendance.create'],
+      ['attendance.update', 'crud · branch', 'permission.attendance.update'],
+      ['attendance.resolve', 'special · branch', 'permission.attendance.resolve'],
+    ]);
+  });
+
+  it('types an attendance code', () => {
+    const code: PermissionCode = 'attendance.resolve';
     expect(permissionLevel(code)).toBe('branch');
   });
 });
@@ -834,6 +871,25 @@ describe('add-commission-plans · commission · Five private permission codes', 
     const assign: PermissionCode = 'commission.assign';
     expect(permissionLevel(assign)).toBe('private');
     expect(permissionLevel('commission.view')).toBe('private');
+  });
+});
+
+// add-reports-operations task 1.2 — spec "Reports ⑦ – ⑩ have one view code each" (Part 8 §14 · P5-RULE-01 · owner F1),
+// Scenario: The private code is private.
+describe('add-reports-operations · reports-dashboards · Reports ⑦ – ⑩ have one view code each', () => {
+  it('Scenario: The private code is private — ⑦ private, ⑧ ⑨ ⑩ branch', () => {
+    const level = (code: string) => PERMISSIONS.find((entry) => entry.code === code)?.level;
+    expect(level('report_commission_payroll.view')).toBe('private');
+    expect(level('report_attendance_leave.view')).toBe('branch');
+    expect(level('report_bookings_customers.view')).toBe('branch');
+    expect(level('report_stock.view')).toBe('branch');
+  });
+
+  it('types the four codes', () => {
+    const code: PermissionCode = 'report_commission_payroll.view';
+    expect(permissionLevel(code)).toBe('private');
+    const stock: PermissionCode = 'report_stock.view';
+    expect(permissionLevel(stock)).toBe('branch');
   });
 });
 

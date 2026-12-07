@@ -19,6 +19,8 @@ const FIXTURE_SERVICES = [
 export interface CatalogueSnapshot {
   readonly services: { id: string; name_mm: string; name_en: string | null; sort_order: number }[];
   readonly priceIds: string[];
+  /** The sale rows of the fixture services: status and duration, put back after a branch-sale write. */
+  readonly branchRows: { id: string; status: number; duration_minutes: number }[];
   readonly category: { name_mm: string; name_en: string | null };
 }
 
@@ -35,7 +37,11 @@ export async function snapshotCatalogue(prisma: PrismaService): Promise<Catalogu
     where: { id: serviceCategories.SERVICES },
     select: { name_mm: true, name_en: true },
   });
-  return { services: rows, priceIds: prices.map((row) => row.id), category };
+  const branchRows = await prisma.branch_services.findMany({
+    where: { service_id: { in: FIXTURE_SERVICES } },
+    select: { id: true, status: true, duration_minutes: true },
+  });
+  return { services: rows, priceIds: prices.map((row) => row.id), branchRows, category };
 }
 
 export async function restoreCatalogue(
@@ -60,6 +66,12 @@ export async function restoreCatalogue(
     where: { id: { in: snapshot.priceIds } },
     data: { effective_to: null, archived_at: null },
   });
+  for (const row of snapshot.branchRows) {
+    await prisma.branch_services.update({
+      where: { id: row.id },
+      data: { status: row.status, duration_minutes: row.duration_minutes },
+    });
+  }
   for (const row of snapshot.services) {
     await prisma.services.update({
       where: { id: row.id },

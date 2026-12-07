@@ -21,5 +21,77 @@
     },
     "none": "—",
     "emptyFiltered": "ဤစစ်ထုတ်မှုနှင့် ကိုက်ညီသော ဝန်ဆောင်မှု မရှိပါ။"
+  },
+  "category": {
+    "title": "Category များ",
+    "label": "Category များ အစဉ်လိုက်",
+    "new": "Category ထည့်မယ်",
+    "empty": "Category မရှိသေးပါ။",
+    "rename": "အမည်ပြင်မယ်",
+    "form": {
+      "titleNew": "Category ထည့်မယ်",
+      "titleEdit": "Category အမည်ပြင်မယ်"
+    },
+    "field": {
+      "name": "အမည်",
+      "status": "အခြေအနေ",
+      "active": "အသုံးပြုဆဲ",
+      "inactive": "ပိတ်ထား"
+    },
+    "toast": {
+      "saved": "Category သိမ်းပြီးပါပြီ",
+      "archived": "Category ကို archive လုပ်ပြီးပါပြီ",
+      "reordered": "အစဉ် သိမ်းပြီးပါပြီ"
+    },
+    "archive": {
+      "title": "Category Archive လုပ်မယ်",
+      "confirm": "“{name}” ကို archive လုပ်မလား။ ဝန်ဆောင်မှုအသစ်အတွက် နောက်ထပ် မပြတော့ပါ။ ပြန်ပြင်၍ မရပါ။",
+      "action": "Archive လုပ်မယ်"
+    }
+  },
+  "form": {
+    "section": {
+      "details": "အသေးစိတ်",
+      "branches": "ဆိုင်ခွဲများ"
+    },
+    "category": "အမျိုးအစား",
+    "name": "အမည်",
+    "description": "အတွင်းသုံး ဖော်ပြချက်",
+    "pricing": "စျေးနှုန်းပုံစံ",
+    "buffer": "ကြားဖြတ်ချိန် (မိနစ်)",
+    "status": "အခြေအနေ",
+    "active": "ဖွင့်ထား",
+    "inactive": "ပိတ်ထား",
+    "showOnWebsite": "Website မှာ ပြမယ်",
+    "publicDescription": "အများပြ ဖော်ပြချက်",
+    "yes": "ပြမယ်",
+    "no": "မပြပါ",
+    "sold": "ရောင်းမယ်",
+    "duration": "ကြာချိန် (မိနစ်)",
+    "soldAt": "{code} မှာ ရောင်းမယ်",
+    "soldFor": "ရောင်းမယ် · {n} မိနစ်",
+    "notSold": "မရောင်းပါ",
+    "none": "—",
+    "reload": "Reload",
+    "loading": "ဖွင့်နေပါတယ်"
+  },
+  "tab": {
+    "label": "ဝန်ဆောင်မှု၏ အပိုင်းများ",
+    "details": "အသေးစိတ်",
+    "branches": "ဆိုင်ခွဲများ",
+    "website": "Website"
+  },
+  "page": {
+    "archived": "သိမ်းဆည်းထားပြီး"
+  },
+  "archive": {
+    "action": "သိမ်းဆည်းမည်",
+    "title": "ဝန်ဆောင်မှု သိမ်းဆည်းမည်",
+    "consequence": "“{name}” ကို ဆက်မရောင်းတော့ဘဲ စာရင်းအားလုံးမှ ပျောက်သွားပါမယ်။ ရောင်းပြီးသား၊ ပြေစာနဲ့ ဈေးနှုန်းတွေ ကျန်ပါတယ်။",
+    "confirm": "ဝန်ဆောင်မှု သိမ်းဆည်းမည်",
+    "done": "ဝန်ဆောင်မှု သိမ်းဆည်းပြီးပါပြီ"
+  },
+  "toast": {
+    "saved": "ဝန်ဆောင်မှု သိမ်းပြီးပါပြီ"
   }
 }

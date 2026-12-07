@@ -26,13 +26,14 @@ import {
   StockAdjustmentReasonsRepository,
 } from '../repositories/stock-adjustment-reasons.repository.js';
 import { toAdjustmentReason } from './adjustment-reason-mapper.js';
+import { WRITE_OFF_SETTING_KEY, WriteOffSetting } from './write-off-setting.js';
 
 // P6.RSN.02 – 05 — the company-master writes of the stock adjustment reasons (add-product-catalogue design
 // D1 / D4 / D7 / D8 / D9 · 🔒 D-STK-05: disabled and enabled, never deleted, never archived). Each runs
 // inside the caller's TransactionRunner.run; the reason row is the only row lock taken first and every check
 // runs after it (CG-DB-06). Each committed write leaves one audit row with branch_id NULL — a company
 // master (P6-RULE-15 · API-AUD-01). The write-off setting's lock on a disable (409 `reason_in_use_by_setting`)
-// arrives with `add-product-lines` (PC8 ★).
+// is add-product-lines design D10 (PC8 ★): the setting is read after the reason row is locked.
 
 export const ADJUSTMENT_REASON_CREATE = 'stock_adjustment_reason.create';
 export const ADJUSTMENT_REASON_UPDATE = 'stock_adjustment_reason.update';
@@ -62,6 +63,7 @@ export class AdjustmentReasonWrites {
     private readonly company: CurrentCompany,
     private readonly audit: Audit,
     private readonly clock: Clock,
+    private readonly writeOff: WriteOffSetting,
   ) {}
 
   /**
@@ -92,7 +94,7 @@ export class AdjustmentReasonWrites {
       before: null,
       after: storedMembers(row),
     });
-    return toAdjustmentReason(row);
+    return this.answer(row);
   }
 
   /**
@@ -110,7 +112,7 @@ export class AdjustmentReasonWrites {
     const { before, after } = changedMembers(stored, members, EDITABLE);
     if (Object.keys(after).length === 0) {
       this.audit.skip();
-      return toAdjustmentReason(stored);
+      return this.answer(stored);
     }
     if (
       'name_mm' in after &&
@@ -128,12 +130,15 @@ export class AdjustmentReasonWrites {
       before,
       after,
     });
-    return toAdjustmentReason(await this.read(tx, companyId, id));
+    return this.answer(await this.read(tx, companyId, id));
   }
 
   /**
    * P6.RSN.04 — disable or enable: the row stays in its place with its references; the status it already
-   * has answers 200 and writes nothing (no audit row). The audit action follows the status sent.
+   * has answers 200 and writes nothing (no audit row). The audit action follows the status sent. A disable
+   * of the reason the write-off setting points at is 409 `reason_in_use_by_setting` (add-product-lines
+   * design D10): the setting is read after the row lock, so a setting write that holds the reason
+   * `FOR SHARE` has committed first, and nothing is written and no audit row is left. Enabling is not checked.
    */
   async setStatus(
     tx: Tx,
@@ -144,7 +149,15 @@ export class AdjustmentReasonWrites {
     const stored = await this.lock(tx, companyId, id);
     if (stored.status === body.status) {
       this.audit.skip();
-      return toAdjustmentReason(stored);
+      return this.answer(stored);
+    }
+    if (
+      body.status === AdjustmentReasonStatus.INACTIVE &&
+      (await this.writeOff.reasonId()) === id
+    ) {
+      throw new ProblemException(ErrorCode.REASON_IN_USE_BY_SETTING, 409, {
+        context: { key: WRITE_OFF_SETTING_KEY },
+      });
     }
     await this.repository.updateMembers(tx, id, { status: body.status }, this.clock.now());
     await this.audit.emit({
@@ -158,7 +171,7 @@ export class AdjustmentReasonWrites {
       before: { status: stored.status },
       after: { status: body.status },
     });
-    return toAdjustmentReason(await this.read(tx, companyId, id));
+    return this.answer(await this.read(tx, companyId, id));
   }
 
   /**
@@ -194,7 +207,13 @@ export class AdjustmentReasonWrites {
       AdjustmentReasonStatus.INACTIVE,
       AdjustmentReasonStatus.ACTIVE,
     ]);
-    return rows.map(toAdjustmentReason);
+    const inUseId = await this.writeOff.reasonId();
+    return rows.map((row) => toAdjustmentReason(row, inUseId));
+  }
+
+  /** The reason as the wire has it, with `used_by_setting` read now. */
+  private async answer(row: AdjustmentReasonRow): Promise<AdjustmentReason> {
+    return toAdjustmentReason(row, await this.writeOff.reasonId());
   }
 
   /** The row locked FOR UPDATE first (design D4); 404 for an id that is no reason of the company. */

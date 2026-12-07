@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  type BranchesSetBody,
   ErrorCode,
   FieldIssueCode,
   type ServiceCreateBody,
@@ -9,15 +10,18 @@ import {
   type ServiceOrderBody,
   type ServiceUpdateBody,
   todayMmt,
+  toMmtIso,
 } from '@point/shared';
 
 import { Clock } from '../../../common/clock/clock.js';
 import { type Tx, TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { isUuid, uuidV7 } from '../../../common/http/uuid-v7.js';
-import { Audit } from '../../platform/index.js';
-import { CurrentCompany } from '../../people/index.js';
+import { BranchCodes, CurrentCompany } from '../../people/index.js';
+import { Audit, SiteContent } from '../../platform/index.js';
 import { CatalogueOrder } from '../catalogue-order.js';
+import { ServiceOptions } from '../options/service-options.js';
+import { PriceRows } from '../prices/price-rows.js';
 import { ServiceListRepository } from '../repositories/service-list.repository.js';
 import {
   type ServiceChanges,
@@ -33,11 +37,16 @@ import { assertNoZawgyi } from '../zawgyi.js';
 // one TransactionRunner.run each (READ COMMITTED), locks first and checks after them (category, then service,
 // then price rows), one audit row per committed change with `branch_id` NULL (company master — P8-RULE-06).
 // Archived rows are history only: a write that names one is 404 (Recorded reading 3). An unchanged edit and a
-// repeated archive write nothing. The archive (P2.SVC.05), the sale per branch (P2.SVC.06) and the site event follow.
+// repeated archive write nothing. The archive (P2.SVC.05) and the sale per branch (P2.SVC.06) close the price rows
+// as of today in the same transaction (D6); every write that changes a service the website shows queues one
+// `site.revalidate` with the tags `services` and `branch:<code>` of the branches where it is sold before or after
+// (D10 · Recorded reading 12).
 
 export const SERVICE_CREATE = 'service.create';
 export const SERVICE_UPDATE = 'service.update';
 export const SERVICE_REORDER = 'service.reorder';
+export const SERVICE_ARCHIVE = 'service.archive';
+export const SERVICE_BRANCHES_SET = 'service.branches_set';
 
 const ENTITY = 'services';
 const notFound = () => new ProblemException(ErrorCode.NOT_FOUND, 404);
@@ -81,16 +90,21 @@ export class ServiceWrites {
     private readonly listRepository: ServiceListRepository,
     private readonly detail: ServiceDetail,
     private readonly order: CatalogueOrder,
+    private readonly options: ServiceOptions,
     private readonly audit: Audit,
     private readonly company: CurrentCompany,
     private readonly clock: Clock,
+    private readonly priceRows: PriceRows,
+    private readonly branchCodes: BranchCodes,
+    private readonly site: SiteContent,
   ) {}
 
   /** P2.SVC.02 — an ACTIVE service, last in its category, and its `branch_services` rows. */
   create(body: ServiceCreateBody): Promise<ServiceDto> {
     return this.runner.run(async (tx) => {
       assertNoZawgyi(texts(body));
-      if (body.pricing_mode === ServicePricingMode.OPTIONS)
+      // An OPTIONS service brings its options (P2-RULE-02 · design D5); refused before any lock or insert.
+      if (body.pricing_mode === ServicePricingMode.OPTIONS && body.options === undefined)
         throw new ProblemException(ErrorCode.OPTIONS_REQUIRED, 422);
       const now = this.clock.now();
       // The category is read under `FOR SHARE`: an archive racing this create waits, so no row is orphaned.
@@ -126,6 +140,12 @@ export class ServiceWrites {
         })),
         now,
       );
+      // The rules of the options write apply to `options`; no simple price exists yet, so no warning. A SIMPLE
+      // service has no groups (P2-RULE-02): an `options` member sent with `pricing_mode` 1 is not read.
+      const options =
+        body.pricing_mode === ServicePricingMode.OPTIONS && body.options !== undefined
+          ? (await this.options.set(tx, id, body.options)).view.groups
+          : undefined;
       const row = await this.stored(tx, id);
       await this.audit.emit({
         action: SERVICE_CREATE,
@@ -133,8 +153,14 @@ export class ServiceWrites {
         entity_id: id,
         branch_id: null,
         before: null,
-        after: { ...members(row), branches },
+        after: { ...members(row), branches, ...(options === undefined ? {} : { options }) },
       });
+      if (body.show_on_website) {
+        await this.touchSite(
+          tx,
+          branches.filter((item) => item.sold).map((item) => item.branch_id),
+        );
+      }
       return this.detail.get(tx, id, VIEWER);
     });
   }
@@ -150,7 +176,12 @@ export class ServiceWrites {
       const stored = await this.lockLive(tx, id);
       assertFresh(stored.updated_at, body.expected_updated_at);
       assertNoZawgyi(texts(body));
-      if (body.pricing_mode === ServicePricingMode.OPTIONS)
+      // SIMPLE → OPTIONS goes through `PUT …/options` only (P2-RULE-02 · D5); 2 on a service that is already
+      // OPTIONS changes nothing (a form that sends its whole body keeps working).
+      if (
+        body.pricing_mode === ServicePricingMode.OPTIONS &&
+        stored.pricing_mode === ServicePricingMode.SIMPLE
+      )
         throw new ProblemException(ErrorCode.USE_OPTIONS_ENDPOINT, 422);
       const moved = body.category_id !== undefined && body.category_id !== stored.category_id;
       if (moved && (target === null || target.archived_at !== null)) throw categoryInactive();
@@ -170,6 +201,8 @@ export class ServiceWrites {
       ) {
         throw alreadyExists();
       }
+      // OPTIONS → SIMPLE: refused while a combination is priced, else the groups, values and variants are archived.
+      if (changes.pricing_mode === ServicePricingMode.SIMPLE) await this.options.toSimple(tx, id);
       await this.repository.update(tx, id, changes, this.clock.now());
       const row = await this.stored(tx, id);
       const shown = members(row);
@@ -186,6 +219,134 @@ export class ServiceWrites {
           changed.map((member) => [member, shown[member as keyof typeof shown]]),
         ),
       });
+      await this.touchSite(tx, await this.repository.soldBranchIds(tx, id));
+      return { ...(await this.detail.get(tx, id, VIEWER)), warnings: [] };
+    });
+  }
+
+  /**
+   * P2.SVC.05 — `archived_at` now, every non-archived price row closed as of today in the same transaction (D6); a
+   * repeat answers 200 with the row unchanged and no audit row. Nothing is deleted.
+   */
+  archive(id: string): Promise<ServiceDto & { warnings: [] }> {
+    return this.runner.run(async (tx) => {
+      const stored = isUuid(id) ? await this.repository.lock(tx, id) : null;
+      if (stored === null) throw notFound();
+      if (stored.archived_at !== null) {
+        this.audit.skip();
+        return { ...(await this.detail.get(tx, id, VIEWER)), warnings: [] };
+      }
+      const now = this.clock.now();
+      const sold = await this.repository.soldBranchIds(tx, id);
+      const closed = await this.priceRows.closeAsOfToday(
+        tx,
+        { service_id: id },
+        todayMmt(now),
+        now,
+      );
+      await this.repository.update(tx, id, { archived_at: now }, now);
+      await this.audit.emit({
+        action: SERVICE_ARCHIVE,
+        entity_type: ENTITY,
+        entity_id: id,
+        branch_id: null,
+        before: { archived_at: null },
+        after: { archived_at: toMmtIso(now), closed_prices: closed },
+      });
+      await this.touchSite(tx, sold);
+      return { ...(await this.detail.get(tx, id, VIEWER)), warnings: [] };
+    });
+  }
+
+  /**
+   * P2.SVC.06 — one `branch_services` row per item: sold → `status` 1, not sold → 0, with its duration there. An
+   * item that changes nothing writes nothing; a branch un-sold closes that branch's price rows as of today; one
+   * audit row per branch written. The guard has checked the caller's grant per item; here an item naming no branch of
+   * the company answers 403 `out_of_scope` with its field (Recorded reading 4).
+   */
+  setBranches(id: string, body: BranchesSetBody): Promise<ServiceDto & { warnings: [] }> {
+    return this.runner.run(async (tx) => {
+      await this.lockLive(tx, id);
+      const codes = await this.branchCodes.codesOf(
+        tx,
+        body.items.map((item) => item.branch_id),
+      );
+      const unknown = body.items.flatMap((item, index) =>
+        codes.has(item.branch_id)
+          ? []
+          : [{ field: `items[${String(index)}].branch_id`, code: ErrorCode.OUT_OF_SCOPE }],
+      );
+      if (unknown.length > 0) {
+        throw new ProblemException(ErrorCode.OUT_OF_SCOPE, 403, { errors: unknown });
+      }
+      const rows = new Map(
+        (
+          await this.repository.lockBranchRows(
+            tx,
+            id,
+            body.items.map((item) => item.branch_id),
+          )
+        ).map((row) => [row.branch_id, row]),
+      );
+      const now = this.clock.now();
+      const today = todayMmt(now);
+      const changedBranches: string[] = [];
+      for (const item of body.items) {
+        const row = rows.get(item.branch_id);
+        const status = item.sold ? 1 : 0;
+        if (
+          row !== undefined &&
+          row.status === status &&
+          row.duration_minutes === item.duration_minutes
+        ) {
+          continue;
+        }
+        if (row === undefined) {
+          await this.repository.insertBranches(
+            tx,
+            id,
+            [{ id: uuidV7(now.getTime() + changedBranches.length + 1), ...item }],
+            now,
+          );
+        } else {
+          await this.repository.updateBranchRow(
+            tx,
+            row.id,
+            { status, duration_minutes: item.duration_minutes },
+            now,
+          );
+        }
+        const closed = item.sold
+          ? null
+          : await this.priceRows.closeAsOfToday(
+              tx,
+              { service_id: id, branch_id: item.branch_id },
+              today,
+              now,
+            );
+        changedBranches.push(item.branch_id);
+        await this.audit.emit({
+          action: SERVICE_BRANCHES_SET,
+          entity_type: ENTITY,
+          entity_id: id,
+          branch_id: item.branch_id,
+          before:
+            row === undefined
+              ? null
+              : { sold: row.status === 1, duration_minutes: row.duration_minutes },
+          after: {
+            sold: item.sold,
+            duration_minutes: item.duration_minutes,
+            ...(closed === null ? {} : { closed_prices: closed }),
+          },
+        });
+      }
+      if (changedBranches.length === 0) {
+        this.audit.skip();
+      } else {
+        // The branches whose sale row changed: "B3 duration" refreshes the page of B3 alone (spec scenario).
+        await this.touchSite(tx, changedBranches);
+      }
       return { ...(await this.detail.get(tx, id, VIEWER)), warnings: [] };
     });
   }
@@ -233,6 +394,16 @@ export class ServiceWrites {
     });
   }
 
+  /**
+   * One `site.revalidate` for the services page and the page of each branch in `branchIds` (the branches where the
+   * service is sold before or after the write), the codes in code order (D10 · API-PUB-03). No branch — a service
+   * sold nowhere — still refreshes `services`.
+   */
+  private async touchSite(tx: Tx, branchIds: readonly string[]): Promise<void> {
+    const codes = [...(await this.branchCodes.codesOf(tx, branchIds)).values()].sort();
+    await this.site.touch(tx, ['services', ...codes.map((code) => `branch:${code}` as const)]);
+  }
+
   /** The members that differ from the stored row; `category_id` and the position are decided by the caller. */
   private changesOf(stored: ServiceRow, body: ServiceUpdateBody): ServiceChanges {
     const changes: ServiceChanges = {};
@@ -248,6 +419,11 @@ export class ServiceWrites {
       changes.public_description_mm = body.public_description_mm;
     if (differs(body.public_description_en, stored.public_description_en))
       changes.public_description_en = body.public_description_en;
+    if (
+      body.pricing_mode === ServicePricingMode.SIMPLE &&
+      differs(body.pricing_mode, stored.pricing_mode)
+    )
+      changes.pricing_mode = body.pricing_mode;
     if (differs(body.buffer_minutes, stored.buffer_minutes))
       changes.buffer_minutes = body.buffer_minutes;
     if (differs(body.show_on_website, stored.show_on_website))
