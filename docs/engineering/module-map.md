@@ -93,7 +93,8 @@ period, scope, runner, comparison, tables, catalogue and the one controller of P
 and imports no business module. Each report is a definition registered at module start by the module that owns its
 data: `sales/reports` (① – ④), `cash-closing/reports` (⑤) and `finance/reports` (⑥). The report queries are read-only
 and run in one `REPEATABLE READ READ ONLY` snapshot (`TransactionRunner.snapshot`); ② and ④ join `visits` (`delivery`)
-and `customers` (`booking`) inside `sales` repositories, and the shell reads `branches` (`people`) for the company
+and `customers` (`booking`) inside `sales` repositories, ① also reads `services`, `products`, the two category tables,
+`visits`, `employees` and `branches` for names, line kinds and flags, and the shell reads `branches` (`people`) for the company
 scope. These are the standing read-only cross-module exception of CG-ARCH-02 ("the report queries of ADR-015"); no
 report writes a table, so the ownership list gains no write.
 
