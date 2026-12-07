@@ -6,6 +6,7 @@ import {
   type PriceGridDto,
   type PriceGridWrite,
   ServicePricingMode,
+  branchRoom,
   moneyFromWire,
   todayMmt,
   toMmtIso,
@@ -162,6 +163,8 @@ export class PriceGridWriter {
       this.events.collect({
         name: 'catalogue.changed',
         payload: { entity: 'prices', id: serviceId, branch_id: target.branch_id },
+        // Only the affected branch (the target of a copy) — Part 2 §13 · API-RT-01, not every branch room.
+        rooms: [branchRoom(target.branch_id)],
       });
       await this.site.touch(tx, [
         'services',

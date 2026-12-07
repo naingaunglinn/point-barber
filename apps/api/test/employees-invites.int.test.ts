@@ -9,9 +9,9 @@ import { codeJobs, requestCode } from './helpers/sign-in.js';
 // add-employee-management tasks 7.1 and 7.2 — the auth spec requirements "The invite is resent only
 // while the user is INVITED and at most once every 60 seconds" and "Cancelling an invite disables the
 // login and keeps the record" (P1.EMP.13 / 14 · D-AUTH-03 · API-LIM-02 · P1-RULE-02). Monday 05/Oct/2026
-// from 9:00 AM MMT; the fake clock is moved by each scenario. The e-mail text of the resend (link only,
-// no token), the daily hold and "the way back" (status 0 then 1, task 5.x) are tests pending until PR 9 and
-// PR 11 merge.
+// from 9:00 AM MMT; the fake clock is moved by each scenario. The e-mail of the resend (link only, no
+// token) and the daily hold are in employees-invite-mail.int.test.ts (tasks 3.7 / 3.8); "the way back"
+// (status 0 then 1, task 5.x) is a test pending until PR 11 merges.
 const E = FIXTURE_IDS.employees;
 const { B3 } = FIXTURE_IDS.branches;
 type Caller = { readonly cookie: string };
@@ -131,8 +131,10 @@ describe('add-employee-management · auth · Cancelling an invite disables the l
   });
 
   it('Scenario: She can no longer sign in — a code request answers 202 and sends no mail', async () => {
+    // The resends of the first scenario queued invite jobs; a code request adds none.
+    const before = await codeJobs(t, 'thida@point.test');
     const res = await requestCode(t, 'thida@point.test');
     expect(res.status).toBe(202);
-    expect(await codeJobs(t, 'thida@point.test')).toBe(0);
+    expect(await codeJobs(t, 'thida@point.test')).toBe(before);
   });
 });

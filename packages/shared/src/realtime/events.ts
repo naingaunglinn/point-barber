@@ -10,10 +10,12 @@ import {
   ManualIncomeStatus,
   ProxyReason,
   RevokeReason,
+  StockCountStatus,
   VisitStatus,
 } from '../constants/status.js';
 import { NotificationCategory } from '../shapes.js';
 import { codeOf, wireDate, wireDateTime } from '../schemas/wire.js';
+import { SETTING_KEYS } from '../settings/catalogue.js';
 import { NOTIFICATION_TYPE_CODE_PATTERN, RECEIPT_NUMBER_PATTERN } from './guards.js';
 
 // The realtime event catalogue (API-RT-02 · add-realtime-gateway design D3). Created by add-receivables
@@ -45,6 +47,24 @@ export function defineRealtimeEvent<Shape extends z.ZodRawShape>(entry: {
 }): RealtimeEventEntry<Shape> {
   return entry;
 }
+
+/** `entity` of `catalogue.changed` (Part 2 §13) — the closed list, never a name. */
+export const CATALOGUE_ENTITIES = ['category', 'service', 'options', 'prices'] as const;
+
+/**
+ * Part 2 §13 · API-RT-03 (add-service-prices task 4.9): the catalogue changed — every PWA of the branch
+ * refetches its reference data (AD-PERF-03). Ids only; `branch_id` is the affected branch of a price write and
+ * is absent for a company-wide entity. The envelope lifts `branch_id` and names no entity.
+ */
+export const catalogueChanged = defineRealtimeEvent({
+  name: 'catalogue.changed',
+  payload: z.strictObject({
+    entity: z.enum(CATALOGUE_ENTITIES),
+    id: z.uuid(),
+    branch_id: z.uuid().optional(),
+  }),
+  entity: null,
+});
 
 /** `action` of `attendance.clocked` (Part 5 §15): a self clock-in / out, an automatic close, a manager's entry, a correction, a void. */
 export const ATTENDANCE_CLOCK_ACTIONS = [
@@ -305,6 +325,20 @@ export const sessionUpdatedEvent = defineRealtimeEvent({
   entity: null,
 });
 
+/**
+ * Part 1 §11 · API-RT-03 (add-settings-store task 3.13): a setting changed — the staff app reads its settings
+ * again. `key` is a key of `settings.json` (a closed list, never a value), `branch_id` the branch of an
+ * override and null for the company value; the envelope lifts `branch_id`. No entity. The room is `company`.
+ */
+export const settingsChanged = defineRealtimeEvent({
+  name: 'settings.changed',
+  payload: z.strictObject({
+    key: z.enum(SETTING_KEYS),
+    branch_id: z.uuid().nullable(),
+  }),
+  entity: null,
+});
+
 const visitStatusEvent = (name: string, status: number) =>
   defineRealtimeEvent({
     name,
@@ -342,6 +376,22 @@ export const visitStarted = defineRealtimeEvent({
   family: 'visit_sale',
 });
 
+/**
+ * add-stock-counts task 5.2 · Part 6 §11 · API-RT-02 / 03 (design D12): a count was started, entered, added to,
+ * posted or cancelled — the phones counting together refetch it. Ids, the status and the two progress numbers
+ * only: no expected quantity, no name, no note (owner RT-11 = B). The room is `branch:<the count's branch>`.
+ */
+export const stockCountUpdated = defineRealtimeEvent({
+  name: 'stock.count_updated',
+  payload: z.strictObject({
+    count_id: z.uuid(),
+    status: codeOf(StockCountStatus),
+    counted: z.int().min(0),
+    total: z.int().min(0),
+  }),
+  entity: { type: 'stock_counts', id_member: 'count_id' },
+});
+
 /** The catalogue, in alphabetical order of the event names. */
 export const REALTIME_EVENTS = [
   attendanceClocked,
@@ -349,6 +399,7 @@ export const REALTIME_EVENTS = [
   cashOutUpdated,
   cashReturnCancelled,
   cashReturnCreated,
+  catalogueChanged,
   eligibilityChanged,
   expenseUpdated,
   importUpdated,
@@ -364,6 +415,8 @@ export const REALTIME_EVENTS = [
   scheduleChanged,
   sessionRevoked,
   sessionUpdatedEvent,
+  settingsChanged,
+  stockCountUpdated,
   visitCompleted,
   visitFinished,
   visitIncomplete,
