@@ -8,6 +8,7 @@ import {
   Audit,
   CodeTables,
   CompanyOfSettings,
+  EarningsFlagUsers,
   PlatformModule,
   RealtimeDirectory,
   RecipientDirectory,
@@ -39,6 +40,7 @@ import { EmployeeEvents } from './employees/employee-events.js';
 import { StatusWarnings } from './employees/status-warnings.js';
 import { EmployeeCodes } from './employees/employee-codes.js';
 import { InvitedUsers } from './employees/invited-users.js';
+import { InviteMail } from './employees/invite-mail.js';
 import { EmployeeDirectory } from './employees/employee-directory.js';
 import { Employees } from './employees/employees.js';
 import { SessionAdminEvents } from './employees/session-admin-events.js';
@@ -130,6 +132,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     EmployeeCodes,
     // The INVITED users row is written by auth (add-ci-guards design D5, reading 1).
     InvitedUsers,
+    InviteMail,
     EmployeeListRepository,
     EmployeeDetailRepository,
     EmployeeWriteRepository,
@@ -187,6 +190,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly userNames: UserNames,
     private readonly uploaderNames: UploaderNames,
     private readonly settingBranches: SettingBranches,
+    private readonly earningsFlagUsers: EarningsFlagUsers,
+    private readonly peopleRepository: PeopleRepository,
     private readonly gateGrants: RegisteredGrantSource,
     private readonly realtimeDirectory: RealtimeDirectory,
     private readonly grantSource: GrantSource,
@@ -216,6 +221,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     this.settingBranches.use(
       async (branchId) => (await this.directory.branchSummaries([branchId])).length === 1,
     );
+    // The users whose own earnings flag is unset follow the company switch (add-settings-store task 3.14).
+    this.earningsFlagUsers.use((tx) => this.peopleRepository.userIdsWithoutEarningsFlag(tx));
     // The website management: a branch's code and the names behind a change (add-website-management
     // design D1).
     this.websitePeople.use({

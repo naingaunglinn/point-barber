@@ -47,6 +47,10 @@ export interface EmployeeUser {
   readonly id: string;
   readonly status: number;
   readonly invite_last_sent_at: Date | null;
+  readonly email: string;
+  readonly ui_language: number | null;
+  /** The employee's Myanmar name, the `{name}` of the invite mail. */
+  readonly name_mm: string;
 }
 
 @Injectable()
@@ -73,13 +77,24 @@ export class EmployeeWriteRepository {
     return rows[0]?.user_id ?? null;
   }
 
-  /** The login user of a locked employee: its id, status and `invite_last_sent_at` (D3 steps 5 – 6). */
+  /** The login user of a locked employee: its id, status, `invite_last_sent_at`, e-mail and language, with the employee's name (D3 steps 5 – 6). */
   async userOf(tx: Tx, employeeId: string): Promise<EmployeeUser> {
     const row = await tx.employees.findUniqueOrThrow({
       where: { id: employeeId },
-      select: { users: { select: { id: true, status: true, invite_last_sent_at: true } } },
+      select: {
+        name_mm: true,
+        users: {
+          select: {
+            id: true,
+            status: true,
+            invite_last_sent_at: true,
+            email: true,
+            ui_language: true,
+          },
+        },
+      },
     });
-    return row.users;
+    return { ...row.users, name_mm: row.name_mm };
   }
 
   /** The login user of the employee (the target of the events); null when there is no employee. */

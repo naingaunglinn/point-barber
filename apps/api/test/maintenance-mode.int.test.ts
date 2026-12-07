@@ -1,3 +1,4 @@
+import { COMPANY_ROOM } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -130,7 +131,11 @@ describe('add-settings-store · settings · Maintenance mode is switched by a co
       },
     ]);
     expect(events).toStrictEqual([
-      { name: 'settings.changed', payload: { key: 'system.maintenance', branch_id: null } },
+      {
+        name: 'settings.changed',
+        payload: { key: 'system.maintenance', branch_id: null },
+        rooms: [COMPANY_ROOM],
+      },
     ]);
   });
 
