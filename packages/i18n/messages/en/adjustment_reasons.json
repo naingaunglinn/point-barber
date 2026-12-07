@@ -21,5 +21,6 @@
     "disabled": "Reason disabled",
     "enabled": "Reason enabled",
     "reordered": "Order saved"
-  }
+  },
+  "usedBySetting": "Used for damaged refunds — it can't be disabled while chosen in Settings."
 }

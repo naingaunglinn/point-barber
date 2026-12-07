@@ -29,6 +29,8 @@ export interface CatalogueBuilder {
     service_id: string;
     amount: bigint;
     from: string;
+    /** The last day of the row (`YYYY-MM-DD`); open-ended without it. */
+    to?: string;
   }): Promise<string>;
   /** Archives a service or a category now. */
   archive(table: 'services' | 'service_categories', id: string, at?: Date): Promise<void>;
@@ -94,6 +96,7 @@ export async function catalogueBuilder(prisma: PrismaService): Promise<Catalogue
           location_type: LocationType.BRANCH,
           price_amount: row.amount,
           effective_from: new Date(`${row.from}T00:00:00Z`),
+          ...(row.to === undefined ? {} : { effective_to: new Date(`${row.to}T00:00:00Z`) }),
         },
       });
       return id;
