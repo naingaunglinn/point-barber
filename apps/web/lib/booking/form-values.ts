@@ -3,8 +3,10 @@ import { z } from 'zod';
 import {
   CATALOGUE_CODE_PREFIX,
   ClientMessageCode,
+  type Instant,
   LocationType,
   bookingCreateSchema,
+  businessDateOf,
   type BookingCreate,
 } from '@point/shared';
 
@@ -55,7 +57,7 @@ export function emptyBookingValues(
     employee_id: employeeId,
     items: [],
     // A prefilled start names its own day.
-    date: startsAt === '' ? today : startsAt.slice(0, 10),
+    date: startsAt === '' ? today : businessDateOf(startsAt as Instant),
     starts_at: startsAt,
   };
 }
