@@ -59,11 +59,15 @@ export class Sales {
     return this.items.activeServiceLines(db, saleIds);
   }
 
-  /** The OPEN sale of a new visit, carrying the visit's client_request_id (API-IDEM-02). */
+  /**
+   * The OPEN sale of a new visit, carrying the visit's client_request_id (API-IDEM-02). `customerId` is the
+   * booking's customer for a booking visit, null for a walk-in (add-booking-visit-start design D2 step 7).
+   */
   createOpenForVisit(
     tx: Tx,
     visit: { readonly id: string; readonly branch_id: string },
     key: string,
+    customerId: string | null = null,
   ): Promise<SaleRow> {
     const now = this.clock.now();
     return this.sales.insertOpen(tx, {
@@ -71,6 +75,7 @@ export class Sales {
       client_request_id: key,
       branch_id: visit.branch_id,
       visit_id: visit.id,
+      customer_id: customerId,
       at: now,
     });
   }
@@ -83,6 +88,7 @@ export class Sales {
       client_request_id: key,
       branch_id: branchId,
       visit_id: null,
+      customer_id: null,
       at: now,
     });
   }

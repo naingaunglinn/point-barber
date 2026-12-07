@@ -22,9 +22,13 @@ import { registerUploadPolicies } from './attachments/upload-policies.js';
 import { AuditReads } from './audit/audit-reads.js';
 import { Audit } from './audit/audit.service.js';
 import { AuditedInterceptor } from './audit/audited.js';
+import { BackupReports } from './backup/backup-reports.js';
 import { BackupRuns } from './backup/backup-runs.js';
 import { BackupRunsRepository } from './repositories/backup-runs.repository.js';
 import { BackupsController } from './backup/backups.controller.js';
+import { InternalBackupController } from './backup/internal-backups.controller.js';
+import { RestoreCommands } from './backup/restore-commands.js';
+import { RestoreLock } from './repositories/restore-lock.js';
 import { CodeTables } from './code-tables/code-tables.js';
 import { ChromiumDocumentRenderer } from './documents/chromium-renderer.js';
 import { DocumentRenderer } from './documents/document-renderer.js';
@@ -153,8 +157,9 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     StatusController,
     SystemJobsController,
     MaintenanceController,
-    // add-backup-restore A2 — the reads P8.BAK.01 / 02.
+    // add-backup-restore A2 / A3 — P8.BAK.01 – 04 and the internal P8.INT.01 – 03.
     BackupsController,
+    InternalBackupController,
     SettingsWriteController,
     AttachmentsController,
     // add-notifications-inbox A2 — the bell's reads (P8.NTF.01 / 02).
@@ -180,6 +185,9 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SystemJobs,
     BackupRunsRepository,
     BackupRuns,
+    BackupReports,
+    RestoreCommands,
+    RestoreLock,
     // add-jobs-panel — the two jobs of this change: exports.purge (D5) and integrity.check_weekly (D7).
     ExportsPurge,
     ReferenceCheckRepository,

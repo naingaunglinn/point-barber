@@ -20,6 +20,7 @@ import { CurrentCompany } from '../company/current-company.js';
 import { EmployeeCreateRepository } from '../repositories/employee-create.repository.js';
 import { EmployeeCodes } from './employee-codes.js';
 import { EmployeeDirectory } from './employee-directory.js';
+import { InviteMail } from './invite-mail.js';
 
 export const EMPLOYEE_CREATE = 'employee.create';
 
@@ -28,8 +29,8 @@ export const EMPLOYEE_CREATE = 'employee.create';
 // `employee_branches` row per `branch_ids` entry. Inserting rows nobody can reference yet takes no lock
 // (D1). Order (D3): Zawgyi check → `empcode` lock and the next code when none is sent (3.3 · 3.4) → the
 // user (a taken e-mail → 409, `context.field = "email"`) → the employee (a taken code → 409,
-// `context.field = "employee_code"`). The branch `FOR SHARE` and the website refresh (3.5), roles (3.6)
-// and the invite mail (3.7) arrive with later tasks.
+// `context.field = "employee_code"`) → the invite mail when `send_invite` is not false (3.7). The branch
+// `FOR SHARE` and the website refresh (3.5) and roles (3.6) arrive with later tasks.
 @Injectable()
 export class EmployeeCreator {
   constructor(
@@ -41,6 +42,7 @@ export class EmployeeCreator {
     private readonly directory: EmployeeDirectory,
     private readonly clock: Clock,
     private readonly codes: EmployeeCodes,
+    private readonly invite: InviteMail,
   ) {}
 
   create(body: EmployeeCreateBody): Promise<EmployeeDto> {
@@ -91,6 +93,14 @@ export class EmployeeCreator {
         todayMmt(now),
         now,
       );
+      // The default sends the invite; `send_invite = false` queues nothing and leaves `invite_last_sent_at` NULL.
+      if (body.send_invite !== false) {
+        await this.invite.send(
+          tx,
+          { id: userId, email: body.email.toLowerCase(), ui_language: null },
+          body.name_mm,
+        );
+      }
       await this.audit.emit({
         action: EMPLOYEE_CREATE,
         entity_type: 'employees',

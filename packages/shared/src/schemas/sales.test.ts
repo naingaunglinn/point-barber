@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { WarningCode } from '../constants/error-codes.js';
 import { quoteRequestSchema } from './catalog.js';
 import { customerLookupQuerySchema } from './customers.js';
 import {
@@ -9,6 +10,7 @@ import {
   myVisitsQuerySchema,
   paymentCollectorChangeSchema,
   paymentCreateSchema,
+  priceWarningParamsSchema,
   reasonBodySchema,
   receiptQuerySchema,
   saleItemCreateSchema,
@@ -438,6 +440,35 @@ describe('proxy members of START (add-proxy-recording)', () => {
     expect(result.error?.issues.map((issue) => issue.path)).toStrictEqual([
       ['performed_by_employee_id'],
     ]);
+  });
+});
+
+// add-booking-visit-start task 1.3 — the params of the two price warnings (P4-RULE-05 · API-DATA-10).
+describe('priceWarningParamsSchema', () => {
+  const line = '0199a3f2-1111-7000-8000-000000000001';
+
+  it('names the two warning codes', () => {
+    expect([WarningCode.BOOKED_PRICE_KEPT, WarningCode.PERFORMER_PRICE_LOWER]).toStrictEqual([
+      'booked_price_kept',
+      'performer_price_lower',
+    ]);
+  });
+
+  it('takes a whole performer amount and a null one', () => {
+    for (const amount of [8000, null]) {
+      const params = { sale_item_id: line, booked_amount: 10_000, performer_amount: amount };
+      expect(priceWarningParamsSchema.parse(params)).toStrictEqual(params);
+    }
+  });
+
+  it('refuses a string amount, a missing line id and a fraction', () => {
+    const base = { sale_item_id: line, booked_amount: 10_000, performer_amount: 8000 };
+    expect(priceWarningParamsSchema.safeParse({ ...base, performer_amount: '8000' }).success).toBe(
+      false,
+    );
+    expect(priceWarningParamsSchema.safeParse({ ...base, booked_amount: 1.5 }).success).toBe(false);
+    const { sale_item_id: _line, ...missing } = base;
+    expect(priceWarningParamsSchema.safeParse(missing).success).toBe(false);
   });
 });
 

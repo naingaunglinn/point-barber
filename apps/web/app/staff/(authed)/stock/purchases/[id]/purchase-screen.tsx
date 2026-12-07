@@ -16,6 +16,8 @@ import { usePurchase } from '../../../../../../lib/purchases/queries';
 import { screenProblem } from '../../../../../../lib/pos/problem';
 import { useGrantsMe } from '../../../../../../lib/session/grants';
 import { MainQueryState, RefusedPage } from '../../../../../../lib/session/main-query-state';
+import { PURCHASES_REALTIME_MAP } from '../../../../../../lib/realtime/purchases-map';
+import { useRealtime } from '../../../../../../lib/realtime/use-realtime';
 
 // /stock/purchases/[id] — one purchase (spec "The purchase page" · AD-WIZ-01 · AD-DET-03 · PU4 ★ – PU6 ★ · task 7.4):
 // the steps Draft → Sent to admin → Posted; a DRAFT the caller may edit is the draft form with its actions, every
@@ -144,6 +146,7 @@ function PurchaseDetail({ id }: Readonly<{ id: string }>) {
 }
 
 export function PurchaseScreen({ id }: Readonly<{ id: string }>) {
+  useRealtime(PURCHASES_REALTIME_MAP);
   const access = usePurchaseAccess();
   if (!access.any) return <RefusedPage code="forbidden" />;
   return <PurchaseDetail id={id} />;

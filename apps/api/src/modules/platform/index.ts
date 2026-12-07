@@ -64,6 +64,7 @@ export {
   type BookingReach,
   type BookingSearchPort,
   type CustomerSearchPort,
+  type EmployeeSearchPort,
   type SaleSearchPort,
   SearchPorts,
 } from './search/search-ports.js';
@@ -92,6 +93,7 @@ export {
 export { MaintenanceGate } from './settings/maintenance-gate.js';
 export {
   CompanyOfSettings,
+  EarningsFlagUsers,
   RegisteredGrantSource,
   SettingBranches,
   UserNames,

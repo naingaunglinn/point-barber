@@ -7,6 +7,7 @@ import {
   isLeaveTypeNameTaken,
   isPayrollRunOverlap,
   isUserEmailTaken,
+  isVisitOnePerBooking,
 } from './errors.js';
 
 // add-leave-types design D5 — the matcher behind 409 already_exists on a leave type's name.
@@ -69,6 +70,15 @@ describe('isPayrollRunOverlap', () => {
     expect(isPayrollRunOverlap(exclusion('23P01', 'leaves_no_overlap'))).toBe(false);
     expect(isPayrollRunOverlap(exclusion('23505', 'payroll_runs_no_overlap'))).toBe(false);
     expect(isPayrollRunOverlap(new Error('boom'))).toBe(false);
+  });
+});
+
+describe('isVisitOnePerBooking', () => {
+  it('matches a unique violation of visits_one_per_booking, from a model call or a raw query', () => {
+    expect(isVisitOnePerBooking(violation('visits_one_per_booking'))).toBe(true);
+    expect(isVisitOnePerBooking(violation('visits_one_per_booking', 'P2010'))).toBe(true);
+    expect(isVisitOnePerBooking(violation('payments_reference_unique'))).toBe(false);
+    expect(isVisitOnePerBooking(new Error('boom'))).toBe(false);
   });
 });
 

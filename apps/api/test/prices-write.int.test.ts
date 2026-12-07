@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 
-import { ErrorCode, type Mmk, businessDateOf, moneyToWire } from '@point/shared';
+import { ErrorCode, type Mmk, branchRoom, businessDateOf, moneyToWire } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { PrismaService } from '../src/common/database/prisma.service.js';
 import { type DomainEvent, DomainEvents } from '../src/common/events/domain-events.js';
 import { Assignments } from '../src/modules/people/index.js';
+import { InMemoryRealtimePublisher, RealtimePublisher } from '../src/modules/platform/index.js';
 import { PriceWriteRepository } from '../src/modules/catalog/repositories/price-write.repository.js';
 import { addPrice, priceBaseline } from './helpers/prices.js';
 import { type SeededApp, seededApp } from './helpers/seeded.js';
@@ -30,6 +31,7 @@ let s: SeededApp;
 let api: WalkinHttp;
 let prisma: PrismaService;
 let restore: () => Promise<void>;
+let publisher: InMemoryRealtimePublisher;
 const events: DomainEvent[] = [];
 
 beforeAll(async () => {
@@ -37,6 +39,9 @@ beforeAll(async () => {
   api = walkinHttp(s);
   prisma = s.app.get(PrismaService);
   restore = await priceBaseline(prisma);
+  const bound = s.app.get(RealtimePublisher);
+  if (!(bound instanceof InMemoryRealtimePublisher)) throw new Error('expected the in-memory fake');
+  publisher = bound;
   s.app.get(DomainEvents).on('catalogue.changed', (event) => {
     events.push(event);
   });
@@ -45,6 +50,7 @@ afterAll(() => s.close());
 afterEach(async () => {
   s.clock?.set(TODAY);
   events.length = 0;
+  publisher.clear();
   vi.restoreAllMocks();
   await restore();
 });
@@ -549,6 +555,30 @@ describe('P2.PRC.02 — audit, event and website refresh (task 4.8 · P2-RULE-12
       id: services.HAIRCUT,
       branch_id: branches.B3,
     });
+    // An unchanged repeat changes no row, so it raises nothing.
+    expect((await put(ADMIN, write(standard()))).status).toBe(200);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(events).toHaveLength(1);
+  });
+
+  it('Scenario: The event goes to branch:<B3> only — one envelope with branch_id B3, none for a repeat (task 4.9)', async () => {
+    await put(ADMIN, write(standard()));
+    await vi.waitFor(() => expect(events).toHaveLength(1));
+    expect(events[0]?.rooms).toStrictEqual([branchRoom(branches.B3)]);
+    await vi.waitFor(() => expect(publisher.messages).toHaveLength(1));
+    const [message] = publisher.messages;
+    expect(message?.rooms).toStrictEqual([branchRoom(branches.B3)]);
+    expect(message?.envelope).toMatchObject({
+      event: 'catalogue.changed',
+      branch_id: branches.B3,
+      entity_type: null,
+      entity_id: null,
+      data: { entity: 'prices', id: services.HAIRCUT },
+    });
+    expect(message?.envelope.data).not.toHaveProperty('branch_id');
+    expect((await put(ADMIN, write(standard()))).status).toBe(200);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(publisher.messages).toHaveLength(1);
   });
 
   it('Scenario: A refused write leaves nothing — no audit row and no event', async () => {

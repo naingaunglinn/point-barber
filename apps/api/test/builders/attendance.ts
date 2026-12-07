@@ -22,11 +22,12 @@ export interface RecordSpec {
   readonly voided?: boolean;
 }
 
-export async function attendanceRecord(prisma: PrismaService, spec: RecordSpec): Promise<void> {
+export async function attendanceRecord(prisma: PrismaService, spec: RecordSpec): Promise<string> {
   const clockIn = new Date(spec.in);
+  const id = randomUUID();
   await prisma.attendance_records.create({
     data: {
-      id: randomUUID(),
+      id,
       employee_id: FIXTURE_IDS.employees[spec.who],
       branch_id: spec.branch,
       business_date: new Date(`${businessDateOf(clockIn)}T00:00:00Z`),
@@ -41,6 +42,7 @@ export async function attendanceRecord(prisma: PrismaService, spec: RecordSpec):
       void_reason: spec.voided === true ? 'Entered by mistake' : null,
     },
   });
+  return id;
 }
 
 /** The 05/Oct/2026 morning of the collector scenarios: Ko Aung 8:55 AM and Ko Min 10:12 AM at B3, U Kyaw Zin at B1. */
