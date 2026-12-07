@@ -6,6 +6,7 @@ import { DomainEvents } from '../../../common/events/domain-events.js';
 // collected inside the transaction, raised by the runner after commit, never sent to a socket (no
 // `rooms`). They carry ids and codes only.
 export const EMPLOYEE_FLAG_CHANGED = 'employee.flag_changed';
+export const EMPLOYEE_DEACTIVATED = 'employee.deactivated';
 export const EMPLOYEE_SCOPE_CHANGED = 'employee.scope_changed';
 
 @Injectable()
@@ -17,6 +18,14 @@ export class EmployeeEvents {
     this.events.collect({
       name: EMPLOYEE_FLAG_CHANGED,
       payload: { user_id: userId, reason: 'flag_changed' },
+    });
+  }
+
+  /** The employee left: status 0, 2 or 3 (P1.EMP.05 · design D7). Ids only. */
+  deactivated(employeeId: string, userId: string): void {
+    this.events.collect({
+      name: EMPLOYEE_DEACTIVATED,
+      payload: { employee_id: employeeId, user_id: userId },
     });
   }
 

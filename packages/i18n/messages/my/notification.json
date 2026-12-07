@@ -5,6 +5,11 @@
   "job": {
     "failed": "နောက်ကွယ်အလုပ် {job_name} ကို {attempts} ကြိမ် ကြိုးစားပေမယ့် မအောင်မြင်ပါ။"
   },
+  "leave": {
+    "requested": "{employee} က {dates} ခွင့် တင်ထားပါတယ်။",
+    "decided": "သင့်ရဲ့ {dates} ခွင့်ကို {status}။",
+    "cancelled": "{employee} ရဲ့ {dates} ခွင့်ကို cancel လုပ်လိုက်ပါပြီ။"
+  },
   "login": {
     "new_device": "{at_date} {at_time} မှာ {device_label} ကနေ အကောင့်ထဲ ဝင်ထားပါတယ်။"
   },

@@ -5,6 +5,11 @@
   "job": {
     "failed": "Background job {job_name} failed after {attempts} attempts."
   },
+  "leave": {
+    "requested": "{employee} asked for leave on {dates}.",
+    "decided": "Your leave on {dates} was {status}.",
+    "cancelled": "The leave of {employee} on {dates} was cancelled."
+  },
   "login": {
     "new_device": "New sign-in on {device_label} on {at_date} at {at_time}."
   },

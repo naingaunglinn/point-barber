@@ -166,8 +166,10 @@ test.describe('5.2 Ma Hnin at 1280 × 800 — the rail, Yesterday, the number se
     await page.getByTestId('receipts-today').click();
     await expect(page.getByTestId(`receipt-row-${sale.number}`)).toBeVisible();
     expect(await violations(page)).toStrictEqual([]);
-    await page.getByRole('search').locator('input').fill(sale.number.toLowerCase());
-    await page.getByRole('search').locator('input').press('Enter');
+    // The shell's global search box is a second search landmark, so the receipt number field is named.
+    const number = page.getByRole('searchbox', { name: 'Receipt number' });
+    await number.fill(sale.number.toLowerCase());
+    await number.press('Enter');
     await expect(page).toHaveURL(new RegExp(`/receipts/sale/${sale.id}$`));
     await expect(page.getByTestId('receipt-page')).toContainText(sale.number);
     expect(await violations(page)).toStrictEqual([]);

@@ -58,6 +58,9 @@ const PEOPLE: Record<string, GrantSourceRows> = {
     branches: [],
   },
   koAung: { assignments: [grant('sale.create', [B3])], branches: [] },
+  restorer: { assignments: [grant('backup.restore', 'company')], branches: [] },
+  viewer: { assignments: [grant('backup.view', 'company')], branches: [] },
+  branchRestorer: { assignments: [grant('backup.restore', [B3])], branches: [] },
 };
 
 function gateOn(reader: SettingsReader) {
@@ -160,6 +163,26 @@ describe('StoreMaintenanceGate (task 4.2)', () => {
         message_mm: 'ဆာဗာ ပြင်နေပါတယ်',
         message_en: 'Server update',
       });
+    },
+  );
+
+  // add-backup-restore task 2.12 — D5: `@OpenDuringMaintenance('backup.restore')` passes a company-scope holder.
+  it('on: a company-scope backup.restore holder passes a route that is open for that code', async () => {
+    const { gate } = gateWith(ON);
+    await asCaller('restorer', () =>
+      expect(gate.assertOpen('backup.restore')).resolves.toBeUndefined(),
+    );
+  });
+
+  it.each(['restorer', 'viewer', 'branchRestorer'])(
+    'on: %s gets 503 on a route without the exception, and viewer / branch scope also with it',
+    async (who) => {
+      const { gate } = gateWith(ON);
+      const plain = await asCaller(who, () => refusal(gate.assertOpen()));
+      expect([plain.code, plain.status]).toStrictEqual([ErrorCode.MAINTENANCE, 503]);
+      if (who === 'restorer') return;
+      const open = await asCaller(who, () => refusal(gate.assertOpen('backup.restore')));
+      expect([open.code, open.status]).toStrictEqual([ErrorCode.MAINTENANCE, 503]);
     },
   );
 

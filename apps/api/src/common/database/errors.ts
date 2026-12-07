@@ -185,6 +185,19 @@ export function isShiftOverlap(error: unknown): boolean {
 }
 
 /**
+ * Two BOOKED or STARTED bookings of one barber whose blocks overlap (any branch): the DB EXCLUDE
+ * `bookings_no_overlap` refused the second — SQLSTATE `23P01` (D-BKG-08 · API-IDEM-05 · add-staff-booking design
+ * D4): the create answers 409 `slot_taken` with a fresh `next_free`. Only this constraint counts.
+ */
+export function isBookingOverlap(error: unknown): boolean {
+  if (sqlStateOf(error) !== '23P01') return false;
+  const meta = (error as PrismaLikeError).meta as
+    { driverAdapterError?: { cause?: { originalMessage?: unknown } } } | undefined;
+  const message = meta?.driverAdapterError?.cause?.originalMessage;
+  return typeof message === 'string' && message.includes('bookings_no_overlap');
+}
+
+/**
  * Two PENDING or APPROVED leaves of one employee with a half-day unit in common: the DB EXCLUDE
  * `leaves_no_overlap` refused the second — SQLSTATE `23P01` (P2-RULE-09 · D-LV-02 · API-IDEM-05 ·
  * add-leave-requests design D5): answered 409 `leave_overlap`, the transaction rolled back. Only this
@@ -238,6 +251,14 @@ export function isDiscountCodeTaken(error: unknown): boolean {
  */
 export function isDiscountRequestPending(error: unknown): boolean {
   return uniqueViolationIndex(error) === 'discount_requests_one_pending';
+}
+
+/**
+ * A second visit for one booking hit `visits_one_per_booking` (P4-RULE-02 · add-booking-visit-start
+ * design D4): answered 409 `invalid_transition`, the second wall behind the booking row lock.
+ */
+export function isVisitOnePerBooking(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'visits_one_per_booking';
 }
 
 /**

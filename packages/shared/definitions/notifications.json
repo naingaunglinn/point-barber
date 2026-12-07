@@ -110,6 +110,41 @@
     "emitted_by": "Part 3 · P3-RULE-12"
   },
   {
+    "code": "leave.requested",
+    "category": 2,
+    "mandatory": false,
+    "recipient_rule": 2,
+    "related_code": "leave.approve",
+    "exclude_actor": true,
+    "template_key": "notification.leave.requested",
+    "link_pattern": "/leave/{leave_id}",
+    "toast": false,
+    "emitted_by": "Part 2 · P2.LV.03"
+  },
+  {
+    "code": "leave.decided",
+    "category": 2,
+    "mandatory": false,
+    "recipient_rule": 3,
+    "exclude_actor": true,
+    "template_key": "notification.leave.decided",
+    "link_pattern": "/leave/{leave_id}",
+    "toast": false,
+    "emitted_by": "Part 2 · P2.LV.07 / 08"
+  },
+  {
+    "code": "leave.cancelled",
+    "category": 2,
+    "mandatory": false,
+    "recipient_rule": 3,
+    "related_code": "leave.approve",
+    "exclude_actor": true,
+    "template_key": "notification.leave.cancelled",
+    "link_pattern": "/leave/{leave_id}",
+    "toast": false,
+    "emitted_by": "Part 2 · P2.LV.06"
+  },
+  {
     "code": "stock.count_posted",
     "category": 4,
     "mandatory": false,

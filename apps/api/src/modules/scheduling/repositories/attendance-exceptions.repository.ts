@@ -1,7 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { AttendanceExceptionStatus, AttendanceExceptionType, businessDateOf } from '@point/shared';
+import {
+  AttendanceExceptionStatus,
+  AttendanceExceptionType,
+  ErrorCode,
+  businessDateOf,
+} from '@point/shared';
 
+import type { ReadScope } from '../../../common/access/read-scope.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
+import { ProblemException } from '../../../common/http/problem.exception.js';
 
 // `attendance_exceptions` (DB Part 5 — the scheduling module owns it, design D1 / D7): the one insert,
 // and the reads the clock needs. The partial uniques `attendance_exceptions_one_per_shift` and
@@ -30,6 +37,40 @@ export interface AttendanceExceptionRow {
   readonly minutes: number | null;
   readonly status: number;
 }
+
+/** The filter of P5.EXC.01. */
+export interface ExceptionPageFilter {
+  readonly scope: ReadScope;
+  readonly branch_id?: string;
+  readonly employee_id?: string;
+  readonly from: string;
+  /** Absent = no upper bound (the read answers dates up to now only). */
+  readonly to?: string;
+  readonly types?: readonly number[];
+  readonly statuses: readonly number[];
+  /** The id of the last exception of the previous page (the cursor). */
+  readonly after?: string;
+  /** The page size plus one. */
+  readonly take: number;
+}
+
+const OWN_SELECT = {
+  id: true,
+  employee_id: true,
+  branch_id: true,
+  business_date: true,
+  exception_type: true,
+  minutes: true,
+  schedule_shift_id: true,
+  attendance_record_id: true,
+  detected_at: true,
+  status: true,
+  leave_id: true,
+  resolution_reason: true,
+  resolved_by_user_id: true,
+  resolved_at: true,
+  updated_at: true,
+} as const;
 
 const SELECT = {
   id: true,
@@ -92,25 +133,72 @@ export class AttendanceExceptionsRepository {
       },
       orderBy: [{ detected_at: 'desc' }, { id: 'desc' }],
       take: key.take,
-      select: {
-        id: true,
-        employee_id: true,
-        branch_id: true,
-        business_date: true,
-        exception_type: true,
-        minutes: true,
-        schedule_shift_id: true,
-        attendance_record_id: true,
-        detected_at: true,
-        status: true,
-        leave_id: true,
-        resolution_reason: true,
-        resolved_by_user_id: true,
-        resolved_at: true,
-        updated_at: true,
-      },
+      select: OWN_SELECT,
     });
     return rows.map((row) => ({ ...row, business_date: businessDateOf(row.business_date) }));
+  }
+
+  /**
+   * P5.EXC.01 — exceptions of the scope with a status in `statuses`, by `business_date` desc, `detected_at`
+   * desc, then id, `take` rows after the cursor row.
+   */
+  async page(db: Tx, filter: ExceptionPageFilter): Promise<OwnExceptionRow[]> {
+    const where: Record<string, unknown> = {
+      business_date: {
+        gte: new Date(`${filter.from}T00:00:00Z`),
+        ...(filter.to === undefined ? {} : { lte: new Date(`${filter.to}T00:00:00Z`) }),
+      },
+      status: { in: [...filter.statuses] },
+      ...(filter.scope === 'all' ? {} : { branch_id: { in: [...filter.scope] } }),
+      ...(filter.branch_id === undefined ? {} : { branch_id: filter.branch_id }),
+      ...(filter.employee_id === undefined ? {} : { employee_id: filter.employee_id }),
+      ...(filter.types === undefined ? {} : { exception_type: { in: [...filter.types] } }),
+    };
+    const cursor =
+      filter.after === undefined
+        ? null
+        : await db.attendance_exceptions.findUnique({
+            where: { id: filter.after },
+            select: { id: true, business_date: true, detected_at: true },
+          });
+    if (filter.after !== undefined && cursor === null) {
+      throw new ProblemException(ErrorCode.VALIDATION, 400, {
+        errors: [{ field: 'cursor', code: 'invalid_type' }],
+      });
+    }
+    const rows = await db.attendance_exceptions.findMany({
+      where: {
+        AND: [
+          where,
+          cursor === null
+            ? {}
+            : {
+                OR: [
+                  { business_date: { lt: cursor.business_date } },
+                  { business_date: cursor.business_date, detected_at: { lt: cursor.detected_at } },
+                  {
+                    business_date: cursor.business_date,
+                    detected_at: cursor.detected_at,
+                    id: { gt: cursor.id },
+                  },
+                ],
+              },
+        ],
+      },
+      orderBy: [{ business_date: 'desc' }, { detected_at: 'desc' }, { id: 'asc' }],
+      take: filter.take,
+      select: OWN_SELECT,
+    });
+    return rows.map((row) => ({ ...row, business_date: businessDateOf(row.business_date) }));
+  }
+
+  /** The branch of an exception, for the access guard's loader; null for an id that is no exception. */
+  async branchOf(db: Tx, id: string): Promise<string | null> {
+    const row = await db.attendance_exceptions.findUnique({
+      where: { id },
+      select: { branch_id: true },
+    });
+    return row?.branch_id ?? null;
   }
 
   /** The exceptions of the records, by detection time (bounded: at most four types per record). */

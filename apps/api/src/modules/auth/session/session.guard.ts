@@ -2,11 +2,17 @@ import { createHash } from 'node:crypto';
 
 import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ErrorCode, SESSION_REQUEST_LIMIT, SESSION_REQUEST_WINDOW_SECONDS } from '@point/shared';
+import {
+  ErrorCode,
+  type PermissionCode,
+  SESSION_REQUEST_LIMIT,
+  SESSION_REQUEST_WINDOW_SECONDS,
+} from '@point/shared';
 import type { Request, Response } from 'express';
 import type { Logger } from 'pino';
 
 import type { AccessDeclaration } from '../../../common/access/declarations.js';
+import { OPEN_DURING_MAINTENANCE } from '../../../common/access/open-during-maintenance.js';
 import { ACCESS_METADATA } from '../../../common/access/public.decorator.js';
 import { Clock } from '../../../common/clock/clock.js';
 import { AppConfig } from '../../../common/config/config.js';
@@ -76,7 +82,11 @@ export class SessionGuard implements CanActivate {
       ctx.session_id = state.session.id;
       ctx.employee_id = state.employeeId;
     }
-    await this.maintenance.assertOpen();
+    const openFor = this.reflector.getAllAndOverride<PermissionCode | undefined>(
+      OPEN_DURING_MAINTENANCE,
+      [context.getHandler(), context.getClass()],
+    );
+    await this.maintenance.assertOpen(openFor);
 
     if (await this.sessions.seen(state.session, this.clock.now())) {
       http
