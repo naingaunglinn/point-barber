@@ -3,6 +3,7 @@ import {
   type AvailabilitySlots,
   type BookingCreatedDto,
   type CustomerLookupDto,
+  CustomerStatus,
   type EmployeePickDto,
   type Grant,
   type MeResponse,
