@@ -20,7 +20,7 @@ import { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
 import { UploaderNames } from './attachments/uploader-names.js';
 import { registerUploadPolicies } from './attachments/upload-policies.js';
 import { AuditReadController } from './audit/audit-read.controller.js';
-import { AuditReadRepository } from './audit/audit-read.repository.js';
+import { AuditReadRepository } from './repositories/audit-read.repository.js';
 import { AuditReadService } from './audit/audit-read.service.js';
 import { AuditReads } from './audit/audit-reads.js';
 import { Audit } from './audit/audit.service.js';
