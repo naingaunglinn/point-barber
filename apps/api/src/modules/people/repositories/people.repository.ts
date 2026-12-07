@@ -71,6 +71,23 @@ export class PeopleRepository {
     return assertWithinCeiling(rows, 'PeopleRepository.pickerOrder').map((row) => row.id);
   }
 
+  /**
+   * The users whose employee has no own earnings flag (`show_own_earnings` null): their effective flag follows
+   * the company switch `dashboard.show_own_earnings_all` (P1-RULE-06), so a change of the switch tells them
+   * (add-settings-store task 3.14). In the caller's transaction, by user id.
+   */
+  async userIdsWithoutEarningsFlag(db: Tx): Promise<string[]> {
+    const rows = await db.employees.findMany({
+      where: { show_own_earnings: null },
+      orderBy: { user_id: 'asc' },
+      select: { user_id: true },
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'PeopleRepository.userIdsWithoutEarningsFlag').map(
+      (row) => row.user_id,
+    );
+  }
+
   /** The employee of a user with the members `/me` shows (P1.ME.01). */
   employeeProfile(userId: string) {
     return this.db.employees.findUnique({

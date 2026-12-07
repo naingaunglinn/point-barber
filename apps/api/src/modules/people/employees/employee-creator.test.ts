@@ -11,6 +11,7 @@ import type { EmployeeCreateRepository } from '../repositories/employee-create.r
 import type { RoleAssignments } from '../roles/role-assignments.js';
 import type { EmployeeCodes } from './employee-codes.js';
 import { EmployeeCreator } from './employee-creator.js';
+import type { InviteMail } from './invite-mail.js';
 import type { EmployeeDirectory } from './employee-directory.js';
 
 // add-employee-management tasks 3.3 – 3.6 — the order of the create's checks (design D3 step 1): Zawgyi
@@ -37,6 +38,7 @@ function build(
   const locked: string[][] = [];
   const assigned: string[][] = [];
   const touched: string[][] = [];
+  const invites: { email: string; name: string; user: string }[] = [];
   const creator = new EmployeeCreator(
     {
       insert: (_tx: Tx, row: { code: string }) => {
@@ -93,8 +95,14 @@ function build(
         return Promise.resolve();
       },
     } as unknown as SiteContent,
+    {
+      send: (_tx: Tx, user: { id: string; email: string }, name: string) => {
+        invites.push({ email: user.email, name, user: user.id });
+        return Promise.resolve();
+      },
+    } as unknown as InviteMail,
   );
-  return { creator, calls, inserted, locked, assigned, touched };
+  return { creator, calls, inserted, locked, assigned, touched, invites };
 }
 
 const refused = async (start: () => Promise<unknown>): Promise<ProblemException> => {
@@ -197,5 +205,25 @@ describe('EmployeeCreator.create', () => {
     });
     expect(locked).toStrictEqual([[B3]]);
     expect(touched).toStrictEqual([]);
+  });
+
+  it('the default sends one invite to the new user, after the rows are written (task 3.7)', async () => {
+    const { creator, invites } = build();
+    await creator.create({ ...BODY, email: 'Lin@Point.test' });
+    expect(invites).toStrictEqual([{ email: 'lin@point.test', name: 'ကိုလင်း', user: 'user-1' }]);
+  });
+
+  it('send_invite = false queues no invite', async () => {
+    const { creator, invites } = build();
+    await creator.create({ ...BODY, send_invite: false });
+    expect(invites).toStrictEqual([]);
+  });
+
+  it('a refused create queues no invite', async () => {
+    const taken = build({ codeTaken: true });
+    await refused(() => taken.creator.create({ ...BODY, employee_code: 'E004' }));
+    const mail = build({ emailTaken: true });
+    await refused(() => mail.creator.create({ ...BODY, employee_code: 'T001' }));
+    expect([taken.invites, mail.invites]).toStrictEqual([[], []]);
   });
 });

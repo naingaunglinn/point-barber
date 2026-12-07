@@ -21,6 +21,7 @@ import { EmployeeCreateRepository } from '../repositories/employee-create.reposi
 import { RoleAssignments } from '../roles/role-assignments.js';
 import { EmployeeCodes } from './employee-codes.js';
 import { EmployeeDirectory } from './employee-directory.js';
+import { InviteMail } from './invite-mail.js';
 
 export const EMPLOYEE_CREATE = 'employee.create';
 export const EMPLOYEE_ROLE_ASSIGN = 'employee.role_assign';
@@ -31,8 +32,8 @@ export const EMPLOYEE_ROLE_ASSIGN = 'employee.role_assign';
 // (D1). Order (D3): Zawgyi check → `empcode` lock and the next code when none is sent (3.3 · 3.4) → the
 // user (a taken e-mail → 409, `context.field = "email"`) → the employee (a taken code → 409,
 // `context.field = "employee_code"`). The branches are locked `FOR SHARE` before the user (3.5: an unknown
-// id is 404, the same id twice is stored once), the roles follow the assignments (3.6) and the website
-// refresh comes last, once, when there are branches. The invite mail (3.7) arrives with its task.
+// id is 404, the same id twice is stored once), the roles follow the assignments (3.6), then the invite mail
+// when `send_invite` is not false (3.7), and the website refresh comes last, once, when there are branches.
 @Injectable()
 export class EmployeeCreator {
   constructor(
@@ -46,6 +47,7 @@ export class EmployeeCreator {
     private readonly codes: EmployeeCodes,
     private readonly roles: RoleAssignments,
     private readonly site: SiteContent,
+    private readonly invite: InviteMail,
   ) {}
 
   create(body: EmployeeCreateBody): Promise<EmployeeDto> {
@@ -107,6 +109,14 @@ export class EmployeeCreator {
         items: roleItems,
         now,
       });
+      // The default sends the invite; `send_invite = false` queues nothing and leaves `invite_last_sent_at` NULL.
+      if (body.send_invite !== false) {
+        await this.invite.send(
+          tx,
+          { id: userId, email: body.email.toLowerCase(), ui_language: null },
+          body.name_mm,
+        );
+      }
       await this.audit.emit({
         action: EMPLOYEE_CREATE,
         entity_type: 'employees',
