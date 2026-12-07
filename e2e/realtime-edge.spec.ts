@@ -38,7 +38,9 @@ test.describe('add-realtime-gateway · platform-runtime · Caddy proxies the Web
     const context = await signInAs(browser, app, 'aung@point.test');
     await recordPolicyViolations(context, violations);
     const page = await context.newPage();
-    await page.goto('/');
+    // A document with no app code: the staff page opens its own socket and, on `session.revoked`, goes to the
+    // sign-in page, which would destroy the execution context this spec reads its frames from.
+    await page.goto('/api/v1/health');
     expect(await page.evaluate(OPEN_SOCKET)).toBe('connected');
     const out = await context.request.post('/api/v1/auth/logout', { headers: APP_HEADERS });
     expect(out.status()).toBe(204);
