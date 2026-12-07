@@ -163,7 +163,9 @@ describe('3.1a · postCashOut, deleteForCashOut, liveForCashOuts (P7-RULE-09 · 
     const live = await run<Awaited<ReturnType<Expenses['liveForCashOuts']>>>((tx) =>
       expenses.liveForCashOuts(tx, [withExpense, without, randomUUID()]),
     );
-    expect([...live]).toStrictEqual([[withExpense, { id: row.id, source: 2 }]]);
+    expect([...live]).toStrictEqual([
+      [withExpense, { id: row.id, source: 2, category_id: row.category_id }],
+    ]);
   });
 });
 

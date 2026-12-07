@@ -238,6 +238,19 @@ export class AssignmentsRepository {
     return new Map(rows.map((row) => [row.id, row.status]));
   }
 
+  /** `id`, `employee_code` and `status` of each of `employeeIds` that exists, in one query (the payroll entries). */
+  async statesOf(
+    db: Tx,
+    employeeIds: readonly string[],
+  ): Promise<{ id: string; employee_code: string; status: number }[]> {
+    if (employeeIds.length === 0) return [];
+    return db.employees.findMany({
+      where: { id: { in: [...employeeIds] } },
+      select: { id: true, employee_code: true, status: true },
+      orderBy: { id: 'asc' },
+    });
+  }
+
   /**
    * The assignments of `branch_id` overlapping `from` … `to` (both inclusive) of ACTIVE employees,
    * optionally of `employee_ids` only — one query behind "ACTIVE and assigned on date d" for the whole

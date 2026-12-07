@@ -78,6 +78,8 @@ export interface ReasonDialogProps {
   readonly noteMaxLength?: number;
   /** A refusal of the confirmed request, shown at the top of the dialog (AD-FORM-04). */
   readonly alert?: ReactNode;
+  /** What the action needs before its reason — a date, a count (employee status: *Last day*) — above the reason. */
+  readonly children?: ReactNode;
   readonly destructive?: boolean;
   readonly onConfirm: (result: ReasonResult) => void | Promise<unknown>;
   readonly onCancel: () => void;
@@ -95,6 +97,7 @@ export function ReasonDialog({
   noteLabel,
   noteMaxLength,
   alert,
+  children,
   destructive = false,
   onConfirm,
   onCancel,
@@ -198,6 +201,7 @@ export function ReasonDialog({
     >
       <div className="flex flex-col gap-4 pb-2">
         {alert}
+        {children}
         {options.length > 0 ? (
           <ChoiceGroup
             aria-label={title}

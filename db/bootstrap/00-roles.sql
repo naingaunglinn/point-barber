@@ -19,3 +19,20 @@ SELECT format(
 ) \gexec
 
 ALTER ROLE point_app SET timezone = 'Asia/Yangon';
+
+-- add-backup-restore design D3 · P8-RULE-09: the read-only login role of the backup container, so that a new
+-- database has it before the first migrate. Only when the password is given (psql variable backup_password);
+-- the migrate step `backup role` creates it on every deploy in any case and sets the password.
+\if :{?backup_password}
+SELECT 'CREATE ROLE point_backup'
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'point_backup') \gexec
+
+SELECT format(
+  'ALTER ROLE point_backup WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD %L',
+  :'backup_password'
+) \gexec
+
+GRANT pg_read_all_data TO point_backup;
+
+SELECT format('GRANT CONNECT ON DATABASE %I TO point_backup', current_database()) \gexec
+\endif

@@ -216,6 +216,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'attendance attendance.max_gps_accuracy_meters',
       'attendance attendance.qr_required',
       'attendance payroll.late_grace_minutes',
+      // add-attendance-records task 1.3 — Part 5 §17 (AR1 ★): the automatic clock-out, off by default.
+      'attendance attendance.auto_clock_out_after_shift_minutes',
       'attendance attendance.default_radius_meters',
       'dashboard dashboard.show_own_earnings_all',
       'system system.default_language',
@@ -257,6 +259,8 @@ describe('add-settings-store · settings · The settings of this change and thei
       'attendance.max_gps_accuracy_meters': 100,
       'attendance.qr_required': true,
       'payroll.late_grace_minutes': 0,
+      // add-attendance-records task 1.3 — D-ATT-04 ★ (0 = off).
+      'attendance.auto_clock_out_after_shift_minutes': 0,
       'payroll.manual_allocation': {}, // add-salaries-pay-tab — no shares stored yet
       // add-customer-management design D9 — 3 of the last 5 (D-CUS-08 · owner #6).
       'customer.preferred_barber_min_visits': 3,
@@ -344,6 +348,7 @@ describe('add-settings-store · settings · The settings of this change and thei
       'attendance.max_gps_accuracy_meters': { unit: 'meters', min: 10, max: 2000 },
       'attendance.qr_required': {},
       'payroll.late_grace_minutes': { unit: 'minutes', min: 0 },
+      'attendance.auto_clock_out_after_shift_minutes': { unit: 'minutes', min: 0 },
       'payroll.manual_allocation': {},
       'dashboard.show_own_earnings_all': {},
       'system.default_language': { choices: [1, 2] },
@@ -466,6 +471,30 @@ describe('add-website-management · website · The nine site.* keys', () => {
 // add-attendance-clock task 1.4 — spec "Four company settings control the clock" (Part 5 §17 · Part 1 §8 ·
 // P1-RULE-08 · D-PLT-16 · owner AC2 ★ · AC-S2 = A): company scope only (a branch override is refused as
 // `setting_scope`), none client-readable (the clock screen gets its mode from P5.ATT.01).
+// add-attendance-records task 1.3 — spec "The automatic clock-out is a company setting, off by default" (Part 5 §17
+// · P5-RULE-14 · D-ATT-04 ★ · AR1 ★): company scope, not client-readable, default 0 (off), minutes from 0 with
+// no maximum; the values are in values.test.ts.
+describe('add-attendance-records · attendance · The automatic clock-out is a company setting, off by default', () => {
+  const entry = SETTINGS.find(
+    (candidate) => candidate.key === 'attendance.auto_clock_out_after_shift_minutes',
+  );
+
+  it('is a company-only number in the Payroll & attendance group, default 0, not client-readable', () => {
+    expect(entry).toMatchObject({
+      module: 'attendance',
+      type: 'number',
+      default: 0,
+      scope: 'company',
+      client_readable: false,
+      validation: { unit: 'minutes', min: 0 },
+      label_key: 'settings.attendance.auto_clock_out_after_shift_minutes.label',
+      help_key: 'settings.attendance.auto_clock_out_after_shift_minutes.help',
+      impact_key: null,
+    });
+    expect(entry !== undefined && 'max' in entry.validation).toBe(false);
+  });
+});
+
 describe('add-attendance-clock · attendance · Four company settings control the clock', () => {
   const clock = SETTINGS.filter((entry) =>
     [

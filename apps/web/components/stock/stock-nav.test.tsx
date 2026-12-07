@@ -64,6 +64,7 @@ describe('the Stock menu', () => {
       'Stock levels /stock/levels',
       'Movements /stock/movements',
       'Purchases /stock/purchases',
+      'Stock counts /stock/counts',
       'Usage /stock/usage',
     ]);
   });
@@ -86,6 +87,7 @@ describe('the Stock menu', () => {
       'Products /stock/products',
       'Stock levels /stock/levels',
       'Movements /stock/movements',
+      'Stock counts /stock/counts',
       'Suppliers /stock/suppliers',
     ]);
   });
@@ -95,6 +97,7 @@ describe('the Stock menu', () => {
     expect(lines()).toStrictEqual([
       'Stock levels /stock/levels',
       'Movements /stock/movements',
+      'Stock counts /stock/counts',
       'Usage /stock/usage',
     ]);
   });
@@ -119,6 +122,7 @@ describe('the Stock menu', () => {
       'Stock levels /stock/levels',
       'Movements /stock/movements',
       'Transfers /stock/transfers',
+      'Stock counts /stock/counts',
       'Usage /stock/usage',
     ]);
   });
@@ -131,6 +135,7 @@ describe('the Stock menu', () => {
       'Movements /stock/movements',
       'Purchases /stock/purchases',
       'Transfers /stock/transfers',
+      'Stock counts /stock/counts',
       'Usage /stock/usage',
     ]);
   });
@@ -138,6 +143,36 @@ describe('the Stock menu', () => {
   it('Scenario: No transfer code — no Transfers item', () => {
     renderPos(<Screens />, { me: AUNG });
     expect(screen.queryByText(/Transfers/)).toBeNull();
+  });
+
+  // add-stock-counts task 6.1 — spec "The Stock counts screen lists the counts and starts one" (AD-NAV-02 ·
+  // AD-PERM-02): *Stock counts* is listed for a holder of any `stock.*` code, after *Transfers*.
+  it('Scenario: The barber, who reads a blind count, has Stock counts too', () => {
+    renderPos(<Screens />, { me: AUNG });
+    expect(screen.getByText('Stock counts /stock/counts')).toBeTruthy();
+  });
+
+  it('Scenario: No stock code — no Stock counts item', () => {
+    renderPos(<Screens />, { me: VIEWER });
+    expect(screen.queryByText(/Stock counts/)).toBeNull();
+  });
+
+  // add-stock-counts task 6.1 — AD-NAV-02 order, the one list: Products, Stock levels, (Movements,) Purchases,
+  // Transfers, Stock counts, Suppliers, (Usage last — Movements and Usage come with add-stock-levels-usage B2).
+  it('Scenario: A user holding every code sees the Stock menu in the order of AD-NAV-02', () => {
+    const me = {
+      ...PEOPLE.kyawZin,
+      grants: [...PEOPLE.kyawZin.grants, ...MANAGER.grants, ...ZAW.grants],
+    };
+    renderPos(<Screens />, { me });
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
+      'Products /stock/products',
+      'Stock levels /stock/levels',
+      'Purchases /stock/purchases',
+      'Transfers /stock/transfers',
+      'Stock counts /stock/counts',
+      'Suppliers /stock/suppliers',
+    ]);
   });
 
   it('the screen of a path: the most specific address wins, other paths belong to none', () => {
@@ -161,5 +196,10 @@ describe('the Stock menu', () => {
       { key: 'purchases', label: 'Purchases', href: '/stock/purchases' },
     ] as const;
     expect(stockScreenOf(withPurchases, '/stock/purchases/new')?.key).toBe('purchases');
+    const withCounts = [
+      ...both,
+      { key: 'counts', label: 'Stock counts', href: '/stock/counts' },
+    ] as const;
+    expect(stockScreenOf(withCounts, '/stock/counts/0199a3f2')?.key).toBe('counts');
   });
 });

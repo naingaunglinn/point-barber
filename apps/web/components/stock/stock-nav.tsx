@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 
 import type { Messages } from '@point/i18n';
 
+import { useCountAccess } from '../../lib/counts/access';
 import { useProductAccess } from '../../lib/products/access';
 import { usePurchaseAccess } from '../../lib/purchases/access';
 import { useStockAccess } from '../../lib/stock/access';
@@ -16,9 +17,9 @@ import { useTransferAccess } from '../../lib/transfers/access';
 // disabled); with none shown, Stock itself is hidden. The order is the one of AD-NAV-02 (spec "The Stock menu
 // gains Stock levels, Movements and Usage"): *Products* (add-product-catalogue — any `product.*` code), *Stock
 // levels* and *Movements* (any `stock.*` code), *Purchases* (any `purchase.*` code — add-purchases design D11),
-// *Transfers* (add-stock-transfers task 6.1 — any `transfer.*` code), *Stock counts*, *Suppliers* (any
-// `supplier.*` code), *Usage* last (`stock.usage`). Each shows on its own, so a user with purchase or transfer
-// codes only still has the Stock menu. *Stock counts* come with their part.
+// *Transfers* (add-stock-transfers task 6.1 — any `transfer.*` code), *Stock counts* (add-stock-counts task 6.1 —
+// any `stock.*` code, `stock.count` included), *Suppliers* (any `supplier.*` code), *Usage* last (`stock.usage`).
+// Each shows on its own, so a user with purchase or transfer codes only still has the Stock menu.
 
 /** The item keys of `stock.nav` — every key but the menu's own title. */
 export type StockScreenKey = Exclude<keyof Messages['stock']['nav'], 'title'>;
@@ -37,6 +38,7 @@ export function useStockScreens(): readonly StockScreen[] {
   const products = useProductAccess();
   const purchases = usePurchaseAccess();
   const transfers = useTransferAccess();
+  const counts = useCountAccess();
   const suppliers = useSupplierAccess();
   return [
     ...(products.any
@@ -55,6 +57,7 @@ export function useStockScreens(): readonly StockScreen[] {
     ...(transfers.any
       ? [{ key: 'transfers', label: t('transfers'), href: '/stock/transfers' } as const]
       : []),
+    ...(counts.any ? [{ key: 'counts', label: t('counts'), href: '/stock/counts' } as const] : []),
     ...(suppliers.any
       ? [{ key: 'suppliers', label: t('suppliers'), href: '/stock/suppliers' } as const]
       : []),

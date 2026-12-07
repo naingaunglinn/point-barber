@@ -35,6 +35,12 @@
     "delete": "Cancel others' pending leave",
     "approve": "Approve or reject leave"
   },
+  "attendance": {
+    "view": "View attendance",
+    "create": "Enter attendance",
+    "update": "Correct and void attendance",
+    "resolve": "Resolve exceptions"
+  },
   "attendance_qr": {
     "view": "View branch QR",
     "create": "Issue branch QR",
@@ -97,6 +103,10 @@
     "update": "Edit and reorder cancel reasons",
     "delete": "Archive cancel reasons"
   },
+  "backup": {
+    "view": "View backups",
+    "restore": "Authorise a data restore"
+  },
   "payroll": {
     "view": "View payroll",
     "update": "Edit payroll",
@@ -142,6 +152,18 @@
   },
   "report_closing_cash": {
     "view": "View the Daily closing and cash report"
+  },
+  "report_commission_payroll": {
+    "view": "View the Commission and payroll report"
+  },
+  "report_attendance_leave": {
+    "view": "View the Attendance and leave report"
+  },
+  "report_bookings_customers": {
+    "view": "View the Bookings and customers report"
+  },
+  "report_stock": {
+    "view": "View the Stock report"
   },
   "schedule": {
     "view": "Schedule — view",

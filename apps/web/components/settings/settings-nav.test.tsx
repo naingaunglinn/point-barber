@@ -68,7 +68,8 @@ describe('the Settings entry "Company"', () => {
     const entry = within(list).getByTestId('more-settings-company');
     expect(entry.getAttribute('href')).toBe('/settings/company');
     expect(entry.textContent).toBe('Company');
-    expect(railLinks()).toStrictEqual(['/today', '/settings/company']);
+    // `company.view` also opens Website › Company info, so the Website module precedes Settings.
+    expect(railLinks()).toStrictEqual(['/today', '/website/company', '/settings/company']);
     const settings = document.querySelector('[data-slot="rail"] a[href="/settings/company"]');
     expect(settings?.getAttribute('aria-current')).toBe('page');
     expect(within(settings as HTMLElement).getByText('Settings')).toBeTruthy();
