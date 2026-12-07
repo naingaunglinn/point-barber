@@ -5,14 +5,15 @@ import type { Clock } from '../../../common/clock/clock.js';
 import type { Tx, TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import type { UserAccounts } from '../../../common/identity/user-accounts.js';
-import type { Audit } from '../../platform/index.js';
+import type { Audit, SiteContent } from '../../platform/index.js';
 import type { CurrentCompany } from '../company/current-company.js';
 import type { EmployeeCreateRepository } from '../repositories/employee-create.repository.js';
+import type { RoleAssignments } from '../roles/role-assignments.js';
 import type { EmployeeCodes } from './employee-codes.js';
 import { EmployeeCreator } from './employee-creator.js';
 import type { EmployeeDirectory } from './employee-directory.js';
 
-// add-employee-management tasks 3.3 / 3.4 — the order of the create's checks (design D3 step 1): Zawgyi
+// add-employee-management tasks 3.3 – 3.6 — the order of the create's checks (design D3 step 1): Zawgyi
 // before anything runs; the next code only when none is sent; a taken e-mail or code is a 409 with
 // `context.field`. No database: every collaborator is a recording fake.
 const ZAWGYI =
@@ -25,9 +26,17 @@ const violation = (index: string) => ({
   meta: { driverAdapterError: { cause: { originalCode: '23505', constraint: { index } } } },
 });
 
-function build(options: { emailTaken?: boolean; codeTaken?: boolean } = {}) {
+const B1 = '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5e01';
+const B3 = '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5e03';
+
+function build(
+  options: { emailTaken?: boolean; codeTaken?: boolean; branchesFound?: number } = {},
+) {
   const calls: string[] = [];
   const inserted: string[] = [];
+  const locked: string[][] = [];
+  const assigned: string[][] = [];
+  const touched: string[][] = [];
   const creator = new EmployeeCreator(
     {
       insert: (_tx: Tx, row: { code: string }) => {
@@ -37,7 +46,16 @@ function build(options: { emailTaken?: boolean; codeTaken?: boolean } = {}) {
         inserted.push(row.code);
         return Promise.resolve();
       },
-      insertAssignments: () => Promise.resolve(),
+      lockBranchesShared: (_tx: Tx, _company: string, ids: string[]) => {
+        calls.push('branches');
+        locked.push(ids);
+        return Promise.resolve(options.branchesFound ?? ids.length);
+      },
+      insertAssignments: (_tx: Tx, _id: string, rows: { branchId: string }[]) => {
+        calls.push('assignments');
+        assigned.push(rows.map((row) => row.branchId));
+        return Promise.resolve();
+      },
     } as unknown as EmployeeCreateRepository,
     {
       run: (work: (tx: Tx) => Promise<unknown>) => {
@@ -62,8 +80,21 @@ function build(options: { emailTaken?: boolean; codeTaken?: boolean } = {}) {
         return Promise.resolve('E010');
       },
     } as unknown as EmployeeCodes,
+    {
+      assign: () => {
+        calls.push('roles');
+        return Promise.resolve([]);
+      },
+    } as unknown as RoleAssignments,
+    {
+      touch: (_tx: Tx, tags: string[]) => {
+        calls.push('touch');
+        touched.push(tags);
+        return Promise.resolve();
+      },
+    } as unknown as SiteContent,
   );
-  return { creator, calls, inserted };
+  return { creator, calls, inserted, locked, assigned, touched };
 }
 
 const refused = async (start: () => Promise<unknown>): Promise<ProblemException> => {
@@ -88,7 +119,7 @@ describe('EmployeeCreator.create', () => {
   it('a create without a code takes the next code first, then writes the user and the employee', async () => {
     const { creator, calls, inserted } = build();
     await creator.create(BODY);
-    expect(calls).toStrictEqual(['run', 'next', 'user', 'insert']);
+    expect(calls).toStrictEqual(['run', 'next', 'user', 'insert', 'assignments', 'roles']);
     expect(inserted).toStrictEqual(['E010']);
   });
 
@@ -115,5 +146,56 @@ describe('EmployeeCreator.create', () => {
     const problem = await refused(() => creator.create({ ...BODY, employee_code: 'E004' }));
     expect([problem.code, problem.status]).toStrictEqual(['already_exists', 409]);
     expect(problem.options.context).toStrictEqual({ field: 'employee_code' });
+  });
+
+  it('branches are locked before the user is written, then assigned, then the site is touched once', async () => {
+    const { creator, calls, locked, assigned, touched } = build();
+    await creator.create({ ...BODY, employee_code: 'T001', branch_ids: [B1, B3] });
+    expect(calls).toStrictEqual([
+      'run',
+      'branches',
+      'user',
+      'insert',
+      'assignments',
+      'roles',
+      'touch',
+    ]);
+    expect(locked).toStrictEqual([[B1, B3]]);
+    expect(assigned).toStrictEqual([[B1, B3]]);
+    expect(touched).toStrictEqual([['barbers']]);
+  });
+
+  it('the same branch id twice is locked and stored once', async () => {
+    const { creator, locked, assigned } = build();
+    await creator.create({ ...BODY, employee_code: 'T001', branch_ids: [B3, B3] });
+    expect(locked).toStrictEqual([[B3]]);
+    expect(assigned).toStrictEqual([[B3]]);
+  });
+
+  it('an unknown branch id is 404 not_found and nothing is written', async () => {
+    const { creator, calls } = build({ branchesFound: 1 });
+    const problem = await refused(() =>
+      creator.create({ ...BODY, employee_code: 'T001', branch_ids: [B1, B3] }),
+    );
+    expect([problem.code, problem.status]).toStrictEqual(['not_found', 404]);
+    expect(calls).toStrictEqual(['run', 'branches']);
+  });
+
+  it('a create without branches takes no branch lock and queues no website refresh', async () => {
+    const { creator, calls, touched } = build();
+    await creator.create({ ...BODY, employee_code: 'T001' });
+    expect(calls).not.toContain('branches');
+    expect(touched).toStrictEqual([]);
+  });
+
+  it('the branches of a role assignment are checked and locked with the first assignments', async () => {
+    const { creator, locked, touched } = build();
+    await creator.create({
+      ...BODY,
+      employee_code: 'T001',
+      role_assignments: [{ role_id: B1, scope_type: 2, branch_ids: [B3] }],
+    });
+    expect(locked).toStrictEqual([[B3]]);
+    expect(touched).toStrictEqual([]);
   });
 });

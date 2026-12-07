@@ -65,6 +65,8 @@ import { RoleRepository } from './repositories/role.repository.js';
 import { WebsiteRepository } from './repositories/website.repository.js';
 import { CompanyAdmin } from './roles/company-admin.js';
 import { FirstAdmin } from './roles/first-admin.js';
+import { RoleAssignments } from './roles/role-assignments.js';
+import { RoleAssignRepository } from './repositories/role-assign.repository.js';
 import { SeedRoles } from './roles/seed-roles.js';
 import { BaseSeed } from './seed/base-seed.js';
 import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
@@ -133,6 +135,8 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     Employees,
     EmployeeAssignments,
     EmployeeCreateRepository,
+    RoleAssignRepository,
+    RoleAssignments,
     EmployeeCreator,
     // add-service-prices (design D1 / D8): the picker and the port `catalog` implements.
     EmployeePickerRepository,
