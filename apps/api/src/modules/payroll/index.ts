@@ -6,3 +6,5 @@ export { type FinalizedRunRef, PayrollLock } from './payroll-lock/payroll-lock.j
 export { PayrollModule } from './payroll.module.js';
 export { amountDue, receivableBalance } from './receivables/receivable-balance.js';
 export { ReceivableReads } from './receivables/receivable-reads.js';
+export { type SalaryReadRow, SalaryReads } from './salaries/salary-reads.js';
+export { type ProrationRow, SalaryProration } from './salaries/salary-proration.js';
