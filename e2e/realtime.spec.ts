@@ -209,7 +209,9 @@ test.describe('7.3 A role change reaches the open app', () => {
         meCalls.push(request.url());
       }
     });
-    const day = utcDateOf(new Date(Date.UTC(2028, 0, 1 + (Math.floor(Date.now() / 60_000) % 3_000))));
+    const day = utcDateOf(
+      new Date(Date.UTC(2028, 0, 1 + (Math.floor(Date.now() / 60_000) % 3_000))),
+    );
     let assignmentId: string | undefined;
     const employeeId = sql(`SELECT id FROM employees WHERE employee_code = 'E004';`).trim();
     try {
