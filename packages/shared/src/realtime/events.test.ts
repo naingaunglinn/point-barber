@@ -618,6 +618,8 @@ describe('add-stock-counts · the stock.count_updated catalogue row', () => {
   it('holds no money member and no open text member', () => {
     expect(moneyMembersOf(stockCountUpdated.payload)).toStrictEqual([]);
     expect(openStringMembers(stockCountUpdated.payload)).toStrictEqual([]);
+  });
+});
 
 // add-attendance-clock task 8.1 — "Clock events reach the employee and the attendance viewers only" (Part 5 §15 ·
 // P5-RULE-19 · API-RT-02 · owner RT-11 = B): the catalogue entry `attendance.clocked` — strict, entity-named,
