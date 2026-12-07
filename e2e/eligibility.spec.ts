@@ -174,7 +174,7 @@ test.describe('add-service-eligibility · services-pricing · Settings › Eligi
     await context.close();
   });
 
-  test("6.4 — Ma Hnin opens Ko Aung's employee page: the Services tab lists his three B3 services; after a Home change History shows two Haircut rows (1280 × 800)", async ({
+  test("6.4 — Ma Hnin opens Ko Aung's employee page: the Services tab lists his four B3 services; after a Home change History shows two Haircut rows (1280 × 800)", async ({
     browser,
   }) => {
     const koAung = sql(`SELECT id FROM employees WHERE employee_code = 'E004';`).trim();
@@ -184,8 +184,9 @@ test.describe('add-service-eligibility · services-pricing · Settings › Eligi
       await page.goto(`/employees/${koAung}?tab=services`);
       await expect(page.getByTestId('employee-tab-services')).toBeVisible();
       const rows = page.locator('[data-testid^="eligibility-row-"]');
-      await expect(rows).toHaveCount(3);
-      for (const service of ['Haircut', 'Shave', 'Hair wash']) {
+      // Haircut, Shave and Hair wash (module 070) and Hair colour, which Ko Aung may do at B3 (module 110).
+      await expect(rows).toHaveCount(4);
+      for (const service of ['Haircut', 'Shave', 'Hair wash', 'Hair colour']) {
         await expect(
           page.getByTestId('employee-services').getByText(service, { exact: true }),
         ).toHaveCount(1);
@@ -203,9 +204,9 @@ test.describe('add-service-eligibility · services-pricing · Settings › Eligi
       expect((await saved).status()).toBe(200);
 
       await page.goto(`/employees/${koAung}?tab=services`);
-      await expect(rows).toHaveCount(3);
-      await page.getByTestId('employee-services-history').click();
       await expect(rows).toHaveCount(4);
+      await page.getByTestId('employee-services-history').click();
+      await expect(rows).toHaveCount(5);
       await expect(
         page.getByTestId('employee-services').getByText('Haircut', { exact: true }),
       ).toHaveCount(2);
