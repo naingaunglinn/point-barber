@@ -128,6 +128,15 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/me/leaves',
       // add-stock-transfers task 4.6 — P6.TRF.02.
       '/me/stock-transfers',
+      '/product-categories',
+      '/product-categories/order',
+      '/product-categories/{id}',
+      '/product-categories/{id}/archive',
+      '/product-categories/{id}/restore',
+      '/products',
+      '/products/{id}',
+      '/products/{id}/archive',
+      '/products/{id}/restore',
       // add-purchases task 4.8 — P6.PUR.01 – 08.
       '/purchases',
       '/purchases/{id}',
@@ -155,6 +164,10 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/settings/{key}',
       '/settings/{key}/history',
       '/settings/{key}/reset',
+      '/stock-adjustment-reasons',
+      '/stock-adjustment-reasons/order',
+      '/stock-adjustment-reasons/{id}',
+      '/stock-adjustment-reasons/{id}/status',
       // add-stock-counts task 4.5 — P6.CNT.01 – 08.
       '/stock-counts',
       '/stock-counts/{id}',
@@ -169,8 +182,12 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/stock-transfers/{id}/items',
       '/stock-transfers/{id}/receive',
       '/stock-transfers/{id}/send',
+      '/suppliers',
       // add-purchases task 4.8 — P6.SUP.02.
       '/suppliers/picker',
+      '/suppliers/{id}',
+      '/suppliers/{id}/archive',
+      '/suppliers/{id}/restore',
       // add-jobs-panel task 2.6 — P1.SYS.05.
       '/system/jobs',
       // add-settings-store task 4.1 — P1.SYS.03.
