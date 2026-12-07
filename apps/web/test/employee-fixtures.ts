@@ -83,6 +83,7 @@ export const PEOPLE: Readonly<Record<'kyawZin' | 'hnin' | 'editor' | 'aung', MeR
     'Ma Hnin',
     [
       'employee.view',
+      'employee.create',
       'employee.update',
       'employee.delete',
       'employee.access_update',
