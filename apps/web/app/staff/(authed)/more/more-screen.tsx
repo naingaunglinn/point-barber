@@ -3,6 +3,7 @@
 import {
   CalendarClock,
   CalendarOff,
+  ChartColumn,
   ChevronRight,
   ClipboardCheck,
   Clock,
@@ -19,6 +20,7 @@ import { Button, LanguageSwitch, PageHeader } from '@point/ui';
 
 import { useSettingsScreens } from '../../../../components/settings/settings-nav';
 import { useStockScreens } from '../../../../components/stock/stock-nav';
+import { useHasReports } from '../../../../lib/reports/access';
 import { useWebsiteScreens } from '../../../../components/website/website-nav';
 import { useAttendanceQrAccess } from '../../../../lib/attendance/access';
 import { useCustomerAccess } from '../../../../lib/customers/access';
@@ -48,6 +50,7 @@ export function MoreScreen() {
   const tSettings = useTranslations('settings.nav');
   const tWebsite = useTranslations('website.nav');
   const tStock = useTranslations('stock.nav');
+  const tReports = useTranslations('reports.nav');
   const tCustomer = useTranslations('customer.nav');
   const tToday = useTranslations('today.nav');
   const tTeam = useTranslations('team.nav');
@@ -66,6 +69,7 @@ export function MoreScreen() {
   const teamEmployees = useHasEmployeeCode();
   const website = useWebsiteScreens();
   const stock = useStockScreens();
+  const reports = useHasReports();
   const salesHeading = useId();
   if (me === undefined) return null;
   return (
@@ -75,9 +79,13 @@ export function MoreScreen() {
       <PageHeader title={tCommon('more')} />
       <section className="grid gap-1">
         <p className="text-sm text-muted-foreground">{t('signedInAs')}</p>
-        <p className="text-xl font-semibold" data-testid="more-name">
+        <Link
+          href="/profile"
+          className="w-fit text-xl font-semibold underline-offset-4 hover:underline"
+          data-testid="more-name"
+        >
           {localized(me.employee, 'name', locale)}
-        </p>
+        </Link>
       </section>
       <nav aria-labelledby={salesHeading} className="grid gap-1" data-testid="more-sales">
         <h2 id={salesHeading} className="text-sm text-muted-foreground">
@@ -178,6 +186,16 @@ export function MoreScreen() {
         />
       </nav>
       <ScreenList heading={tStock('title')} screens={stock} testId="more-stock" />
+      {reports ? (
+        <nav aria-label={tReports('title')} className="grid gap-1" data-testid="more-reports-nav">
+          <MoreLink
+            href="/reports"
+            testId="more-reports"
+            label={tReports('title')}
+            icon={<ChartColumn aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+          />
+        </nav>
+      ) : null}
       <ScreenList heading={tWebsite('title')} screens={website} testId="more-website" />
       <ScreenList heading={tSettings('title')} screens={settings} testId="more-settings" />
       <LanguageSwitch value={locale} onChange={setLanguage} />

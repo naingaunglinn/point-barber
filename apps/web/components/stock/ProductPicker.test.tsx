@@ -92,4 +92,26 @@ describe('ProductPicker', () => {
     });
     expect(await screen.findByText('No product matches.')).toBeTruthy();
   });
+
+  // add-stock-counts task 6.4 — spec "The counter does not see the system quantity while counting": the API
+  // answers `quantity_on_hand` for every purpose, so the rows of the count's picker hide it and the flags.
+  it('purpose count: shows no quantity and no flag, so the counter stays blind', async () => {
+    stockFetch(fetchMock, {
+      'GET /products/picker': () => json(200, { items: ROWS }),
+      'GET /product-categories': () => json(200, CATEGORIES),
+    });
+    renderPos(<ProductPicker branchId={STOCK_IDS.B3} purpose="count" onPick={vi.fn()} />, {
+      me: HNIN,
+    });
+    const pomade = await screen.findByTestId(`picker-row-${STOCK_IDS.POMADE}`);
+    expect(pomade.textContent).toContain('Pomade');
+    expect(pomade.textContent).not.toContain('−1');
+    expect(pomade.textContent).not.toContain('Negative stock');
+    const shampoo = screen.getByTestId(`picker-row-${STOCK_IDS.SHAMPOO}`);
+    expect(shampoo.textContent).not.toContain('Low stock');
+    expect(shampoo.textContent).not.toMatch(/\b2\b/);
+    expect(screen.getByTestId(`picker-row-${STOCK_IDS.HAIR_COLOUR_BLACK}`).textContent).not.toMatch(
+      /\b3\b/,
+    );
+  });
 });
