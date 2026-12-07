@@ -8,6 +8,9 @@ const STARTS_AT = 'starts_at';
 /** The drawer key of a new booking (`Drawer`'s `urlKey`). */
 export const BOOKING_NEW_KEY = 'booking:new';
 
+/** The drawer key of one booking (`?drawer=booking:<id>`). */
+export const bookingDrawerKey = (id: string): string => `booking:${id}`;
+
 /** What a caller (the calendar of #37) prefills when it opens the drawer. */
 export interface BookingPrefill {
   readonly employeeId?: string;
@@ -27,6 +30,15 @@ export function newBookingInAddress(params: Params): BookingPrefill | null {
     ...(employeeId === null || employeeId === '' ? {} : { employeeId }),
     ...(startsAt === null || startsAt === '' ? {} : { startsAt }),
   };
+}
+
+/** The id a `?drawer=booking:<id>` address names — the detail drawer — or null (`booking:new` is the create drawer). */
+export function bookingInAddress(params: Params): string | null {
+  const value = params.get(DRAWER);
+  const prefix = 'booking:';
+  if (value === null || !value.startsWith(prefix) || value === BOOKING_NEW_KEY) return null;
+  const id = value.slice(prefix.length);
+  return id === '' ? null : id;
 }
 
 /** The address of the page with the new-booking drawer open (`:` stays unescaped, as `Drawer` writes it). */

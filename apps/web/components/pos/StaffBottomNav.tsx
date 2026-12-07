@@ -3,6 +3,7 @@
 import {
   Banknote,
   CalendarCheck,
+  CalendarPlus,
   ChartColumn,
   Globe,
   Menu,
@@ -13,15 +14,18 @@ import {
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 
-import { BottomNav, type ShellModule, useGuardedRouter } from '@point/ui';
+import { BottomNav, Button, type ShellModule, Sheet, useGuardedRouter } from '@point/ui';
 
 import { useAttendanceQrAccess } from '../../lib/attendance/access';
+import { openBookingDrawer } from '../../lib/booking/open';
 import { useCustomerAccess } from '../../lib/customers/access';
 import { useHasEmployeeCode } from '../../lib/employees/access';
 import { useHasLeaveCode } from '../../lib/leave/access';
 import { useHasReports } from '../../lib/reports/access';
 import { useScheduleAccess } from '../../lib/schedule/access';
+import { useCan } from '../../lib/session/grants';
 import { useOpenVisits } from '../../lib/pos/queries';
 import { moneyScreenOf, useMoneyScreens } from '../commission/money-nav';
 import { settingsScreenOf, useSettingsScreens } from '../settings/settings-nav';
@@ -63,6 +67,7 @@ export function useStaffRail(): {
   const tSettings = useTranslations('settings.nav');
   const tCustomer = useTranslations('customer.nav');
   const tTeam = useTranslations('team.nav');
+  const tBooking = useTranslations('booking.nav');
   const tMoney = useTranslations('money.nav');
   const tWebsite = useTranslations('website.nav');
   const tStock = useTranslations('stock.nav');
@@ -110,6 +115,8 @@ export function useStaffRail(): {
           { key: 'receipts', label: tReceipts('title'), href: '/receipts' },
         ],
       },
+      // Bookings (add-staff-booking design D12 · AD-NAV-02): every staff user's own bookings, after Today.
+      { key: 'bookings', label: tBooking('title'), icon: <CalendarPlus />, href: '/bookings' },
       ...(customers
         ? [{ key: 'customers', label: tCustomer('title'), icon: <Users />, href: '/customers' }]
         : []),
@@ -177,7 +184,9 @@ export function useStaffRail(): {
     activeKey:
       pathname.startsWith('/today') || pathname.startsWith('/receipts')
         ? 'today'
-        : pathname.startsWith('/customers')
+        : pathname.startsWith('/bookings')
+          ? 'bookings'
+          : pathname.startsWith('/customers')
           ? 'customers'
           : stock !== undefined
             ? 'stock'
@@ -212,17 +221,29 @@ export function StaffBottomNav() {
   const t = useTranslations('today');
   const tAction = useTranslations('common.action');
   const tCustomer = useTranslations('customer.nav');
+  const tBooking = useTranslations('booking.nav');
   const router = useGuardedRouter();
   const pathname = usePathname();
   const open = useOpenVisits();
   const count = open.data?.length ?? 0;
   const customers = useCustomerAccess().any;
+  const can = useCan();
+  // `booking.create` at any scope: Calendar is item 2 (add-booking-calendar — owner CAL-3), so *Bookings* is in
+  // More and ＋ offers Start and New booking; everyone else has *Bookings* as item 2 and ＋ Start alone.
+  const creates = can('booking.create');
+  const [menu, setMenu] = useState(false);
   const today = {
     key: 'today',
     label: t('title'),
     icon: <CalendarCheck />,
     href: '/today',
     ...(count > 0 ? { badge: count } : {}),
+  };
+  const bookings = {
+    key: 'bookings',
+    label: tBooking('title'),
+    icon: <CalendarPlus />,
+    href: '/bookings',
   };
   const customer = {
     key: 'customers',
@@ -231,19 +252,56 @@ export function StaffBottomNav() {
     href: '/customers',
   };
   const more = { key: 'more', label: tAction('more'), icon: <Menu />, href: '/more' };
+  const items = [today, ...(creates ? [] : [bookings]), ...(customers ? [customer] : []), more];
   return (
-    <BottomNav
-      activeKey={
-        pathname.startsWith('/today')
-          ? 'today'
-          : pathname.startsWith('/customers')
-            ? 'customers'
-            : pathname.startsWith('/more')
-              ? 'more'
-              : undefined
-      }
-      items={customers ? [today, customer, more] : [today, more]}
-      centre={{ label: t('nav.start'), icon: <Plus />, onPress: () => router.push('/visits/new') }}
-    />
+    <>
+      <BottomNav
+        activeKey={
+          pathname.startsWith('/today')
+            ? 'today'
+            : pathname.startsWith('/bookings')
+              ? 'bookings'
+              : pathname.startsWith('/customers')
+                ? 'customers'
+                : pathname.startsWith('/more')
+                  ? 'more'
+                  : undefined
+        }
+        items={items as [typeof today, ...(typeof today)[]]}
+        centre={{
+          label: t('nav.start'),
+          icon: <Plus />,
+          onPress: creates ? () => setMenu(true) : () => router.push('/visits/new'),
+        }}
+      />
+      {/* ＋ for a holder of `booking.create`: Start and New booking (AD-NAV-01 · add-staff-booking task 8.4). */}
+      <Sheet open={menu} onOpenChange={setMenu} side="bottom" title={tBooking('plus')}>
+        <div className="grid gap-2" data-testid="plus-menu">
+          <Button
+            fullWidth
+            onClick={() => {
+              setMenu(false);
+              router.push('/visits/new');
+            }}
+            data-testid="plus-start"
+          >
+            {t('nav.start')}
+          </Button>
+          <Button
+            fullWidth
+            onClick={() => {
+              setMenu(false);
+              openBookingDrawer(router, {
+                pathname: window.location.pathname,
+                search: window.location.search,
+              });
+            }}
+            data-testid="plus-new-booking"
+          >
+            {tBooking('new')}
+          </Button>
+        </div>
+      </Sheet>
+    </>
   );
 }

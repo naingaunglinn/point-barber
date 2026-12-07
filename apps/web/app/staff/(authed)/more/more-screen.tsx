@@ -57,6 +57,7 @@ export function MoreScreen() {
   const tReports = useTranslations('reports.nav');
   const tCustomer = useTranslations('customer.nav');
   const tToday = useTranslations('today.nav');
+  const tBooking = useTranslations('booking.nav');
   const tTeam = useTranslations('team.nav');
   const tMe = useTranslations('me.nav');
   const tReceipts = useTranslations('receipts');
@@ -97,6 +98,16 @@ export function MoreScreen() {
           {tToday('sales')}
         </h2>
         <ul className="grid divide-y divide-border rounded-md border border-border">
+          <li>
+            <Link
+              href="/bookings"
+              data-testid="more-sales-bookings"
+              className="flex min-h-12 items-center justify-between gap-2 px-3 font-semibold break-words hover:bg-muted"
+            >
+              <span>{tBooking('title')}</span>
+              <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+            </Link>
+          </li>
           <li>
             <Link
               href="/receipts"

@@ -23,6 +23,9 @@ const OPEN = 'GET /api/v1/me/visits?status=1&status=2';
 // The transfers to receive (add-stock-transfers task 6.6): none in these tests — their own file covers the card.
 const MINE = 'GET /api/v1/me/stock-transfers?status=2';
 const NO_TRANSFERS = json(200, { items: [] });
+// "Next bookings today" (add-staff-booking task 8.3): none here — its own file covers the section.
+const BOOKINGS = 'GET /api/v1/me/bookings?from=2026-10-05&to=2026-10-05';
+const NO_BOOKINGS = json(200, { items: [] });
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
   fetchMock.mockReset();
@@ -44,7 +47,7 @@ describe('Today (P4.VIS.02)', () => {
       completed_at: '2026-10-05T10:00:00+06:30',
       sale: saleOf({ id: SALE_B, visit_id: B }),
     });
-    routeFetch(fetchMock, { [OPEN]: json(200, { items: [a, b] }), [MINE]: NO_TRANSFERS });
+    routeFetch(fetchMock, { [OPEN]: json(200, { items: [a, b] }), [MINE]: NO_TRANSFERS, [BOOKINGS]: NO_BOOKINGS });
     renderPos(<TodayScreen />);
     expect(screen.getByText('Mon, 05/Oct/2026')).toBeTruthy();
     const cards = await screen.findAllByRole('listitem');
@@ -56,7 +59,7 @@ describe('Today (P4.VIS.02)', () => {
   });
 
   it('Scenario: No open visit — the empty state; ＋ Start opens the arrival step', async () => {
-    routeFetch(fetchMock, { [OPEN]: json(200, { items: [] }), [MINE]: NO_TRANSFERS });
+    routeFetch(fetchMock, { [OPEN]: json(200, { items: [] }), [MINE]: NO_TRANSFERS, [BOOKINGS]: NO_BOOKINGS });
     renderPos(<TodayScreen />);
     expect(await screen.findByText('No customer in progress')).toBeTruthy();
     // The empty state's ＋ Start and the page header's primary action both open the arrival step.
@@ -69,7 +72,7 @@ describe('Today (P4.VIS.02)', () => {
   it('Scenario: The list fails to load — the error state with the error ID; Retry loads again', async () => {
     let calls = 0;
     routeFetch(fetchMock, {
-      [MINE]: NO_TRANSFERS,
+      [MINE]: NO_TRANSFERS, [BOOKINGS]: NO_BOOKINGS,
       [OPEN]: () => {
         calls += 1;
         return calls === 1
@@ -89,7 +92,7 @@ describe('the page title (task 13.8 · WCAG 2.4.2)', () => {
     ['en', 'Today'],
     ['my', 'ယနေ့'],
   ] as const)('%s: the document title is "%s"', async (locale, title) => {
-    routeFetch(fetchMock, { [OPEN]: json(200, { items: [] }), [MINE]: NO_TRANSFERS });
+    routeFetch(fetchMock, { [OPEN]: json(200, { items: [] }), [MINE]: NO_TRANSFERS, [BOOKINGS]: NO_BOOKINGS });
     renderPos(<TodayScreen />, { locale });
     await waitFor(() => expect(document.title).toBe(title));
     expect(document.head.querySelectorAll('title')).toHaveLength(1);

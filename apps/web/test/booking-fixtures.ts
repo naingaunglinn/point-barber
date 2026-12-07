@@ -1,9 +1,11 @@
 import {
+  type BookingDto,
   type CustomerLookupDto,
   type EmployeePickDto,
   type Grant,
   type MeResponse,
   ScopeType,
+  bookingSchema,
   customerLookupSchema,
   employeePickSchema,
 } from '@point/shared';
@@ -71,5 +73,53 @@ export function maSuLookup(upcoming = true): CustomerLookupDto {
     upcoming_bookings: upcoming
       ? [{ id: BOOKING_IDS.BK_SU, starts_at: '2026-10-05T14:00:00+06:30', branch_id: IDS.B3 }]
       : [],
+  });
+}
+
+/**
+ * BK-SU as the API returns it: Ma Su's Haircut with Ko Aung, 05/Oct/2026 2:00 – 2:30 PM at B3, 10,000 Ks, made by
+ * Ma Hnin (spec-fixtures §10.5). `change` overrides any field; each answer is parsed with the strict schema.
+ */
+export function bookingOf(change: Record<string, unknown> = {}): BookingDto {
+  return bookingSchema.parse({
+    id: BOOKING_IDS.BK_SU,
+    branch_id: IDS.B3,
+    business_date: '2026-10-05',
+    status: 1,
+    channel: 2,
+    created_by: { user_id: ids.users.E002, display_name: 'Ma Hnin' },
+    customer: { id: BOOKING_IDS.MA_SU, name: 'Ma Su', phone: '+95977123456', status: 1 },
+    customer_name: 'Ma Su',
+    booked_employee: { id: BOOKING_IDS.AUNG, display_name: 'Ko Aung' },
+    location_type: 1,
+    home_address: null,
+    home_address_note: null,
+    transport_fee_amount: null,
+    starts_at: '2026-10-05T14:00:00+06:30',
+    ends_at: '2026-10-05T14:30:00+06:30',
+    block_starts_at: '2026-10-05T14:00:00+06:30',
+    block_ends_at: '2026-10-05T14:30:00+06:30',
+    items: [
+      {
+        id: '0199a3f2-0000-7000-8011-000000000001',
+        sort_order: 1,
+        service: { id: ids.services.HAIRCUT, name_mm: 'ဆံပင်ညှပ်', name_en: 'Haircut' },
+        service_variant_id: null,
+        variant_label_mm: null,
+        variant_label_en: null,
+        unit_price_amount: '10000',
+        duration_minutes: 30,
+        buffer_minutes: 0,
+      },
+    ],
+    subtotal_amount: '10000',
+    total_amount: '10000',
+    duration_minutes: 30,
+    cancel: null,
+    visit_id: null,
+    noshow: null,
+    created_at: '2026-10-04T16:00:00+06:30',
+    updated_at: '2026-10-04T16:00:00.123+06:30',
+    ...change,
   });
 }

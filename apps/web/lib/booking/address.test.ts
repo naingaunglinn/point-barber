@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { newBookingAddress, newBookingInAddress, withoutBookingDrawer } from './address';
+import { bookingInAddress, newBookingAddress, newBookingInAddress, withoutBookingDrawer } from './address';
 
 // add-staff-booking task 7.1 — the drawer's address (AD-NAV-06 · design D12).
 const params = (search: string) => new URLSearchParams(search);
@@ -45,5 +45,12 @@ describe('add-staff-booking · booking drawer address', () => {
     expect(withoutBookingDrawer({ pathname: '/today', search: '?drawer=booking:new' })).toBe(
       '/today',
     );
+  });
+
+  it('reads the booking a detail drawer names, never the new-booking key', () => {
+    expect(bookingInAddress(params('drawer=booking:0199a3f2'))).toBe('0199a3f2');
+    expect(bookingInAddress(params('drawer=booking:new'))).toBeNull();
+    expect(bookingInAddress(params('drawer=booking:'))).toBeNull();
+    expect(bookingInAddress(params('drawer=leave:1'))).toBeNull();
   });
 });
