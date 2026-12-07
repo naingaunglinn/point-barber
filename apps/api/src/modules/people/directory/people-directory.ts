@@ -57,6 +57,18 @@ export class PeopleDirectory {
     return this.assignments.statusesOf(db, employeeIds);
   }
 
+  /**
+   * `{ id, employee_code, status }` of each of `employeeIds` that exists, ordered by id, in one query — the
+   * employee status an entry carries for the `resigned` warning and the leaver rule (add-payroll-runs
+   * design D1 · P5-RULE-11 Leavers). An id with no employee is left out.
+   */
+  employeeStates(
+    db: Tx,
+    employeeIds: readonly string[],
+  ): Promise<{ id: string; employee_code: string; status: number }[]> {
+    return this.assignments.statesOf(db, employeeIds);
+  }
+
   /** `employeeIds` in the picker order of P1.EMP.09 (`name_mm`, then id) — the order of availability's `employee_ids`. */
   pickerOrder(db: Tx, employeeIds: readonly string[]): Promise<string[]> {
     return this.repository.pickerOrder(db, employeeIds);

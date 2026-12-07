@@ -2,6 +2,11 @@
 export { BookingModule } from './booking.module.js';
 export { type BookedInRange, type BookedRange, BookingReads } from './reads/booking-reads.js';
 export { BookingsCustomersReport } from './reports/bookings-customers.report.js';
+export {
+  type VisitCustomerCounts,
+  type VisitCustomersPort,
+  VisitCustomersRegistry,
+} from './reports/visit-customers-port.js';
 export { BookingItems } from './bookings/booking-items.js';
 export { type CancelReasonRef, CancelReasons } from './cancel-reasons/cancel-reasons.js';
 export {

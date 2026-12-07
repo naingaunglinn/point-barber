@@ -21,5 +21,32 @@
     },
     "none": "—",
     "emptyFiltered": "No services match this filter."
+  },
+  "category": {
+    "title": "Categories",
+    "label": "Categories in order",
+    "new": "Add category",
+    "empty": "No categories yet.",
+    "rename": "Rename",
+    "form": {
+      "titleNew": "Add category",
+      "titleEdit": "Rename category"
+    },
+    "field": {
+      "name": "Name",
+      "status": "Status",
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "toast": {
+      "saved": "Category saved",
+      "archived": "Category archived",
+      "reordered": "Order saved"
+    },
+    "archive": {
+      "title": "Archive category",
+      "confirm": "Archive “{name}”? It will no longer be offered for a new service. This can't be undone.",
+      "action": "Archive"
+    }
   }
 }

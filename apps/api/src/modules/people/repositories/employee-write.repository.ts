@@ -67,7 +67,7 @@ export class EmployeeWriteRepository {
   }
 
   /** The id of the employee's login user (a read; the device list takes no lock), null for no employee. */
-  async userIdOf(id: string): Promise<string | null> {
+  async userIdOfUnlocked(id: string): Promise<string | null> {
     const rows = await this.prisma.$queryRaw<{ user_id: string }[]>`
       SELECT user_id FROM employees WHERE id = ${id}::uuid`;
     return rows[0]?.user_id ?? null;
@@ -80,6 +80,12 @@ export class EmployeeWriteRepository {
       select: { users: { select: { id: true, status: true, invite_last_sent_at: true } } },
     });
     return row.users;
+  }
+
+  /** The login user of the employee (the target of the events); null when there is no employee. */
+  async userIdOf(tx: Tx, id: string): Promise<string | null> {
+    const row = await tx.employees.findUnique({ where: { id }, select: { user_id: true } });
+    return row?.user_id ?? null;
   }
 
   /** Writes exactly the given members and `updated_at`. */

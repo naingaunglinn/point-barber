@@ -38,6 +38,7 @@ import {
 } from './changed-members.js';
 import { EmployeeDirectory } from './employee-directory.js';
 import { SessionAdminEvents } from './session-admin-events.js';
+import { EmployeeEvents } from './employee-events.js';
 
 export const EMPLOYEE_UPDATE = 'employee.update';
 export const EMPLOYEE_RATING_SET = 'employee.rating_set';
@@ -122,6 +123,7 @@ export class Employees {
     private readonly directory: EmployeeDirectory,
     private readonly accounts: UserAccounts,
     private readonly sessionEvents: SessionAdminEvents,
+    private readonly events: EmployeeEvents,
   ) {}
 
   /** P1.EMP.02 — tasks 3.x. */
@@ -213,7 +215,7 @@ export class Employees {
 
   /** P1.EMP.15 — `{ items }` of the user's unrevoked sessions (D10). */
   async sessions(id: string): Promise<{ items: SessionDto[] }> {
-    const employee = isUuid(id) ? await this.repository.userIdOf(id) : null;
+    const employee = isUuid(id) ? await this.repository.userIdOfUnlocked(id) : null;
     if (employee === null) throw notFound();
     const items = await this.accounts.sessionsOf(
       employee,
@@ -313,6 +315,11 @@ export class Employees {
     }
     if (changes.some((change) => WEBSITE_MEMBERS.has(change.member))) {
       await this.site.touch(tx, ['barbers']);
+    }
+    // After the commit, the employee's session learns the new earnings flag (P1-RULE-06 · API-RT-03).
+    if (changes.some((change) => change.member === 'show_own_earnings')) {
+      const userId = await this.repository.userIdOf(tx, stored.id);
+      if (userId !== null) this.events.flagChanged(userId);
     }
   }
 }
