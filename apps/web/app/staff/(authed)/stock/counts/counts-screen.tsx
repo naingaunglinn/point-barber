@@ -23,7 +23,9 @@ import {
 
 import { StartCountDialog } from '../../../../../components/counts/StartCountDialog';
 import { useCountAccess } from '../../../../../lib/counts/access';
+import { COUNTS_REALTIME_MAP } from '../../../../../lib/counts/counts-map';
 import { useCounts } from '../../../../../lib/counts/queries';
+import { useRealtime } from '../../../../../lib/realtime/use-realtime';
 import { screenProblem } from '../../../../../lib/pos/problem';
 import { useBranch } from '../../../../../lib/session/branch';
 import { MainQueryState, RefusedPage } from '../../../../../lib/session/main-query-state';
@@ -51,6 +53,7 @@ function cardFields(...fields: readonly [ReactNode, ReactNode, ReactNode, ReactN
 
 function CountsList() {
   const t = useTranslations('stock.counts');
+  useRealtime(COUNTS_REALTIME_MAP);
   const tBranch = useTranslations('stock.levels.column');
   const search = useSearchParams();
   const router = useGuardedRouter();

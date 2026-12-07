@@ -10,6 +10,7 @@ import {
   ManualIncomeStatus,
   ProxyReason,
   RevokeReason,
+  StockCountStatus,
   VisitStatus,
 } from '../constants/status.js';
 import { NotificationCategory } from '../shapes.js';
@@ -45,6 +46,24 @@ export function defineRealtimeEvent<Shape extends z.ZodRawShape>(entry: {
 }): RealtimeEventEntry<Shape> {
   return entry;
 }
+
+/** `entity` of `catalogue.changed` (Part 2 §13) — the closed list, never a name. */
+export const CATALOGUE_ENTITIES = ['category', 'service', 'options', 'prices'] as const;
+
+/**
+ * Part 2 §13 · API-RT-03 (add-service-prices task 4.9): the catalogue changed — every PWA of the branch
+ * refetches its reference data (AD-PERF-03). Ids only; `branch_id` is the affected branch of a price write and
+ * is absent for a company-wide entity. The envelope lifts `branch_id` and names no entity.
+ */
+export const catalogueChanged = defineRealtimeEvent({
+  name: 'catalogue.changed',
+  payload: z.strictObject({
+    entity: z.enum(CATALOGUE_ENTITIES),
+    id: z.uuid(),
+    branch_id: z.uuid().optional(),
+  }),
+  entity: null,
+});
 
 /** `action` of `attendance.clocked` (Part 5 §15): a self clock-in / out, an automatic close, a manager's entry, a correction, a void. */
 export const ATTENDANCE_CLOCK_ACTIONS = [
@@ -342,6 +361,22 @@ export const visitStarted = defineRealtimeEvent({
   family: 'visit_sale',
 });
 
+/**
+ * add-stock-counts task 5.2 · Part 6 §11 · API-RT-02 / 03 (design D12): a count was started, entered, added to,
+ * posted or cancelled — the phones counting together refetch it. Ids, the status and the two progress numbers
+ * only: no expected quantity, no name, no note (owner RT-11 = B). The room is `branch:<the count's branch>`.
+ */
+export const stockCountUpdated = defineRealtimeEvent({
+  name: 'stock.count_updated',
+  payload: z.strictObject({
+    count_id: z.uuid(),
+    status: codeOf(StockCountStatus),
+    counted: z.int().min(0),
+    total: z.int().min(0),
+  }),
+  entity: { type: 'stock_counts', id_member: 'count_id' },
+});
+
 /** The catalogue, in alphabetical order of the event names. */
 export const REALTIME_EVENTS = [
   attendanceClocked,
@@ -349,6 +384,7 @@ export const REALTIME_EVENTS = [
   cashOutUpdated,
   cashReturnCancelled,
   cashReturnCreated,
+  catalogueChanged,
   eligibilityChanged,
   expenseUpdated,
   importUpdated,
@@ -364,6 +400,7 @@ export const REALTIME_EVENTS = [
   scheduleChanged,
   sessionRevoked,
   sessionUpdatedEvent,
+  stockCountUpdated,
   visitCompleted,
   visitFinished,
   visitIncomplete,

@@ -14,6 +14,7 @@ import {
 import { PERMISSIONS } from '../permissions/catalogue.js';
 import { buildEnvelope } from './envelope.js';
 import {
+  CATALOGUE_ENTITIES,
   ATTENDANCE_CLOCK_ACTIONS,
   REALTIME_EVENT_NAMES,
   REALTIME_EVENTS,
@@ -22,6 +23,7 @@ import {
   cashOutUpdated,
   cashReturnCancelled,
   cashReturnCreated,
+  catalogueChanged,
   eligibilityChanged,
   expenseUpdated,
   importUpdated,
@@ -37,6 +39,7 @@ import {
   scheduleChanged,
   sessionRevoked,
   sessionUpdatedEvent,
+  stockCountUpdated,
   visitCompleted,
   visitFinished,
   visitIncomplete,
@@ -58,6 +61,7 @@ describe('realtime catalogue — finance entries', () => {
       'cash_out.updated',
       'cash_return.cancelled',
       'cash_return.created',
+      'catalogue.changed',
       'eligibility.changed',
       'expense.updated',
       'import.updated',
@@ -73,6 +77,7 @@ describe('realtime catalogue — finance entries', () => {
       'schedule.changed',
       'session.revoked',
       'session.updated',
+      'stock.count_updated',
       'visit.completed',
       'visit.finished',
       'visit.incomplete',
@@ -477,6 +482,31 @@ describe('add-realtime-gateway · the ten entries (task 1.4)', () => {
   });
 });
 
+// add-service-prices task 4.9 — the one shared `catalogue.changed` entry (Part 2 §13 · API-RT-03 · #41 design
+// D3): `data` = `{ entity, id }` over the closed list, `branch_id` lifted by the envelope, no entity pair.
+describe('add-service-prices · catalogue.changed (task 4.9)', () => {
+  it('is one entry with no entity of its own', () => {
+    expect(REALTIME_EVENTS.filter((entry) => entry.name === 'catalogue.changed')).toHaveLength(1);
+    expect(catalogueChanged.entity).toBeNull();
+    expect(CATALOGUE_ENTITIES).toStrictEqual(['category', 'service', 'options', 'prices']);
+  });
+
+  it('accepts every entity with or without a branch, and refuses a name, a note or another entity', () => {
+    for (const entity of CATALOGUE_ENTITIES) {
+      expect(catalogueChanged.payload.safeParse({ entity, id: ID }).success).toBe(true);
+      expect(catalogueChanged.payload.safeParse({ entity, id: ID, branch_id: B3 }).success).toBe(
+        true,
+      );
+    }
+    const prices = { entity: 'prices', id: ID, branch_id: B3 };
+    expect(catalogueChanged.payload.safeParse({ ...prices, name: 'Haircut' }).success).toBe(false);
+    expect(catalogueChanged.payload.safeParse({ ...prices, entity: 'booking' }).success).toBe(
+      false,
+    );
+    expect(catalogueChanged.payload.safeParse({ ...prices, id: 'Haircut' }).success).toBe(false);
+  });
+});
+
 // add-schedule-patterns task 5.9 — spec "Pattern changes are announced to the branch and the employee" (Part 2 §13 ·
 // API-RT-02 · API-RT-03 · design D3 step 10): one entry serves the branch copy and the employee copy of 5.3 / 5.4,
 // the single-day copy of add-schedule-roster and the closure copy `{ branch_id, dates }` of Part 8.
@@ -568,6 +598,54 @@ describe('add-service-eligibility · the eligibility.changed catalogue row (task
     expect(
       eligibilityChanged.payload.safeParse({ branch_id: BRANCH, employee_ids: ['x'] }).success,
     ).toBe(false);
+  });
+});
+
+// add-stock-counts task 5.2 — spec "Phones counting together stay in step" (Part 6 §11 · API-RT-02 / 03 · RT-11 = B):
+// one entry, ids, the status and the two progress numbers, strictly; the count is the entity; no amount, no name.
+describe('add-stock-counts · the stock.count_updated catalogue row', () => {
+  const COUNT = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1b01';
+
+  it('is registered once, for the stock_counts entity, with no family', () => {
+    expect(REALTIME_EVENTS.filter((entry) => entry.name === 'stock.count_updated')).toHaveLength(1);
+    expect(stockCountUpdated.entity).toStrictEqual({ type: 'stock_counts', id_member: 'count_id' });
+    expect(stockCountUpdated.family).toBeUndefined();
+  });
+
+  it('carries the count, its status and the progress, strictly', () => {
+    expect(
+      stockCountUpdated.payload.safeParse({ count_id: COUNT, status: 1, counted: 2, total: 3 })
+        .success,
+    ).toBe(true);
+    expect(Object.keys(stockCountUpdated.payload.shape)).toStrictEqual([
+      'count_id',
+      'status',
+      'counted',
+      'total',
+    ]);
+    for (const bad of [
+      { status: 3 },
+      { counted: -1 },
+      { total: 1.5 },
+      { expected_quantity: 5 },
+      { name: 'Pomade' },
+      { note: 'x' },
+    ]) {
+      expect(
+        stockCountUpdated.payload.safeParse({
+          count_id: COUNT,
+          status: 1,
+          counted: 2,
+          total: 3,
+          ...bad,
+        }).success,
+      ).toBe(false);
+    }
+  });
+
+  it('holds no money member and no open text member', () => {
+    expect(moneyMembersOf(stockCountUpdated.payload)).toStrictEqual([]);
+    expect(openStringMembers(stockCountUpdated.payload)).toStrictEqual([]);
   });
 });
 
