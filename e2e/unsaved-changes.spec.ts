@@ -60,6 +60,21 @@ test.afterAll(() => {
 const phoneOf = (page: Page) => page.getByTestId('company-phone');
 const question = (page: Page) => page.getByRole('alertdialog');
 
+/**
+ * Axe reads the colours at the moment it runs, so the question still fading in (its overlay and its text) would
+ * read as low contrast. Wait until every animation of the page has finished; the rule stays on.
+ */
+async function animationsSettled(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished),
+    ),
+  );
+}
+
 /** Opens the company form and types the new phone (a click first: a reload question needs an interaction). */
 async function typePhone(page: Page): Promise<void> {
   await expect(page.getByTestId('company-form')).toBeVisible();
@@ -174,6 +189,7 @@ test.describe('5.2 phone at 360 × 800', () => {
     await page.locator(NAV_TODAY).click();
     await expect(question(page)).toBeVisible();
     await expect(page).toHaveURL(/\/settings\/company$/);
+    await animationsSettled(page);
     expect(
       (await new AxeBuilder({ page }).withTags(WCAG_21_AA).analyze()).violations.map(
         ({ id }) => id,
