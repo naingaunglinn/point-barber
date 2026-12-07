@@ -744,6 +744,36 @@ describe('fixture 340-attendance-grants (add-attendance-records task 1.2)', () =
   });
 });
 
+// add-audit-log-screen task 1.1 — fixture module 350: `audit.view` on a Manager role created before this change;
+// the Barber gets none. A fresh database already has it from the base seed.
+describe('fixture 350-audit-grants (add-audit-log-screen task 1.1)', () => {
+  const links = () =>
+    prisma.$queryRaw<{ role: string; code: string }[]>`
+      SELECT r.name_en AS role, p.code FROM role_permissions rp
+      JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
+      WHERE p.module = 'audit' AND r.name_en IN ('Manager', 'Barber')
+      ORDER BY r.name_en, p.code`;
+
+  it('leaves a fresh database as the base seed made it, and a second run adds nothing', async () => {
+    await runSeed(t.app, FIXTURES);
+    const first = await links();
+    await runSeed(t.app, FIXTURES);
+    expect(await links()).toStrictEqual(first);
+    expect(first).toStrictEqual([{ role: 'Manager', code: 'audit.view' }]);
+  });
+
+  it('gives the code to a role created before this change, once', async () => {
+    // hard-delete: CG-TEST-09 — the link of a role created before this change, so the module adds it again
+    await prisma.role_permissions.deleteMany({
+      where: { permissions: { module: 'audit' }, roles: { name_en: 'Manager' } },
+    });
+    expect(await links()).toStrictEqual([]);
+    await runSeed(t.app, FIXTURES);
+    await runSeed(t.app, FIXTURES);
+    expect(await links()).toStrictEqual([{ role: 'Manager', code: 'audit.view' }]);
+  });
+});
+
 // add-schedule-patterns task 1.6 — spec "Two schedule codes exist" (Part 2 §12 · ADR-012 · D-ROLE-09) and
 // the weekly patterns of spec-fixtures §10.1 (fixture modules 300 and 310).
 describe('add-schedule-patterns · scheduling · Two schedule codes exist', () => {

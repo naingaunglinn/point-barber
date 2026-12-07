@@ -97,6 +97,9 @@
     "view": "View the website",
     "update": "Edit the website"
   },
+  "audit": {
+    "view": "View the audit log"
+  },
   "booking_cancel_reason": {
     "view": "View cancel reasons",
     "create": "Add cancel reasons",

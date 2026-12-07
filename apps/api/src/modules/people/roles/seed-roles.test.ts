@@ -9,6 +9,7 @@ import {
   MANAGER_CLOSING_SEED_CODES,
   MANAGER_ATTENDANCE_QR_SEED_CODES,
   MANAGER_ATTENDANCE_SEED_CODES,
+  MANAGER_AUDIT_SEED_CODES,
   MANAGER_BOOKING_SEED_CODES,
   MANAGER_ELIGIBILITY_SEED_CODES,
   MANAGER_LEAVE_SEED_CODES,
@@ -493,6 +494,24 @@ describe('seed roles — Part 5 attendance codes', () => {
       );
     expect(codes('Manager').filter((code) => code.startsWith('attendance.'))).toHaveLength(4);
     expect(codes('Barber').filter((code) => code.startsWith('attendance.'))).toStrictEqual([]);
+  });
+});
+
+// add-audit-log-screen task 1.1 — audit "The audit.view code opens the audit log and is seeded for admins and managers"
+// (Part 8 §14 · D-AUD-01 · D-ROLE-09): the Manager seed holds `audit.view`, the Barber does not. The roles on an empty
+// database: base-seed.int.test.ts.
+describe('seed roles — Part 8 audit code', () => {
+  it('Manager: audit.view', () => {
+    expect([...MANAGER_AUDIT_SEED_CODES]).toStrictEqual(['audit.view']);
+  });
+
+  it('the seed roles list it for the Manager and for no Barber', () => {
+    const codes = (name: string) =>
+      SEED_ROLES.filter((role) => role.name_en === name).flatMap((role) =>
+        role.codes === 'all' ? [] : [...role.codes],
+      );
+    expect(codes('Manager')).toContain('audit.view');
+    expect(codes('Barber')).not.toContain('audit.view');
   });
 });
 

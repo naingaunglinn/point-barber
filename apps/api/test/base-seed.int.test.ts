@@ -138,6 +138,8 @@ const MANAGER = [
   'attendance.create',
   'attendance.update',
   'attendance.resolve',
+  // Part 8 §14 (add-audit-log-screen task 1.1).
+  'audit.view',
 ];
 // Part 3 §7 (add-customer-management task 1.3) and Part 4 §9, sorted as roleCodes() reads them.
 // add-stock-levels-usage task 1.3 adds `stock.usage` (D-STK-04); add-staff-booking task 1.3 `booking.view`.
@@ -520,6 +522,24 @@ describe('add-attendance-records · attendance · The attendance module has four
     const roles = await roleCodes();
     expect(attendanceCodes(roles.Admin?.codes)).toStrictEqual(FOUR);
     expect(attendanceCodes(roles.Manager?.codes)).toStrictEqual([]);
+  });
+});
+
+// add-audit-log-screen task 1.1 — audit "The audit.view code opens the audit log and is seeded for admins and managers"
+// (Part 8 §14 · D-AUD-01 · D-ROLE-09 · P1-RULE-12): the Admin holds it (the catalogue sync), the Manager for its
+// branches, the Barber none.
+describe('add-audit-log-screen · audit · The audit.view code opens the audit log', () => {
+  const auditCodes = (codes: readonly string[] | undefined) =>
+    (codes ?? []).filter((code) => code.startsWith('audit.'));
+
+  it('Scenario: The seed after the sync', async () => {
+    await firstStart();
+    const roles = await roleCodes();
+    expect(auditCodes(roles.Admin?.codes)).toStrictEqual(['audit.view']);
+    expect(auditCodes(roles.Manager?.codes)).toStrictEqual(['audit.view']);
+    expect(auditCodes(roles.Barber?.codes)).toStrictEqual([]);
+    const entry = await prisma.permissions.findUnique({ where: { code: 'audit.view' } });
+    expect(entry).toMatchObject({ module: 'audit', action: 'view' });
   });
 });
 

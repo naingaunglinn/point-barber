@@ -40,6 +40,8 @@ const PART3_BOOKING_MODULES = new Set(['booking']);
 const PART5_MODULES = new Set(['payroll', 'receivable']);
 /** The Part 8 §14 `backup` module of add-backup-restore, below. */
 const PART8_BACKUP_MODULES = new Set(['backup']);
+/** The Part 8 §14 `audit` module of add-audit-log-screen, below. */
+const PART8_AUDIT_MODULES = new Set(['audit']);
 /** The Part 5 §14 `payroll_category` module of add-salaries-pay-tab, below. */
 const PART5_CATEGORY_MODULES = new Set(['payroll_category']);
 /** The Part 7 §10 module on main so far: `closing` (add-daily-closing), below; the cash-out and finance codes come later. */
@@ -176,6 +178,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART6_PURCHASE_MODULES,
       ...PART8_MODULES,
       ...PART8_BACKUP_MODULES,
+      ...PART8_AUDIT_MODULES,
     ]);
     expect(PERMISSIONS.filter((entry) => !modules.has(entry.module))).toStrictEqual([]);
   });
@@ -974,5 +977,22 @@ describe('add-backup-restore · data-management · The codes backup.view and bac
   it('types the codes and answers their level', () => {
     const code: PermissionCode = 'backup.restore';
     expect(permissionLevel(code)).toBe('company');
+  });
+});
+
+// add-audit-log-screen task 1.1 — spec "The audit.view code opens the audit log and is seeded for admins and managers"
+// (API Part 8 §14 · P1-RULE-12 · D-ROLE-08): one crud code at branch level with its label key. The seed roles:
+// seed-roles.test.ts and base-seed.int.test.ts.
+describe('add-audit-log-screen · audit · The audit.view code opens the audit log', () => {
+  it('holds audit.view once, crud and branch, with its label key', () => {
+    const codes = PERMISSIONS.filter((entry) => PART8_AUDIT_MODULES.has(entry.module));
+    expect(
+      codes.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([['audit.view', 'crud · branch', 'permission.audit.view']]);
+  });
+
+  it('types the code and answers its level', () => {
+    const code: PermissionCode = 'audit.view';
+    expect(permissionLevel(code)).toBe('branch');
   });
 });

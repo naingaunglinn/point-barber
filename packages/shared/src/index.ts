@@ -1,3 +1,4 @@
+export * from './audit/index.js';
 export * from './commission/tiers.js';
 export * from './constants/attachments.js';
 export * from './catalog/line-description.js';
