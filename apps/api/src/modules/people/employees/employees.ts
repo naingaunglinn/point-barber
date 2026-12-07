@@ -39,6 +39,7 @@ import {
 import { EmployeeDirectory } from './employee-directory.js';
 import { SessionAdminEvents } from './session-admin-events.js';
 import { EmployeeEvents } from './employee-events.js';
+import { InviteMail } from './invite-mail.js';
 
 export const EMPLOYEE_UPDATE = 'employee.update';
 export const EMPLOYEE_RATING_SET = 'employee.rating_set';
@@ -124,6 +125,7 @@ export class Employees {
     private readonly accounts: UserAccounts,
     private readonly sessionEvents: SessionAdminEvents,
     private readonly events: EmployeeEvents,
+    private readonly invite: InviteMail,
   ) {}
 
   /** P1.EMP.02 — tasks 3.x. */
@@ -171,7 +173,7 @@ export class Employees {
   /**
    * P1.EMP.13 — design D3 step 5: employee row locked, the user must be INVITED (409), at least 60
    * seconds since the last send (429), then the send time is stored and the audit row written.
-   * The `auth.invite` e-mail is queued by task 3.7 (PR 9); no token is ever created.
+   * The `auth.invite` e-mail is queued in the same transaction (task 3.7); no token is ever created.
    */
   resendInvite(id: string): Promise<{ invite_last_sent_at: string }> {
     return this.runner.run(async (tx) => {
@@ -183,7 +185,7 @@ export class Employees {
         const left = INVITE_COOLDOWN_MS - (now.getTime() - user.invite_last_sent_at.getTime());
         if (left > 0) throw rateLimited(Math.ceil(left / 1000));
       }
-      await this.accounts.markInviteSent(tx, user.id, now);
+      await this.invite.send(tx, user, user.name_mm);
       await this.audit.emit({
         action: EMPLOYEE_INVITE_RESEND,
         entity_type: 'users',

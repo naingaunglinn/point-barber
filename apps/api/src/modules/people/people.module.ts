@@ -40,6 +40,7 @@ import { EmployeeEvents } from './employees/employee-events.js';
 import { StatusWarnings } from './employees/status-warnings.js';
 import { EmployeeCodes } from './employees/employee-codes.js';
 import { InvitedUsers } from './employees/invited-users.js';
+import { InviteMail } from './employees/invite-mail.js';
 import { EmployeeDirectory } from './employees/employee-directory.js';
 import { Employees } from './employees/employees.js';
 import { SessionAdminEvents } from './employees/session-admin-events.js';
@@ -131,6 +132,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     EmployeeCodes,
     // The INVITED users row is written by auth (add-ci-guards design D5, reading 1).
     InvitedUsers,
+    InviteMail,
     EmployeeListRepository,
     EmployeeDetailRepository,
     EmployeeWriteRepository,
