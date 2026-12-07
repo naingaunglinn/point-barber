@@ -55,3 +55,10 @@ export const MULTIPART_LIMITS = { fieldSize: 1_024, fields: 10, parts: 20 } as c
  * (add-cash-outs-returns design D3 · D9 · CG-ARCH-09 · P7-RULE-12).
  */
 export const MONTH_END_BATCH = 100;
+
+/**
+ * The most items one warning of an employee write lists (add-employee-management design D7 · CG-PERF-02 ·
+ * CG-ARCH-09): about 14 days of one barber's bookings is a few hundred, so the pilot never reaches it; at
+ * the limit the provider logs a `warn` line and the answer holds the first rows.
+ */
+export const WARNING_ITEMS_MAX = 1_000;

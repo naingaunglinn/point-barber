@@ -34,6 +34,15 @@ export interface NewSession {
   readonly at: Date;
 }
 
+export interface ListedSession {
+  readonly id: string;
+  readonly device_label: string | null;
+  readonly login_method: number;
+  readonly ip_address: string | null;
+  readonly created_at: Date;
+  readonly last_seen_at: Date;
+}
+
 interface JoinedRow extends SessionRow {
   readonly user_status: number;
   readonly employee_id: string | null;
@@ -108,6 +117,15 @@ export class SessionRepository {
       orderBy: { created_at: 'asc' },
     });
     return rows.map((row) => row.id);
+  }
+
+  /** The user's unrevoked sessions, most recently seen first; no token hash, no user agent (D10). */
+  listActive(userId: string): Promise<ListedSession[]> {
+    return this.db.$queryRaw<ListedSession[]>`
+      SELECT id, device_label, login_method, host(ip_address) AS ip_address, created_at, last_seen_at
+      FROM user_sessions
+      WHERE user_id = ${userId}::uuid AND revoked_at IS NULL
+      ORDER BY last_seen_at DESC, id`;
   }
 
   /** Sets the pair revoked_at / revoke_reason once; false when the session was already revoked. */
