@@ -1,6 +1,7 @@
 import {
   type BookingDto,
   type CustomerLookupDto,
+  CustomerStatus,
   type EmployeePickDto,
   type Grant,
   type MeResponse,
@@ -67,7 +68,7 @@ export function maSuLookup(upcoming = true): CustomerLookupDto {
     id: BOOKING_IDS.MA_SU,
     name: 'Ma Su',
     phone: '+95977123456',
-    status: 1,
+    status: CustomerStatus.ACTIVE,
     notes: null,
     last_visit_at: '2026-10-01T15:00:00+06:30',
     upcoming_bookings: upcoming
