@@ -93,7 +93,7 @@ export function AdjustmentReasonsScreen() {
       {reason.status === AdjustmentReasonStatus.INACTIVE ? (
         <StatusBadge table="stock_adjustment_reasons" code={reason.status} />
       ) : null}
-      <span className="ms-auto flex gap-2">
+      <span className="ms-auto flex flex-wrap gap-2">
         {access.update ? (
           <Button
             onClick={() => setOpen({ reason })}
