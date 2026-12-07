@@ -144,6 +144,9 @@ const toRow = (row: {
 /** "At most 100" open records of a branch (add-attendance-clock design D1 — the same read). */
 const OPEN_RECORDS_LIMIT = 100;
 
+/** One employee's records on one date never come near this (the DB forbids overlaps); the cap keeps the read bounded. */
+const RECORDS_PER_DATE_CAP = 100;
+
 @Injectable()
 export class AttendanceRepository {
   /** Not voided, not clocked out, of the Myanmar date `date`, earliest clock-in first (ties by id). */
@@ -396,6 +399,17 @@ export class AttendanceRepository {
       clock_out_longitude:
         'clock_out_longitude' in row ? (row.clock_out_longitude?.toNumber() ?? null) : null,
     };
+  }
+
+  /** The employee's non-voided records of the Myanmar date `date`, no coordinates (re-detection reads times only). */
+  async nonVoidedOn(db: Tx, employeeId: string, date: string): Promise<AttendanceRecordListRow[]> {
+    const rows = await db.attendance_records.findMany({
+      where: { employee_id: employeeId, business_date: dayOf(date), voided_at: null },
+      orderBy: [{ clock_in_at: 'asc' }, { id: 'asc' }],
+      omit: NO_COORDINATES,
+      take: RECORDS_PER_DATE_CAP,
+    });
+    return rows.map((row) => ({ ...row, business_date: businessDateOf(row.business_date) }));
   }
 
   /** The employee and the branch of a record — the access loader and the coordinate rule read them first. */
