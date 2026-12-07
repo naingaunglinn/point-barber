@@ -19,6 +19,7 @@ import { ProblemException } from '../../../common/http/problem.exception.js';
 import { isUuid, uuidV7 } from '../../../common/http/uuid-v7.js';
 import { BranchCodes, CurrentCompany } from '../../people/index.js';
 import { Audit, SiteContent } from '../../platform/index.js';
+import { CatalogueAnnouncer } from '../catalogue-announcer.js';
 import { CatalogueOrder } from '../catalogue-order.js';
 import { ServiceOptions } from '../options/service-options.js';
 import { PriceRows } from '../prices/price-rows.js';
@@ -97,6 +98,7 @@ export class ServiceWrites {
     private readonly priceRows: PriceRows,
     private readonly branchCodes: BranchCodes,
     private readonly site: SiteContent,
+    private readonly announce: CatalogueAnnouncer,
   ) {}
 
   /** P2.SVC.02 — an ACTIVE service, last in its category, and its `branch_services` rows. */
@@ -161,6 +163,7 @@ export class ServiceWrites {
           branches.filter((item) => item.sold).map((item) => item.branch_id),
         );
       }
+      await this.announce.company(tx, 'service', id);
       return this.detail.get(tx, id, VIEWER);
     });
   }
@@ -220,6 +223,7 @@ export class ServiceWrites {
         ),
       });
       await this.touchSite(tx, await this.repository.soldBranchIds(tx, id));
+      await this.announce.company(tx, 'service', id);
       return { ...(await this.detail.get(tx, id, VIEWER)), warnings: [] };
     });
   }
@@ -254,6 +258,7 @@ export class ServiceWrites {
         after: { archived_at: toMmtIso(now), closed_prices: closed },
       });
       await this.touchSite(tx, sold);
+      await this.announce.company(tx, 'service', id);
       return { ...(await this.detail.get(tx, id, VIEWER)), warnings: [] };
     });
   }
@@ -325,6 +330,8 @@ export class ServiceWrites {
               now,
             );
         changedBranches.push(item.branch_id);
+        // One event per branch written, to that branch's room (Part 2 §13).
+        this.announce.branch(id, item.branch_id);
         await this.audit.emit({
           action: SERVICE_BRANCHES_SET,
           entity_type: ENTITY,
