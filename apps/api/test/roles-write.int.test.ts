@@ -73,9 +73,10 @@ const codesOf = async (roleId: string) =>
 const rolesNamed = (name: string) => t.prisma.roles.count({ where: { name_mm: name } });
 const auditOf = (res: { headers: Record<string, unknown> }) =>
   t.prisma.audit_events.findMany({ where: { request_id: res.headers['x-request-id'] as string } });
+let cashierSeq = 0;
 const createCashier = async (extra: object = {}) => {
   const res = await post({
-    name_mm: `ငွေကိုင် ${Math.random().toString(36).slice(2, 8)}`,
+    name_mm: `ငွေကိုင် ${(cashierSeq += 1)}`,
     name_en: 'Cashier',
     permission_codes: ['employee.view', 'branch.view'],
     ...extra,
@@ -205,7 +206,11 @@ describe('add-role-permission-matrix · access · A permission set holds only ex
     expect(dup.body.errors[0]).toMatchObject({ field: 'permission_codes', code: 'invalid_value' });
     const many = await post({
       name_mm: 'များလွန်း',
-      permission_codes: Array.from({ length: 501 }, (_, i) => `module_${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}.view`),
+      permission_codes: Array.from(
+        { length: 501 },
+        (_, i) =>
+          `module_${String.fromCharCode(97 + (i % 26))}${String.fromCharCode(97 + Math.floor(i / 26))}.view`,
+      ),
     });
     expect(many.body.errors[0]).toStrictEqual({
       field: 'permission_codes',
