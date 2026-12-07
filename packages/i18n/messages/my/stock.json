@@ -72,14 +72,16 @@
       "expected": "System",
       "counted": "ရေပြီး",
       "difference": "ကွာချက်",
-      "empty": "ဒီမှာ ကြည့်စရာ မရှိပါ။"
+      "empty": "ဒီမှာ ကြည့်စရာ မရှိပါ။",
+      "cost": "ကုန်ကျ"
     },
     "summary": {
       "counted": "ရေပြီး",
       "uncounted": "မရေရသေး",
       "different": "ကွာတာ",
       "short": "လို",
-      "over": "ပို"
+      "over": "ပို",
+      "approxCost": "ကွာချက် ခန့်မှန်း ကုန်ကျ"
     },
     "post": {
       "title": "Count ကို post လုပ်မယ်",

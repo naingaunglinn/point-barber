@@ -72,14 +72,16 @@
       "expected": "System",
       "counted": "Counted",
       "difference": "Difference",
-      "empty": "No lines here."
+      "empty": "No lines here.",
+      "cost": "Cost"
     },
     "summary": {
       "counted": "Counted",
       "uncounted": "Uncounted",
       "different": "Different",
       "short": "Short",
-      "over": "Over"
+      "over": "Over",
+      "approxCost": "Approx. cost of the differences"
     },
     "post": {
       "title": "Post count",
