@@ -98,7 +98,8 @@ export class ReceiptViews {
     const lines: ReceiptLineDto[] = active.map((item) => ({
       description_en: item.description_en,
       description_mm: item.description_mm,
-      // No option snapshot exists on a line in this change (no variant is sold yet).
+      // An option line's snapshot already holds the option (`Hair colour · Black · Short`, OS-1), so the receipt
+      // prints it once and `option` stays null on every line (add-option-services · P4-RULE-18).
       option: null,
       performer:
         item.performed_by_employee_id === null

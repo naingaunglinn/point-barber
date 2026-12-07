@@ -3,7 +3,13 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { BranchUsage, PeopleModule } from '../people/index.js';
-import { ClosureBookings, CodeTables, PlatformModule, SearchPorts } from '../platform/index.js';
+import {
+  ClosureBookings,
+  CodeTables,
+  PlatformModule,
+  ReportRegistry,
+  SearchPorts,
+} from '../platform/index.js';
 import { BookingsOutsideShift, SchedulingModule } from '../scheduling/index.js';
 import { CancelReasonReads } from './cancel-reasons/cancel-reason-reads.js';
 import { CancelReasonSeed } from './cancel-reasons/cancel-reason-seed.js';
@@ -21,7 +27,10 @@ import { CustomersController } from './customers/customers.controller.js';
 import { Customers } from './customers/customers.js';
 import { BookingNotifier } from './notifications/booking-notifier.js';
 import { BookingReads } from './reads/booking-reads.js';
+import { BookingsCustomersReport } from './reports/bookings-customers.report.js';
+import { VisitCustomersRegistry } from './reports/visit-customers-port.js';
 import { BookingSearchRepository } from './repositories/booking-search.repository.js';
+import { BookingsReportRepository } from './repositories/bookings-report.repository.js';
 import { BookingsRepository } from './repositories/bookings.repository.js';
 import { BusyBlocksRepository } from './repositories/busy-blocks.repository.js';
 import { CancelReasonsRepository } from './repositories/cancel-reasons.repository.js';
@@ -34,6 +43,7 @@ import { CustomersRepository } from './repositories/customers.repository.js';
 // for through its BranchUsage registry (P1-RULE-09 · design D1) — people never imports booking.
 // add-booking-cancel-reasons adds the cancel-reason master list and its base-seed step (design D1 · D3).
 // add-website-management adds `BookingReads` (the bookings inside a closure — design D7).
+// add-reports-operations adds report ⑨ (`booking/reports`), registered at module start.
 // add-schedule-patterns adds `BookedBlocks`, the implementation of scheduling's `BookedBlocksPort` (design D1).
 // add-staff-booking adds `BookingAccess` (the guard's resolver and loader) and the create route (design D2).
 @Module({
@@ -59,8 +69,18 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BusyBlocksRepository,
     BookingItems,
     BookingNotifier,
+    BookingsReportRepository,
+    BookingsCustomersReport,
+    VisitCustomersRegistry,
   ],
-  exports: [Customers, BookingReads, CancelReasons, BookingItems],
+  exports: [
+    Customers,
+    BookingReads,
+    CancelReasons,
+    BookingItems,
+    BookingsCustomersReport,
+    VisitCustomersRegistry,
+  ],
 })
 export class BookingModule implements OnModuleInit {
   constructor(
@@ -79,10 +99,14 @@ export class BookingModule implements OnModuleInit {
     private readonly searchPorts: SearchPorts,
     private readonly customers: Customers,
     private readonly bookingSearch: BookingSearchRepository,
+    private readonly reportRegistry: ReportRegistry,
+    private readonly bookingsReport: BookingsCustomersReport,
     private readonly notifier: BookingNotifier,
   ) {}
 
   onModuleInit(): void {
+    // Report ⑨ on the shell of `platform/reports` (add-reports-operations design D1).
+    this.bookingsReport.register(this.reportRegistry);
     // add-staff-booking design D7: `booking.created` → the notification `booking.new` (after commit, best effort).
     this.notifier.register();
     // add-staff-booking design D2: the booking.selfCreate resolver and the loader of the entity routes.
