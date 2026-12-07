@@ -1,4 +1,5 @@
 import { toMmtIsoMillis } from '@point/shared';
+import type { Response } from 'supertest';
 
 import {
   E,
@@ -27,18 +28,10 @@ export interface ChangeWorld extends BookingWorld {
   /** `updated_at` of a booking as `expected_updated_at` takes it. */
   stamp(id: string): Promise<string>;
   /** A request as the person: the path is below `/api`. */
-  post(
-    person: FixturePerson,
-    path: string,
-    body: object,
-  ): ReturnType<BookingWorld['s']['http']['post']>;
-  get(person: FixturePerson, path: string): ReturnType<BookingWorld['s']['http']['get']>;
+  post(person: FixturePerson, path: string, body: object): Promise<Response>;
+  get(person: FixturePerson, path: string): Promise<Response>;
   /** `POST /v1/bookings/:id/reschedule/preview` with the booking's current `expected_updated_at`. */
-  preview(
-    person: FixturePerson,
-    id: string,
-    change: Record<string, unknown>,
-  ): ReturnType<BookingWorld['s']['http']['post']>;
+  preview(person: FixturePerson, id: string, change: Record<string, unknown>): Promise<Response>;
 }
 
 export async function changeWorld(): Promise<ChangeWorld> {
