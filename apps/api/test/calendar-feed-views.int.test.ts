@@ -1,4 +1,5 @@
 import { CalendarFeed } from '../src/modules/booking/calendar/calendar-feed.js';
+import { EmployeeStatus, UserStatus } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -32,7 +33,8 @@ describe('add-booking-calendar · booking · Calendar feed branch view', () => {
       '2026-10-05T13:00:00+06:30',
       '2026-10-05T13:30:00+06:30',
     ]);
-    expect(items[1]).toMatchObject({ branch_id: B1, redacted: true, booked_employee_id: E.E001 });
+    // Two blocks start at 10:00: U Kyaw Zin (E001) sorts before Ko Aung (E004).
+    expect(items[0]).toMatchObject({ branch_id: B1, redacted: true, booked_employee_id: E.E001 });
     expect(ids(items)).not.toContain(c.world.bookings.phyoHtetB1);
   });
 
@@ -94,6 +96,15 @@ describe('add-booking-calendar · booking · Calendar feed barber view', () => {
 
 describe('add-booking-calendar · booking · Calendar feed is an operational read of the read scope', () => {
   it('Scenario: A staff member with no role reads the calendar data — Ma Thida gets Ma Hnin’s 4 items', async () => {
+    // Ma Thida is invited in the fixtures and cannot sign in; her no-role account is made active here.
+    await c.s.prisma.users.update({
+      where: { id: FIXTURE_IDS.users.E008 },
+      data: { status: UserStatus.ACTIVE },
+    });
+    await c.s.prisma.employees.update({
+      where: { id: E.E008 },
+      data: { status: EmployeeStatus.ACTIVE },
+    });
     const items = await c.items('E008', day);
     expect(ids(items)).toStrictEqual(ids(await c.items('E002', day)));
     expect(items).toHaveLength(4);
