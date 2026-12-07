@@ -1,3 +1,4 @@
+import { COMPANY_ROOM } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -97,6 +98,7 @@ describe('add-settings-store · settings · A changed value is stored once, with
       {
         name: 'settings.changed',
         payload: { key: 'booking.slot_interval_minutes', branch_id: null },
+        rooms: [COMPANY_ROOM],
       },
     ]);
   });
@@ -165,6 +167,7 @@ describe('add-settings-store · settings · A changed value is stored once, with
       {
         name: 'settings.changed',
         payload: { key: 'home_service.transport_fee_amount', branch_id: B3 },
+        rooms: [COMPANY_ROOM],
       },
     ]);
   });
@@ -260,6 +263,7 @@ describe("add-settings-store · settings · Reset sets a value back to its paren
       {
         name: 'settings.changed',
         payload: { key: 'home_service.transport_fee_amount', branch_id: B3 },
+        rooms: [COMPANY_ROOM],
       },
     ]);
   });

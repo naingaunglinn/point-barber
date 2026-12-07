@@ -15,6 +15,7 @@ import {
 } from '../constants/status.js';
 import { NotificationCategory } from '../shapes.js';
 import { codeOf, wireDate, wireDateTime } from '../schemas/wire.js';
+import { SETTING_KEYS } from '../settings/catalogue.js';
 import { NOTIFICATION_TYPE_CODE_PATTERN, RECEIPT_NUMBER_PATTERN } from './guards.js';
 
 // The realtime event catalogue (API-RT-02 · add-realtime-gateway design D3). Created by add-receivables
@@ -324,6 +325,20 @@ export const sessionUpdatedEvent = defineRealtimeEvent({
   entity: null,
 });
 
+/**
+ * Part 1 §11 · API-RT-03 (add-settings-store task 3.13): a setting changed — the staff app reads its settings
+ * again. `key` is a key of `settings.json` (a closed list, never a value), `branch_id` the branch of an
+ * override and null for the company value; the envelope lifts `branch_id`. No entity. The room is `company`.
+ */
+export const settingsChanged = defineRealtimeEvent({
+  name: 'settings.changed',
+  payload: z.strictObject({
+    key: z.enum(SETTING_KEYS),
+    branch_id: z.uuid().nullable(),
+  }),
+  entity: null,
+});
+
 const visitStatusEvent = (name: string, status: number) =>
   defineRealtimeEvent({
     name,
@@ -400,6 +415,7 @@ export const REALTIME_EVENTS = [
   scheduleChanged,
   sessionRevoked,
   sessionUpdatedEvent,
+  settingsChanged,
   stockCountUpdated,
   visitCompleted,
   visitFinished,

@@ -39,6 +39,7 @@ import {
   scheduleChanged,
   sessionRevoked,
   sessionUpdatedEvent,
+  settingsChanged,
   stockCountUpdated,
   visitCompleted,
   visitFinished,
@@ -77,6 +78,7 @@ describe('realtime catalogue — finance entries', () => {
       'schedule.changed',
       'session.revoked',
       'session.updated',
+      'settings.changed',
       'stock.count_updated',
       'visit.completed',
       'visit.finished',
@@ -598,6 +600,31 @@ describe('add-service-eligibility · the eligibility.changed catalogue row (task
     expect(
       eligibilityChanged.payload.safeParse({ branch_id: BRANCH, employee_ids: ['x'] }).success,
     ).toBe(false);
+  });
+});
+
+// add-settings-store task 3.13 — spec "settings.changed reaches the company room" (Part 1 §11 · API-RT-02 / 03):
+// one entry, the key of a setting and the branch only, no entity, no value.
+describe('add-settings-store · the settings.changed catalogue row (task 3.13)', () => {
+  const BRANCH = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1a10';
+
+  it('is registered once, with no entity and no family', () => {
+    expect(REALTIME_EVENTS.filter((entry) => entry.name === 'settings.changed')).toHaveLength(1);
+    expect(settingsChanged.entity).toBeNull();
+    expect(settingsChanged.family).toBeUndefined();
+  });
+
+  it('takes a key of the catalogue and a branch or null, strictly', () => {
+    const key = 'home_service.transport_fee_amount';
+    expect(settingsChanged.payload.safeParse({ key, branch_id: BRANCH }).success).toBe(true);
+    expect(settingsChanged.payload.safeParse({ key, branch_id: null }).success).toBe(true);
+    expect(settingsChanged.payload.safeParse({ key: 'no.such_key', branch_id: null }).success).toBe(
+      false,
+    );
+    expect(settingsChanged.payload.safeParse({ key, branch_id: null, value: 3000 }).success).toBe(
+      false,
+    );
+    expect(Object.keys(settingsChanged.payload.shape)).toStrictEqual(['key', 'branch_id']);
   });
 });
 
