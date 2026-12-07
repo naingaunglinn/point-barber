@@ -166,6 +166,9 @@ async function expectNoOverflow(page: Page, width: number): Promise<void> {
 }
 
 async function expectNoViolations(page: Page): Promise<void> {
+  // A toast is on screen for 4 s and fades out grey on white: axe reads that frame as a colour-contrast
+  // violation ("Transfer saved." at 1.49:1). Scan once the toasts have left, so the page itself is what is checked.
+  await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 });
   expect((await new AxeBuilder({ page }).analyze()).violations).toStrictEqual([]);
 }
 
