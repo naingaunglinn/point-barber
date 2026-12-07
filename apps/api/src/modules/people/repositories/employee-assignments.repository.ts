@@ -88,6 +88,19 @@ export class EmployeeAssignmentsRepository {
     });
   }
 
+  /** The employee's assignments that have no end date (P1.EMP.05), by start date then id. */
+  async openOf(
+    tx: Tx,
+    employeeId: string,
+  ): Promise<{ id: string; branch_id: string; effective_from: string }[]> {
+    const rows = await tx.employee_branches.findMany({
+      where: { employee_id: employeeId, effective_to: null },
+      select: { id: true, branch_id: true, effective_from: true },
+      orderBy: [{ effective_from: 'asc' }, { id: 'asc' }],
+    });
+    return rows.map((row) => ({ ...row, effective_from: businessDateOf(row.effective_from) }));
+  }
+
   async setEnd(tx: Tx, id: string, to: string, at: Date): Promise<void> {
     await tx.employee_branches.update({
       where: { id },
