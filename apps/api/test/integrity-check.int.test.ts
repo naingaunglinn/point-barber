@@ -159,8 +159,9 @@ describe('add-jobs-panel · the bucket check', () => {
   });
 
   it('Scenario: a clean week logs info', async () => {
+    // b5 too: its export row does not exist, so it dangles now that `exports` is a checked table.
     await s.prisma.attachments.updateMany({
-      where: { id: { in: [B(3), B(4)] } },
+      where: { id: { in: [B(3), B(4), B(5)] } },
       data: { deleted_at: new Date('2026-10-05T04:00:00+06:30') },
     });
     await storage.delete(keyOf(C1));
