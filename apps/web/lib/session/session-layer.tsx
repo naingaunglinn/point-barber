@@ -1,10 +1,9 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 
 import { LOCALE_COOKIE, localeCookieUpdate, resolveLocale, type Locale } from '@point/i18n';
 import { type MeResponse, ScopeType } from '@point/shared';
@@ -22,13 +21,16 @@ import {
 import { UserMenu } from '../../components/employees/UserMenu';
 import { WithOfflineHelp } from '../../components/pos/OfflineHelp';
 import { StaffBottomNav, useStaffRail } from '../../components/pos/StaffBottomNav';
+import { BookingDrawerHost } from '../../components/booking/BookingDrawerHost';
 import { GlobalSearch, GlobalSearchButton } from '../../components/search/GlobalSearch';
+import { NotificationBellContainer } from '../notifications/NotificationBellContainer';
 import { api, setApiHandlers } from '../api/client';
+import { InboxCountsProvider } from '../inbox/counts';
 import { useInstallListener } from '../pwa/use-install-capability';
 import { RealtimeProvider } from '../realtime/provider';
 import { clearRecentSearches } from '../search/recent';
 import { BranchProvider, initialBranchId, startBranchOf } from './branch';
-import { GrantsProvider } from './grants';
+import { GrantsProvider, useCan } from './grants';
 import {
   MaintenanceBanner,
   MaintenanceNotice,
@@ -37,6 +39,7 @@ import {
 } from './maintenance';
 import { navigation } from './navigate';
 import { loginUrl } from './return-to';
+import { beginSignOut } from './signing-out';
 import { ME_QUERY_KEY, useMe } from './use-me';
 
 // The session boundary of the signed-in staff area (AD-AUTH-01 · AD-PERM-03 · AD-L10N-06 · AD-NAV-04 ·
@@ -89,6 +92,8 @@ export async function signOut(): Promise<void> {
   // From here a 401 is expected: a query still in flight (Today refreshes its visits) would otherwise send
   // the browser to the login screen without the reason, before "You signed out" (e2e of 28/Oct/2026).
   setApiHandlers({});
+  // The realtime `session.revoked` of this very sign-out must not send the browser to the login screen first.
+  beginSignOut();
   // The recent searches of this tab hold customer names and phones: gone before the session ends (GS-B).
   clearRecentSearches();
   await api('/auth/logout', { method: 'POST', signIn: true }).catch(() => undefined);
@@ -192,9 +197,12 @@ function SessionBoundary({
       <GrantsProvider me={data}>
         {/* One socket for the signed-in page (ADR-008 · add-realtime-gateway design D10). */}
         <RealtimeProvider>
-          <StaffShell me={data} locale={locale}>
-            {children}
-          </StaffShell>
+          {/* The counts of the approvals tabs for the rail and the bottom navigation (add-notifications-inbox D12). */}
+          <InboxCountsProvider>
+            <StaffShell me={data} locale={locale}>
+              {children}
+            </StaffShell>
+          </InboxCountsProvider>
         </RealtimeProvider>
       </GrantsProvider>
     </ClockProvider>
@@ -211,6 +219,8 @@ function StaffShell({
   children,
 }: Readonly<{ me: MeResponse; locale: Locale; children: ReactNode }>) {
   const tMe = useTranslations('me.nav');
+  const tNav = useTranslations('nav');
+  const can = useCan();
   const company = me.grants.some((grant) => grant.scope_type === ScopeType.COMPANY);
   const [branch, setBranch] = useState<string>(() => initialBranchId(me));
   const setLanguage = useSetLanguage();
@@ -236,47 +246,46 @@ function StaffShell({
             />
           ) : undefined
         }
+        bell={<NotificationBellContainer />}
         search={<GlobalSearch />}
         mobileSearch={<GlobalSearchButton />}
         language={<LanguageSwitch value={locale} onChange={setLanguage} />}
         userMenu={
-          <UserMenu me={me} onSignOut={signOutNow}>
-            {/* Me › My schedule (add-schedule-patterns design D9 · AD-NAV-02): every signed-in employee. */}
-            <Link
-              href="/me/schedule"
-              className="text-sm font-semibold text-primary underline"
-              data-testid="user-menu-my-schedule"
-            >
-              {tMe('schedule')}
-            </Link>
-            {/* Me › Clock in/out and My attendance (add-attendance-clock design D10 · AD-NAV-02): every signed-in employee. */}
-            <Link
-              href="/me/clock"
-              className="text-sm font-semibold text-primary underline"
-              data-testid="user-menu-clock"
-            >
-              {tMe('clock')}
-            </Link>
-            <Link
-              href="/me/attendance"
-              className="text-sm font-semibold text-primary underline"
-              data-testid="user-menu-my-attendance"
-            >
-              {tMe('attendance')}
-            </Link>
-            {/* Me › My leave (add-leave-requests design D10 · AD-NAV-02): every signed-in employee. */}
-            <Link
-              href="/me/leave"
-              className="text-sm font-semibold text-primary underline"
-              data-testid="user-menu-my-leave"
-            >
-              {tMe('leave')}
-            </Link>
-          </UserMenu>
+          <UserMenu
+            me={me}
+            onSignOut={signOutNow}
+            links={[
+              // Me › My schedule, My leave, Clock in/out, My attendance (AD-NAV-02 · AD-NAV-07; add-schedule-patterns
+              // D9, add-leave-requests D10, add-attendance-clock D10): every signed-in employee.
+              { label: tMe('schedule'), href: '/me/schedule', testId: 'user-menu-my-schedule' },
+              { label: tMe('leave'), href: '/me/leave', testId: 'user-menu-my-leave' },
+              { label: tMe('clock'), href: '/me/clock', testId: 'user-menu-clock' },
+              {
+                label: tMe('attendance'),
+                href: '/me/attendance',
+                testId: 'user-menu-my-attendance',
+              },
+              // Me › My earnings (add-commission-estimate task 3.7 · AD-NAV-07 · CE3): hidden, never disabled, while the
+              // own-earnings flag is OFF.
+              ...(can('earnings.view_own')
+                ? [
+                    {
+                      label: tNav('my_earnings'),
+                      href: '/me/earnings',
+                      testId: 'user-menu-my-earnings',
+                    },
+                  ]
+                : []),
+            ]}
+          />
         }
       >
         {me.system.maintenance ? <MaintenanceBanner /> : null}
         <WithOfflineHelp>{children}</WithOfflineHelp>
+        {/* The booking drawer, opened by `?drawer=booking:new` on any page (add-staff-booking design D12). */}
+        <Suspense fallback={null}>
+          <BookingDrawerHost />
+        </Suspense>
       </AppShell>
     </BranchProvider>
   );

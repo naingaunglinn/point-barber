@@ -6,7 +6,6 @@ import {
   BookingStatus,
   ErrorCode,
   LocationType,
-  branchRoom,
   businessDateOf,
   moneyFromWire,
   moneyToWire,
@@ -15,7 +14,6 @@ import {
   todayMmt,
   toDate,
   toMmtIso,
-  userRoom,
   WarningCode,
 } from '@point/shared';
 
@@ -35,6 +33,7 @@ import { Customers } from '../customers/customers.js';
 import { CustomerBookingsRepository } from '../repositories/customer-bookings.repository.js';
 import { BookingsRepository, type TokenBooking } from '../repositories/bookings.repository.js';
 import { BookingBlock } from './booking-block.js';
+import { BOOKING_CREATED, bookingEvent } from './booking-events.js';
 import { type BookingSnapshot, BookingPricing } from './booking-pricing.js';
 import { BookingTokenLock } from './booking-token-lock.js';
 import { BookingView } from './booking-view.js';
@@ -46,7 +45,6 @@ import { NextFree } from './next-free.js';
 // customer row → bookings insert. The public booking (#63) will extend it with its own steps 2 and 7.
 
 export const BOOKING_CREATE = 'booking.create';
-export const BOOKING_CREATED = 'booking.created';
 
 /** The answer of a create: the booking, whether it is a replay, the warnings, and the link built from the token. */
 export interface BookingCreated {
@@ -54,6 +52,15 @@ export interface BookingCreated {
   readonly replayed: boolean;
   readonly warnings: readonly { code: string; params?: Record<string, unknown> }[];
   readonly manage_url: string;
+}
+
+/** What identifies a booking for a repeated manage token; the branch by id (staff) or by code (website). */
+export interface ReplayKey {
+  readonly manage_token: string;
+  readonly branch: { readonly id: string } | { readonly code: string };
+  readonly booked_employee_id: string;
+  readonly starts_at: string;
+  readonly phone: string;
 }
 
 @Injectable()
@@ -93,12 +100,19 @@ export class BookingCreate {
     const manageUrl = this.token.url(body.manage_token);
 
     // Step 1: a lock-free look, then the blocking token lock and a second look — a replay or a mismatch writes nothing.
-    let known = await this.bookings.findByTokenHash(tx, hash);
+    const key = {
+      manage_token: body.manage_token,
+      branch: { id: body.branch_id },
+      booked_employee_id: body.booked_employee_id,
+      starts_at: body.starts_at,
+      phone: body.phone,
+    };
+    let known = await this.lookupReplay(tx, key);
     if (known === null) {
       await this.tokenLock.acquire(tx, hash);
-      known = await this.bookings.findByTokenHash(tx, hash);
+      known = await this.lookupReplay(tx, key);
     }
-    if (known !== null) return this.replay(tx, known, body, manageUrl);
+    if (known !== null) return this.replay(tx, known, manageUrl);
 
     const startsAt = toDate(body.starts_at);
     const businessDate = businessDateOf(startsAt);
@@ -256,20 +270,29 @@ export class BookingCreate {
     };
   }
 
-  /** A repeated token: the same booking answers 200 with the stored booking; another one is 422 (API-IDEM-03). */
-  private async replay(
-    tx: Tx,
-    known: TokenBooking,
-    body: BookingCreateBody,
-    manageUrl: string,
-  ): Promise<BookingCreated> {
-    const phone = normalizePhone(body.phone);
+  /**
+   * The lock-free look of step 1 (add-staff-booking D4 · API-IDEM-03; exported for the website create, add-public-booking-modal
+   * design D6 step 2, which runs it before any limit): the stored booking of a repeated token, `null` for a new one;
+   * a token with other identifying fields is 422 `idempotency_mismatch`. It writes and counts nothing.
+   */
+  async lookupReplay(db: Tx, key: ReplayKey): Promise<TokenBooking | null> {
+    const known = await this.bookings.findByTokenHash(db, this.token.hash(key.manage_token));
+    if (known === null) return null;
+    const branchOk =
+      'id' in key.branch
+        ? known.branch_id === key.branch.id
+        : known.branches.code.toUpperCase() === key.branch.code.toUpperCase();
     const same =
-      known.branch_id === body.branch_id &&
-      known.booked_employee_id === body.booked_employee_id &&
-      known.starts_at.getTime() === toDate(body.starts_at).getTime() &&
-      phone === known.customers.phone_normalized;
+      branchOk &&
+      known.booked_employee_id === key.booked_employee_id &&
+      known.starts_at.getTime() === toDate(key.starts_at).getTime() &&
+      normalizePhone(key.phone) === known.customers.phone_normalized;
     if (!same) throw new ProblemException(ErrorCode.IDEMPOTENCY_MISMATCH, 422);
+    return known;
+  }
+
+  /** A repeated token: the same booking answers 200 with the stored booking (API-IDEM-03). */
+  private async replay(tx: Tx, known: TokenBooking, manageUrl: string): Promise<BookingCreated> {
     this.audit.skip();
     const context = RequestContext.current();
     if (context !== undefined) context.idempotent_replayed = true;
@@ -306,24 +329,23 @@ export class BookingCreate {
     actorUserId: string,
   ): Promise<void> {
     const barberUserId = await this.directory.userIdOfEmployee(tx, body.booked_employee_id);
-    this.events.collect({
-      name: BOOKING_CREATED,
-      payload: {
-        booking_id: id,
-        branch_id: body.branch_id,
-        booked_employee_id: body.booked_employee_id,
-        starts_at: toMmtIso(times.starts_at),
-        ends_at: toMmtIso(times.ends_at),
-        status: BookingStatus.BOOKED,
-        channel: BookingChannel.STAFF,
-        location_type: body.location_type,
-        actor_user_id: actorUserId,
-      },
-      rooms: [
-        branchRoom(body.branch_id),
-        ...(barberUserId === null ? [] : [userRoom(barberUserId)]),
-      ],
-    });
+    this.events.collect(
+      bookingEvent(
+        BOOKING_CREATED,
+        {
+          id,
+          branch_id: body.branch_id,
+          booked_employee_id: body.booked_employee_id,
+          starts_at: times.starts_at,
+          ends_at: times.ends_at,
+          status: BookingStatus.BOOKED,
+          channel: BookingChannel.STAFF,
+          location_type: body.location_type,
+        },
+        actorUserId,
+        barberUserId,
+      ),
+    );
     await this.audit.emit({
       action: BOOKING_CREATE,
       entity_type: 'bookings',
@@ -382,7 +404,7 @@ export class BookingCreate {
 }
 
 /** 409 `slot_taken` with `errors[0].params.next_free` (SB2 ★ · AD-CAL-05). */
-function slotTakenProblem(nextFree: readonly string[]): ProblemException {
+export function slotTakenProblem(nextFree: readonly string[]): ProblemException {
   return new ProblemException(ErrorCode.SLOT_TAKEN, 409, {
     errors: [
       {

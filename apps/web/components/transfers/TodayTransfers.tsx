@@ -6,7 +6,9 @@ import { type TransferListItem, StockTransferStatus, formatTime } from '@point/s
 import { CardList, ErrorState, useGuardedRouter } from '@point/ui';
 
 import { screenProblem } from '../../lib/pos/problem';
+import { useRealtime } from '../../lib/realtime/use-realtime';
 import { useMyTransfers } from '../../lib/transfers/queries';
+import { TRANSFERS_REALTIME_MAP } from '../../lib/transfers/transfers-map';
 import { useBranchName } from '../../lib/transfers/use-names';
 
 // The "Transfer to receive" cards of Today (add-stock-transfers spec "Today shows the transfers to receive" ·
@@ -43,6 +45,7 @@ function TransferCards({ rows }: Readonly<{ rows: readonly TransferListItem[] }>
 }
 
 export function TodayTransfers() {
+  useRealtime(TRANSFERS_REALTIME_MAP);
   const mine = useMyTransfers({ status: [StockTransferStatus.SENT] });
   if (mine.data === undefined && mine.isError) {
     const { code, request_id } = screenProblem(mine.error);

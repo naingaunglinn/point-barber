@@ -55,6 +55,12 @@ export interface CanViewOptions {
   readonly branch?: BranchPath;
   readonly target?: EmployeeTarget;
   readonly orSelf?: OrSelf;
+  /**
+   * Codes that also open the route, at any scope (add-role-permission-matrix design D2 · API-PERM-02):
+   * `@CanView('role', { or: ['employee.view'] })` is `role.view⁺` **or** `employee.view`. The refusal
+   * still names `<module>.view` as `context.required` (reading 14).
+   */
+  readonly or?: readonly AccessCode[];
 }
 
 export interface CanDeclaration {
@@ -75,6 +81,7 @@ export interface CanViewDeclaration {
   readonly branch?: BranchPath;
   readonly target?: EmployeeTarget;
   readonly orSelf?: OrSelf;
+  readonly or?: readonly AccessCode[];
 }
 
 /**

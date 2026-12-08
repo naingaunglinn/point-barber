@@ -11,12 +11,13 @@ import { textIn } from '../../lib/site/text-in';
 import { directionsUrl } from './BranchCard';
 import { BookCta } from './BookCta';
 import { ClosureNotice } from './ClosureNotice';
+import { HoursSummary } from './HoursSummary';
 import { OpenStatus } from './OpenStatus';
 
-// The head of a branch page (FE-BR-01 · FE-BR-04 · FE-BR-06): the name, the full address, today's status, the
-// closure notices and the three buttons — *Call*, *Directions* (a link out: no map loads with the page) and
-// *Book at this branch*. On a phone the Book button lives in the sticky bar (`StickyBookBar`), so the header shows
-// it from 768 px up.
+// The head of a branch page (FE-BR-01 · FE-BR-04 · FE-BR-06): the name, the full address, the opening hours as text
+// (in the server HTML — owner 07/Dec/2026; no clock, so no live status in it), today's status, the closure notices and
+// the three buttons — *Call*, *Directions* (a link out: no map loads with the page) and *Book at this branch*. On a
+// phone the Book button lives in the sticky bar (`StickyBookBar`), so the header shows it from 768 px up.
 export function BranchHeader({
   locale,
   branch,
@@ -31,6 +32,7 @@ export function BranchHeader({
       <div className="mx-auto flex w-full max-w-[70rem] flex-col gap-3 px-4 py-8">
         <h1 className="font-display text-3xl font-bold">{name}</h1>
         {address === null ? null : <p className="text-base">{address}</p>}
+        <HoursSummary hours={branch.hours} locale={locale} />
         <OpenStatus hours={branch.hours} closures={branch.closures} />
         {branch.closures.map((closure) => (
           <ClosureNotice

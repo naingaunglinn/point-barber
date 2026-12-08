@@ -461,4 +461,33 @@ export class VisitsRepository {
       SELECT count(*)::int AS total ${FROM_VISITS} ${whereOf(filter)}`;
     return z.object({ total: z.number().int() }).parse(rows[0]).total;
   }
+
+  /**
+   * The visits of one business date at the branches of the scope that the employee performed or whose START the
+   * employee's user recorded (P5.ATR.07 · D-ATT-06), by start time, then id; `take` rows.
+   */
+  async evidenceOf(
+    db: Tx,
+    key: {
+      readonly employee_id: string;
+      readonly user_id: string | null;
+      readonly date: string;
+      readonly scope: ReadScope;
+      readonly take: number;
+    },
+  ): Promise<VisitRow[]> {
+    return db.visits.findMany({
+      where: {
+        business_date: day(key.date),
+        ...(key.scope === 'all' ? {} : { branch_id: { in: [...key.scope] } }),
+        OR: [
+          { performed_by_employee_id: key.employee_id },
+          ...(key.user_id === null ? [] : [{ started_by_user_id: key.user_id }]),
+        ],
+      },
+      orderBy: [{ started_at: 'asc' }, { id: 'asc' }],
+      take: key.take,
+      select: VISIT,
+    });
+  }
 }

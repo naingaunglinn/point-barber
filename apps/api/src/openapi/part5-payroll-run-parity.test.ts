@@ -49,7 +49,20 @@ describe('add-payroll-runs task 1.11 — the payroll run schemas = OpenAPI Part 
     ]);
   });
 
-  // The eleven paths are added with the controllers (A2 – A6); each part turns its operations into
-  // assertions of the document's `paths`.
-  it.todo('the document holds the eleven paths with their operation ids');
+  // The eleven paths are added with the controllers: A2b holds P5.RUN.01 – 03 and 15, A4 adds calculate (entries and the
+  // review writes follow); each later part adds its operations to the table below.
+  it.each([
+    ['get /payroll-runs', 'payrollRunList'],
+    ['post /payroll-runs', 'payrollRunCreate'],
+    ['get /payroll-runs/{id}', 'payrollRunGet'],
+    ['post /payroll-runs/{id}/calculate', 'payrollRunCalculate'],
+    ['post /payroll-runs/{id}/cancel', 'payrollRunCancel'],
+  ])('the document holds %s with the operation id %s', (key, operationId) => {
+    expect(PAYROLL_RUN_OPERATIONS[key]).toBe(operationId);
+    const [method = '', path = ''] = key.split(' ');
+    const paths = document.paths as Record<string, Record<string, { operationId?: string }>>;
+    expect(paths[path]?.[method]?.operationId).toBe(operationId);
+  });
+
+  it.todo('the document holds the other six paths with their operation ids (A5 – A6)');
 });

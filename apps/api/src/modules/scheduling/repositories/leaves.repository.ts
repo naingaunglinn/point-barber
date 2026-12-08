@@ -136,6 +136,35 @@ export class LeavesRepository {
     }));
   }
 
+  /** The status of each leave among `ids` (any status) — a LEAVE exception checks that its leave still stands. */
+  async statusesOf(db: Tx, ids: readonly string[]): Promise<Map<string, number>> {
+    if (ids.length === 0) return new Map();
+    const rows = await db.leaves.findMany({
+      where: { id: { in: [...ids] } },
+      select: { id: true, status: true },
+      take: ids.length,
+    });
+    return new Map(rows.map((row) => [row.id, row.status]));
+  }
+
+  /** The employee, status and dates of a leave (a LEAVE resolution checks that it covers the exception's date). */
+  async coverOf(
+    db: Tx,
+    id: string,
+  ): Promise<{ employee_id: string; status: number; start_date: string; end_date: string } | null> {
+    const row = await db.leaves.findUnique({
+      where: { id },
+      select: { employee_id: true, status: true, start_date: true, end_date: true },
+    });
+    return row === null
+      ? null
+      : {
+          ...row,
+          start_date: businessDateOf(row.start_date),
+          end_date: businessDateOf(row.end_date),
+        };
+  }
+
   /** One leave with its type's names; null when there is none. */
   async findById(db: Tx, id: string): Promise<LeaveDetailRow | null> {
     const rows = await db.$queryRaw<unknown[]>`

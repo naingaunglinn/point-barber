@@ -30,7 +30,12 @@ const valid = {
   S3_BUCKET_APP: 'point-app',
   S3_ACCESS_KEY_ID: 'minio-dev',
   S3_SECRET_ACCESS_KEY: 'minio-dev-only',
+  // add-public-booking-modal task 1.4 — Cloudflare's published test secret (always passes).
+  TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
 };
+
+// Not one of Cloudflare's published test secrets (add-public-booking-modal task 1.4).
+const REAL_TURNSTILE_SECRET = '0x4AAAAAAAreal-secret-of-the-site-0000';
 
 function messageOf(raw: Record<string, string | undefined>): string {
   try {
@@ -188,6 +193,7 @@ describe('API environment schema · sign-in, mail, jobs (design D18)', () => {
         APP_ENV: 'production',
         MAIL_TRANSPORT: 'resend',
         RESEND_API_KEY: 're_x',
+        TURNSTILE_SECRET_KEY: REAL_TURNSTILE_SECRET,
       }),
     ).toMatchObject({ MAIL_TRANSPORT: 'resend' });
   });
@@ -195,7 +201,13 @@ describe('API environment schema · sign-in, mail, jobs (design D18)', () => {
   it.each(['development', 'test', 'staging'])(
     'refuses resend in %s unless MAIL_ALLOW_REAL=true',
     (appEnv) => {
-      const env = { ...valid, APP_ENV: appEnv, MAIL_TRANSPORT: 'resend', RESEND_API_KEY: 're_x' };
+      const env = {
+        ...valid,
+        APP_ENV: appEnv,
+        MAIL_TRANSPORT: 'resend',
+        RESEND_API_KEY: 're_x',
+        TURNSTILE_SECRET_KEY: REAL_TURNSTILE_SECRET,
+      };
       expect(messageOf(env)).toMatch(
         /MAIL_TRANSPORT resend outside production needs MAIL_ALLOW_REAL=true/,
       );
@@ -270,5 +282,60 @@ describe('API environment schema · sign-in, mail, jobs (design D18)', () => {
 
   it('refuses an S3_ENDPOINT that is not an http(s) URL', () => {
     expect(messageOf({ ...valid, S3_ENDPOINT: 'localhost:9000' })).toMatch(/S3_ENDPOINT/);
+  });
+});
+
+// add-public-booking-modal task 1.4 · design D3 · CG-SEC-05 · owner PB-A (a) = A (17/Nov/2026): the bot check's secret
+// is required, and a published test secret may not run in `staging` or `production`.
+describe('API environment schema · TURNSTILE_SECRET_KEY (task 1.4)', () => {
+  const test_secrets = [
+    '1x0000000000000000000000000000000AA',
+    '2x0000000000000000000000000000000AA',
+    '3x0000000000000000000000000000000AA',
+  ];
+  const real = REAL_TURNSTILE_SECRET;
+  // `staging` / `production` need a real mail setup and a secure cookie as well.
+  const deployed = (APP_ENV: string, TURNSTILE_SECRET_KEY: string | undefined) => ({
+    ...valid,
+    APP_ENV,
+    MAIL_TRANSPORT: 'resend',
+    RESEND_API_KEY: 'resend-key',
+    MAIL_ALLOW_REAL: 'true',
+    TURNSTILE_SECRET_KEY,
+  });
+
+  it('is required in every environment', () => {
+    expect(messageOf({ ...valid, TURNSTILE_SECRET_KEY: undefined })).toMatch(
+      /TURNSTILE_SECRET_KEY is required/,
+    );
+    expect(messageOf({ ...valid, TURNSTILE_SECRET_KEY: '' })).toMatch(
+      /TURNSTILE_SECRET_KEY is required/,
+    );
+  });
+
+  it.each(['development', 'test'])('accepts a published test secret in %s', (APP_ENV) => {
+    for (const secret of test_secrets) {
+      expect(parseApiEnv({ ...valid, APP_ENV, TURNSTILE_SECRET_KEY: secret })).toMatchObject({
+        TURNSTILE_SECRET_KEY: secret,
+      });
+    }
+  });
+
+  it.each(['staging', 'production'])('refuses a published test secret in %s', (APP_ENV) => {
+    for (const secret of test_secrets) {
+      expect(messageOf(deployed(APP_ENV, secret))).toMatch(/TURNSTILE_SECRET_KEY must be the real/);
+    }
+  });
+
+  it.each(['staging', 'production'])('refuses an empty secret in %s', (APP_ENV) => {
+    expect(messageOf(deployed(APP_ENV, ''))).toMatch(/TURNSTILE_SECRET_KEY is required/);
+  });
+
+  it.each(['staging', 'production'])('accepts a real secret in %s', (APP_ENV) => {
+    expect(parseApiEnv(deployed(APP_ENV, real)).TURNSTILE_SECRET_KEY).toBe(real);
+  });
+
+  it('never prints the value of the secret', () => {
+    expect(messageOf(deployed('production', test_secrets[0]))).not.toContain(test_secrets[0]);
   });
 });

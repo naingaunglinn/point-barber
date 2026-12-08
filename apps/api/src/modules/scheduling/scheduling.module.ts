@@ -6,8 +6,25 @@ import { CatalogModule } from '../catalog/index.js';
 import { PayrollInputRegistry, PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
 import { Jobs, PlatformModule, TodayBranchRegistry, WebsiteShifts } from '../platform/index.js';
+import { AttendanceAccess } from './attendance/attendance-access.js';
+import { AttendanceDetection } from './attendance/attendance-detection.js';
+import {
+  ATTENDANCE_DETECT,
+  ATTENDANCE_DETECT_END_OF_DAY,
+  ATTENDANCE_DETECT_EVERY_15,
+  AttendanceDetectJob,
+} from './attendance/attendance-detect.job.js';
 import { AttendanceDetector } from './attendance/attendance-detector.js';
+import { ExceptionResolver } from './attendance/exception-resolver.js';
+import { AttendanceGuardrails } from './attendance/attendance-guardrails.js';
+import { AttendanceRecords } from './attendance/attendance-records.js';
+import { RecordMatching } from './attendance/record-matching.js';
+import { Redetection } from './attendance/redetection.js';
 import { AttendanceEvents } from './attendance/attendance-events.js';
+import { AttendanceExceptionsController } from './attendance/attendance-exceptions.controller.js';
+import { AttendanceListView } from './attendance/attendance-list-view.js';
+import { AttendanceReads } from './attendance/attendance-reads.js';
+import { AttendanceRecordsController } from './attendance/attendance-records.controller.js';
 import { AttendanceExceptions } from './attendance/attendance-exceptions.js';
 import { AttendanceLock } from './attendance/attendance-lock.js';
 import { AttendanceRecordView } from './attendance/attendance-record-view.js';
@@ -17,6 +34,8 @@ import { Attendance } from './attendance/attendance.js';
 import { BranchAttendanceQr } from './attendance/branch-attendance-qr.js';
 import { BranchAttendanceQrController } from './attendance/branch-attendance-qr.controller.js';
 import { ClockService } from './attendance/clock-service.js';
+import { EvidenceVisitsRegistry } from './attendance/evidence-visits.js';
+import { AttendanceExceptionView } from './attendance/exception-view.js';
 import { MyAttendance } from './attendance/my-attendance.js';
 import { MyAttendanceController } from './attendance/my-attendance.controller.js';
 import { QrTokens } from './attendance/qr-tokens.js';
@@ -63,6 +82,7 @@ import {
   SHIFTS_GENERATE_CRON,
   ShiftsGenerateJob,
 } from './shifts/shifts-generate.job.js';
+import { Roster } from './shifts/roster.js';
 import { RosterReader } from './shifts/roster-reader.js';
 import { MyShiftsController, ShiftsController } from './shifts/shifts.controller.js';
 import { TodayShifts } from './shifts/today-shifts.js';
@@ -80,6 +100,8 @@ import { TodayShifts } from './shifts/today-shifts.js';
 @Module({
   imports: [PlatformModule, PeopleModule, PayrollModule, CatalogModule],
   controllers: [
+    AttendanceExceptionsController,
+    AttendanceRecordsController,
     AvailabilityController,
     BranchAttendanceQrController,
     LeaveTypesController,
@@ -108,6 +130,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     ShiftsGenerateJob,
     GenerateNow,
     RosterReader,
+    Roster,
     ConflictsReader,
     LeaveTypes,
     LeaveTypesRepository,
@@ -117,10 +140,15 @@ import { TodayShifts } from './shifts/today-shifts.js';
     LeaveNotifier,
     LeaveAccess,
     LeavesRepository,
+    AttendanceAccess,
     AttendanceExceptions,
     AttendanceExceptionsRepository,
+    AttendanceExceptionView,
+    AttendanceListView,
     AttendanceLock,
+    AttendanceReads,
     AttendanceRecordView,
+    EvidenceVisitsRegistry,
     AttendanceRepository,
     AttendanceTodayBranch,
     ClockService,
@@ -129,6 +157,13 @@ import { TodayShifts } from './shifts/today-shifts.js';
     ShiftWritesRepository,
     ManualDay,
     AttendanceDetector,
+    AttendanceDetection,
+    AttendanceDetectJob,
+    Redetection,
+    AttendanceGuardrails,
+    RecordMatching,
+    AttendanceRecords,
+    ExceptionResolver,
     ShiftWriter,
     DayResetter,
     ShiftAccess,
@@ -146,7 +181,9 @@ import { TodayShifts } from './shifts/today-shifts.js';
     BookingsOutsideShift,
     Attendance,
     AttendanceDetector,
+    EvidenceVisitsRegistry,
     TodayShifts,
+    Roster,
     ShiftsRepository,
     VisitBusyRegistry,
     Availability,
@@ -156,7 +193,9 @@ export class SchedulingModule implements OnModuleInit {
   constructor(
     private readonly jobs: Jobs,
     private readonly job: ShiftsGenerateJob,
+    private readonly detectJob: AttendanceDetectJob,
     private readonly shiftAccess: ShiftAccess,
+    private readonly attendanceAccess: AttendanceAccess,
     private readonly leaveAccess: LeaveAccess,
     private readonly targets: TargetResolvers,
     private readonly orSelf: OrSelfResolvers,
@@ -180,8 +219,20 @@ export class SchedulingModule implements OnModuleInit {
     /** ADR-002 · design D5: the handler of `shifts.generate` and its nightly cron at 00:30 Myanmar time. */
     this.jobs.register<unknown>(SHIFTS_GENERATE, (data) => this.job.run(data));
     this.jobs.schedule(SHIFTS_GENERATE, SHIFTS_GENERATE_CRON);
+    // add-attendance-records design D6: one queue, two schedules told apart by their `mode` data and their key.
+    this.jobs.register<unknown>(ATTENDANCE_DETECT, (data) => this.detectJob.run(data));
+    this.jobs.schedule(ATTENDANCE_DETECT, ATTENDANCE_DETECT_EVERY_15, {
+      data: { mode: 'every15' },
+      key: 'every15',
+    });
+    this.jobs.schedule(ATTENDANCE_DETECT, ATTENDANCE_DETECT_END_OF_DAY, {
+      data: { mode: 'endOfDay' },
+      key: 'endOfDay',
+    });
     // add-schedule-roster design D2: the loader behind `params.id→entity.branch_id` of P2.SHF.04 / 05.
     this.shiftAccess.register(this.targets);
+    // add-attendance-records design D1: the loaders behind `params.id→entity.branch_id` of P5.ATR.02 – 06 and P5.EXC.02.
+    this.attendanceAccess.register(this.targets);
     // add-leave-requests design D1: the loader behind `params.id→entity.branch_ids` of P2.LV.04 – 09 and the
     // orSelf resolver `leave.parties`.
     this.leaveAccess.register(this.targets, this.orSelf);

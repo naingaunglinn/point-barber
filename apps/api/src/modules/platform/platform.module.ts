@@ -18,7 +18,10 @@ import { EXPORTS_PURGE, ExportsPurge } from './attachments/exports-purge.job.js'
 import { Attachments } from './attachments/attachments.service.js';
 import { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
 import { UploaderNames } from './attachments/uploader-names.js';
-import { registerUploadPolicies } from './attachments/upload-policies.js';
+import {
+  registerSingleImageFields,
+  registerUploadPolicies,
+} from './attachments/upload-policies.js';
 import { AuditReadController } from './audit/audit-read.controller.js';
 import { AuditReadRepository } from './repositories/audit-read.repository.js';
 import { AuditReadService } from './audit/audit-read.service.js';
@@ -35,8 +38,12 @@ import { RestoreLock } from './repositories/restore-lock.js';
 import { CodeTables } from './code-tables/code-tables.js';
 import { ChromiumDocumentRenderer } from './documents/chromium-renderer.js';
 import { DocumentRenderer } from './documents/document-renderer.js';
+import { ExportJobs } from './exports/export-jobs.js';
 import { ExportPolicy } from './exports/export-policy.js';
+import { EXPORT_RUN, ExportRunJob } from './exports/export-run.job.js';
 import { ExportSources } from './exports/export-source.js';
+import { ExportsController } from './exports/exports.controller.js';
+import { ExportsService } from './exports/exports.service.js';
 import { Idempotency } from './idempotency/idempotency.service.js';
 import { IdempotentInterceptor } from './idempotency/idempotent.js';
 import { BucketCheck } from './integrity/bucket-check.js';
@@ -78,6 +85,8 @@ import { GlobalSearch } from './search/global-search.js';
 import { SearchController } from './search/search.controller.js';
 import { SearchPorts } from './search/search-ports.js';
 import { AttachmentsRepository } from './repositories/attachments.repository.js';
+import { ExportJobsRepository } from './repositories/export-jobs.repository.js';
+import { ExportsRepository } from './repositories/exports.repository.js';
 import { BranchClosuresRepository } from './repositories/branch-closures.repository.js';
 import { IdempotencyRepository } from './repositories/idempotency.repository.js';
 import { NotificationTypesRepository } from './repositories/notification-types.repository.js';
@@ -103,7 +112,7 @@ import { SystemJobs } from './system/system-jobs.js';
 import { SystemService } from './system/system.service.js';
 import { AffectedBookings } from './website/affected-bookings.js';
 import { BranchClosures } from './website/branch-closures.js';
-import { BookingOptionsCache, NoBookingOptionsCache } from './website/booking-options-cache.js';
+import { BookingOptionsCache, BookingOptionsCacheHost } from './website/booking-options-cache.js';
 import { ClosureAccess } from './website/closure-access.js';
 import { ClosureBookings } from './website/closure-bookings.js';
 import { ClosureEffects } from './website/closure-effects.js';
@@ -165,6 +174,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     InternalBackupController,
     SettingsWriteController,
     AttachmentsController,
+    // add-data-export task 2.4 — P8.EXP.01 (the other three routes come with ExportJobs, part B).
+    ExportsController,
     // add-notifications-inbox A2 — the bell's reads (P8.NTF.01 / 02).
     NotificationsController,
     // add-website-management — mounted part by part (website/not-built.ts): A2 the hours, A3 the
@@ -216,6 +227,12 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     // add-data-export design D1 / D2 — the registry of exportable lists and the export policy.
     ExportSources,
     ExportPolicy,
+    ExportsRepository,
+    ExportsService,
+    // part B - the job of the queue `export.run` and the reads of *My exports* (design D4 / D6).
+    ExportRunJob,
+    ExportJobsRepository,
+    ExportJobs,
     Audit,
     AuditReads,
     AuditReadRepository,
@@ -303,7 +320,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     TodayBranchRegistry,
     { provide: TodayBranch, useExisting: TodayBranchRegistry },
     // A4 — the booking-options cache port of a closure write (design D9); add-public-booking-modal fills it.
-    { provide: BookingOptionsCache, useClass: NoBookingOptionsCache },
+    BookingOptionsCacheHost,
+    { provide: BookingOptionsCache, useExisting: BookingOptionsCacheHost },
     // ADR-014: the bucket of generated documents (add-walkin-visit-checkout design D10). In development
     // and test the local MinIO's bucket is created when missing; a failure is a warning, never a stop.
     {
@@ -348,6 +366,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     ClosureBookings,
     SearchPorts,
     BookingOptionsCache,
+    BookingOptionsCacheHost,
     WebsiteDirectory,
     WebsiteCatalog,
     WebsiteShifts,
@@ -381,15 +400,28 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly exportsPurge: ExportsPurge,
     private readonly integrityCheck: IntegrityCheck,
     private readonly exportSources: ExportSources,
+    private readonly exportRun: ExportRunJob,
+    private readonly attachmentRows: AttachmentsRepository,
   ) {}
 
   onModuleInit(): void {
     this.jobs.register(EXPORTS_PURGE, () => this.exportsPurge.run(this.clock.now()));
     this.jobs.schedule(EXPORTS_PURGE, '0 * * * *');
+    // One export at a time in a process: a 50,000-row file is built in memory (design D3 / D4).
+    this.jobs.register(
+      EXPORT_RUN,
+      (data: { export_id: string }, attempt) => this.exportRun.handle(data, attempt),
+      {
+        localConcurrency: 1,
+      },
+    );
     this.jobs.register(INTEGRITY_CHECK_WEEKLY, () => this.integrityCheck.run());
     this.jobs.schedule(INTEGRITY_CHECK_WEEKLY, '0 5 * * 1');
     this.closureAccess.register(this.targets);
     registerUploadPolicies(this.policies, () => this.company.id());
+    registerSingleImageFields(this.fields, (tx, type, id) =>
+      this.attachmentRows.currentImage(tx, type, id),
+    );
     // The catalogue file into notification_types (add-notifications-inbox design D3).
     this.codeTables.contribute('notification types', 40, () =>
       this.runner.run((tx) => this.typesSync.run(tx)),
