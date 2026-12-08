@@ -1,3 +1,4 @@
+import { earningsKeys } from '../earnings/earnings.keys';
 import { posKeys } from '../pos/pos.keys';
 import type { RealtimeEventEntry, RealtimeMap } from './hub';
 
@@ -11,14 +12,19 @@ const text = (value: unknown): string | undefined =>
 const visitEntry: RealtimeEventEntry = {
   keys: (envelope) => {
     const id = text(envelope.data['visit_id']);
-    return id === undefined ? [posKeys.openVisits] : [posKeys.openVisits, posKeys.visit(id)];
+    return id === undefined
+      ? [posKeys.openVisits, earningsKeys.all]
+      : [posKeys.openVisits, posKeys.visit(id), earningsKeys.all];
   },
 };
 
+// A finished sale changes today's sales and the month's estimate (add-commission-estimate design D8).
 const saleEntry: RealtimeEventEntry = {
   keys: (envelope) => {
     const id = text(envelope.data['sale_id']);
-    return id === undefined ? [posKeys.openVisits] : [posKeys.openVisits, posKeys.sale(id)];
+    return id === undefined
+      ? [posKeys.openVisits, earningsKeys.all]
+      : [posKeys.openVisits, posKeys.sale(id), earningsKeys.all];
   },
 };
 

@@ -28,7 +28,7 @@ import { useInstallListener } from '../pwa/use-install-capability';
 import { RealtimeProvider } from '../realtime/provider';
 import { clearRecentSearches } from '../search/recent';
 import { BranchProvider, initialBranchId, startBranchOf } from './branch';
-import { GrantsProvider } from './grants';
+import { GrantsProvider, useCan } from './grants';
 import {
   MaintenanceBanner,
   MaintenanceNotice,
@@ -214,6 +214,8 @@ function StaffShell({
   children,
 }: Readonly<{ me: MeResponse; locale: Locale; children: ReactNode }>) {
   const tMe = useTranslations('me.nav');
+  const tNav = useTranslations('nav');
+  const can = useCan();
   const company = me.grants.some((grant) => grant.scope_type === ScopeType.COMPANY);
   const [branch, setBranch] = useState<string>(() => initialBranchId(me));
   const setLanguage = useSetLanguage();
@@ -257,6 +259,17 @@ function StaffShell({
                 href: '/me/attendance',
                 testId: 'user-menu-my-attendance',
               },
+              // Me › My earnings (add-commission-estimate task 3.7 · AD-NAV-07 · CE3): hidden, never disabled, while the
+              // own-earnings flag is OFF.
+              ...(can('earnings.view_own')
+                ? [
+                    {
+                      label: tNav('my_earnings'),
+                      href: '/me/earnings',
+                      testId: 'user-menu-my-earnings',
+                    },
+                  ]
+                : []),
             ]}
           />
         }
