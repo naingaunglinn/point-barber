@@ -5,6 +5,7 @@ import attendanceEn from '../messages/en/attendance.json';
 import authEn from '../messages/en/auth.json';
 import bookingEn from '../messages/en/booking.json';
 import branchEn from '../messages/en/branch.json';
+import calendarEn from '../messages/en/calendar.json';
 import cancelReasonEn from '../messages/en/cancelReason.json';
 import commissionEn from '../messages/en/commission.json';
 import commonEn from '../messages/en/common.json';
@@ -56,6 +57,7 @@ import attendanceMy from '../messages/my/attendance.json';
 import authMy from '../messages/my/auth.json';
 import bookingMy from '../messages/my/booking.json';
 import branchMy from '../messages/my/branch.json';
+import calendarMy from '../messages/my/calendar.json';
 import cancelReasonMy from '../messages/my/cancelReason.json';
 import commissionMy from '../messages/my/commission.json';
 import commonMy from '../messages/my/common.json';
@@ -113,6 +115,7 @@ const MESSAGES = {
     auth: authEn,
     booking: bookingEn,
     branch: branchEn,
+    calendar: calendarEn,
     cancelReason: cancelReasonEn,
     commission: commissionEn,
     common: commonEn,
@@ -166,6 +169,7 @@ const MESSAGES = {
     auth: authMy,
     booking: bookingMy,
     branch: branchMy,
+    calendar: calendarMy,
     cancelReason: cancelReasonMy,
     commission: commissionMy,
     common: commonMy,
