@@ -48,6 +48,8 @@ import {
   ApprovalDecideDemo,
   ApprovalViewDemo,
   BellBadgeDemo,
+  BellErrorDemo,
+  BellMoreDemo,
   BellListDemo,
   QrCameraDemo,
   QrMockDemo,
@@ -446,6 +448,8 @@ export const MANIFEST: readonly ManifestEntry[] = [
     demos: [
       { id: 'list', title: 'bellList', Demo: BellListDemo },
       { id: 'badge', title: 'bellBadge', Demo: BellBadgeDemo },
+      { id: 'more', title: 'bellMore', Demo: BellMoreDemo },
+      { id: 'error', title: 'bellError', Demo: BellErrorDemo },
     ],
   },
   {
