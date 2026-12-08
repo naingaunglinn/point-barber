@@ -127,6 +127,14 @@ export class Attachments {
     return variantObject(row, variant);
   }
 
+  /**
+   * The live rows of one `(entity_type, kind)`, newest first (`uploaded_at`, then `id`, descending), at most
+   * `LIST_MAX`: the list of an entity's own files (P8.DOC.01). It checks no read right — the caller's rule does.
+   */
+  liveOfKind(entityType: string, entityId: string, kind: number): Promise<AttachmentRow[]> {
+    return this.repository.liveOfEntity(entityType, entityId, kind);
+  }
+
   /** The live rows of an entity (PDF before PNG); inside a transaction, through it. */
   findGenerated(entityType: string, entityId: string): Promise<AttachmentRow[]> {
     return this.repository.liveOf(entityType, entityId);

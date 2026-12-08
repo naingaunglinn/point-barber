@@ -1,5 +1,6 @@
 import { Controller, Get, Header, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
 import {
+  EMPLOYEE_DOCUMENT_ACTION,
   ErrorCode,
   attachmentListQuerySchema,
   attachmentUploadSchema,
@@ -81,6 +82,8 @@ export class AttachmentsController {
   /** P8.ATT.04 — a link that lives 5 minutes, made for this request. */
   @Get('attachments/:id/url')
   @Staff()
+  // The one audited read (P8-RULE-20): a policy may name `employee.document_view`; every other row skips (D9).
+  @Audited({ actions: [EMPLOYEE_DOCUMENT_ACTION.VIEW] })
   // The answer is a live link: no shared cache may keep it for its five minutes (CG-SEC-10).
   @Header('Cache-Control', 'no-store')
   url(
