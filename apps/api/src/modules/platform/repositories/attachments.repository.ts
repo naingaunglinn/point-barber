@@ -102,10 +102,19 @@ export class AttachmentsRepository {
     return rows.map(toRow);
   }
 
-  /** The newest live rows of an entity, at most `LIST_MAX` (P8.ATT.02). */
-  async liveOfEntity(entityType: string, entityId: string): Promise<AttachmentRow[]> {
+  /** The newest live rows of an entity (of one `kind` when given), at most `LIST_MAX` (P8.ATT.02 · P8.DOC.01). */
+  async liveOfEntity(
+    entityType: string,
+    entityId: string,
+    kind?: number,
+  ): Promise<AttachmentRow[]> {
     const rows = await this.db.attachments.findMany({
-      where: { entity_type: entityType, entity_id: entityId, deleted_at: null },
+      where: {
+        entity_type: entityType,
+        entity_id: entityId,
+        deleted_at: null,
+        ...(kind === undefined ? {} : { kind }),
+      },
       orderBy: [{ uploaded_at: 'desc' }, { id: 'desc' }],
       take: LIST_MAX,
       select: SELECT,

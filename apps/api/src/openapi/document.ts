@@ -6,6 +6,7 @@ import {
   allocationSharesSchema,
   attachmentSchema,
   attachmentUploadSchema,
+  documentAttachSchema,
   attendanceEvidenceSchema,
   attendanceExceptionPageSchema,
   attendanceExceptionSchema,
@@ -3426,6 +3427,8 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         AttachmentUpload: schema(attachmentUploadSchema, 'input'),
         RemoveRequest: schema(removeRequestSchema, 'input'),
         SignedUrl: schema(signedUrlSchema),
+        // add-employee-documents task 1.7 - P8.DOC.02 (Part 8 v1.4); the paths come with the controller (PR 4).
+        DocumentAttach: schema(documentAttachSchema, 'input'),
         // add-data-export task 1.3 - P8.EXP.01 - 04 (Part 8); the paths come with the controller (part B).
         Export: schema(exportSchema),
         ExportCreate: schema(exportCreateSchema, 'input'),
