@@ -122,4 +122,48 @@ describe('NotificationBell', () => {
     open();
     expect(screen.getByText('No notifications')).toBeDefined();
   });
+
+  // add-notifications-inbox task 8.3 — the optional props `hasMore` / `onShowOlder` and `error` / `onRetry`
+  // (AD-NTF-01 · AD-STATE-03 · design D12), and the controls that need a handler.
+  it('Show older appears only with more rows and a handler, and reports the press', () => {
+    const onShowOlder = vi.fn();
+    renderBell({ hasMore: true, onShowOlder });
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Show older' }));
+    expect(onShowOlder).toHaveBeenCalledTimes(1);
+  });
+
+  it('no Show older without a next page', () => {
+    renderBell({ hasMore: false, onShowOlder: vi.fn() });
+    open();
+    expect(screen.queryByRole('button', { name: 'Show older' })).toBeNull();
+  });
+
+  it('a failed load shows the message and Retry, and the badge keeps its count', () => {
+    const onRetry = vi.fn();
+    renderBell({ error: true, onRetry, items: [], unreadCount: 3 });
+    expect(screen.getByTestId('bell-badge').textContent).toBe('3');
+    open();
+    expect(screen.getByRole('alert').textContent).toContain('Notifications could not be loaded.');
+    expect(screen.queryByText('No notifications')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('without handlers the panel shows no Mark all read and no delete button', () => {
+    renderBell({ onMarkAllRead: undefined, onDelete: undefined });
+    open();
+    expect(screen.queryByRole('button', { name: 'Mark all read' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+  });
+
+  it('carries the test ids of the design', () => {
+    renderBell();
+    expect(screen.getByTestId('bell')).toBeDefined();
+    expect(screen.getByTestId('bell-badge').textContent).toBe('2');
+    open();
+    expect(screen.getByTestId('bell-item-n1')).toBeDefined();
+    expect(screen.getByTestId('bell-mark-all')).toBeDefined();
+    expect(screen.getByTestId('bell-delete-n1')).toBeDefined();
+  });
 });

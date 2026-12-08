@@ -17,8 +17,10 @@ import { ReceiveForm } from '../../../../../../components/transfers/ReceiveForm'
 import { TransferDraftForm } from '../../../../../../components/transfers/TransferDraftForm';
 import { TransferLines } from '../../../../../../components/transfers/TransferLines';
 import { screenProblem } from '../../../../../../lib/pos/problem';
+import { useRealtime } from '../../../../../../lib/realtime/use-realtime';
 import { MainQueryState } from '../../../../../../lib/session/main-query-state';
 import { useTransfer } from '../../../../../../lib/transfers/queries';
+import { TRANSFERS_REALTIME_MAP } from '../../../../../../lib/transfers/transfers-map';
 import { useBranchName } from '../../../../../../lib/transfers/use-names';
 
 // /stock/transfers/[id] — one transfer (add-stock-transfers spec "The transfers screens" · "The receive form starts
@@ -130,6 +132,7 @@ function TransferView({
 }
 
 export function TransferScreen({ id }: Readonly<{ id: string }>) {
+  useRealtime(TRANSFERS_REALTIME_MAP);
   const transfer = useTransfer(id);
   const { data, error } = transfer;
   if (data === undefined && error !== null) {

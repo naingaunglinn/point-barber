@@ -1,6 +1,7 @@
 import { expect, recordPolicyViolations, test } from './fixtures.js';
 import type { PolicyViolation } from './fixtures.js';
 import { signInAs } from './helpers/sign-in.js';
+import { socketOpened } from './helpers/socket.js';
 import { restartApi } from './helpers/stack.js';
 
 // add-realtime-gateway task 7.4 (part B3) — "The policy is unchanged": the staff page connects its socket under
@@ -28,10 +29,7 @@ test.describe('add-realtime-gateway · platform-runtime · The policy is unchang
     await recordPolicyViolations(context, violations);
     try {
       const page = await context.newPage();
-      const opened = page.waitForEvent('websocket', {
-        predicate: (socket) => new URL(socket.url()).pathname === '/rt/',
-        timeout: 30_000,
-      });
+      const opened = socketOpened(page);
       const response = await page.goto('/today');
       // `connect-src` is as before this change: the page's own origin and the one configured origin.
       const header = response?.headers()['content-security-policy'] ?? '';

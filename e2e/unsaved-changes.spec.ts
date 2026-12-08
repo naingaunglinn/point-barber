@@ -184,7 +184,11 @@ test.describe('5.1 laptop at 1280 × 800', () => {
     const opened = context.waitForEvent('page');
     await page.locator(RAIL_TODAY).click({ modifiers: ['Control'] });
     const tab = await opened;
-    await tab.waitForURL(/\/today$/);
+    // The new tab is a background tab: it commits `/today` and loads it (CI trace of run 47981187815, attempt 1:
+    // every request of the tab answered 200 within 0.5 s), yet `waitForURL`'s default wait for the `load` state
+    // sometimes never returned and ate the whole 60 s of the test. The URL is all this step asserts, so it waits
+    // for the navigation to commit, with its own short timeout.
+    await tab.waitForURL(/\/today$/, { waitUntil: 'commit', timeout: 15_000 });
     expect(tab.url()).toMatch(/\/today$/);
 
     // The original page, read once: no question, still on Settings › Company, the typed phone in place.

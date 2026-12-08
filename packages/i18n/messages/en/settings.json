@@ -68,6 +68,18 @@
       "label": "Advance window",
       "help": "How many days ahead customers and staff can book. 0 = today only.",
       "impact": "Applies to new bookings from now; existing bookings stay, even outside the new window."
+    },
+    "public_max_services": {
+      "label": "Services per website booking",
+      "help": "The most services a customer can choose in one booking made on the website. Staff bookings have no limit."
+    },
+    "public_rate_limit_per_hour": {
+      "label": "Website booking attempts per hour",
+      "help": "How many booking attempts one internet connection can make on the website in an hour."
+    },
+    "customer_change_cutoff_minutes": {
+      "label": "Customer change cut-off",
+      "help": "Customers can no longer change or cancel their own booking this many minutes before it starts. 0 = until the start time."
     }
   },
   "schedule": {

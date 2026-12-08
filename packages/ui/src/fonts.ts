@@ -18,7 +18,16 @@ const PYIDAUNGSU = ['/fonts/pyidaungsu-regular.woff2', '/fonts/pyidaungsu-bold.w
 const PRELOADS: Readonly<Record<Tree, Readonly<Record<Locale, readonly string[]>>>> = {
   staff: { en: ['/fonts/manrope-latin.woff2', '/fonts/inter-latin.woff2'], my: PYIDAUNGSU },
   site: {
-    en: ['/fonts/archivo-black-latin.woff2', '/fonts/roboto-latin.woff2'],
+    // `en` also preloads the two files its first screen needs and that the stylesheet would only reveal later: the
+    // Pyidaungsu Bold of the "မြန်မာ" link of the language switch (a Myanmar word on every English page) and Inter, the
+    // digits of the first branch card's hours. Fetched late they sit in the document → CSS → font chain and put the
+    // Lighthouse LCP of `/en` at 2.9 – 3.0 s (budget 2.5 s) in two of three runs, against 0.9 s.
+    en: [
+      '/fonts/archivo-black-latin.woff2',
+      '/fonts/roboto-latin.woff2',
+      '/fonts/pyidaungsu-bold.woff2',
+      '/fonts/inter-latin.woff2',
+    ],
     my: [...PYIDAUNGSU, '/fonts/inter-latin.woff2', '/fonts/roboto-latin.woff2'],
   },
 };

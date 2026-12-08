@@ -36,6 +36,8 @@ function buildWebEnvSchema() {
       // environment; off without a DSN.
       APP_ENV: z.enum(['development', 'test', 'staging', 'production']),
       SENTRY_DSN_WEB: httpUrl.optional(),
+      // add-public-booking-modal design D3 · CG-SEC-05: the public key of the booking form's bot check, read at run time.
+      TURNSTILE_SITE_KEY: z.string().min(1),
     })
     .refine((env) => env.INTERNAL_REVALIDATE_KEY !== env.INTERNAL_SSR_KEY, {
       message: 'must differ from INTERNAL_SSR_KEY',
@@ -76,6 +78,7 @@ export function getEnv(): WebEnv {
     INTERNAL_REVALIDATE_KEY: process.env.INTERNAL_REVALIDATE_KEY,
     APP_ENV: process.env.APP_ENV,
     SENTRY_DSN_WEB: process.env.SENTRY_DSN_WEB,
+    TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY,
   });
   return cached;
 }

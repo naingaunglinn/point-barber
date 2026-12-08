@@ -79,6 +79,15 @@ export function decide(
   method: string,
 ): Decision {
   const view = declaration.kind === 'canView';
+  // `or` (design D2): a holder of one of the alternative codes passes at any scope — one more code
+  // accepted, the same table. The refusal below still names `<module>.view` (reading 14).
+  if (
+    declaration.kind === 'canView' &&
+    !grants.anyOf(declaration.module) &&
+    (declaration.or ?? []).some((code) => grants.has(code))
+  ) {
+    return ALLOW;
+  }
   const holds = view ? grants.anyOf(declaration.module) : grants.has(declaration.code);
   const company = view
     ? grants.isCompanyInModule(declaration.module)

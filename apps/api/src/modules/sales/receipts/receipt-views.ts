@@ -22,6 +22,7 @@ import { PaymentsRepository } from '../repositories/payments.repository.js';
 import { RefundsRepository } from '../repositories/refunds.repository.js';
 import { SaleItemsRepository } from '../repositories/sale-items.repository.js';
 import { type SaleRow, SalesRepository } from '../repositories/sales.repository.js';
+import { feeLast } from '../view/fee-last.js';
 import { openingHoursLine } from './opening-hours-line.js';
 import { type ReceiptDocument, type ReceiptFileSet, ReceiptFiles } from './receipt-files.js';
 import { ReceiptLogo } from './receipt-logo.js';
@@ -90,7 +91,7 @@ export class ReceiptViews {
       this.footer(sale.branch_id),
       this.files.stored({ entity_type: 'sales', entity_id: sale.id }),
     ]);
-    const active = items.filter((item) => item.removed_at === null);
+    const active = feeLast(items.filter((item) => item.removed_at === null));
     const performers = await this.names.ofEmployees(
       active.map((item) => item.performed_by_employee_id).filter((id): id is string => id !== null),
       'en',

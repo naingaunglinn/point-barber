@@ -51,7 +51,7 @@ cid=$(docker run -d -p 3300:3000 \
   -e SITE_ORIGIN=https://point.test -e APP_ORIGIN=https://app.point.test \
   -e NEXT_PUBLIC_API_BASE=/api/v1 -e API_INTERNAL_BASE=http://127.0.0.1:9/api/v1 \
   -e INTERNAL_SSR_KEY=ci-only-ssr-key-16 -e INTERNAL_REVALIDATE_KEY=ci-only-revalidate-16 \
-  -e APP_ENV=staging \
+  -e APP_ENV=staging -e TURNSTILE_SITE_KEY=1x00000000000000000000AA \
   -e SENTRY_DSN_WEB=https://public@o0.ingest.sentry.io/2 \
   "point-web:$v")
 trap 'docker rm -f "$cid" >/dev/null' EXIT
