@@ -20,7 +20,11 @@ import {
 import { Public } from '../../../common/access/public.decorator.js';
 import { TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
-import { PUBLIC_AVAILABILITY_BUCKET, PUBLIC_READ_BUCKET, PublicLimit } from '../../platform/index.js';
+import {
+  PUBLIC_AVAILABILITY_BUCKET,
+  PUBLIC_READ_BUCKET,
+  PublicLimit,
+} from '../../platform/index.js';
 import { PublicBookingOptions } from './public-options.js';
 import { PublicBranches } from './public-branches.js';
 import { PublicLookups } from './public-lookups.js';
@@ -99,9 +103,7 @@ export class PublicBookingReadController {
   @Public()
   @PublicLimit(PUBLIC_READ_BUCKET, { ssr: 'exempt' })
   @Header('Cache-Control', 'no-store')
-  async quote(
-    @ZBody(publicQuoteRequestSchema) body: PublicQuoteRequest,
-  ): Promise<PublicQuoteDto> {
+  async quote(@ZBody(publicQuoteRequestSchema) body: PublicQuoteRequest): Promise<PublicQuoteDto> {
     const branch = await this.branches.resolve(body.branch);
     return this.lookups.quote(branch, body);
   }

@@ -98,9 +98,7 @@ describe('add-public-booking-modal · booking · The public lookups are the one 
   });
 
   it('Scenario: An unknown branch — 404 not_found', async () => {
-    const res = await s.raw.get(
-      `/api/v1/public/booking/availability/dates?branch=B9&${item}`,
-    );
+    const res = await s.raw.get(`/api/v1/public/booking/availability/dates?branch=B9&${item}`);
     expect([res.status, res.body.code]).toStrictEqual([404, 'not_found']);
   });
 });

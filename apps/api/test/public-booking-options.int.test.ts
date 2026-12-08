@@ -93,7 +93,9 @@ describe('add-public-booking-modal · booking · The options list the services t
     const colour = serviceOf(body, HAIR_COLOUR);
     expect(colour).toMatchObject({ pricing_mode: 2, price_amount: null });
     expect(
-      colour?.variants.map((cell) => [cell.label_en, cell.price_amount, cell.duration_minutes]).sort(),
+      colour?.variants
+        .map((cell) => [cell.label_en, cell.price_amount, cell.duration_minutes])
+        .sort(),
     ).toStrictEqual(
       [
         ['Black · Short', 25_000, 90],
@@ -116,11 +118,17 @@ describe('add-public-booking-modal · booking · The options list the services t
   });
 
   it('Scenario: A switched-off service — Shave is not listed', async () => {
-    await prisma.services.update({ where: { id: SHAVE }, data: { status: ServiceStatus.INACTIVE } });
+    await prisma.services.update({
+      where: { id: SHAVE },
+      data: { status: ServiceStatus.INACTIVE },
+    });
     try {
       expect(serviceOf((await read('branch=B3')).body, SHAVE)).toBeUndefined();
     } finally {
-      await prisma.services.update({ where: { id: SHAVE }, data: { status: ServiceStatus.ACTIVE } });
+      await prisma.services.update({
+        where: { id: SHAVE },
+        data: { status: ServiceStatus.ACTIVE },
+      });
     }
   });
 
@@ -154,9 +162,14 @@ describe('add-public-booking-modal · booking · The options list the barbers wh
       const aung = body.barbers.find((barber) => barber.id === KO_AUNG);
       const min = body.barbers.find((barber) => barber.id === KO_MIN);
       expect(aung).toMatchObject({ public_specialty_en: 'Cuts' });
-      expect(min).toMatchObject({ photo_url: null, public_specialty_mm: null, public_specialty_en: null });
+      expect(min).toMatchObject({
+        photo_url: null,
+        public_specialty_mm: null,
+        public_specialty_en: null,
+      });
       for (const barber of body.barbers) {
-        for (const member of ['phone', 'email', 'user_id']) expect(barber).not.toHaveProperty(member);
+        for (const member of ['phone', 'email', 'user_id'])
+          expect(barber).not.toHaveProperty(member);
       }
     } finally {
       await prisma.employees.update({
@@ -196,7 +209,9 @@ describe('add-public-booking-modal · booking · The options tell whether home s
       expect(body.barbers.find((barber) => barber.id === KO_AUNG)?.home_service_ids).toStrictEqual([
         HAIRCUT,
       ]);
-      expect(body.barbers.find((barber) => barber.id === KO_MIN)?.home_service_ids).toStrictEqual([]);
+      expect(body.barbers.find((barber) => barber.id === KO_MIN)?.home_service_ids).toStrictEqual(
+        [],
+      );
     } finally {
       await prisma.employee_service_eligibilities.updateMany({
         where: { id: { in: rows.map((row) => row.id) } },

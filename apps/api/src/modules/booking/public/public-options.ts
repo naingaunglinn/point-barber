@@ -22,7 +22,8 @@ import type { ResolvedBranch } from './public-branches.js';
 // `PriceQuote.quoteEach` sells them today; barbers are the ACTIVE employees assigned and eligible on a date of the
 // advance window, with public fields only.
 
-const key = (serviceId: string, variantId: string | null): string => `${serviceId}:${variantId ?? ''}`;
+const key = (serviceId: string, variantId: string | null): string =>
+  `${serviceId}:${variantId ?? ''}`;
 
 @Injectable()
 export class PublicBookingOptions {
@@ -69,7 +70,10 @@ export class PublicBookingOptions {
     // Which service and which cell is sold today at this location (Recorded reading 9).
     const asked = listed.flatMap((service) =>
       service.pricing_mode === 2
-        ? service.variants.map((variant) => ({ service_id: service.id, service_variant_id: variant.id }))
+        ? service.variants.map((variant) => ({
+            service_id: service.id,
+            service_variant_id: variant.id,
+          }))
         : [{ service_id: service.id }],
     );
     const [quote] =
@@ -144,7 +148,13 @@ export class PublicBookingOptions {
       ];
     });
 
-    const barbers = await this.barbersOf(db, branchId, today, last, services.map((s) => s.id));
+    const barbers = await this.barbersOf(
+      db,
+      branchId,
+      today,
+      last,
+      services.map((s) => s.id),
+    );
     const categories = [
       ...new Map(
         listed

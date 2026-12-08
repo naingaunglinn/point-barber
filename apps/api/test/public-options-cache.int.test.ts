@@ -26,7 +26,8 @@ beforeEach(() => {
 
 const shavePrice = async (): Promise<number | null | undefined> => {
   const res = await s.raw.get('/api/v1/public/booking/options?branch=B3');
-  const services = (res.body as { services: { id: string; price_amount: number | null }[] }).services;
+  const services = (res.body as { services: { id: string; price_amount: number | null }[] })
+    .services;
   return services.find((row) => row.id === SHAVE)?.price_amount;
 };
 
@@ -38,7 +39,12 @@ describe('add-public-booking-modal · booking · The options are cached for 60 s
       where: { branch_id: B3, service_id: SHAVE, employee_id: null, archived_at: null },
       data: { archived_at: new Date('2026-10-05T10:00:10+06:30') },
     });
-    await addPrice(prisma, { service_id: SHAVE, amount: 3_500n, duration_minutes: 15, from: '2026-10-01' });
+    await addPrice(prisma, {
+      service_id: SHAVE,
+      amount: 3_500n,
+      duration_minutes: 15,
+      from: '2026-10-01',
+    });
     clock.set(new Date('2026-10-05T10:00:30+06:30'));
     expect(await shavePrice()).toBe(3_000);
     clock.set(new Date('2026-10-05T10:01:01+06:30'));
@@ -51,7 +57,12 @@ describe('add-public-booking-modal · booking · The options are cached for 60 s
       where: { branch_id: B3, service_id: SHAVE, employee_id: null, archived_at: null },
       data: { archived_at: new Date('2026-10-05T10:00:10+06:30') },
     });
-    await addPrice(prisma, { service_id: SHAVE, amount: 3_600n, duration_minutes: 15, from: '2026-10-01' });
+    await addPrice(prisma, {
+      service_id: SHAVE,
+      amount: 3_600n,
+      duration_minutes: 15,
+      from: '2026-10-01',
+    });
     clock.set(new Date('2026-10-05T10:00:15+06:30'));
     s.app.get(BookingOptionsCache).clear([B3]);
     clock.set(new Date('2026-10-05T10:00:20+06:30'));

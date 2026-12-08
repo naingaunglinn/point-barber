@@ -70,8 +70,7 @@ export class PublicLookups {
         closure_notice_mm: day.closure?.notice_mm ?? null,
         closure_notice_en: day.closure?.notice_en ?? null,
       })),
-      next_available_at:
-        days.next_available_at === null ? null : toMmtIso(days.next_available_at),
+      next_available_at: days.next_available_at === null ? null : toMmtIso(days.next_available_at),
     };
   }
 
@@ -135,8 +134,10 @@ export class PublicLookups {
         service_variant_id: item.service_variant_id,
         service_name_mm: item.name_mm ?? '',
         service_name_en: item.name_en,
-        variant_label_mm: item.option_values === null ? null : labelOf(item.option_values, 'name_mm'),
-        variant_label_en: item.option_values === null ? null : labelOf(item.option_values, 'name_en'),
+        variant_label_mm:
+          item.option_values === null ? null : labelOf(item.option_values, 'name_mm'),
+        variant_label_en:
+          item.option_values === null ? null : labelOf(item.option_values, 'name_en'),
         sold: item.sold,
         reason: item.reason,
         unit_price_amount: item.unit_price === null ? null : moneyToWire(item.unit_price),

@@ -57,7 +57,10 @@ export class TurnstileVerifier extends CaptchaVerifier {
       });
       answer = reply.parse(await res.json());
     } catch (error) {
-      this.log.warn({ reason: error instanceof Error ? error.name : 'unknown' }, 'captcha: no answer');
+      this.log.warn(
+        { reason: error instanceof Error ? error.name : 'unknown' },
+        'captcha: no answer',
+      );
       return 'unavailable';
     }
     if (!answer.success) {

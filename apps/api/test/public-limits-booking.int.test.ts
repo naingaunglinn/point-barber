@@ -66,9 +66,9 @@ describe('add-public-booking-modal · booking · Public reads are limited per ad
     for (let i = 0; i < 150; i += 1) expect((await dates(SSR_KEY)).status).toBe(400);
     const { cookie } = await s.signIn('E001');
     for (let i = 0; i < 130; i += 1) {
-      expect((await s.raw.get('/api/v1/public/booking/availability/dates').set('Cookie', cookie)).status).toBe(
-        400,
-      );
+      expect(
+        (await s.raw.get('/api/v1/public/booking/availability/dates').set('Cookie', cookie)).status,
+      ).toBe(400);
     }
   });
 

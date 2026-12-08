@@ -28,7 +28,9 @@ export class PublicBranches {
       (branch) => branch.code.toUpperCase() === wanted,
     );
     if (found === undefined) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
-    const [summary] = await this.people.branchSummaries([found.id], { status: BranchStatus.ACTIVE });
+    const [summary] = await this.people.branchSummaries([found.id], {
+      status: BranchStatus.ACTIVE,
+    });
     if (summary === undefined) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
     return {
       id: found.id,
