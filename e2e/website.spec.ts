@@ -177,7 +177,8 @@ for (const [label, viewport] of [
       const page = await context.newPage();
       for (const path of ['/en', '/my', '/en/branches/B3']) {
         await page.goto(site(path));
-        await page.getByRole('contentinfo').scrollIntoViewIfNeeded();
+        // To the end of the page: every section has been in view, so an entrance would have set its styles.
+        await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)');
         await expect(page.locator('main [style*="transform"]')).toHaveCount(0);
         await expect(page.locator('main [style*="opacity"]')).toHaveCount(0);
       }
