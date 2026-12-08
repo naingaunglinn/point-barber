@@ -16,7 +16,10 @@
     "level_mismatch": "ညစဉ် stock စစ်ချက် — အရေအတွက် {count} ခု movement စာရင်းနဲ့ မကိုက်ဘူး။",
     "low": "Stock နည်းနေပြီ — {quantity_on_hand} ခုပဲ ကျန်တယ် (သတ်မှတ်ချက် {threshold})။ ပစ္စည်းကို ကြည့်ရန် ဖွင့်ပါ။",
     "purchase_post_requested": "Post ရန် ဝယ်စာရင်း တစ်ခု — {line_count} line။",
-    "purchase_posted": "သင့် ဝယ်စာရင်း post ပြီး — {line_count} line stock ထဲ ဝင်ပြီ။"
+    "purchase_posted": "သင့် ဝယ်စာရင်း post ပြီး — {line_count} line stock ထဲ ဝင်ပြီ။",
+    "transfer_difference": "ပို့တဲ့ ပစ္စည်း ကွာနေတယ် — လို {short}၊ ပို {over}။",
+    "transfer_received": "ပို့ထားတဲ့ ပစ္စည်း လက်ခံပြီ — {sent} ခုထဲက {received} ခု။",
+    "transfer_sent": "ပစ္စည်း {line_count} မျိုး သင့်ဆီ ပို့ထားတယ်။ ရောက်ရင် လက်ခံပါ။"
   },
   "unknown": "အသိပေးချက် အသစ် ရှိပါတယ်။"
 }
