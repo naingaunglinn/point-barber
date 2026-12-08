@@ -714,6 +714,7 @@ describe('add-employee-management task 1.7 — the employee schemas = OpenAPI Pa
       true,
     );
     const roleItem = { role_id: '0199a3f2-0000-7000-8002-000000000001' };
+    const branchId = '0199a3f2-0000-7000-8001-000000000001';
     for (const [scope_type, ok] of [
       [1, true],
       [2, true],
@@ -724,7 +725,10 @@ describe('add-employee-management task 1.7 — the employee schemas = OpenAPI Pa
         employeeCreateSchema.safeParse({
           email: 'lin@point.test',
           name_mm: 'x',
-          role_assignments: [{ ...roleItem, scope_type }],
+          // scope 2 names its branches (organization spec, "role_assignments": `branch_ids` required, at least 1)
+          role_assignments: [
+            { ...roleItem, scope_type, ...(scope_type === 2 ? { branch_ids: [branchId] } : {}) },
+          ],
         }).success,
         String(scope_type),
       ).toBe(ok);

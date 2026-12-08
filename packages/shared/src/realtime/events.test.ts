@@ -37,15 +37,19 @@ import {
   notificationReadAll,
   notificationUpdated,
   paymentVoided,
+  payrollRunUpdated,
   receivableChanged,
   SESSION_UPDATE_REASONS,
+  STOCK_CHANGE_SOURCES,
   saleFinished,
   saleUpdated,
   scheduleChanged,
   sessionRevoked,
   sessionUpdatedEvent,
   settingsChanged,
+  stockChanged,
   stockCountUpdated,
+  stockLow,
   stockPurchasePosted,
   visitCompleted,
   visitFinished,
@@ -82,6 +86,7 @@ describe('realtime catalogue — finance entries', () => {
       'notification.read_all',
       'notification.updated',
       'payment.voided',
+      'payroll.run_updated',
       'receivable.changed',
       'sale.cancelled',
       'sale.finished',
@@ -90,7 +95,9 @@ describe('realtime catalogue — finance entries', () => {
       'session.revoked',
       'session.updated',
       'settings.changed',
+      'stock.changed',
       'stock.count_updated',
+      'stock.low',
       'stock.purchase_posted',
       'visit.completed',
       'visit.finished',
@@ -798,6 +805,68 @@ describe('add-stock-counts · the stock.count_updated catalogue row', () => {
   });
 });
 
+// add-stock-levels-usage task 5.6 — spec "Stock events carry ids, status and counts only" (Part 6 §11 · API-RT-02 /
+// 03 · RT-11 = B · design D5 step 6 · D6): `stock.changed` and `stock.low`, strict, ids and counts, no name, note
+// or amount.
+describe('add-stock-levels-usage · the stock.changed and stock.low catalogue rows', () => {
+  const BRANCH = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1c01';
+  const PRODUCT = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1c02';
+
+  it('are registered once each, with no family', () => {
+    for (const entry of [stockChanged, stockLow]) {
+      expect(REALTIME_EVENTS.filter((row) => row.name === entry.name)).toHaveLength(1);
+      expect(entry.family).toBeUndefined();
+    }
+    expect(stockChanged.entity).toBeNull();
+    expect(stockLow.entity).toStrictEqual({ type: 'products', id_member: 'product_id' });
+  });
+
+  it('stock.changed carries the branch, the products and one of seven sources, strictly', () => {
+    const ok = { branch_id: BRANCH, product_ids: [PRODUCT], source: 'usage' };
+    expect(stockChanged.payload.safeParse(ok).success).toBe(true);
+    expect(Object.keys(stockChanged.payload.shape)).toStrictEqual([
+      'branch_id',
+      'product_ids',
+      'source',
+    ]);
+    expect(STOCK_CHANGE_SOURCES).toHaveLength(7);
+    for (const source of STOCK_CHANGE_SOURCES) {
+      expect(stockChanged.payload.safeParse({ ...ok, source }).success).toBe(true);
+    }
+    for (const bad of [
+      { source: 'threshold' },
+      { product_ids: ['Pomade'] },
+      { name: 'Pomade' },
+      { note: 'x' },
+      { quantity_delta: -1 },
+    ]) {
+      expect(stockChanged.payload.safeParse({ ...ok, ...bad }).success).toBe(false);
+    }
+    expect(openStringMembers(stockChanged.payload)).toStrictEqual([]);
+  });
+
+  it('stock.low carries ids and the two counts, strictly', () => {
+    const ok = { branch_id: BRANCH, product_id: PRODUCT, quantity_on_hand: -1, threshold: 2 };
+    expect(stockLow.payload.safeParse(ok).success).toBe(true);
+    expect(Object.keys(stockLow.payload.shape)).toStrictEqual([
+      'branch_id',
+      'product_id',
+      'quantity_on_hand',
+      'threshold',
+    ]);
+    for (const bad of [
+      { threshold: 1.5 },
+      { product_name: 'Shampoo' },
+      { branch_name: 'Point 3.0' },
+      { note: 'x' },
+    ]) {
+      expect(stockLow.payload.safeParse({ ...ok, ...bad }).success).toBe(false);
+    }
+    expect(moneyMembersOf(stockLow.payload)).toStrictEqual([]);
+    expect(openStringMembers(stockLow.payload)).toStrictEqual([]);
+  });
+});
+
 // add-attendance-clock task 8.1 — "Clock events reach the employee and the attendance viewers only" (Part 5 §15 ·
 // P5-RULE-19 · API-RT-02 · owner RT-11 = B): the catalogue entry `attendance.clocked` — strict, entity-named,
 // and ids, the action and the time only.
@@ -880,5 +949,30 @@ describe('realtime catalogue — attendance.clocked', () => {
         at: '2026-10-05T10:12:00+06:30',
       },
     });
+  });
+});
+
+// add-payroll-runs task 2.3 — the `payroll.run_updated` row (API-RT-02 · P5-RULE-19): four members, no amount.
+const RUN_ID = '6b2e1a40-7d3c-4f5a-9b8e-2c1d0e9f8a7b';
+
+describe('add-payroll-runs · the payroll.run_updated catalogue row (task 2.3)', () => {
+  it('is registered once, with the payroll_runs entity', () => {
+    expect(REALTIME_EVENTS.filter((entry) => entry.name === 'payroll.run_updated')).toHaveLength(1);
+    expect(payrollRunUpdated.entity).toStrictEqual({ type: 'payroll_runs', id_member: 'run_id' });
+  });
+
+  it('accepts { run_id, status, period_start, period_end } and nothing else', () => {
+    const payload = {
+      run_id: RUN_ID,
+      status: 1,
+      period_start: '2026-09-01',
+      period_end: '2026-09-30',
+    };
+    expect(payrollRunUpdated.payload.safeParse(payload).success).toBe(true);
+    expect(payrollRunUpdated.payload.safeParse({ ...payload, net_amount: 1 }).success).toBe(false);
+    expect(payrollRunUpdated.payload.safeParse({ ...payload, status: 7 }).success).toBe(false);
+    expect(Object.keys(payrollRunUpdated.payload.shape).some((name) => moneyMember(name, 1))).toBe(
+      false,
+    );
   });
 });
