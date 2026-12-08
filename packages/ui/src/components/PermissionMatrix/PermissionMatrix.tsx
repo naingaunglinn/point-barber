@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useId } from 'react';
 
 import { Checkbox } from '../../primitives/checkbox';
 import {
@@ -78,6 +79,7 @@ export function PermissionMatrix({
   onToggleGroup,
 }: PermissionMatrixProps) {
   const t = useTranslations('roles.matrix');
+  const id = useId();
 
   const box = (cell: PermissionMatrixBox) => {
     const hint = cell.ownLevel === undefined ? null : hintKey(cell.ownLevel);
@@ -132,12 +134,14 @@ export function PermissionMatrix({
             <TableRow className="bg-muted">
               <TableCell colSpan={6} className="py-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">{group.label}</span>
+                  <span id={`${id}-group-${group.group}`} className="font-semibold">
+                    {group.label}
+                  </span>
                   {editable ? (
                     <Button
                       variant="ghost"
                       onClick={() => onToggleGroup(group.group)}
-                      aria-label={`${t('selectGroup')}: ${group.label}`}
+                      aria-describedby={`${id}-group-${group.group}`}
                       data-testid={`matrix-group-all-${group.group}`}
                     >
                       {t('selectGroup')}
@@ -150,7 +154,9 @@ export function PermissionMatrix({
               <TableRow key={row.module} data-testid={`matrix-row-${row.module}`}>
                 <TableHead scope="row" className={`${STICKY_FIRST} align-top`}>
                   <div className="flex flex-col items-start gap-1 py-1">
-                    <DataText>{row.label}</DataText>
+                    <span id={`${id}-row-${row.module}`}>
+                      <DataText>{row.label}</DataText>
+                    </span>
                     <span className="rounded-sm border border-border px-1 text-xs font-normal text-muted-foreground">
                       {t(`level.${row.level}`)}
                     </span>
@@ -158,7 +164,7 @@ export function PermissionMatrix({
                       <Button
                         variant="ghost"
                         onClick={() => onToggleRow(row.module)}
-                        aria-label={`${t('selectRow')}: ${row.label}`}
+                        aria-describedby={`${id}-row-${row.module}`}
                         data-testid={`matrix-row-all-${row.module}`}
                       >
                         {t('selectRow')}
