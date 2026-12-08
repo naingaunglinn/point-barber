@@ -41,6 +41,7 @@ import { CustomerStats } from './customers/customer-stats.js';
 import { CustomerTimeline } from './customers/customer-timeline.js';
 import { CustomersController } from './customers/customers.controller.js';
 import { Customers } from './customers/customers.js';
+import { BookingNotifier } from './notifications/booking-notifier.js';
 import { BookingReads } from './reads/booking-reads.js';
 import { FutureBookingWarnings } from './reads/future-booking-warnings.js';
 import { BookingsCustomersReport } from './reports/bookings-customers.report.js';
@@ -98,6 +99,7 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     ManageToken,
     BusyBlocksRepository,
     BookingItems,
+    BookingNotifier,
     BookingCreate,
     BookingChangesRepository,
     ReschedulePlanner,
@@ -149,11 +151,14 @@ export class BookingModule implements OnModuleInit {
     private readonly futureBookings: FutureBookingWarnings,
     private readonly reportRegistry: ReportRegistry,
     private readonly bookingsReport: BookingsCustomersReport,
+    private readonly notifier: BookingNotifier,
   ) {}
 
   onModuleInit(): void {
     // Report ⑨ on the shell of `platform/reports` (add-reports-operations design D1).
     this.bookingsReport.register(this.reportRegistry);
+    // add-staff-booking design D7: `booking.created` → the notification `booking.new` (after commit, best effort).
+    this.notifier.register();
     // add-staff-booking design D2: the booking.selfCreate resolver and the loader of the entity routes.
     this.access.register(this.targets, this.orSelf);
     // add-schedule-patterns design D1: `scheduling` declares the port, `booking` implements it.
