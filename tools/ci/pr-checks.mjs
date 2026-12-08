@@ -33,13 +33,18 @@ export const SECTIONS = [
 ];
 
 // D10 · CG-REVIEW-04: a money module, a guard, permissions.json, the auth module, or a migration
-// (every file under db/migrations/ stands for "a migration of a money table").
+// (every file under db/migrations/ stands for "a migration of a money table"). The permission-logic
+// paths (people access / roles / catalogue, shared permissions, `*-guard.ts`): owner answer, point-sdd
+// #40 comment 7506664694.
 export const SECURITY_PATHS = [
   ...['sales', 'cash-closing', 'finance', 'commission', 'payroll', 'inventory', 'auth'].map(
     (module) => `apps/api/src/modules/${module}/**`,
   ),
   'apps/api/src/common/access/**',
+  ...['access', 'roles', 'catalogue'].map((dir) => `apps/api/src/modules/people/${dir}/**`),
+  'packages/shared/src/permissions/**',
   '**/*.guard.ts',
+  '**/*-guard.ts',
   'packages/shared/definitions/permissions.json',
   'db/migrations/**',
 ];

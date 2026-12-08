@@ -275,6 +275,8 @@ describe('add-ci-checks · platform-runtime · A money, permission, auth or migr
   it('Scenario: A change outside those paths does not need it', async () => {
     const r = await check(pullRequest({ 'apps/web/app/site/page.tsx': 3 }));
     assert.deepEqual(r.problems, []);
+    const branches = await check(pullRequest({ 'apps/api/src/modules/people/branches/a.ts': 3 }));
+    assert.deepEqual(branches.problems, []);
   });
 
   const samples = {
@@ -286,7 +288,12 @@ describe('add-ci-checks · platform-runtime · A money, permission, auth or migr
     'apps/api/src/modules/inventory/a.ts': 'inventory',
     'apps/api/src/modules/auth/a.ts': 'auth',
     'apps/api/src/common/access/a.ts': 'access',
+    'apps/api/src/modules/people/access/a.ts': 'people access',
+    'apps/api/src/modules/people/roles/a.ts': 'people roles',
+    'apps/api/src/modules/people/catalogue/a.ts': 'people catalogue',
+    'packages/shared/src/permissions/a.ts': 'shared permissions',
     'apps/api/src/modules/visits/visits.guard.ts': 'guard',
+    'apps/api/src/modules/payroll/runs/payroll-run-guard.ts': 'dash guard',
     'packages/shared/definitions/permissions.json': 'permissions',
     'db/migrations/20260301_add_x/up.sql': 'migration',
   };
