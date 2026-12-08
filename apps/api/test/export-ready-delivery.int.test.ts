@@ -15,6 +15,7 @@ const EXPORT_ID = '0199a3f2-7c1e-7b3a-9d4e-0000000000a1';
 const FILE_NAME = 'point-bookings-2026-10-01_2026-10-05.csv';
 
 let s: SeededApp;
+let url: string;
 let events: DomainEvents;
 let background: BackgroundTasks;
 let aung: Client;
@@ -22,7 +23,7 @@ let hnin: Client;
 const open: Client[] = [];
 
 const join = async (who: 'E002' | 'E004') => {
-  const client = await connect(s, await listening(s), { cookie: (await s.signIn(who)).cookie });
+  const client = await connect(s, url, { cookie: (await s.signIn(who)).cookie });
   open.push(client);
   return client;
 };
@@ -31,6 +32,7 @@ beforeAll(async () => {
   s = await seededApp(new Date('2026-10-05T04:30:00Z'), { realtime: 'socket' });
   events = s.app.get(DomainEvents);
   background = s.app.get(BackgroundTasks);
+  url = await listening(s);
   aung = await join('E004');
   hnin = await join('E002');
 }, 60_000);
