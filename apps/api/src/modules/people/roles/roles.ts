@@ -37,6 +37,7 @@ import { roleOf } from './role-directory.js';
 export const ROLE_CREATE = 'role.create';
 export const ROLE_UPDATE = 'role.update';
 export const ROLE_PERMISSIONS_SET = 'role.permissions_set';
+export const ROLE_ARCHIVE = 'role.archive';
 
 const ENTITY = 'roles';
 /** The text members, in the order of OpenAPI `RoleCreate`. */
@@ -175,6 +176,17 @@ export class Roles {
       // Removing a code is not a grant: only the added codes are checked (reading 1).
       const addedCodes = added.map((permission) => permission.code);
       if (!NoEscalation.canPutInRole(await this.caller(tx), addedCodes)) throw forbidden();
+      // The state after the change decides (RM1 = A): an Admin copy does not trigger it while another admin remains.
+      if (
+        removed.length > 0 &&
+        (await this.admin.wouldLeaveNone(tx, {
+          kind: 'permissions',
+          roleId: id,
+          codes: wanted.map((permission) => permission.code),
+        }))
+      ) {
+        throw new ProblemException(ErrorCode.LAST_ADMIN, 409);
+      }
       const now = this.clock.now();
       await this.write.removeLinks(
         tx,
@@ -192,6 +204,39 @@ export class Roles {
         entity_type: ENTITY,
         entity_id: id,
         after: { added: sorted(addedCodes), removed: sorted(removed.map((link) => link.code)) },
+      });
+      return roleOf(await this.stored(tx, id));
+    });
+  }
+
+  /**
+   * P1.RL.06 — design D5 step 4: `coadmin` → the role row → already archived (return it) → the last-admin check →
+   * the unrevoked assignments counted after the lock (409 `role_in_use` with their number) → `status = 0`. The last-admin
+   * check comes first (reading 5): the only admin's role is `last_admin`, not `role_in_use`.
+   */
+  archive(id: string): Promise<RoleDto> {
+    return this.runner.run(async (tx) => {
+      await this.admin.lock(tx, await this.company.id(tx));
+      const stored = await this.lock(tx, id);
+      if (stored.archived_at !== null) {
+        this.audit.skip();
+        return roleOf(await this.stored(tx, id));
+      }
+      if (await this.admin.wouldLeaveNone(tx, { kind: 'archive', roleId: id })) {
+        throw new ProblemException(ErrorCode.LAST_ADMIN, 409);
+      }
+      const active = await this.write.activeAssignments(tx, id);
+      if (active > 0) {
+        throw new ProblemException(ErrorCode.ROLE_IN_USE, 409, {
+          context: { active_assignments: active },
+        });
+      }
+      await this.write.archive(tx, id, this.clock.now());
+      await this.audit.emit({
+        action: ROLE_ARCHIVE,
+        entity_type: ENTITY,
+        entity_id: id,
+        after: { status: 0 },
       });
       return roleOf(await this.stored(tx, id));
     });
