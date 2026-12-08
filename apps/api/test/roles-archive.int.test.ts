@@ -205,7 +205,11 @@ describe('add-role-permission-matrix · access · A role code of the five cannot
     });
     const without = stored.filter((one) => one !== 'role.assign');
     expect((await put(adminId, without)).status).toBe(200);
-    expect((await put(adminId, stored)).status).toBe(200);
+    // U Kyaw Zin no longer holds role.assign, so he is no company admin and cannot add it back: restore the row itself.
+    const assign = await t.prisma.permissions.findUniqueOrThrow({ where: { code: 'role.assign' } });
+    await t.prisma.role_permissions.create({
+      data: { id: crypto.randomUUID(), role_id: adminId, permission_id: assign.id },
+    });
     await t.prisma.employee_roles.update({
       where: { id: copy.assignmentId },
       data: { revoked_at: new Date('2026-10-05T09:31:00+06:30') },
