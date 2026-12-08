@@ -16,6 +16,7 @@ import { Redetection } from './attendance/redetection.js';
 import { AttendanceEvents } from './attendance/attendance-events.js';
 import { AttendanceExceptionsController } from './attendance/attendance-exceptions.controller.js';
 import { AttendanceListView } from './attendance/attendance-list-view.js';
+import { AttendanceBoard } from './attendance/attendance-board.js';
 import { AttendanceReads } from './attendance/attendance-reads.js';
 import { AttendanceRecordsController } from './attendance/attendance-records.controller.js';
 import { AttendanceExceptions } from './attendance/attendance-exceptions.js';
@@ -52,6 +53,7 @@ import { PatternValidator } from './patterns/pattern-validator.js';
 import { PatternWriter } from './patterns/pattern-writer.js';
 import { PatternsController } from './patterns/patterns.controller.js';
 import { ScheduleLock } from './patterns/schedule-lock.js';
+import { AttendanceBoardRepository } from './repositories/attendance-board.repository.js';
 import { AttendanceExceptionsRepository } from './repositories/attendance-exceptions.repository.js';
 import { AttendanceRepository } from './repositories/attendance.repository.js';
 import { LeavesRepository } from './repositories/leaves.repository.js';
@@ -138,6 +140,8 @@ import { TodayShifts } from './shifts/today-shifts.js';
     AttendanceListView,
     AttendanceLock,
     AttendanceReads,
+    AttendanceBoard,
+    AttendanceBoardRepository,
     AttendanceRecordView,
     EvidenceVisitsRegistry,
     AttendanceRepository,

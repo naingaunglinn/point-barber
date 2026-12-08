@@ -28,6 +28,7 @@ import { Can, CanView } from '../../../common/access/declarations.js';
 import { toReadScope } from '../../../common/access/read-scope.js';
 import { ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
+import { AttendanceBoard } from './attendance-board.js';
 import { AttendanceReads } from './attendance-reads.js';
 import {
   ATTENDANCE_CORRECT,
@@ -36,18 +37,18 @@ import {
   ATTENDANCE_VOID,
   AttendanceRecords,
 } from './attendance-records.js';
-import { notBuilt } from './not-built.js';
 import { ZReasonBody } from './reason-required-body.js';
 
 // The managers' side of attendance (P5.ATR.01 – 09 · add-attendance-records design D1): one access declaration
 // each (CG-API-02), every handler one service call (CG-API-01). The reads of P5.ATR.01 / 02 / 07 are built here;
-// the two reads of part A5 (P5.ATR.08 / 09) answer as an unknown route (`not-built.ts`) until their part lands.
+// the month's counts and "who is in" (P5.ATR.08 / 09) are `AttendanceBoard`.
 // A list is `CanView('attendance')` — any `attendance.*` code, filtered to the scope (API-PERM-03).
 
 @Controller('v1/attendance')
 export class AttendanceRecordsController {
   constructor(
     private readonly reads: AttendanceReads,
+    private readonly board: AttendanceBoard,
     private readonly writes: AttendanceRecords,
   ) {}
 
@@ -79,22 +80,20 @@ export class AttendanceRecordsController {
     return this.reads.evidence(query, toReadScope(AccessContext.scope()));
   }
 
-  /** P5.ATR.08 — the month's counts per employee (part A5). */
+  /** P5.ATR.08 — the month's counts per employee. */
   @Get('summary')
   @CanView('attendance')
   summary(
-    @ZQuery(attendanceSummaryQuerySchema) _query: AttendanceSummaryQuery,
+    @ZQuery(attendanceSummaryQuerySchema) query: AttendanceSummaryQuery,
   ): Promise<AttendanceSummary> {
-    return notBuilt('A5');
+    return this.board.summary(query, toReadScope(AccessContext.scope()));
   }
 
-  /** P5.ATR.09 — "who is in" today at one branch (part A5). */
+  /** P5.ATR.09 — "who is in" today at one branch. */
   @Get('today')
   @CanView('attendance', { branch: 'query.branch_id' })
-  today(
-    @ZQuery(attendanceTodayQuerySchema) _query: AttendanceTodayQuery,
-  ): Promise<AttendanceToday> {
-    return notBuilt('A5');
+  today(@ZQuery(attendanceTodayQuerySchema) query: AttendanceTodayQuery): Promise<AttendanceToday> {
+    return this.board.today(query, toReadScope(AccessContext.scope()));
   }
 
   /** P5.ATR.02 — the full record; coordinates for the employee and `attendance.update` holders only. */
