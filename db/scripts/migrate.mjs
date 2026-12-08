@@ -16,7 +16,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
 const prismaCli = require.resolve('prisma/build/index.js');
 
-// pg-boss (ADR-002 · add-foundation-auth-access design D9): its own schema, never `public` (still 91
+// pg-boss (ADR-002 · add-foundation-auth-access design D9): its own schema, never `public` (still 92
 // tables). The API starts pg-boss with schema creation and migration off, so role point_app needs
 // no CREATE right — every queue is created here. A change that adds a queue adds it to QUEUES.
 const PGBOSS_SCHEMA = 'pgboss';

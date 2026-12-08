@@ -13,6 +13,7 @@ import {
 } from '@point/shared';
 
 import { textIn } from '../../lib/site/text-in';
+import { SiteImage } from './SiteImage';
 import { SiteLanguageSwitch } from './SiteLanguageSwitch';
 
 // The footer of every page (FE-IA-06 · D-WEB-03 · FE-SEO-02 · proposal reading 7): the company name and logo,
@@ -74,7 +75,14 @@ export function SiteFooter({ locale, site }: Readonly<{ locale: Locale; site: Pu
       <div className="mx-auto flex w-full max-w-[70rem] flex-col gap-6 px-4 py-8">
         <div className="flex items-center gap-3">
           {company.logo_url === null ? null : (
-            <img src={company.logo_url} alt="" className="h-8 w-auto" />
+            <SiteImage
+              src={company.logo_url}
+              alt=""
+              width={128}
+              height={32}
+              sizes="128px"
+              className="h-8 w-auto"
+            />
           )}
           <p className="font-display text-xl font-bold">{name}</p>
         </div>

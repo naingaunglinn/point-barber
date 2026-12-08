@@ -94,7 +94,18 @@ async function resetProduct(name: keyof typeof OPENING): Promise<void> {
   }
 }
 
+/**
+ * Axe reads the colours at the moment it runs: the movement drawer still sliding in (and its overlay fading in)
+ * reads as low contrast on its labels (#329 / #330, 7/Dec/2026). Wait until every animation that ends has
+ * finished, then scan with every rule on; an endless one (a spinner) is not waited for.
+ */
 async function violations(page: Page): Promise<string[]> {
+  await page.evaluate(async () => {
+    const running = document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
+    await Promise.all(running.map((animation) => animation.finished.catch(() => undefined)));
+  });
   const { violations: found } = await new AxeBuilder({ page }).withTags(WCAG_21_AA).analyze();
   return found.map(
     ({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(' ')).join(' | ')}`,
