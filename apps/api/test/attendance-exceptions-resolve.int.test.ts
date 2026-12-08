@@ -335,8 +335,12 @@ describe('add-attendance-records · attendance · An exception becomes leave, fr
       resolution_reason: null,
     });
     const audit = await auditOf(t, res);
+    // AR9 = A ★: one resolve row and the leave's own request row (owner AR9, point-sdd #98).
     expect(audit.filter((item) => item.action === 'attendance.exception_resolve')).toHaveLength(1);
-    expect(audit.map((item) => item.action)).toContain('leave.request');
+    expect(audit.filter((item) => item.action === 'leave.request')).toHaveLength(1);
+    expect(audit.filter((item) => item.action === 'leave.request')[0]).toMatchObject({
+      entity_id: leave.id,
+    });
   });
 
   it('Scenario: Without the leave code — attendance.resolve without leave.create is 403 with context.required, and no leave', async () => {
@@ -357,6 +361,39 @@ describe('add-attendance-records · attendance · An exception becomes leave, fr
     expect(res.body.context).toMatchObject({ required: 'leave.create' });
     expect(await t.prisma.leaves.count()).toBe(0);
     expect((await row(id)).status).toBe(Status.OPEN);
+  });
+
+  it("AR12 = A: leave.create is checked against the employee, not the exception's branch — B3 reach does not cover Ko Htet (B1)", async () => {
+    await assignRole(t.prisma, {
+      name: 'Attendance and leave at B3',
+      employeeId: FIXTURE_IDS.employees.E007,
+      codes: ['attendance.view', 'attendance.resolve', 'leave.create'],
+      scope: ScopeType.BRANCHES,
+      branchIds: [B.B3],
+    });
+    const reach = await t.signIn('E007');
+    // Ko Htet works at B1 and has a guest shift at B3: the exception belongs to B3, the employee to B1.
+    const shiftId = await shiftAt(t, 'E006', B.B3, '2026-10-03', '09:00', '21:00');
+    const guest = await exceptionRow(t.prisma, {
+      who: 'E006',
+      branch: B.B3,
+      date: '2026-10-03',
+      type: Type.ABSENT,
+      shiftId,
+    });
+    const body = {
+      status: 4,
+      create_leave: { leave_type_id: leaveTypes.PAID_LEAVE, day_portion: DayPortion.FULL },
+    };
+    const refused = await resolve(reach, guest, body);
+    expect([refused.status, refused.body.code]).toStrictEqual([403, 'forbidden']);
+    expect(refused.body.context).toMatchObject({ required: 'leave.create' });
+    expect(await t.prisma.leaves.count()).toBe(0);
+    expect((await row(guest)).status).toBe(Status.OPEN);
+    // The same caller reaches Ko Aung, who works at B3.
+    const own = await absentOf('E004', '2026-10-03');
+    const allowed = await resolve(reach, own, body);
+    expect(allowed.status).toBe(200);
   });
 
   it("a refusal of Part 2 passes through — Ko Aung's own PENDING leave of 03/Oct makes create_leave 409 leave_overlap", async () => {

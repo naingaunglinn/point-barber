@@ -14,6 +14,7 @@ import { type Tx, TransactionRunner } from '../../../common/database/transaction
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { RequestContext } from '../../../common/http/request-context.js';
 import { PayrollLock } from '../../payroll/index.js';
+import { PeopleDirectory } from '../../people/index.js';
 import { Audit } from '../../platform/index.js';
 import {
   type OwnExceptionRow,
@@ -53,6 +54,7 @@ export class ExceptionResolver {
     private readonly leaveRows: LeavesRepository,
     private readonly leaves: Leaves,
     private readonly payrollLock: PayrollLock,
+    private readonly people: PeopleDirectory,
     private readonly guardrails: AttendanceGuardrails,
     private readonly lock: AttendanceLock,
     private readonly view: AttendanceExceptionView,
@@ -67,7 +69,7 @@ export class ExceptionResolver {
       const first = await this.exceptions.byId(tx, id);
       if (first === null) throw notFound();
       this.guardrails.assertNotSelf(first.employee_id);
-      if (body.create_leave != null) this.assertMayCreateLeave(first.branch_id);
+      if (body.create_leave != null) await this.assertMayCreateLeave(first.employee_id);
       if (body.leave_id != null) await this.assertCovers(tx, first, body.leave_id);
 
       await this.guardrails.freeze(tx, first.employee_id, [first.business_date]);
@@ -139,9 +141,23 @@ export class ExceptionResolver {
     return answer;
   }
 
-  /** `create_leave` needs `leave.create` over the exception's branch as well (P5-RULE-16 · API-PERM-02). */
-  private assertMayCreateLeave(branchId: string): void {
-    if (RequestContext.current()?.grants?.covers('leave.create', branchId) !== true) {
+  /**
+   * `create_leave` needs `leave.create` over the employee, by the rule of Part 2's own leave create (P1-RULE-11 ·
+   * owner AR12 = A): the employee's active branches, one of them covered, or an employee with none at company scope
+   * only. Not covered is 403 `forbidden` with `context.required`; an employee that does not exist is 404.
+   */
+  private async assertMayCreateLeave(employeeId: string): Promise<void> {
+    const target = await this.people.employeeTarget(employeeId);
+    if (target === null) throw notFound();
+    const grants = RequestContext.current()?.grants;
+    const reach = (branchId: string): boolean => grants?.covers('leave.create', branchId) === true;
+    const covered =
+      target.branch_ids.length === 0
+        ? grants?.isCompany('leave.create') === true
+        : target.match === 'all'
+          ? target.branch_ids.every(reach)
+          : target.branch_ids.some(reach);
+    if (!covered) {
       throw new ProblemException(ErrorCode.FORBIDDEN, 403, {
         context: { required: 'leave.create' },
       });
