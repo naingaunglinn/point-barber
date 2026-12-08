@@ -141,4 +141,34 @@ describe('RateLimiter.hitAll', () => {
     expect(limiter.size).toBe(0);
     expect(limiter.hitAll(both('a')).allowed).toBe(true);
   });
+
+  // add-android-shell task 1.6 — the hand-off checks its cap first and counts only its failed calls.
+  describe('check and record', () => {
+    it('check counts nothing: any number of checks leave the bucket empty', () => {
+      const { rl } = limiter();
+      for (let n = 0; n < 20; n += 1) {
+        expect(rl.check('handoff:ip', 'ip', 10, 3600)).toStrictEqual({ allowed: true });
+      }
+    });
+
+    it('the 10th recorded event fills the bucket; the next check is refused with retry_after', () => {
+      const { clock, rl } = limiter();
+      for (let n = 0; n < 9; n += 1) rl.record('handoff:ip', 'ip', 3600);
+      expect(rl.check('handoff:ip', 'ip', 10, 3600).allowed).toBe(true);
+      clock.set(at('09:10:00'));
+      rl.record('handoff:ip', 'ip', 3600);
+      expect(rl.check('handoff:ip', 'ip', 10, 3600)).toStrictEqual({
+        allowed: false,
+        retryAfter: 3000,
+      });
+    });
+
+    it('recorded events leave the window after its length and other buckets are untouched', () => {
+      const { clock, rl } = limiter();
+      for (let n = 0; n < 10; n += 1) rl.record('handoff:ip', 'ip', 3600);
+      expect(rl.check('otp_verify:ip', 'ip', 10, 3600).allowed).toBe(true);
+      clock.set(at('10:00:00'));
+      expect(rl.check('handoff:ip', 'ip', 10, 3600).allowed).toBe(true);
+    });
+  });
 });

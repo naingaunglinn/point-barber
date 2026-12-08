@@ -18,7 +18,7 @@ import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { PermissionReader } from '../catalogue/permission-reader.js';
 import { Audited } from '../../platform/index.js';
 import { RoleDirectory } from './role-directory.js';
-import { ROLE_CREATE, ROLE_PERMISSIONS_SET, ROLE_UPDATE, Roles } from './roles.js';
+import { ROLE_ARCHIVE, ROLE_CREATE, ROLE_PERMISSIONS_SET, ROLE_UPDATE, Roles } from './roles.js';
 
 // The role endpoints of add-role-permission-matrix (P1.PERM.01 · P1.RL.01 – 05 · design D2): one access
 // declaration each (API-PERM-02 · CG-API-02), one service call per handler (CG-API-01). The archive and
@@ -83,5 +83,14 @@ export class RolesController {
     @ZBody(rolePermissionsSchema) body: RolePermissionsBody,
   ): Promise<RoleDto> {
     return this.writes.setPermissions(id, body);
+  }
+
+  /** P1.RL.06 — company master: `role.delete` at company scope; 200 `Role`, an archived role stays archived. */
+  @Post('roles/:id/archive')
+  @HttpCode(200)
+  @Can('role.delete', { level: 'company' })
+  @Audited({ actions: [ROLE_ARCHIVE] })
+  archive(@Param('id') id: string): Promise<RoleDto> {
+    return this.writes.archive(id);
   }
 }
