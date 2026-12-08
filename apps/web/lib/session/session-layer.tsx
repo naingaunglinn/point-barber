@@ -1,7 +1,6 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -240,39 +239,22 @@ function StaffShell({
         mobileSearch={<GlobalSearchButton />}
         language={<LanguageSwitch value={locale} onChange={setLanguage} />}
         userMenu={
-          <UserMenu me={me} onSignOut={signOutNow}>
-            {/* Me › My schedule (add-schedule-patterns design D9 · AD-NAV-02): every signed-in employee. */}
-            <Link
-              href="/me/schedule"
-              className="text-sm font-semibold text-primary underline"
-              data-testid="user-menu-my-schedule"
-            >
-              {tMe('schedule')}
-            </Link>
-            {/* Me › Clock in/out and My attendance (add-attendance-clock design D10 · AD-NAV-02): every signed-in employee. */}
-            <Link
-              href="/me/clock"
-              className="text-sm font-semibold text-primary underline"
-              data-testid="user-menu-clock"
-            >
-              {tMe('clock')}
-            </Link>
-            <Link
-              href="/me/attendance"
-              className="text-sm font-semibold text-primary underline"
-              data-testid="user-menu-my-attendance"
-            >
-              {tMe('attendance')}
-            </Link>
-            {/* Me › My leave (add-leave-requests design D10 · AD-NAV-02): every signed-in employee. */}
-            <Link
-              href="/me/leave"
-              className="text-sm font-semibold text-primary underline"
-              data-testid="user-menu-my-leave"
-            >
-              {tMe('leave')}
-            </Link>
-          </UserMenu>
+          <UserMenu
+            me={me}
+            onSignOut={signOutNow}
+            links={[
+              // Me › My schedule, My leave, Clock in/out, My attendance (AD-NAV-02 · AD-NAV-07; add-schedule-patterns
+              // D9, add-leave-requests D10, add-attendance-clock D10): every signed-in employee.
+              { label: tMe('schedule'), href: '/me/schedule', testId: 'user-menu-my-schedule' },
+              { label: tMe('leave'), href: '/me/leave', testId: 'user-menu-my-leave' },
+              { label: tMe('clock'), href: '/me/clock', testId: 'user-menu-clock' },
+              {
+                label: tMe('attendance'),
+                href: '/me/attendance',
+                testId: 'user-menu-my-attendance',
+              },
+            ]}
+          />
         }
       >
         {me.system.maintenance ? <MaintenanceBanner /> : null}

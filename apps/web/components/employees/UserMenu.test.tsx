@@ -7,7 +7,7 @@ import { renderPos, routeFetch } from '../../test/pos-render';
 import { json } from '../../test/render';
 
 // add-employee-management task 9.1 — "The top-bar name opens the signed-in user's own profile page" (AD-NAV-07
-// v1.8 · AD-LAY-01 · owner EM5): the name links to /profile, the ▾ opens a menu with My devices and Sign out,
+// v1.8 · AD-LAY-01 · owner EM5): the name links to /profile, the ▾ opens a menu with the feature links (My schedule, My leave, Clock in/out, My attendance), My devices and Sign out,
 // the test ids `user-menu-name` and `user-menu-sign-out` are kept, and *More* links the name to /profile too.
 const push = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({
@@ -67,14 +67,32 @@ describe('The user menu of the top bar', () => {
     expect(signOut).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the other links of the bar next to the name', () => {
+  it('Scenario: The user menu lists My schedule, My leave, Clock in/out and My attendance before My devices', () => {
     renderPos(
-      <UserMenu me={PEOPLE.aung} onSignOut={vi.fn()}>
-        <span data-testid="user-menu-my-leave" />
-      </UserMenu>,
+      <UserMenu
+        me={PEOPLE.aung}
+        onSignOut={vi.fn()}
+        links={[
+          { label: 'My schedule', href: '/me/schedule', testId: 'user-menu-my-schedule' },
+          { label: 'My leave', href: '/me/leave', testId: 'user-menu-my-leave' },
+          { label: 'Clock in/out', href: '/me/clock', testId: 'user-menu-clock' },
+          { label: 'My attendance', href: '/me/attendance', testId: 'user-menu-my-attendance' },
+        ]}
+      />,
       { me: PEOPLE.aung },
     );
-    expect(screen.getByTestId('user-menu-my-leave')).toBeTruthy();
+    expect(screen.queryByTestId('user-menu-my-leave')).toBeNull();
+    openMenu();
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toStrictEqual([
+      'My schedule',
+      'My leave',
+      'Clock in/out',
+      'My attendance',
+      'My devices',
+      'Sign out',
+    ]);
+    fireEvent.click(screen.getByTestId('user-menu-my-leave'));
+    expect(push).toHaveBeenCalledWith('/me/leave');
   });
 
   it('Scenario: A phone — More links the name to /profile', () => {
