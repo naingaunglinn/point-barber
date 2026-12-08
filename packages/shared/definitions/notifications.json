@@ -99,6 +99,17 @@
     "emitted_by": "Part 1 · ADR-002"
   },
   {
+    "code": "booking.new",
+    "category": 1,
+    "mandatory": false,
+    "recipient_rule": 3,
+    "exclude_actor": true,
+    "template_key": "notification.booking.new",
+    "link_pattern": "/bookings/{id}",
+    "toast": true,
+    "emitted_by": "Part 3 · P3-RULE-12"
+  },
+  {
     "code": "leave.requested",
     "category": 2,
     "mandatory": false,
@@ -166,5 +177,74 @@
     "link_pattern": "/stock/purchases/{purchase_id}",
     "toast": false,
     "emitted_by": "Part 6 · P6.PUR.07"
+  },
+  {
+    "code": "stock.transfer_sent",
+    "category": 4,
+    "mandatory": false,
+    "recipient_rule": 4,
+    "exclude_actor": true,
+    "template_key": "notification.stock.transfer_sent",
+    "link_pattern": "/stock/transfers/{transfer_id}",
+    "toast": true,
+    "emitted_by": "Part 6 · P6.TRF.07"
+  },
+  {
+    "code": "stock.transfer_received",
+    "category": 4,
+    "mandatory": false,
+    "recipient_rule": 3,
+    "exclude_actor": true,
+    "template_key": "notification.stock.transfer_received",
+    "link_pattern": "/stock/transfers/{transfer_id}",
+    "toast": false,
+    "emitted_by": "Part 6 · P6.TRF.08"
+  },
+  {
+    "code": "stock.transfer_difference",
+    "category": 4,
+    "mandatory": false,
+    "recipient_rule": 1,
+    "related_code": "transfer.view",
+    "exclude_actor": false,
+    "template_key": "notification.stock.transfer_difference",
+    "link_pattern": "/stock/transfers/{transfer_id}",
+    "toast": false,
+    "emitted_by": "Part 6 · P6.TRF.08"
+  },
+  {
+    "code": "stock.low",
+    "category": 4,
+    "mandatory": false,
+    "recipient_rule": 2,
+    "related_code": "stock.view",
+    "exclude_actor": false,
+    "template_key": "notification.stock.low",
+    "link_pattern": "/stock/levels?branch={branch_id}&product={product_id}",
+    "toast": false,
+    "emitted_by": "Part 6 · P6-RULE-04"
+  },
+  {
+    "code": "stock.adjusted",
+    "category": 4,
+    "mandatory": false,
+    "recipient_rule": 1,
+    "related_code": "stock.adjust",
+    "exclude_actor": true,
+    "template_key": "notification.stock.adjusted",
+    "link_pattern": "/stock/movements/{movement_id}",
+    "toast": false,
+    "emitted_by": "Part 6 · P6.STK.07"
+  },
+  {
+    "code": "stock.level_mismatch",
+    "category": 4,
+    "mandatory": false,
+    "recipient_rule": 1,
+    "exclude_actor": false,
+    "template_key": "notification.stock.level_mismatch",
+    "link_pattern": "/stock/movements",
+    "toast": false,
+    "emitted_by": "Part 6 · P6-RULE-14"
   }
 ]

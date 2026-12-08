@@ -11,7 +11,7 @@ import {
 import { Clock } from '../../../common/clock/clock.js';
 import { TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
-import { RequestContext } from '../../../common/http/request-context.js';
+import { callerUserId } from '../attendance/caller.js';
 import { PayrollLock } from '../../payroll/index.js';
 import { Audit, SettingsReader, SiteContent } from '../../platform/index.js';
 import { AttendanceDetector } from '../attendance/attendance-detector.js';
@@ -117,7 +117,7 @@ export class DayResetter {
         await this.detector.redetect(tx, {
           employee_id: employeeId,
           dates: [date],
-          actor_user_id: RequestContext.current()?.user_id ?? null,
+          actor_user_id: callerUserId(),
         });
       }
 

@@ -3,6 +3,7 @@
 -- v1.1 (02/Oct/2026 — G (owner one-sheet 02/Oct 00:06) · G (e)) = DB Part 8 v1.1: backup_runs_restore_chk (RESTORE_TEST performed_by NULL ရ — လစဉ် auto, owner F9)
 --      · attachments_deleted_chk (deleted_by NULL + deleted_at = system purge ရ · deleted_by ⇒ deleted_at) · schema မပြောင်း
 -- v1.2 (16/Nov/2026 — owner AT8 = A, review v5.2.33 §0.23) = DB Part 8 v1.2: attachments.image_width / image_height (integer NULL — dbml) + attachments_image_size_chk (နှစ်ခုလုံး NULL သို့ နှစ်ခုလုံး > 0 · ပုံဖိုင် (`mime_type` image/…) ပဲ — kind မဆိုင်: `purpose = document` နဲ့ တင်တဲ့ ဘောင်ချာ ဓာတ်ပုံ (kind 1) လည်း ပုံပဲ — 16/Nov scenario ဖတ်ချက်၊ API Part 8 "WebP variants for images")
+-- v1.3 (03/Dec/2026 — owner EX9 = B, add-data-export design D5 / D6) = DB Part 8 v1.3: new table exports (dbml) + exports_kind_chk / exports_format_chk / exports_language_chk / exports_size_chk (value sets of ExportCreate, P8-RULE-08) + exports_business_date_chk (D-PLT-15 — MMT date of requested_at) · no foreign key to pgboss, no other table changes
 
 -- ═══════════ Part 2 v1.2 future FK ═══════════
 ALTER TABLE services ADD CONSTRAINT services_image_attachment_fk FOREIGN KEY (image_attachment_id) REFERENCES attachments (id);
@@ -150,7 +151,18 @@ ALTER TABLE branch_closures ADD CONSTRAINT branch_closures_notice_chk CHECK (btr
 ALTER TABLE branch_closures ADD CONSTRAINT branch_closures_no_overlap
   EXCLUDE USING gist (branch_id WITH =, daterange(start_date, end_date, '[]') WITH &&) WHERE (archived_at IS NULL);
 
+-- ═══════════ exports (add-data-export — owner EX9 = B · v1.3) ═══════════
+-- Codes (owner answer of 03/Dec/2026: number codes everywhere, D-DB-03 / API-DATA-04; append-only). Value sets = ExportCreate (change add-data-export, spec "Only registered kinds, keys and formats are accepted"; API Part 8 P8.EXP.01 / P8-RULE-08). key / size / branch_id / row_count may be NULL: a poster has no key, a list or a report has no size.
+ALTER TABLE exports ADD CONSTRAINT exports_kind_chk CHECK (kind IN (1, 2, 3, 4));   -- 1 REPORT · 2 LIST · 3 BOOKING_QR_POSTER · 4 ATTENDANCE_QR_POSTER (owner 03/Dec/2026)
+ALTER TABLE exports ADD CONSTRAINT exports_format_chk CHECK (format IN (1, 2, 3));   -- 1 CSV · 2 XLSX · 3 PDF
+ALTER TABLE exports ADD CONSTRAINT exports_language_chk CHECK (language IN (1, 2));   -- 1 MY · 2 EN
+ALTER TABLE exports ADD CONSTRAINT exports_size_chk CHECK (size IN (1, 2));     -- 1 A5 · 2 A6 · NULL passes (a list or a report has no size)
+-- D-PLT-15 (design D5): business_date = the MMT date of requested_at (a request at 11:55 PM that runs at 12:02 AM keeps its name)
+ALTER TABLE exports ADD CONSTRAINT exports_business_date_chk
+  CHECK (business_date = (requested_at AT TIME ZONE 'Asia/Yangon')::date);
+
 -- ═══════════ App / job က စစ်ရမယ့်ဟာ ═══════════
+-- · exports (v1.3): the row is written by the request's own transaction (202 path) with the audit row and Jobs.send · key NULL ⇔ poster, size set ⇔ poster, branch_id set ⇔ poster, row_count NULL for a poster, error_params only when the export failed — app (not a CHECK) · exports.purge removes the file, then the row, once its 24 h clock has passed · the role point_app reads and writes it
 -- · settings.key ∈ settings.json (type / scope / validation) · branch override = json scope: branch ပဲ · deploy sync: permissions.json / notifications.json / settings.json (default ကို DB မသိမ်း)
 -- · app request တိုင်း: SET LOCAL app.user_id, app.request_id (audit actor) · app interceptor = audit_events source 1 (action + reason) — ငွေ table = trigger (source 2) ရော app (reason) ရော ၂ ကြောင်း ဖြစ်နိုင် (request_id နဲ့ တွဲကြည့်)
 -- · notification recipient = type.default_recipient_rule + role / branch scope · mandatory type = user ပိတ် ✖ · 90 ရက် cleanup job · realtime push (WS / SSE)

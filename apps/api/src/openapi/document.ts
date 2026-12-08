@@ -70,6 +70,7 @@ import {
   customerStatusSchema,
   customerUpdateSchema,
   applyCodeBodySchema,
+  priceOverrideRequestSchema,
   availableCodeSchema,
   discountCodeCreateSchema,
   discountCodeSchema,
@@ -273,6 +274,7 @@ const ID_PARAMETER = {
   required: true,
   schema: { type: 'string', format: 'uuid' },
 };
+const ITEM_ID_PARAMETER = { ...ID_PARAMETER, name: 'item_id' };
 
 // add-reports-sales task 1.12 — P8.RPT.01 – .06 as OpenAPI Part 8 lists them (P8.RPT.07, report ⑥, comes with its
 // part; P8.RPT.08 – .11 are add-reports-operations's). The query parameters are the ones of §12; the request schemas of each report are in packages/shared.
@@ -574,6 +576,75 @@ const transferListOk = (item: string, withPaging: boolean) => ({
     },
   },
 });
+// add-payroll-runs A2b — P5.RUN.01 – 03 and 15 (Part 5 §9); the rest of the eleven come with their parts.
+const PAYROLL_RUN_STATUS_QUERY = {
+  name: 'status',
+  in: 'query',
+  schema: { type: 'array', items: { type: 'integer', enum: [0, 1, 2, 3, 4, 5] } },
+  style: 'form',
+  explode: true,
+};
+const PAYROLL_RUN_PATHS = {
+  '/payroll-runs': {
+    get: {
+      tags: ['payroll'],
+      operationId: 'payrollRunList',
+      summary: 'Payroll runs, newest period first (P5.RUN.01)',
+      'x-permission': 'payroll.view+ (private — company scope)',
+      parameters: [
+        PAYROLL_RUN_STATUS_QUERY,
+        { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'cursor', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+        },
+      ],
+      responses: { '200': transferListOk('PayrollRunListItem', true), default: PROBLEM_RESPONSE },
+    },
+    post: {
+      tags: ['payroll'],
+      operationId: 'payrollRunCreate',
+      summary: 'Create a DRAFT payroll run (P5.RUN.02)',
+      'x-permission': 'payroll.create (private — company scope)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('PayrollRunCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('PayrollRun') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/payroll-runs/{id}': {
+    get: {
+      tags: ['payroll'],
+      operationId: 'payrollRunGet',
+      summary: 'Payroll run detail (P5.RUN.03)',
+      'x-permission': 'payroll.view+ (private — company scope)',
+      parameters: [ID_PARAMETER],
+      responses: {
+        '200': { description: 'OK', ...json('PayrollRun') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/payroll-runs/{id}/cancel': {
+    post: {
+      tags: ['payroll'],
+      operationId: 'payrollRunCancel',
+      summary: 'Cancel a DRAFT or CALCULATED run (P5.RUN.15)',
+      'x-permission': 'payroll.delete (private — company scope)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ReasonBody') },
+      responses: {
+        '200': { description: 'OK', ...json('PayrollRun') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
 const TRANSFER_PATHS = {
   '/stock-transfers': {
     get: {
@@ -2173,6 +2244,21 @@ const DISCOUNT_CODE_PATHS = {
   },
 };
 
+// add-price-override task 1.2 — P4.SAL.07 as OpenAPI Part 4 writes it.
+const PRICE_OVERRIDE_PATHS = {
+  '/sales/{id}/items/{item_id}/price': {
+    post: {
+      tags: ['sales'],
+      operationId: 'saleItemPriceOverride',
+      summary: 'Price override / reset (P4.SAL.07) — D-SVC-04/06, F-P4-03',
+      'x-permission': 'sale.override_price (branch data)',
+      parameters: [ID_PARAMETER, ITEM_ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('PriceOverrideRequest') },
+      responses: { ...SALE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+};
+
 // add-settings-store task 3.12 — the settings reads P1.SET.01 / 02 / 05 as Part 1 v1.7 writes them.
 const settingsOk = (schema: JsonSchema) => ({
   description: 'OK',
@@ -3200,11 +3286,13 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...LEAVE_TYPE_PATHS,
       ...LEAVE_PATHS,
       ...TRANSFER_PATHS,
+      ...PAYROLL_RUN_PATHS,
       ...COUNT_PATHS,
       ...PURCHASE_PATHS,
       ...CATALOGUE_PATHS,
       ...REPORT_PATHS,
       ...DISCOUNT_CODE_PATHS,
+      ...PRICE_OVERRIDE_PATHS,
     },
     components: {
       schemas: {
@@ -3264,6 +3352,8 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         DiscountCodeUpdate: schema(discountCodeUpdateSchema, 'input'),
         AvailableCode: schema(availableCodeSchema),
         ApplyDiscountCode: schema(applyCodeBodySchema, 'input'),
+        // add-price-override task 1.2 — the body of P4.SAL.07.
+        PriceOverrideRequest: schema(priceOverrideRequestSchema, 'input'),
         DurationRange: schema(durationRangeSchema),
         // add-payment-collector-picker task 1.2 — P4.SAL.14 / P4.PAY.04 (Part 4 v1.3).
         Collector: schema(collectorSchema),
