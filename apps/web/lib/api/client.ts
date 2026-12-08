@@ -63,6 +63,13 @@ const fallbackProblem = (status: number): Problem => ({
   request_id: '',
 });
 
+/** The problem a refusal's body carries, or the stand-in of its status when the body is none (a proxy's page). */
+export function problemOf(status: number, body: unknown): Problem {
+  return body !== null && typeof body === 'object' && 'code' in body
+    ? (body as Problem)
+    : fallbackProblem(status);
+}
+
 /** `GET /v1/me` → `api<MeResponse>('/me')`. Throws ApiProblem for any status ≥ 400. */
 export async function api<T>(path: string, request: ApiRequest = {}): Promise<T> {
   return (await send<T>(path, request)).data;
@@ -107,20 +114,26 @@ async function send<T>(
   const data: unknown = await response.json().catch(() => null);
   if (response.ok) return { data: data as T, response };
 
-  const problem =
-    data !== null && typeof data === 'object' && 'code' in data
-      ? (data as Problem)
-      : fallbackProblem(response.status);
+  const problem = problemOf(response.status, data);
   const date = response.headers.get('date');
   const failure = new ApiProblem(
     response.status,
     problem,
     date === null ? undefined : Date.parse(date),
   );
-  if (!signIn && response.status === HttpStatus.UNAUTHORIZED) handlers.onUnauthorized?.(problem);
-  if (!signIn && response.status === HttpStatus.FORBIDDEN) handlers.onForbidden?.(problem);
-  if (response.status === HttpStatus.SERVICE_UNAVAILABLE && problem.code === 'maintenance') {
+  notifyRefusal(response.status, problem, signIn);
+  throw failure;
+}
+
+/**
+ * Hands a refusal to the session layer's handlers — the one place every caller goes through, so a request that is
+ * not made with `fetch` (the XHR of an upload, which has the progress a `fetch` lacks) signs out on a 401 and
+ * refetches `/me` on a 403 exactly like `api()` does.
+ */
+export function notifyRefusal(status: number, problem: Problem, signIn = false): void {
+  if (!signIn && status === HttpStatus.UNAUTHORIZED) handlers.onUnauthorized?.(problem);
+  if (!signIn && status === HttpStatus.FORBIDDEN) handlers.onForbidden?.(problem);
+  if (status === HttpStatus.SERVICE_UNAVAILABLE && problem.code === 'maintenance') {
     handlers.onMaintenance?.(problem);
   }
-  throw failure;
 }

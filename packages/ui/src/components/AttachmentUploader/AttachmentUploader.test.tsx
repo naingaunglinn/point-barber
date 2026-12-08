@@ -206,4 +206,62 @@ describe('AttachmentUploader', () => {
     });
     expect(screen.getByRole('alert').textContent).toContain('The file is larger than');
   });
+  // add-attachments-upload task 7.3 — the refusals of the server in the user's language (CG-I18N-01 · AD-FORM-04),
+  // with the texts of the brief; the upload function rejects with what `uploadAttachment` rejects with.
+  describe.each([
+    {
+      locale: 'en' as const,
+      allowed: 'This file type is not allowed. Allowed: JPEG, PNG, WebP, HEIC.',
+      tooLarge: 'The file is larger than 5 MB.',
+      expired: 'This file was uploaded more than 24 hours ago. Upload it again.',
+      inUse:
+        'This file is the current website cover image. It cannot be removed — replace it with a new one.',
+    },
+    {
+      locale: 'my' as const,
+      allowed: 'ဒီဖိုင်အမျိုးအစား မရပါ။ ရတာ: JPEG, PNG, WebP, HEIC။',
+      tooLarge: 'ဖိုင်က 5 MB ထက် ကြီးနေပါတယ်။',
+      expired: 'ဖိုင်တင်ပြီး ၂၄ နာရီ ကျော်သွားပါပြီ။ ပြန်တင်ပါ။',
+      inUse: 'ဒီဖိုင်က လက်ရှိ website cover ပုံ ဖြစ်နေလို့ ဖျက်လို့မရပါ။ ဖိုင်အသစ်နဲ့ အစားထိုးပါ။',
+    },
+  ])('Scenario: the refusals of the server — $locale', (texts) => {
+    const refusedWith = async (refusal: object) => {
+      const upload = vi.fn<UploadFunction>(() => Promise.reject(refusal));
+      renderIntl(<Demo upload={upload} />, { locale: texts.locale });
+      await act(async () => {
+        choose(fileOf('holiday.jpg', 'image/jpeg', 10));
+      });
+      return screen.getByRole('alert').textContent;
+    };
+
+    it('file_type_not_allowed lists the allowed types the server sent', async () => {
+      expect(
+        await refusedWith({
+          code: 'file_type_not_allowed',
+          params: { allowed: 'JPEG, PNG, WebP, HEIC' },
+        }),
+      ).toContain(texts.allowed);
+    });
+
+    it('file_too_large takes max_mb from the server', async () => {
+      expect(await refusedWith({ code: 'file_too_large', params: { max_mb: 5 } })).toContain(
+        texts.tooLarge,
+      );
+    });
+
+    it('attachment_invalid is told by its reason', async () => {
+      expect(
+        await refusedWith({ code: 'attachment_invalid', params: { reason: 'expired' } }),
+      ).toContain(texts.expired);
+    });
+
+    it('attachment_in_use names the field by its label (a dot of the member becomes an underscore)', async () => {
+      expect(
+        await refusedWith({
+          code: 'attachment_in_use',
+          params: { field: 'site.cover_attachment_id' },
+        }),
+      ).toContain(texts.inUse);
+    });
+  });
 });
