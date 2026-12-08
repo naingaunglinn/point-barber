@@ -206,7 +206,12 @@ export class BookingCreate {
       moneyFromWire(body.expected_total_amount) !== snapshot.total
     ) {
       throw new ProblemException(ErrorCode.PRICE_CHANGED, 409, {
-        context: { quote: toQuoteDto(quote) },
+        // The website's 409 names the total the visitor must see (spec "The price changed meanwhile": `context.quote.total_amount`).
+        context: {
+          quote: online
+            ? { ...toQuoteDto(quote), total_amount: moneyToWire(snapshot.total) }
+            : toQuoteDto(quote),
+        },
       });
     }
 

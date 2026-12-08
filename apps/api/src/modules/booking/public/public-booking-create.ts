@@ -88,7 +88,11 @@ export class PublicBookingCreate {
   async run(raw: unknown, request: PublicCreateRequest): Promise<PublicCreated> {
     const admission = await this.admit(raw, request);
     if (admission.kind === 'replay') {
-      this.audit.skip();
+      // `Audit.skip()` is only valid inside a transaction: a replay reads and writes nothing, so its transaction is empty.
+      await this.runner.run(() => {
+        this.audit.skip();
+        return Promise.resolve();
+      });
       this.markReplayed();
       return this.answer(admission.booking_id, true, admission.manage_token);
     }
