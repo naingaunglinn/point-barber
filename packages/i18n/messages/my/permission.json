@@ -173,5 +173,50 @@
   },
   "data": {
     "export": "စာရင်းနဲ့ အစီရင်ခံစာ ထုတ်ယူခွင့်"
+  },
+  "company": {
+    "view": "Company profile ကြည့်",
+    "update": "Company profile ပြင်"
+  },
+  "branch": {
+    "view": "ဆိုင်ခွဲ ကြည့်",
+    "create": "ဆိုင်ခွဲ ထည့်",
+    "update": "ဆိုင်ခွဲ ပြင်",
+    "delete": "ဆိုင်ခွဲ ပိတ်"
+  },
+  "employee": {
+    "view": "ဝန်ထမ်း ကြည့်",
+    "create": "ဝန်ထမ်း ထည့်",
+    "update": "ဝန်ထမ်း ပြင်",
+    "delete": "ဝန်ထမ်း ပိတ်၊ ပြန်ဖွင့်",
+    "rating_update": "Rating ပေး",
+    "earnings_update": "ကိုယ်ပိုင်ဝင်ငွေ ပြမလား",
+    "access_update": "Login နဲ့ စက်များ",
+    "branch_assign": "ဆိုင်ခွဲ ချထား",
+    "documents": "ဝန်ထမ်း စာရွက်စာတမ်း ကြည့်၊ တွဲ၊ ဖယ်ရှားရန်"
+  },
+  "role": {
+    "view": "Role ကြည့်",
+    "create": "Role ထည့်",
+    "update": "Role ပြင်",
+    "delete": "Role archive",
+    "assign": "Role ပေး"
+  },
+  "settings": {
+    "view": "ဆက်တင် ကြည့်",
+    "update": "ဆက်တင် ပြောင်း"
+  },
+  "module": {
+    "company": "ကုမ္ပဏီ",
+    "branch": "ဆိုင်ခွဲများ",
+    "employee": "ဝန်ထမ်းများ",
+    "role": "Role များ",
+    "settings": "ဆက်တင်များ"
+  },
+  "group": {
+    "sales": "ရောင်းချမှု",
+    "customers": "ဧည့်သည်များ",
+    "team": "အဖွဲ့",
+    "settings": "ဆက်တင်"
   }
 }

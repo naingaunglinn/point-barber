@@ -23,6 +23,8 @@ import { SaleAccess } from './access/sale-access.js';
 import { SaleEventCollector } from './events/sale-event-collector.js';
 import { AdjustmentsController } from './adjustments/adjustments.controller.js';
 import { Adjustments } from './adjustments/adjustments.js';
+import { SaleCommissionBase } from './commission/sale-commission-base.js';
+import { SaleCommissionEstimate } from './commission/sale-commission-estimate.js';
 import { SalesCommissionableSales } from './commissionable/sales-commissionable-sales.js';
 import { SalesCustomerActivity } from './customer-activity/sales-customer-activity.js';
 import { SalesVisitCustomers } from './customer-activity/sales-visit-customers.js';
@@ -174,6 +176,8 @@ import { PayrollInputsRepository } from './repositories/payroll-inputs.repositor
     SalesRevenueRepository,
     CommissionableSalesRepository,
     SalesCommissionableSales,
+    SaleCommissionBase,
+    SaleCommissionEstimate,
   ],
   exports: [
     PaymentMethodSeed,

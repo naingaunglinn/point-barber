@@ -369,10 +369,15 @@
   --font-numeric: 'Inter', 'Manrope', var(--font-myanmar), system-ui, sans-serif;
 }
 
+/* The site's fonts are Archivo Black, Roboto, Pyidaungsu and Inter (FE-VIS-02): Manrope is the staff font and is not in
+ * the site's `--font-numeric`. With it there, the family after Inter (tried when Inter lacks a glyph or is still
+ * loading) was Manrope, a file no site page preloads: fetched after the stylesheet it joins the document → CSS → font
+ * chain that Lighthouse counts into LCP (2.7 – 3.2 s on /my/branches/B3 against 0.9 s). */
 :root[data-tree='site'],
 :root[data-tree='site'] [lang]:not(:lang(my)) {
   --font-sans: 'Roboto', var(--font-myanmar), system-ui, sans-serif;
   --font-display: 'Archivo Black', 'Roboto', sans-serif;
+  --font-numeric: 'Inter', 'Roboto', system-ui, sans-serif;
 }
 
 /* A site display heading in Myanmar is set in Pyidaungsu Bold, never in Archivo Black (FE-VIS-02). */
@@ -380,6 +385,7 @@
 :root[data-tree='site'] :lang(my) {
   --font-sans: var(--font-myanmar), 'Roboto', system-ui, sans-serif;
   --font-display: var(--font-myanmar);
+  --font-numeric: 'Inter', 'Roboto', var(--font-myanmar), system-ui, sans-serif;
 }
 
 /* The decoration colour of the site (FE-VIS-01b): the only three ways to use `--decoration` — a short line, an icon
