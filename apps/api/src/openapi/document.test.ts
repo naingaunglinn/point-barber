@@ -110,6 +110,10 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/discount-codes/{id}',
       '/discount-codes/{id}/archive',
       '/discount-codes/{id}/restore',
+      // add-data-export task 3.7 - P8.EXP.01 - 04.
+      '/exports',
+      '/exports/{id}',
+      '/exports/{id}/url',
       '/health',
       // add-leave-types task 2.11 — P2.LVT.01 – 04.
       '/leave-types',
