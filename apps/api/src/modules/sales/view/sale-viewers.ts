@@ -37,6 +37,7 @@ export class SaleViewers {
         sale_finish_override: grants.covers('sale.finish_override', branchId),
         sale_adjust: grants.covers('sale.adjust', branchId),
         sale_refund: grants.covers('sale.refund', branchId),
+        sale_override_price: grants.covers('sale.override_price', branchId),
       }),
       can: (code, branchId) => grants.covers(code, branchId),
     };
