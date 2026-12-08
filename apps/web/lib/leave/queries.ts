@@ -23,7 +23,7 @@ import { LEAVE_INVALIDATIONS, leaveKeys } from './leave.keys';
 // The leave screens' server state (AD-STATE-01 · AD-PERF-03 · AD-RT-02 · add-leave-requests design D10):
 // the lists (P2.LV.01 / 02), one leave (P2.LV.04) and its affected bookings (P2.LV.09) are never treated as
 // fresh — loaded again on mount and on window focus; the `useRealtime()` map of `leave.*` events follows
-// with part B2. Each own write (P2.LV.03 / 05 – 08) invalidates the three key prefixes of `leaveKeys`; none
+// with part B2 (`leave-map.ts`). Each own write (P2.LV.03 / 05 – 08) invalidates the three key prefixes of `leaveKeys`; none
 // is optimistic (CG-UI-08).
 
 const LIVE = { staleTime: 0, refetchOnMount: 'always', refetchOnWindowFocus: true } as const;
