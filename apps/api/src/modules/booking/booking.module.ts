@@ -29,6 +29,8 @@ import { BookingView } from './bookings/booking-view.js';
 import { BookedBlocks } from './bookings/booked-blocks.js';
 import { BookingAccess } from './bookings/booking-access.js';
 import { BookingsController, MyBookingsController } from './bookings/bookings.controller.js';
+import { CalendarFeed } from './calendar/calendar-feed.js';
+import { CalendarFeedController } from './calendar/calendar.controller.js';
 import { ManageToken } from './bookings/manage-token.js';
 import { BookingItemsForVisit } from './bookings/booking-items-for-visit.js';
 import { BookingLifecycle } from './bookings/booking-lifecycle.js';
@@ -50,6 +52,7 @@ import { BookingsReportRepository } from './repositories/bookings-report.reposit
 import { BookingChangesRepository } from './repositories/booking-changes.repository.js';
 import { BookingsRepository } from './repositories/bookings.repository.js';
 import { BusyBlocksRepository } from './repositories/busy-blocks.repository.js';
+import { CalendarRepository } from './repositories/calendar.repository.js';
 import { CancelReasonsRepository } from './repositories/cancel-reasons.repository.js';
 import { CustomerBookingsRepository } from './repositories/customer-bookings.repository.js';
 import { CustomersRepository } from './repositories/customers.repository.js';
@@ -65,6 +68,7 @@ import { CustomersRepository } from './repositories/customers.repository.js';
 // add-staff-booking adds `BookingAccess` (the guard's resolver and loader) and the create route (design D2).
 // add-booking-visit-start adds `Bookings` (peek, lockRow), `BookingLifecycle`, `BookingItemsForVisit` and the port
 // `BookingVisitLookup` that delivery implements (design D1).
+// add-booking-calendar adds the calendar feed, P3.BKG.02 (`calendar/`: `CalendarFeed`, `CalendarFeedController`).
 // add-booking-reschedule-cancel adds `changes/`: the reschedule planner, its preview and the two availability reads.
 @Module({
   imports: [PlatformModule, PeopleModule, SchedulingModule, CatalogModule],
@@ -74,6 +78,7 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingsController,
     BookingChangesController,
     MyBookingsController,
+    CalendarFeedController,
   ],
   providers: [
     CustomersRepository,
@@ -97,6 +102,8 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingSearchRepository,
     ManageToken,
     BusyBlocksRepository,
+    CalendarRepository,
+    CalendarFeed,
     BookingItems,
     BookingNotifier,
     BookingCreate,

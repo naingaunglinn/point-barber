@@ -1,6 +1,6 @@
 import type { Instrumentation } from 'next';
 
-import { withoutQuery } from '@point/shared';
+import { redactTokenPaths, withoutQuery } from '@point/shared';
 
 import { getEnv } from './env';
 import { initOptions, reportingOf } from './lib/observability/options';
@@ -9,7 +9,8 @@ import { initOptions, reportingOf } from './lib/observability/options';
 // when the server starts and `onRequestError` for every error of a server render, route handler or
 // proxy. Without SENTRY_DSN_WEB nothing is loaded and nothing is reported. The SDK writes the request
 // path into the event's contexts, which beforeSend does not walk, so the query string and the headers
-// are cut here, before the SDK sees them (platform-runtime spec: no query string in an event).
+// are cut here, before the SDK sees them (platform-runtime spec: no query string in an event); a booking
+// manage token in the path becomes `***` (add-public-booking-modal design D10 · CG-OBS-03).
 
 type Sdk = typeof import('@sentry/nextjs');
 
@@ -39,7 +40,7 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
   const Sentry = await server;
   Sentry?.captureRequestError(
     error,
-    { ...request, path: withoutQuery(request.path), headers: {} },
+    { ...request, path: redactTokenPaths(withoutQuery(request.path)), headers: {} },
     context,
   );
 };

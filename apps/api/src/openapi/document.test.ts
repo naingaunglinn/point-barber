@@ -163,6 +163,8 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/reports/sales',
       '/reports/stock',
       '/sales/{id}/discount-code',
+      // add-price-override A — price override endpoint.
+      '/sales/{id}/items/{item_id}/price',
       // add-global-search A1 — P1.SYS.04.
       '/search',
       '/settings',

@@ -67,6 +67,26 @@ describe('request log line · route pattern (task 2.6)', () => {
     ).toBe('/api/v1/nothing');
   });
 
+  // add-public-booking-modal task 2.2 · P3-RULE-10 · CG-OBS-03: an unmatched token path logs `***`.
+  it.each([
+    ['/api/v1/public/bookings/' + 'B'.repeat(43), '/api/v1/public/bookings/***'],
+    ['/api/v1/public/bookings/' + 'B'.repeat(43) + ')', '/api/v1/public/bookings/***'],
+    ['/api/v1/public/bookings/' + 'B'.repeat(43) + '%0A?x=1', '/api/v1/public/bookings/***'],
+    ['/api/v1/public/booking/options?branch_id=b3', '/api/v1/public/booking/options'],
+  ])('logs the unmatched path %s as %s', (originalUrl, path) => {
+    const line = requestLogLine({
+      request_id: 'r',
+      method: 'GET',
+      originalUrl,
+      route: undefined,
+      status: 404,
+      duration_ms: 1,
+      client_ip: undefined,
+    });
+    expect(line.path).toBe(path);
+    expect(JSON.stringify(line)).not.toContain('BBBBBBBB');
+  });
+
   it('writes no secret of a Google callback request into the log output', () => {
     const output: string[] = [];
     const log = createLogger('info', { write: (text: string) => void output.push(text) });
