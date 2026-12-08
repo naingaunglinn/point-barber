@@ -37,8 +37,16 @@ const importersOf = (name: string): string[] =>
     .sort();
 
 describe('add-commission-estimate · who may import Commission.estimate', () => {
-  it('only the sale estimate step imports it (task 2.5 adds sales/commission/sale-commission-estimate.ts)', () => {
-    expect(importersOf('Commission')).toStrictEqual([]);
+  it('only the sale estimate step imports it', () => {
+    expect(importersOf('Commission')).toStrictEqual([
+      'sales/commission/sale-commission-estimate.ts',
+    ]);
+  });
+
+  it('the gate is imported by the sale estimate step only, beside the route and Earnings inside commission', () => {
+    expect(importersOf('OwnEarningsGate')).toStrictEqual([
+      'sales/commission/sale-commission-estimate.ts',
+    ]);
   });
 
   it('the check sees the module: the commission index exports the name', () => {

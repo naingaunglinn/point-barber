@@ -63,3 +63,14 @@ export const RT_SAFETY_NET_MS = 300_000;
 export const PNL_TREND_MAX_MONTHS = 12;
 /** `branch_id` of a P&L request holds at most this many ids: a defence bound, not a business limit (design D7). */
 export const PNL_BRANCH_IDS_MAX = 50;
+
+// add-public-booking-modal task 1.3 — the fixed limits of the website booking (design D3 · CG-ARCH-09 ·
+// CG-PERF-02 · CG-API-03).
+
+/**
+ * The schema bound of every list the website sends: `items` of the create, the quote and #64's reschedule, the
+ * repeatable `item` and `employee_id` of the lookups (owner PB7 ★). More answers 400 `validation`.
+ */
+export const PUBLIC_ARRAY_MAX = 100;
+/** The `take` of each query of the booking options (categories, services, variant cells, barbers); a capped read logs `warn`. */
+export const PUBLIC_OPTIONS_MAX_ROWS = 1_000;
