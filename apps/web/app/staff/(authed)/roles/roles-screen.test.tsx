@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderPos, routeFetch } from '../../../../test/pos-render';
 import { json, problem } from '../../../../test/render';
-import { ROLE_PEOPLE, ROLES } from '../../../../test/role-fixtures';
+import { PERMISSIONS, ROLE_PEOPLE, ROLES } from '../../../../test/role-fixtures';
 import { mockViewport } from '../../../../test/viewport';
 
 // add-role-permission-matrix task 7.2 — "Team › Roles lists the roles for those who may see them" (AD-LIST-01 / 02 ·
@@ -60,10 +60,15 @@ describe('The role list — the table', () => {
           .map((cell) => cell.textContent),
       ),
     ).toStrictEqual([
-      ['Admin', '0', '1', ''],
+      ['AdminCompany admin', String(PERMISSIONS.length), '1', ''],
       ['Manager', '6', '2', ''],
       ['Barber', '0', '5', ''],
     ]);
+    // the badge is on the role that holds all five role codes and on no other
+    expect(
+      screen.getAllByTestId(/^role-admin-badge-/).map((badge) => badge.textContent),
+    ).toStrictEqual(['Company admin']);
+    expect(screen.getByTestId('role-admin-badge-Admin')).toBeTruthy();
     expect(document.querySelector('[data-slot="status-badge"]')).toBeNull();
   });
 

@@ -90,24 +90,6 @@ export const MANAGER_CODES = [
   'settings.view',
 ];
 
-export const ROLES: Readonly<Record<'admin' | 'manager' | 'barber' | 'cashier', RoleDto>> = {
-  admin: roleOf({ id: ROLE_IDS.admin, name_mm: 'Admin', name_en: 'Admin', active_assignments: 1 }),
-  manager: roleOf({ permission_codes: MANAGER_CODES, active_assignments: 2 }),
-  barber: roleOf({
-    id: ROLE_IDS.barber,
-    name_mm: 'Barber',
-    name_en: 'Barber',
-    active_assignments: 5,
-  }),
-  cashier: roleOf({
-    id: ROLE_IDS.cashier,
-    name_mm: 'Cashier',
-    name_en: 'Cashier',
-    status: RoleStatus.INACTIVE,
-    archived_at: '2026-10-04T10:00:00.000+06:30',
-  }),
-};
-
 const crud = (
   module: string,
   actions: readonly string[] = ['view', 'create', 'update', 'delete'],
@@ -147,3 +129,27 @@ export const PERMISSIONS: readonly PermissionDto[] = [
   special('role', 'assign'),
   ...crud('settings', ['view', 'update']),
 ];
+
+export const ROLES: Readonly<Record<'admin' | 'manager' | 'barber' | 'cashier', RoleDto>> = {
+  admin: roleOf({
+    id: ROLE_IDS.admin,
+    name_mm: 'Admin',
+    name_en: 'Admin',
+    permission_codes: PERMISSIONS.map((permission) => permission.code),
+    active_assignments: 1,
+  }),
+  manager: roleOf({ permission_codes: MANAGER_CODES, active_assignments: 2 }),
+  barber: roleOf({
+    id: ROLE_IDS.barber,
+    name_mm: 'Barber',
+    name_en: 'Barber',
+    active_assignments: 5,
+  }),
+  cashier: roleOf({
+    id: ROLE_IDS.cashier,
+    name_mm: 'Cashier',
+    name_en: 'Cashier',
+    status: RoleStatus.INACTIVE,
+    archived_at: '2026-10-04T10:00:00.000+06:30',
+  }),
+};

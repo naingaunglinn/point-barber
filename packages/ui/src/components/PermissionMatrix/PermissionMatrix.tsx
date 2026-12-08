@@ -130,7 +130,7 @@ export function PermissionMatrix({
         {groups.map((group) => (
           <TableBody key={group.group} data-testid={`matrix-group-${group.group}`}>
             <TableRow className="bg-muted">
-              <TableHead scope="colgroup" colSpan={6} className="py-2">
+              <TableCell colSpan={6} className="py-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">{group.label}</span>
                   {editable ? (
@@ -144,7 +144,7 @@ export function PermissionMatrix({
                     </Button>
                   ) : null}
                 </div>
-              </TableHead>
+              </TableCell>
             </TableRow>
             {group.rows.map((row) => (
               <TableRow key={row.module} data-testid={`matrix-row-${row.module}`}>

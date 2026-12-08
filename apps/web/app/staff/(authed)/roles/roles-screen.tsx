@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { isLocale } from '@point/i18n';
-import { type RoleDto, localized } from '@point/shared';
+import { type RoleDto, RoleStatus, localized } from '@point/shared';
 import {
   type DataTableColumn,
   DataTable,
@@ -14,12 +14,13 @@ import {
   ErrorState,
   PageHeader,
   Skeleton,
+  StatusBadge,
   Switch,
   useGuardedRouter,
 } from '@point/ui';
 
 import { screenProblem } from '../../../../lib/pos/problem';
-import { useRoleAccess } from '../../../../lib/roles/access';
+import { ROLE_CODES, useRoleAccess } from '../../../../lib/roles/access';
 import { useRoles } from '../../../../lib/roles/queries';
 import { MainQueryState, RefusedPage } from '../../../../lib/session/main-query-state';
 import { useMe } from '../../../../lib/session/use-me';
@@ -58,9 +59,22 @@ function RoleList() {
   }, [archived]);
 
   const nameOf = (role: RoleDto) => localized(role, 'name', locale);
+  // The badge of a role that holds all five role codes (spec "the Company admin badge" · P1-RULE-12).
+  const isCompanyAdmin = (role: RoleDto) =>
+    ROLE_CODES.every((code) => role.permission_codes.includes(code));
   const nameCell = (role: RoleDto) => (
-    <span className="font-semibold" data-testid={`role-row-${role.name_en ?? role.name_mm}`}>
-      <DataText>{nameOf(role)}</DataText>
+    <span className="flex flex-wrap items-center gap-2">
+      <span className="font-semibold" data-testid={`role-row-${role.name_en ?? role.name_mm}`}>
+        <DataText>{nameOf(role)}</DataText>
+      </span>
+      {isCompanyAdmin(role) ? (
+        <span
+          className="rounded-sm border border-border px-1 text-xs text-muted-foreground"
+          data-testid={`role-admin-badge-${role.name_en ?? role.name_mm}`}
+        >
+          {t('badge.companyAdmin')}
+        </span>
+      ) : null}
     </span>
   );
   const columns: readonly DataTableColumn<RoleDto>[] = [
@@ -80,8 +94,11 @@ function RoleList() {
     {
       key: 'status',
       header: t('list.column.status'),
-      kind: 'status',
-      value: (role) => ({ table: 'roles', code: role.status }),
+      kind: 'custom',
+      render: (role) =>
+        role.status === RoleStatus.INACTIVE ? (
+          <StatusBadge table="roles" code={RoleStatus.INACTIVE} />
+        ) : null,
     },
   ];
 

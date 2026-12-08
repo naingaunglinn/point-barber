@@ -9,6 +9,12 @@ import { MANAGER_CODES, PERMISSIONS } from '../../test/role-fixtures';
 import { renderPos } from '../../test/pos-render';
 import { RoleMatrix } from './RoleMatrix';
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/roles',
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 // add-role-permission-matrix task 8.3 / 8.5 — "The role editor is a matrix of modules by View, Create, Update, Delete
 // and special actions" (AD-PERM-06 / 07 · design D9) on the matrix test catalogue: Manager's ticks, *Select all* in a
 // row and a group, a code with no label showing its key, the boxes as 44 px targets.

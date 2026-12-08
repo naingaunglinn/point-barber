@@ -200,6 +200,7 @@
     "INACTIVE": "ပိတ်ထား"
   },
   "roles": {
+    "ACTIVE": "ဖွင့်ထား",
     "INACTIVE": "Archive လုပ်ပြီး"
   }
 }
