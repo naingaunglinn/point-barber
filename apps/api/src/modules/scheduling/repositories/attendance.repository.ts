@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ErrorCode, businessDateOf } from '@point/shared';
+import { AttendanceMethod, ClockOutSource, ErrorCode, businessDateOf } from '@point/shared';
 import { z } from 'zod';
 
 import type { ReadScope } from '../../../common/access/read-scope.js';
@@ -116,6 +116,39 @@ export interface RecordClose {
   readonly longitude: number | null;
   readonly distance_meters: number | null;
   readonly early_leave_minutes: number;
+}
+
+/** What a manager's manual entry stores (P5.ATR.03 · D3): method 2 with its reason, entered by the caller. */
+export interface NewManualRecord {
+  readonly id: string;
+  readonly employee_id: string;
+  readonly branch_id: string;
+  readonly business_date: string;
+  readonly clock_in_at: Date;
+  readonly clock_out_at: Date | null;
+  readonly manual_reason: number;
+  readonly manual_note: string | null;
+  readonly entered_by_user_id: string;
+  readonly schedule_shift_id: string | null;
+  readonly late_minutes: number;
+  readonly early_leave_minutes: number;
+}
+
+/** The times a write sets on a record, with the matching they came from (design D2). */
+export interface RecordTimes {
+  readonly business_date: string;
+  readonly clock_in_at: Date;
+  readonly clock_out_at: Date | null;
+  readonly schedule_shift_id: string | null;
+  readonly late_minutes: number;
+  readonly early_leave_minutes: number;
+}
+
+/** Who corrected a record and why — `attendance_records_correction_chk` wants all three or none. */
+export interface Correction {
+  readonly by_user_id: string;
+  readonly reason: string;
+  readonly at: Date;
 }
 
 const idRows = z.array(z.object({ id: z.uuid() }));
@@ -252,6 +285,7 @@ export class AttendanceRepository {
     db: Tx,
     employeeId: string,
     shiftIds: readonly string[],
+    exceptRecordId?: string,
   ): Promise<Set<string>> {
     if (shiftIds.length === 0) return new Set();
     const rows = await db.attendance_records.findMany({
@@ -259,6 +293,7 @@ export class AttendanceRepository {
         employee_id: employeeId,
         voided_at: null,
         schedule_shift_id: { in: [...shiftIds] },
+        ...(exceptRecordId === undefined ? {} : { id: { not: exceptRecordId } }),
       },
       select: { schedule_shift_id: true },
       take: shiftIds.length,
@@ -410,6 +445,132 @@ export class AttendanceRepository {
       take: RECORDS_PER_DATE_CAP,
     });
     return rows.map((row) => ({ ...row, business_date: businessDateOf(row.business_date) }));
+  }
+
+  /** Locks the record `FOR UPDATE` and reads it again — the write's row lock after the attendance key (design D2). */
+  async lockById(tx: Tx, id: string): Promise<AttendanceRecordRow | null> {
+    await tx.$queryRaw`SELECT id FROM attendance_records WHERE id = ${id}::uuid FOR UPDATE`;
+    return this.byId(tx, id);
+  }
+
+  /** The id of another open non-voided record of the employee, or null (`attendance_records_one_open`). */
+  async otherOpenId(tx: Tx, employeeId: string, exceptId: string | null): Promise<string | null> {
+    const rows = idRows.parse(
+      await tx.$queryRaw<unknown[]>`
+        SELECT id FROM attendance_records
+        WHERE employee_id = ${employeeId}::uuid AND clock_out_at IS NULL AND voided_at IS NULL
+          AND (${exceptId}::uuid IS NULL OR id <> ${exceptId}::uuid)
+        LIMIT 1`,
+    );
+    return rows[0]?.id ?? null;
+  }
+
+  /**
+   * True when `[clockIn, clockOut)` (an open end runs on) overlaps another non-voided record of the employee — the
+   * range the DB EXCLUDE `attendance_records_no_overlap` uses, so the answer matches what the DB would refuse.
+   */
+  async overlaps(
+    tx: Tx,
+    key: {
+      employee_id: string;
+      clock_in_at: Date;
+      clock_out_at: Date | null;
+      except_id: string | null;
+    },
+  ): Promise<boolean> {
+    const rows = idRows.parse(
+      await tx.$queryRaw<unknown[]>`
+        SELECT id FROM attendance_records
+        WHERE employee_id = ${key.employee_id}::uuid AND voided_at IS NULL
+          AND (${key.except_id}::uuid IS NULL OR id <> ${key.except_id}::uuid)
+          AND tstzrange(clock_in_at, COALESCE(clock_out_at, 'infinity'::timestamptz), '[)')
+              && tstzrange(${key.clock_in_at}::timestamptz,
+                           COALESCE(${key.clock_out_at}::timestamptz, 'infinity'::timestamptz), '[)')
+        LIMIT 1`,
+    );
+    return rows.length > 0;
+  }
+
+  /** A manual entry (method 2 — `attendance_records_method_fields_chk`); a sent clock-out is source 2 MANUAL. */
+  async insertManual(tx: Tx, input: NewManualRecord): Promise<AttendanceRecordRow> {
+    const row = await tx.attendance_records.create({
+      data: {
+        id: input.id,
+        employee_id: input.employee_id,
+        branch_id: input.branch_id,
+        business_date: dayOf(input.business_date),
+        clock_in_at: input.clock_in_at,
+        clock_out_at: input.clock_out_at,
+        clock_out_source: input.clock_out_at === null ? null : ClockOutSource.MANUAL,
+        method: AttendanceMethod.MANUAL,
+        manual_reason: input.manual_reason,
+        manual_note: input.manual_note,
+        entered_by_user_id: input.entered_by_user_id,
+        schedule_shift_id: input.schedule_shift_id,
+        late_minutes: input.late_minutes,
+        early_leave_minutes: input.early_leave_minutes,
+      },
+    });
+    return { ...row, ...toRow(row) };
+  }
+
+  /** Closes an open record by hand (P5.ATR.04): source 2 MANUAL with the correction columns and the reason. */
+  async closeManual(
+    tx: Tx,
+    id: string,
+    close: { clock_out_at: Date; early_leave_minutes: number } & Correction,
+  ): Promise<AttendanceRecordRow> {
+    const row = await tx.attendance_records.update({
+      where: { id },
+      data: {
+        clock_out_at: close.clock_out_at,
+        clock_out_source: ClockOutSource.MANUAL,
+        early_leave_minutes: close.early_leave_minutes,
+        corrected_at: close.at,
+        corrected_by_user_id: close.by_user_id,
+        correction_reason: close.reason,
+        updated_at: close.at,
+      },
+    });
+    return { ...row, ...toRow(row) };
+  }
+
+  /** A correction of the times (P5.ATR.05): `business_date` follows `clock_in_at`; the source stays as it was. */
+  async correct(tx: Tx, id: string, times: RecordTimes & Correction): Promise<AttendanceRecordRow> {
+    const row = await tx.attendance_records.update({
+      where: { id },
+      data: {
+        business_date: dayOf(times.business_date),
+        clock_in_at: times.clock_in_at,
+        clock_out_at: times.clock_out_at,
+        schedule_shift_id: times.schedule_shift_id,
+        late_minutes: times.late_minutes,
+        early_leave_minutes: times.early_leave_minutes,
+        corrected_at: times.at,
+        corrected_by_user_id: times.by_user_id,
+        correction_reason: times.reason,
+        updated_at: times.at,
+      },
+    });
+    return { ...row, ...toRow(row) };
+  }
+
+  /** Voids a record (P5.ATR.06): the three columns of `attendance_records_void_chk`; the row stays (D-DAT-05). */
+  async voidRecord(
+    tx: Tx,
+    id: string,
+    voided: { by_user_id: string; reason: string; at: Date },
+  ): Promise<AttendanceRecordRow> {
+    const row = await tx.attendance_records.update({
+      where: { id },
+      data: {
+        voided_at: voided.at,
+        voided_by_user_id: voided.by_user_id,
+        void_reason: voided.reason,
+        updated_at: voided.at,
+      },
+    });
+    return { ...row, ...toRow(row) };
   }
 
   /** The employee and the branch of a record — the access loader and the coordinate rule read them first. */
