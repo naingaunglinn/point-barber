@@ -27,6 +27,7 @@ export const NAMESPACES = [
   'eligibility',
   'employee',
   'error',
+  'inbox',
   'leave',
   'leaveType',
   'maintenance',

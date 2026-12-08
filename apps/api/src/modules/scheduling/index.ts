@@ -43,6 +43,8 @@ export {
 } from './availability/visit-busy-port.js';
 // add-availability-lookup (design D3 · D11 part A4): the function every booking path calls, and what it answers.
 export { Availability } from './availability/availability.js';
+// add-public-booking-modal (design D5): the request items of a lookup and the wire form of its answers.
+export { askedOf, itemsOf } from './availability/availability-dto.js';
 export type {
   AvailabilityDay,
   AvailabilityDays,
@@ -54,3 +56,5 @@ export type {
   NextAvailable,
   Unqualified,
 } from './availability/availability-types.js';
+// add-booking-calendar (design D1 · task 2.1): who works at a branch on a range of dates — the calendar feed's shown employees.
+export { Roster } from './shifts/roster.js';

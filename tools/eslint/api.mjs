@@ -72,6 +72,13 @@ export default [
     rules: { 'point/no-number-money': 'error' },
   },
   {
+    // The page's realtime socket is awaited through `socketOpened()` only (Tier 0 · e2e/helpers/socket.ts).
+    files: ['e2e/**/*.ts'],
+    ignores: ['e2e/helpers/socket.ts'],
+    plugins: { point },
+    rules: { 'point/no-inline-websocket-wait': 'error' },
+  },
+  {
     files: DEV2_WORKSPACES,
     rules: {
       'no-restricted-globals': ['error', { name: 'parseFloat', message: PARSE_FLOAT }],

@@ -115,7 +115,11 @@ export type RoleListQuery = z.infer<typeof roleListQuerySchema>;
 
 /** The text members of a role body (`name_mm` … `description_en`). */
 export type RoleTextMembers = {
-  readonly [K in 'name_mm' | 'name_en' | 'description_mm' | 'description_en']?: string | null;
+  /** Never null: a role always has its Myanmar name (RM9). */
+  readonly name_mm?: string;
+  readonly name_en?: string | null;
+  readonly description_mm?: string | null;
+  readonly description_en?: string | null;
 };
 
 /**
