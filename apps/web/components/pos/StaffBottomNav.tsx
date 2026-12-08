@@ -286,14 +286,20 @@ export function StaffBottomNav() {
     ...(approvalsTotal > 0 ? { badge: approvalsTotal } : {}),
   };
   const more = { key: 'more', label: tAction('more'), icon: <Menu />, href: '/more' };
-  // After Today: *Bookings* for a user without `booking.create`, Customers, Approvals; More last.
-  const items = [
-    today,
+  // After Today: *Bookings* for a user without `booking.create`, Customers, Approvals; More last. With ＋ the bar
+  // holds four items, so the third of the middle ones (Approvals, the last in the order) is left to the rail.
+  const middle = [
     ...(creates ? [] : [bookings]),
     ...(customers ? [customer] : []),
     ...(approvals ? [approval] : []),
-    more,
   ];
+  const [first, second] = middle;
+  const items =
+    first === undefined
+      ? ([today, more] as const)
+      : second === undefined
+        ? ([today, first, more] as const)
+        : ([today, first, second, more] as const);
   return (
     <>
       <BottomNav
