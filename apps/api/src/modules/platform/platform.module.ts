@@ -14,6 +14,9 @@ import {
 import { AttachmentReads } from './attachments/attachment-reads.js';
 import { AttachmentUploads } from './attachments/attachment-uploads.js';
 import { AttachmentsController } from './attachments/attachments.controller.js';
+import { PublicMedia } from './attachments/public-media.js';
+import { PublicMediaController } from './attachments/public-media.controller.js';
+import { registerPublicMediaRules } from './attachments/public-media-rules.js';
 import { EXPORTS_PURGE, ExportsPurge } from './attachments/exports-purge.job.js';
 import { Attachments } from './attachments/attachments.service.js';
 import { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
@@ -168,6 +171,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     InternalBackupController,
     SettingsWriteController,
     AttachmentsController,
+    PublicMediaController,
     // add-data-export task 2.4 — P8.EXP.01 (the other three routes come with ExportJobs, part B).
     ExportsController,
     // add-notifications-inbox A2 — the bell's reads (P8.NTF.01 / 02).
@@ -211,6 +215,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     // add-attachments-upload — the upload, the reads and the three registries of design D8.
     AttachmentUploads,
     AttachmentReads,
+    PublicMedia,
     AttachmentPolicies,
     SingleImageFields,
     PublicMediaRules,
@@ -408,6 +413,7 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     this.jobs.schedule(INTEGRITY_CHECK_WEEKLY, '0 5 * * 1');
     this.closureAccess.register(this.targets);
     registerUploadPolicies(this.policies, () => this.company.id());
+    registerPublicMediaRules(this.publicRules);
     // The catalogue file into notification_types (add-notifications-inbox design D3).
     this.codeTables.contribute('notification types', 40, () =>
       this.runner.run((tx) => this.typesSync.run(tx)),

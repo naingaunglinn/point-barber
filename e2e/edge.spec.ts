@@ -87,6 +87,17 @@ test.describe('add-repo-scaffold · platform-runtime · Public host forwards onl
     await expectApi404(await site.get('/api/v1/public/no-such-route'));
   });
 
+  // add-attachments-upload task 5.8 (P8.PUB.05 · ADR-009): the media path reaches the API on both hosts; the 200 of a
+  // logo needs a linked file and is the integration test's.
+  test('Scenario: Both hosts answer — the public media path is forwarded on the public and the staff host', async ({
+    site,
+    app,
+  }) => {
+    const path = '/api/v1/public/media/0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5e70/w400';
+    await expectApi404(await site.get(path));
+    await expectApi404(await app.get(path));
+  });
+
   test('Scenario: A staff login path is refused at the edge', async ({ site }) => {
     await expectEdge404(
       await site.post('/api/v1/auth/otp/request', { data: { email: 'aung@point.test' } }),
