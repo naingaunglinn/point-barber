@@ -106,14 +106,23 @@ export class SessionService {
       },
     });
     if (options.replacesToken !== undefined) {
-      const replaced = sessionState(await this.resolve(options.replacesToken));
-      if (replaced.kind === 'valid') {
-        await this.revoke(tx, replaced.session.id, RevokeReason.LOGOUT, userId, {
-          actorSessionId: sessionId,
-        });
-      }
+      await this.replace(tx, options.replacesToken, userId, sessionId);
     }
     return { token, sessionId };
+  }
+
+  /**
+   * P1-RULE-15: the session of `token`, when still valid, is revoked with reason 1 LOGOUT because
+   * `newSessionId` replaces it; an unknown or already revoked token is ignored. The hand-off calls
+   * this at the collect, where the new session already exists (P1.AUTH.06).
+   */
+  async replace(tx: Tx, token: string, userId: string, newSessionId: string): Promise<void> {
+    const replaced = sessionState(await this.resolve(token));
+    if (replaced.kind === 'valid') {
+      await this.revoke(tx, replaced.session.id, RevokeReason.LOGOUT, userId, {
+        actorSessionId: newSessionId,
+      });
+    }
   }
 
   /** The session of a token with its user and employee — one query (P1-RULE-04). */

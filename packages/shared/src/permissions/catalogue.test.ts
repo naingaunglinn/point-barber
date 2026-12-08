@@ -19,6 +19,10 @@ const json: unknown = JSON.parse(
 
 /** The modules of Part 1 §10; the codes of later parts are added by their changes (Part 4 §9 below). */
 const PART1_MODULES = new Set(['company', 'branch', 'employee', 'role', 'settings']);
+/** The private code of module `employee` that Part 8 adds (add-employee-documents); it is not one of the 21 of Part 1. */
+const EMPLOYEE_DOCUMENTS = 'employee.documents';
+const isPart1 = (entry: { readonly module: string; readonly code: string }): boolean =>
+  PART1_MODULES.has(entry.module) && entry.code !== EMPLOYEE_DOCUMENTS;
 /**
  * The Part 2 §12 modules on main so far: `schedule` (add-schedule-patterns), `service` (add-service-catalogue)
  * and `price` (add-service-prices), below.
@@ -90,7 +94,7 @@ const count = <K extends string>(values: readonly K[]) =>
 describe('add-foundation-auth-access · access · The permission catalogue is one file and holds the 21 Part 1 codes', () => {
   it('Scenario: Count by level and by kind', () => {
     const all = permissionCatalogueSchema.parse(json);
-    const entries = all.filter((entry) => PART1_MODULES.has(entry.module));
+    const entries = all.filter(isPart1);
     expect(entries).toHaveLength(21);
     expect(count(entries.map((entry) => entry.level))).toStrictEqual({
       company: 8,
@@ -111,7 +115,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
   });
 
   it('holds the codes and levels of the Part 1 table', () => {
-    const part1 = PERMISSIONS.filter((entry) => PART1_MODULES.has(entry.module));
+    const part1 = PERMISSIONS.filter(isPart1);
     expect(Object.fromEntries(part1.map((entry) => [entry.code, entry.level]))).toStrictEqual({
       'company.view': 'company',
       'company.update': 'company',
@@ -139,9 +143,9 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
 
   it('marks the five special actions', () => {
     expect(
-      PERMISSIONS.filter(
-        (entry) => PART1_MODULES.has(entry.module) && entry.kind === 'special',
-      ).map((entry) => entry.code),
+      PERMISSIONS.filter((entry) => isPart1(entry) && entry.kind === 'special').map(
+        (entry) => entry.code,
+      ),
     ).toStrictEqual([
       'employee.rating_update',
       'employee.earnings_update',
@@ -716,6 +720,36 @@ describe('add-attendance-records · attendance · The attendance module has four
   it('types an attendance code', () => {
     const code: PermissionCode = 'attendance.resolve';
     expect(permissionLevel(code)).toBe('branch');
+  });
+});
+
+// add-employee-documents task 1.2 — spec "`employee.documents` is a private special code …" (API Part 8 §14 ·
+// ADR-012 · D-EMP-03): the ninth code of module `employee`, special, private, with its label key; the Admin seed
+// reaches it through `sync.code_tables` (apps/api/test/employee-documents-code.int.test.ts).
+describe('add-employee-documents · organization · employee.documents is a private special code', () => {
+  it('is the ninth code of module employee, special and private, with its label key', () => {
+    const employee = PERMISSIONS.filter((entry) => entry.module === 'employee');
+    expect(employee).toHaveLength(9);
+    expect(
+      employee
+        .filter((entry) => entry.code === EMPLOYEE_DOCUMENTS)
+        .map((entry) => [entry.module, entry.action, entry.kind, entry.level, entry.label_key]),
+    ).toStrictEqual([
+      ['employee', 'documents', 'special', 'private', 'permission.employee.documents'],
+    ]);
+  });
+
+  it('types the code and answers its level', () => {
+    const code: PermissionCode = 'employee.documents';
+    expect(permissionLevel(code)).toBe('private');
+  });
+
+  it('is the only private code of module employee', () => {
+    expect(
+      PERMISSIONS.filter((entry) => entry.module === 'employee' && entry.level === 'private').map(
+        (entry) => entry.code,
+      ),
+    ).toStrictEqual([EMPLOYEE_DOCUMENTS]);
   });
 });
 

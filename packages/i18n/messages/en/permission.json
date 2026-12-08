@@ -192,7 +192,8 @@
     "rating_update": "Rating",
     "earnings_update": "Own-earnings flag",
     "access_update": "Login & devices",
-    "branch_assign": "Branch assignment"
+    "branch_assign": "Branch assignment",
+    "documents": "View, attach and remove staff documents"
   },
   "role": {
     "view": "View roles",
