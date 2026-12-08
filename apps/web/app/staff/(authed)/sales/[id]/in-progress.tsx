@@ -73,6 +73,7 @@ export function SaleLinesEditor({
     branchId: sale.branch_id,
     employeeId: visit?.performed_by.id,
     date: visit?.business_date,
+    location: visit?.location_type,
     serviceIds: picking ? services.data?.map((service) => service.id) : undefined,
   });
   const durations = useDurations(withVisit ? sale.branch_id : undefined);

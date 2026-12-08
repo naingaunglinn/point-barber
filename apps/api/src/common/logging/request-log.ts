@@ -3,6 +3,16 @@
 // logs its path without the query string. Neither the Google callback's code and state nor a booking
 // manage token reaches the log (CG-SEC-06 · CG-OBS-03 · add-foundation-auth-access D7).
 
+import { redactTokenPaths, withoutQuery } from '@point/shared';
+
+/**
+ * The path a log line or an error report names: the matched route pattern, else the bare path without its
+ * query and with a booking manage token's whole segment replaced by `***` (add-public-booking-modal
+ * design D10 · P3-RULE-10 · CG-OBS-01 · CG-OBS-03).
+ */
+export const loggedPath = (route: string | undefined, originalUrl: string): string =>
+  route ?? redactTokenPaths(withoutQuery(originalUrl));
+
 export interface RequestFacts {
   readonly request_id: string;
   readonly method: string;
@@ -24,12 +34,10 @@ export interface RequestLogLine {
 }
 
 export function requestLogLine(facts: RequestFacts): RequestLogLine {
-  const queryAt = facts.originalUrl.indexOf('?');
-  const bare = queryAt === -1 ? facts.originalUrl : facts.originalUrl.slice(0, queryAt);
   return {
     request_id: facts.request_id,
     method: facts.method,
-    path: facts.route ?? bare,
+    path: loggedPath(facts.route, facts.originalUrl),
     status: facts.status,
     duration_ms: Math.round(facts.duration_ms),
     client_ip: facts.client_ip,

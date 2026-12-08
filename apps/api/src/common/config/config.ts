@@ -51,6 +51,7 @@ export function loadAppConfig(): AppConfig {
     S3_ACCESS_KEY_ID: process.env.S3_ACCESS_KEY_ID,
     S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY,
     S3_PUBLIC_ENDPOINT: process.env.S3_PUBLIC_ENDPOINT,
+    TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY,
   });
   return { env };
 }

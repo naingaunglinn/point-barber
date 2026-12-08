@@ -23,6 +23,7 @@ import { WithOfflineHelp } from '../../components/pos/OfflineHelp';
 import { StaffBottomNav, useStaffRail } from '../../components/pos/StaffBottomNav';
 import { BookingDrawerHost } from '../../components/booking/BookingDrawerHost';
 import { GlobalSearch, GlobalSearchButton } from '../../components/search/GlobalSearch';
+import { NotificationBellContainer } from '../notifications/NotificationBellContainer';
 import { api, setApiHandlers } from '../api/client';
 import { InboxCountsProvider } from '../inbox/counts';
 import { useInstallListener } from '../pwa/use-install-capability';
@@ -243,6 +244,7 @@ function StaffShell({
             />
           ) : undefined
         }
+        bell={<NotificationBellContainer />}
         search={<GlobalSearch />}
         mobileSearch={<GlobalSearchButton />}
         language={<LanguageSwitch value={locale} onChange={setLanguage} />}

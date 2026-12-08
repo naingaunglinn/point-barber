@@ -68,7 +68,12 @@ export class Jobs implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly boss: PgBoss;
   private readonly registrations: Registration[] = [];
   private readonly atStart: { name: string; data: object; options: JobSendOptions }[] = [];
-  private readonly schedules: { name: string; cron: string }[] = [];
+  private readonly schedules: {
+    name: string;
+    cron: string;
+    data: object;
+    key: string | undefined;
+  }[] = [];
   private started = false;
 
   constructor(
@@ -103,8 +108,13 @@ export class Jobs implements OnApplicationBootstrap, OnApplicationShutdown {
     for (const { name, data, options } of this.atStart) await this.boss.send(name, data, options);
     // Cron runs where the workers run (ADR-002); Myanmar Time.
     if (this.config.env.JOBS_IN_API) {
-      for (const { name, cron } of this.schedules) {
-        await this.boss.schedule(name, cron, {}, { tz: 'Asia/Yangon' });
+      for (const { name, cron, data, key } of this.schedules) {
+        await this.boss.schedule(
+          name,
+          cron,
+          data,
+          key === undefined ? { tz: 'Asia/Yangon' } : { tz: 'Asia/Yangon', key },
+        );
       }
     }
   }
@@ -133,13 +143,18 @@ export class Jobs implements OnApplicationBootstrap, OnApplicationShutdown {
 
   /**
    * A recurring job on a cron pattern (`auth.cleanup` hourly — ADR-002); set at start-up. A name or a cron
-   * outside JOB_CATALOGUE throws here, so a drifting cron stops the first start (add-jobs-panel D1).
+   * outside JOB_CATALOGUE throws here, so a drifting cron stops the first start (add-jobs-panel D1). A queue with
+   * a second cron (`attendance.detect_exceptions` — design D6) gives each schedule its own `key` and its `data`.
    */
-  schedule(name: string, cron: string): void {
+  schedule(
+    name: string,
+    cron: string,
+    options: { readonly data?: object; readonly key?: string } = {},
+  ): void {
     if (!isJobName(name) || !JOB_CATALOGUE[name].cron.includes(cron)) {
       throw new Error(`schedule: ${name} ${cron} is not in the job catalogue (JOB_CATALOGUE)`);
     }
-    this.schedules.push({ name, cron });
+    this.schedules.push({ name, cron, data: options.data ?? {}, key: options.key });
   }
 
   /** Handles a queue in this process when JOBS_IN_API=true; each job's data reaches `handler`. */

@@ -11,7 +11,7 @@ import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 // employee.branch_assign covering the target branch and reaching the employee" (P1.EMP.07 · P1-RULE-11 ·
 // F-P1-04 · design D2 / D3). Monday 05/Oct/2026 at 9:40 AM MMT.
 const E = FIXTURE_IDS.employees;
-const { B1, B3 } = FIXTURE_IDS.branches;
+const { B1, B2, B3 } = FIXTURE_IDS.branches;
 type Caller = { readonly cookie: string };
 let t: SeededApp;
 let kyawZin: Caller;
@@ -122,5 +122,37 @@ describe('add-employee-management · organization · A branch assignment is adde
     expect(res.status).toBe(201);
     const body = branchAssignmentSchema.parse(res.body);
     expect([body.branch.code, body.effective_from]).toStrictEqual(['B1', '2026-10-12']);
+  });
+});
+
+// add-employee-management — owner CN3-B = A, 07/Dec/2026 (point-sdd #92 · Part 1 v1.15): P1.EMP.07 refuses an
+// INACTIVE target branch with 422 `branch_inactive`, so P1-RULE-09 (no active assignment on an inactive branch)
+// holds. Written first: they fail until the check is in `EmployeeAssignments.assign`.
+describe('add-employee-management · organization · A branch assignment refuses an INACTIVE branch', () => {
+  const setStatus = (status: 0 | 1) =>
+    t.prisma.branches.update({ where: { id: B2 }, data: { status } });
+  afterAll(async () => {
+    await setStatus(1);
+  });
+
+  it('Scenario: Ko Lin to the INACTIVE B2 — 422 branch_inactive, nothing written, no audit row', async () => {
+    await setStatus(0);
+    const before = await rowsOf(koLin);
+    const res = await assign(koLin, { branch_id: B2 });
+    expect([res.status, res.body.code]).toStrictEqual([422, 'branch_inactive']);
+    expect(await rowsOf(koLin)).toHaveLength(before.length);
+    expect(await auditOf(res)).toHaveLength(0);
+  });
+
+  it('Scenario: a dated-ahead assignment to the INACTIVE branch is refused the same way', async () => {
+    const res = await assign(koLin, { branch_id: B2, effective_from: '2026-11-02' });
+    expect([res.status, res.body.code]).toStrictEqual([422, 'branch_inactive']);
+  });
+
+  it('Scenario: the same request to the branch once it is ACTIVE again — 201', async () => {
+    await setStatus(1);
+    const res = await assign(koLin, { branch_id: B2 });
+    expect(res.status).toBe(201);
+    expect(branchAssignmentSchema.parse(res.body).branch.code).toBe('B2');
   });
 });
