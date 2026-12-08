@@ -69,8 +69,8 @@
       "name": "part8-system-website-v1-constraints.sql",
       "kind": "constraints",
       "load_order": 10,
-      "sha256": "3de5140931571b9d4658a9f202ba076b035838de23ef5488aa7b8d99feeba34f",
-      "commit": "352df9f32400b8744c56d266173ad72e6295ce8b"
+      "sha256": "6b84782695209b3e37dc78e90826d8fa99bf6908db28bca2726cd37ee0df7635",
+      "commit": "3c2023f283e8fe73d5e48c8b392416f4e21151c1"
     },
     {
       "name": "part3-customers-booking-v3-test.sql",
@@ -105,8 +105,8 @@
     {
       "name": "part8-system-website-v1-test.sql",
       "kind": "test",
-      "sha256": "3618051ead536480edcbcbd508658ab6fadbb1d2aacb3d5f79950981a8c9bf48",
-      "commit": "352df9f32400b8744c56d266173ad72e6295ce8b"
+      "sha256": "59f3a55e5af17a1650ddea4052228d8e2ab562a03ad57e0d55cefd683caa5432",
+      "commit": "3c2023f283e8fe73d5e48c8b392416f4e21151c1"
     }
   ],
   "note": "commit = the point-sdd commit each file was copied from (design D4.1)"

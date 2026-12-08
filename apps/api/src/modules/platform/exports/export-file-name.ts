@@ -1,4 +1,4 @@
-import { EXPORT_EXTENSIONS, type ExportFormat, type ExportKind } from '@point/shared';
+import { EXPORT_EXTENSIONS, type ExportFormat, ExportKind } from '@point/shared';
 
 // The one file name of every export (add-data-export design D8 · P8-RULE-08 · D-PLT-15):
 // `point-<key>-<from>_<to>.<ext>`, the dates Myanmar business dates `YYYY-MM-DD`. The same pattern is the
@@ -11,6 +11,12 @@ export interface ExportRange {
 
 const BUSINESS_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const KEY = /^[a-z0-9_]+$/;
+
+/** A poster's file name key: the lower-case name of its kind code (P8-RULE-08 v1.5 · design D8 · owner EX3). */
+const POSTER_KEYS: Partial<Record<ExportKind, string>> = {
+  [ExportKind.BOOKING_QR_POSTER]: 'booking_qr_poster',
+  [ExportKind.ATTENDANCE_QR_POSTER]: 'attendance_qr_poster',
+};
 
 /**
  * The range of a query's `from` / `to`: both when both are given; the one date twice when only one is; the
@@ -34,7 +40,7 @@ export function rangeOfBounds(
 
 export interface ExportFileNameInput {
   readonly kind: ExportKind;
-  /** The key of a list or report; a poster uses its `kind` (owner EX3). */
+  /** The key of a list or report; a poster uses the lower-case name of its `kind` (owner EX3). */
   readonly key?: string | null | undefined;
   readonly range: ExportRange | null;
   /** The business date of `exports.requested_at`, never read from the clock of the job. */
@@ -43,8 +49,7 @@ export interface ExportFileNameInput {
 }
 
 export function exportFileName(input: ExportFileNameInput): string {
-  const poster = input.kind === 'booking_qr_poster' || input.kind === 'attendance_qr_poster';
-  const key = poster ? input.kind : (input.key ?? '');
+  const key = POSTER_KEYS[input.kind] ?? input.key ?? '';
   if (!KEY.test(key)) throw new RangeError(`exportFileName: "${key}" is not a file name key`);
   const { from, to } = input.range ?? { from: input.businessDate, to: input.businessDate };
   for (const day of [from, to, input.businessDate]) {
