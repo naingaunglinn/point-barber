@@ -58,6 +58,9 @@ export function SaleLines({
           const minutes = item.service_id === null ? undefined : durations?.get(item.service_id);
           const service = localized(item, 'description', locale);
           const product = item.line_type === SaleItemLineType.PRODUCT;
+          // The transport fee of a HOME visit is shop income under a lock: no Remove, whatever `canEdit` says
+          // (add-home-service-visits design D9 · P4-RULE-04 · AD-PERM-02). The API lists it after the services.
+          const fee = item.line_type === SaleItemLineType.TRANSPORT_FEE;
           return (
             <li
               key={item.id}
@@ -114,7 +117,7 @@ export function SaleLines({
                   <EmployeeChip name={item.effective_performed_by.display_name} />
                 )}
               </div>
-              {!removed && canEdit && (
+              {!removed && canEdit && !fee && (
                 <div className="mt-2">
                   <Button
                     variant="ghost"
