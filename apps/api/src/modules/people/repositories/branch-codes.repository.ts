@@ -29,4 +29,10 @@ export class BranchCodesRepository {
     });
     return rows.map((row) => row.id);
   }
+
+  /** The id of every branch, by code — what a company-wide catalogue event reaches (Part 2 §13). */
+  async allIds(db: Tx): Promise<string[]> {
+    const rows = await db.branches.findMany({ orderBy: { code: 'asc' }, select: { id: true } });
+    return rows.map((row) => row.id);
+  }
 }
