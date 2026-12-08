@@ -14,6 +14,7 @@ export const NAMESPACES = [
   'attachment',
   'attendance',
   'auth',
+  'booking',
   'branch',
   'cancelReason',
   'commission',
