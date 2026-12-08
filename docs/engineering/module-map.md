@@ -252,6 +252,7 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 | `closure:<branch_id>`             | `lockClosures` (closures repo)      | `platform`     | exclusive — every create or edit of one branch's closures, before the overlap check                       | `fix-exclude-race-500`       |
 | `backup:restore`                  | `RestoreLock.acquire`               | `platform`     | exclusive — every restore authorisation and cancel, before the maintenance row and the run row            | `add-backup-restore`         |
 | `leave:<employee_id>`             | `LeavesRepository`                  | `scheduling`   | exclusive — every write that runs the EXCLUDE `leaves_no_overlap` (insert, date edit, decision)           | `fix-exclude-race-500`       |
+| `att:<entity_type>:<entity_id>`   | `AttachmentsRepository.lockEntity`  | `platform`     | exclusive — `Attachments.link` and `replace` of one entity, before the row locks (API-IDEM-06)            | `add-attachments-upload`     |
 
 Receivable writes (`add-receivables` design D1) take **only the receivable row lock**
 (`employee_receivables`, `FOR UPDATE`, first): no day lock and no payroll lock. For a cash-out caller
