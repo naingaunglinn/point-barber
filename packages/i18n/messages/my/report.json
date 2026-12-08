@@ -125,6 +125,36 @@
     "type": "အမျိုးအစား",
     "uses": "သုံး"
   },
+  "payments": {
+    "after_close": "စာရင်းပိတ်ပြီးမှ",
+    "amount": "ပမာဏ",
+    "cash_amount": "ငွေသား",
+    "collected_amount": "လက်ခံငွေ",
+    "collected_by": "ငွေယူသူ",
+    "collected_by_other_count": "တခြားသူ ငွေယူ",
+    "collector": "ငွေယူသူ",
+    "effective_method": "ငွေပေးနည်း",
+    "method": "ငွေပေးနည်း",
+    "noncash_amount": "အခြား နည်း",
+    "overpayment_returns_amount": "ပိုလွှဲငွေ ပြန်ပေး",
+    "payments_count": "ငွေလက်ခံ",
+    "performer": "Barber",
+    "receipt_number": "ဘောက်ချာ",
+    "received_at": "လက်ခံချိန်",
+    "reference": "Reference",
+    "table": {
+      "by_collector": "ငွေယူသူ အလိုက်",
+      "by_method": "ငွေပေးနည်း အလိုက်",
+      "payments": "ငွေလက်ခံ များ"
+    },
+    "unverified_amount": "မစစ်ရသေး",
+    "unverified_count": "မစစ်ရသေး ငွေလက်ခံ",
+    "verified_after_close_count": "စာရင်းပိတ်ပြီးမှ စစ်",
+    "verified_amount": "စစ်ပြီး",
+    "verified_at": "စစ်ချိန်",
+    "verified_by": "စစ်သူ",
+    "verified_count": "စစ်ပြီး ငွေလက်ခံ"
+  },
   "stock": {
     "amount": "ပမာဏ",
     "branch": "ဆိုင်ခွဲ",
