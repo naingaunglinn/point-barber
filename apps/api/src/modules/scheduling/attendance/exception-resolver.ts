@@ -3,6 +3,7 @@ import {
   type AttendanceException,
   AttendanceExceptionStatus,
   ErrorCode,
+  type Leave,
   LeaveStatus,
   type ResolveBody,
   plusDays,
@@ -60,7 +61,8 @@ export class ExceptionResolver {
 
   resolve(id: string, body: ResolveBody): Promise<AttendanceException> {
     const actor = callerEmployee();
-    return this.runner.run(async (tx) => {
+    const made: { leave: Leave | null } = { leave: null };
+    const answer = await this.runner.run(async (tx) => {
       const now = this.clock.now();
       const first = await this.exceptions.byId(tx, id);
       if (first === null) throw notFound();
@@ -78,7 +80,8 @@ export class ExceptionResolver {
         // Part 2's create runs its own checks and its own re-detection, which may void this very exception (D9):
         // it is read again under its lock and the resolution below is the final state.
         const bound = await this.payrollLock.lastFinalizedEnd(tx);
-        const leave = await this.leaves.create(
+        const leave = await this.leaves.createIn(
+          tx,
           {
             employee_id: row.employee_id,
             leave_type_id: body.create_leave.leave_type_id,
@@ -87,8 +90,9 @@ export class ExceptionResolver {
             day_portion: body.create_leave.day_portion,
           },
           actor,
-          bound === null ? {} : { earliestStart: plusDays(bound, 1) },
+          { earliestStart: bound === null ? null : plusDays(bound, 1) },
         );
+        made.leave = leave;
         leaveId = leave.id;
         row = await this.exceptions.lockById(tx, id);
         if (row === null) throw notFound();
@@ -130,6 +134,9 @@ export class ExceptionResolver {
       });
       return this.present(tx, updated);
     });
+    // The new leave's notification goes out once the whole resolution has committed (as `Leaves.create` does).
+    if (made.leave !== null) await this.leaves.notifyRequested(made.leave, actor);
+    return answer;
   }
 
   /** `create_leave` needs `leave.create` over the exception's branch as well (P5-RULE-16 · API-PERM-02). */

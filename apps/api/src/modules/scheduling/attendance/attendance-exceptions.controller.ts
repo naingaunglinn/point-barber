@@ -11,11 +11,12 @@ import {
 import { AccessContext } from '../../../common/access/access-context.js';
 import { Can, CanView } from '../../../common/access/declarations.js';
 import { toReadScope } from '../../../common/access/read-scope.js';
-import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
+import { ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
 import { AttendanceReads } from './attendance-reads.js';
 import { ATTENDANCE_EXCEPTION_RESOLVE, ExceptionResolver } from './exception-resolver.js';
 import { LEAVE_REQUEST } from '../leave/leaves.js';
+import { ZReasonBody } from './reason-required-body.js';
 
 // The exceptions board (P5.EXC.01 – 02 · add-attendance-records design D1). `create_leave` writes the leave's own audit
 // row (`leave.request`) next to `attendance.exception_resolve`, so both actions are declared.
@@ -43,7 +44,7 @@ export class AttendanceExceptionsController {
   @Audited({ actions: [ATTENDANCE_EXCEPTION_RESOLVE, LEAVE_REQUEST] })
   resolve(
     @Param('id') id: string,
-    @ZBody(resolveSchema) body: ResolveBody,
+    @ZReasonBody(resolveSchema) body: ResolveBody,
   ): Promise<AttendanceException> {
     return this.resolver.resolve(id, body);
   }
