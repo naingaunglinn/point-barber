@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
   ErrorCode,
-  LocationType,
   type Mmk,
   SaleItemLineType,
   SaleStatus,
@@ -126,8 +125,9 @@ export class Sales {
   }
 
   /**
-   * One SERVICE line per item, priced by the quote for (the sale's branch, BRANCH, the visit performer,
-   * the visit business date): list = unit price, quantity 1, the names snapshotted. An item the quote
+   * One SERVICE line per item, priced by the quote for (the sale's branch, the visit's location — a HOME
+   * visit takes the HOME row, else the shop row, never the barber's own price (P4-RULE-05) — the visit
+   * performer, the visit business date): list = unit price, quantity 1, the names snapshotted. An item the quote
    * cannot sell refuses the whole request with its reason (422). A service outside the performer's
    * eligibility is recorded anyway, with the warning `not_eligible` (P2-RULE-06). Totals after. A line of an
    * OPTIONS service stores its variant and a description that holds the option (OS-1 · D7).
@@ -145,7 +145,7 @@ export class Sales {
     if (items.length === 0) return [];
     const quote = await this.quotes.quote(tx, {
       branch_id: sale.branch_id,
-      location_type: LocationType.BRANCH,
+      location_type: visit.location_type,
       date: visit.business_date,
       employee_id: visit.performed_by_employee_id,
       items,
@@ -190,7 +190,7 @@ export class Sales {
   ): Promise<QuotedItem> {
     const quote = await this.quotes.quote(tx, {
       branch_id: sale.branch_id,
-      location_type: LocationType.BRANCH,
+      location_type: visit.location_type,
       date: visit.business_date,
       employee_id: visit.performed_by_employee_id,
       items: [item],
