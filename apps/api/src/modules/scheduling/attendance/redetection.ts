@@ -233,22 +233,8 @@ export class Redetection {
         await this.existing.touch(tx, row.id, ctx.now);
       }
     }
-    // Owner AR11 = A: "a manager's VOID stands" — no automatic re-detection writes an ABSENT again for a shift whose
-    // ABSENT a person VOIDed (the system's own VOIDs do not count).
-    const voidedByPerson = await this.existing.personVoidedAbsentShifts(
-      tx,
-      input.employee_id,
-      ctx.date,
-    );
     for (const item of expected.exceptions) {
       if (seen.has(keyOf(item))) continue;
-      if (
-        item.exception_type === AttendanceExceptionType.ABSENT &&
-        item.schedule_shift_id !== null &&
-        voidedByPerson.has(item.schedule_shift_id)
-      ) {
-        continue;
-      }
       await this.create(tx, input.employee_id, ctx, item);
     }
     return absentVoided;
