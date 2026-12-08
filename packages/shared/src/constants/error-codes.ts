@@ -42,6 +42,8 @@ export const ErrorCode = {
   BOOKING_OTHER_BRANCH: 'booking_other_branch',
   // add-discount-codes — API-ERR-02
   BRANCHES_REQUIRED: 'branches_required',
+  // add-employee-management — API-ERR-02 · Part 1 §11b · P1.EMP.07 · P1-RULE-09 (owner CN3-B = A, 07/Dec/2026)
+  BRANCH_INACTIVE: 'branch_inactive',
   // add-branch-management — API-ERR-02 · Part 1 §11b · P1.BR.02 · P1-RULE-09 (task 1.1)
   BRANCH_IN_USE: 'branch_in_use',
   // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
