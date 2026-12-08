@@ -51,6 +51,10 @@ export const ENTITY = {
 /** `YYYY-MM-DD` and `HH:mm` Myanmar time as the instant. */
 export const mmt = (date: string, time: string): Date => new Date(`${date}T${time}:00+06:30`);
 
+/** A before / after image: plain JSON, so Prisma accepts it as an input value. */
+type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+type JsonImage = { [key: string]: JsonValue };
+
 export interface AuditRowInput {
   readonly id: string;
   readonly at: Date;
@@ -61,8 +65,8 @@ export interface AuditRowInput {
   readonly entityType: string;
   readonly entityId?: string | null;
   readonly branch: string | null;
-  readonly before?: Record<string, unknown> | null;
-  readonly after?: Record<string, unknown> | null;
+  readonly before?: JsonImage | null;
+  readonly after?: JsonImage | null;
   readonly reason?: string | null;
   readonly requestId?: string | null;
 }
