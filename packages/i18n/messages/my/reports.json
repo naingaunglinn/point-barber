@@ -25,6 +25,10 @@
       "TRANSFER_IN": "လွှဲလက်ခံ",
       "TRANSFER_OUT": "လွှဲပို့",
       "USAGE_OUT": "သုံး"
+    },
+    "verified": {
+      "false": "မစစ်ရသေး",
+      "true": "စစ်ပြီး"
     }
   },
   "compare": {
@@ -47,11 +51,14 @@
     "booked_employee_id": "Barber",
     "category_id": "အမျိုးအစား",
     "channel": "ချိန်းဆိုတဲ့ နည်း",
+    "collected_by_employee_id": "ငွေယူသူ",
     "discount_code_id": "Discount code",
     "employee_id": "Barber",
     "location_type": "နေရာ",
     "movement_type": "လှုပ်ရှားမှု",
-    "product_id": "ပစ္စည်း"
+    "payment_method_id": "ငွေပေးနည်း",
+    "product_id": "ပစ္စည်း",
+    "verified": "စစ်ဆေးမှု"
   },
   "filters": "Filter",
   "generated": "ထုတ်ချိန် {date} {time}",

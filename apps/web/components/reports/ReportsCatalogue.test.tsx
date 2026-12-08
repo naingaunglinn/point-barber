@@ -38,12 +38,14 @@ describe('The reports page', () => {
     const links = within(page).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toStrictEqual([
       'Barber performanceVisits, revenue and phone capture per barber',
+      'Payments & KBZPayMoney by method and collector; KBZPay checked and not checked',
       'Discounts & refundsCode use, discount requests, refunds and corrections',
       'Bookings & customersOnline and staff bookings, cancellations, no-shows; new and returning customers',
       'StockLevels, low and negative stock, movements, purchases, transfers, write-offs',
     ]);
     expect(links.map((link) => link.getAttribute('href'))).toStrictEqual([
       '/reports/barber-performance',
+      '/reports/payments',
       '/reports/discounts-refunds',
       '/reports/bookings-customers',
       '/reports/stock',

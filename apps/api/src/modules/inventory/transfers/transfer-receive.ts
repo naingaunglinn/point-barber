@@ -19,6 +19,7 @@ import { type TransferRow, TransfersRepository } from '../repositories/transfers
 import { StockLedger } from '../stock/stock-ledger.js';
 import { assertNoZawgyi, invalidTransition } from './transfer-checks.js';
 import { TransferDtos } from './transfer-dtos.js';
+import { TransferEvents } from './transfer-notifier.js';
 import { assertEveryLineOnce, assertReasons, lineDifference } from './transfer-rules.js';
 import { TRANSFER_ENTITY } from './transfer-writes.js';
 
@@ -38,6 +39,7 @@ export class TransferReceive {
     private readonly dtos: TransferDtos,
     private readonly audit: Audit,
     private readonly clock: Clock,
+    private readonly events: TransferEvents,
   ) {}
 
   receive(
@@ -131,6 +133,8 @@ export class TransferReceive {
         updated_at: at,
       });
       const row = await this.stored(tx, id);
+      const received = await this.repository.items(tx, id);
+      this.events.received(row, received, actor.user_id);
       await this.audit.emit({
         action: TRANSFER_RECEIVE,
         entity_type: TRANSFER_ENTITY,
@@ -139,7 +143,7 @@ export class TransferReceive {
         before: { status: stored.status },
         after: {
           status: row.status,
-          items: (await this.repository.items(tx, id)).map((line) => ({
+          items: received.map((line) => ({
             id: line.id,
             quantity_received: line.quantity_received,
             difference_reason: line.difference_reason,
