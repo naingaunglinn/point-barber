@@ -2,11 +2,8 @@ import { EXPORT_STATUSES, type ExportDto, ErrorCode, toMmtIso } from '@point/sha
 
 import type { ExportJobItem } from '../repositories/export-jobs.repository.js';
 
-// What *My exports* shows (P8.EXP.02 / 03 · design D6 · D9): status from the job, file from the live attachment.
-
 const HOUR_MS = 3_600_000;
 const KNOWN_CODES: ReadonlySet<string> = new Set(Object.values(ErrorCode));
-
 export type ExportStatus = (typeof EXPORT_STATUSES)[number];
 
 /** The instant after which the export is no longer live (this instant is still live). */
