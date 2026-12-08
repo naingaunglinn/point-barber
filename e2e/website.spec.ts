@@ -24,8 +24,6 @@ import { type Session, apiAs, sessionOf } from './helpers/walkin.js';
 // hour it runs. Elements by `data-slot`, test id or role; texts are asserted after the element is found
 // (CG-TEST-06). Code requests in this file: 1, verifies: 1 (≤ 8 each — e2e/README.md).
 
-test.describe.configure({ mode: 'serial' });
-
 const KYAW_ZIN = 'kyawzin@point.test';
 const WCAG_21_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const PHONE = { width: 360, height: 800 } as const;
