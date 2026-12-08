@@ -141,6 +141,7 @@ export function AppShell(props: AppShellProps) {
                       <Link
                         href={item.href}
                         aria-current={active ? 'page' : undefined}
+                        data-testid={item.testId}
                         className={cn(RAIL_ITEM, activeClass(active))}
                       >
                         <NavIcon icon={item.icon} label={item.label} badge={item.badge} />

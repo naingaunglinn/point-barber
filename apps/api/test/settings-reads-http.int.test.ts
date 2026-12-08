@@ -69,6 +69,10 @@ describe('add-settings-store · settings · The settings of this change and thei
     ).toStrictEqual({
       'booking.advance_window_days': 14,
       'booking.slot_interval_minutes': 15,
+      // add-public-booking-modal task 1.2 — Part 3 §10 (owner PB2 ★ · PB-E = A).
+      'booking.public_max_services': 5,
+      'booking.public_rate_limit_per_hour': 10,
+      'booking.customer_change_cutoff_minutes': 120,
       'home_service.transport_fee_amount': 0,
       'home_service.travel_minutes': 30,
       // add-schedule-patterns task 1.4 — D-SCH-02 · Part 2 §14.

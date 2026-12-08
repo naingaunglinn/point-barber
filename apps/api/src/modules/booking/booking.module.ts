@@ -5,6 +5,7 @@ import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { CatalogModule } from '../catalog/index.js';
 import { BranchUsage, PeopleModule, StatusWarnings } from '../people/index.js';
 import {
+  BookingOptionsCacheHost,
   ClosureBookings,
   CodeTables,
   PlatformModule,
@@ -16,6 +17,9 @@ import { CancelReasonReads } from './cancel-reasons/cancel-reason-reads.js';
 import { CancelReasonSeed } from './cancel-reasons/cancel-reason-seed.js';
 import { CancelReasonWrites } from './cancel-reasons/cancel-reason-writes.js';
 import { BookingCreate } from './bookings/booking-create.js';
+import { BookingListController } from './bookings/booking-list.controller.js';
+import { BookingListView } from './bookings/booking-list-view.js';
+import { BookingList } from './bookings/booking-list.js';
 import { BookingChangesController } from './changes/booking-changes.controller.js';
 import { BookingCancel } from './changes/booking-cancel.js';
 import { BookingReschedule } from './changes/booking-reschedule.js';
@@ -33,6 +37,8 @@ import { BookingView } from './bookings/booking-view.js';
 import { BookedBlocks } from './bookings/booked-blocks.js';
 import { BookingAccess } from './bookings/booking-access.js';
 import { BookingsController, MyBookingsController } from './bookings/bookings.controller.js';
+import { CalendarFeed } from './calendar/calendar-feed.js';
+import { CalendarFeedController } from './calendar/calendar.controller.js';
 import { ManageToken } from './bookings/manage-token.js';
 import { BookingItemsForVisit } from './bookings/booking-items-for-visit.js';
 import { BookingLifecycle } from './bookings/booking-lifecycle.js';
@@ -49,12 +55,19 @@ import { BookingReads } from './reads/booking-reads.js';
 import { FutureBookingWarnings } from './reads/future-booking-warnings.js';
 import { BookingsCustomersReport } from './reports/bookings-customers.report.js';
 import { VisitCustomersRegistry } from './reports/visit-customers-port.js';
+import { BookingListRepository } from './repositories/booking-list.repository.js';
 import { BookingSearchRepository } from './repositories/booking-search.repository.js';
 import { BookingsReportRepository } from './repositories/bookings-report.repository.js';
 import { BookingChangesRepository } from './repositories/booking-changes.repository.js';
 import { BookingsRepository } from './repositories/bookings.repository.js';
 import { BusyBlocksRepository } from './repositories/busy-blocks.repository.js';
+import { CalendarRepository } from './repositories/calendar.repository.js';
 import { CancelReasonsRepository } from './repositories/cancel-reasons.repository.js';
+import { PublicBookingReadController } from './public/public-booking-read.controller.js';
+import { PublicBookingOptions } from './public/public-options.js';
+import { PublicBranches } from './public/public-branches.js';
+import { PublicLookups } from './public/public-lookups.js';
+import { PublicOptionsCache } from './public/public-options-cache.js';
 import { CustomerBookingsRepository } from './repositories/customer-bookings.repository.js';
 import { CustomersRepository } from './repositories/customers.repository.js';
 
@@ -69,6 +82,8 @@ import { CustomersRepository } from './repositories/customers.repository.js';
 // add-staff-booking adds `BookingAccess` (the guard's resolver and loader) and the create route (design D2).
 // add-booking-visit-start adds `Bookings` (peek, lockRow), `BookingLifecycle`, `BookingItemsForVisit` and the port
 // `BookingVisitLookup` that delivery implements (design D1).
+// add-booking-list adds the bookings list `GET /v1/bookings` (P3.BKG.01): `BookingList`, `BookingListView`, `BookingListRepository`.
+// add-booking-calendar adds the calendar feed, P3.BKG.02 (`calendar/`: `CalendarFeed`, `CalendarFeedController`).
 // add-booking-reschedule-cancel adds `changes/`: the reschedule planner, its preview and the two availability reads.
 @Module({
   imports: [PlatformModule, PeopleModule, SchedulingModule, CatalogModule],
@@ -76,8 +91,11 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     CustomersController,
     CancelReasonsController,
     BookingsController,
+    BookingListController,
     BookingChangesController,
     MyBookingsController,
+    PublicBookingReadController,
+    CalendarFeedController,
   ],
   providers: [
     CustomersRepository,
@@ -101,6 +119,8 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingSearchRepository,
     ManageToken,
     BusyBlocksRepository,
+    CalendarRepository,
+    CalendarFeed,
     BookingItems,
     BookingNotifier,
     BookingCreate,
@@ -116,11 +136,18 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingPricing,
     BookingTokenLock,
     BookingView,
+    BookingList,
+    BookingListView,
+    BookingListRepository,
     BookingReplayInterceptor,
     FutureBookingWarnings,
     BookingsReportRepository,
     BookingsCustomersReport,
     VisitCustomersRegistry,
+    PublicBranches,
+    PublicBookingOptions,
+    PublicOptionsCache,
+    PublicLookups,
   ],
   exports: [
     Customers,
@@ -157,10 +184,14 @@ export class BookingModule implements OnModuleInit {
     private readonly futureBookings: FutureBookingWarnings,
     private readonly reportRegistry: ReportRegistry,
     private readonly bookingsReport: BookingsCustomersReport,
+    private readonly optionsCache: PublicOptionsCache,
+    private readonly optionsHost: BookingOptionsCacheHost,
     private readonly notifier: BookingNotifier,
   ) {}
 
   onModuleInit(): void {
+    // add-public-booking-modal design D4: the real `clear` of #61's port `BookingOptionsCache` (platform cannot import booking).
+    this.optionsCache.bind(this.optionsHost);
     // Report ⑨ on the shell of `platform/reports` (add-reports-operations design D1).
     this.bookingsReport.register(this.reportRegistry);
     // add-staff-booking design D7: `booking.created` → the notification `booking.new` (after commit, best effort).

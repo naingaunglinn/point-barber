@@ -10,4 +10,10 @@ export const bookingKeys = {
   barbers: (branchId: string, date: string, serviceIds: readonly string[], home: boolean) =>
     ['booking', 'barbers', branchId, date, serviceIds, home] as const,
   quote: (key: string) => ['booking', 'quote', key] as const,
+  services: (branchId: string) => ['booking', 'services', branchId] as const,
+  options: (serviceId: string) => ['booking', 'options', serviceId] as const,
+  cells: (serviceId: string, branchId: string, home: boolean, date: string) =>
+    ['booking', 'cells', serviceId, branchId, home, date] as const,
+  dates: (key: string) => ['booking', 'availability', 'dates', key] as const,
+  slots: (key: string) => ['booking', 'availability', 'slots', key] as const,
 } as const;

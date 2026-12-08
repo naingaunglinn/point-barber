@@ -1,4 +1,4 @@
-import { type SaleItemLineType, businessDateOf } from '@point/shared';
+import { businessDateOf } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import { Commission } from '../../src/modules/commission/index.js';
@@ -22,13 +22,7 @@ export const finished = (
   employee: Person,
   amount: number,
   finishedAt: Date,
-  more: Partial<{
-    branch: string;
-    branchCode: string;
-    refund: number;
-    discount: number;
-    lineType: SaleItemLineType;
-  }> = {},
+  more: Partial<Parameters<typeof buildSaleLine>[1]> = {},
 ) =>
   buildSaleLine(t.prisma, {
     branch: branches.B3,

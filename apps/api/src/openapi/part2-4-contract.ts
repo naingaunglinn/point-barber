@@ -1802,3 +1802,25 @@ export const DISCOUNT_CODE_OPERATIONS: Record<
     answer: 'Sale',
   },
 };
+
+// add-price-override task 1.2 — P4.SAL.07 as OpenAPI Part 4 writes it (`PriceOverrideRequest`, `saleItemPriceOverride`).
+export const PRICE_OVERRIDE_SCHEMAS: Record<string, Record<string, unknown>> = {
+  PriceOverrideRequest: {
+    type: 'object',
+    required: ['unit_price_amount'],
+    properties: { unit_price_amount: { type: 'integer' }, reason: nullable('string') },
+  },
+};
+
+export const PRICE_OVERRIDE_OPERATIONS: Record<
+  string,
+  { operationId: string; parameters: string[]; body?: string; status: string; answer?: string }
+> = {
+  'post /sales/{id}/items/{item_id}/price': {
+    operationId: 'saleItemPriceOverride',
+    parameters: ['id', 'item_id', 'X-Requested-With'],
+    body: 'PriceOverrideRequest',
+    status: '200',
+    answer: 'Sale',
+  },
+};

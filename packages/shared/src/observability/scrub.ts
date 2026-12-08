@@ -73,12 +73,24 @@ const MM_PHONE = /(?:\+95[\s-]?|\b0)9(?:[\s-]?\d){6,9}\b/g;
 // The `t` of the poster address `/clock?t=<token>` (P5-RULE-17): a base64url value of 43 characters.
 const QR_TOKEN_PARAM = /([?&]t=)[\w-]{16,}/g;
 
+// The manage token of a booking stands in two paths (add-public-booking-modal design D10 · P3-RULE-10 ·
+// CG-OBS-03): the API's `/public/bookings/<token>` and the page `/booking/<token>` (with or without a
+// locale before it). The whole segment goes, whatever its length or what sticks to it: a pasted `.`, `)` or
+// `%0A` makes a 44-character segment. `/public/booking/<word>` (the options and availability reads, singular)
+// carries no token, so a `/public` right before `/booking/` is left alone.
+const TOKEN_PATH = /((?:\/public\/bookings|(?<!\/public)\/booking)\/)[^/?#\s"'<>\\]+/g;
+const TOKEN_MASK = '***';
+
+/** A manage token in a path or in a text that holds one, its whole path segment replaced by `***`. */
+export const redactTokenPaths = (text: string): string =>
+  text.replace(TOKEN_PATH, `$1${TOKEN_MASK}`);
+
 /**
- * E-mail addresses, Myanmar mobile numbers in any spacing, runs of 8+ digits and the `t` value of a
- * poster address replaced.
+ * E-mail addresses, Myanmar mobile numbers in any spacing, runs of 8+ digits, the `t` value of a
+ * poster address and the manage token of a booking path replaced.
  */
 export const redactText = (text: string): string =>
-  redactSignedUrls(text.replace(QR_TOKEN_PARAM, `$1${REDACTED}`))
+  redactSignedUrls(redactTokenPaths(text).replace(QR_TOKEN_PARAM, `$1${REDACTED}`))
     .replace(EMAIL, REDACTED)
     .replace(MM_PHONE, REDACTED)
     .replace(LONG_DIGITS, REDACTED);
@@ -97,6 +109,7 @@ export function withoutQuery(url: string): string {
 /** The parts of a Sentry event this scrubber reads (structurally typed — no SDK import here). */
 export interface ScrubbableEvent {
   message?: string | undefined;
+  transaction?: string | undefined;
   request?: { url?: string | undefined; method?: string | undefined } | undefined;
   exception?: { values?: { value?: string | undefined }[] | undefined } | undefined;
   extra?: object | undefined;
@@ -112,10 +125,11 @@ export function scrubEvent<E extends ScrubbableEvent>(event: E): E {
   if (event.message !== undefined) scrubbed.message = redactText(event.message);
   if (request !== undefined) {
     scrubbed.request = {
-      ...(request.url === undefined ? {} : { url: withoutQuery(request.url) }),
+      ...(request.url === undefined ? {} : { url: redactTokenPaths(withoutQuery(request.url)) }),
       ...(request.method === undefined ? {} : { method: request.method }),
     };
   }
+  if (event.transaction !== undefined) scrubbed.transaction = redactTokenPaths(event.transaction);
   if (exception?.values !== undefined) {
     scrubbed.exception = {
       ...exception,
