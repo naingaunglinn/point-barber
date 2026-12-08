@@ -94,6 +94,15 @@ export function isLeaveTypeNameTaken(error: unknown): boolean {
 }
 
 /**
+ * A second non-archived role with a Myanmar name the company already has hit roles_company_name_mm_active
+ * (P1.RL.02 / 04 · add-role-permission-matrix design D5): the final word behind two creates at once, answered
+ * 409 already_exists with `context.field = "name_mm"` (RM5).
+ */
+export function isRoleNameTaken(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'roles_company_name_mm_active';
+}
+
+/**
  * A second non-archived cancel reason with a Myanmar name the company already has hit
  * booking_cancel_reasons_name_active (P3.CRS.02 / 03 · add-booking-cancel-reasons design D6): the final
  * word behind the service's pre-check, answered 409 already_exists.

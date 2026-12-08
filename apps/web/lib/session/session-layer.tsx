@@ -23,7 +23,9 @@ import { WithOfflineHelp } from '../../components/pos/OfflineHelp';
 import { StaffBottomNav, useStaffRail } from '../../components/pos/StaffBottomNav';
 import { BookingDrawerHost } from '../../components/booking/BookingDrawerHost';
 import { GlobalSearch, GlobalSearchButton } from '../../components/search/GlobalSearch';
+import { NotificationBellContainer } from '../notifications/NotificationBellContainer';
 import { api, setApiHandlers } from '../api/client';
+import { InboxCountsProvider } from '../inbox/counts';
 import { useInstallListener } from '../pwa/use-install-capability';
 import { RealtimeProvider } from '../realtime/provider';
 import { clearRecentSearches } from '../search/recent';
@@ -195,9 +197,12 @@ function SessionBoundary({
       <GrantsProvider me={data}>
         {/* One socket for the signed-in page (ADR-008 · add-realtime-gateway design D10). */}
         <RealtimeProvider>
-          <StaffShell me={data} locale={locale}>
-            {children}
-          </StaffShell>
+          {/* The counts of the approvals tabs for the rail and the bottom navigation (add-notifications-inbox D12). */}
+          <InboxCountsProvider>
+            <StaffShell me={data} locale={locale}>
+              {children}
+            </StaffShell>
+          </InboxCountsProvider>
         </RealtimeProvider>
       </GrantsProvider>
     </ClockProvider>
@@ -241,6 +246,7 @@ function StaffShell({
             />
           ) : undefined
         }
+        bell={<NotificationBellContainer />}
         search={<GlobalSearch />}
         mobileSearch={<GlobalSearchButton />}
         language={<LanguageSwitch value={locale} onChange={setLanguage} />}

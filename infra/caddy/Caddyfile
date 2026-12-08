@@ -9,6 +9,24 @@
 # API trusts exactly that one hop (D5).
 {
 	{$CADDY_GLOBAL_OPTIONS}
+	# The default logger carries Caddy's runtime and error lines; the same fields as the access log, so a failed
+	# upstream call on a booking token path is redacted too (add-public-booking-modal design D10).
+	log default {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp "\?.*$" ""
+				request>uri regexp "^(/api/v1/public/bookings/)[^/?#]+" "$1***"
+				request>uri regexp "^((/(my|en))?/booking/)[^/?#]+" "$1***"
+				request>headers>Referer delete
+				request>headers>Next-Url delete
+				request>headers>Next-Router-State-Tree delete
+				resp_headers>Location delete
+				request>headers>X-Internal-Key delete
+			}
+		}
+	}
 }
 
 # Both hosts.
@@ -27,22 +45,32 @@
 		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' {$CADDY_CSP_CONNECT}; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		-Server
 	}
-	# JSON to stdout; the query string is cut from the logged URI (same reason as the API, D5) and from the
-	# Referer header: the clock page `/clock?t=<token>` is same-origin, so its own requests carry the
-	# token in the Referer (add-attendance-clock design D8 · P5-RULE-17 · CG-OBS-03). A signed-out visit is
-	# sent to `/login?return_to=%2Fclock%3Ft%3D<token>`, so the `t` value is cut from the Location header too.
+	# JSON to stdout; the query string is cut from the logged URI (same reason as the API, D5). The URI's second and
+	# third rules cut the whole segment of a booking manage token (add-public-booking-modal design D10 · P3-RULE-10 ·
+	# CG-OBS-03): `/api/v1/public/bookings/<token>` and the page `/booking/<token>` with or without `/my` or `/en`, whatever
+	# the segment's length or suffix (a pasted `.`, `)` or `%0A` is part of it); `/api/v1/public/booking/options` (singular)
+	# carries no token and stays. No `Referer`, `Next-Url` or `Next-Router-State-Tree` request header and no `Location`
+	# response header is logged: the page's own requests carry the token in the Referer, Next.js repeats the path in the
+	# two others, and the locale redirect of `/booking/<token>` repeats it in the Location — the clock page's
+	# `/clock?t=<token>` (add-attendance-clock design D8 · P5-RULE-17) and its login redirect are covered the same way.
 	log {
 		output stdout
 		format filter {
 			wrap json
 			fields {
 				request>uri regexp "\?.*$" ""
-				request>headers>Referer regexp "\?.*$" ""
-				resp_headers>Location regexp "(%3[Ff]t%3[Dd]|[?&]t=|%26t%3[Dd])[-_0-9A-Za-z]+" "$1[redacted]"
+				request>uri regexp "^(/api/v1/public/bookings/)[^/?#]+" "$1***"
+				request>uri regexp "^((/(my|en))?/booking/)[^/?#]+" "$1***"
+				request>headers>Referer delete
+				request>headers>Next-Url delete
+				request>headers>Next-Router-State-Tree delete
+				resp_headers>Location delete
 				request>headers>X-Internal-Key delete
 			}
 		}
 	}
+	# Caddy's own error lines (a `reverse_proxy` failure prints the request with its URI and headers) go through
+	# the same filter: an upstream error on a token path must not name the token either (global `log default`).
 	# The internal API and the web app's internal hooks are reachable only over the Docker network.
 	@internal path /api/v1/internal /api/v1/internal/* /internal /internal/*
 	handle @internal {
@@ -81,6 +109,15 @@
 # refused here, so no staff login or session can be created on this host.
 {$SITE_ORIGIN} {
 	import common
+	# The booking page `/<locale>/booking/<token>` (and the bare redirect) sends no Referer, and the site host's policy
+	# lets the page load Cloudflare's Turnstile script and frame — only here: the staff host never shows the booking
+	# form (add-public-booking-modal design D10 · D12 · P3-RULE-10). `common`'s header block is deferred (it deletes
+	# `Server`), so these two are deferred too (`>`); Caddy runs deferred changes last-route-first and lists a route
+	# with a matcher before one without, so the CSP carries the match-all `@every` to be applied after `common`'s.
+	@booking_page path_regexp ^(/(my|en))?/booking/
+	header @booking_page >Referrer-Policy no-referrer
+	@every path /*
+	header @every >Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' {$CADDY_CSP_CONNECT}; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 	@public_api path /api/v1/public/* /api/v1/health /api/v1/system/status
 	handle @public_api {
 		reverse_proxy {$API_UPSTREAM}

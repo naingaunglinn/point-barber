@@ -113,6 +113,14 @@
     "addedConsequence": "{service} is added after the service was done.",
     "addedConfirm": "Add"
   },
+  "price": {
+    "change": "Change price",
+    "title": "Change price",
+    "list": "List price",
+    "new": "Price to charge",
+    "useList": "Use list price",
+    "reason": "Reason"
+  },
   "picker": {
     "title": "Add service",
     "search": "Search services",
