@@ -3,6 +3,8 @@ import { QueryClient } from '@tanstack/react-query';
 import { act, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { LeaveStatus } from '@point/shared';
+
 import { renderStaff } from '../../test/render';
 import { FakeRealtimeClient } from '../realtime/client';
 import { RealtimeProvider } from '../realtime/provider';
@@ -29,7 +31,7 @@ const envelope = (event: string) => ({
   data: {
     leave_id: LEAVE,
     employee_id: EMPLOYEE,
-    status: 1,
+    status: LeaveStatus.PENDING,
     start_date: '2026-10-08',
     end_date: '2026-10-08',
   },
