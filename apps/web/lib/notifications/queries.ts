@@ -7,7 +7,7 @@ import {
   useQuery,
 } from '@tanstack/react-query';
 
-import type { NotificationList, UnreadCount } from '@point/shared';
+import { type NotificationList, notificationListSchema, unreadCountSchema } from '@point/shared';
 
 import { api } from '../api/client';
 import { notificationKeys } from './notifications.keys';
@@ -42,7 +42,9 @@ export function useNotificationList(
 ): UseInfiniteQueryResult<{ pages: NotificationList[] }> {
   return useInfiniteQuery({
     queryKey: notificationKeys.list,
-    queryFn: ({ pageParam }) => api<NotificationList>(notificationPagePath(pageParam)),
+    queryFn: async ({ pageParam }): Promise<NotificationList> =>
+      // A body that is not the list (a proxy page, an old API) is a failed load, never a crash of the bell.
+      notificationListSchema.parse(await api<unknown>(notificationPagePath(pageParam))),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next_cursor,
     enabled,
@@ -53,7 +55,8 @@ export function useNotificationList(
 export function useUnreadCount(enabled = true): UseQueryResult<number> {
   return useQuery({
     queryKey: notificationKeys.unreadCount,
-    queryFn: async () => (await api<UnreadCount>('/notifications/unread-count')).count,
+    queryFn: async () =>
+      unreadCountSchema.parse(await api<unknown>('/notifications/unread-count')).count,
     enabled,
     ...LIVE,
   });

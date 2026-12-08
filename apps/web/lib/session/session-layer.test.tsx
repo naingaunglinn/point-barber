@@ -89,6 +89,20 @@ afterEach(() => {
 const PAGE = 'page';
 const CONTENT = 'content';
 
+/**
+ * The bell's two reads in the shell (add-notifications-inbox): an empty page and a zero count, so a
+ * catch-all `/me` answer never reaches the bell as a notification list.
+ */
+function bellAnswer(url: unknown): Response | undefined {
+  if (url === '/api/v1/notifications/unread-count') return json(200, { count: 0 });
+  if (typeof url === 'string' && url.startsWith('/api/v1/notifications?'))
+    return json(200, { items: [], next_cursor: null, total: null, unread_count: 0 });
+  return undefined;
+}
+/** A catch-all answer for every URL except the bell's. */
+const answerAll = (body: () => Response) => (url: unknown) =>
+  Promise.resolve(bellAnswer(url) ?? body());
+
 const meCalls = () => fetchMock.mock.calls.filter(([url]) => url === '/api/v1/me').length;
 
 function SettingsGate() {
@@ -128,7 +142,7 @@ describe('add-foundation-auth-access · access · The app refreshes its grants o
   });
 
   it('Scenario: An unexpected 403 — /me is loaded once more, the page shows forbidden and a link Home (task 7.9)', async () => {
-    fetchMock.mockImplementation(() => Promise.resolve(json(200, meOf())));
+    fetchMock.mockImplementation(answerAll(() => json(200, meOf())));
     renderStaff(
       <SessionLayer locale="en">
         <p data-testid="page">{PAGE}</p>
@@ -187,8 +201,8 @@ describe('add-foundation-auth-access · auth · A lost session leads to the logi
 describe('add-foundation-auth-access · access · A user sets their own interface language on their account', () => {
   it('Scenario: A shared phone does not pass one user’s language to the next (task 7.4)', async () => {
     document.cookie = 'point_locale=en; Path=/';
-    fetchMock.mockImplementation(() =>
-      Promise.resolve(json(200, meOf({ user: { ...meOf().user, ui_language: null } }))),
+    fetchMock.mockImplementation(
+      answerAll(() => json(200, meOf({ user: { ...meOf().user, ui_language: null } }))),
     );
     renderStaff(<SessionLayer locale="en">{PAGE}</SessionLayer>);
     await waitFor(() => expect(document.cookie).toContain('point_locale=my'));
@@ -197,8 +211,8 @@ describe('add-foundation-auth-access · access · A user sets their own interfac
 
   it('the cookie already holding the account’s language is left alone', async () => {
     document.cookie = 'point_locale=en; Path=/';
-    fetchMock.mockImplementation(() =>
-      Promise.resolve(json(200, meOf({ user: { ...meOf().user, ui_language: 2 } }))),
+    fetchMock.mockImplementation(
+      answerAll(() => json(200, meOf({ user: { ...meOf().user, ui_language: 2 } }))),
     );
     renderStaff(<SessionLayer locale="en">{PAGE}</SessionLayer>);
     await screen.findByText('page');
@@ -209,7 +223,7 @@ describe('add-foundation-auth-access · access · A user sets their own interfac
 
 describe('add-walkin-visit-checkout task 10.1 · More shows who is signed in, MM / EN and Sign out', () => {
   const more = (me: MeResponse, locale: 'my' | 'en') => {
-    fetchMock.mockImplementation(() => Promise.resolve(json(200, me)));
+    fetchMock.mockImplementation(answerAll(() => json(200, me)));
     return renderStaff(
       <SessionLayer locale={locale}>
         <MoreScreen />
@@ -270,7 +284,7 @@ describe('add-walkin-visit-checkout task 10.1 · More shows who is signed in, MM
       }
       if (url === '/api/v1/me/visits')
         return Promise.resolve(json(401, problem(401, 'unauthenticated')));
-      return Promise.resolve(json(200, meOf({ user: { ...meOf().user, ui_language: 2 } })));
+      return answerAll(() => json(200, meOf({ user: { ...meOf().user, ui_language: 2 } })))(url);
     });
     renderStaff(
       <SessionLayer locale="en">
