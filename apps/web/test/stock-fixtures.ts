@@ -17,7 +17,7 @@ import { vi } from 'vitest';
 
 import { IDS, meOf } from './pos-fixtures';
 import { json } from './render';
-import { unroutedError } from './unrouted';
+import { isLenient, unroutedError } from './unrouted';
 
 // add-stock-levels-usage part B1 — whole DTOs of the stock screens' tests (spec-fixtures: B3 holds Pomade 5,
 // Hair colour black 3 and Shampoo 3, thresholds 3 / 2 / 2). Each builder parses its result with the strict
@@ -207,7 +207,10 @@ export function stockFetch(
     const method = init?.method ?? 'GET';
     calls.push({ method, url, init });
     const route = routes[`${method} ${url.pathname.replace(/^\/api\/v1/, '')}`];
-    if (route === undefined) throw unroutedError(method, `${url.pathname}${url.search}`);
+    if (route === undefined) {
+      if (isLenient()) return json(404, { code: 'not_found', request_id: '' });
+      throw unroutedError(method, `${url.pathname}${url.search}`);
+    }
     return route(url, init);
   });
   return calls;

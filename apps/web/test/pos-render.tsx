@@ -15,7 +15,7 @@ import { GrantsProvider } from '../lib/session/grants';
 import { ME_QUERY_KEY } from '../lib/session/use-me';
 import { IDS, meOf } from './pos-fixtures';
 import { json, renderStaff } from './render';
-import { unroutedError } from './unrouted';
+import { isLenient, unroutedError } from './unrouted';
 
 // add-walkin-visit-checkout — a POS screen as the signed-in area frames it: `/me` already in the cache,
 // its grants (the session layer's GrantsProvider), the branch context of the chip, and a fetch answered by route (`'POST /api/v1/visits'`). An unrouted
@@ -32,7 +32,10 @@ export function routeFetch(
     const url = String(input);
     const method = init?.method ?? 'GET';
     const route = routes[`${method} ${url}`];
-    if (route === undefined) throw unroutedError(method, url);
+    if (route === undefined) {
+      if (isLenient()) return json(404, { code: 'not_found', request_id: '' });
+      throw unroutedError(method, url);
+    }
     return typeof route === 'function' ? route(init, url) : route.clone();
   });
 }
