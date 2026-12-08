@@ -527,6 +527,16 @@ describe('realtime catalogue — booking entries', () => {
     }
   });
 
+  // add-booking-reschedule-cancel task 2.8 · design D11 — a reschedule names the barber and the time it left.
+  it('accepts the previous barber and time on booking.updated only', () => {
+    const moved = { ...booking, previous_employee_id: ID, previous_starts_at: booking.starts_at };
+    expect(bookingUpdated.payload.safeParse(moved).success).toBe(true);
+    expect(bookingCreated.payload.safeParse(moved).success).toBe(false);
+    expect(bookingUpdated.payload.safeParse({ ...moved, previous_starts_at: 'x' }).success).toBe(
+      false,
+    );
+  });
+
   it('refuses a money member, a name, a free text and a code outside the lists', () => {
     for (const entry of [bookingCreated, bookingUpdated]) {
       expect(entry.payload.safeParse({ ...booking, total_amount: 10000 }).success).toBe(false);

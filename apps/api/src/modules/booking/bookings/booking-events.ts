@@ -46,3 +46,29 @@ export function bookingEvent(
     rooms,
   };
 }
+
+/**
+ * `booking.updated` after a reschedule (add-booking-reschedule-cancel design D11 · API-RT-03): the same payload plus
+ * `previous_employee_id` and `previous_starts_at`, to the branch and the user rooms of the old and the new booked
+ * barber (each only when that barber has a user).
+ */
+export function bookingRescheduledEvent(
+  booking: BookingEventSource,
+  previous: { readonly employee_id: string; readonly starts_at: Date },
+  actorUserId: string,
+  barberUserIds: readonly (string | null)[],
+): DomainEvent {
+  const rooms: Room[] = [branchRoom(booking.branch_id)];
+  for (const userId of barberUserIds) {
+    if (userId !== null && !rooms.includes(userRoom(userId))) rooms.push(userRoom(userId));
+  }
+  return {
+    name: BOOKING_UPDATED,
+    payload: {
+      ...bookingEvent(BOOKING_UPDATED, booking, actorUserId, null).payload,
+      previous_employee_id: previous.employee_id,
+      previous_starts_at: toMmtIso(previous.starts_at),
+    },
+    rooms,
+  };
+}

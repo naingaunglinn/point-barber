@@ -441,6 +441,8 @@ export const bookingUpdated = defineRealtimeEvent({
     status: codeOf(BookingStatus),
     channel: codeOf(BookingChannel),
     location_type: codeOf(LocationType),
+    previous_employee_id: z.uuid().optional(),
+    previous_starts_at: wireDateTime.optional(),
     ...lifted,
   }),
   entity: { type: 'bookings', id_member: 'booking_id' },

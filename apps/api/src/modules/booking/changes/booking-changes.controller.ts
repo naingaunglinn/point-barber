@@ -1,6 +1,7 @@
 import { Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import {
   type AvailabilityDates,
+  type BookingDto,
   type AvailabilitySlots,
   ErrorCode,
   type RescheduleDatesQuery,
@@ -17,7 +18,9 @@ import { PrismaService } from '../../../common/database/prisma.service.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { RequestContext } from '../../../common/http/request-context.js';
 import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
+import { Audited } from '../../platform/index.js';
 import { Bookings } from '../bookings/bookings.js';
+import { BOOKING_RESCHEDULE, BookingReschedule } from './booking-reschedule.js';
 import { ReschedulePreview } from './reschedule-preview.js';
 import { RescheduleReads } from './reschedule-reads.js';
 
@@ -31,6 +34,7 @@ const UPDATE = 'booking.update';
 export class BookingChangesController {
   constructor(
     private readonly preview: ReschedulePreview,
+    private readonly reschedule: BookingReschedule,
     private readonly reads: RescheduleReads,
     private readonly bookings: Bookings,
     private readonly prisma: PrismaService,
@@ -46,6 +50,20 @@ export class BookingChangesController {
   ): Promise<ReschedulePreviewDto> {
     await this.assertMayName(id, body.booked_employee_id);
     return this.preview.preview(id, body);
+  }
+
+  /** P3.BKG.08 — the reschedule: the booking and `warnings` (always `[]`). */
+  @Post(':id/reschedule')
+  @HttpCode(200)
+  @Can(UPDATE, { branch: 'params.id→entity.branch_id', orSelf: 'entity.booked_employee_id' })
+  @Audited({ actions: [BOOKING_RESCHEDULE] })
+  async confirmReschedule(
+    @Param('id') id: string,
+    @ZBody(rescheduleRequestSchema) body: RescheduleRequest,
+  ): Promise<BookingDto & { warnings: readonly never[] }> {
+    await this.assertMayName(id, body.booked_employee_id);
+    const { booking, warnings } = await this.reschedule.apply(id, body);
+    return { ...booking, warnings };
   }
 
   /** P3.BKG.11 — the date strip for this booking. */
