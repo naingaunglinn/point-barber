@@ -41,7 +41,7 @@ class Moving extends Clock {
 }
 
 describe('Google state store (task 5.13)', () => {
-  const pending = { codeVerifier: 'v', nonce: 'n', returnTo: '/today' };
+  const pending = { codeVerifier: 'v', nonce: 'n', returnTo: '/today', handoff: undefined };
 
   it('gives a state back once', () => {
     const store = new GoogleStateStore(new Moving());

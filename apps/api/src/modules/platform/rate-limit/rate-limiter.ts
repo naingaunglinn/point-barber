@@ -72,10 +72,37 @@ export class RateLimiter {
     return { allowed: true };
   }
 
+  /**
+   * Whether `bucket` / `key` has room, without counting anything (add-android-shell design D6): the
+   * hand-off checks its cap before the look-up and `record()`s only the calls that failed.
+   */
+  check(bucket: string, key: string, limit: number, windowSeconds: number): RateLimitResult {
+    const now = this.clock.now().getTime();
+    this.sweep(now);
+    const windowMs = windowSeconds * 1000;
+    const live = this.liveTimes(`${bucket}␟${key}`, windowMs, now);
+    if (live.length < limit) return { allowed: true };
+    const oldest = live[0] ?? now;
+    return { allowed: false, retryAfter: Math.max(1, Math.ceil((oldest + windowMs - now) / 1000)) };
+  }
+
+  /** Counts one event in `bucket` / `key` — a call the caller decided to count after the fact. */
+  record(bucket: string, key: string, windowSeconds: number): void {
+    const now = this.clock.now().getTime();
+    this.sweep(now);
+    const windowMs = windowSeconds * 1000;
+    const id = `${bucket}␟${key}`;
+    this.entries.set(id, { windowMs, times: [...this.liveTimes(id, windowMs, now), now] });
+  }
+
   /** Empties every bucket — what an API restart does (design D5); for tests. */
   reset(): void {
     this.entries.clear();
     this.lastSweep = undefined;
+  }
+
+  private liveTimes(id: string, windowMs: number, now: number): number[] {
+    return (this.entries.get(id)?.times ?? []).filter((time) => now - time < windowMs);
   }
 
   /** Removes every key whose newest hit has left its window. */

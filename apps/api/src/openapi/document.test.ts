@@ -81,6 +81,8 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/booking-cancel-reasons/order',
       '/booking-cancel-reasons/{id}',
       '/booking-cancel-reasons/{id}/archive',
+      // add-booking-list task 3.4 — P3.BKG.01.
+      '/bookings',
       // add-branch-management task 3.12 — P1.BR.02 – 05.
       '/branches',
       '/branches/{id}',
@@ -108,6 +110,10 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/discount-codes/{id}',
       '/discount-codes/{id}/archive',
       '/discount-codes/{id}/restore',
+      // add-data-export task 3.7 - P8.EXP.01 - 04.
+      '/exports',
+      '/exports/{id}',
+      '/exports/{id}/url',
       '/health',
       // add-leave-types task 2.11 — P2.LVT.01 – 04.
       '/leave-types',
@@ -125,6 +131,8 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/me/attendance/clock-in',
       '/me/attendance/clock-out',
       '/me/attendance/status',
+      // add-commission-estimate — P5.CMS.02.
+      '/me/earnings',
       '/me/leaves',
       // add-stock-transfers task 4.6 — P6.TRF.02.
       '/me/stock-transfers',
