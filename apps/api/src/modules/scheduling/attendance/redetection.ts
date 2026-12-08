@@ -101,7 +101,8 @@ export class Redetection {
 
   /**
    * The job's write (design D6 · P5-RULE-14): one OPEN ABSENT for each ended shift of `dates` that still holds
-   * and has no non-void exception; it never voids, links or changes one. Dates after today and inside a
+   * and has no non-void exception and no ABSENT a person VOIDed (owner AR11 = A); it never voids, links or
+   * changes one. Dates after today and inside a
    * finalized payroll period are skipped. Returns the number written.
    */
   async createAbsent(
@@ -128,9 +129,16 @@ export class Redetection {
       };
       const expected = await this.expected(tx, input.employee_id, ctx);
       const have = new Set((await this.existing.liveOn(tx, input.employee_id, date)).map(keyOf));
+      // Owner AR11 = A: an ABSENT that a person VOIDed is never written again by the job.
+      const voidedByPerson = await this.existing.personVoidedAbsentShifts(
+        tx,
+        input.employee_id,
+        date,
+      );
       for (const item of expected.exceptions) {
         if (item.exception_type !== AttendanceExceptionType.ABSENT || have.has(keyOf(item)))
           continue;
+        if (item.schedule_shift_id !== null && voidedByPerson.has(item.schedule_shift_id)) continue;
         await this.create(tx, input.employee_id, ctx, item);
         written += 1;
       }

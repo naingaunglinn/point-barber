@@ -9,6 +9,7 @@ import {
 import type { ReadScope } from '../../../common/access/read-scope.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
+import { SCHEDULE_CHANGED_REASON } from '../attendance/resolution-reasons.js';
 
 // `attendance_exceptions` (DB Part 5 — the scheduling module owns it, design D1 / D7): the one insert,
 // and the reads the clock needs. The partial uniques `attendance_exceptions_one_per_shift` and
@@ -222,6 +223,29 @@ export class AttendanceExceptionsRepository {
         leave_id: true,
       },
     });
+  }
+
+  /**
+   * The shifts of `date` whose ABSENT a person VOIDed (owner AR11 = A): a VOID ABSENT whose reason is not the system's
+   * own "schedule changed" text. The job never writes a new ABSENT for them.
+   */
+  async personVoidedAbsentShifts(db: Tx, employeeId: string, date: string): Promise<Set<string>> {
+    const rows = await db.attendance_exceptions.findMany({
+      where: {
+        employee_id: employeeId,
+        business_date: new Date(`${date}T00:00:00Z`),
+        exception_type: AttendanceExceptionType.ABSENT,
+        status: AttendanceExceptionStatus.VOID,
+        schedule_shift_id: { not: null },
+        NOT: { resolution_reason: SCHEDULE_CHANGED_REASON },
+      },
+      orderBy: [{ detected_at: 'asc' }, { id: 'asc' }],
+      take: LIVE_ON_DATE_CAP,
+      select: { schedule_shift_id: true },
+    });
+    return new Set(
+      rows.flatMap((row) => (row.schedule_shift_id === null ? [] : [row.schedule_shift_id])),
+    );
   }
 
   /** OPEN → VOID with the reason and the actor (`attendance_exceptions_resolution_chk`: a reason, no leave). */

@@ -131,6 +131,9 @@ export class AttendanceDetection {
       },
       now,
     );
+    // Owner AR10 = A: a record dated before today that the rule closes is flagged INCOMPLETE in the same run (today's
+    // records wait for the 23:55 run; INCOMPLETE is never deducted).
+    if (closed.business_date < todayMmt(now)) await this.detector.atStaleClose(tx, closed);
     this.audit.emitSystem({
       action: ATTENDANCE_AUTO_SWITCH,
       entity_type: ENTITY,

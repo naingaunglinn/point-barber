@@ -163,6 +163,45 @@ describe('add-attendance-records · attendance · the 15-minute run — ABSENT',
     expect(after.status).toBe(AttendanceExceptionStatus.OPEN);
   });
 
+  it("AR11 = A: Ko Aung's ABSENT that a manager VOIDed stays VOID after the next run, and no new OPEN ABSENT appears", async () => {
+    const shift = await shiftAt(t, 'E004', B.B3, '2026-10-05', '09:00', '18:00');
+    const voided = await exceptionRow(t.prisma, {
+      who: 'E004',
+      branch: B.B3,
+      date: '2026-10-05',
+      type: AttendanceExceptionType.ABSENT,
+      shiftId: shift,
+      status: AttendanceExceptionStatus.VOID,
+      reason: 'Phone left at home, he was here',
+    });
+    await every15();
+    at(t, '2026-10-05T18:30:00');
+    await every15();
+    const rows = await rowsOf('E004');
+    expect(rows.map((row) => [row.id, row.status])).toStrictEqual([
+      [voided, AttendanceExceptionStatus.VOID],
+    ]);
+  });
+
+  it('the system\'s own VOID ("Schedule / attendance changed") is not a person\'s: the job writes a new ABSENT while the shift still holds', async () => {
+    const shift = await shiftAt(t, 'E004', B.B3, '2026-10-05', '09:00', '18:00');
+    await exceptionRow(t.prisma, {
+      who: 'E004',
+      branch: B.B3,
+      date: '2026-10-05',
+      type: AttendanceExceptionType.ABSENT,
+      shiftId: shift,
+      status: AttendanceExceptionStatus.VOID,
+      reason: 'Schedule / attendance changed',
+    });
+    await every15();
+    const rows = await rowsOf('E004');
+    expect(rows.map((row) => row.status).sort()).toStrictEqual([
+      AttendanceExceptionStatus.VOID,
+      AttendanceExceptionStatus.OPEN,
+    ]);
+  });
+
   it("a manager's write racing the job on the same employee leaves one ABSENT", async () => {
     await shiftAt(t, 'E002', B.B3, '2026-10-05', '09:00', '18:00');
     await Promise.all([
@@ -215,6 +254,35 @@ describe('add-attendance-records · attendance · the automatic clock-out', () =
     expect(rows.map((row) => [row.exception_type, row.attendance_record_id])).toStrictEqual([
       [AttendanceExceptionType.INCOMPLETE, record],
     ]);
+  });
+
+  it('AR10 = A: closing a record dated before today writes its INCOMPLETE in the same run', async () => {
+    await storeSetting(t, AUTO, 30);
+    const shift = await shiftAt(t, 'E005', B.B3, '2026-10-04', '10:00', '20:00');
+    const record = await recordOn('E005', B.B3, shift, T('10:00', '2026-10-04'));
+    at(t, '2026-10-05T10:30:00');
+    await every15();
+    const closed = await recordOf(record);
+    expect(closed).toMatchObject({ clock_out_source: 3 });
+    expect(closed.clock_out_at).toEqual(new Date(T('20:00', '2026-10-04')));
+    const rows = await rowsOf('E005', '2026-10-04');
+    expect(
+      rows.map((row) => [row.exception_type, row.attendance_record_id, row.status]),
+    ).toStrictEqual([[AttendanceExceptionType.INCOMPLETE, record, AttendanceExceptionStatus.OPEN]]);
+    // A second run writes nothing more.
+    at(t, '2026-10-05T10:45:00');
+    await every15();
+    expect(await rowsOf('E005', '2026-10-04')).toHaveLength(1);
+  });
+
+  it('closing a record of today leaves the INCOMPLETE to the 23:55 run', async () => {
+    await storeSetting(t, AUTO, 30);
+    const shift = await shiftAt(t, 'E005', B.B3, '2026-10-05', '08:00', '09:00');
+    const record = await recordOn('E005', B.B3, shift, T('08:00'));
+    at(t, '2026-10-05T10:00:00');
+    await every15();
+    expect((await recordOf(record)).clock_out_source).toBe(3);
+    expect(await rowsOf('E005')).toStrictEqual([]);
   });
 
   it('M = 0 closes nothing, however late', async () => {
