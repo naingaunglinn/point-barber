@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { PermissionDto } from '@point/shared';
 
-import { MANAGER_CODES, PERMISSIONS } from '../../test/role-fixtures';
+import { MANAGER_CODES, PERMISSIONS } from '../../test/fixtures/roles';
 import { renderPos } from '../../test/pos-render';
 import { RoleMatrix } from './RoleMatrix';
 

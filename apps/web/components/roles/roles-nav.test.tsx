@@ -7,7 +7,7 @@ import type { MeResponse } from '@point/shared';
 import { PEOPLE } from '../../test/employee-fixtures';
 import { renderPos, routeFetch } from '../../test/pos-render';
 import { json } from '../../test/render';
-import { ROLE_PEOPLE } from '../../test/role-fixtures';
+import { ROLE_PEOPLE } from '../../test/fixtures/roles';
 
 // add-role-permission-matrix task 7.1 — "The Team › Roles menu item is shown to holders of any role code" (AD-NAV-02 ·
 // AD-PERM-02 · design D9): the rail module Team and the More screen carry Roles for a holder of any `role.*` code, a

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderPos, routeFetch } from '../../../../test/pos-render';
 import { json, problem } from '../../../../test/render';
-import { PERMISSIONS, ROLE_PEOPLE, ROLES } from '../../../../test/role-fixtures';
+import { PERMISSIONS, ROLE_PEOPLE, ROLES } from '../../../../test/fixtures/roles';
 import { mockViewport } from '../../../../test/viewport';
 
 // add-role-permission-matrix task 7.2 — "Team › Roles lists the roles for those who may see them" (AD-LIST-01 / 02 ·

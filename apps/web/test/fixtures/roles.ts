@@ -9,8 +9,8 @@ import {
 } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
-import { SUMMARIES } from './branch-fixtures';
-import { meOf } from './pos-fixtures';
+import { SUMMARIES } from '../branch-fixtures';
+import { meOf } from '../pos-fixtures';
 
 // add-role-permission-matrix — the people and the answers of the role screens' tests (spec-fixtures §2 · design D11):
 // U Kyaw Zin is Admin at company scope (every role code), Ma Hnin the seed Manager of B3 (`role.assign` only — she

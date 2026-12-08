@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { json } from '../../test/render';
-import { PERMISSIONS, ROLES } from '../../test/role-fixtures';
+import { PERMISSIONS, ROLES } from '../../test/fixtures/roles';
 import { roleKeys } from './roles.keys';
 import { usePermissions, useRole, useRoles } from './queries';
 
