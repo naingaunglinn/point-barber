@@ -99,6 +99,41 @@
     "emitted_by": "Part 1 · ADR-002"
   },
   {
+    "code": "leave.requested",
+    "category": 2,
+    "mandatory": false,
+    "recipient_rule": 2,
+    "related_code": "leave.approve",
+    "exclude_actor": true,
+    "template_key": "notification.leave.requested",
+    "link_pattern": "/leave/{leave_id}",
+    "toast": false,
+    "emitted_by": "Part 2 · P2.LV.03"
+  },
+  {
+    "code": "leave.decided",
+    "category": 2,
+    "mandatory": false,
+    "recipient_rule": 3,
+    "exclude_actor": true,
+    "template_key": "notification.leave.decided",
+    "link_pattern": "/leave/{leave_id}",
+    "toast": false,
+    "emitted_by": "Part 2 · P2.LV.07 / 08"
+  },
+  {
+    "code": "leave.cancelled",
+    "category": 2,
+    "mandatory": false,
+    "recipient_rule": 3,
+    "related_code": "leave.approve",
+    "exclude_actor": true,
+    "template_key": "notification.leave.cancelled",
+    "link_pattern": "/leave/{leave_id}",
+    "toast": false,
+    "emitted_by": "Part 2 · P2.LV.06"
+  },
+  {
     "code": "stock.count_posted",
     "category": 4,
     "mandatory": false,
@@ -131,5 +166,40 @@
     "link_pattern": "/stock/purchases/{purchase_id}",
     "toast": false,
     "emitted_by": "Part 6 · P6.PUR.07"
+  },
+  {
+    "code": "stock.low",
+    "category": 4,
+    "mandatory": false,
+    "recipient_rule": 2,
+    "related_code": "stock.view",
+    "exclude_actor": false,
+    "template_key": "notification.stock.low",
+    "link_pattern": "/stock/levels?branch={branch_id}&product={product_id}",
+    "toast": false,
+    "emitted_by": "Part 6 · P6-RULE-04"
+  },
+  {
+    "code": "stock.adjusted",
+    "category": 4,
+    "mandatory": false,
+    "recipient_rule": 1,
+    "related_code": "stock.adjust",
+    "exclude_actor": true,
+    "template_key": "notification.stock.adjusted",
+    "link_pattern": "/stock/movements/{movement_id}",
+    "toast": false,
+    "emitted_by": "Part 6 · P6.STK.07"
+  },
+  {
+    "code": "stock.level_mismatch",
+    "category": 4,
+    "mandatory": false,
+    "recipient_rule": 1,
+    "exclude_actor": false,
+    "template_key": "notification.stock.level_mismatch",
+    "link_pattern": "/stock/movements",
+    "toast": false,
+    "emitted_by": "Part 6 · P6-RULE-14"
   }
 ]

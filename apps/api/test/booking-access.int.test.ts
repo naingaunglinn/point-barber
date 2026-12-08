@@ -8,8 +8,7 @@ import { type FixturePerson, type SeededApp, seededApp } from './helpers/seeded.
 // at a branch he is assigned to on the booking's date, and every other caller gets 403 `forbidden` with
 // `context.required` = `booking.create` and nothing written. This part (A2) writes the refusals; the 201 answers
 // of the same people are written with the create itself (part A4), so an allowed request is asserted here only to
-// have passed the guard (the handler throws until A3 / A4 build it — never 401, 403 or 404), which also pins the resolver's positive
-// path. The date is Monday 05/Oct/2026, the scenario clock being 10:00 AM MMT; Ko Aung and Ko Min are at B3, Ko
+// have passed the guard (never 401, 403 or 404), which also pins the resolver's positive path. The date is Monday 05/Oct/2026, the scenario clock being 10:00 AM MMT; Ko Aung and Ko Min are at B3, Ko
 // Htet at B1 (spec-fixtures §2 · §10.2).
 const { branches, employees } = FIXTURE_IDS;
 const NOW = new Date('2026-10-05T10:00:00+06:30');
@@ -64,7 +63,7 @@ async function written() {
   };
 }
 
-/** The guard let the request through: the pipeline is built by parts A3 / A4, so the handler throws and the answer is a 500. */
+/** The guard let the request through: whatever the pipeline answers then (this file has no shifts, so 409), it is not a guard refusal. */
 const reached = (res: { status: number }) => expect([401, 403, 404]).not.toContain(res.status);
 
 describe('add-staff-booking · booking · A staff booking is created with the create code or by the booked barber', () => {
@@ -125,7 +124,7 @@ describe('add-staff-booking · booking · A staff booking is created with the cr
   });
 });
 
-describe('add-staff-booking · booking · the callers the guard lets through (the 201 answers come in part A4)', () => {
+describe('add-staff-booking · booking · the callers the guard lets through (their 201 answers are in booking-create-stored)', () => {
   it('Scenario: A manager books for a barber of her branch — Ma Hnin for Ko Aung at B3', async () => {
     const before = await written();
     const res = await book(who.hnin, body());

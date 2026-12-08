@@ -15,6 +15,7 @@ import { ProblemException } from '../../../common/http/problem.exception.js';
 import { isUuid, uuidV7 } from '../../../common/http/uuid-v7.js';
 import { Audit } from '../../platform/index.js';
 import { CurrentCompany } from '../../people/index.js';
+import { CatalogueAnnouncer } from '../catalogue-announcer.js';
 import { CatalogueOrder } from '../catalogue-order.js';
 import {
   type CategoryRow,
@@ -53,6 +54,7 @@ export class CategoryWrites {
     private readonly repository: CategoryWritesRepository,
     private readonly order: CatalogueOrder,
     private readonly audit: Audit,
+    private readonly announce: CatalogueAnnouncer,
     private readonly company: CurrentCompany,
     private readonly clock: Clock,
   ) {}
@@ -83,6 +85,7 @@ export class CategoryWrites {
         before: null,
         after: members(row),
       });
+      await this.announce.company(tx, 'category', id);
       return toCategoryDto(row);
     });
   }
@@ -120,6 +123,7 @@ export class CategoryWrites {
         before: Object.fromEntries(changed.map((member) => [member, stored[member]])),
         after: Object.fromEntries(changed.map((member) => [member, row[member]])),
       });
+      await this.announce.company(tx, 'category', id);
       return toCategoryDto(row);
     });
   }
@@ -149,6 +153,7 @@ export class CategoryWrites {
         before: { archived_at: null },
         after: { archived_at: row.archived_at === null ? null : toMmtIso(row.archived_at) },
       });
+      await this.announce.company(tx, 'category', id);
       return toCategoryDto(row);
     });
   }

@@ -394,6 +394,7 @@ model branches {
   employee_role_branches                                   employee_role_branches[]
   employee_service_eligibilities                           employee_service_eligibilities[]
   expenses                                                 expenses[]
+  exports                                                  exports[]
   manual_incomes                                           manual_incomes[]
   notifications                                            notifications[]
   payroll_entry_branch_allocations                         payroll_entry_branch_allocations[]
@@ -1069,6 +1070,30 @@ model expenses {
   @@index([category_id, expense_date])
   @@index([company_id, expense_date])
   @@index([company_id, expense_date, branch_id], map: "expenses_pnl", where: raw("((status = 2) AND (deleted_at IS NULL))"))
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model exports {
+  id                   String    @id @db.Uuid
+  requested_by_user_id String    @db.Uuid
+  kind                 Int       @db.SmallInt
+  key                  String?   @db.VarChar(60)
+  format               Int       @db.SmallInt
+  query                Json
+  branch_id            String?   @db.Uuid
+  size                 Int?      @db.SmallInt
+  language             Int       @db.SmallInt
+  row_count            Int?
+  error_params         Json?
+  requested_at         DateTime  @db.Timestamptz(6)
+  business_date        DateTime  @db.Date
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  branches             branches? @relation(fields: [branch_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users                users     @relation(fields: [requested_by_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([requested_by_user_id, created_at])
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -2335,6 +2360,7 @@ model users {
   expenses_expenses_approved_by_user_idTousers                                      expenses[]                       @relation("expenses_approved_by_user_idTousers")
   expenses_expenses_deleted_by_user_idTousers                                       expenses[]                       @relation("expenses_deleted_by_user_idTousers")
   expenses_expenses_requested_by_user_idTousers                                     expenses[]                       @relation("expenses_requested_by_user_idTousers")
+  exports                                                                           exports[]
   import_jobs_import_jobs_confirmed_by_user_idTousers                               import_jobs[]                    @relation("import_jobs_confirmed_by_user_idTousers")
   import_jobs_import_jobs_created_by_user_idTousers                                 import_jobs[]                    @relation("import_jobs_created_by_user_idTousers")
   leaves_leaves_cancelled_by_user_idTousers                                         leaves[]                         @relation("leaves_cancelled_by_user_idTousers")

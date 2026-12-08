@@ -22,14 +22,20 @@ import { registerUploadPolicies } from './attachments/upload-policies.js';
 import { AuditReads } from './audit/audit-reads.js';
 import { Audit } from './audit/audit.service.js';
 import { AuditedInterceptor } from './audit/audited.js';
+import { BackupReports } from './backup/backup-reports.js';
 import { BackupRuns } from './backup/backup-runs.js';
 import { BackupRunsRepository } from './repositories/backup-runs.repository.js';
 import { BackupsController } from './backup/backups.controller.js';
+import { InternalBackupController } from './backup/internal-backups.controller.js';
+import { RestoreCommands } from './backup/restore-commands.js';
+import { RestoreLock } from './repositories/restore-lock.js';
 import { CodeTables } from './code-tables/code-tables.js';
 import { ChromiumDocumentRenderer } from './documents/chromium-renderer.js';
 import { DocumentRenderer } from './documents/document-renderer.js';
 import { ExportPolicy } from './exports/export-policy.js';
 import { ExportSources } from './exports/export-source.js';
+import { ExportsController } from './exports/exports.controller.js';
+import { ExportsService } from './exports/exports.service.js';
 import { Idempotency } from './idempotency/idempotency.service.js';
 import { IdempotentInterceptor } from './idempotency/idempotent.js';
 import { BucketCheck } from './integrity/bucket-check.js';
@@ -71,6 +77,7 @@ import { GlobalSearch } from './search/global-search.js';
 import { SearchController } from './search/search.controller.js';
 import { SearchPorts } from './search/search-ports.js';
 import { AttachmentsRepository } from './repositories/attachments.repository.js';
+import { ExportsRepository } from './repositories/exports.repository.js';
 import { BranchClosuresRepository } from './repositories/branch-closures.repository.js';
 import { IdempotencyRepository } from './repositories/idempotency.repository.js';
 import { NotificationTypesRepository } from './repositories/notification-types.repository.js';
@@ -153,10 +160,13 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     StatusController,
     SystemJobsController,
     MaintenanceController,
-    // add-backup-restore A2 — the reads P8.BAK.01 / 02.
+    // add-backup-restore A2 / A3 — P8.BAK.01 – 04 and the internal P8.INT.01 – 03.
     BackupsController,
+    InternalBackupController,
     SettingsWriteController,
     AttachmentsController,
+    // add-data-export task 2.4 — P8.EXP.01 (the other three routes come with ExportJobs, part B).
+    ExportsController,
     // add-notifications-inbox A2 — the bell's reads (P8.NTF.01 / 02).
     NotificationsController,
     // add-website-management — mounted part by part (website/not-built.ts): A2 the hours, A3 the
@@ -180,6 +190,9 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SystemJobs,
     BackupRunsRepository,
     BackupRuns,
+    BackupReports,
+    RestoreCommands,
+    RestoreLock,
     // add-jobs-panel — the two jobs of this change: exports.purge (D5) and integrity.check_weekly (D7).
     ExportsPurge,
     ReferenceCheckRepository,
@@ -203,6 +216,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     // add-data-export design D1 / D2 — the registry of exportable lists and the export policy.
     ExportSources,
     ExportPolicy,
+    ExportsRepository,
+    ExportsService,
     Audit,
     AuditReads,
     AuditedInterceptor,

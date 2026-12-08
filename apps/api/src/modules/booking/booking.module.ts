@@ -2,6 +2,7 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 
 import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
+import { CatalogModule } from '../catalog/index.js';
 import { BranchUsage, PeopleModule, StatusWarnings } from '../people/index.js';
 import {
   ClosureBookings,
@@ -14,11 +15,22 @@ import { BookingsOutsideShift, SchedulingModule } from '../scheduling/index.js';
 import { CancelReasonReads } from './cancel-reasons/cancel-reason-reads.js';
 import { CancelReasonSeed } from './cancel-reasons/cancel-reason-seed.js';
 import { CancelReasonWrites } from './cancel-reasons/cancel-reason-writes.js';
+import { BookingCreate } from './bookings/booking-create.js';
+import { BookingDetails } from './bookings/booking-details.js';
+import { MyBookings } from './bookings/my-bookings.js';
 import { BookingItems } from './bookings/booking-items.js';
+import { BookingPricing } from './bookings/booking-pricing.js';
+import { BookingReplayInterceptor } from './bookings/booking-replay.interceptor.js';
+import { BookingTokenLock } from './bookings/booking-token-lock.js';
+import { BookingView } from './bookings/booking-view.js';
 import { BookedBlocks } from './bookings/booked-blocks.js';
 import { BookingAccess } from './bookings/booking-access.js';
-import { BookingsController } from './bookings/bookings.controller.js';
+import { BookingsController, MyBookingsController } from './bookings/bookings.controller.js';
 import { ManageToken } from './bookings/manage-token.js';
+import { BookingItemsForVisit } from './bookings/booking-items-for-visit.js';
+import { BookingLifecycle } from './bookings/booking-lifecycle.js';
+import { BookingVisitLookup } from './bookings/booking-visit-lookup.js';
+import { Bookings } from './bookings/bookings.js';
 import { CancelReasonsController } from './cancel-reasons/cancel-reasons.controller.js';
 import { CancelReasons } from './cancel-reasons/cancel-reasons.js';
 import { CustomerStats } from './customers/customer-stats.js';
@@ -46,9 +58,16 @@ import { CustomersRepository } from './repositories/customers.repository.js';
 // add-reports-operations adds report ⑨ (`booking/reports`), registered at module start.
 // add-schedule-patterns adds `BookedBlocks`, the implementation of scheduling's `BookedBlocksPort` (design D1).
 // add-staff-booking adds `BookingAccess` (the guard's resolver and loader) and the create route (design D2).
+// add-booking-visit-start adds `Bookings` (peek, lockRow), `BookingLifecycle`, `BookingItemsForVisit` and the port
+// `BookingVisitLookup` that delivery implements (design D1).
 @Module({
-  imports: [PlatformModule, PeopleModule, SchedulingModule],
-  controllers: [CustomersController, CancelReasonsController, BookingsController],
+  imports: [PlatformModule, PeopleModule, SchedulingModule, CatalogModule],
+  controllers: [
+    CustomersController,
+    CancelReasonsController,
+    BookingsController,
+    MyBookingsController,
+  ],
   providers: [
     CustomersRepository,
     BookingsRepository,
@@ -63,11 +82,22 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     CancelReasonWrites,
     CancelReasons,
     BookedBlocks,
+    Bookings,
+    BookingLifecycle,
+    BookingItemsForVisit,
+    BookingVisitLookup,
     BookingAccess,
     BookingSearchRepository,
     ManageToken,
     BusyBlocksRepository,
     BookingItems,
+    BookingCreate,
+    BookingDetails,
+    MyBookings,
+    BookingPricing,
+    BookingTokenLock,
+    BookingView,
+    BookingReplayInterceptor,
     FutureBookingWarnings,
     BookingsReportRepository,
     BookingsCustomersReport,
@@ -77,7 +107,12 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     Customers,
     BookingReads,
     CancelReasons,
+    Bookings,
+    BookingLifecycle,
+    BookingItemsForVisit,
+    BookingVisitLookup,
     BookingItems,
+    BookingView,
     BookingsCustomersReport,
     VisitCustomersRegistry,
   ],

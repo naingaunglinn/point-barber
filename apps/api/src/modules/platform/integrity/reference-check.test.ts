@@ -20,12 +20,12 @@ const modelsWithId = [...schema.matchAll(/^model (\w+) \{([\s\S]*?)^\}/gm)]
 describe('add-jobs-panel · the reference map', () => {
   const targets = referenceTargets(modelsWithId);
 
-  it('has every model with an id, site and uploads, and not exports', () => {
+  it('has every model with an id (exports too), site and uploads', () => {
     expect(modelsWithId.length).toBeGreaterThan(80);
     for (const model of modelsWithId) expect(targets.get(model), model).toBe(model);
     expect(targets.get('site')).toBe('companies');
     expect(targets.get('uploads')).toBe('users');
-    expect(targets.has('exports')).toBe(false);
+    expect(targets.get('exports')).toBe('exports');
     expect(targets.size).toBe(modelsWithId.length + 2);
   });
 
@@ -33,6 +33,6 @@ describe('add-jobs-panel · the reference map', () => {
     expect(targetOf(targets, 'audit_events', 'notifications')).toBeUndefined();
     expect(targetOf(targets, 'notifications', 'notifications')).toBeUndefined();
     expect(targetOf(targets, 'audit_events', 'bookings')).toBe('bookings');
-    expect(targetOf(targets, 'attachments', 'exports')).toBeUndefined();
+    expect(targetOf(targets, 'attachments', 'exports')).toBe('exports');
   });
 });

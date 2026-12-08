@@ -25,5 +25,14 @@ export default defineConfig({
     ignoreHTTPSErrors: true,
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // WebKit runs the one spec that needs it: the staff page's socket under the content-security policy
+    // (add-realtime-gateway task 7.4 · CG-SEC-12). Every other spec is Chromium only (add-staging-deploy 8.1).
+    {
+      name: 'webkit',
+      testMatch: 'realtime-csp.spec.ts',
+      use: { ...devices['Desktop Safari'] },
+    },
+  ],
 });

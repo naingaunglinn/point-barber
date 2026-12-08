@@ -5,7 +5,9 @@ import {
   isDiscountRequestPending,
   isEmployeeCodeTaken,
   isLeaveTypeNameTaken,
+  isPayrollRunOverlap,
   isUserEmailTaken,
+  isVisitOnePerBooking,
 } from './errors.js';
 
 // add-leave-types design D5 — the matcher behind 409 already_exists on a leave type's name.
@@ -46,6 +48,37 @@ describe('isDiscountRequestPending', () => {
     );
     expect(isDiscountRequestPending(violation('payments_reference_unique'))).toBe(false);
     expect(isDiscountRequestPending(new Error('boom'))).toBe(false);
+  });
+});
+
+// add-payroll-runs task 2.3 — the matcher behind 409 `period_overlap` (P5-RULE-05 · API-IDEM-05).
+describe('isPayrollRunOverlap', () => {
+  const exclusion = (originalCode: string, constraint: string) => ({
+    code: 'P2010',
+    meta: {
+      driverAdapterError: {
+        cause: {
+          originalCode,
+          originalMessage: `conflicting key value violates exclusion constraint "${constraint}"`,
+        },
+      },
+    },
+  });
+
+  it('matches the 23P01 of payroll_runs_no_overlap only', () => {
+    expect(isPayrollRunOverlap(exclusion('23P01', 'payroll_runs_no_overlap'))).toBe(true);
+    expect(isPayrollRunOverlap(exclusion('23P01', 'leaves_no_overlap'))).toBe(false);
+    expect(isPayrollRunOverlap(exclusion('23505', 'payroll_runs_no_overlap'))).toBe(false);
+    expect(isPayrollRunOverlap(new Error('boom'))).toBe(false);
+  });
+});
+
+describe('isVisitOnePerBooking', () => {
+  it('matches a unique violation of visits_one_per_booking, from a model call or a raw query', () => {
+    expect(isVisitOnePerBooking(violation('visits_one_per_booking'))).toBe(true);
+    expect(isVisitOnePerBooking(violation('visits_one_per_booking', 'P2010'))).toBe(true);
+    expect(isVisitOnePerBooking(violation('payments_reference_unique'))).toBe(false);
+    expect(isVisitOnePerBooking(new Error('boom'))).toBe(false);
   });
 });
 
