@@ -21,6 +21,8 @@ import {
 import { PUBLIC_API_BASE } from '../../../env';
 import { ApiProblem, api } from '../../../lib/api/client';
 import { useInstallListener } from '../../../lib/pwa/use-install-capability';
+import { getShell } from '../../../lib/shell/get-shell';
+import { useGoogleHandoff } from '../../../lib/shell/use-google-handoff';
 import { navigation } from '../../../lib/session/navigate';
 import type { SignedOutKey } from '../../../lib/session/return-to';
 
@@ -64,13 +66,27 @@ const problemOf = (error: unknown): ApiProblem | undefined =>
 
 export function LoginScreen({ signedOut, googleNotLinked = false, returnTo }: LoginScreenProps) {
   const t = useTranslations('auth');
+  const tError = useTranslations('error');
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
   const [sent, setSent] = useState<{ readonly email: string; readonly at: number }>();
   // Chrome's install prompt may already be offered before the first sign-in (add-pwa-install design D6).
   useInstallListener();
 
+  const handoff = useGoogleHandoff();
+
+  // *Continue with Google* by what the page can see, never by the user agent (add-android-shell reading
+  // 1 · AD-PWA-02): the app's bridge → the system browser and a poll (`shell`); the installed iPhone app
+  // → the same with a top-level navigation (`pwa`); anything else → the direct redirect.
   const google = () => {
+    if (getShell() !== null) {
+      void handoff.start('shell');
+      return;
+    }
+    if ('standalone' in navigator && navigator.standalone === true) {
+      void handoff.start('pwa');
+      return;
+    }
     const query = returnTo === undefined ? '' : `?return_to=${encodeURIComponent(returnTo)}`;
     navigation.assign(`${PUBLIC_API_BASE}/auth/google/start${query}`);
   };
@@ -100,6 +116,25 @@ export function LoginScreen({ signedOut, googleNotLinked = false, returnTo }: Lo
           className="rounded-md border border-destructive p-3 text-destructive"
         >
           {t('login.googleNotLinked')}
+        </p>
+      ) : null}
+
+      {handoff.state.kind === 'expired' ? (
+        <p
+          role="alert"
+          data-testid="login-handoff-expired"
+          className="rounded-md border border-destructive p-3 text-destructive"
+        >
+          {t('handoff.expired')}
+        </p>
+      ) : null}
+      {handoff.state.kind === 'refused' ? (
+        <p
+          role="alert"
+          data-testid="login-handoff-refused"
+          className="rounded-md border border-destructive p-3 text-destructive"
+        >
+          {tError(handoff.state.code, { retry_after: handoff.state.retryAfter ?? 60 })}
         </p>
       ) : null}
 

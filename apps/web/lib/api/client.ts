@@ -1,9 +1,10 @@
 import { HttpStatus, type Problem } from '@point/shared';
 
 import { PUBLIC_API_BASE } from '../../env';
+import { getShell } from '../shell/get-shell';
 
 // The staff app's API client (API-AUTH-02 · API-AUD-02 · AD-AUTH-01 · AD-PERM-03 · design D17): a
-// relative base on the app's own origin, the app header the CSRF guard needs and `X-Client: web` on
+// relative base on the app's own origin, the app header the CSRF guard needs and `X-Client` (`web`, or the app's own name when a shell bridge is present — API-AUD-02) on
 // every call, a problem body turned into `ApiProblem`. One 401 handler, one 403 handler and one handler
 // of 503 `maintenance`, installed by the session layer: a lost session goes to the login screen, an
 // unexpected 403 refetches `/me` once, maintenance mode replaces the screen with its notice (API-AUTH-06 ·
@@ -96,7 +97,7 @@ async function send<T>(
     credentials: 'same-origin',
     headers: {
       'X-Requested-With': 'point-app',
-      'X-Client': 'web',
+      'X-Client': getShell()?.capabilities().client ?? 'web',
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       ...headers,
     },
