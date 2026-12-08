@@ -12,12 +12,20 @@ export function countText(count: number): string | null {
 }
 
 /** Place inside a `relative` box around the icon. */
-export function CountBadge({ count }: { readonly count: number }) {
+export function CountBadge({
+  count,
+  testId,
+}: {
+  readonly count: number;
+  /** A stable test id on the badge itself (e.g. `bell-badge`). */
+  readonly testId?: string;
+}) {
   const text = countText(count);
   if (text === null) return null;
   return (
     <span
       data-slot="count-badge"
+      data-testid={testId}
       className="absolute start-full -top-1.5 -ms-2.5 h-5 min-w-5 rounded-full bg-destructive px-1 text-center text-xs leading-[19px] font-semibold [&:lang(my)]:leading-[23px] text-destructive-foreground tabular-nums"
     >
       {text}

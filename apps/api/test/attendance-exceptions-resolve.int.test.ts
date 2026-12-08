@@ -292,6 +292,25 @@ describe('add-attendance-records · attendance · An exception becomes leave, fr
     );
   });
 
+  it('leave_id and create_leave belong to LEAVE only: EXCUSED with create_leave is 400 validation and writes no leave', async () => {
+    const id = await lateOf('E005', '2026-10-05');
+    const leave = await leaveRow(t.prisma, { employee: 'E005', start: '2026-10-05' });
+    const answers = [
+      await resolve(hnin, id, {
+        status: 2,
+        reason: 'Bus broke down',
+        create_leave: { leave_type_id: leaveTypes.PAID_LEAVE, day_portion: DayPortion.FULL },
+      }),
+      await resolve(hnin, id, { status: 3, leave_id: leave }),
+      await resolve(hnin, id, { status: 1, leave_id: leave }),
+    ];
+    expect(answers.map((res) => [res.status, res.body.code])).toStrictEqual(
+      Array.from({ length: 3 }, () => [400, 'validation']),
+    );
+    expect(await t.prisma.leaves.count()).toBe(1);
+    expect((await row(id)).status).toBe(Status.OPEN);
+  });
+
   it('LEAVE needs exactly one of leave_id and create_leave — both, or neither, is 400 validation', async () => {
     const id = await lateOf('E005', '2026-10-05');
     const leave = await leaveRow(t.prisma, { employee: 'E005', start: '2026-10-05' });

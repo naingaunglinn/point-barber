@@ -13,6 +13,7 @@ const none: ActionRights = {
   sale_finish_override: false,
   sale_adjust: false,
   sale_refund: false,
+  sale_override_price: false,
   sale_delete: false,
 };
 const manager: ActionRights = {
@@ -21,6 +22,7 @@ const manager: ActionRights = {
   sale_finish_override: true,
   sale_adjust: false,
   sale_refund: false,
+  sale_override_price: true,
   sale_delete: true,
 };
 const open = (visit: number) => ({ sale_status: SaleStatus.OPEN, visit_status: visit });
@@ -81,6 +83,7 @@ describe('saleActions', () => {
       finish_needs_reason: true,
       mark_incomplete: true,
       ...absent,
+      override_price: true,
     });
   });
 
@@ -210,6 +213,50 @@ describe('saleActions', () => {
         finish: true,
         finish_needs_reason: true,
       });
+    });
+  });
+
+  // add-price-override task 3.1 — AD-PERM-02 · P4.SAL.02 · design D1: `override_price` = the code for the sale's
+  // branch on an OPEN sale — no self rule, so the performer without the code never gets it.
+  describe('override_price (add-price-override task 3.1)', () => {
+    const facts = (sale_status: number, performer = false) => ({
+      sale_status,
+      visit_status: VisitStatus.STARTED,
+      is_performer: performer,
+      is_recorder: performer,
+      is_phone_unavailable_recorder: false,
+    });
+
+    it('Ma Hnin (the code at B3) on an OPEN sale: true', () => {
+      expect(saleActions(facts(SaleStatus.OPEN), manager).override_price).toBe(true);
+    });
+
+    it('Ko Aung, the performer without the code: false, though every other control is his', () => {
+      const actions = saleActions(facts(SaleStatus.OPEN, true), none);
+      expect(actions.override_price).toBe(false);
+      expect(actions.edit_lines).toBe(true);
+    });
+
+    it('a holder who also performed the line keeps the flag (P4-RULE-05: no self rule)', () => {
+      expect(saleActions(facts(SaleStatus.OPEN, true), manager).override_price).toBe(true);
+    });
+
+    it.each([
+      ['FINISHED', SaleStatus.FINISHED],
+      ['CANCELLED', SaleStatus.CANCELLED],
+    ])('Ma Hnin on a %s sale: false', (_name, status) => {
+      expect(saleActions(facts(status), manager).override_price).toBe(false);
+    });
+
+    it('a sale without a visit: the holder on an OPEN one, nobody else', () => {
+      const sale = { sale_status: SaleStatus.OPEN, is_creator: true, can_finish: false };
+      expect(visitlessSaleActions({ ...sale, is_creator: false }, manager).override_price).toBe(
+        true,
+      );
+      expect(visitlessSaleActions(sale, none).override_price).toBe(false);
+      expect(
+        visitlessSaleActions({ ...sale, sale_status: SaleStatus.FINISHED }, manager).override_price,
+      ).toBe(false);
     });
   });
 

@@ -191,6 +191,10 @@ describe('add-settings-store · settings · The settings of this change and thei
   it('holds the keys of design D3, its notes and add-schedule-patterns in AD-SET-01 group order, by key inside a module', () => {
     expect(STORE.map((entry) => `${entry.module} ${entry.key}`)).toStrictEqual([
       'booking booking.advance_window_days',
+      // add-public-booking-modal task 1.2 — Part 3 §10, by key (not client-readable).
+      'booking booking.customer_change_cutoff_minutes',
+      'booking booking.public_max_services',
+      'booking booking.public_rate_limit_per_hour',
       'booking booking.slot_interval_minutes',
       'booking home_service.transport_fee_amount',
       'booking home_service.travel_minutes',
@@ -233,6 +237,9 @@ describe('add-settings-store · settings · The settings of this change and thei
     expect(Object.fromEntries(STORE.map((entry) => [entry.key, entry.default]))).toStrictEqual({
       'booking.slot_interval_minutes': 15,
       'booking.advance_window_days': 14,
+      'booking.public_max_services': 5, // add-public-booking-modal · owner PB2 ★
+      'booking.public_rate_limit_per_hour': 10, // owner PB-E = A
+      'booking.customer_change_cutoff_minutes': 120, // owner PB-E = A
       'sales.discount_round_to_amount': 100, // owner B6 — the nearest 100 Ks
       'sales.tax_enabled': false, // D-PAY-08 — OFF
       'sales.service_charge_enabled': false, // D-PAY-08 — OFF
@@ -328,6 +335,9 @@ describe('add-settings-store · settings · The settings of this change and thei
   it('the limits of owner SS3 and the choices of D-BKG-07, D-PAY-07 and D-PLT-03', () => {
     expect(Object.fromEntries(STORE.map((entry) => [entry.key, entry.validation]))).toStrictEqual({
       'booking.advance_window_days': { unit: 'days', min: 0 },
+      'booking.customer_change_cutoff_minutes': { unit: 'minutes', min: 0 },
+      'booking.public_max_services': { min: 1, max: 100 },
+      'booking.public_rate_limit_per_hour': { min: 1 },
       'booking.slot_interval_minutes': { unit: 'minutes', choices: [5, 10, 15, 30] },
       'home_service.transport_fee_amount': { unit: 'MMK', min: 0 },
       'home_service.travel_minutes': { unit: 'minutes', min: 0 },

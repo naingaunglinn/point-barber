@@ -30,11 +30,13 @@ import {
 import { ChipToggle } from '../../../../../components/stock/ChipToggle';
 import { TransferStatusCell } from '../../../../../components/transfers/TransferStatusCell';
 import { screenProblem } from '../../../../../lib/pos/problem';
+import { useRealtime } from '../../../../../lib/realtime/use-realtime';
 import { useBranch } from '../../../../../lib/session/branch';
 import { MainQueryState, RefusedPage } from '../../../../../lib/session/main-query-state';
 import { useMe } from '../../../../../lib/session/use-me';
 import { useTransferAccess } from '../../../../../lib/transfers/access';
 import { useTransfers } from '../../../../../lib/transfers/queries';
+import { TRANSFERS_REALTIME_MAP } from '../../../../../lib/transfers/transfers-map';
 import { useBranchName } from '../../../../../lib/transfers/use-names';
 
 // /stock/transfers — Transfers (add-stock-transfers spec "The transfers screens" · AD-STK-04 · AD-CMP-05 ·
@@ -65,6 +67,7 @@ const isFlag = (value: string | null): value is TransferFlag =>
 
 function TransfersList() {
   const t = useTranslations('transfers');
+  useRealtime(TRANSFERS_REALTIME_MAP);
   const search = useSearchParams();
   const router = useGuardedRouter();
   const access = useTransferAccess();

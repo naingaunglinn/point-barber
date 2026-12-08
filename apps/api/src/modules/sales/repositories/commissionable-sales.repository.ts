@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { SaleAdjustmentType, SaleItemLineType, SaleStatus } from '@point/shared';
+import { SaleItemLineType, SaleStatus } from '@point/shared';
 import { z } from 'zod';
 
 import { Prisma } from '../../../generated/prisma/client.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import type { CommissionableRequest } from '../../commission/index.js';
+import { EFFECTIVE_PERFORMER, NET_OF_LINE, REFUNDED_OF_LINE } from './effective-performer-lines.js';
 
 // The commissionable base of add-commission-plans design D6 (P5.CMS.01 · P5-RULE-02 · D-COM-02 · D-COM-03 ·
 // CG-DB-05): one `$queryRaw` tagged template whose `VALUES` list holds the requests, whatever their number.
@@ -33,7 +34,7 @@ export class CommissionableSalesRepository {
     );
     const rows = await tx.$queryRaw<unknown[]>`
       WITH req (key, employee_id, branch_id, from_date, to_date, before_at) AS (VALUES ${values})
-      SELECT req.key AS key, COALESCE(sum(GREATEST(si.line_total_amount - COALESCE(refunded.amount, 0), 0)), 0)::bigint AS base
+      SELECT req.key AS key, COALESCE(sum(${NET_OF_LINE}), 0)::bigint AS base
       FROM req
       LEFT JOIN sales s
         ON s.status = ${SaleStatus.FINISHED}
@@ -44,12 +45,8 @@ export class CommissionableSalesRepository {
         ON si.sale_id = s.id
        AND si.line_type = ${SaleItemLineType.SERVICE}
        AND si.removed_at IS NULL
-       AND COALESCE(
-             (SELECT sa.new_employee_id FROM sale_adjustments sa
-               WHERE sa.sale_item_id = si.id AND sa.adjustment_type = ${SaleAdjustmentType.PERFORMER}
-               ORDER BY sa.adjusted_at DESC, sa.id DESC LIMIT 1),
-             si.performed_by_employee_id) = req.employee_id
-      LEFT JOIN LATERAL (SELECT sum(ri.amount) AS amount FROM refund_items ri WHERE ri.sale_item_id = si.id) refunded ON true
+       AND ${EFFECTIVE_PERFORMER} = req.employee_id
+      ${REFUNDED_OF_LINE}
       GROUP BY req.key`;
     return rows.map((row) => rowSchema.parse(row));
   }
