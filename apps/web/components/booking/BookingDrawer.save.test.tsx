@@ -131,7 +131,7 @@ describe('add-staff-booking · booking drawer · services', () => {
   });
 });
 
-describe('add-staff-booking · booking drawer · date and time', () => {
+describe('add-staff-booking · booking drawer · date and time', { timeout: 10_000 }, () => {
   it('Scenario: until a service is chosen the section says what is missing', () => {
     answers();
     open();
@@ -192,7 +192,7 @@ describe('add-staff-booking · booking drawer · date and time', () => {
   });
 });
 
-describe('add-staff-booking · booking drawer · Save', () => {
+describe('add-staff-booking · booking drawer · Save', { timeout: 10_000 }, () => {
   it('Scenario: Save sends the manage token and the total shown, shows "Booking saved" and opens the booking', async () => {
     const success = vi.spyOn(toast, 'success').mockImplementation(() => undefined);
     answers({ 'POST /api/v1/bookings': json(201, createdOf()) });

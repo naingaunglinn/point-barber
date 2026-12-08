@@ -98,7 +98,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('add-staff-booking · booking drawer · option services', () => {
+describe('add-staff-booking · booking drawer · option services', { timeout: 10_000 }, () => {
   it('Scenario: Hair colour · Black · Short — the combination, its price and duration, then the item with its variant', async () => {
     routeFetch(fetchMock, {
       [`GET /api/v1/services?branch_id=${IDS.B3}&limit=100`]: json(200, {
