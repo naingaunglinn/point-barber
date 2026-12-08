@@ -50,10 +50,10 @@ async function timed(person: 'E001' | 'E002', path: string): Promise<number> {
 
 describe('audit · The log is read-only and reading it writes no audit row — the load test', () => {
   it('holds the rows', async () => {
-    const [{ n }] = await t.prisma.$queryRaw<
+    const rows = await t.prisma.$queryRaw<
       { n: bigint }[]
     >`SELECT count(*)::bigint AS n FROM audit_events`;
-    expect(Number(n)).toBeGreaterThanOrEqual(ROWS);
+    expect(Number(rows[0]?.n ?? 0n)).toBeGreaterThanOrEqual(ROWS);
   });
 
   it('lists a page over 366 days inside the budget for the company admin and for a branch manager', async () => {
@@ -75,7 +75,7 @@ describe('audit · The log is read-only and reading it writes no audit row — t
     let worst = 0;
     for (let page = 0; page < 6; page += 1) {
       const started = performance.now();
-      const res = await t.http
+      const res: { status: number; body: { next_cursor: string | null } } = await t.http
         .get(
           `/api/v1/audit-events?${FULL_YEAR}&limit=100${cursor === null ? '' : `&cursor=${cursor}`}`,
         )
