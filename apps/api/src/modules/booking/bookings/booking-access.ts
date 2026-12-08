@@ -27,6 +27,8 @@ import { BookingsRepository } from '../repositories/bookings.repository.js';
 export const BOOKING_ROUTE_KEYS = [
   routeKey('GET', '/v1/bookings/:id'),
   routeKey('PATCH', '/v1/bookings/:id'),
+  // add-booking-reschedule-cancel design D2: the preview.
+  routeKey('POST', '/v1/bookings/:id/reschedule/preview'),
 ];
 
 export const BOOKING_SELF_CREATE = 'booking.selfCreate';

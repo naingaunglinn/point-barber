@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MeResponse } from '@point/shared';
@@ -10,12 +10,13 @@ import { json, renderStaff } from '../../test/render';
 import { SCHEDULE_PEOPLE } from '../../test/schedule-fixtures';
 
 // add-leave-requests task 6.1 — "Team › Leave for holders of a leave code" (AD-NAV-02 · AD-NAV-06 ·
-// AD-NAV-07 · AD-PERM-03 · design D10): *My leave* is in the user menu and More for Ko Aung, Ma Hnin and
+// AD-NAV-07 · AD-PERM-03 · design D10): *My schedule*, *My leave*, *Clock in/out* and *My attendance* are in the user menu (admin-panel.md "user menu | Me"); *My leave* is also in More for Ko Aung, Ma Hnin and
 // U Kyaw Zin; the rail module Team carries Leave for a holder of a leave code, and for Ko Aung there is
 // no Team entry; `/leave/<id>` opens the drawer on Team or on Me by the grants.
 const replace = vi.hoisted(() => vi.fn<(url: string) => void>());
+const push = vi.hoisted(() => vi.fn<(url: string) => void>());
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace, refresh: vi.fn() }),
+  useRouter: () => ({ push, replace, refresh: vi.fn() }),
   usePathname: () => '/today',
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -30,6 +31,7 @@ const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
   fetchMock.mockReset();
   replace.mockReset();
+  push.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   routeFetch(fetchMock, { 'GET /api/v1/me/visits?status=1&status=2': json(200, { items: [] }) });
 });
@@ -92,7 +94,7 @@ describe('add-leave-requests · leave · Team › Leave is shown only to holders
   });
 
   it.each(['aung', 'hnin', 'kyawZin'] as const)(
-    'Scenario: the user menu of %s carries My leave',
+    'Scenario: the user menu of %s carries My schedule, My leave, Clock in/out and My attendance',
     async (who) => {
       fetchMock.mockImplementation((url) =>
         Promise.resolve(
@@ -104,11 +106,20 @@ describe('add-leave-requests · leave · Team › Leave is shown only to holders
           <p data-testid="page">{PAGE}</p>
         </SessionLayer>,
       );
-      const link = await screen.findByTestId('user-menu-my-leave');
-      expect([link.textContent, link.getAttribute('href')]).toStrictEqual([
+      fireEvent.pointerDown(await screen.findByTestId('user-menu-toggle'), {
+        button: 0,
+        pointerType: 'mouse',
+      });
+      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toStrictEqual([
+        'My schedule',
         'My leave',
-        '/me/leave',
+        'Clock in/out',
+        'My attendance',
+        'My devices',
+        'Sign out',
       ]);
+      fireEvent.click(screen.getByTestId('user-menu-my-leave'));
+      expect(push).toHaveBeenCalledWith('/me/leave');
       cleanup();
     },
   );

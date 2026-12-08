@@ -5,6 +5,8 @@ import { PeopleModule } from '../people/index.js';
 import { PayrollInputRegistry } from './inputs/payroll-input-registry.js';
 import { PlatformModule } from '../platform/index.js';
 import { PayrollAssignmentUsage } from './assignment-usage/payroll-assignment-usage.js';
+import { PayrollCategories } from './categories/payroll-categories.js';
+import { PayrollCategoriesController } from './categories/payroll-categories.controller.js';
 import { PayrollLock } from './payroll-lock/payroll-lock.js';
 import { PayrollPublishedCommission } from './published-commission/payroll-published-commission.js';
 import { ReceivablePresenter } from './receivables/receivable.presenter.js';
@@ -14,6 +16,7 @@ import { ReceivableRecipients } from './receivables/receivable-recipients.js';
 import { ReceivablesController } from './receivables/receivables.controller.js';
 import { ReceivablesRepository } from './receivables/receivables.repository.js';
 import { Receivables } from './receivables/receivables.service.js';
+import { PayrollCategoriesRepository } from './repositories/payroll-categories.repository.js';
 import { PayrollRunsRepository } from './repositories/payroll-runs.repository.js';
 import { PayrollRunRecipients } from './runs/payroll-run-recipients.js';
 import { PayrollRunsController } from './runs/payroll-runs.controller.js';
@@ -29,11 +32,18 @@ import { SalaryReads } from './salaries/salary-reads.js';
 // start-up (add-commission-plans design D1).
 @Module({
   imports: [PeopleModule, PlatformModule, CommissionModule],
-  controllers: [ReceivablesController, PayrollRunsController, SalariesController],
+  controllers: [
+    ReceivablesController,
+    PayrollRunsController,
+    SalariesController,
+    PayrollCategoriesController,
+  ],
   providers: [
     PayrollRunsRepository,
     PayrollRunRecipients,
     PayrollRuns,
+    PayrollCategoriesRepository,
+    PayrollCategories,
     SalariesRepository,
     Salaries,
     SalaryReads,
@@ -48,7 +58,14 @@ import { SalaryReads } from './salaries/salary-reads.js';
     ReceivableRecipients,
     Receivables,
   ],
-  exports: [PayrollLock, PayrollInputRegistry, PayrollRuns, ReceivableReads, SalaryReads],
+  exports: [
+    PayrollCategories,
+    PayrollLock,
+    PayrollInputRegistry,
+    PayrollRuns,
+    ReceivableReads,
+    SalaryReads,
+  ],
 })
 export class PayrollModule implements OnModuleInit {
   constructor(

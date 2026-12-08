@@ -184,6 +184,8 @@ export function reviewOf(
     HAIR_COLOUR_BLACK: 3,
     SHAMPOO: 3,
   },
+  /** The last unit cost of each product, as the API gives it to a `purchase.view` holder; absent = null. */
+  costs: Partial<Record<CountProduct, number | null>> = {},
 ): CountReview {
   const all = (Object.keys(PRODUCTS) as CountProduct[]).map((product) => {
     const { item, expected } = PRODUCTS[product];
@@ -196,7 +198,7 @@ export function reviewOf(
       difference_quantity: value === null ? null : value - expected,
       adjustment_reason: null,
       note: null,
-      last_unit_cost_amount: null,
+      last_unit_cost_amount: costs[product] ?? null,
     };
   });
   const items = all.filter((line) =>
@@ -206,6 +208,17 @@ export function reviewOf(
         ? line.counted_quantity === null
         : line.difference_quantity !== null && line.difference_quantity !== 0,
   );
+  const known = all.filter(
+    (line) => line.difference_quantity !== null && line.last_unit_cost_amount !== null,
+  );
+  const approx =
+    known.length === 0
+      ? null
+      : known.reduce(
+          (sum, line) =>
+            sum + Math.abs(line.difference_quantity ?? 0) * (line.last_unit_cost_amount ?? 0),
+          0,
+        );
   const differences = all.flatMap((line) =>
     line.difference_quantity === null ? [] : [line.difference_quantity],
   );
@@ -220,7 +233,8 @@ export function reviewOf(
       different: differences.filter((value) => value !== 0).length,
       short_quantity: differences.filter((value) => value < 0).reduce((sum, v) => sum - v, 0),
       over_quantity: differences.filter((value) => value > 0).reduce((sum, v) => sum + v, 0),
-      approx_cost_amount: null,
+      // Σ |difference| × last unit cost over the counted lines whose cost is known; null when none is (P6.CNT.06).
+      approx_cost_amount: approx,
     },
   });
 }
