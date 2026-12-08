@@ -76,13 +76,19 @@ export class BookingCancel {
       { reason_id: reason.id, note, actor: input.actor, user_id: userId },
       this.clock.now(),
     );
-    const label = reason.name_en ?? reason.name_mm;
+    // Recorded reading 10 (API-AUD-01 "including `reason`"): the reason's `name_mm`, then " · " and the note when one is given.
     const event = {
       action: input.audit?.action ?? BOOKING_CANCEL,
       entity_type: 'bookings',
       entity_id: id,
       branch_id: booking.branch_id,
-      reason: note === null ? label : `${label}: ${note}`,
+      reason: note === null ? reason.name_mm : `${reason.name_mm} · ${note}`,
+      after: {
+        cancel_reason_id: reason.id,
+        system_code: reason.system_code,
+        note,
+        cancelled_by_actor: input.actor,
+      },
     };
     if (input.audit?.source === 'system') this.audit.emitSystem(event);
     else await this.audit.emit(event);

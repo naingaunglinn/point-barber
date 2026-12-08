@@ -67,7 +67,16 @@ describe('BookingCancel.cancel — the audit argument', () => {
     });
     expect(audit.emitSystem).not.toHaveBeenCalled();
     expect(audit.emit).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'booking.cancel', reason: 'Customer no-show' }),
+      expect.objectContaining({
+        action: 'booking.cancel',
+        reason: 'Customer မလာ',
+        after: {
+          cancel_reason_id: reason.id,
+          system_code: 1,
+          note: null,
+          cancelled_by_actor: BookingCancelActor.STAFF,
+        },
+      }),
     );
   });
 

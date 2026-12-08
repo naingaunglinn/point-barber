@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
+import { BookingCancelActor } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import { DomainEvents } from '../src/common/events/domain-events.js';
@@ -243,8 +244,13 @@ describe('release, audit and event (P3-RULE-13 · API-AUD-01 · API-RT-03)', () 
     const rows = await auditRows(su);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.branch_id).toBe(B3);
-    expect(rows[0]?.reason).toContain('Other');
-    expect(rows[0]?.reason).toContain('wrong phone');
+    // recorded reading 10: name_mm, " · ", the note
+    expect(rows[0]?.reason).toBe('Other · wrong phone');
+    expect(rows[0]?.after_data).toMatchObject({
+      system_code: null,
+      note: 'wrong phone',
+      cancelled_by_actor: BookingCancelActor.STAFF,
+    });
   });
 
   it('Scenario: booking.cancelled goes to branch B3 and Ko Aung’s user, without reason_system_code; no-show carries 1', async () => {
