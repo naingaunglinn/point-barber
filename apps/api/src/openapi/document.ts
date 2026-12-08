@@ -248,6 +248,9 @@ import {
   warningSchema,
   notificationListSchema,
   notificationSchema,
+  notificationTypeListSchema,
+  notificationTypeSchema,
+  notificationTypeUpdateSchema,
   readAllBodySchema,
   readAllResultSchema,
   unreadCountSchema,
@@ -2554,6 +2557,53 @@ const NOTIFICATION_PATHS = {
     },
   },
 };
+// add-notifications-inbox task 7.7 — P8.NTT.01 / 02: the notification types of Settings (company master).
+const NOTIFICATION_TYPE_PATHS = {
+  '/notification-types': {
+    get: {
+      tags: ['notifications'],
+      operationId: 'notificationTypeList',
+      summary: 'Notification types — notification.view+ (P8.NTT.01)',
+      'x-permission': 'notification.view+ (company master — read-only at branch scope)',
+      parameters: [
+        {
+          name: 'category',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [1, 2, 3, 4, 5, 6] } },
+          style: 'form',
+          explode: true,
+        },
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('NotificationTypeList') },
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/notification-types/{code}': {
+    patch: {
+      tags: ['notifications'],
+      operationId: 'notificationTypeUpdate',
+      summary: 'Switch a type on or off — notification.update (P8.NTT.02)',
+      'x-permission': 'notification.update (company master — company scope)',
+      parameters: [
+        { name: 'code', in: 'path', required: true, schema: { type: 'string' } },
+        X_REQUESTED_WITH,
+      ],
+      requestBody: { required: true, ...json('NotificationTypeUpdate') },
+      responses: {
+        '200': { description: 'OK', ...json('NotificationType') },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+        '409': PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 const customerOk = { '200': { description: 'OK', ...json('Customer') } };
 const CUSTOMER_PATHS = {
   '/customers': {
@@ -3492,6 +3542,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...LEAVE_TYPE_PATHS,
       ...LEAVE_PATHS,
       ...NOTIFICATION_PATHS,
+      ...NOTIFICATION_TYPE_PATHS,
       ...TRANSFER_PATHS,
       ...PAYROLL_RUN_PATHS,
       ...COUNT_PATHS,
@@ -3510,6 +3561,9 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ReadAllRequest: schema(readAllBodySchema, 'input'),
         ReadAllResult: schema(readAllResultSchema),
         UnreadCount: schema(unreadCountSchema),
+        NotificationType: schema(notificationTypeSchema),
+        NotificationTypeList: schema(notificationTypeListSchema),
+        NotificationTypeUpdate: schema(notificationTypeUpdateSchema, 'input'),
         BranchAssignment: schema(branchAssignmentSchema),
         BranchSummary: schema(branchSummarySchema),
         Grant: schema(grantSchema),

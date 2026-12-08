@@ -111,6 +111,7 @@
   "not_multiple_of": "Use steps of 0.5, for example 4.5.",
   "not_must_return": "Only cash that must be returned can have a return.",
   "not_sold_here": "This service is not sold at this branch.",
+  "notification_mandatory": "This type is required and cannot be turned off.",
   "nothing_to_count": "There is no product to count here.",
   "once_per_customer": "This customer has already used this code",
   "open_sales_exist": "[needs text] open_sales_exist",

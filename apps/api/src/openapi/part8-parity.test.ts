@@ -259,6 +259,32 @@ const PART8: Record<string, Schema> = {
     },
   },
   UnreadCount: { required: ['count'], properties: { count: { type: 'integer' } } },
+  // add-notifications-inbox task 7.7 - P8.NTT.01 / 02 (`NotificationType` and `NotificationTypeUpdate`).
+  NotificationType: {
+    required: [
+      'code',
+      'category',
+      'is_mandatory',
+      'enabled',
+      'default_recipient_rule',
+      'emitted_by',
+      'updated_at',
+    ],
+    properties: {
+      code: { type: 'string' },
+      category: { type: 'integer', enum: [1, 2, 3, 4, 5, 6] },
+      is_mandatory: { type: 'boolean' },
+      enabled: { type: 'boolean' },
+      default_recipient_rule: { type: 'integer', enum: [1, 2, 3, 4] },
+      related_code: { type: ['string', 'null'] },
+      emitted_by: { type: 'string' },
+      updated_at: dateTime,
+    },
+  },
+  NotificationTypeUpdate: {
+    required: ['enabled'],
+    properties: { enabled: { type: 'boolean' }, expected_updated_at: dateTime },
+  },
   ReadAllRequest: { properties: { up_to: dateTime } },
   ReadAllResult: {
     required: ['updated_count', 'unread_count'],
@@ -366,5 +392,31 @@ describe('export operations = OpenAPI Part 8 (add-data-export task 3.7)', () => 
       expect(ok?.content?.['application/json']?.schema).toStrictEqual({
         $ref: `#/components/schemas/${ref}`,
       });
+  });
+});
+
+// add-notifications-inbox task 7.7 — the two operations of the notification types: the operation id, the
+// permission and the status codes of part8-platform.yaml.
+describe('the notification type paths = OpenAPI Part 8 (add-notifications-inbox task 7.7)', () => {
+  const paths = buildOpenApiDocument('0.1.0').paths as Record<
+    string,
+    Record<
+      string,
+      { operationId: string; 'x-permission': string; responses: Record<string, unknown> }
+    >
+  >;
+  it.each([
+    ['/notification-types', 'get', 'notificationTypeList', ['200', '401', '403']],
+    [
+      '/notification-types/{code}',
+      'patch',
+      'notificationTypeUpdate',
+      ['200', '400', '401', '403', '404', '409'],
+    ],
+  ])('%s %s', (path, method, operationId, codes) => {
+    const operation = paths[path]?.[method];
+    expect(operation?.operationId).toBe(operationId);
+    expect(operation?.['x-permission']).toMatch(/^notification\.(view\+|update) /);
+    expect(Object.keys(operation?.responses ?? {}).sort()).toStrictEqual([...codes].sort());
   });
 });

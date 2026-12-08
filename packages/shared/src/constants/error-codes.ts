@@ -190,6 +190,8 @@ export const ErrorCode = {
   LEAVE_OVERLAP: 'leave_overlap',
   // add-leave-types — Part 2 §13b · API-ERR-02 · P2.LVT.04 (task 1.3)
   LEAVE_TYPE_IN_USE: 'leave_type_in_use',
+  // add-notifications-inbox — Part 8 P8.NTT.02 · D-NTF-03 · P8-RULE-19 (task 7.1; 409): a mandatory type is not turned off
+  NOTIFICATION_MANDATORY: 'notification_mandatory',
   // add-walkin-visit-checkout — 423 from the database guard on a finished record (design D9)
   LOCKED: 'locked',
   // add-foundation-auth-access — API-ERR-02 · Part 1 §11b · D4 (task 1.3)

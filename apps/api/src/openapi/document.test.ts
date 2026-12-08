@@ -137,6 +137,8 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       // add-stock-transfers task 4.6 — P6.TRF.02.
       '/me/stock-transfers',
       // add-notifications-inbox task 6.11 — P8.NTF.01 – 05.
+      '/notification-types',
+      '/notification-types/{code}',
       '/notifications',
       '/notifications/read-all',
       '/notifications/unread-count',

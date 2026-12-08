@@ -111,6 +111,7 @@
   "not_multiple_of": "0.5 ခြားနဲ့ ထည့်ပါ၊ ဥပမာ 4.5။",
   "not_must_return": "Only cash that must be returned can have a return.",
   "not_sold_here": "ဒီဝန်ဆောင်မှုကို ဒီဆိုင်ခွဲမှာ မရောင်းပါ။",
+  "notification_mandatory": "ဒီအမျိုးအစားက မဖြစ်မနေ လိုအပ်တာမို့ ပိတ်၍ မရပါ။",
   "nothing_to_count": "ဒီမှာ ရေတွက်စရာ ပစ္စည်း မရှိပါ။",
   "once_per_customer": "ဤဧည့်သည်သည် ဤကုဒ်ကို သုံးပြီးပြီ",
   "open_sales_exist": "[needs text] open_sales_exist",

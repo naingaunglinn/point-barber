@@ -6,7 +6,7 @@ import { wireDateTime } from './wire.js';
 
 // add-notifications-inbox design D8 · P8.NTF.01 / 02 · OpenAPI Part 8 `Notification`: the schemas of the
 // bell's reads and the body of read-all. Request objects are plain z.object (CG-API-03); responses are strict.
-// The type schemas come with the notification-types part of the change.
+// The notification-type schemas (P8.NTT) are at the end.
 
 const CATEGORIES = Object.values(NotificationCategory);
 
@@ -68,3 +68,35 @@ export const readAllResultSchema = z.strictObject({
   unread_count: z.int().min(0),
 });
 export type ReadAllResult = z.infer<typeof readAllResultSchema>;
+
+/** P8.NTT.01 query: the same repeatable `category` as the bell's list (no paging: there are few types). */
+export const notificationTypeListQuerySchema = z.object({ category: categories.optional() });
+export type NotificationTypeListQuery = z.infer<typeof notificationTypeListQuerySchema>;
+
+/** `default_recipient_rule`: 1 ADMINS · 2 BRANCH_MANAGERS · 3 TARGET_USER · 4 BRANCH_STAFF (P8-RULE-02). */
+const RECIPIENT_RULES = [1, 2, 3, 4] as const;
+
+/** P8.NTT.01: one type as the screen reads it; `related_code` and `emitted_by` come from the catalogue file. */
+export const notificationTypeSchema = z.strictObject({
+  code: z.string(),
+  category: z.literal(CATEGORIES),
+  is_mandatory: z.boolean(),
+  enabled: z.boolean(),
+  default_recipient_rule: z.literal(RECIPIENT_RULES),
+  related_code: z.string().nullable(),
+  emitted_by: z.string(),
+  updated_at: wireDateTime,
+});
+export type NotificationType = z.infer<typeof notificationTypeSchema>;
+
+export const notificationTypeListSchema = z.strictObject({
+  items: z.array(notificationTypeSchema),
+});
+export type NotificationTypeList = z.infer<typeof notificationTypeListSchema>;
+
+/** P8.NTT.02 body (a request object: unknown members are dropped — CG-API-03). */
+export const notificationTypeUpdateSchema = z.object({
+  enabled: z.boolean(),
+  expected_updated_at: wireDateTime.optional(),
+});
+export type NotificationTypeUpdate = z.infer<typeof notificationTypeUpdateSchema>;
