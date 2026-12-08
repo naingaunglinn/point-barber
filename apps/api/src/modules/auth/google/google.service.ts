@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import * as oidc from 'openid-client';
-import { UserStatus } from '@point/shared';
+import { type GoogleStartQuery, UserStatus } from '@point/shared';
 import type { Logger } from 'pino';
 
 import { Clock } from '../../../common/clock/clock.js';
@@ -8,7 +8,8 @@ import { AppConfig } from '../../../common/config/config.js';
 import { TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { LOGGER } from '../../../common/logging/logger.js';
 import { type LoginUser, LoginRepository } from '../repositories/login.repository.js';
-import { type SignInMeta, SignInService } from '../sign-in/sign-in.service.js';
+import { HandoffStore } from '../handoff/handoff-store.js';
+import { type OpenedSession, type SignInMeta, SignInService } from '../sign-in/sign-in.service.js';
 import { GoogleStateStore, safeReturnTo } from './google-state.js';
 
 // Google sign-in in a browser (P1.AUTH.03 / 04 · D-AUTH-08 · ADR-005 · design D7): the
@@ -21,9 +22,13 @@ export const STATE_COOKIE = 'point_oauth_state';
 export const STATE_COOKIE_PATH = '/api/v1/auth/google';
 export const NOT_LINKED = '/login?error=google_not_linked';
 
+/** `token` is the cookie value of a browser sign-in; a shell sign-in is parked and has none. */
 export type CallbackResult =
-  | { readonly ok: true; readonly location: string; readonly token: string }
+  | { readonly ok: true; readonly location: string; readonly token: string | null }
   | { readonly ok: false; readonly location: string };
+
+/** Where the system browser lands after a shell sign-in; `&code=<one-time code>` follows (P1.AUTH.04). */
+export const SHELL_DONE = 'point://auth/handoff?done=1';
 
 type Identity =
   | { readonly kind: 'user'; readonly user: LoginUser; readonly link: boolean }
@@ -38,6 +43,7 @@ export class GoogleSignIn {
     private readonly states: GoogleStateStore,
     private readonly logins: LoginRepository,
     private readonly signIn: SignInService,
+    private readonly handoffs: HandoffStore,
     private readonly runner: TransactionRunner,
     private readonly clock: Clock,
     @Inject(LOGGER) private readonly log: Logger,
@@ -76,16 +82,25 @@ export class GoogleSignIn {
     return this.configuration;
   }
 
-  /** P1.AUTH.03: the authorisation URL and the state for the cookie. */
-  async start(returnTo: string | undefined): Promise<{ location: string; state: string }> {
+  /**
+   * P1.AUTH.03: the authorisation URL and the state for the cookie. A `shell` or `pwa` start also
+   * registers its challenge as pending for 5 minutes, where the callback will park the session.
+   */
+  async start(query: GoogleStartQuery): Promise<{ location: string; state: string }> {
     const configuration = await this.oidcConfig();
     const codeVerifier = oidc.randomPKCECodeVerifier();
     const state = oidc.randomState();
     const nonce = oidc.randomNonce();
+    const handoff =
+      query.client === 'web' || query.challenge === undefined
+        ? undefined
+        : { client: query.client, challenge: query.challenge };
+    if (handoff !== undefined) this.handoffs.begin(handoff.challenge);
     this.states.put(state, {
       codeVerifier,
       nonce,
-      returnTo: safeReturnTo(returnTo, this.config.env.APP_ORIGIN),
+      returnTo: safeReturnTo(query.return_to, this.config.env.APP_ORIGIN),
+      handoff,
     });
     const url = oidc.buildAuthorizationUrl(configuration, {
       redirect_uri: this.redirectUri,
@@ -116,6 +131,11 @@ export class GoogleSignIn {
     if (query.error !== undefined || typeof query.code !== 'string') {
       return this.refuse('google_error', null, null, meta);
     }
+    // A shell or PWA flow whose 5 minutes have passed has nowhere to park: no session is made.
+    const { handoff } = pending;
+    if (handoff !== undefined && !this.handoffs.isPending(handoff.challenge)) {
+      return this.refuse('handoff_expired', null, null, meta);
+    }
 
     let claims: oidc.IDToken | undefined;
     try {
@@ -145,29 +165,62 @@ export class GoogleSignIn {
       return this.refuse(identity.cause, identity.userId, email, meta);
 
     const { user, link } = identity;
-    // The identity is decided again under the row lock (PR #21 review items 3 and 5): two first
-    // sign-ins on one address cannot both link, and a user disabled meanwhile gets no session.
-    const outcome = await this.runner.run(
-      async (tx): Promise<{ token: string } | { refused: string }> => {
-        const locked = await this.logins.lockUser(tx, user.id);
-        if (locked === null) return { refused: 'no_match' };
-        if (locked.status !== UserStatus.ACTIVE && locked.status !== UserStatus.INVITED) {
-          return { refused: 'ineligible' };
-        }
-        const linkedTo = locked.google_subject;
-        if (linkedTo !== null && linkedTo !== subject) return { refused: 'subject_mismatch' };
-        return this.signIn.succeed(
-          tx,
-          locked,
-          'google',
-          this.clock.now(),
-          meta,
-          link && linkedTo === null ? { googleSubject: subject } : {},
-        );
-      },
-    );
+    if (handoff === undefined) {
+      const outcome = await this.openSession(user.id, subject, link, false, meta);
+      if ('refused' in outcome) return this.refuse(outcome.refused, user.id, email, meta);
+      return { ok: true, location: pending.returnTo ?? '/', token: outcome.session.token };
+    }
+
+    if (handoff.client === 'pwa') {
+      // The installed iPhone app needs the browser's confirm step before any session exists (owner B,
+      // 08/Dec/2026); it arrives with the next part, so until then this flow ends as a failed sign-in.
+      return this.refuse('handoff_unavailable', user.id, email, meta);
+    }
+
+    // The shell: the session now, parked behind a one-time code that only the redirect carries.
+    const outcome = await this.openSession(user.id, subject, link, true, meta);
     if ('refused' in outcome) return this.refuse(outcome.refused, user.id, email, meta);
-    return { ok: true, location: pending.returnTo ?? '/', token: outcome.token };
+    // After the commit; undefined only when the 5 minutes ended meanwhile (the poll then answers 401).
+    const code = this.handoffs.park(handoff.challenge, {
+      userId: user.id,
+      sessionId: outcome.session.sessionId,
+      token: outcome.session.token,
+      deviceLabel: outcome.session.deviceLabel,
+    });
+    return {
+      ok: true,
+      location: code === undefined ? SHELL_DONE : `${SHELL_DONE}&code=${code}`,
+      token: null,
+    };
+  }
+
+  /**
+   * One transaction for activation, the session and (browser sign-in) its audit row. The identity is
+   * decided again under the row lock (PR #21 review items 3 and 5): two first sign-ins on one address
+   * cannot both link, and a user disabled meanwhile gets no session.
+   */
+  private openSession(
+    userId: string,
+    subject: string,
+    link: boolean,
+    parked: boolean,
+    meta: SignInMeta,
+  ): Promise<{ readonly session: OpenedSession } | { readonly refused: string }> {
+    return this.runner.run(async (tx) => {
+      const locked = await this.logins.lockUser(tx, userId);
+      if (locked === null) return { refused: 'no_match' };
+      if (locked.status !== UserStatus.ACTIVE && locked.status !== UserStatus.INVITED) {
+        return { refused: 'ineligible' };
+      }
+      const linkedTo = locked.google_subject;
+      if (linkedTo !== null && linkedTo !== subject) return { refused: 'subject_mismatch' };
+      const at = this.clock.now();
+      const options = link && linkedTo === null ? { googleSubject: subject } : {};
+      if (parked)
+        return { session: await this.signIn.openForHandoff(tx, locked, at, meta, options) };
+      const session = await this.signIn.succeed(tx, locked, 'google', at, meta, options);
+      return { session: { ...session, deviceLabel: null } };
+    });
   }
 
   /** D-AUTH-08: by `sub`; at the first Google sign-in by the verified address of an unlinked user. */
