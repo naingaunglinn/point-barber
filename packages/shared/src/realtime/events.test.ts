@@ -28,6 +28,7 @@ import {
   catalogueChanged,
   eligibilityChanged,
   expenseUpdated,
+  exportReady,
   importUpdated,
   incomeUpdated,
   leaveCancelled,
@@ -79,6 +80,7 @@ describe('realtime catalogue — finance entries', () => {
       'catalogue.changed',
       'eligibility.changed',
       'expense.updated',
+      'export.ready',
       'import.updated',
       'income.updated',
       'leave.cancelled',
@@ -150,6 +152,32 @@ describe('realtime catalogue — finance entries', () => {
     expect(
       importUpdated.payload.safeParse({ import_id: ID, status: 2, file_name: 'a.csv' }).success,
     ).toBe(false);
+  });
+
+  it('export.ready carries { export_id, status, file_name, error_code? } for the exports entity', () => {
+    expect(exportReady.entity).toStrictEqual({ type: 'exports', id_member: 'export_id' });
+    expect(Object.keys(exportReady.payload.shape)).toStrictEqual([
+      'export_id',
+      'status',
+      'file_name',
+      'error_code',
+    ]);
+    const done = {
+      export_id: ID,
+      status: 'completed',
+      file_name: 'point-bookings-2026-10-01_2026-10-05.csv',
+    };
+    expect(exportReady.payload.safeParse(done).success).toBe(true);
+    const failed = { ...done, status: 'failed', error_code: 'export_too_large' };
+    expect(exportReady.payload.safeParse(failed).success).toBe(true);
+    expect(exportReady.payload.safeParse({ ...done, status: 'running' }).success).toBe(false);
+    expect(exportReady.payload.safeParse({ ...failed, error_code: 'Boom: stack' }).success).toBe(
+      false,
+    );
+    expect(exportReady.payload.safeParse({ ...done, file_name: 'my secret.csv' }).success).toBe(
+      false,
+    );
+    expect(exportReady.payload.safeParse({ ...done, message: 'text' }).success).toBe(false);
   });
 
   // The two member rules of API-RT-02 over the whole catalogue (task 1.3 replaced the name-regex check that

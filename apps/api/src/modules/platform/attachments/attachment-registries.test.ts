@@ -67,6 +67,21 @@ describe('the registries refuse a second and a late registration', () => {
   });
 });
 
+describe('the optional audit member of a policy (add-employee-documents design D2)', () => {
+  it('is accepted, kept as given and absent on a policy without it', () => {
+    const policies = new AttachmentPolicies();
+    const url = () => ({
+      action: 'employee.document_view',
+      entity_type: 'test_docs',
+      entity_id: 'x',
+    });
+    policies.register({ ...policy('test_docs', 1), audit: { url } });
+    policies.register(policy('test_docs', 2));
+    expect(policies.of('test_docs', 1)?.audit?.url).toBe(url);
+    expect(policies.of('test_docs', 2)?.audit).toBeUndefined();
+  });
+});
+
 describe('the policies of this change', () => {
   const policies = new AttachmentPolicies();
   registerUploadPolicies(policies, () => Promise.resolve(COMPANY));

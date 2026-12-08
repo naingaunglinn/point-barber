@@ -297,6 +297,7 @@ export class BookingsRepository {
         branch_id: true,
         booked_employee_id: true,
         starts_at: true,
+        branches: { select: { code: true } },
         customers: { select: { phone_normalized: true } },
       },
     });
@@ -498,6 +499,7 @@ export interface TokenBooking {
   readonly branch_id: string;
   readonly booked_employee_id: string;
   readonly starts_at: Date;
+  readonly branches: { readonly code: string };
   readonly customers: { readonly phone_normalized: string };
 }
 

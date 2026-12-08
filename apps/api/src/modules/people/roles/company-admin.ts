@@ -6,19 +6,14 @@ import { uuidV7 } from '../../../common/http/uuid-v7.js';
 import { Audit } from '../../platform/index.js';
 import { CatalogueRepository } from '../repositories/catalogue.repository.js';
 import { RoleRepository } from '../repositories/role.repository.js';
+import { type AdminChange, ROLE_CODES, wouldLeaveNone } from './last-admin.js';
 
 // The company admin (P1-RULE-12 · ADR-011 · design D10). A company-admin role is a role whose
 // permission set holds all five role codes; a company admin is an employee with an unrevoked
 // company-scope assignment of such a role — whatever the role is called. Every newly deployed code
 // goes to every company-admin role.
 
-export const ROLE_CODES = [
-  'role.view',
-  'role.create',
-  'role.update',
-  'role.delete',
-  'role.assign',
-] as const;
+export { ROLE_CODES };
 
 @Injectable()
 export class CompanyAdmin {
@@ -58,13 +53,12 @@ export class CompanyAdmin {
   }
 
   /**
-   * Another active company admin exists besides `employeeId` (P1-RULE-12 · P1-RULE-14 · design D7): the
-   * other admin's user status is not read. Call it after `lock`, so that two admins switching each other
-   * off cannot both pass.
+   * The one last-admin function (P1-RULE-12 · P1-RULE-14 · design D4): `true` when `change` would take the last active
+   * company admin — the caller answers 409 `last_admin`. Call it after `lock`, so that two admins switching each other
+   * off cannot both pass; one query reads the company-scope assignments and the change is applied in memory.
    */
-  async otherActiveExists(tx: Tx, employeeId: string): Promise<boolean> {
-    const holders = await this.roles.activeEmployeesCompanyScopeRoleCodes(tx, employeeId);
-    return holders.some((codes) => this.isCompanyAdminRole(codes));
+  async wouldLeaveNone(tx: Tx, change: AdminChange): Promise<boolean> {
+    return wouldLeaveNone(await this.roles.companyScopeAssignments(tx), change);
   }
 
   /** Adds newly created codes to every company-admin role; one role.permissions_set row each. */

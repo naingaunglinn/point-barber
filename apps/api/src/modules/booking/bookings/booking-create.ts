@@ -54,6 +54,15 @@ export interface BookingCreated {
   readonly manage_url: string;
 }
 
+/** What identifies a booking for a repeated manage token; the branch by id (staff) or by code (website). */
+export interface ReplayKey {
+  readonly manage_token: string;
+  readonly branch: { readonly id: string } | { readonly code: string };
+  readonly booked_employee_id: string;
+  readonly starts_at: string;
+  readonly phone: string;
+}
+
 @Injectable()
 export class BookingCreate {
   constructor(
@@ -91,12 +100,19 @@ export class BookingCreate {
     const manageUrl = this.token.url(body.manage_token);
 
     // Step 1: a lock-free look, then the blocking token lock and a second look — a replay or a mismatch writes nothing.
-    let known = await this.bookings.findByTokenHash(tx, hash);
+    const key = {
+      manage_token: body.manage_token,
+      branch: { id: body.branch_id },
+      booked_employee_id: body.booked_employee_id,
+      starts_at: body.starts_at,
+      phone: body.phone,
+    };
+    let known = await this.lookupReplay(tx, key);
     if (known === null) {
       await this.tokenLock.acquire(tx, hash);
-      known = await this.bookings.findByTokenHash(tx, hash);
+      known = await this.lookupReplay(tx, key);
     }
-    if (known !== null) return this.replay(tx, known, body, manageUrl);
+    if (known !== null) return this.replay(tx, known, manageUrl);
 
     const startsAt = toDate(body.starts_at);
     const businessDate = businessDateOf(startsAt);
@@ -254,20 +270,29 @@ export class BookingCreate {
     };
   }
 
-  /** A repeated token: the same booking answers 200 with the stored booking; another one is 422 (API-IDEM-03). */
-  private async replay(
-    tx: Tx,
-    known: TokenBooking,
-    body: BookingCreateBody,
-    manageUrl: string,
-  ): Promise<BookingCreated> {
-    const phone = normalizePhone(body.phone);
+  /**
+   * The lock-free look of step 1 (add-staff-booking D4 · API-IDEM-03; exported for the website create, add-public-booking-modal
+   * design D6 step 2, which runs it before any limit): the stored booking of a repeated token, `null` for a new one;
+   * a token with other identifying fields is 422 `idempotency_mismatch`. It writes and counts nothing.
+   */
+  async lookupReplay(db: Tx, key: ReplayKey): Promise<TokenBooking | null> {
+    const known = await this.bookings.findByTokenHash(db, this.token.hash(key.manage_token));
+    if (known === null) return null;
+    const branchOk =
+      'id' in key.branch
+        ? known.branch_id === key.branch.id
+        : known.branches.code.toUpperCase() === key.branch.code.toUpperCase();
     const same =
-      known.branch_id === body.branch_id &&
-      known.booked_employee_id === body.booked_employee_id &&
-      known.starts_at.getTime() === toDate(body.starts_at).getTime() &&
-      phone === known.customers.phone_normalized;
+      branchOk &&
+      known.booked_employee_id === key.booked_employee_id &&
+      known.starts_at.getTime() === toDate(key.starts_at).getTime() &&
+      normalizePhone(key.phone) === known.customers.phone_normalized;
     if (!same) throw new ProblemException(ErrorCode.IDEMPOTENCY_MISMATCH, 422);
+    return known;
+  }
+
+  /** A repeated token: the same booking answers 200 with the stored booking (API-IDEM-03). */
+  private async replay(tx: Tx, known: TokenBooking, manageUrl: string): Promise<BookingCreated> {
     this.audit.skip();
     const context = RequestContext.current();
     if (context !== undefined) context.idempotent_replayed = true;

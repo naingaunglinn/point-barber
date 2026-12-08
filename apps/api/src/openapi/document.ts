@@ -6,6 +6,7 @@ import {
   allocationSharesSchema,
   attachmentSchema,
   attachmentUploadSchema,
+  documentAttachSchema,
   attendanceEvidenceSchema,
   attendanceExceptionPageSchema,
   attendanceExceptionSchema,
@@ -174,6 +175,7 @@ import {
   reportCatalogItemSchema,
   reportResultSchema,
   metricSchema,
+  myEarningsSchema,
   reportTableSchema,
   receivableCreateSchema,
   receivableSchema,
@@ -583,7 +585,7 @@ const transferListOk = (item: string, withPaging: boolean) => ({
     },
   },
 });
-// add-payroll-runs A2b — P5.RUN.01 – 03 and 15 (Part 5 §9); the rest of the eleven come with their parts.
+// add-payroll-runs A2b — P5.RUN.01 – 04 and 15 (Part 5 §9); the rest of the eleven come with their parts.
 const PAYROLL_RUN_STATUS_QUERY = {
   name: 'status',
   in: 'query',
@@ -631,6 +633,19 @@ const PAYROLL_RUN_PATHS = {
       summary: 'Payroll run detail (P5.RUN.03)',
       'x-permission': 'payroll.view+ (private — company scope)',
       parameters: [ID_PARAMETER],
+      responses: {
+        '200': { description: 'OK', ...json('PayrollRun') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/payroll-runs/{id}/calculate': {
+    post: {
+      tags: ['payroll'],
+      operationId: 'payrollRunCalculate',
+      summary: 'Calculate or recalculate a DRAFT or CALCULATED run (P5.RUN.04)',
+      'x-permission': 'payroll.update (private — company scope)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
       responses: {
         '200': { description: 'OK', ...json('PayrollRun') },
         default: PROBLEM_RESPONSE,
@@ -1690,6 +1705,25 @@ const CANCEL_REASON_LIST = {
 // add-commission-plans A2 / A3 — P5.COM.01, 02 and 04 – 07 as OpenAPI Part 5 writes them; the detail and the
 // six assignment and preview operations come with their controllers (A4 – A6).
 const COMMISSION_PATHS = {
+  // add-commission-estimate — P5.CMS.02: the caller's own figures; 403 `earnings_hidden` while the flag is OFF.
+  '/me/earnings': {
+    get: {
+      tags: ['commission'],
+      operationId: 'myEarnings',
+      summary:
+        'Own sales and commission estimate of a month (P5.CMS.02) — own figures only, no-store',
+      'x-permission': 'self (own-earnings flag ON)',
+      parameters: [
+        {
+          name: 'month',
+          in: 'query',
+          required: false,
+          schema: { type: 'string', pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' },
+        },
+      ],
+      responses: { '200': { description: 'OK', ...json('MyEarnings') }, default: PROBLEM_RESPONSE },
+    },
+  },
   '/commission-plans/{id}': {
     patch: {
       tags: ['commission'],
@@ -3196,6 +3230,97 @@ const SEARCH_PATHS = {
   },
 };
 
+// add-data-export task 3.7 - P8.EXP.01 - 04 (Part 8 `/exports`, `/exports/{id}`, `/exports/{id}/url`): the reads
+// answer 404 for another user's export; the link answers 403 and 409 as design D6 says.
+const EXPORT_PATHS = {
+  '/exports': {
+    post: {
+      tags: ['exports'],
+      operationId: 'exportCreate',
+      summary: 'Export / poster (P8.EXP.01)',
+      'x-permission':
+        '@Staff() + export policy: data.export + the source read right (report, list); website.view+ or attendance_qr.view+ for a poster',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ExportCreate') },
+      responses: {
+        '200': {
+          description: 'CSV / XLSX of at most 5,000 rows, streamed, nothing stored',
+          headers: {
+            'Content-Disposition': {
+              schema: { type: 'string' },
+              description: 'attachment; filename="..."',
+            },
+          },
+          content: {
+            'text/csv': { schema: { type: 'string', format: 'binary' } },
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
+              schema: { type: 'string', format: 'binary' },
+            },
+          },
+        },
+        '202': { description: 'Background export (job export.run)', ...json('Export') },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '422': PROBLEM_RESPONSE,
+      },
+    },
+    get: {
+      tags: ['exports'],
+      operationId: 'exportList',
+      summary: 'My exports (P8.EXP.02)',
+      'x-permission': 'self',
+      responses: {
+        '200': {
+          description: 'The live exports of the caller, newest first, at most 100',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['items'],
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/Export' } },
+                },
+              },
+            },
+          },
+        },
+        '401': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/exports/{id}': {
+    parameters: [ID_PARAMETER],
+    get: {
+      tags: ['exports'],
+      operationId: 'exportGet',
+      summary: 'Export status (P8.EXP.03)',
+      'x-permission': 'self',
+      responses: {
+        '200': { description: 'OK', ...json('Export') },
+        '401': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/exports/{id}/url': {
+    parameters: [ID_PARAMETER],
+    get: {
+      tags: ['exports'],
+      operationId: 'exportUrl',
+      summary: 'Signed download URL of 5 minutes (P8.EXP.04)',
+      'x-permission': 'self; data.export and the source read code are checked at every request',
+      responses: {
+        '200': { description: 'OK', ...json('SignedUrl') },
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+        '409': PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 export function buildOpenApiDocument(version: string): JsonSchema {
   return {
     openapi: '3.1.0',
@@ -3300,6 +3425,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...REPORT_PATHS,
       ...DISCOUNT_CODE_PATHS,
       ...PRICE_OVERRIDE_PATHS,
+      ...EXPORT_PATHS,
     },
     components: {
       schemas: {
@@ -3406,7 +3532,9 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         AttachmentUpload: schema(attachmentUploadSchema, 'input'),
         RemoveRequest: schema(removeRequestSchema, 'input'),
         SignedUrl: schema(signedUrlSchema),
-        // add-data-export task 1.3 - P8.EXP.01 - 04 (Part 8); the paths come with the controller (part B).
+        // add-employee-documents task 1.7 - P8.DOC.02 (Part 8 v1.4); the paths come with the controller (PR 4).
+        DocumentAttach: schema(documentAttachSchema, 'input'),
+        // add-data-export task 1.3 - P8.EXP.01 - 04 (Part 8); the paths are in EXPORT_PATHS.
         Export: schema(exportSchema),
         ExportCreate: schema(exportCreateSchema, 'input'),
         // add-booking-cancel-reasons A2 — P3.CRS.01 / 02 (Part 3 §11 `CancelReason`).
@@ -3559,6 +3687,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         PlanAssignmentCreate: schema(planAssignmentCreateSchema, 'input'),
         PlanAssignmentUpdate: schema(planAssignmentUpdateSchema, 'input'),
         CommissionPreviewItem: schema(commissionPreviewItemSchema),
+        MyEarnings: schema(myEarningsSchema),
         // add-stock-transfers task 4.6 — P6.TRF.01 – 09 (Part 6 §14 · OpenAPI Part 6 1.2.0).
         StockTransfer: schema(stockTransferSchema),
         StockTransferWithWarnings: schema(stockTransferWithWarningsSchema),
