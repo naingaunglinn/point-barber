@@ -1,4 +1,4 @@
-import { ExportFormat, ExportKind } from '@point/shared';
+import { ExportFormat, ExportKind, ExportSize } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import type { PgBoss } from 'pg-boss';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -9,6 +9,7 @@ import { InMemoryStorageService } from '../src/modules/platform/storage/in-memor
 import { StorageService } from '../src/modules/platform/storage/storage.service.js';
 import { attachmentRow } from './builders/attachments.js';
 import { type JobState, jobRow, ownerBoss } from './builders/jobs.js';
+import { cookieOf, createPerson, openSession, testCompany } from './helpers/people.js';
 import { type SeededApp, seededApp } from './helpers/seeded.js';
 import { FixedClock } from './helpers/test-app.js';
 
@@ -17,13 +18,9 @@ const mmt = (local: string) => new Date(`${local}+06:30`);
 const KZ = FIXTURE_IDS.users.E001;
 const KA = FIXTURE_IDS.users.E004;
 const id = (n: number) => `0199a3f2-7c1e-7b3a-9d4e-${String(n).padStart(12, '0')}`;
-const DONE = id(1);
-const EARLY = id(2);
-const OLD = id(3);
-const OTHER = id(4);
-const WAITED = id(5);
-const RUNNING = id(6);
-
+const [DONE, EARLY, OLD, OTHER, WAITED, RUNNING, LOST] = [1, 2, 3, 4, 5, 6, 7].map(id);
+const done = { state: 'completed', output: { row_count: 5001, truncated: false } } as const;
+const failed = { state: 'failed', output: { message: 'export_too_large' } } as const;
 let s: SeededApp;
 let boss: PgBoss;
 let cookie: string;
@@ -43,12 +40,12 @@ async function seed(
       {
         id: exportId,
         requested_by_user_id: user,
-        kind: ExportKind.LIST,
-        key: 'bookings',
-        format: ExportFormat.CSV,
+        kind: ExportKind.BOOKING_QR_POSTER,
+        key: null,
+        format: ExportFormat.PDF,
         query: {},
-        branch_id: null,
-        size: null,
+        branch_id: FIXTURE_IDS.branches.B1,
+        size: ExportSize.A5,
         language: 1,
         row_count: 5001,
         requested_at: created,
@@ -79,8 +76,6 @@ beforeAll(async () => {
   });
   boss = await ownerBoss(s.db.ownerUrl);
   cookie = (await s.signIn('E001')).cookie;
-  const done = { state: 'completed', output: { row_count: 5001, truncated: false } } as const;
-  const failed = { state: 'failed', output: { message: 'export_too_large' } } as const;
   await seed(DONE, KZ, '2026-10-05T11:00:00', done, '2026-10-05T11:00:00');
   await seed(EARLY, KZ, '2026-10-05T08:00:00', failed);
   await seed(OLD, KZ, '2026-10-04T10:00:00', failed);
@@ -92,7 +87,7 @@ afterAll(async () => {
   await s.close();
 });
 
-const get = (path: string) => s.http.get(`/api/v1${path}`).set('Cookie', cookie);
+const get = (path: string, as = cookie) => s.http.get(`/api/v1${path}`).set('Cookie', as);
 
 describe('add-data-export - My exports (P8.EXP.02 / 03)', () => {
   it("Own list at 11:30 AM: the 11:00 and 8:00 exports, newest first; the 25-hour-old and the other user's are absent", async () => {
@@ -122,7 +117,6 @@ describe('add-data-export - My exports (P8.EXP.02 / 03)', () => {
   });
 
   it('A job that waited in the queue: listed at 10:45 PM and at 11:00:00 PM, not at 11:00:01 PM', async () => {
-    const done = { state: 'completed', output: { row_count: 5001, truncated: false } } as const;
     await seed(WAITED, KZ, '2026-10-05T22:30:00', done, '2026-10-05T23:00:00');
     const listed = async (at: string) => {
       clock.set(mmt(at));
@@ -143,6 +137,13 @@ describe('add-data-export - the link (P8.EXP.04)', () => {
     expect(ok.body).toMatchObject({ expires_at: '2026-10-05T11:35:00+06:30' });
     expect((await get(`/exports/${RUNNING}/url`)).status).toBe(409);
     expect((await get(`/exports/${OTHER}/url`)).status).toBe(404);
+  });
+
+  it('rights are re-checked: a requester without a website right gets 403 for a completed export', async () => {
+    const lost = await createPerson(s.prisma, await testCompany(s.prisma));
+    const { token } = await openSession(s.prisma, lost.userId, { at: clock.now() });
+    await seed(LOST, lost.userId, '2026-10-05T11:00:00', done, '2026-10-05T11:00:00');
+    expect((await get(`/exports/${LOST}/url`, cookieOf(token))).status).toBe(403);
   });
 
   it('the file of an attachment of an export is not readable through P8.ATT (404)', async () => {
