@@ -16,13 +16,14 @@ import { RequestContext } from '../../../common/http/request-context.js';
 import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
 import type { RunHolds } from './payroll-run-actions.js';
+import { PAYROLL_RUN_CALCULATE } from './payroll-calculation.js';
 import { PAYROLL_RUN_CANCEL, PAYROLL_RUN_CREATE, PayrollRuns } from './payroll-runs.service.js';
 import { ZReasonBody } from '../receivables/reason-required.js';
 
 // The payroll runs, P5.RUN.01 – 03 and 15 (add-payroll-runs design D8). Pay data is private: a holder of a
 // `payroll.*` code at branch scope is refused by the guard (403 `company_scope_required`), lists included. Reads
-// need any `payroll.*` code (`payroll.view⁺`); create, calculate and cancel each need their own code. Calculate,
-// the entries and the review writes come with later parts.
+// need any `payroll.*` code (`payroll.view⁺`); create, calculate and cancel each need their own code. Calculate
+// is P5.RUN.04; the entries and the review writes come with later parts.
 @Controller('v1/payroll-runs')
 export class PayrollRunsController {
   constructor(private readonly runs: PayrollRuns) {}
@@ -52,6 +53,16 @@ export class PayrollRunsController {
   @CanView('payroll', { level: 'private' })
   detail(@Param('id') id: string): Promise<PayrollRun> {
     return this.runs.detail(id, holdsOf());
+  }
+
+  /** P5.RUN.04 — 200 with the CALCULATED run; a repeat on status 2 recalculates. */
+  @Post(':id/calculate')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  @Can('payroll.update', { level: 'private' })
+  @Audited({ actions: [PAYROLL_RUN_CALCULATE] })
+  calculate(@Param('id') id: string): Promise<PayrollRun> {
+    return this.runs.calculate(id, actorOf(), holdsOf());
   }
 
   /** P5.RUN.15 — 200 with the cancelled run; a repeat is 200 and writes nothing. */
