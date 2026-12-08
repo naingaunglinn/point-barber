@@ -9,19 +9,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import {
-  GUARD_RAIL_PATHS,
-  MARKER,
-  SECURITY_PATHS,
-  runChecks,
-} from '../pr-checks.mjs';
+import { GUARD_RAIL_PATHS, MARKER, SECURITY_PATHS, runChecks } from '../pr-checks.mjs';
 
 const runner = process.env.VITEST ? await import('vitest') : await import('node:test');
 const { describe, it } = runner;
 const after = runner.after ?? runner.afterAll;
 
 const script = fileURLToPath(new URL('../pr-checks.mjs', import.meta.url));
-const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+const cleanEnv = Object.fromEntries(
+  Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')),
+);
 const dirs = [];
 after(() => {
   for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true });
@@ -49,9 +46,11 @@ function pullRequest(change, base = { 'README.md': 'hello\n' }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pr-checks-'));
   dirs.push(dir);
   git(dir, 'init', '-q', '-b', 'main');
-  assert.ok(path.resolve(git(dir, 'rev-parse', '--absolute-git-dir')).startsWith(path.resolve(dir)));
+  assert.ok(
+    path.resolve(git(dir, 'rev-parse', '--absolute-git-dir')).startsWith(path.resolve(dir)),
+  );
   git(dir, 'config', 'user.name', 'Hook Test');
-  git(dir, 'config', 'user.email', 'hook-test@example.invalid');
+  git(dir, 'config', 'user.email', 'hook@point.test');
   git(dir, 'config', 'commit.gpgsign', 'false');
   write(dir, base);
   git(dir, 'commit', '-q', '-m', 'base');
@@ -76,7 +75,7 @@ const FULL = [
   '## Database',
   'n/a — no migration',
   '## Passes',
-  '- [ ] "What can we remove?" (CG-REVIEW-03)',
+  '- [x] "What can we remove?" (CG-REVIEW-03)',
   '- [ ] Security pass — required for money / permission / auth / migration changes (CG-REVIEW-04)',
 ].join('\n');
 
@@ -93,7 +92,16 @@ function stubApi(comments = []) {
 async function check(pr, { body = FULL, comments = [] } = {}) {
   const { ghApi, calls } = stubApi(comments);
   const log = () => {};
-  const result = await runChecks({ cwd: pr.dir, base: pr.base, head: pr.head, body, number: 7, repo: 'o/r', ghApi, log });
+  const result = await runChecks({
+    cwd: pr.dir,
+    base: pr.base,
+    head: pr.head,
+    body,
+    number: 7,
+    repo: 'o/r',
+    ghApi,
+    log,
+  });
   return { ...result, calls, writes: calls.filter((c) => c.method !== 'GET') };
 }
 
@@ -115,7 +123,13 @@ describe('add-ci-checks · platform-runtime · A pull request over 800 counted l
   });
 
   it('names the three largest counted files, largest first, and not the lockfile', async () => {
-    const pr = pullRequest({ 'a.ts': 300, 'b.ts': 200, 'c.ts': 400, 'd.ts': 10, 'pnpm-lock.yaml': 900 });
+    const pr = pullRequest({
+      'a.ts': 300,
+      'b.ts': 200,
+      'c.ts': 400,
+      'd.ts': 10,
+      'pnpm-lock.yaml': 900,
+    });
     const text = (await check(pr)).writes[0].body.body;
     const order = ['c.ts', 'a.ts', 'b.ts'].map((f) => text.indexOf(`\`${f}\``));
     assert.ok(order.every((i) => i > 0) && order[0] < order[1] && order[1] < order[2], text);
@@ -124,15 +138,26 @@ describe('add-ci-checks · platform-runtime · A pull request over 800 counted l
 
   it('a later push updates the comment, never adds a second', async () => {
     const pr = pullRequest({ 'a.ts': 850 });
-    const r = await check(pr, { comments: [{ id: 41, body: `${MARKER}\nold` }, { id: 5, body: 'other' }] });
-    assert.deepEqual(r.writes.map((c) => [c.method, c.endpoint]), [['PATCH', 'repos/o/r/issues/comments/41']]);
+    const r = await check(pr, {
+      comments: [
+        { id: 41, body: `${MARKER}\nold` },
+        { id: 5, body: 'other' },
+      ],
+    });
+    assert.deepEqual(
+      r.writes.map((c) => [c.method, c.endpoint]),
+      [['PATCH', 'repos/o/r/issues/comments/41']],
+    );
   });
 
   it('Scenario: Exactly 800 posts nothing and removes the earlier comment', async () => {
     const pr = pullRequest({ 'a.ts': 800 });
     const r = await check(pr, { comments: [{ id: 41, body: `${MARKER}\nold` }] });
     assert.deepEqual(r.problems, []);
-    assert.deepEqual(r.writes.map((c) => [c.method, c.endpoint]), [['DELETE', 'repos/o/r/issues/comments/41']]);
+    assert.deepEqual(
+      r.writes.map((c) => [c.method, c.endpoint]),
+      [['DELETE', 'repos/o/r/issues/comments/41']],
+    );
     assert.equal((await check(pr)).writes.length, 0);
   });
 
@@ -142,7 +167,16 @@ describe('add-ci-checks · platform-runtime · A pull request over 800 counted l
     const ghApi = async () => {
       throw new Error('HTTP 403');
     };
-    const r = await runChecks({ cwd: pr.dir, base: pr.base, head: pr.head, body: FULL, number: 7, repo: 'o/r', ghApi, log: (l) => lines.push(l) });
+    const r = await runChecks({
+      cwd: pr.dir,
+      base: pr.base,
+      head: pr.head,
+      body: FULL,
+      number: 7,
+      repo: 'o/r',
+      ghApi,
+      log: (l) => lines.push(l),
+    });
     assert.deepEqual(r.problems, []);
     assert.ok(lines.some((l) => l.startsWith('::warning::') && l.includes('403')));
   });
@@ -217,8 +251,8 @@ describe('add-ci-checks · platform-runtime · The pull request description has 
     assert.deepEqual((await check(pr)).problems, []);
   });
 
-  it('"## Passes" with only its template checkboxes is empty; the other six sections fail with their own name', async () => {
-    const body = FULL.replace(/- \[ \] "What can we remove[^\n]*\n/, '').replace(/- \[ \] Security pass[^\n]*/, '');
+  it('"## Passes" with only its unticked template lines is empty; an empty description fails all seven', async () => {
+    const body = FULL.replace('- [x] "What can we remove', '- [ ] "What can we remove');
     assert.deepEqual((await check(pr, { body })).problems, [
       'pr-sections: missing or empty "## Passes" (CG-GIT-04)',
     ]);
@@ -230,7 +264,9 @@ describe('add-ci-checks · platform-runtime · A money, permission, auth or migr
   it('Scenario: A sales change with the box unticked fails', async () => {
     const file = 'apps/api/src/modules/sales/finish/sales-finish.ts';
     const r = await check(pullRequest({ [file]: 3 }));
-    assert.deepEqual(r.problems, [`pr-security: ${file} changed; tick "Security pass" (CG-REVIEW-04)`]);
+    assert.deepEqual(r.problems, [
+      `pr-security: ${file} changed; tick "Security pass" (CG-REVIEW-04)`,
+    ]);
     const ticked = FULL.replace('- [ ] Security pass', '- [x] Security pass');
     assert.deepEqual((await check(pullRequest({ [file]: 3 }), { body: ticked })).problems, []);
   });
@@ -254,7 +290,7 @@ describe('add-ci-checks · platform-runtime · A money, permission, auth or migr
     'db/migrations/20260301_add_x/up.sql': 'migration',
   };
   it('has one sample per entry of the path list', () => {
-    assert.equal(Object.keys(samples).length, SECURITY_PATHS.length + 6);
+    assert.equal(Object.keys(samples).length, SECURITY_PATHS.length);
   });
   for (const file of Object.keys(samples)) {
     it(`asks for the tick when ${file} changes`, async () => {
@@ -268,12 +304,21 @@ describe('add-ci-checks · platform-runtime · A money, permission, auth or migr
 describe('add-ci-checks · platform-runtime · A change to package.json needs the dependency note', () => {
   const base = {
     'README.md': 'x\n',
-    'package.json': JSON.stringify({ name: 'r', scripts: { a: 'a' }, devDependencies: { vitest: '1.0.0' } }),
+    'package.json': JSON.stringify({
+      name: 'r',
+      scripts: { a: 'a' },
+      devDependencies: { vitest: '1.0.0' },
+    }),
   };
-  const line = 'pr-dependency: package.json changed; add a "Dependency:" note — what it is for, why not existing code, licence, size (CG-DEP-01)';
+  const line =
+    'pr-dependency: package.json changed; add a "Dependency:" note — what it is for, why not existing code, licence, size (CG-DEP-01)';
 
   it('Scenario: A new dev dependency without a note fails', async () => {
-    const next = { name: 'r', scripts: { a: 'a' }, devDependencies: { vitest: '1.0.0', knip: '5.100.0' } };
+    const next = {
+      name: 'r',
+      scripts: { a: 'a' },
+      devDependencies: { vitest: '1.0.0', knip: '5.100.0' },
+    };
     const pr = pullRequest({ 'package.json': JSON.stringify(next) }, base);
     assert.deepEqual((await check(pr)).problems, [line]);
     const noted = `${FULL}\nDependency: knip — dead code; no existing tool; MIT; 2 MB`;
@@ -282,21 +327,39 @@ describe('add-ci-checks · platform-runtime · A change to package.json needs th
   });
 
   it('Scenario: A script-only change needs no note', async () => {
-    const next = { name: 'r', version: '2', scripts: { a: 'b' }, devDependencies: { vitest: '1.0.0' } };
+    const next = {
+      name: 'r',
+      version: '2',
+      scripts: { a: 'b' },
+      devDependencies: { vitest: '1.0.0' },
+    };
     const pr = pullRequest({ 'package.json': JSON.stringify(next) }, base);
     assert.deepEqual((await check(pr)).problems, []);
   });
 
   it('reads a nested package.json and an override', async () => {
-    const pr = pullRequest({ 'apps/api/package.json': JSON.stringify({ overrides: { a: '1' } }) }, base);
-    assert.deepEqual((await check(pr)).problems, [line.replace('package.json changed', 'apps/api/package.json changed')]);
+    const pr = pullRequest(
+      { 'apps/api/package.json': JSON.stringify({ overrides: { a: '1' } }) },
+      base,
+    );
+    assert.deepEqual((await check(pr)).problems, [
+      line.replace('package.json changed', 'apps/api/package.json changed'),
+    ]);
   });
 
   it('counts a pnpm-workspace.yaml override or catalog change', async () => {
     const yaml = (v) => `packages:\n  - apps/*\noverrides:\n  a: ${v}\n`;
-    const pr = pullRequest({ 'pnpm-workspace.yaml': yaml('2') }, { 'pnpm-workspace.yaml': yaml('1') });
-    assert.deepEqual((await check(pr)).problems, [line.replace('package.json', 'pnpm-workspace.yaml')]);
-    const same = pullRequest({ 'pnpm-workspace.yaml': `${yaml('1')}# c\n` }, { 'pnpm-workspace.yaml': yaml('1') });
+    const pr = pullRequest(
+      { 'pnpm-workspace.yaml': yaml('2') },
+      { 'pnpm-workspace.yaml': yaml('1') },
+    );
+    assert.deepEqual((await check(pr)).problems, [
+      line.replace('package.json', 'pnpm-workspace.yaml'),
+    ]);
+    const same = pullRequest(
+      { 'pnpm-workspace.yaml': `${yaml('1')}# c\n` },
+      { 'pnpm-workspace.yaml': yaml('1') },
+    );
     assert.deepEqual((await check(same)).problems, []);
   });
 });
@@ -313,7 +376,8 @@ describe('add-ci-checks · platform-runtime · A guard-rail file changed without
     'tools/ci/coverage-floors.json': 1,
     'tools/ci/allow.json': 1,
   };
-  const line = (file) => `pr-guard-rails: ${file} changed but no "Guard rails:" line names a task (CG-AI-06)`;
+  const line = (file) =>
+    `pr-guard-rails: ${file} changed but no "Guard rails:" line names a task (CG-AI-06)`;
 
   it('has one sample per entry of the path list', () => {
     assert.equal(Object.keys(samples).length, GUARD_RAIL_PATHS.length);
@@ -329,7 +393,10 @@ describe('add-ci-checks · platform-runtime · A guard-rail file changed without
   }
 
   it('Scenario: A changed limit without a task fails; a line with no id does not name a task', async () => {
-    const pr = pullRequest({ 'tools/ci/coverage-floors.json': '{"floor":90}\n' }, { 'tools/ci/coverage-floors.json': '{"floor":95}\n' });
+    const pr = pullRequest(
+      { 'tools/ci/coverage-floors.json': '{"floor":90}\n' },
+      { 'tools/ci/coverage-floors.json': '{"floor":95}\n' },
+    );
     assert.deepEqual((await check(pr)).problems, [line('tools/ci/coverage-floors.json')]);
     assert.equal((await check(pr, { body: `${FULL}\nGuard rails: none` })).problems.length, 1);
   });
@@ -343,10 +410,25 @@ describe('add-ci-checks · platform-runtime · A guard-rail file changed without
 describe('add-ci-checks · platform-runtime · the script as the job runs it', () => {
   it('reads its input from the environment and exits 1 with the quoted line; --dry-run posts nothing', () => {
     const pr = pullRequest({ 'a.ts': 1550 });
-    const env = { ...cleanEnv, PR_BASE: pr.base, PR_HEAD: pr.head, PR_BODY: FULL, PR_NUMBER: '7', GITHUB_REPOSITORY: 'o/r' };
-    const r = spawnSync(process.execPath, [script, '--dry-run'], { cwd: pr.dir, env, encoding: 'utf8' });
+    const env = {
+      ...cleanEnv,
+      PR_BASE: pr.base,
+      PR_HEAD: pr.head,
+      PR_BODY: FULL,
+      PR_NUMBER: '7',
+      GITHUB_REPOSITORY: 'o/r',
+    };
+    const r = spawnSync(process.execPath, [script, '--dry-run'], {
+      cwd: pr.dir,
+      env,
+      encoding: 'utf8',
+    });
     assert.equal(r.status, 1, r.stderr);
-    assert.ok(r.stderr.includes('pr-size: 1,550 counted lines > 1,500; cut the change at a task-group boundary (CG-GIT-03)'));
+    assert.ok(
+      r.stderr.includes(
+        'pr-size: 1,550 counted lines > 1,500; cut the change at a task-group boundary (CG-GIT-03)',
+      ),
+    );
     assert.ok(r.stdout.includes('dry run'));
   });
 });
