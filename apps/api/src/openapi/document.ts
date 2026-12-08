@@ -27,6 +27,7 @@ import {
   branchStatusSchema,
   branchStockSummarySchema,
   branchSummarySchema,
+  bookingListItemSchema,
   bookingSearchHitSchema,
   branchUpdateSchema,
   cancelReasonCreateSchema,
@@ -144,6 +145,7 @@ import {
   payrollRunListItemSchema,
   payrollRunSchema,
   payrollRunTotalsSchema,
+  permissionSchema,
   planAssignmentCreateSchema,
   planAssignmentSchema,
   planAssignmentUpdateSchema,
@@ -186,7 +188,13 @@ import {
   repaymentCreateSchema,
   requestLookupSchema,
   revokeAllSchema,
+  roleAssignSchema,
   roleAssignmentSchema,
+  roleCreateSchema,
+  rolePermissionsSchema,
+  roleRevokeSchema,
+  roleSchema,
+  roleUpdateSchema,
   saleActionsSchema,
   saleAdjustmentSchema,
   saleDiscountSchema,
@@ -3043,6 +3051,97 @@ const LEAVE_PATHS = {
   },
 };
 
+// add-booking-list task 3.4 — P3.BKG.01 `bookingList` as API Part 3 v1.4 and OpenAPI Part 3 1.2.0 write it: the
+// management read for any booking code, branch scope-filtered; the `POST` of the same path is P3.BKG.04.
+const BOOKING_LIST_PATHS = {
+  '/bookings': {
+    get: {
+      tags: ['bookings'],
+      operationId: 'bookingList',
+      summary: 'Bookings list (P3.BKG.01) — AD-BKG-08',
+      'x-permission': 'booking.view+ (branch scope-filtered)',
+      parameters: [
+        { name: 'branch_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        { name: 'employee_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        { name: 'customer_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        {
+          name: 'status',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [0, 1, 2, 3] } },
+          description: 'Repeatable; 0 CANCELLED · 1 BOOKED · 2 STARTED · 3 COMPLETED (D-BKG-18)',
+          style: 'form',
+          explode: true,
+        },
+        {
+          name: 'channel',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [1, 2] } },
+          description: 'Repeatable; 1 ONLINE · 2 STAFF',
+          style: 'form',
+          explode: true,
+        },
+        {
+          name: 'location_type',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [1, 2] } },
+          description: 'Repeatable; 1 BRANCH (shop) · 2 HOME (D-BKG-22)',
+          style: 'form',
+          explode: true,
+        },
+        {
+          name: 'from',
+          in: 'query',
+          schema: { type: 'string', format: 'date' },
+          description: 'Business date; default today',
+        },
+        {
+          name: 'to',
+          in: 'query',
+          schema: { type: 'string', format: 'date' },
+          description: 'Business date; default today + window',
+        },
+        {
+          name: 'q',
+          in: 'query',
+          schema: { type: 'string' },
+          description: 'Customer name or phone',
+        },
+        {
+          name: 'sort',
+          in: 'query',
+          schema: { type: 'string', enum: ['starts_at', '-starts_at'], default: 'starts_at' },
+        },
+        CURSOR_PARAMETER,
+        LIMIT_PARAMETER,
+      ],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['items', 'next_cursor'],
+                properties: {
+                  items: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/BookingListItem' },
+                  },
+                  next_cursor: { type: ['string', 'null'] },
+                  total: { type: ['integer', 'null'] },
+                },
+              },
+            },
+          },
+        },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 // add-global-search task 2.6 — P1.SYS.04 `globalSearch` as API Part 1 v1.12 writes it (owner GS-A / GS-C /
 // GS-D): four groups, the customers and bookings items of Part 3 section 6, a group the caller may not see `[]`.
 const SEARCH_PATHS = {
@@ -3189,6 +3288,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...CANCEL_REASON_PATHS,
       ...COMMISSION_PATHS,
       ...CUSTOMER_PATHS,
+      ...BOOKING_LIST_PATHS,
       ...SEARCH_PATHS,
       ...LEAVE_TYPE_PATHS,
       ...LEAVE_PATHS,
@@ -3243,6 +3343,8 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         // add-global-search task 2.6 — the four result items of P1.SYS.04 (API Part 1 v1.12).
         CustomerSearchHit: schema(customerSearchHitSchema),
         BookingSearchHit: schema(bookingSearchHitSchema),
+        // add-booking-list task 3.4 — P3.BKG.01 (OpenAPI Part 3 1.2.0).
+        BookingListItem: schema(bookingListItemSchema),
         SaleSearchHit: schema(saleSearchHitSchema),
         SearchHit: schema(searchHitSchema),
         CustomerStats: schema(customerStatsSchema),
@@ -3341,6 +3443,15 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         EmployeeListItem: schema(employeeListItemSchema),
         EmployeeUpdate: schema(employeeUpdateSchema, 'input'),
         RoleAssignment: schema(roleAssignmentSchema),
+        // add-role-permission-matrix task 1.3 — P1.PERM.01 · P1.RL.01 – 06 · P1.EMP.11 / 11b (Part 1 v1.13);
+        // their paths are added with the endpoints (task 6.4).
+        Permission: schema(permissionSchema),
+        Role: schema(roleSchema),
+        RoleAssignRequest: schema(roleAssignSchema, 'input'),
+        RoleCreate: schema(roleCreateSchema, 'input'),
+        RolePermissionsRequest: schema(rolePermissionsSchema, 'input'),
+        RoleRevokeRequest: schema(roleRevokeSchema, 'input'),
+        RoleUpdate: schema(roleUpdateSchema, 'input'),
         Session: schema(sessionSchema),
         UserAccess: schema(userAccessSchema),
         EmployeeStatusRequest: schema(employeeStatusSchema, 'input'),

@@ -59,6 +59,8 @@ describe('add-staff-booking · booking drawer · sections', () => {
       'booking-section-name',
       'booking-section-place',
       'booking-section-barber',
+      'booking-section-services',
+      'booking-section-date',
     ]);
     expect(screen.getByRole('heading', { name: 'New booking' })).toBeTruthy();
   });

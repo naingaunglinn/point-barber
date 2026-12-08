@@ -19,6 +19,7 @@
   "booking_not_today": "ဒီ booking ဟာ ဒီနေ့အတွက် မဟုတ်ပါ။",
   "booking_other_branch": "ဒီ booking ဟာ တခြားဆိုင်ခွဲက ဖြစ်ပါတယ်။",
   "branch_in_use": "ဒီဆိုင်ခွဲမှာ assign ထားတဲ့ ဝန်ထမ်း {active_assignments} ယောက်၊ မပြီးသေးတဲ့ booking {open_bookings} ခု၊ ငွေမရှင်းရသေးတဲ့ sale {open_sales} ခု ကျန်နေပါသေးတယ်။",
+  "branch_inactive": "ဒီဆိုင်ခွဲကို ပိတ်ထားလို့ ဝန်ထမ်း assign လုပ်လို့ မရပါဘူး။",
   "branch_location_missing": "ဒီဆိုင်ခွဲ တည်နေရာ မထည့်ရသေးပါ။ Manager ကို မှတ်ပေးဖို့ ပြောပါ။",
   "branch_required": "ဘယ်ဆိုင်ခွဲမှာ အလုပ်လုပ်နေလဲ ရွေးပါ။",
   "branches_required": "ဆိုင်ခွဲ အနည်းဆုံး 1 ခု ရွေးပါ",
