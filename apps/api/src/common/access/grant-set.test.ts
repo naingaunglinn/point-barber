@@ -249,6 +249,12 @@ describe('GrantSet and the private code of module employee (add-employee-documen
     expect(ids(grants.branchesOfModule('employee'))).toStrictEqual([B3]);
   });
 
+  it('holdsModule counts a branch-scope grant of a private code too (the private-level routes ask it)', () => {
+    const grants = build(documents(ScopeType.BRANCHES, [B3]));
+    expect(grants.holdsModule('employee')).toBe(true);
+    expect(grants.holdsModule('role')).toBe(false);
+  });
+
   it('a code the catalogue does not know is counted as an ordinary one', () => {
     const grants = build(row('widget.view', ScopeType.BRANCHES, [B3]));
     expect(grants.anyOf('widget')).toBe(true);
