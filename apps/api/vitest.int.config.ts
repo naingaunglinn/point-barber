@@ -56,6 +56,9 @@ export default defineConfig({
       S3_BUCKET_APP: 'point-it',
       S3_ACCESS_KEY_ID: 'minio-dev',
       S3_SECRET_ACCESS_KEY: 'minio-dev-only',
+      // add-public-booking-modal task 1.4: Cloudflare's published test secret (always passes); the tests replace the
+      // verifier with a fake (design D8).
+      TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
     },
   },
 });

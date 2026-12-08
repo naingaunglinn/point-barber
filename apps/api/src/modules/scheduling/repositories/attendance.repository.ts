@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { ReadScope } from '../../../common/access/read-scope.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
+import { READ_ROW_CEILING, assertWithinCeiling } from '../../../common/limits.js';
 
 // The attendance records (Part 5 — the scheduling module owns `attendance_records`): the reads of
 // `add-payment-collector-picker` and `add-stock-levels-usage`, and the writes of the own clock
@@ -445,6 +446,38 @@ export class AttendanceRepository {
       take: RECORDS_PER_DATE_CAP,
     });
     return rows.map((row) => ({ ...row, business_date: businessDateOf(row.business_date) }));
+  }
+
+  /** The employees with a non-voided record that is still open (the automatic clock-out looks at them — design D6). */
+  async employeesWithOpenRecord(db: Tx): Promise<string[]> {
+    const rows = await db.attendance_records.findMany({
+      where: { clock_out_at: null, voided_at: null },
+      distinct: ['employee_id'],
+      orderBy: { employee_id: 'asc' },
+      take: READ_ROW_CEILING + 1,
+      select: { employee_id: true },
+    });
+    return assertWithinCeiling(rows, 'AttendanceRepository.employeesWithOpenRecord').map(
+      (row) => row.employee_id,
+    );
+  }
+
+  /** The employees with a non-voided record of `date` that is open or was closed by the automatic rule (the 23:55 run). */
+  async employeesWithUnfinishedOn(db: Tx, date: string): Promise<string[]> {
+    const rows = await db.attendance_records.findMany({
+      where: {
+        business_date: dayOf(date),
+        voided_at: null,
+        OR: [{ clock_out_at: null }, { clock_out_source: ClockOutSource.AUTO_SHIFT_END }],
+      },
+      distinct: ['employee_id'],
+      orderBy: { employee_id: 'asc' },
+      take: READ_ROW_CEILING + 1,
+      select: { employee_id: true },
+    });
+    return assertWithinCeiling(rows, 'AttendanceRepository.employeesWithUnfinishedOn').map(
+      (row) => row.employee_id,
+    );
   }
 
   /** Locks the record `FOR UPDATE` and reads it again — the write's row lock after the attendance key (design D2). */

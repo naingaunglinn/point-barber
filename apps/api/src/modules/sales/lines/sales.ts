@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
   ErrorCode,
-  LocationType,
   type Mmk,
   SaleItemLineType,
   SaleStatus,
@@ -33,6 +32,8 @@ import { type ChargeRates, type SaleTotals, computeSaleTotals } from '../totals/
 export const SALE_ITEM_ADD = 'sale.item_add';
 export const SALE_ITEM_REMOVE = 'sale.item_remove';
 export const SALE_ITEM_UPDATE = 'sale.item_update';
+/** P4.SAL.07 — the price of a line (P4-RULE-21). */
+export const SALE_PRICE_OVERRIDE = 'sale.price_override';
 
 @Injectable()
 export class Sales {
@@ -126,8 +127,9 @@ export class Sales {
   }
 
   /**
-   * One SERVICE line per item, priced by the quote for (the sale's branch, BRANCH, the visit performer,
-   * the visit business date): list = unit price, quantity 1, the names snapshotted. An item the quote
+   * One SERVICE line per item, priced by the quote for (the sale's branch, the visit's location — a HOME
+   * visit takes the HOME row, else the shop row, never the barber's own price (P4-RULE-05) — the visit
+   * performer, the visit business date): list = unit price, quantity 1, the names snapshotted. An item the quote
    * cannot sell refuses the whole request with its reason (422). A service outside the performer's
    * eligibility is recorded anyway, with the warning `not_eligible` (P2-RULE-06). Totals after. A line of an
    * OPTIONS service stores its variant and a description that holds the option (OS-1 · D7).
@@ -145,7 +147,7 @@ export class Sales {
     if (items.length === 0) return [];
     const quote = await this.quotes.quote(tx, {
       branch_id: sale.branch_id,
-      location_type: LocationType.BRANCH,
+      location_type: visit.location_type,
       date: visit.business_date,
       employee_id: visit.performed_by_employee_id,
       items,
@@ -190,7 +192,7 @@ export class Sales {
   ): Promise<QuotedItem> {
     const quote = await this.quotes.quote(tx, {
       branch_id: sale.branch_id,
-      location_type: LocationType.BRANCH,
+      location_type: visit.location_type,
       date: visit.business_date,
       employee_id: visit.performed_by_employee_id,
       items: [item],
@@ -295,6 +297,29 @@ export class Sales {
         params: { branch_id: sale.branch_id, product_id: productId, quantity_on_hand: projected },
       },
     ];
+  }
+
+  /**
+   * The charged price of a line, the totals after (P4.SAL.07 · design D1 steps 7 – 8): `reason` and `byUserId`
+   * are null for a reset to the list price. The list price and the description stay.
+   */
+  async setLinePrice(
+    tx: Tx,
+    saleId: string,
+    itemId: string,
+    change: {
+      readonly unit_price: bigint;
+      readonly reason: string | null;
+      readonly by_user_id: string | null;
+    },
+  ): Promise<void> {
+    await this.items.setPrice(tx, itemId, {
+      unit_price_amount: change.unit_price,
+      reason: change.reason,
+      by_user_id: change.by_user_id,
+      at: this.clock.now(),
+    });
+    await this.recomputeTotals(tx, saleId);
   }
 
   /** Marks a line removed (the row stays — D-DAT-05) and recomputes the totals. */
