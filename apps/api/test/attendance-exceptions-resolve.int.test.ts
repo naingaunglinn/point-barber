@@ -14,7 +14,14 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { attendanceRecord } from './builders/attendance.js';
 import { exceptionRow } from './builders/attendance-manager.js';
 import { leaveRow } from './builders/leaves.js';
-import { B, type Caller, at, auditOf, resetAttendance, shiftAt } from './helpers/attendance-clock.js';
+import {
+  B,
+  type Caller,
+  at,
+  auditOf,
+  resetAttendance,
+  shiftAt,
+} from './helpers/attendance-clock.js';
 import { assignRole } from './helpers/roles.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 import { storeSetting } from './helpers/settings.js';
@@ -31,9 +38,11 @@ let kyawZin: Caller;
 
 const T = (time: string, date = '2026-10-05') => `${date}T${time}:00+06:30`;
 const resolve = (caller: Caller, id: string, body: object) =>
-  t.http.post(`/api/v1/attendance/exceptions/${id}/resolve`).set('Cookie', caller.cookie).send(body);
-const row = (id: string) =>
-  t.prisma.attendance_exceptions.findUniqueOrThrow({ where: { id } });
+  t.http
+    .post(`/api/v1/attendance/exceptions/${id}/resolve`)
+    .set('Cookie', caller.cookie)
+    .send(body);
+const row = (id: string) => t.prisma.attendance_exceptions.findUniqueOrThrow({ where: { id } });
 /** The audit rows written for one exception by the resolve route (never deleted: read by entity). */
 const resolveRows = (id: string) =>
   t.prisma.audit_events.findMany({
@@ -184,7 +193,10 @@ describe('add-attendance-records · attendance · An exception is excused, confi
     at(t, '2026-10-05T11:30:00');
     const again = await resolve(hnin, id, { status: 2, reason: 'Bus broke down' });
     expect(again.status).toBe(200);
-    expect(again.body).toMatchObject({ resolved_at: first.body.resolved_at, status: Status.EXCUSED });
+    expect(again.body).toMatchObject({
+      resolved_at: first.body.resolved_at,
+      status: Status.EXCUSED,
+    });
     expect(await resolveRows(id)).toHaveLength(1);
   });
 
@@ -206,7 +218,10 @@ describe('add-attendance-records · attendance · An exception is excused, confi
     const id = await lateOf('E002', '2026-10-05');
     const res = await resolve(kyawZin, id, { status: 3 });
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ status: Status.CONFIRMED, resolved_by: { user_id: users.E001 } });
+    expect(res.body).toMatchObject({
+      status: Status.CONFIRMED,
+      resolved_by: { user_id: users.E001 },
+    });
   });
 
   it('an exception of 29/Sep inside the FINALIZED September answers 423 payroll_finalized', async () => {
@@ -293,7 +308,7 @@ describe('add-attendance-records · attendance · An exception becomes leave, fr
     ]);
   });
 
-  it("Scenario: A new leave for Saturday — a PENDING Paid leave of 03/Oct by Ma Hnin, the exception LEAVE with it, the resolve row once", async () => {
+  it('Scenario: A new leave for Saturday — a PENDING Paid leave of 03/Oct by Ma Hnin, the exception LEAVE with it, the resolve row once', async () => {
     const id = await absentOf('E004', '2026-10-03');
     const res = await resolve(hnin, id, {
       status: 4,
@@ -423,7 +438,7 @@ describe('add-attendance-records · attendance · A resolution can be undone', (
     expect(await resolveRows(id)).toHaveLength(0);
   });
 
-  it("Scenario: A newer exception exists — the first VOID ABSENT of 03/Oct next to the newer OPEN one is 409 already_exists and nothing is written", async () => {
+  it('Scenario: A newer exception exists — the first VOID ABSENT of 03/Oct next to the newer OPEN one is 409 already_exists and nothing is written', async () => {
     const shiftId = await shiftAt(t, 'E004', B.B3, '2026-10-03', '09:00', '21:00');
     const first = await exceptionRow(t.prisma, {
       who: 'E004',
