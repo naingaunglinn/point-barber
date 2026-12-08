@@ -8,6 +8,7 @@ import { type MeResponse, RT_SAFETY_NET_MS, VisitStatus } from '@point/shared';
 
 import { json, problem, renderStaff } from '../../test/render';
 import { api, setApiHandlers } from '../api/client';
+import { beginSignOut, resetSigningOutForTests } from '../session/signing-out';
 import { ME_QUERY_KEY } from '../session/use-me';
 import { FakeRealtimeClient } from './client';
 import { RealtimeProvider, useRealtimeSubscribe } from './provider';
@@ -74,10 +75,13 @@ beforeEach(() => {
   fetchMock.mockResolvedValue(json(200, {}));
   vi.stubGlobal('fetch', fetchMock);
   setApiHandlers({});
+  resetSigningOutForTests();
 });
 afterEach(() => {
   cleanup();
   setApiHandlers({});
+  resetSigningOutForTests();
+  window.history.replaceState(null, '', '/');
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -372,6 +376,40 @@ describe('Session events on the client', () => {
     expect(assign).toHaveBeenCalledTimes(1);
     expect(assign).toHaveBeenCalledWith('/login?reason=3');
     expect(fake.disconnects).toBe(1);
+  });
+
+  it('Scenario: Revoked from elsewhere on another page — the login screen with the reason and the page to come back to', () => {
+    window.history.replaceState(null, '', '/stock?branch=B3');
+    mount(<Screen map={{}} />);
+    send(
+      'session.revoked',
+      envelope('session.revoked', { session_id: S1, revoke_reason: 3 }, { actor_user_id: null }),
+    );
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledWith('/login?reason=3&return_to=%2Fstock%3Fbranch%3DB3');
+  });
+
+  it("Scenario: The user's own sign-out — its echo (session.revoked, reason 1) does not navigate; signOut() lands on /login?reason=1", () => {
+    window.history.replaceState(null, '', '/stock?branch=B3');
+    mount(<Screen map={{}} />);
+    beginSignOut();
+    send(
+      'session.revoked',
+      envelope('session.revoked', { session_id: S1, revoke_reason: 1 }, { actor_user_id: KO_AUNG }),
+    );
+    expect(assign).not.toHaveBeenCalled();
+    expect(fake.disconnects).toBe(1);
+  });
+
+  it('without a sign-out in progress the same event (reason 1, another device) still goes to the login screen with return_to', () => {
+    window.history.replaceState(null, '', '/stock?branch=B3');
+    mount(<Screen map={{}} />);
+    send(
+      'session.revoked',
+      envelope('session.revoked', { session_id: S1, revoke_reason: 1 }, { actor_user_id: KO_AUNG }),
+    );
+    expect(assign).toHaveBeenCalledTimes(1);
+    expect(assign).toHaveBeenCalledWith('/login?reason=1&return_to=%2Fstock%3Fbranch%3DB3');
   });
 
   it('no data after session.revoked — later events, ticks, focus and reconnects do nothing', () => {

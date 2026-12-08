@@ -12,7 +12,9 @@ import {
   LeaveStatus,
   LocationType,
   ManualIncomeStatus,
+  PayrollRunStatus,
   ProxyReason,
+  ReceiverType,
   RevokeReason,
   StockCountStatus,
   VisitStatus,
@@ -190,6 +192,21 @@ export const eligibilityChanged = defineRealtimeEvent({
   name: 'eligibility.changed',
   payload: z.strictObject({ branch_id: z.uuid(), employee_ids: z.array(z.uuid()) }),
   entity: null,
+});
+
+/**
+ * Part 5 §15 · P5-RULE-19 (add-payroll-runs D8): a payroll run was created, calculated or cancelled. Ids,
+ * status and the period only — no amount: the client refetches the authorised resource.
+ */
+export const payrollRunUpdated = defineRealtimeEvent({
+  name: 'payroll.run_updated',
+  payload: z.strictObject({
+    run_id: z.uuid(),
+    status: codeOf(PayrollRunStatus),
+    period_start: wireDate,
+    period_end: wireDate,
+  }),
+  entity: { type: 'payroll_runs', id_member: 'run_id' },
 });
 
 /**
@@ -461,6 +478,49 @@ export const leaveRequested = defineRealtimeEvent({
   entity: { type: 'leaves', id_member: 'leave_id' },
 });
 
+/** `source` of `stock.changed` (Part 6 §11 · design D5 step 6): the kind of the call's first movement. */
+export const STOCK_CHANGE_SOURCES = [
+  'usage',
+  'adjustment',
+  'sale',
+  'refund',
+  'purchase',
+  'transfer',
+  'count',
+] as const;
+
+/**
+ * add-stock-levels-usage task 5.6 · Part 6 §11 · API-RT-02 / 03 (design D5 step 6): a stock write changed the
+ * quantities of a branch — the levels, the movements and the product picker of that branch are read again. Ids
+ * and the source only: no product, branch or person name, no note, no amount (owner RT-11 = B). The room is
+ * `branch:<branch_id>`.
+ */
+export const stockChanged = defineRealtimeEvent({
+  name: 'stock.changed',
+  payload: z.strictObject({
+    branch_id: z.uuid(),
+    product_ids: z.array(z.uuid()),
+    source: z.enum(STOCK_CHANGE_SOURCES),
+  }),
+  entity: null,
+});
+
+/**
+ * add-stock-levels-usage task 5.6 · Part 6 §11 (design D6 · D12): a row crossed to low stock. Ids and the two
+ * counts only. The rooms are `branch:<branch_id>` and the `user:` room of each recipient (the same set as the
+ * notification — P6-RULE-04).
+ */
+export const stockLow = defineRealtimeEvent({
+  name: 'stock.low',
+  payload: z.strictObject({
+    branch_id: z.uuid(),
+    product_id: z.uuid(),
+    quantity_on_hand: z.int(),
+    threshold: z.int(),
+  }),
+  entity: { type: 'products', id_member: 'product_id' },
+});
+
 /**
  * add-stock-counts task 5.2 · Part 6 §11 · API-RT-02 / 03 (design D12): a count was started, entered, added to,
  * posted or cancelled — the phones counting together refetch it. Ids, the status and the two progress numbers
@@ -475,6 +535,39 @@ export const stockCountUpdated = defineRealtimeEvent({
     total: z.int().min(0),
   }),
   entity: { type: 'stock_counts', id_member: 'count_id' },
+});
+
+/**
+ * add-stock-transfers task 5.2 · Part 6 §11 · API-RT-01 / 02 / 03 (design D10): a transfer was sent — the screens of
+ * both branches refetch it and the receiver's Today shows the card. Ids, the receiver type and the line count only: no
+ * product, branch or person name, no note, no amount (owner RT-11 = B). The rooms are `branch:<from>`, `branch:<to>`
+ * and the `user:` room of each receiver.
+ */
+export const stockTransferSent = defineRealtimeEvent({
+  name: 'stock.transfer_sent',
+  payload: z.strictObject({
+    transfer_id: z.uuid(),
+    from_branch_id: z.uuid(),
+    to_branch_id: z.uuid(),
+    receiver_type: codeOf(ReceiverType),
+    receiver_employee_id: z.uuid().nullable(),
+    line_count: z.int().min(1),
+  }),
+  entity: { type: 'stock_transfers', id_member: 'transfer_id' },
+});
+
+/**
+ * add-stock-transfers task 5.2 · Part 6 §11 (design D10): a transfer was received — both branches refetch it. Ids
+ * and the two counts in pieces (short, over); no amount, no reason. The rooms are `branch:<from>` and `branch:<to>`.
+ */
+export const stockTransferReceived = defineRealtimeEvent({
+  name: 'stock.transfer_received',
+  payload: z.strictObject({
+    transfer_id: z.uuid(),
+    short: z.int().min(0),
+    over: z.int().min(0),
+  }),
+  entity: { type: 'stock_transfers', id_member: 'transfer_id' },
 });
 
 /** The catalogue, in alphabetical order of the event names. */
@@ -498,6 +591,7 @@ export const REALTIME_EVENTS = [
   notificationReadAll,
   notificationUpdated,
   paymentVoided,
+  payrollRunUpdated,
   receivableChanged,
   saleCancelled,
   saleFinished,
@@ -506,8 +600,12 @@ export const REALTIME_EVENTS = [
   sessionRevoked,
   sessionUpdatedEvent,
   settingsChanged,
+  stockChanged,
   stockCountUpdated,
+  stockLow,
   stockPurchasePosted,
+  stockTransferReceived,
+  stockTransferSent,
   visitCompleted,
   visitFinished,
   visitIncomplete,

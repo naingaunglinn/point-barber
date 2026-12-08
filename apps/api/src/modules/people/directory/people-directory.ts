@@ -103,6 +103,14 @@ export class PeopleDirectory {
     return this.repository.employeeProfile(userId);
   }
 
+  /**
+   * The raw `employees.show_own_earnings` (`true` / `false` / `null` = follow the company switch) — the one read
+   * `OwnEarningsGate` of `commission` combines with the setting (add-commission-estimate design D4 · P1-RULE-06).
+   */
+  ownEarningsOverride(employeeId: string): Promise<boolean | null> {
+    return this.repository.ownEarningsOverride(employeeId);
+  }
+
   /** `branches.id` of every branch — the port `RealtimeDirectory` of the realtime gateway (add-realtime-gateway D1). */
   allBranchIds(): Promise<string[]> {
     return this.repository.allBranchIds();

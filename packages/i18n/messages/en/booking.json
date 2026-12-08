@@ -1,0 +1,30 @@
+{
+  "drawer": {
+    "title": "New booking",
+    "phone": {
+      "label": "Customer phone",
+      "fixedHint": "The phone can't be changed after saving. For a wrong number, cancel this booking (\"Other: wrong phone\") and book again.",
+      "existing": "Existing customer: {name}",
+      "lastVisit": "Existing customer: {name} · last visit {date}",
+      "new": "New customer"
+    },
+    "name": {
+      "label": "Name for this booking",
+      "hint": "Only for this booking — the customer record keeps its name (e.g. booking for a son on mum's phone)."
+    },
+    "place": {
+      "branch": "Branch",
+      "label": "Where",
+      "shop": "Shop",
+      "home": "Home",
+      "address": "Home address",
+      "note": "Address note",
+      "fee": "Transport fee: {amount}"
+    },
+    "barber": {
+      "label": "Barber",
+      "empty": "No barber is available for this choice.",
+      "cleared": "The barber you chose is not available for this choice. Pick another barber."
+    }
+  }
+}

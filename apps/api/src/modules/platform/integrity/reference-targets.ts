@@ -26,12 +26,11 @@ export interface ReferenceReport {
 
 /**
  * entity_type → table, from the tables that have a uuid `id` plus the two table-less types `site`
- * (companies) and `uploads` (users); `exports` is a file kind, never a table, so it is unchecked.
+ * (companies) and `uploads` (users). `exports` is a table since DB Part 8 v1.3: an `attachments` row of
+ * `entity_type = 'exports'` points to its export row.
  */
 export function referenceTargets(tablesWithId: readonly string[]): ReadonlyMap<string, string> {
-  const map = new Map<string, string>(
-    tablesWithId.filter((table) => table !== 'exports').map((table) => [table, table]),
-  );
+  const map = new Map<string, string>(tablesWithId.map((table) => [table, table]));
   map.set('site', 'companies');
   map.set('uploads', 'users');
   return map;

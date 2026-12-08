@@ -26,25 +26,30 @@ import {
 import { AccessContext } from '../../../common/access/access-context.js';
 import { Can, CanView } from '../../../common/access/declarations.js';
 import { toReadScope } from '../../../common/access/read-scope.js';
-import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
+import { ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
 import { AttendanceReads } from './attendance-reads.js';
+import {
+  ATTENDANCE_CORRECT,
+  ATTENDANCE_MANUAL_CLOCK_OUT,
+  ATTENDANCE_MANUAL_CREATE,
+  ATTENDANCE_VOID,
+  AttendanceRecords,
+} from './attendance-records.js';
 import { notBuilt } from './not-built.js';
+import { ZReasonBody } from './reason-required-body.js';
 
 // The managers' side of attendance (P5.ATR.01 – 09 · add-attendance-records design D1): one access declaration
 // each (CG-API-02), every handler one service call (CG-API-01). The reads of P5.ATR.01 / 02 / 07 are built here;
-// the four writes (part A3) and the two reads of part A5 (P5.ATR.08 / 09) answer as an unknown route (`not-built.ts`) until their part lands.
+// the two reads of part A5 (P5.ATR.08 / 09) answer as an unknown route (`not-built.ts`) until their part lands.
 // A list is `CanView('attendance')` — any `attendance.*` code, filtered to the scope (API-PERM-03).
-
-/** The audit actions of the four writes (P5-RULE-19 · API-AUD-01); their handlers write them from part A3. */
-export const ATTENDANCE_MANUAL_CREATE = 'attendance.manual_create';
-export const ATTENDANCE_MANUAL_CLOCK_OUT = 'attendance.manual_clock_out';
-export const ATTENDANCE_CORRECT = 'attendance.correct';
-export const ATTENDANCE_VOID = 'attendance.void';
 
 @Controller('v1/attendance')
 export class AttendanceRecordsController {
-  constructor(private readonly reads: AttendanceReads) {}
+  constructor(
+    private readonly reads: AttendanceReads,
+    private readonly writes: AttendanceRecords,
+  ) {}
 
   /** P5.ATR.01 — records of the caller's branches, distances only. */
   @Get('records')
@@ -55,12 +60,14 @@ export class AttendanceRecordsController {
     return this.reads.list(query, toReadScope(AccessContext.scope()));
   }
 
-  /** P5.ATR.03 — a manager enters a day by hand (part A3). */
+  /** P5.ATR.03 — a manager enters a day by hand. */
   @Post('records')
   @Can('attendance.create', { branch: 'body.branch_id' })
   @Audited({ actions: [ATTENDANCE_MANUAL_CREATE] })
-  create(@ZBody(manualAttendanceSchema) _body: ManualAttendanceBody): Promise<AttendanceRecord> {
-    return notBuilt('A3');
+  create(
+    @ZReasonBody(manualAttendanceSchema) body: ManualAttendanceBody,
+  ): Promise<AttendanceRecord> {
+    return this.writes.createManual(body);
   }
 
   /** P5.ATR.07 — that day's visits, shifts and records of one employee. */
@@ -97,38 +104,38 @@ export class AttendanceRecordsController {
     return this.reads.get(id);
   }
 
-  /** P5.ATR.05 — a correction of the times (part A3). */
+  /** P5.ATR.05 — a correction of the times. */
   @Patch('records/:id')
   @Can('attendance.update', { branch: 'params.id→entity.branch_id' })
   @Audited({ actions: [ATTENDANCE_CORRECT] })
   correct(
-    @Param('id') _id: string,
-    @ZBody(correctionSchema) _body: CorrectionBody,
+    @Param('id') id: string,
+    @ZReasonBody(correctionSchema) body: CorrectionBody,
   ): Promise<AttendanceRecord> {
-    return notBuilt('A3');
+    return this.writes.correct(id, body);
   }
 
-  /** P5.ATR.04 — a forgotten clock-out closed by hand (part A3). */
+  /** P5.ATR.04 — a forgotten clock-out closed by hand. */
   @Post('records/:id/clock-out')
   @HttpCode(200)
   @Can('attendance.create', { branch: 'params.id→entity.branch_id' })
   @Audited({ actions: [ATTENDANCE_MANUAL_CLOCK_OUT] })
   clockOut(
-    @Param('id') _id: string,
-    @ZBody(manualClockOutSchema) _body: ManualClockOutBody,
+    @Param('id') id: string,
+    @ZReasonBody(manualClockOutSchema) body: ManualClockOutBody,
   ): Promise<AttendanceRecord> {
-    return notBuilt('A3');
+    return this.writes.manualClockOut(id, body);
   }
 
-  /** P5.ATR.06 — a wrong record is voided, never deleted (part A3). */
+  /** P5.ATR.06 — a wrong record is voided, never deleted. */
   @Post('records/:id/void')
   @HttpCode(200)
   @Can('attendance.update', { branch: 'params.id→entity.branch_id' })
   @Audited({ actions: [ATTENDANCE_VOID] })
   voidRecord(
-    @Param('id') _id: string,
-    @ZBody(voidSchema) _body: VoidBody,
+    @Param('id') id: string,
+    @ZReasonBody(voidSchema) body: VoidBody,
   ): Promise<AttendanceRecord> {
-    return notBuilt('A3');
+    return this.writes.voidRecord(id, body);
   }
 }
