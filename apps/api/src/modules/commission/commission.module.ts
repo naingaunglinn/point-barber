@@ -3,6 +3,8 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { PeopleModule } from '../people/index.js';
 import { CodeTables, PlatformModule } from '../platform/index.js';
+import { Commission } from './estimate/commission.js';
+import { OwnEarningsGate } from './own-earnings-gate.js';
 import { CommissionAssignmentReads } from './assignments/commission-assignment-reads.js';
 import { CommissionAssignments } from './assignments/commission-assignments.js';
 import { EmployeeCommissionPlansController } from './assignments/employee-commission-plans.controller.js';
@@ -45,8 +47,10 @@ import { EmployeeCommissionPlansRepository } from './repositories/employee-commi
     CommissionPlanUpdates,
     CommissionPlanLifecycle,
     CommissionPreview,
+    Commission,
+    OwnEarningsGate,
   ],
-  exports: [CommissionRegistry, AssignmentLock, CommissionPlanReads],
+  exports: [CommissionRegistry, AssignmentLock, CommissionPlanReads, Commission, OwnEarningsGate],
 })
 export class CommissionModule implements OnModuleInit {
   constructor(
