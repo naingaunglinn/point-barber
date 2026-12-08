@@ -36,6 +36,7 @@ import {
 } from './maintenance';
 import { navigation } from './navigate';
 import { loginUrl } from './return-to';
+import { beginSignOut } from './signing-out';
 import { ME_QUERY_KEY, useMe } from './use-me';
 
 // The session boundary of the signed-in staff area (AD-AUTH-01 · AD-PERM-03 · AD-L10N-06 · AD-NAV-04 ·
@@ -88,6 +89,8 @@ export async function signOut(): Promise<void> {
   // From here a 401 is expected: a query still in flight (Today refreshes its visits) would otherwise send
   // the browser to the login screen without the reason, before "You signed out" (e2e of 28/Oct/2026).
   setApiHandlers({});
+  // The realtime `session.revoked` of this very sign-out must not send the browser to the login screen first.
+  beginSignOut();
   // The recent searches of this tab hold customer names and phones: gone before the session ends (GS-B).
   clearRecentSearches();
   await api('/auth/logout', { method: 'POST', signIn: true }).catch(() => undefined);
