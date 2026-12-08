@@ -18,7 +18,8 @@ const mmt = (local: string) => new Date(`${local}+06:30`);
 const KZ = FIXTURE_IDS.users.E001;
 const KA = FIXTURE_IDS.users.E004;
 const id = (n: number) => `0199a3f2-7c1e-7b3a-9d4e-${String(n).padStart(12, '0')}`;
-const [DONE, EARLY, OLD, OTHER, WAITED, RUNNING, LOST] = [1, 2, 3, 4, 5, 6, 7].map(id);
+type Ids = [string, string, string, string, string, string, string];
+const [DONE, EARLY, OLD, OTHER, WAITED, RUNNING, LOST] = [1, 2, 3, 4, 5, 6, 7].map(id) as Ids;
 const done = { state: 'completed', output: { row_count: 5001, truncated: false } } as const;
 const failed = { state: 'failed', output: { message: 'export_too_large' } } as const;
 let s: SeededApp;
@@ -86,7 +87,6 @@ afterAll(async () => {
   await boss.stop({ graceful: false });
   await s.close();
 });
-
 const get = (path: string, as = cookie) => s.http.get(`/api/v1${path}`).set('Cookie', as);
 
 describe('add-data-export - My exports (P8.EXP.02 / 03)', () => {
