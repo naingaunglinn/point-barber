@@ -59,6 +59,8 @@ import { BookingsRepository } from './repositories/bookings.repository.js';
 import { BusyBlocksRepository } from './repositories/busy-blocks.repository.js';
 import { CalendarRepository } from './repositories/calendar.repository.js';
 import { CancelReasonsRepository } from './repositories/cancel-reasons.repository.js';
+import { CaptchaVerifier, TurnstileVerifier } from './public/captcha-verifier.js';
+import { PublicBookingCreate } from './public/public-booking-create.js';
 import { PublicBookingReadController } from './public/public-booking-read.controller.js';
 import { PublicBookingOptions } from './public/public-options.js';
 import { PublicBranches } from './public/public-branches.js';
@@ -140,6 +142,9 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     PublicBookingOptions,
     PublicOptionsCache,
     PublicLookups,
+    // add-public-booking-modal design D8: the bot check; an integration test replaces the binding with a fake.
+    { provide: CaptchaVerifier, useClass: TurnstileVerifier },
+    PublicBookingCreate,
   ],
   exports: [
     Customers,
