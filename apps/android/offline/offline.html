@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Point Barbershop</title>
+    <style>
+      :root {
+        --background: {{BACKGROUND}};
+        --foreground: {{FOREGROUND}};
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 1.5rem;
+        padding: 1.5rem;
+        background: var(--background);
+        color: var(--foreground);
+        font-family: system-ui, sans-serif;
+      }
+      h1 {
+        margin: 0 0 0.25rem;
+        font-size: 1.25rem;
+      }
+      p {
+        margin: 0;
+      }
+      button {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--foreground);
+        border-radius: 0.5rem;
+        background: var(--foreground);
+        color: var(--background);
+        font: inherit;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- One page for both languages: a bundled page cannot know the user's language setting (AS9). -->
+    <section lang="my">
+      <h1>Point သို့ မချိတ်ဆက်နိုင်ပါ</h1>
+      <p>အင်တာနက် ချိတ်ဆက်မှုကို စစ်ပြီး ထပ်စမ်းပါ။</p>
+    </section>
+    <section lang="en">
+      <h1>Can't reach Point</h1>
+      <p>Check your internet connection and try again.</p>
+    </section>
+    <button type="button" id="retry">ပြန်စမ်းမည် · Retry</button>
+    <script>
+      document.getElementById('retry').addEventListener('click', function () {
+        location.replace('{{APP_ORIGIN}}');
+      });
+    </script>
+  </body>
+</html>

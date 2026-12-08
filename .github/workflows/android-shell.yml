@@ -1,0 +1,48 @@
+# The Android app (add-android-shell design D2 · tasks 3.1 – 3.2, 5.1): JUnit tests of the native code and an
+# unsigned build of the pilot APK whenever apps/android changes. It reads no secret and no signing key (owner
+# AS-C = A: the release job, added with part B2, is the only job that signs, from the environment `release`).
+name: android-shell
+
+on:
+  pull_request:
+    paths:
+      - 'apps/android/**'
+      - '.github/workflows/android-shell.yml'
+      - 'VERSIONS.md'
+
+concurrency:
+  group: android-shell-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Check the Gradle wrapper jar
+        uses: gradle/actions/wrapper-validation@v6
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Offline page and Capacitor sync (a placeholder pilot host — nothing is deployed from this job)
+        env:
+          APP_ORIGIN: https://app.pilot.invalid
+          ANDROID_ENV: pilot
+        run: pnpm --filter android run sync
+
+      - name: JUnit tests and an unsigned pilot APK
+        working-directory: apps/android/android
+        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease -PpointEnv=pilot -PpointVersionName=0.0.0 -PpointVersionCode=1

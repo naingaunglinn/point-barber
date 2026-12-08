@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Point Barbershop</string>
+    <string name="title_activity_main">Point Barbershop</string>
+    <string name="package_name">com.point.barbershop</string>
+    <string name="custom_url_scheme">point</string>
+</resources>
