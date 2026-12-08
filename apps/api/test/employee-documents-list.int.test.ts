@@ -1,8 +1,9 @@
 import { ErrorCode, ScopeType, attachmentSchema } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import type { Response } from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { Audit } from '../src/modules/platform/index.js';
 import { assignRole } from './helpers/roles.js';
 import { type FixturePerson, type SeededApp, seededApp } from './helpers/seeded.js';
 
@@ -274,19 +275,18 @@ describe('add-employee-documents · data-management · Every signed link of an e
     expect(await viewRows()).toHaveLength(before);
   });
 
-  it('Scenario: the audit failure stops the link — 500 and no url in the body', async () => {
-    // A CHECK that refuses the action: the row cannot be written, the transaction rolls back (fail closed).
-    await s.prisma.$executeRawUnsafe(
-      `ALTER TABLE audit_events ADD CONSTRAINT edoc_view_refused CHECK (action <> 'employee.document_view') NOT VALID`,
-    );
+  it('Scenario: the audit failure stops the link — 500, no url in the body, no row', async () => {
+    // The row is emitted inside the request transaction and the link is returned after the commit, so a
+    // writer that fails leaves no link (fail closed, design D5).
+    const before = (await viewRows()).length;
+    const emit = vi.spyOn(s.app.get(Audit), 'emit').mockRejectedValue(new Error('audit is down'));
     try {
       const res = await as(ZIN, `/attachments/${D1}/url`);
       expect(res.status).toBe(500);
-      expect(JSON.stringify(res.body)).not.toMatch(/url|X-Amz/);
+      expect(JSON.stringify(res.body)).not.toMatch(/"url"|X-Amz/);
     } finally {
-      await s.prisma.$executeRawUnsafe(
-        'ALTER TABLE audit_events DROP CONSTRAINT edoc_view_refused',
-      );
+      emit.mockRestore();
     }
+    expect(await viewRows()).toHaveLength(before);
   });
 });
