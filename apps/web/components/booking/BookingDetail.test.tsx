@@ -114,9 +114,10 @@ describe('add-staff-booking · booking detail', () => {
     routeFetch(fetchMock, { [GET]: json(200, bookingOf()) });
     renderPos(<BookingDetailView id={BOOKING_IDS.BK_SU} />, { me: BOOKING_PEOPLE.aung });
     fireEvent.click(await screen.findByTestId('booking-edit'));
-    fireEvent.change(screen.getByLabelText(/^Name for this booking/), { target: { value: '' } });
+    const field = screen.getByLabelText(/^Name for this booking/);
+    fireEvent.change(field, { target: { value: '' } });
     fireEvent.click(screen.getByTestId('booking-save-details'));
-    expect(await screen.findByRole('alert')).toBeTruthy();
+    await waitFor(() => expect(field.getAttribute('aria-invalid')).toBe('true'));
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false);
   });
 

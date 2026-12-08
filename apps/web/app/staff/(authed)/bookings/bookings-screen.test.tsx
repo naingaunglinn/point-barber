@@ -53,9 +53,9 @@ describe('add-staff-booking · My bookings', () => {
     expect(today.textContent).toContain('Haircut');
     const tomorrow = screen.getByTestId('bookings-2026-10-06');
     expect(tomorrow.textContent).toContain('11:00 AM · Ko Htet');
-    expect(within(tomorrow).getByText('Home')).toBeTruthy();
-    expect(within(tomorrow).getByText('Online')).toBeTruthy();
-    expect(within(today).queryByText('Home')).toBeNull();
+    expect(within(tomorrow).getByText('Home service')).toBeTruthy();
+    expect(within(tomorrow).getByText('Online booking')).toBeTruthy();
+    expect(within(today).queryByText('Home service')).toBeNull();
   });
 
   it('Scenario: a card opens the booking', async () => {

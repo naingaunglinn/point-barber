@@ -55,7 +55,7 @@ describe('add-staff-booking · Next bookings today', () => {
     routeFetch(fetchMock, { [TODAY]: json(200, { items: [bookingOf()] }) });
     renderPos(<NextBookingsToday />, { me: BOOKING_PEOPLE.aung });
     expect(await screen.findByText('Next bookings today')).toBeTruthy();
-    const card = screen.getByRole('button', { name: /2:00 PM · Ma Su · Haircut/ });
+    const card = await screen.findByRole('button', { name: /2:00 PM · Ma Su · Haircut/ });
     fireEvent.click(card);
     expect(push).toHaveBeenCalledWith(`/bookings/${BOOKING_IDS.BK_SU}`);
   });
