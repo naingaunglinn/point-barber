@@ -90,6 +90,20 @@ export {
   type SortType,
   type TableSpec,
 } from './repositories/report-tables.repository.js';
+export {
+  type DashboardApprovalEntry,
+  type DashboardCardEntry,
+  type DashboardCardLink,
+  type DashboardContext,
+  type DashboardRange,
+  DashboardRegistry,
+  type DashboardSectionEntry,
+  type DashboardTileEntry,
+  type MyDaySection,
+  type TilePeriod,
+  type TileValue,
+} from './dashboards/dashboard-registry.js';
+export { ComparisonPeriods } from './dashboards/comparison-periods.js';
 export { MaintenanceGate } from './settings/maintenance-gate.js';
 export {
   CompanyOfSettings,

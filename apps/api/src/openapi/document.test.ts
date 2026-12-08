@@ -66,6 +66,8 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
   it('serves under /api/v1 with the two paths of this change and the company of add-company-profile', () => {
     expect(document.servers).toStrictEqual([{ url: '/api/v1' }]);
     expect(Object.keys(document.paths as object).sort()).toStrictEqual([
+      // add-dashboards task 1.6 — P8.DSH.04.
+      '/approvals/counts',
       // add-attendance-records task 1.5 — P5.ATR.01 – 09 and P5.EXC.01 – 02.
       '/attendance/evidence',
       '/attendance/exceptions',
@@ -102,6 +104,10 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/customers/{id}/restore',
       '/customers/{id}/status',
       '/customers/{id}/timeline',
+      // add-dashboards task 1.6 — P8.DSH.01 – 03.
+      '/dashboard/attention',
+      '/dashboard/me',
+      '/dashboard/overview',
       // add-discount-codes A2b — discount code edit, archive, restore, checkout list, sale link.
       '/discount-codes',
       '/discount-codes/available',
