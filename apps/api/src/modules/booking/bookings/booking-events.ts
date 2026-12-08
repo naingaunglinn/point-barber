@@ -72,3 +72,33 @@ export function bookingRescheduledEvent(
     rooms,
   };
 }
+
+export const BOOKING_CANCELLED = 'booking.cancelled';
+
+/**
+ * `booking.cancelled` (add-booking-reschedule-cancel design D8 · D11 · Part 3 §8): ids, the start, the actor code and,
+ * for the no-show reason only, `reason_system_code` — never a name or a note. To the branch and the booked barber's user.
+ */
+export function bookingCancelledEvent(
+  booking: Pick<BookingEventSource, 'id' | 'branch_id' | 'starts_at'>,
+  cancel: { readonly actor: number; readonly reason_system_code: number | null },
+  actorUserId: string | null,
+  barberUserId: string | null,
+): DomainEvent {
+  const rooms: Room[] = [branchRoom(booking.branch_id)];
+  if (barberUserId !== null) rooms.push(userRoom(barberUserId));
+  return {
+    name: BOOKING_CANCELLED,
+    payload: {
+      booking_id: booking.id,
+      branch_id: booking.branch_id,
+      starts_at: toMmtIso(booking.starts_at),
+      cancelled_by_actor: cancel.actor,
+      ...(cancel.reason_system_code === null
+        ? {}
+        : { reason_system_code: cancel.reason_system_code }),
+      actor_user_id: actorUserId,
+    },
+    rooms,
+  };
+}

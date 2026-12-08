@@ -146,4 +146,30 @@ export class BookingChangesRepository {
       },
     });
   }
+
+  /** The cancel's write (design D8): the caller holds the row lock and has checked the booking is BOOKED. */
+  async markCancelled(
+    tx: Tx,
+    id: string,
+    fields: {
+      readonly reason_id: string;
+      readonly note: string | null;
+      readonly actor: number;
+      readonly user_id: string | null;
+    },
+    at: Date,
+  ): Promise<void> {
+    await tx.bookings.update({
+      where: { id },
+      data: {
+        status: 0,
+        cancelled_at: at,
+        cancel_reason_id: fields.reason_id,
+        cancel_note: fields.note,
+        cancelled_by_actor: fields.actor,
+        cancelled_by_user_id: fields.user_id,
+        updated_at: at,
+      },
+    });
+  }
 }

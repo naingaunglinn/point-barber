@@ -30,6 +30,7 @@ export const BOOKING_ROUTE_KEYS = [
   // add-booking-reschedule-cancel design D2: the preview, the confirm and the two reschedule availability reads.
   routeKey('POST', '/v1/bookings/:id/reschedule/preview'),
   routeKey('POST', '/v1/bookings/:id/reschedule'),
+  routeKey('POST', '/v1/bookings/:id/cancel'),
   routeKey('GET', '/v1/bookings/:id/availability/dates'),
   routeKey('GET', '/v1/bookings/:id/availability/slots'),
 ];

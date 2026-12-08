@@ -2,7 +2,10 @@ import { Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import {
   type AvailabilityDates,
   type BookingDto,
+  type CancelRequest,
   type AvailabilitySlots,
+  BookingCancelActor,
+  cancelRequestSchema,
   ErrorCode,
   type RescheduleDatesQuery,
   type ReschedulePreviewDto,
@@ -20,6 +23,7 @@ import { RequestContext } from '../../../common/http/request-context.js';
 import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
 import { Bookings } from '../bookings/bookings.js';
+import { BOOKING_CANCEL, BookingCancel } from './booking-cancel.js';
 import { BOOKING_RESCHEDULE, BookingReschedule } from './booking-reschedule.js';
 import { ReschedulePreview } from './reschedule-preview.js';
 import { RescheduleReads } from './reschedule-reads.js';
@@ -29,12 +33,14 @@ import { RescheduleReads } from './reschedule-reads.js';
 // self-exemption is narrowed: a request that names another barber needs `booking.update` for the branch even from the
 // booked barber, and says so before any other work (403 `forbidden`, `context.required` = `booking.update`).
 const UPDATE = 'booking.update';
+const DELETE = 'booking.delete';
 
 @Controller('v1/bookings')
 export class BookingChangesController {
   constructor(
     private readonly preview: ReschedulePreview,
     private readonly reschedule: BookingReschedule,
+    private readonly cancelling: BookingCancel,
     private readonly reads: RescheduleReads,
     private readonly bookings: Bookings,
     private readonly prisma: PrismaService,
@@ -64,6 +70,22 @@ export class BookingChangesController {
     await this.assertMayName(id, body.booked_employee_id);
     const { booking, warnings } = await this.reschedule.apply(id, body);
     return { ...booking, warnings };
+  }
+
+  /** P3.BKG.09 — the staff cancel: the booked barber or `booking.delete` at the branch; the reason is mandatory. */
+  @Post(':id/cancel')
+  @HttpCode(200)
+  @Can(DELETE, { branch: 'params.id→entity.branch_id', orSelf: 'entity.booked_employee_id' })
+  @Audited({ actions: [BOOKING_CANCEL] })
+  cancel(
+    @Param('id') id: string,
+    @ZBody(cancelRequestSchema) body: CancelRequest,
+  ): Promise<BookingDto> {
+    return this.cancelling.cancelBooking(id, {
+      reason_id: body.reason_id,
+      note: body.note,
+      actor: BookingCancelActor.STAFF,
+    });
   }
 
   /** P3.BKG.11 — the date strip for this booking. */

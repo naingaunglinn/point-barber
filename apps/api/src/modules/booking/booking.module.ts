@@ -17,6 +17,7 @@ import { CancelReasonSeed } from './cancel-reasons/cancel-reason-seed.js';
 import { CancelReasonWrites } from './cancel-reasons/cancel-reason-writes.js';
 import { BookingCreate } from './bookings/booking-create.js';
 import { BookingChangesController } from './changes/booking-changes.controller.js';
+import { BookingCancel } from './changes/booking-cancel.js';
 import { BookingReschedule } from './changes/booking-reschedule.js';
 import { SlotRelease } from './changes/slot-release.js';
 import { ReschedulePlanner } from './changes/reschedule-planner.js';
@@ -104,6 +105,7 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingChangesRepository,
     ReschedulePlanner,
     BookingReschedule,
+    BookingCancel,
     SlotRelease,
     ReschedulePreview,
     RescheduleReads,
