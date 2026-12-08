@@ -18,7 +18,12 @@ const HOUR = 3600;
 
 export type HandoffOutcome =
   | { readonly kind: 'pending' }
-  | { readonly kind: 'ok'; readonly userId: string; readonly sessionId: string; readonly token: string }
+  | {
+      readonly kind: 'ok';
+      readonly userId: string;
+      readonly sessionId: string;
+      readonly token: string;
+    }
   | { readonly kind: 'invalid' }
   | { readonly kind: 'rate_limited'; readonly retryAfter: number };
 
@@ -50,7 +55,12 @@ export class HandoffService {
         await this.sessions.replace(tx, meta.replacesToken, session.userId, session.sessionId);
       }
       await this.signIn.loggedIn(session.userId, 'google', session);
-      return { kind: 'ok', userId: session.userId, sessionId: session.sessionId, token: session.token };
+      return {
+        kind: 'ok',
+        userId: session.userId,
+        sessionId: session.sessionId,
+        token: session.token,
+      };
     });
     if (outcome.kind === 'invalid') this.limiter.record(HANDOFF_BUCKET, ip, HOUR);
     return outcome;

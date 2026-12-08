@@ -115,7 +115,9 @@ describe('googleStartQuerySchema (P1.AUTH.03 · add-android-shell task 1.1)', ()
 
   it('ignores a challenge for the web client, valid or not', () => {
     expect(googleStartQuerySchema.parse({ challenge: 'x' }).client).toBe('web');
-    expect(fieldErrors(googleStartQuerySchema, { client: 'web', challenge: 'x' })).toStrictEqual([]);
+    expect(fieldErrors(googleStartQuerySchema, { client: 'web', challenge: 'x' })).toStrictEqual(
+      [],
+    );
   });
 
   it.each(['shell', 'pwa'])('takes client=%s with a 43-character base64url challenge', (client) => {
