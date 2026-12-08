@@ -35,9 +35,8 @@ function Probe() {
   const list = useNotificationList();
   const count = useUnreadCount();
   const first = list.data?.pages[0];
-  return (
-    <output data-testid="probe">{`${first?.items.length ?? '-'}|${count.data ?? '-'}`}</output>
-  );
+  const text = `${first?.items.length ?? '-'}|${count.data ?? '-'}`;
+  return <output data-testid="probe">{text}</output>;
 }
 const calls = (what: string) =>
   fetchMock.mock.calls.filter(([url]) => `GET ${String(url)}` === what).length;

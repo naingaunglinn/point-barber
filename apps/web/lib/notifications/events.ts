@@ -10,7 +10,8 @@ import { api } from '../api/client';
 import type { RealtimeMap } from '../realtime/hub';
 import { useRealtime } from '../realtime/use-realtime';
 import { type Translator, renderNotification } from './render';
-import { notificationKeys, notificationPagePath } from './queries';
+import { notificationKeys } from './notifications.keys';
+import { notificationPagePath } from './queries';
 
 // The live side of the bell (add-notifications-inbox spec "Without the socket the bell refetches; with it the
 // events refresh the bell" and "A toast shows only for a live notification of a type that asks for it" ·
@@ -39,7 +40,7 @@ export function useNotificationEvents(locale: Locale): void {
           if (id === undefined) return;
           void client
             .fetchQuery({
-              queryKey: [...notificationKeys.all, 'toast', id],
+              queryKey: notificationKeys.toast(id),
               queryFn: () => api<NotificationList>(notificationPagePath(null)),
               staleTime: 0,
             })

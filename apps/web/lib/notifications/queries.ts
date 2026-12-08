@@ -10,6 +10,7 @@ import {
 import type { NotificationList, UnreadCount } from '@point/shared';
 
 import { api } from '../api/client';
+import { notificationKeys } from './notifications.keys';
 
 // The bell's server state (add-notifications-inbox spec "Without the socket the bell refetches…" · design
 // D12 · API-RT-02 · AD-PERF-03 · CG-UI-03 · CG-UI-07): the list (P8.NTF.01, 25 a page by `next_cursor`) and the
@@ -20,12 +21,6 @@ import { api } from '../api/client';
 export const NOTIFICATION_PAGE_SIZE = 25;
 /** The refetch fallback: 5 minutes. */
 export const NOTIFICATION_REFETCH_MS = 300_000;
-
-export const notificationKeys = {
-  all: ['notifications'] as const,
-  list: ['notifications', 'list'] as const,
-  unreadCount: ['notifications', 'unread-count'] as const,
-};
 
 const LIVE = {
   staleTime: 0,

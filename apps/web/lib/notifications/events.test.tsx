@@ -5,11 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AUNG_ROWS, notificationOf, pageOf, rowId } from '../../test/notification-fixtures';
 import { routeFetch } from '../../test/pos-render';
-import { json, renderStaff } from '../../test/render';
+import { json, problem, renderStaff } from '../../test/render';
 import { FakeRealtimeClient } from '../realtime/client';
 import { RealtimeProvider } from '../realtime/provider';
 import { useNotificationEvents } from './events';
-import { notificationKeys } from './queries';
+import { notificationKeys } from './notifications.keys';
 
 // add-notifications-inbox task 8.5 — the live side of the bell (spec "A toast shows only for a live
 // notification of a type that asks for it" · "Without the socket the bell refetches; with it the events refresh
@@ -105,13 +105,7 @@ describe('add-notifications-inbox · notification events', () => {
 
   it('a failed fetch of the row shows no toast and throws nothing', async () => {
     routeFetch(fetchMock, {
-      [FIRST_PAGE]: json(500, {
-        type: 'about:blank',
-        title: '',
-        status: 500,
-        code: 'internal_error',
-        request_id: '',
-      }),
+      [FIRST_PAGE]: json(500, problem(500, 'internal_error')),
     });
     const { fake } = setup();
     act(() => fake.emit('notification.created', created(rowId(1), true)));

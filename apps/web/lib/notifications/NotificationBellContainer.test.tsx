@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AUNG_ROWS, fiftySixRows, pageOf, rowId } from '../../test/notification-fixtures';
 import { renderPos, routeFetch } from '../../test/pos-render';
-import { json } from '../../test/render';
+import { json, problem } from '../../test/render';
 
 // add-notifications-inbox task 8.4 — the bell of the staff shell (spec "The bell shows the unread count and
 // the recent notifications of the signed-in user" · "Opening a notification…" · AD-NTF-01 · NT-5 · design
@@ -115,13 +115,7 @@ describe('add-notifications-inbox · the bell', () => {
     routeFetch(fetchMock, {
       [LIST]: () =>
         failing
-          ? json(500, {
-              type: 'about:blank',
-              title: '',
-              status: 500,
-              code: 'internal_error',
-              request_id: '',
-            })
+          ? json(500, problem(500, 'internal_error'))
           : json(200, pageOf(AUNG_ROWS, { unread: 3 })),
       [COUNT]: json(200, { count: 3 }),
     });
