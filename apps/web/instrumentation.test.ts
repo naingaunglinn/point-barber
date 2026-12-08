@@ -33,6 +33,7 @@ beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_API_BASE', '/api/v1');
   vi.stubEnv('API_INTERNAL_BASE', 'http://api:3001/api/v1');
   vi.stubEnv('INTERNAL_SSR_KEY', 's'.repeat(16));
+  vi.stubEnv('TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
   vi.stubEnv('INTERNAL_REVALIDATE_KEY', 'r'.repeat(16));
   vi.stubEnv('APP_ENV', 'staging');
   vi.stubEnv('APP_VERSION', 'v0.1.0');
@@ -71,6 +72,21 @@ describe('instrumentation.ts (task 4.2)', { timeout: 30_000 }, () => {
     expect(sdk.captureRequestError).toHaveBeenCalledWith(
       error,
       { path: '/', method: 'GET', headers: {} },
+      context,
+    );
+  });
+
+  // add-public-booking-modal task 2.3 · design D10 · CG-OBS-03: the token of the booking page is cut too.
+  it('reports a booking page path with its manage token as `***`', async () => {
+    vi.stubEnv('SENTRY_DSN_WEB', 'https://public@o0.ingest.sentry.io/2');
+    const { register, onRequestError } = await import('./instrumentation');
+    register();
+    const error = new Error('render failed');
+    const token = 'B'.repeat(43);
+    await onRequestError(error, { ...request, path: `/en/booking/${token}?new=1` }, context);
+    expect(sdk.captureRequestError).toHaveBeenCalledWith(
+      error,
+      { path: '/en/booking/***', method: 'GET', headers: {} },
       context,
     );
   });

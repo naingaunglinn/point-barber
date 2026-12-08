@@ -9,6 +9,7 @@ import {
 import type { ReadScope } from '../../../common/access/read-scope.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
+import { SCHEDULE_CHANGED_REASON } from '../attendance/resolution-reasons.js';
 
 // `attendance_exceptions` (DB Part 5 — the scheduling module owns it, design D1 / D7): the one insert,
 // and the reads the clock needs. The partial uniques `attendance_exceptions_one_per_shift` and
@@ -224,6 +225,29 @@ export class AttendanceExceptionsRepository {
     });
   }
 
+  /**
+   * The shifts of `date` whose ABSENT a person VOIDed (owner AR11 = A): a VOID ABSENT whose reason is not the system's
+   * own "schedule changed" text. The job never writes a new ABSENT for them.
+   */
+  async personVoidedAbsentShifts(db: Tx, employeeId: string, date: string): Promise<Set<string>> {
+    const rows = await db.attendance_exceptions.findMany({
+      where: {
+        employee_id: employeeId,
+        business_date: new Date(`${date}T00:00:00Z`),
+        exception_type: AttendanceExceptionType.ABSENT,
+        status: AttendanceExceptionStatus.VOID,
+        schedule_shift_id: { not: null },
+        NOT: { resolution_reason: SCHEDULE_CHANGED_REASON },
+      },
+      orderBy: [{ detected_at: 'asc' }, { id: 'asc' }],
+      take: LIVE_ON_DATE_CAP,
+      select: { schedule_shift_id: true },
+    });
+    return new Set(
+      rows.flatMap((row) => (row.schedule_shift_id === null ? [] : [row.schedule_shift_id])),
+    );
+  }
+
   /** OPEN → VOID with the reason and the actor (`attendance_exceptions_resolution_chk`: a reason, no leave). */
   async voidRow(
     tx: Tx,
@@ -257,6 +281,31 @@ export class AttendanceExceptionsRepository {
         resolved_at: resolution.at,
         resolution_reason: null,
         leave_id: resolution.leave_id,
+        updated_at: resolution.at,
+      },
+    });
+  }
+
+  /**
+   * Every non-void exception of a voided record becomes VOID, whatever its status (AR4 ★ · P5.ATR.06 · design D4):
+   * the reason, the voider and the time; a leave link is cleared (`attendance_exceptions_resolution_chk`).
+   */
+  async voidOfRecord(
+    tx: Tx,
+    recordId: string,
+    resolution: { readonly actor_user_id: string; readonly reason: string; readonly at: Date },
+  ): Promise<void> {
+    await tx.attendance_exceptions.updateMany({
+      where: {
+        attendance_record_id: recordId,
+        status: { not: AttendanceExceptionStatus.VOID },
+      },
+      data: {
+        status: AttendanceExceptionStatus.VOID,
+        resolved_by_user_id: resolution.actor_user_id,
+        resolved_at: resolution.at,
+        resolution_reason: resolution.reason,
+        leave_id: null,
         updated_at: resolution.at,
       },
     });

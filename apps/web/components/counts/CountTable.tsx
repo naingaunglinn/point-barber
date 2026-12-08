@@ -2,7 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 
-import { DataText } from '@point/ui';
+import { moneyFromWire } from '@point/shared';
+import { DataText, MoneyText } from '@point/ui';
 
 import { quantityText } from '../../lib/stock/format';
 
@@ -22,6 +23,8 @@ export interface CountTableRow {
   readonly difference: number | null;
   readonly reason: string | null;
   readonly note: string | null;
+  /** The last unit cost in whole MMK, when the API gives it (a `purchase.view` holder — P6.CNT.06); null shows none. */
+  readonly cost?: number | null;
 }
 
 const NOTHING = '–';
@@ -29,8 +32,15 @@ const NOTHING = '–';
 export function CountTable({
   rows,
   showExpected,
+  showCost = false,
   testId,
-}: Readonly<{ rows: readonly CountTableRow[]; showExpected: boolean; testId: string }>) {
+}: Readonly<{
+  rows: readonly CountTableRow[];
+  showExpected: boolean;
+  /** The *Cost* column (from 768 px; under the product below it) — only where the caller has costs (add-purchases 7.8). */
+  showCost?: boolean;
+  testId: string;
+}>) {
   const t = useTranslations('stock.counts');
   const number = 'w-20 px-2 py-2 text-end tabular-nums font-numeric';
   return (
@@ -51,6 +61,11 @@ export function CountTable({
           {showExpected ? (
             <th scope="col" className={`${number} font-semibold`}>
               {t('review.difference')}
+            </th>
+          ) : null}
+          {showCost ? (
+            <th scope="col" className={`${number} hidden font-semibold md:table-cell`}>
+              {t('review.cost')}
             </th>
           ) : null}
         </tr>
@@ -78,6 +93,14 @@ export function CountTable({
                     <DataText>{row.note}</DataText>
                   </span>
                 )}
+                {showCost && row.cost !== undefined && row.cost !== null ? (
+                  <span
+                    className="tabular-nums md:hidden"
+                    data-testid={`count-line-cost-${row.key}`}
+                  >
+                    {t('review.cost')} <MoneyText amount={moneyFromWire(row.cost)} />
+                  </span>
+                ) : null}
               </div>
             </td>
             {showExpected ? (
@@ -91,6 +114,15 @@ export function CountTable({
             {showExpected ? (
               <td className={number}>
                 {row.difference === null ? NOTHING : quantityText(row.difference)}
+              </td>
+            ) : null}
+            {showCost ? (
+              <td className={`${number} hidden md:table-cell`}>
+                {row.cost === undefined || row.cost === null ? (
+                  NOTHING
+                ) : (
+                  <MoneyText amount={moneyFromWire(row.cost)} />
+                )}
               </td>
             ) : null}
           </tr>

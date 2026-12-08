@@ -198,5 +198,8 @@
   "stock_adjustment_reasons": {
     "ACTIVE": "Active",
     "INACTIVE": "Disabled"
+  },
+  "roles": {
+    "INACTIVE": "Archived"
   }
 }

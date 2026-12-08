@@ -6,6 +6,8 @@ import {
   FINANCE_REASON_MAX,
   MAX_SOCKETS_PER_SESSION,
   MONEY_ROW_AMOUNT_MAX,
+  PUBLIC_ARRAY_MAX,
+  PUBLIC_OPTIONS_MAX_ROWS,
   RT_COALESCE_MS,
   RT_MAX_MESSAGE_BYTES,
   RT_RECONNECT_DELAY_MAX_MS,
@@ -44,5 +46,13 @@ describe('realtime limits', () => {
     expect(RT_RECONNECT_RANDOMIZATION).toBe(0.5);
     expect(RT_COALESCE_MS).toBe(1_000);
     expect(RT_SAFETY_NET_MS).toBe(300_000);
+  });
+});
+
+// add-public-booking-modal task 1.3 — owner PB7 ★ · design D3.
+describe('website booking limits', () => {
+  it('bounds the website lists at 100 and the options reads at 1,000 rows', () => {
+    expect(PUBLIC_ARRAY_MAX).toBe(100);
+    expect(PUBLIC_OPTIONS_MAX_ROWS).toBe(1_000);
   });
 });
