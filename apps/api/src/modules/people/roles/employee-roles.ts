@@ -16,7 +16,8 @@ import { Audit } from '../../platform/index.js';
 import { CurrentCompany } from '../company/current-company.js';
 import { RoleAssignmentRepository } from '../repositories/role-assignment.repository.js';
 import { CompanyAdmin } from './company-admin.js';
-import { EMPLOYEE_ROLE_ASSIGN, RoleAssignments } from './role-assignments.js';
+import { EMPLOYEE_ROLE_ASSIGN } from '../employees/employee-creator.js';
+import { RoleAssignments } from './role-assignments.js';
 
 export const EMPLOYEE_ROLE_REVOKE = 'employee.role_revoke';
 

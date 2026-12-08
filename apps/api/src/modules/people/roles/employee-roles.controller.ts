@@ -12,7 +12,7 @@ import { Can, CanView } from '../../../common/access/declarations.js';
 import { ZBody } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
 import { EMPLOYEE_ROLE_REVOKE, EmployeeRoles } from './employee-roles.js';
-import { EMPLOYEE_ROLE_ASSIGN } from './role-assignments.js';
+import { EMPLOYEE_ROLE_ASSIGN } from '../employees/employee-creator.js';
 
 // The role routes of one employee (P1.EMP.10 / 11 / 11b · add-role-permission-matrix design D2): one access declaration
 // each, one service call per handler. Assigning and revoking name `role.assign` at the employee's target set (P1-RULE-11)
