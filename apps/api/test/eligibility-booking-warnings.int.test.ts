@@ -17,6 +17,9 @@ let rows: ConfigRows;
 beforeAll(async () => {
   s = await seededApp(NOW);
   tools = eligibilityTools(s);
+  // The helper reads the fixture rows lazily (a Prisma query runs when first awaited): pin them now, before a scenario
+  // changes any, or the first reset would restore the changed rows as "the fixture".
+  await tools.reset();
   rows = await configRows(s.prisma);
 }, 60_000);
 afterAll(() => s.close());
