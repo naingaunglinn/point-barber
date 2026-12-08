@@ -113,6 +113,10 @@ afterAll(async () => {
   await t.close();
 });
 
+/** The figures of one employee through the service (U Ko Naing and two others cannot sign in: INACTIVE). */
+const figuresOf = (person: keyof typeof employees, month = '2026-10') =>
+  t.app.get(Earnings).mine(t.prisma, employees[person], { month, day: '2026-10-05' });
+
 const earnings = async (caller: Caller, query = '') => {
   const res = await t.http.get(`/api/v1/me/earnings${query}`).set('Cookie', caller.cookie);
   expect(res.status, JSON.stringify(res.body)).toBe(200);
@@ -136,7 +140,7 @@ describe('add-commission-estimate · commission-payroll · Own sales and the mon
   });
 
   it('Scenario: A refund reduces the day — 21,000 today, 2,261,000 the month', async () => {
-    expect(await earnings({ cookie: (await t.signIn('E008')).cookie })).toMatchObject({
+    expect(await figuresOf('E008')).toMatchObject({
       today_sales_amount: 21_000,
       month_sales_amount: 2_261_000,
     });
@@ -210,10 +214,10 @@ describe('add-commission-estimate · commission-payroll · Own sales and the mon
   });
 
   it('Scenario: One kyat before the threshold and exactly on it', async () => {
-    const before = await earnings({ cookie: (await t.signIn('E009')).cookie });
+    const before = await figuresOf('E009');
     expect(before.current_tier).toMatchObject({ from_amount: 0 });
     expect(before.next_tier).toMatchObject({ remaining_amount: 1 });
-    const on = await earnings({ cookie: (await t.signIn('E003')).cookie });
+    const on = await figuresOf('E003');
     expect(on.current_tier).toStrictEqual({
       from_amount: 2_250_000,
       to_amount: null,
@@ -355,6 +359,7 @@ describe('add-commission-estimate · commission-payroll · The final figure', ()
 
   it('Scenario: an INACTIVE plan and a withdrawn row — the withdrawn row does not count', async () => {
     const { planId } = await buildCommissionPlan(t.prisma, {
+      name: 'Inactive plan',
       status: CommissionPlanStatus.INACTIVE,
     });
     await buildAssignment(t.prisma, {
@@ -363,8 +368,6 @@ describe('add-commission-estimate · commission-payroll · The final figure', ()
       from: '2026-09-01',
       archive: { reason: 'Wrong' },
     });
-    expect(await earnings({ cookie: (await t.signIn('E002')).cookie })).toMatchObject({
-      no_plan: true,
-    });
+    expect(await figuresOf('E002')).toMatchObject({ no_plan: true });
   });
 });

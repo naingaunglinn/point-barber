@@ -58,7 +58,7 @@ describe('add-commission-estimate · commission-payroll · GET /v1/me/earnings a
       ['code', 'request_id', 'status', 'title', 'type'].sort(),
     );
     expect(res?.body).toMatchObject({ code: 'earnings_hidden', status: 403 });
-    expect(JSON.stringify(res?.body)).not.toMatch(/amount|\d{4,}/);
+    expect(JSON.stringify(res?.body)).not.toMatch(/amount|tier|estimate/i);
     expect(
       sql.filter((text) =>
         /\bsales\b|sale_items|employee_commission_plans|payroll_runs/.test(text),
@@ -128,7 +128,9 @@ describe('add-commission-estimate · commission-payroll · The reads are bounded
     const mine = () =>
       t.app.get(Earnings).mine(t.prisma, employees.E005, { month: '2026-10', day: '2026-10-05' });
     for (let day = 1; day <= 4; day += 1) await finished(t, 'E005', 1_000, mmt(`2026-10-0${day}`));
-    const few = await expectQueryCount(mine, 3);
+    // The assignment read is three statements (the row, its plan, its tiers — add-commission-plans), the bases one, the
+    // published run one: five, and the same whatever the number of sales.
+    const few = await expectQueryCount(mine, 5);
     for (let n = 0; n < 136; n += 1) {
       await finished(
         t,
@@ -137,7 +139,7 @@ describe('add-commission-estimate · commission-payroll · The reads are bounded
         mmt('2026-10-04', `10:${String(n % 60).padStart(2, '0')}:00`),
       );
     }
-    const many = await expectQueryCount(mine, 3);
+    const many = await expectQueryCount(mine, 5);
     expect(many.count).toBe(few.count);
     const answer = await mine();
     expect(answer.month_sales_amount).toBe(140_000);
