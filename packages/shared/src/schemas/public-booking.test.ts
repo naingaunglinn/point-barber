@@ -63,13 +63,11 @@ describe('PublicBookingCreate (task 3.1)', () => {
   });
 
   it('bounds the captcha token at 1 – 2,048 characters', () => {
-    const { CAPTCHA_TOKEN_MAX } = PublicBookingLimits;
-    expect(create.safeParse(body({ captcha_token: 'c'.repeat(CAPTCHA_TOKEN_MAX) })).success).toBe(
-      true,
-    );
-    expect(fails(create, body({ captcha_token: 'c'.repeat(CAPTCHA_TOKEN_MAX + 1) }))).toStrictEqual(
-      ['captcha_token:too_big'],
-    );
+    const captchaMax = PublicBookingLimits.CAPTCHA_TOKEN_MAX;
+    expect(create.safeParse(body({ captcha_token: 'c'.repeat(captchaMax) })).success).toBe(true);
+    expect(fails(create, body({ captcha_token: 'c'.repeat(captchaMax + 1) }))).toStrictEqual([
+      'captcha_token:too_big',
+    ]);
     expect(fails(create, body({ captcha_token: '' }))).toStrictEqual(['captcha_token:too_small']);
     expect(fails(create, body({ captcha_token: undefined }))).toStrictEqual([
       'captcha_token:invalid_type',
@@ -77,9 +75,9 @@ describe('PublicBookingCreate (task 3.1)', () => {
   });
 
   it('bounds the honeypot at 1,000 characters (a filled one is the bot check’s answer)', () => {
-    const { HONEYPOT_MAX } = PublicBookingLimits;
-    expect(create.safeParse(body({ website: 'w'.repeat(HONEYPOT_MAX) })).success).toBe(true);
-    expect(fails(create, body({ website: 'w'.repeat(HONEYPOT_MAX + 1) }))).toStrictEqual([
+    const honeypotMax = PublicBookingLimits.HONEYPOT_MAX;
+    expect(create.safeParse(body({ website: 'w'.repeat(honeypotMax) })).success).toBe(true);
+    expect(fails(create, body({ website: 'w'.repeat(honeypotMax + 1) }))).toStrictEqual([
       'website:too_big',
     ]);
     expect(create.safeParse(body({ website: undefined })).success).toBe(true);
@@ -237,15 +235,18 @@ const NEVER = [
   'buffer_minutes',
 ] as const;
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
 /** Every member name an answer schema (strict objects) can carry, at any depth. */
 function memberNames(schema: z.ZodType): string[] {
   const names: string[] = [];
   const walk = (node: unknown): void => {
-    if (typeof node !== 'object' || node === null) return;
-    const def = (node as { _zod?: { def?: Record<string, unknown> } })._zod?.def;
-    if (def === undefined) return;
+    if (!isRecord(node)) return;
+    const def = node['def'];
+    if (!isRecord(def)) return;
     const shape = def['shape'];
-    if (typeof shape === 'object' && shape !== null) {
+    if (isRecord(shape)) {
       for (const [key, child] of Object.entries(shape)) {
         names.push(key);
         walk(child);
