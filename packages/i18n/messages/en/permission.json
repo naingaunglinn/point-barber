@@ -173,5 +173,8 @@
   },
   "data": {
     "export": "Export lists and reports"
+  },
+  "employee": {
+    "documents": "View, attach and remove staff documents"
   }
 }

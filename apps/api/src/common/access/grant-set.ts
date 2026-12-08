@@ -1,4 +1,4 @@
-import { RoleStatus, ScopeType } from '@point/shared';
+import { RoleStatus, ScopeType, isPrivateCode } from '@point/shared';
 
 // The caller's grants and read scope (P1-RULE-05 · D-ROLE-03 / 04 / 05 · design D11), built on every
 // request from the rows the people module returns — nothing is cached between requests, so a changed
@@ -56,11 +56,16 @@ export interface MergedGrant {
 
 interface CodeGrant {
   readonly module: string;
+  /** The code's level is `private`: a branch-scope grant of it reaches nothing (ADR-012 A1-1). */
+  readonly private: boolean;
   company: boolean;
   readonly branchIds: Set<string>;
 }
 
 const NONE: Scope = { all: false, branchIds: new Set() };
+
+/** A grant counts for "any code of the module" unless it is a branch-scope grant of a private code. */
+const counts = (grant: CodeGrant): boolean => grant.company || !grant.private;
 
 const isActiveOn = (row: BranchAssignmentRow, today: string): boolean =>
   row.effective_from <= today && (row.effective_to === null || today <= row.effective_to);
@@ -80,6 +85,7 @@ export class GrantSet {
       if (row.role_archived_at !== null || row.role_status !== RoleStatus.ACTIVE) continue;
       const grant = byCode.get(row.code) ?? {
         module: row.module,
+        private: isPrivateCode(row.code),
         company: false,
         branchIds: new Set(),
       };
@@ -119,9 +125,13 @@ export class GrantSet {
     return grant !== undefined && (grant.company || grant.branchIds.has(branchId));
   }
 
-  /** Any code of the module is held — `<module>.view` or more (`view⁺`, API-PERM-03). */
+  /**
+   * Any code of the module is held — `<module>.view` or more (`view⁺`, API-PERM-03). A branch-scope grant of a
+   * private code is not counted: it reaches nothing (ADR-012 A1-1), while a company-scope one opens the module
+   * (ADR-011 #4 — `employee.documents` alone opens Team › Employees).
+   */
   anyOf(module: string): boolean {
-    return [...this.byCode.values()].some((grant) => grant.module === module);
+    return [...this.byCode.values()].some((grant) => grant.module === module && counts(grant));
   }
 
   /** Some code of the module is held at company scope. */
@@ -131,7 +141,9 @@ export class GrantSet {
 
   /** The branches any code of the module reaches: what a `@CanView(module)` list is filtered by. */
   branchesOfModule(module: string): Scope {
-    const grants = [...this.byCode.values()].filter((grant) => grant.module === module);
+    const grants = [...this.byCode.values()].filter(
+      (grant) => grant.module === module && counts(grant),
+    );
     if (grants.some((grant) => grant.company)) return { all: true, branchIds: new Set() };
     return { all: false, branchIds: new Set(grants.flatMap((grant) => [...grant.branchIds])) };
   }
