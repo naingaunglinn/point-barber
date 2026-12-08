@@ -262,6 +262,31 @@ export class AttendanceExceptionsRepository {
     });
   }
 
+  /**
+   * Every non-void exception of a voided record becomes VOID, whatever its status (AR4 ★ · P5.ATR.06 · design D4):
+   * the reason, the voider and the time; a leave link is cleared (`attendance_exceptions_resolution_chk`).
+   */
+  async voidOfRecord(
+    tx: Tx,
+    recordId: string,
+    resolution: { readonly actor_user_id: string; readonly reason: string; readonly at: Date },
+  ): Promise<void> {
+    await tx.attendance_exceptions.updateMany({
+      where: {
+        attendance_record_id: recordId,
+        status: { not: AttendanceExceptionStatus.VOID },
+      },
+      data: {
+        status: AttendanceExceptionStatus.VOID,
+        resolved_by_user_id: resolution.actor_user_id,
+        resolved_at: resolution.at,
+        resolution_reason: resolution.reason,
+        leave_id: null,
+        updated_at: resolution.at,
+      },
+    });
+  }
+
   /** Back to OPEN: the resolution columns are cleared (a LEAVE whose leave was rejected or cancelled — D5). */
   async reopen(tx: Tx, id: string, at: Date): Promise<void> {
     await tx.attendance_exceptions.update({

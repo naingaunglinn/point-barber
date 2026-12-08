@@ -44,7 +44,8 @@
     "branches": "Branches",
     "schedule": "Schedule",
     "access": "Access",
-    "services": "Services"
+    "services": "Services",
+    "roles": "Roles"
   },
   "toast": {
     "created": "Employee added",

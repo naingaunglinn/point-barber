@@ -167,6 +167,29 @@ export class CashOutsRepository {
     });
   }
 
+  /** `Σ amount` and the count of the day's cash outs that are not cancelled: one aggregate (P7-RULE-04). */
+  async dayFigures(
+    db: Tx,
+    branchId: string,
+    businessDate: Date,
+  ): Promise<{ readonly amount: bigint; readonly count: number }> {
+    const sum = await db.cash_outs.aggregate({
+      where: { branch_id: branchId, business_date: businessDate, cancelled_at: null },
+      _sum: { amount: true },
+      _count: { _all: true },
+    });
+    return { amount: sum._sum.amount ?? 0n, count: sum._count._all };
+  }
+
+  /** The day's cash outs that are not cancelled, in the order of the list, at most `take`. */
+  dayRows(db: Tx, branchId: string, businessDate: Date, take: number): Promise<CashOutRow[]> {
+    return db.cash_outs.findMany({
+      where: { branch_id: branchId, business_date: businessDate, cancelled_at: null },
+      orderBy: [{ occurred_at: 'asc' }, { id: 'asc' }],
+      take,
+    });
+  }
+
   /** One page of rows, newest first, `limit + 1` read so the caller knows whether another page follows. */
   page(
     db: Tx,

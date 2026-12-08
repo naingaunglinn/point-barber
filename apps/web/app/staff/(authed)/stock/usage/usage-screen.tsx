@@ -18,6 +18,8 @@ import {
 import { ProductPicker } from '../../../../../components/stock/ProductPicker';
 import { UsageSheet } from '../../../../../components/stock/UsageSheet';
 import { screenProblem } from '../../../../../lib/pos/problem';
+import { useRealtime } from '../../../../../lib/realtime/use-realtime';
+import { STOCK_REALTIME_MAP } from '../../../../../lib/stock/stock-map';
 import { useBranch } from '../../../../../lib/session/branch';
 import { RefusedPage } from '../../../../../lib/session/main-query-state';
 import { useMe } from '../../../../../lib/session/use-me';
@@ -90,6 +92,7 @@ function RecentUsages() {
 
 function UsageContent() {
   const t = useTranslations('stock.usage');
+  useRealtime(STOCK_REALTIME_MAP);
   const tPicker = useTranslations('stock.picker');
   const me = useMe().data;
   const { branchId, startBranch } = useBranch();
