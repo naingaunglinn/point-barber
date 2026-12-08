@@ -221,6 +221,19 @@ export function isLeaveOverlap(error: unknown): boolean {
 }
 
 /**
+ * Two non-cancelled payroll runs of one company share a day: the EXCLUDE `payroll_runs_no_overlap` refused the
+ * second — SQLSTATE `23P01` (P5-RULE-05 · API-IDEM-05 · add-payroll-runs): the service answers 409
+ * `period_overlap` with the run it finds in a new transaction. Only this constraint counts.
+ */
+export function isPayrollRunOverlap(error: unknown): boolean {
+  if (sqlStateOf(error) !== '23P01') return false;
+  const meta = (error as PrismaLikeError).meta as
+    { driverAdapterError?: { cause?: { originalMessage?: unknown } } } | undefined;
+  const message = meta?.driverAdapterError?.cause?.originalMessage;
+  return typeof message === 'string' && message.includes('payroll_runs_no_overlap');
+}
+
+/**
  * A closure that shares a day with another non-archived closure of the branch hit the exclusion
  * constraint branch_closures_no_overlap (SQLSTATE 23P01 — P8-RULE-12 · add-website-management design
  * D6): the pre-check missed a race, and the answer is the same 409 `closure_overlap`.
