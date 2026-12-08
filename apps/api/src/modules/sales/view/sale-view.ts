@@ -35,6 +35,7 @@ import { RefundsRepository } from '../repositories/refunds.repository.js';
 import type { AdjustmentRow } from '../repositories/sale-adjustments.repository.js';
 import { type SaleRow, SalesRepository } from '../repositories/sales.repository.js';
 import { computeSaleTotals, rateToHundredths } from '../totals/sale-totals.js';
+import { feeLast } from './fee-last.js';
 
 // The one Sale mapper (P4.SAL.02 `Sale` · API-ERR-03 · API-DATA-02): every member named, amounts through
 // moneyToWire, instants through toMmtIso, people by display name in the caller's language (one lookup
@@ -281,7 +282,7 @@ export class SaleView {
           : 'service',
       status: sale.status as SaleDto['status'],
       customer: sale.customer_id === null ? null : (customers.get(sale.customer_id) ?? null),
-      items: items.map(itemDto),
+      items: feeLast(items).map(itemDto),
       subtotal_amount: wire(sale.subtotal_amount),
       discount_amount: wire(sale.discount_amount),
       discount: null,
