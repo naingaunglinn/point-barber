@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import {
   AttendanceExceptionStatus as Status,
+  DayPortion,
   AttendanceExceptionType as Type,
   LeaveStatus,
   PayrollRunStatus,
@@ -132,8 +133,8 @@ describe('add-attendance-records · attendance · An exception is excused, confi
       reason: 'Bus broke down',
       actor_user_id: users.E002,
       branch_id: B.B3,
-      before: { status: Status.OPEN },
-      after: { status: Status.EXCUSED },
+      before_data: { status: Status.OPEN },
+      after_data: { status: Status.EXCUSED },
     });
   });
 
@@ -259,13 +260,19 @@ describe('add-attendance-records · attendance · An exception becomes leave, fr
       start: '2026-10-05',
       status: LeaveStatus.REJECTED,
     });
+    const cancelled = await leaveRow(t.prisma, {
+      employee: 'E005',
+      start: '2026-10-05',
+      status: LeaveStatus.CANCELLED,
+    });
     const answers = [
       await resolve(hnin, id, { status: 4, leave_id: aungs }),
       await resolve(hnin, id, { status: 4, leave_id: rejected }),
+      await resolve(hnin, id, { status: 4, leave_id: cancelled }),
       await resolve(hnin, id, { status: 4, leave_id: randomUUID() }),
     ];
     expect(answers.map((res) => [res.status, res.body.code])).toStrictEqual(
-      Array.from({ length: 3 }, () => [422, 'leave_not_covering']),
+      Array.from({ length: 4 }, () => [422, 'leave_not_covering']),
     );
   });
 
@@ -277,7 +284,7 @@ describe('add-attendance-records · attendance · An exception becomes leave, fr
       await resolve(hnin, id, {
         status: 4,
         leave_id: leave,
-        create_leave: { leave_type_id: leaveTypes.PAID_LEAVE, day_portion: 1 },
+        create_leave: { leave_type_id: leaveTypes.PAID_LEAVE, day_portion: DayPortion.FULL },
       }),
     ];
     expect(answers.map((res) => [res.status, res.body.code])).toStrictEqual([
@@ -290,7 +297,7 @@ describe('add-attendance-records · attendance · An exception becomes leave, fr
     const id = await absentOf('E004', '2026-10-03');
     const res = await resolve(hnin, id, {
       status: 4,
-      create_leave: { leave_type_id: leaveTypes.PAID_LEAVE, day_portion: 1 },
+      create_leave: { leave_type_id: leaveTypes.PAID_LEAVE, day_portion: DayPortion.FULL },
     });
     expect(res.status).toBe(200);
     const leave = await t.prisma.leaves.findFirstOrThrow({
@@ -299,7 +306,7 @@ describe('add-attendance-records · attendance · An exception becomes leave, fr
     expect(leave).toMatchObject({
       leave_type_id: leaveTypes.PAID_LEAVE,
       status: LeaveStatus.PENDING,
-      day_portion: 1,
+      day_portion: DayPortion.FULL,
       requested_by_user_id: users.E002,
     });
     expect(leave.start_date.toISOString().slice(0, 10)).toBe('2026-10-03');
@@ -329,7 +336,7 @@ describe('add-attendance-records · attendance · An exception becomes leave, fr
     const id = await absentOf('E004', '2026-10-03');
     const res = await resolve(resolver, id, {
       status: 4,
-      create_leave: { leave_type_id: leaveTypes.PAID_LEAVE, day_portion: 1 },
+      create_leave: { leave_type_id: leaveTypes.PAID_LEAVE, day_portion: DayPortion.FULL },
     });
     expect([res.status, res.body.code]).toStrictEqual([403, 'forbidden']);
     expect(res.body.context).toMatchObject({ required: 'leave.create' });
@@ -342,7 +349,7 @@ describe('add-attendance-records · attendance · An exception becomes leave, fr
     await leaveRow(t.prisma, { employee: 'E004', start: '2026-10-03' });
     const res = await resolve(hnin, id, {
       status: 4,
-      create_leave: { leave_type_id: leaveTypes.PAID_LEAVE, day_portion: 1 },
+      create_leave: { leave_type_id: leaveTypes.PAID_LEAVE, day_portion: DayPortion.FULL },
     });
     expect([res.status, res.body.code]).toStrictEqual([409, 'leave_overlap']);
     expect((await row(id)).status).toBe(Status.OPEN);
@@ -355,7 +362,7 @@ describe('add-attendance-records · attendance · An exception becomes leave, fr
     const id = await absentOf('E004', '2026-10-01');
     const res = await resolve(hnin, id, {
       status: 4,
-      create_leave: { leave_type_id: leaveTypes.PAID_LEAVE, day_portion: 1 },
+      create_leave: { leave_type_id: leaveTypes.PAID_LEAVE, day_portion: DayPortion.FULL },
     });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ status: Status.LEAVE });
@@ -366,7 +373,7 @@ describe('add-attendance-records · attendance · An exception becomes leave, fr
     const id = await absentOf('E004', '2026-09-10');
     const res = await resolve(hnin, id, {
       status: 4,
-      create_leave: { leave_type_id: leaveTypes.PAID_LEAVE, day_portion: 1 },
+      create_leave: { leave_type_id: leaveTypes.PAID_LEAVE, day_portion: DayPortion.FULL },
     });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ status: Status.LEAVE });
@@ -394,7 +401,7 @@ describe('add-attendance-records · attendance · A resolution can be undone', (
       leave_id: null,
     });
     const audit = await resolveRows(id);
-    expect(audit.map((item) => [item.before, item.after])).toMatchObject([
+    expect(audit.map((item) => [item.before_data, item.after_data])).toMatchObject([
       [{ status: Status.OPEN }, { status: Status.EXCUSED }],
       [{ status: Status.EXCUSED }, { status: Status.OPEN }],
     ]);
