@@ -14,6 +14,7 @@ const complete: RawWebEnv = {
   INTERNAL_REVALIDATE_KEY: 'r'.repeat(16),
   APP_ENV: 'staging',
   SENTRY_DSN_WEB: 'https://public@o0.ingest.sentry.io/2',
+  TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
 };
 
 describe('apps/web/env.ts (CG-SEC-05 · ADR-009 action item 3 · design D11)', () => {
@@ -33,6 +34,7 @@ describe('apps/web/env.ts (CG-SEC-05 · ADR-009 action item 3 · design D11)', (
     'API_INTERNAL_BASE',
     'INTERNAL_SSR_KEY',
     'INTERNAL_REVALIDATE_KEY',
+    'TURNSTILE_SITE_KEY',
     'APP_ENV',
   ] as const)('fails with the name of the missing variable %s', (name) => {
     expect(() => parseWebEnv({ ...complete, [name]: undefined })).toThrow(`${name} is required`);

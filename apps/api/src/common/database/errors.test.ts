@@ -5,6 +5,8 @@ import {
   isDiscountRequestPending,
   isEmployeeCodeTaken,
   isLeaveTypeNameTaken,
+  isPayrollCategoryNameTaken,
+  isPayrollRunOverlap,
   isUserEmailTaken,
   isVisitOnePerBooking,
 } from './errors.js';
@@ -50,6 +52,28 @@ describe('isDiscountRequestPending', () => {
   });
 });
 
+// add-payroll-runs task 2.3 — the matcher behind 409 `period_overlap` (P5-RULE-05 · API-IDEM-05).
+describe('isPayrollRunOverlap', () => {
+  const exclusion = (originalCode: string, constraint: string) => ({
+    code: 'P2010',
+    meta: {
+      driverAdapterError: {
+        cause: {
+          originalCode,
+          originalMessage: `conflicting key value violates exclusion constraint "${constraint}"`,
+        },
+      },
+    },
+  });
+
+  it('matches the 23P01 of payroll_runs_no_overlap only', () => {
+    expect(isPayrollRunOverlap(exclusion('23P01', 'payroll_runs_no_overlap'))).toBe(true);
+    expect(isPayrollRunOverlap(exclusion('23P01', 'leaves_no_overlap'))).toBe(false);
+    expect(isPayrollRunOverlap(exclusion('23505', 'payroll_runs_no_overlap'))).toBe(false);
+    expect(isPayrollRunOverlap(new Error('boom'))).toBe(false);
+  });
+});
+
 describe('isVisitOnePerBooking', () => {
   it('matches a unique violation of visits_one_per_booking, from a model call or a raw query', () => {
     expect(isVisitOnePerBooking(violation('visits_one_per_booking'))).toBe(true);
@@ -67,5 +91,20 @@ describe('isUserEmailTaken and isEmployeeCodeTaken (add-employee-management desi
     expect(isEmployeeCodeTaken(violation('employees_company_id_employee_code_idx'))).toBe(true);
     expect(isEmployeeCodeTaken(violation('users_email_key'))).toBe(false);
     expect(isUserEmailTaken(new Error('boom'))).toBe(false);
+  });
+});
+
+describe('isPayrollCategoryNameTaken', () => {
+  it('matches a unique violation of payroll_line_categories_name_active, from a model call or a raw query', () => {
+    expect(isPayrollCategoryNameTaken(violation('payroll_line_categories_name_active'))).toBe(true);
+    expect(
+      isPayrollCategoryNameTaken(violation('payroll_line_categories_name_active', 'P2010')),
+    ).toBe(true);
+  });
+
+  it('does not match the system-code index, another index or a value that is not an error', () => {
+    expect(isPayrollCategoryNameTaken(violation('payroll_line_categories_system_uq'))).toBe(false);
+    expect(isPayrollCategoryNameTaken(violation('leave_types_name_active'))).toBe(false);
+    expect(isPayrollCategoryNameTaken(null)).toBe(false);
   });
 });

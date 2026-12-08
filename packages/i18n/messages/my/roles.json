@@ -1,0 +1,78 @@
+{
+  "title": "Role များ",
+  "list": {
+    "new": "Role အသစ်",
+    "showArchived": "Archive လုပ်ပြီးသားများ ပြမယ်",
+    "column": {
+      "name": "အမည်",
+      "codes": "Code အရေအတွက်",
+      "people": "ဝန်ထမ်းအရေအတွက်",
+      "status": "အခြေအနေ"
+    }
+  },
+  "badge": {
+    "companyAdmin": "Company admin"
+  },
+  "toast": {
+    "created": "Role ဖန်တီးပြီး",
+    "saved": "Role သိမ်းပြီး",
+    "archived": "Role archive လုပ်ပြီး",
+    "assigned": "Role ပေးပြီး",
+    "revoked": "Role ရုပ်သိမ်းပြီး"
+  },
+  "matrix": {
+    "column": {
+      "view": "ကြည့်",
+      "create": "ထည့်",
+      "update": "ပြင်",
+      "delete": "ဖျက် (archive — data မပျောက်)"
+    },
+    "special": "အထူး action များ",
+    "selectRow": "တန်းလုံး ရွေး",
+    "selectGroup": "အုပ်စုလုံး ရွေး",
+    "level": {
+      "company": "Company",
+      "branch": "ဆိုင်ခွဲ",
+      "mixed": "Company + ဆိုင်ခွဲ",
+      "shared": "မျှဝေ",
+      "private": "လျှို့ဝှက်"
+    },
+    "hint": {
+      "company": "Company တစ်ခုလုံးရဲ့ data — ဆိုင်ခွဲ scope နဲ့ဆို ကြည့်ခွင့်ပဲ ရမယ်။",
+      "private": "လျှို့ဝှက် data — ဆိုင်ခွဲ scope နဲ့ဆို ဘာမှ မရပါ။"
+    }
+  },
+  "archivedNote": "ဒီ role ကို archive လုပ်ပြီးပါပြီ။ ကြည့်လို့ရပါတယ်၊ မပြင်နိုင်တော့ပါ။",
+  "archive": {
+    "consequence": "{name} ကို archive လုပ်ရင် မှတ်တမ်းကျန်မယ်။ တစ်ယောက်ယောက်ကို ထပ်မပေးနိုင်တော့ပါ။",
+    "inUse": "ဒီ role ကို ဝန်ထမ်း {count} ယောက် ကိုင်ထားဆဲပါ။ သူတို့ဆီက အရင်ရုပ်သိမ်းပါ။"
+  },
+  "error": {
+    "lastAdminRevoke": "ဒီ role ကို ရုပ်သိမ်းလို့မရပါ — နောက်ဆုံး company admin ဖြစ်နေလို့ပါ။",
+    "lastAdminPermissions": "ဒီပြောင်းလဲမှုကြောင့် company admin မရှိတော့မှာမို့ သိမ်းလို့မရပါ။",
+    "lastAdminArchive": "နောက်ဆုံး company admin ရဲ့ role ကို archive လုပ်လို့မရပါ။"
+  },
+  "assign": {
+    "title": "Role ပေးမယ်",
+    "scope": {
+      "company": "Company တစ်ခုလုံး",
+      "branches": "ရွေးထားတဲ့ ဆိုင်ခွဲများ"
+    },
+    "hint": "ဆိုင်ခွဲ scope နဲ့ဆို company တစ်ခုလုံးအတွက် ကြည့်ရုံပဲ၊ လျှို့ဝှက်တာတွေက ဘာမှ မရပါ။",
+    "forbidden": "ကိုယ်ကိုင်ထားတဲ့ role နဲ့ ဆိုင်ခွဲကိုပဲ တစ်ယောက်ယောက်ကို ပေးလို့ရပါတယ်။",
+    "assignedOn": "ပေးသည့်ရက်"
+  },
+  "revokedOn": "ရုပ်သိမ်းသည့်ရက်",
+  "scope": {
+    "company": "Company"
+  },
+  "history": "မှတ်တမ်း",
+  "revoke": {
+    "action": "ရုပ်သိမ်းမယ်",
+    "consequence": "{name} ဆီက {role} ({scope}) ကို အခု ရုပ်သိမ်းမယ်။ တခြား role တွေ မထိပါ။"
+  },
+  "filter": {
+    "label": "Role",
+    "all": "Role အားလုံး"
+  }
+}

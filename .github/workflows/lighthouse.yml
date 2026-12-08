@@ -1,0 +1,119 @@
+# The performance budgets of the public site (add-public-website-pages design D14 · FE-PERF-01 · FE-QA-05).
+# Its own file, so it does not share an edit with the blocks of ci.yml (Dev 2's add-ci-checks, #84). It builds the
+# stack with the fixture data, runs Lighthouse (the mobile profile: a mid-range phone, simulated slow 4G) three times
+# on `/en` and `/my/branches/B3`, and fails when the median LCP is over 2.5 s, the median CLS over 0.1, or the first-load
+# JavaScript of the page over 190 KB gzip (the owner re-based FE-PERF-01 to 180 KB on 03/Dec/2026 and to 190 KB on 07/Dec/2026) (the animation chunks load after hydration and are not in it).
+# The numbers are checked by tools/ci/lighthouse-budget.mjs, which has its own unit test.
+name: Lighthouse
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+concurrency:
+  group: lighthouse-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  LIGHTHOUSE_VERSION: 13.6.0
+
+jobs:
+  lighthouse:
+    name: lighthouse
+    runs-on: ubuntu-24.04
+    env:
+      COMPOSE: docker compose -f docker-compose.yml -f docker-compose.dev.yml
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Hosts-file lines for the local origins (D12)
+        run: echo "127.0.0.1 point.test app.point.test postgres" | sudo tee -a /etc/hosts
+
+      - name: .env from .env.example, with generated internal keys and sign-in secrets
+        run: |
+          set -euo pipefail
+          cp .env.example .env
+          sed -i "s|^INTERNAL_SSR_KEY=.*|INTERNAL_SSR_KEY=$(openssl rand -hex 32)|" .env
+          sed -i "s|^INTERNAL_OPS_KEY=.*|INTERNAL_OPS_KEY=$(openssl rand -hex 32)|" .env
+          sed -i "s|^INTERNAL_REVALIDATE_KEY=.*|INTERNAL_REVALIDATE_KEY=$(openssl rand -hex 32)|" .env
+          sed -i "s|^OTP_HMAC_SECRET=.*|OTP_HMAC_SECRET=$(openssl rand -hex 32)|" .env
+          sed -i "s|^AUDIT_HASH_SECRET=.*|AUDIT_HASH_SECRET=$(openssl rand -hex 32)|" .env
+          sed -i "s|^MAIL_PAYLOAD_KEY=.*|MAIL_PAYLOAD_KEY=$(openssl rand -base64 32)|" .env
+          sed -i "s|^APP_VERSION=.*|APP_VERSION=${GITHUB_SHA::12}|" .env
+
+      - name: Build the images
+        run: $COMPOSE build
+
+      - name: Stack up
+        run: $COMPOSE up -d
+
+      - name: Migrate (the one entry point)
+        run: $COMPOSE run --rm migrate
+
+      - name: Wait for health ok through the staff host
+        run: |
+          for i in $(seq 1 60); do
+            body=$(curl -sk --max-time 5 https://app.point.test/api/v1/health || true)
+            if echo "$body" | grep -q '"status":"ok"'; then echo "$body"; exit 0; fi
+            sleep 2
+          done
+          echo "::error::health never answered ok (last body: ${body:-none})"
+          exit 1
+
+      - uses: ./.github/actions/setup
+
+      - name: Fixture data (the base seed and the fixture company, branches and people)
+        run: pnpm db:seed
+
+      - name: The pages answer 200 before they are measured
+        run: |
+          for path in /en /my/branches/B3; do
+            code=$(curl -sk -o /dev/null -w '%{http_code}' "https://point.test$path")
+            echo "$path -> $code"
+            test "$code" = 200
+          done
+
+      - name: Lighthouse, three runs per page (mobile profile)
+        run: |
+          set -euo pipefail
+          mkdir -p lighthouse-reports
+          for page in en:/en branch:/my/branches/B3; do
+            name=${page%%:*}; path=${page#*:}
+            for run in 1 2 3; do
+              npx --yes "lighthouse@${LIGHTHOUSE_VERSION}" "https://point.test${path}" \
+                --only-categories=performance --form-factor=mobile --output=json \
+                --output-path="lighthouse-reports/${name}-${run}.json" --quiet \
+                --chrome-flags="--headless=new --no-sandbox --ignore-certificate-errors"
+            done
+          done
+
+      - name: Budgets — LCP, CLS and first-load JavaScript
+        run: |
+          failed=0
+          export NODE_TLS_REJECT_UNAUTHORIZED=0
+          node tools/ci/lighthouse-budget.mjs https://point.test/en lighthouse-reports/en-*.json || failed=1
+          node tools/ci/lighthouse-budget.mjs https://point.test/my/branches/B3 lighthouse-reports/branch-*.json || failed=1
+          exit $failed
+
+      - name: Container logs
+        if: failure()
+        run: $COMPOSE logs --no-color --timestamps > compose-logs.txt
+
+      - name: Upload the Lighthouse reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-reports
+          path: lighthouse-reports/
+
+      - name: Upload container logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: compose-logs
+          path: compose-logs.txt

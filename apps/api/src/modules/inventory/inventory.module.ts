@@ -84,6 +84,7 @@ import { StockLevelsController } from './stock/stock-levels.controller.js';
 import { StockLevels } from './stock/stock-levels.js';
 import { StockMovementsController } from './stock/stock-movements.controller.js';
 import { StockMovements } from './stock/stock-movements.js';
+import { StockNotifier } from './stock/stock-notifier.js';
 import { StockViews } from './stock/stock-views.js';
 import { MyStockUsagesController, StockUsagesController } from './stock/stock-usages.controller.js';
 import { UsageBranch } from './stock/usage-branch.js';
@@ -95,6 +96,7 @@ import { TransferAccess } from './transfers/transfer-access.js';
 import { TransferChecks } from './transfers/transfer-checks.js';
 import { TransferDtos } from './transfers/transfer-dtos.js';
 import { TransferReads } from './transfers/transfer-reads.js';
+import { TransferEvents, TransferNotifier } from './transfers/transfer-notifier.js';
 import { TransferReceive } from './transfers/transfer-receive.js';
 import { TransferSend } from './transfers/transfer-send.js';
 import { TransferWrites } from './transfers/transfer-writes.js';
@@ -186,6 +188,8 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     TransferWrites,
     TransferSend,
     TransferReceive,
+    TransferEvents,
+    TransferNotifier,
     TransferReads,
     TransferAccess,
     StockCountsRepository,
@@ -200,6 +204,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     CountEvents,
     CountNotifier,
     CountAccess,
+    StockNotifier,
     StockReportRepository,
     StockReport,
   ],

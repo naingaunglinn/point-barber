@@ -80,6 +80,40 @@ export const payrollCategoryUpdateSchema = z.object({
 });
 
 /**
+ * P5.CAT.01 query: `kind` 1 or 2, `status` repeatable 0 or 1 (default ACTIVE only; digits only, so a blank
+ * is a 400), `include_archived` default false.
+ */
+export const payrollCategoryListQuerySchema = z.object({
+  kind: z
+    .string()
+    .regex(/^\d+$/)
+    .transform(Number)
+    .pipe(z.literal([1, 2]))
+    .optional(),
+  status: repeated(
+    z
+      .string()
+      .regex(/^\d+$/)
+      .transform(Number)
+      .pipe(z.literal([0, 1])),
+  ).default([1]),
+  include_archived: z.stringbool({ truthy: ['true'], falsy: ['false'] }).default(false),
+});
+
+/** OpenAPI Part 5 `PayrollCategory` — `updated_at` carries milliseconds (the `expected_updated_at` token). */
+export interface PayrollCategory {
+  readonly id: string;
+  readonly name_mm: string;
+  readonly name_en: string | null;
+  readonly kind: number;
+  readonly system_code: number | null;
+  readonly sort_order: number;
+  readonly status: number;
+  readonly archived_at: string | null;
+  readonly updated_at: string;
+}
+
+/**
  * One share: a decimal percent above 0 and at most 100 with at most 2 decimals (D5 — 33.33 passes,
  * 33.333 is `not_multiple_of`, 0 is `too_small`, 100.01 is `too_big`). The sum is checked as decimal
  * hundredths by the service, never as a float sum.
@@ -135,6 +169,7 @@ export const salaryOverviewQuerySchema = z.object({
 export type SalarySet = z.infer<typeof salarySetSchema>;
 export type SalaryEnd = z.infer<typeof salaryEndSchema>;
 export type SalaryReasonBody = z.infer<typeof salaryReasonBodySchema>;
+export type PayrollCategoryListQuery = z.infer<typeof payrollCategoryListQuerySchema>;
 export type PayrollCategoryCreate = z.infer<typeof payrollCategoryCreateSchema>;
 export type PayrollCategoryUpdate = z.infer<typeof payrollCategoryUpdateSchema>;
 export type AllocationSharesRequest = z.infer<typeof allocationSharesSchema>;

@@ -9,6 +9,7 @@ import {
 import type { ReadScope } from '../../../common/access/read-scope.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
+import { SCHEDULE_CHANGED_REASON } from '../attendance/resolution-reasons.js';
 
 // `attendance_exceptions` (DB Part 5 — the scheduling module owns it, design D1 / D7): the one insert,
 // and the reads the clock needs. The partial uniques `attendance_exceptions_one_per_shift` and
@@ -201,6 +202,140 @@ export class AttendanceExceptionsRepository {
     return row?.branch_id ?? null;
   }
 
+  /** The employee's non-void exceptions dated `date` (re-detection — design D5), at most the cap. */
+  async liveOn(db: Tx, employeeId: string, date: string): Promise<LiveExceptionRow[]> {
+    return db.attendance_exceptions.findMany({
+      where: {
+        employee_id: employeeId,
+        business_date: new Date(`${date}T00:00:00Z`),
+        status: { not: AttendanceExceptionStatus.VOID },
+      },
+      orderBy: [{ detected_at: 'asc' }, { id: 'asc' }],
+      take: LIVE_ON_DATE_CAP,
+      select: {
+        id: true,
+        branch_id: true,
+        exception_type: true,
+        schedule_shift_id: true,
+        attendance_record_id: true,
+        minutes: true,
+        status: true,
+        leave_id: true,
+      },
+    });
+  }
+
+  /**
+   * The shifts of `date` whose ABSENT a person VOIDed (owner AR11 = A): a VOID ABSENT whose reason is not the system's
+   * own "schedule changed" text. The job never writes a new ABSENT for them.
+   */
+  async personVoidedAbsentShifts(db: Tx, employeeId: string, date: string): Promise<Set<string>> {
+    const rows = await db.attendance_exceptions.findMany({
+      where: {
+        employee_id: employeeId,
+        business_date: new Date(`${date}T00:00:00Z`),
+        exception_type: AttendanceExceptionType.ABSENT,
+        status: AttendanceExceptionStatus.VOID,
+        schedule_shift_id: { not: null },
+        NOT: { resolution_reason: SCHEDULE_CHANGED_REASON },
+      },
+      orderBy: [{ detected_at: 'asc' }, { id: 'asc' }],
+      take: LIVE_ON_DATE_CAP,
+      select: { schedule_shift_id: true },
+    });
+    return new Set(
+      rows.flatMap((row) => (row.schedule_shift_id === null ? [] : [row.schedule_shift_id])),
+    );
+  }
+
+  /** OPEN → VOID with the reason and the actor (`attendance_exceptions_resolution_chk`: a reason, no leave). */
+  async voidRow(
+    tx: Tx,
+    id: string,
+    resolution: { readonly actor_user_id: string; readonly reason: string; readonly at: Date },
+  ): Promise<void> {
+    await tx.attendance_exceptions.update({
+      where: { id },
+      data: {
+        status: AttendanceExceptionStatus.VOID,
+        resolved_by_user_id: resolution.actor_user_id,
+        resolved_at: resolution.at,
+        resolution_reason: resolution.reason,
+        leave_id: null,
+        updated_at: resolution.at,
+      },
+    });
+  }
+
+  /** OPEN → LEAVE with the covering leave (`attendance_exceptions_resolution_chk`: a leave, no reason needed). */
+  async linkLeave(
+    tx: Tx,
+    id: string,
+    resolution: { readonly actor_user_id: string; readonly leave_id: string; readonly at: Date },
+  ): Promise<void> {
+    await tx.attendance_exceptions.update({
+      where: { id },
+      data: {
+        status: AttendanceExceptionStatus.LEAVE,
+        resolved_by_user_id: resolution.actor_user_id,
+        resolved_at: resolution.at,
+        resolution_reason: null,
+        leave_id: resolution.leave_id,
+        updated_at: resolution.at,
+      },
+    });
+  }
+
+  /**
+   * Every non-void exception of a voided record becomes VOID, whatever its status (AR4 ★ · P5.ATR.06 · design D4):
+   * the reason, the voider and the time; a leave link is cleared (`attendance_exceptions_resolution_chk`).
+   */
+  async voidOfRecord(
+    tx: Tx,
+    recordId: string,
+    resolution: { readonly actor_user_id: string; readonly reason: string; readonly at: Date },
+  ): Promise<void> {
+    await tx.attendance_exceptions.updateMany({
+      where: {
+        attendance_record_id: recordId,
+        status: { not: AttendanceExceptionStatus.VOID },
+      },
+      data: {
+        status: AttendanceExceptionStatus.VOID,
+        resolved_by_user_id: resolution.actor_user_id,
+        resolved_at: resolution.at,
+        resolution_reason: resolution.reason,
+        leave_id: null,
+        updated_at: resolution.at,
+      },
+    });
+  }
+
+  /** Back to OPEN: the resolution columns are cleared (a LEAVE whose leave was rejected or cancelled — D5). */
+  async reopen(tx: Tx, id: string, at: Date): Promise<void> {
+    await tx.attendance_exceptions.update({
+      where: { id },
+      data: {
+        status: AttendanceExceptionStatus.OPEN,
+        resolved_by_user_id: null,
+        resolved_at: null,
+        resolution_reason: null,
+        leave_id: null,
+        updated_at: at,
+      },
+    });
+  }
+
+  /** Refreshes the minutes of an OPEN LATE / EARLY_LEAVE. */
+  async setMinutes(tx: Tx, id: string, minutes: number, at: Date): Promise<void> {
+    await tx.attendance_exceptions.update({ where: { id }, data: { minutes, updated_at: at } });
+  }
+
+  /** Marks a resolved exception "changed after resolution" (AR5): only `updated_at` moves. */
+  async touch(tx: Tx, id: string, at: Date): Promise<void> {
+    await tx.attendance_exceptions.update({ where: { id }, data: { updated_at: at } });
+  }
+
   /** The exceptions of the records, by detection time (bounded: at most four types per record). */
   async briefsOf(db: Tx, recordIds: readonly string[]): Promise<ExceptionBriefRow[]> {
     if (recordIds.length === 0) return [];
@@ -218,6 +353,21 @@ export class AttendanceExceptionsRepository {
     });
   }
 }
+
+/** What re-detection reads of the exceptions of one employee and date (design D5). */
+export interface LiveExceptionRow {
+  readonly id: string;
+  readonly branch_id: string;
+  readonly exception_type: number;
+  readonly schedule_shift_id: string | null;
+  readonly attendance_record_id: string | null;
+  readonly minutes: number | null;
+  readonly status: number;
+  readonly leave_id: string | null;
+}
+
+/** The most exceptions one employee can have on one date: four types over a few shifts and records. */
+const LIVE_ON_DATE_CAP = 100;
 
 /** A record carries at most one exception per type (the partial uniques), and there are four types. */
 const BRIEFS_PER_RECORD = 4;

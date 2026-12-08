@@ -7,6 +7,8 @@ import {
   LEAVE_TYPE_OPERATIONS,
   LEAVE_TYPE_SCHEMAS,
   PART2_4_SCHEMAS,
+  PRICE_OVERRIDE_OPERATIONS,
+  PRICE_OVERRIDE_SCHEMAS,
 } from './part2-4-contract.js';
 
 // add-walkin-visit-checkout task 2.5 — the generated response schemas of tasks 2.2 – 2.4 equal the
@@ -265,6 +267,35 @@ describe('add-discount-codes · DiscountCode* and the nine P4 operations = OpenA
     const refOf = (schema: Schema | undefined) =>
       typeof schema?.$ref === 'string' ? schema.$ref.split('/').pop() : undefined;
     for (const [key, contract] of Object.entries(DISCOUNT_CODE_OPERATIONS)) {
+      const [method = '', path = ''] = key.split(' ');
+      const operation = paths[path]?.[method];
+      expect(operation?.operationId, key).toBe(contract.operationId);
+      expect(operation?.parameters?.map((parameter) => parameter.name) ?? [], key).toStrictEqual(
+        contract.parameters,
+      );
+      expect(refOf(operation?.requestBody?.content['application/json']?.schema), key).toBe(
+        contract.body,
+      );
+      const answer = operation?.responses?.[contract.status];
+      expect(answer, key).toBeDefined();
+      if (contract.answer !== undefined)
+        expect(refOf(answer?.content?.['application/json']?.schema), key).toBe(contract.answer);
+    }
+  });
+});
+
+// add-price-override task 1.2 — P4.SAL.07: the request body and the operation equal OpenAPI Part 4 (API-ERR-03).
+describe('add-price-override · PriceOverrideRequest and saleItemPriceOverride = OpenAPI Part 4', () => {
+  it.each(Object.keys(PRICE_OVERRIDE_SCHEMAS))('%s', (name) => {
+    expect(generated[name], name).toBeDefined();
+    expectParity(PRICE_OVERRIDE_SCHEMAS[name] as Schema, generated[name] as Schema, name);
+  });
+
+  it('the operation: id, parameters, body and answer', () => {
+    const paths = document.paths as Record<string, Record<string, Operation>>;
+    const refOf = (schema: Schema | undefined) =>
+      typeof schema?.$ref === 'string' ? schema.$ref.split('/').pop() : undefined;
+    for (const [key, contract] of Object.entries(PRICE_OVERRIDE_OPERATIONS)) {
       const [method = '', path = ''] = key.split(' ');
       const operation = paths[path]?.[method];
       expect(operation?.operationId, key).toBe(contract.operationId);

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { type ExportCreate, ErrorCode, FieldIssueCode, type ExportKind } from '@point/shared';
+import { type ExportCreate, ErrorCode, ExportKind, FieldIssueCode } from '@point/shared';
 
 import type { GrantSet, Scope } from '../../../common/access/grant-set.js';
 import { reaches } from '../../../common/access/grant-set.js';
@@ -18,8 +18,8 @@ import { type ExportSource, ExportSources } from './export-source.js';
 
 /** The module whose `view⁺` codes a poster needs (AD-QR-01 · AD-QR-02 — neither poster needs `data.export`). */
 const POSTER_MODULES = {
-  booking_qr_poster: 'website',
-  attendance_qr_poster: 'attendance_qr',
+  [ExportKind.BOOKING_QR_POSTER]: 'website',
+  [ExportKind.ATTENDANCE_QR_POSTER]: 'attendance_qr',
 } as const satisfies Partial<Record<ExportKind, string>>;
 
 export type ExportAccess =
@@ -40,7 +40,10 @@ export class ExportPolicy {
 
   /** Throws the refusal, or returns what the export may read: a poster's branch, or a source and its scope. */
   check(body: ExportCreate, grants: GrantSet): ExportAccess {
-    if (body.kind === 'booking_qr_poster' || body.kind === 'attendance_qr_poster') {
+    if (
+      body.kind === ExportKind.BOOKING_QR_POSTER ||
+      body.kind === ExportKind.ATTENDANCE_QR_POSTER
+    ) {
       return this.checkPoster(body.kind, body.branch_id, grants);
     }
     if (!grants.has('data.export')) throw forbidden('data.export');
