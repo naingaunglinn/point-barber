@@ -120,6 +120,8 @@ export const ErrorCode = {
   DUPLICATE_REFERENCE: 'duplicate_reference',
   // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
   EARLIER_RUN_OPEN: 'earlier_run_open',
+  // add-commission-estimate — Part 5 P5.CMS.02 · API-ERR-02 · D7 (task 1.2): the own-earnings flag is OFF (403, no context)
+  EARNINGS_HIDDEN: 'earnings_hidden',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · P2-RULE-04 (A3; text a ★ proposal, owner standing rule 01/Nov/2026)
   EFFECTIVE_DATE_PAST: 'effective_date_past',
   // add-foundation-auth-access — API-ERR-03 v1.6 · Part 1 v1.6 §11b · D4 (catalogue field code)

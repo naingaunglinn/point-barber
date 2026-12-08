@@ -52,13 +52,9 @@ export function tierPosition<T extends PositionTier>(
   const current = tiers[index];
   if (current === undefined) throw new RangeError('No tier holds the base');
   const following = tiers[index + 1];
-  return {
-    current,
-    next:
-      following === undefined
-        ? null
-        : { ...following, remaining_amount: following.from_amount - base },
-  };
+  if (following === undefined) return { current, next: null };
+  const start = following.from_amount;
+  return { current, next: { ...following, remaining_amount: start - base } };
 }
 
 /**
@@ -67,8 +63,7 @@ export function tierPosition<T extends PositionTier>(
  */
 export function estimateFromTotals(tiers: readonly TierInput[], ptd: bigint, base: bigint): bigint {
   if (ptd < 0n || base < 0n) throw new RangeError('A base is never negative');
-  return (
-    tierCommission(tiers, ptd + base).commission_amount -
-    tierCommission(tiers, ptd).commission_amount
-  );
+  const upper = tierCommission(tiers, ptd + base).commission_amount;
+  const lower = tierCommission(tiers, ptd).commission_amount;
+  return upper - lower;
 }
