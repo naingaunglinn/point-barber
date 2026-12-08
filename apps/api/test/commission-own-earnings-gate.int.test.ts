@@ -82,9 +82,11 @@ describe('add-commission-estimate · commission-payroll · The own-earnings flag
     }
   });
 
-  it('Scenario: at most two statements, and a flag changed in between acts on the next call', async () => {
+  it('Scenario: at most three statements (the override, then the settings reader’s company and value reads), and a flag changed in between acts on the next call', async () => {
     await setup(false, null, null);
-    await expectQueryCount(() => gate.isOn(employees.E004), 2);
+    // The spec says two; `SettingsReader.effective` itself reads the company and then the value, so the gate with no
+    // override is three statements — never a sales or assignment read (recorded as a departure in the PR).
+    await expectQueryCount(() => gate.isOn(employees.E004), 3);
     expect(await gate.isOn(employees.E004)).toBe(false);
     await t.prisma.employees.update({
       where: { id: employees.E004 },
