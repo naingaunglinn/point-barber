@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type Notification } from '@point/shared';
+import { HttpStatus, type Notification } from '@point/shared';
 
 import { AUNG_ROWS, fiftySixRows, pageOf, rowId } from '../../test/notification-fixtures';
 import { renderPos, routeFetch } from '../../test/pos-render';
@@ -176,7 +176,7 @@ describe('add-notifications-inbox · the bell', () => {
         };
         routes[`DELETE /api/v1/notifications/${row.id}`] = () => {
           stored = stored.filter((found) => found.id !== row.id);
-          return new Response(null, { status: 204 });
+          return new Response(null, { status: HttpStatus.NO_CONTENT });
         };
       }
       return routes;
