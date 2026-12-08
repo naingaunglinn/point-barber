@@ -63,6 +63,17 @@ export interface ReplayKey {
   readonly phone: string;
 }
 
+/**
+ * What a caller adds to the pipeline (add-public-booking-modal design D1 · D6): `channel` ONLINE stores the booking with
+ * no creator, writes the customer and the audit row with no actor and skips the staff-only warning (step 11);
+ * `beforeInsert` runs after the slot (step 9) and before the insert (step 10) on the locked customer — a refusal rolls
+ * the transaction back. Staff pass nothing.
+ */
+export interface CreateContext {
+  readonly channel?: BookingChannel;
+  readonly beforeInsert?: (tx: Tx, locked: { readonly customer_id: string }) => Promise<void>;
+}
+
 @Injectable()
 export class BookingCreate {
   constructor(
@@ -84,18 +95,22 @@ export class BookingCreate {
   ) {}
 
   /** P3.BKG.04 (steps 1 – 12). A lost race on the DB exclusion answers 409 `slot_taken` from a fresh read. */
-  async create(body: BookingCreateBody): Promise<BookingCreated> {
+  async create(body: BookingCreateBody, ctx: CreateContext = {}): Promise<BookingCreated> {
     try {
-      return await this.runner.run((tx) => this.run(tx, body));
+      return await this.runner.run((tx) => this.run(tx, body, ctx));
     } catch (error) {
       if (!isBookingOverlap(error)) throw error;
       throw await this.slotTaken(body);
     }
   }
 
-  private async run(tx: Tx, body: BookingCreateBody): Promise<BookingCreated> {
-    const actorUserId = RequestContext.current()?.user_id;
-    if (actorUserId === undefined) throw new Error('BookingCreate: no signed-in caller');
+  private async run(tx: Tx, body: BookingCreateBody, ctx: CreateContext): Promise<BookingCreated> {
+    const channel = ctx.channel ?? BookingChannel.STAFF;
+    const online = channel === BookingChannel.ONLINE;
+    const caller = RequestContext.current()?.user_id;
+    if (caller === undefined && !online) throw new Error('BookingCreate: no signed-in caller');
+    // An online booking has no creator (`bookings_channel_user_c`): the customer row and the audit row have no actor.
+    const actorUserId = online ? null : (caller ?? null);
     const hash = this.token.hash(body.manage_token);
     const manageUrl = this.token.url(body.manage_token);
 
@@ -201,6 +216,10 @@ export class BookingCreate {
       throw slotTakenProblem(NextFree.nearest(offered, toMmtIso(startsAt), 3));
     }
 
+    if (ctx.beforeInsert !== undefined) {
+      await ctx.beforeInsert(tx, { customer_id: matched.customer.id });
+    }
+
     // Step 10: insert; the DB exclusion `bookings_no_overlap` is the last line (D-BKG-08).
     const travel = location === LocationType.HOME ? settings['home_service.travel_minutes'] : 0;
     const times = BookingBlock.compute({
@@ -219,7 +238,7 @@ export class BookingCreate {
       home_address: location === LocationType.HOME ? address : null,
       home_address_note: location === LocationType.HOME ? (body.home_address_note ?? null) : null,
       transport_fee_amount: snapshot.transport_fee,
-      channel: BookingChannel.STAFF,
+      channel,
       created_by_user_id: actorUserId,
       starts_at: times.starts_at,
       ends_at: times.ends_at,
@@ -239,29 +258,33 @@ export class BookingCreate {
       })),
     });
 
-    // Step 11: the earliest other upcoming booking of the customer in the caller's read scope (AD-BKG-06).
+    // Step 11 (staff only): the earliest other upcoming booking of the customer in the caller's read scope (AD-BKG-06).
     const scope = RequestContext.current()?.grants?.readScope;
-    const upcoming = await this.customerBookings.upcoming(
-      tx,
-      matched.customer.id,
-      scope === undefined ? [] : toReadScope(scope),
-      this.clock.now(),
-    );
+    const upcoming = online
+      ? []
+      : await this.customerBookings.upcoming(
+          tx,
+          matched.customer.id,
+          scope === undefined ? [] : toReadScope(scope),
+          this.clock.now(),
+        );
     const [next] = upcoming.filter((booking) => booking.id !== id);
-    const warnings: BookingCreated['warnings'] = [
-      ...matched.warnings,
-      ...(next === undefined
-        ? []
-        : [
-            {
-              code: WarningCode.CUSTOMER_HAS_UPCOMING_BOOKING,
-              params: { starts_at: toMmtIso(next.starts_at) },
-            },
-          ]),
-    ];
+    const warnings: BookingCreated['warnings'] = online
+      ? []
+      : [
+          ...matched.warnings,
+          ...(next === undefined
+            ? []
+            : [
+                {
+                  code: WarningCode.CUSTOMER_HAS_UPCOMING_BOOKING,
+                  params: { starts_at: toMmtIso(next.starts_at) },
+                },
+              ]),
+        ];
 
     // Step 12: the event (after commit) and the audit row; neither carries the token or a name.
-    await this.announce(tx, id, body, times, snapshot, matched.customer.id, actorUserId);
+    await this.announce(tx, id, body, times, snapshot, matched.customer.id, actorUserId, channel);
     return {
       booking: await this.view.toDto(tx, id),
       replayed: false,
@@ -326,7 +349,8 @@ export class BookingCreate {
     times: ReturnType<typeof BookingBlock.compute>,
     snapshot: BookingSnapshot,
     customerId: string,
-    actorUserId: string,
+    actorUserId: string | null,
+    channel: BookingChannel,
   ): Promise<void> {
     const barberUserId = await this.directory.userIdOfEmployee(tx, body.booked_employee_id);
     this.events.collect(
@@ -339,7 +363,7 @@ export class BookingCreate {
           starts_at: times.starts_at,
           ends_at: times.ends_at,
           status: BookingStatus.BOOKED,
-          channel: BookingChannel.STAFF,
+          channel,
           location_type: body.location_type,
         },
         actorUserId,
@@ -362,7 +386,7 @@ export class BookingCreate {
         starts_at: toMmtIso(times.starts_at),
         ends_at: toMmtIso(times.ends_at),
         status: BookingStatus.BOOKED,
-        channel: BookingChannel.STAFF,
+        channel,
         items: snapshot.items.map((item, index) => ({
           sort_order: index + 1,
           service_id: item.service_id,

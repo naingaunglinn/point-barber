@@ -2,27 +2,36 @@ import { createHmac } from 'node:crypto';
 
 import { Injectable } from '@nestjs/common';
 import {
+  type BookingCreate as BookingCreateBody,
   type E164,
-  ErrorCode,
   type PublicBookingCreate as PublicBookingCreateBody,
+  type PublicBookingDto,
+  BookingChannel,
+  ErrorCode,
   normalizePhone,
   publicBookingCreateSchema,
 } from '@point/shared';
 
+import { Clock } from '../../../common/clock/clock.js';
 import { AppConfig } from '../../../common/config/config.js';
 import { TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
+import { RequestContext } from '../../../common/http/request-context.js';
 import { toFieldErrors } from '../../../common/http/zod-issues.js';
 import {
   BOOKING_CREATE_IP_BUCKET,
   BOOKING_CREATE_PHONE_BUCKET,
   BOOKING_CREATE_PHONE_LIMIT,
   BOOKING_CREATE_WINDOW_SECONDS,
+  Audit,
   RateLimiter,
   SettingsReader,
 } from '../../platform/index.js';
 import { BookingCreate } from '../bookings/booking-create.js';
+import { ManageToken } from '../bookings/manage-token.js';
 import { CaptchaVerifier } from './captcha-verifier.js';
+import { OneActiveBooking } from './one-active-booking.js';
+import { PublicBookingView } from './public-booking-view.js';
 import { type ResolvedBranch, PublicBranches } from './public-branches.js';
 
 /** The request a website create is answered for: the client address of the trusted hop (API-LIM-01). */
@@ -30,9 +39,16 @@ export interface PublicCreateRequest {
   readonly ip: string;
 }
 
+/** The answer of a website create: the public booking, whether it was a replay, and the link built from the token. */
+export interface PublicCreated {
+  readonly booking: PublicBookingDto;
+  readonly replayed: boolean;
+  readonly manage_url: string;
+}
+
 /** What the checks before the transaction decide: a repeated token, or a body that may go on to the booking. */
 export type PublicCreateAdmission =
-  | { readonly kind: 'replay'; readonly booking_id: string }
+  | { readonly kind: 'replay'; readonly booking_id: string; readonly manage_token: string }
   | {
       readonly kind: 'checked';
       readonly input: PublicBookingCreateBody;
@@ -46,7 +62,7 @@ export type PublicCreateAdmission =
 //   1 the schema, kept · 2 the token (a replay is answered, another booking under it is 422 `idempotency_mismatch`,
 //   neither is counted or verified) · 3 the address counter (every other request, a broken body included) · 4 the
 //   schema's 400 · 5 the honeypot · 6 the bot check · 7 the phone counter · 8 the services cap · 9 the branch.
-// The booking itself, the answer and the route follow in the next part.
+// `run` then stores the booking through #36's pipeline as ONLINE (steps 10 – 11) and answers with the public view.
 @Injectable()
 export class PublicBookingCreate {
   constructor(
@@ -57,7 +73,61 @@ export class PublicBookingCreate {
     private readonly creator: BookingCreate,
     private readonly branches: PublicBranches,
     private readonly config: AppConfig,
+    private readonly clock: Clock,
+    private readonly token: ManageToken,
+    private readonly oneActive: OneActiveBooking,
+    private readonly view: PublicBookingView,
+    private readonly audit: Audit,
   ) {}
+
+  /**
+   * P3.PUB.06: the checks, then the booking. A repeated token answers its stored booking (`replayed`, the route then
+   * answers 200 `Idempotent-Replayed`); a new one is stored by `BookingCreate` as ONLINE with no creator, the one-active
+   * rule checked last on the locked customer (design D6 step 10).
+   */
+  async run(raw: unknown, request: PublicCreateRequest): Promise<PublicCreated> {
+    const admission = await this.admit(raw, request);
+    if (admission.kind === 'replay') {
+      this.audit.skip();
+      this.markReplayed();
+      return this.answer(admission.booking_id, true, admission.manage_token);
+    }
+    const { input, branch } = admission;
+    const body: BookingCreateBody = {
+      manage_token: input.manage_token,
+      branch_id: branch.id,
+      location_type: input.location_type,
+      home_address: input.home_address ?? null,
+      home_address_note: input.home_address_note ?? null,
+      booked_employee_id: input.employee_id,
+      starts_at: input.starts_at,
+      items: input.items,
+      phone: input.phone,
+      customer_name: input.name,
+      expected_total_amount: input.expected_total_amount,
+    };
+    const created = await this.creator.create(body, {
+      channel: BookingChannel.ONLINE,
+      beforeInsert: (tx, locked) => this.oneActive.assertNone(tx, locked),
+    });
+    return this.answer(created.booking.id, created.replayed, input.manage_token);
+  }
+
+  private async answer(
+    bookingId: string,
+    replayed: boolean,
+    manageToken: string,
+  ): Promise<PublicCreated> {
+    const now = this.clock.now();
+    const booking = await this.runner.snapshot((db) => this.view.toDto(db, bookingId, now));
+    return { booking, replayed, manage_url: this.token.url(manageToken) };
+  }
+
+  /** The request-context flag `BookingReplayInterceptor` turns into 200 and `Idempotent-Replayed: true`. */
+  private markReplayed(): void {
+    const context = RequestContext.current();
+    if (context !== undefined) context.idempotent_replayed = true;
+  }
 
   async admit(raw: unknown, request: PublicCreateRequest): Promise<PublicCreateAdmission> {
     // Step 1: the schema; the phone is normalised here because the phone counter needs the normalised number.
@@ -75,7 +145,9 @@ export class PublicBookingCreate {
           phone: parsed.data.phone,
         }),
       );
-      if (known !== null) return { kind: 'replay', booking_id: known.id };
+      if (known !== null) {
+        return { kind: 'replay', booking_id: known.id, manage_token: parsed.data.manage_token };
+      }
     }
 
     // Step 3: the address counter (PB-C): the first counted hit of the hour, the SSR key not honoured (PB-D).

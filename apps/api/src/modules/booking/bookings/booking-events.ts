@@ -25,7 +25,7 @@ export interface BookingEventSource {
 export function bookingEvent(
   name: typeof BOOKING_CREATED | typeof BOOKING_UPDATED,
   booking: BookingEventSource,
-  actorUserId: string,
+  actorUserId: string | null,
   barberUserId: string | null,
 ): DomainEvent {
   const rooms: Room[] = [branchRoom(booking.branch_id)];
