@@ -54,47 +54,56 @@ describe('A HOME visit prices its services at the HOME location (R5 · P4-RULE-0
     at('09:10:00');
     const visit = await homeVisit(prisma, api, AUNG);
     const added = await api.post(AUNG, `/sales/${visit.sale.id}/items`, haircut);
-    expect(added.status).toBe(201);
+    expect(added.status).toBe(200);
+    // The fee line is shown last (R13), so the Haircut is listed first.
     expect(await unitPrices(visit.sale.id)).toStrictEqual([
-      [3, 6000],
       [1, 8000],
+      [3, 6000],
     ]);
     expect((await sale(visit.sale.id)).subtotal_amount).toBe(14_000);
   });
 
-  it('Scenario: A Home row exists — 12,000 from 2026-10-01, the subtotal is 18,000; a row from 2026-10-06 is ignored', async () => {
-    at('09:20:00');
-    const rows = [
-      { from: '2026-10-01', amount: 12_000n },
-      { from: '2026-10-06', amount: 15_000n },
-    ];
-    const ids: string[] = [];
-    for (const row of rows) {
-      const id = randomUUID();
-      ids.push(id);
-      await prisma.service_prices.create({
-        data: {
-          id,
-          branch_id: branches.B3,
-          service_id: services.HAIRCUT,
-          location_type: LocationType.HOME,
-          price_amount: row.amount,
-          effective_from: new Date(`${row.from}T00:00:00Z`),
-        },
-      });
-    }
+  /** Runs `work` with one open-ended Home row of Haircut at B3, and removes the row again. */
+  async function withHomeRow(from: string, amount: bigint, work: () => Promise<void>) {
+    const id = randomUUID();
+    await prisma.service_prices.create({
+      data: {
+        id,
+        branch_id: branches.B3,
+        service_id: services.HAIRCUT,
+        location_type: LocationType.HOME,
+        price_amount: amount,
+        effective_from: new Date(`${from}T00:00:00Z`),
+      },
+    });
     try {
+      await work();
+    } finally {
+      // hard-delete: CG-TEST-09 — puts the fixture prices back for the next test
+      await prisma.service_prices.delete({ where: { id } });
+    }
+  }
+
+  it('Scenario: A Home row exists — 12,000 from 2026-10-01, the subtotal is 18,000', async () => {
+    at('09:20:00');
+    await withHomeRow('2026-10-01', 12_000n, async () => {
       const visit = await homeVisit(prisma, api, AUNG);
       await api.post(AUNG, `/sales/${visit.sale.id}/items`, haircut);
       expect(await unitPrices(visit.sale.id)).toStrictEqual([
-        [3, 6000],
         [1, 12_000],
+        [3, 6000],
       ]);
       expect((await sale(visit.sale.id)).subtotal_amount).toBe(18_000);
-    } finally {
-      // hard-delete: CG-TEST-09 — puts the fixture prices back for the next test
-      await prisma.service_prices.deleteMany({ where: { id: { in: ids } } });
-    }
+    });
+  });
+
+  it('Scenario: A Home row that starts tomorrow is ignored — 8,000', async () => {
+    at('09:25:00');
+    await withHomeRow('2026-10-06', 12_000n, async () => {
+      const visit = await homeVisit(prisma, api, AUNG);
+      await api.post(AUNG, `/sales/${visit.sale.id}/items`, haircut);
+      expect((await unitPrices(visit.sale.id))[0]).toStrictEqual([1, 8000]);
+    });
   });
 
   it('Scenario: The shop visit is unchanged — Ko Aung 10,000 and no fee line', async () => {
