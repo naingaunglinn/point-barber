@@ -109,6 +109,7 @@ const PART8: Record<string, Schema> = {
       file_name: { type: ['string', 'null'] },
       size_bytes: { type: ['integer', 'null'] },
       error_code: { type: ['string', 'null'] },
+      error_params: { type: ['object', 'null'], additionalProperties: { type: 'number' } },
       created_at: dateTime,
       completed_at: { type: ['string', 'null'], format: 'date-time' },
       expires_at: { type: ['string', 'null'], format: 'date-time' },

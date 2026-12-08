@@ -32,7 +32,9 @@ import { RestoreLock } from './repositories/restore-lock.js';
 import { CodeTables } from './code-tables/code-tables.js';
 import { ChromiumDocumentRenderer } from './documents/chromium-renderer.js';
 import { DocumentRenderer } from './documents/document-renderer.js';
+import { ExportJobs } from './exports/export-jobs.js';
 import { ExportPolicy } from './exports/export-policy.js';
+import { EXPORT_RUN, ExportRunJob } from './exports/export-run.job.js';
 import { ExportSources } from './exports/export-source.js';
 import { ExportsController } from './exports/exports.controller.js';
 import { ExportsService } from './exports/exports.service.js';
@@ -77,6 +79,7 @@ import { GlobalSearch } from './search/global-search.js';
 import { SearchController } from './search/search.controller.js';
 import { SearchPorts } from './search/search-ports.js';
 import { AttachmentsRepository } from './repositories/attachments.repository.js';
+import { ExportJobsRepository } from './repositories/export-jobs.repository.js';
 import { ExportsRepository } from './repositories/exports.repository.js';
 import { BranchClosuresRepository } from './repositories/branch-closures.repository.js';
 import { IdempotencyRepository } from './repositories/idempotency.repository.js';
@@ -218,6 +221,10 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     ExportPolicy,
     ExportsRepository,
     ExportsService,
+    // part B - the job of the queue `export.run` and the reads of *My exports* (design D4 / D6).
+    ExportRunJob,
+    ExportJobsRepository,
+    ExportJobs,
     Audit,
     AuditReads,
     AuditedInterceptor,
@@ -381,11 +388,20 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly exportsPurge: ExportsPurge,
     private readonly integrityCheck: IntegrityCheck,
     private readonly exportSources: ExportSources,
+    private readonly exportRun: ExportRunJob,
   ) {}
 
   onModuleInit(): void {
     this.jobs.register(EXPORTS_PURGE, () => this.exportsPurge.run(this.clock.now()));
     this.jobs.schedule(EXPORTS_PURGE, '0 * * * *');
+    // One export at a time in a process: a 50,000-row file is built in memory (design D3 / D4).
+    this.jobs.register(
+      EXPORT_RUN,
+      (data: { export_id: string }, attempt) => this.exportRun.handle(data, attempt),
+      {
+        localConcurrency: 1,
+      },
+    );
     this.jobs.register(INTEGRITY_CHECK_WEEKLY, () => this.integrityCheck.run());
     this.jobs.schedule(INTEGRITY_CHECK_WEEKLY, '0 5 * * 1');
     this.closureAccess.register(this.targets);
