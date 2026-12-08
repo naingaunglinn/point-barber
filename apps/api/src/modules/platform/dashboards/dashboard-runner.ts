@@ -51,7 +51,7 @@ export class DashboardRunner {
     return this.transactions.snapshot(
       (tx) =>
         work({
-          ctx: { tx, grants, userId, employeeId, today, date },
+          ctx: { tx, grants, userId, employeeId, allBranchIds, today, date },
           allBranchIds,
           generatedAt: toMmtIso(now),
         }),

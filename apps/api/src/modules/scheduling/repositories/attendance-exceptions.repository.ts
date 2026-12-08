@@ -193,6 +193,20 @@ export class AttendanceExceptionsRepository {
     return rows.map((row) => ({ ...row, business_date: businessDateOf(row.business_date) }));
   }
 
+  /**
+   * The OPEN exceptions at the branches (add-dashboards design D2 — the exceptions card and the approval count),
+   * leaving out the exceptions of `exceptEmployeeId` when given (never one's own — owner C11).
+   */
+  countOpen(db: Tx, branchIds: readonly string[], exceptEmployeeId?: string): Promise<number> {
+    return db.attendance_exceptions.count({
+      where: {
+        status: AttendanceExceptionStatus.OPEN,
+        branch_id: { in: [...branchIds] },
+        ...(exceptEmployeeId === undefined ? {} : { employee_id: { not: exceptEmployeeId } }),
+      },
+    });
+  }
+
   /** The branch of an exception, for the access guard's loader; null for an id that is no exception. */
   async branchOf(db: Tx, id: string): Promise<string | null> {
     const row = await db.attendance_exceptions.findUnique({

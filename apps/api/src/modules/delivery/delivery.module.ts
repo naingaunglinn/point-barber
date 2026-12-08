@@ -8,13 +8,14 @@ import { CatalogModule } from '../catalog/index.js';
 import { InventoryModule } from '../inventory/index.js';
 import { PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
-import { PlatformModule } from '../platform/index.js';
+import { DashboardRegistry, PlatformModule } from '../platform/index.js';
 import { SalesModule, VisitsRegistry } from '../sales/index.js';
 import {
   EvidenceVisitsRegistry,
   SchedulingModule,
   VisitBusyRegistry,
 } from '../scheduling/index.js';
+import { DeliveryDashboard } from './dashboard/delivery-dashboard.js';
 import { VisitsRepository } from './repositories/visits.repository.js';
 import { DeliveryBookingVisits } from './visits/delivery-booking-visits.js';
 import { DeliveryVisitsPort } from './visits/delivery-visits-port.js';
@@ -54,6 +55,7 @@ import { Visits } from './visits/visits.js';
     DeliveryBookingVisits,
     VisitAccess,
     VisitBusy,
+    DeliveryDashboard,
   ],
   exports: [Visits],
 })
@@ -70,9 +72,13 @@ export class DeliveryModule implements OnModuleInit {
     private readonly orSelf: OrSelfResolvers,
     private readonly busy: VisitBusy,
     private readonly visitBusy: VisitBusyRegistry,
+    private readonly dashboards: DashboardRegistry,
+    private readonly deliveryDashboard: DeliveryDashboard,
   ) {}
 
   onModuleInit(): void {
+    // add-dashboards design D2: the caller's current visit and finished count on *My day*.
+    this.deliveryDashboard.register(this.dashboards);
     this.registry.use(this.port);
     // add-attendance-records design D1: the evidence panel's visits (P5.ATR.07) — scheduling declares the port.
     this.evidence.use({ evidenceOf: (db, query) => this.visits.evidenceOf(db, query) });

@@ -165,6 +165,21 @@ export class LeavesRepository {
         };
   }
 
+  /**
+   * How many leaves of the employees have one of the statuses (add-dashboards design D2 — the leave card, the
+   * approval count and *My day*'s own pending requests); 0 for no employee.
+   */
+  async countByStatus(
+    db: Tx,
+    employeeIds: readonly string[],
+    statuses: readonly number[],
+  ): Promise<number> {
+    if (employeeIds.length === 0) return 0;
+    return db.leaves.count({
+      where: { employee_id: { in: [...employeeIds] }, status: { in: [...statuses] } },
+    });
+  }
+
   /** One leave with its type's names; null when there is none. */
   async findById(db: Tx, id: string): Promise<LeaveDetailRow | null> {
     const rows = await db.$queryRaw<unknown[]>`

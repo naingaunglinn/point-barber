@@ -7,12 +7,14 @@ import { FinanceModule, PurchaseLabelsRegistry } from '../finance/index.js';
 import { PeopleModule } from '../people/index.js';
 import {
   CodeTables,
+  DashboardRegistry,
   Jobs,
   PlatformModule,
   ReportRegistry,
   SettingRefs,
 } from '../platform/index.js';
 import { SchedulingModule } from '../scheduling/index.js';
+import { InventoryDashboard } from './dashboard/inventory-dashboard.js';
 import { ProductCategoriesController } from './categories/product-categories.controller.js';
 import { CountAccess } from './counts/count-access.js';
 import { CountCancel } from './counts/count-cancel.js';
@@ -193,6 +195,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     TransferReads,
     TransferAccess,
     StockCountsRepository,
+    InventoryDashboard,
     CountScope,
     CountDto,
     CountReads,
@@ -239,9 +242,13 @@ export class InventoryModule implements OnModuleInit {
     private readonly reconcileJob: ReconcileLevelsJob,
     private readonly reportRegistry: ReportRegistry,
     private readonly stockReport: StockReport,
+    private readonly dashboards: DashboardRegistry,
+    private readonly inventoryDashboard: InventoryDashboard,
   ) {}
 
   onModuleInit(): void {
+    // add-dashboards design D2: the stock, count and transfer cards.
+    this.inventoryDashboard.register(this.dashboards);
     this.access.register(this.targets);
     // add-purchases design D10: the two notifications, after the commit of a send to admin and of a post.
     this.purchaseNotifier.register();

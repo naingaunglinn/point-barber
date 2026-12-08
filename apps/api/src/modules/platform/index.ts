@@ -117,6 +117,7 @@ export {
   type TileValue,
 } from './dashboards/dashboard-registry.js';
 export { ComparisonPeriods } from './dashboards/comparison-periods.js';
+export { branchesOf, holdsGate } from './dashboards/dashboard-gates.js';
 export { MaintenanceGate } from './settings/maintenance-gate.js';
 export {
   CompanyOfSettings,

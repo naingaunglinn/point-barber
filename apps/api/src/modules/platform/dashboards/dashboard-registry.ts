@@ -32,6 +32,8 @@ export interface DashboardContext {
   readonly grants: GrantSet;
   readonly userId: string;
   readonly employeeId: string | undefined;
+  /** Every active branch, in branch-code order — what a company-scope gate reaches. */
+  readonly allBranchIds: readonly string[];
   /** Today in MMT. */
   readonly today: BusinessDate;
   /** The requested date (default today). */
@@ -102,11 +104,10 @@ export type MyDaySection = Partial<
     | 'upcoming_bookings'
     | 'completed_today_count'
     | 'unread_notifications'
-    | 'pending'
     | 'earnings_visible'
     | 'earnings'
   >
->;
+> & { readonly pending?: Partial<MyDashboard['pending']> };
 
 export interface DashboardSectionEntry {
   /** The supplier change this section belongs to, for the registration error and the module map. */

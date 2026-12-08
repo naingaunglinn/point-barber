@@ -8,11 +8,13 @@ import {
   BookingOptionsCacheHost,
   ClosureBookings,
   CodeTables,
+  DashboardRegistry,
   PlatformModule,
   ReportRegistry,
   SearchPorts,
 } from '../platform/index.js';
 import { BookingsOutsideShift, SchedulingModule } from '../scheduling/index.js';
+import { BookingDashboard } from './dashboard/booking-dashboard.js';
 import { CancelReasonReads } from './cancel-reasons/cancel-reason-reads.js';
 import { CancelReasonSeed } from './cancel-reasons/cancel-reason-seed.js';
 import { CancelReasonWrites } from './cancel-reasons/cancel-reason-writes.js';
@@ -129,6 +131,7 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     RescheduleReads,
     BookingDetails,
     MyBookings,
+    BookingDashboard,
     BookingPricing,
     BookingTokenLock,
     BookingView,
@@ -186,9 +189,13 @@ export class BookingModule implements OnModuleInit {
     private readonly optionsCache: PublicOptionsCache,
     private readonly optionsHost: BookingOptionsCacheHost,
     private readonly notifier: BookingNotifier,
+    private readonly dashboards: DashboardRegistry,
+    private readonly bookingDashboard: BookingDashboard,
   ) {}
 
   onModuleInit(): void {
+    // add-dashboards design D2: the caller's next and upcoming bookings on *My day*.
+    this.bookingDashboard.register(this.dashboards);
     // add-public-booking-modal design D4: the real `clear` of #61's port `BookingOptionsCache` (platform cannot import booking).
     this.optionsCache.bind(this.optionsHost);
     // Report ⑨ on the shell of `platform/reports` (add-reports-operations design D1).
