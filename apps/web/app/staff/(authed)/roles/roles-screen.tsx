@@ -116,10 +116,8 @@ function RoleList() {
     );
   } else if (items === undefined) {
     content = (
-      <div className="grid gap-2" data-testid="role-skeleton">
-        {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-          <Skeleton key={index} className="h-12 w-full" />
-        ))}
+      <div data-testid="role-skeleton">
+        <Skeleton shape="row" count={SKELETON_ROWS} />
       </div>
     );
   } else if (items.length === 0) {
