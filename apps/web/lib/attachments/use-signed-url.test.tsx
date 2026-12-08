@@ -4,6 +4,8 @@ import { renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { HttpStatus } from '@point/shared';
+
 import { useSignedUrl } from './use-signed-url';
 
 // add-attachments-upload task 7.2 — `useSignedUrl(id, variant)` (design D13): a link for an `<img>`, kept for the
@@ -24,7 +26,7 @@ describe('useSignedUrl', () => {
   it('fetches the link of the variant', async () => {
     vi.stubGlobal('fetch', fetchMock);
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ url: 'http://bucket/w400' }), { status: 200 }),
+      new Response(JSON.stringify({ url: 'http://bucket/w400' }), { status: HttpStatus.OK }),
     );
     const { result } = renderHook(() => useSignedUrl(A1, 'w400'), { wrapper });
     await waitFor(() => expect(result.current.data).toBe('http://bucket/w400'));

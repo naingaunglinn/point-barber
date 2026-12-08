@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { HttpStatus } from '@point/shared';
 import type { UploadFunction } from '@point/ui';
 
 import { setApiHandlers } from '../api/client';
@@ -90,7 +91,9 @@ describe('uploadAttachment', () => {
     request.upload.onprogress?.({ lengthComputable: true, loaded: 50, total: 100 });
     request.upload.onprogress?.({ lengthComputable: false, loaded: 70, total: 0 });
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ url: 'http://bucket/w400.webp?X-Amz=1' }), { status: 200 }),
+      new Response(JSON.stringify({ url: 'http://bucket/w400.webp?X-Amz=1' }), {
+        status: HttpStatus.OK,
+      }),
     );
     request.answer(201, { id: A1, image });
     await expect(promise).resolves.toStrictEqual({
@@ -104,7 +107,7 @@ describe('uploadAttachment', () => {
   it('a picture narrower than 400 px still asks for the w400 link (the server answers the original)', async () => {
     const promise = uploadAttachment(file(), 'image', () => undefined);
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ url: 'http://bucket/o' }), { status: 200 }),
+      new Response(JSON.stringify({ url: 'http://bucket/o' }), { status: HttpStatus.OK }),
     );
     xhr().answer(201, { id: A1, image: { width: 300, height: 300, variants: ['original'] } });
     await expect(promise).resolves.toStrictEqual({
@@ -116,7 +119,7 @@ describe('uploadAttachment', () => {
   it('a failed thumbnail link does not fail the upload', async () => {
     const promise = uploadAttachment(file(), 'image', () => undefined);
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ code: 'not_found' }), { status: 404 }),
+      new Response(JSON.stringify({ code: 'not_found' }), { status: HttpStatus.NOT_FOUND }),
     );
     xhr().answer(201, { id: A1, image });
     await expect(promise).resolves.toStrictEqual({ attachment_id: A1, preview_url: null });
