@@ -19,6 +19,7 @@
   "booking_not_today": "This booking is for another day.",
   "booking_other_branch": "This booking belongs to another branch.",
   "branch_in_use": "This branch still has {active_assignments} assigned staff, {open_bookings} open bookings and {open_sales} open sales.",
+  "branch_inactive": "This branch is switched off, so no one can be assigned to it.",
   "branch_location_missing": "This branch has no location yet. Ask your manager to record your attendance.",
   "branch_required": "Choose the branch you are working at.",
   "branches_required": "Choose at least one branch",

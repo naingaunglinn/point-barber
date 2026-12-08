@@ -1,5 +1,5 @@
 import { ReadStream } from 'node:fs';
-import { Readable } from 'node:stream';
+import { type Duplex, Readable } from 'node:stream';
 
 import { IMPORT_MAX_CELL_CHARS, IMPORT_MAX_COLUMNS, IMPORT_MAX_SCAN_ROWS } from '@point/shared';
 import ExcelJS from 'exceljs';
@@ -228,6 +228,33 @@ function watch(input: Readable): SourceWatch {
   };
 }
 
+/**
+ * `unzipper` (under the streaming reader of exceljs) emits 'end' as soon as its input is all written, even when
+ * entries are still buffered unread. exceljs stops at that 'end', and a sheet stored before `sharedStrings.xml`
+ * (buffered to a temp file, an await) lost the strings that follow it: the header row read empty whenever the
+ * input finished first. This holds the early 'end' back until the entries are read.
+ */
+function holdEarlyEnd(input: Readable): void {
+  const pipe = input.pipe.bind(input) as (zip: Duplex, options?: { end?: boolean }) => Duplex;
+  (input as { pipe: unknown }).pipe = (zip: Duplex, options?: { end?: boolean }) => {
+    const emit = zip.emit.bind(zip);
+    let held = false;
+    const release = () => {
+      if (held && !zip.destroyed && zip.readableLength === 0) {
+        held = false;
+        emit('end');
+      }
+    };
+    zip.emit = (event: string | symbol, ...args: unknown[]) => {
+      if (event !== 'end' || zip.readableLength === 0) return emit(event, ...args);
+      if (!held) zip.on('data', () => queueMicrotask(release));
+      held = true;
+      return true;
+    };
+    return pipe(zip, options);
+  };
+}
+
 async function* xlsxRows(
   rows: AsyncIterator<ExcelJS.Row>,
   input: Readable,
@@ -258,6 +285,7 @@ async function* xlsxRows(
 
 async function openXlsx(input: Readable, sheetName: string | null | undefined): Promise<OpenTable> {
   const source = watch(input);
+  holdEarlyEnd(input);
   const reader = new ExcelJS.stream.xlsx.WorkbookReader(input, {
     worksheets: 'emit',
     sharedStrings: 'cache',

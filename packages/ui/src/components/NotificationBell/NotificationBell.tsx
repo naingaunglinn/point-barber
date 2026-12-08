@@ -38,8 +38,16 @@ export interface NotificationBellProps {
   readonly unreadCount: number;
   readonly items: readonly NotificationItem[];
   readonly onOpenItem: (id: string) => void;
-  readonly onMarkAllRead: () => void;
-  readonly onDelete: (id: string) => void;
+  /** Without it the panel shows no **Mark all read** (the feature has no such call yet). */
+  readonly onMarkAllRead?: () => void;
+  /** Without it the items show no delete button. */
+  readonly onDelete?: (id: string) => void;
+  /** More rows exist behind the cursor: shows **Show older** (add-notifications-inbox design D12). */
+  readonly hasMore?: boolean;
+  readonly onShowOlder?: () => void;
+  /** The load failed: the panel shows the error and **Retry**; the badge keeps its count (AD-STATE-03). */
+  readonly error?: boolean;
+  readonly onRetry?: () => void;
 }
 
 /** The category icons of D-NTF-03 (design choice: AD-NTF-01 names no icon). */
@@ -106,6 +114,10 @@ export function NotificationBell({
   onOpenItem,
   onMarkAllRead,
   onDelete,
+  hasMore = false,
+  onShowOlder,
+  error = false,
+  onRetry,
 }: NotificationBellProps) {
   const t = useTranslations('common');
   const { locale } = useFormat('NotificationBell');
@@ -130,13 +142,14 @@ export function NotificationBell({
       <PopoverTrigger asChild>
         <button
           type="button"
+          data-testid="bell"
           className="inline-flex size-12 items-center justify-center rounded-md hover:bg-muted md:size-10"
         >
           {/* The name is "Notifications" followed by the count, so the count is read too. */}
           <span className="sr-only">{t('notifications.title')}</span>{' '}
           <span className="relative">
             <Bell aria-hidden className="size-5" />
-            <CountBadge count={unreadCount} />
+            <CountBadge count={unreadCount} testId="bell-badge" />
           </span>
         </button>
       </PopoverTrigger>
@@ -147,13 +160,22 @@ export function NotificationBell({
       >
         <div className="flex items-center justify-between border-b border-border px-3 py-2">
           <p className="font-semibold">{t('notifications.title')}</p>
-          {items.length === 0 ? null : (
-            <Button variant="ghost" onClick={onMarkAllRead}>
+          {items.length === 0 || onMarkAllRead === undefined ? null : (
+            <Button variant="ghost" data-testid="bell-mark-all" onClick={onMarkAllRead}>
               {t('action.markAllRead')}
             </Button>
           )}
         </div>
-        {groups.length === 0 ? (
+        {error ? (
+          <div role="alert" className="flex flex-col items-center gap-2 px-3 py-6 text-center">
+            <p className="text-sm">{t('notifications.loadError')}</p>
+            {onRetry === undefined ? null : (
+              <Button variant="ghost" onClick={onRetry}>
+                {t('action.retry')}
+              </Button>
+            )}
+          </div>
+        ) : groups.length === 0 ? (
           <p className="px-3 py-6 text-center text-sm text-muted-foreground">
             {t('notifications.empty')}
           </p>
@@ -171,6 +193,7 @@ export function NotificationBell({
                       <li
                         key={item.id}
                         className="flex items-start gap-2 px-3 py-2"
+                        data-testid={`bell-item-${item.id}`}
                         data-read={item.read}
                       >
                         <Icon
@@ -191,19 +214,29 @@ export function NotificationBell({
                             {formatRelativeTime(item.created_at, now, { locale })}
                           </span>
                         </ItemLink>
-                        <Button
-                          variant="ghost"
-                          iconOnly
-                          icon={<Trash2 />}
-                          aria-label={t('action.delete')}
-                          onClick={() => onDelete(item.id)}
-                        />
+                        {onDelete === undefined ? null : (
+                          <Button
+                            variant="ghost"
+                            iconOnly
+                            icon={<Trash2 />}
+                            aria-label={t('action.delete')}
+                            data-testid={`bell-delete-${item.id}`}
+                            onClick={() => onDelete(item.id)}
+                          />
+                        )}
                       </li>
                     );
                   })}
                 </ul>
               </section>
             ))}
+            {hasMore && onShowOlder !== undefined ? (
+              <div className="flex justify-center border-t border-border p-2">
+                <Button variant="ghost" data-testid="bell-show-older" onClick={onShowOlder}>
+                  {t('notifications.showOlder')}
+                </Button>
+              </div>
+            ) : null}
           </div>
         )}
       </PopoverContent>
