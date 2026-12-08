@@ -277,6 +277,8 @@ export const ErrorCode = {
   REASON_IN_USE: 'reason_in_use',
   // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★) · P6.RSN.04 · P1.SET.03 / 04
   REASON_IN_USE_BY_SETTING: 'reason_in_use_by_setting',
+  // add-booking-reschedule-cancel — Part 3 §9 · API-ERR-02 · P3-RULE-07 (task 1.3 — design D12; texts proposed in the pull request, S18)
+  REASON_NOT_ALLOWED: 'reason_not_allowed',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   REASON_REQUIRED: 'reason_required',
   // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11

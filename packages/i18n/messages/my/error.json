@@ -141,6 +141,7 @@
   "reason_in_use": "ဒီအကြောင်းပြချက်ကို ငွေထုတ် {cash_out_count} ခုမှာ သုံးပြီးသားမို့ အမျိုးအစားကို မပြောင်းနိုင်ပါ။",
   "reason_in_use_by_setting": "ဒီအကြောင်းပြချက်ကို ပျက်စီး ပြန်အမ်းမှုအတွက် သုံးနေတယ်။ Settings မှာ တခြားတစ်ခု အရင် ရွေးပါ။",
   "reason_inactive": "ဒီအကြောင်းပြချက်ကို ပိတ်ထားတယ် — ဖွင့်ထားတဲ့ တစ်ခု ရွေးပါ။",
+  "reason_not_allowed": "ဒီ reason ကို သုံးလို့ မရပါ — တခြားတစ်ခု ရွေးပါ။",
   "reason_required": "အကြောင်းပြချက် ထည့်ပါ။",
   "reason_type_change": "Choose a reason of the same type as before.",
   "receivable_in_use": "This advance or loan has repayments or a payroll deduction, so it can't be cancelled.",

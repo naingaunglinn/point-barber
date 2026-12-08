@@ -16,6 +16,9 @@ import { CancelReasonReads } from './cancel-reasons/cancel-reason-reads.js';
 import { CancelReasonSeed } from './cancel-reasons/cancel-reason-seed.js';
 import { CancelReasonWrites } from './cancel-reasons/cancel-reason-writes.js';
 import { BookingCreate } from './bookings/booking-create.js';
+import { BookingChangesController } from './changes/booking-changes.controller.js';
+import { ReschedulePlanner } from './changes/reschedule-planner.js';
+import { ReschedulePreview } from './changes/reschedule-preview.js';
 import { BookingDetails } from './bookings/booking-details.js';
 import { MyBookings } from './bookings/my-bookings.js';
 import { BookingItems } from './bookings/booking-items.js';
@@ -44,6 +47,7 @@ import { BookingsCustomersReport } from './reports/bookings-customers.report.js'
 import { VisitCustomersRegistry } from './reports/visit-customers-port.js';
 import { BookingSearchRepository } from './repositories/booking-search.repository.js';
 import { BookingsReportRepository } from './repositories/bookings-report.repository.js';
+import { BookingChangesRepository } from './repositories/booking-changes.repository.js';
 import { BookingsRepository } from './repositories/bookings.repository.js';
 import { BusyBlocksRepository } from './repositories/busy-blocks.repository.js';
 import { CancelReasonsRepository } from './repositories/cancel-reasons.repository.js';
@@ -61,12 +65,14 @@ import { CustomersRepository } from './repositories/customers.repository.js';
 // add-staff-booking adds `BookingAccess` (the guard's resolver and loader) and the create route (design D2).
 // add-booking-visit-start adds `Bookings` (peek, lockRow), `BookingLifecycle`, `BookingItemsForVisit` and the port
 // `BookingVisitLookup` that delivery implements (design D1).
+// add-booking-reschedule-cancel adds `changes/`: the reschedule planner, its preview and the two availability reads.
 @Module({
   imports: [PlatformModule, PeopleModule, SchedulingModule, CatalogModule],
   controllers: [
     CustomersController,
     CancelReasonsController,
     BookingsController,
+    BookingChangesController,
     MyBookingsController,
   ],
   providers: [
@@ -94,6 +100,9 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingItems,
     BookingNotifier,
     BookingCreate,
+    BookingChangesRepository,
+    ReschedulePlanner,
+    ReschedulePreview,
     BookingDetails,
     MyBookings,
     BookingPricing,
