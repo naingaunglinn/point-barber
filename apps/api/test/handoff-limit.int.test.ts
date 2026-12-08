@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { RateLimiter } from '../src/modules/platform/index.js';
-import { finishFlow, memberOf, newVerifier, poll, startFlow } from './helpers/handoff.js';
+import { decide, finishFlow, memberOf, newVerifier, poll, startFlow } from './helpers/handoff.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 import { latestCode, requestCode, sessionCookieOf, verify } from './helpers/sign-in.js';
 import { OidcStub } from './support/oidc-stub.js';
@@ -89,6 +89,17 @@ describe('add-android-shell · auth · The hand-off is rate-limited by its faile
     expect((await poll(t, verifier, { ip, code: newVerifier() })).status).toBe(429);
     expect((await poll(t, verifier, { ip, code })).status).toBe(429);
     expect((await poll(t, verifier, { ip: '203.0.113.80', code })).status).toBe(200);
+  });
+
+  it('Scenario: The confirm calls are not counted — 12 refused ones leave the next poll a 401, not a 429', async () => {
+    const ip = '203.0.113.81';
+    for (let n = 0; n < 12; n += 1) {
+      expect(
+        (await decide(t, 'cancel', { cookie: `point_handoff_confirm=${newVerifier()}` })).status,
+      ).toBe(401);
+    }
+    expect((await poll(t, newVerifier(), { ip: '203.0.113.60' })).status).toBe(401);
+    expect((await poll(t, newVerifier(), { ip })).status).toBe(401);
   });
 
   it('Scenario: A malformed verifier is not counted — 11 answers 400, then 401 not 429', async () => {
