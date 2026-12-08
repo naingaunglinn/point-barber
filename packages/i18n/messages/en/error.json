@@ -58,6 +58,7 @@
   "duplicate_line": "This product is already on another line.",
   "duplicate_reference": "This reference was already used on {receipt_number}.",
   "earlier_run_open": "An earlier payroll run is still open. Finish or cancel it first.",
+  "earnings_hidden": "Showing your earnings is turned off. An admin can turn it on.",
   "effective_date_past": "The start date can't be in the past.",
   "email_invalid": "Enter a valid email address.",
   "employee_inactive": "This employee is not active.",

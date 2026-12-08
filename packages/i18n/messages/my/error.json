@@ -58,6 +58,7 @@
   "duplicate_line": "ဒီပစ္စည်းက တခြား line မှာ ပါပြီးသားပါ။",
   "duplicate_reference": "ဒီ reference ကို {receipt_number} မှာ သုံးပြီးသားပါ။",
   "earlier_run_open": "An earlier payroll run is still open. Finish or cancel it first.",
+  "earnings_hidden": "ကိုယ့်ဝင်ငွေ ပြတာကို ပိတ်ထားပါတယ်။ Admin က ဖွင့်ပေးနိုင်ပါတယ်။",
   "effective_date_past": "စတင်မယ့်ရက်က ပြီးခဲ့တဲ့ရက် ဖြစ်လို့ မရပါ။",
   "email_invalid": "အီးမေးလ်လိပ်စာ မှန်အောင် ထည့်ပါ။",
   "employee_inactive": "This employee is not active.",
