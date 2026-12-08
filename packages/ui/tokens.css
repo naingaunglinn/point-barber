@@ -382,6 +382,21 @@
   --font-display: var(--font-myanmar);
 }
 
+/* The decoration colour of the site (FE-VIS-01b): the only three ways to use `--decoration` — a short line, an icon
+ * of 24 px or more, and a heading of at least 24 px regular or 19 px bold. The site guard (check-site-style) fails
+ * on the token anywhere else and on `deco-heading` without a large type size. */
+@utility deco-line {
+  background-color: var(--decoration);
+}
+
+@utility deco-icon {
+  color: var(--decoration);
+}
+
+@utility deco-heading {
+  color: var(--decoration);
+}
+
 /* `font-display` exists in the site tree only; `font-numeric` has tabular figures (AD-FMT-01). */
 @utility font-display {
   font-family: var(--font-display);

@@ -69,6 +69,29 @@ export class CashReturnsRepository {
     });
   }
 
+  /** `Σ amount` and the count of the returns that entered the branch's drawer on the day, not cancelled (one aggregate). */
+  async dayFigures(
+    db: Tx,
+    branchId: string,
+    businessDate: Date,
+  ): Promise<{ readonly amount: bigint; readonly count: number }> {
+    const sum = await db.cash_returns.aggregate({
+      where: { branch_id: branchId, business_date: businessDate, cancelled_at: null },
+      _sum: { amount: true },
+      _count: { _all: true },
+    });
+    return { amount: sum._sum.amount ?? 0n, count: sum._count._all };
+  }
+
+  /** The day's returns of the returning branch that are not cancelled, oldest first, at most `take`. */
+  dayRows(db: Tx, branchId: string, businessDate: Date, take: number): Promise<CashReturnRow[]> {
+    return db.cash_returns.findMany({
+      where: { branch_id: branchId, business_date: businessDate, cancelled_at: null },
+      orderBy: [{ returned_at: 'asc' }, { id: 'asc' }],
+      take,
+    });
+  }
+
   /** The returns that are not cancelled, of several cash outs, in one statement (oldest first). */
   liveReturns(db: Tx, cashOutIds: readonly string[]): Promise<CashReturnRow[]> {
     return db.cash_returns.findMany({

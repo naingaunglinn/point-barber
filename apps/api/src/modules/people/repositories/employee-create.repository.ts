@@ -28,6 +28,20 @@ const utcMidnight = (day: string): Date => new Date(`${day}T00:00:00Z`);
 
 @Injectable()
 export class EmployeeCreateRepository {
+  /**
+   * The branches of the company among `ids`, locked `FOR SHARE` until commit (P1.EMP.02 · D3): a
+   * deactivation of one of them waits and counts the new assignment. Sorted by id so two creates never
+   * lock in opposite orders. Returns how many of the ids are branches of the company.
+   */
+  async lockBranchesShared(tx: Tx, companyId: string, ids: readonly string[]): Promise<number> {
+    if (ids.length === 0) return 0;
+    const rows = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM branches
+      WHERE company_id = ${companyId}::uuid AND id = ANY(${[...ids]}::uuid[])
+      ORDER BY id FOR SHARE`;
+    return rows.length;
+  }
+
   /** An ACTIVE employee, not public, with no rating and no earnings flag of its own. */
   async insert(tx: Tx, row: NewEmployee, at: Date): Promise<void> {
     await tx.employees.create({

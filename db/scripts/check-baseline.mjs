@@ -29,7 +29,7 @@ expect(
     owner,
     "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> '_prisma_migrations'",
   ),
-  '91',
+  '92',
 );
 expect(
   'Scenario: Extension',

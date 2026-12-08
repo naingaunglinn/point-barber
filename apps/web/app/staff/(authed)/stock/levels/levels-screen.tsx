@@ -26,6 +26,8 @@ import { AdjustmentDialog } from '../../../../../components/stock/AdjustmentDial
 import { ChipToggle } from '../../../../../components/stock/ChipToggle';
 import { ThresholdDialog } from '../../../../../components/stock/ThresholdDialog';
 import { screenProblem } from '../../../../../lib/pos/problem';
+import { useRealtime } from '../../../../../lib/realtime/use-realtime';
+import { STOCK_REALTIME_MAP } from '../../../../../lib/stock/stock-map';
 import { MainQueryState, RefusedPage } from '../../../../../lib/session/main-query-state';
 import { useBranch } from '../../../../../lib/session/branch';
 import { useMe } from '../../../../../lib/session/use-me';
@@ -60,6 +62,7 @@ type DialogState = { readonly kind: 'threshold' | 'adjust'; readonly level: Stoc
 
 function LevelsList() {
   const t = useTranslations('stock.levels');
+  useRealtime(STOCK_REALTIME_MAP);
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
   const search = useSearchParams();

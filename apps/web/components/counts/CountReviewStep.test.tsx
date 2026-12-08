@@ -203,3 +203,61 @@ describe('CountReviewStep', () => {
     expect(screen.queryByTestId('count-post')).toBeNull();
   });
 });
+
+// add-purchases task 7.8 — spec "The product page and the count review show the cost when it is given" (AD-STK-05 ·
+// P6.CNT.06 · owner CN-R1 = A · PU8 ★): a *Cost* column and "Approx. cost of the differences" when the API gives
+// them, nothing of cost when it gives null (a counter without `purchase.view`).
+describe('CountReviewStep · cost (add-purchases 7.8)', () => {
+  // Hair colour black 7 against 3 is not the spec's day; the arithmetic here is the fixture's own: Pomade 4 of 5 at
+  // 9,000 and Shampoo 4 of 3 at 5,000 → 9,000 + 5,000 = 14,000.
+  const COSTS = { POMADE: 9_000, SHAMPOO: 5_000 };
+  const COUNTED = { POMADE: 4, HAIR_COLOUR_BLACK: 3, SHAMPOO: 4 };
+  const withCost = (filter: string) =>
+    json(
+      200,
+      reviewOf(filter === 'uncounted' || filter === 'different' ? filter : 'all', COUNTED, COSTS),
+    );
+
+  it('Scenario: A purchase viewer sees the Cost column and the approximate cost of the differences', async () => {
+    setup({}, withCost);
+    const table = await screen.findByTestId('count-review-table');
+    expect(within(table).getByRole('columnheader', { name: 'Cost' })).toBeTruthy();
+    const pomade = within(table).getByText('Pomade').closest('tr') as HTMLElement;
+    expect(within(pomade).getAllByRole('cell').at(-1)?.textContent).toContain('9,000');
+    // A line with no known cost shows a dash, never 0.
+    const black = within(table).getByText('Hair colour black').closest('tr') as HTMLElement;
+    expect(within(black).getAllByRole('cell').at(-1)?.textContent).toBe('–');
+    expect(screen.getByTestId('count-summary-approxCost').textContent).toContain('14,000');
+    expect(screen.getByText('Approx. cost of the differences')).toBeTruthy();
+  });
+
+  it('Scenario: A counter without a purchase code sees no cost at all', async () => {
+    setup();
+    await screen.findByTestId('count-review-table');
+    expect(screen.queryByRole('columnheader', { name: 'Cost' })).toBeNull();
+    expect(screen.queryByTestId('count-summary-approxCost')).toBeNull();
+    expect(screen.queryByText('Approx. cost of the differences')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Ks/);
+  });
+
+  it('a count whose lines have no known cost shows neither the column nor the summary', async () => {
+    setup({}, (filter) =>
+      json(
+        200,
+        reviewOf(filter === 'uncounted' || filter === 'different' ? filter : 'all', COUNTED, {}),
+      ),
+    );
+    await screen.findByTestId('count-review-table');
+    expect(screen.queryByRole('columnheader', { name: 'Cost' })).toBeNull();
+    expect(screen.queryByTestId('count-summary-approxCost')).toBeNull();
+  });
+
+  it('on a phone the cost sits under the product, so the table keeps its width', async () => {
+    setup({}, withCost);
+    const table = await screen.findByTestId('count-review-table');
+    const pomade = within(table).getByText('Pomade').closest('tr') as HTMLElement;
+    expect(
+      within(pomade).getByTestId(`count-line-cost-${COUNT_IDS.I_POMADE}`).textContent,
+    ).toContain('9,000');
+  });
+});
