@@ -3196,6 +3196,97 @@ const SEARCH_PATHS = {
   },
 };
 
+// add-data-export task 3.7 - P8.EXP.01 - 04 (Part 8 `/exports`, `/exports/{id}`, `/exports/{id}/url`): the reads
+// answer 404 for another user's export; the link answers 403 and 409 as design D6 says.
+const EXPORT_PATHS = {
+  '/exports': {
+    post: {
+      tags: ['exports'],
+      operationId: 'exportCreate',
+      summary: 'Export / poster (P8.EXP.01)',
+      'x-permission':
+        '@Staff() + export policy: data.export + the source read right (report, list); website.view+ or attendance_qr.view+ for a poster',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ExportCreate') },
+      responses: {
+        '200': {
+          description: 'CSV / XLSX of at most 5,000 rows, streamed, nothing stored',
+          headers: {
+            'Content-Disposition': {
+              schema: { type: 'string' },
+              description: 'attachment; filename="..."',
+            },
+          },
+          content: {
+            'text/csv': { schema: { type: 'string', format: 'binary' } },
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
+              schema: { type: 'string', format: 'binary' },
+            },
+          },
+        },
+        '202': { description: 'Background export (job export.run)', ...json('Export') },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '422': PROBLEM_RESPONSE,
+      },
+    },
+    get: {
+      tags: ['exports'],
+      operationId: 'exportList',
+      summary: 'My exports (P8.EXP.02)',
+      'x-permission': 'self',
+      responses: {
+        '200': {
+          description: 'The live exports of the caller, newest first, at most 100',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['items'],
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/Export' } },
+                },
+              },
+            },
+          },
+        },
+        '401': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/exports/{id}': {
+    parameters: [ID_PARAMETER],
+    get: {
+      tags: ['exports'],
+      operationId: 'exportGet',
+      summary: 'Export status (P8.EXP.03)',
+      'x-permission': 'self',
+      responses: {
+        '200': { description: 'OK', ...json('Export') },
+        '401': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/exports/{id}/url': {
+    parameters: [ID_PARAMETER],
+    get: {
+      tags: ['exports'],
+      operationId: 'exportUrl',
+      summary: 'Signed download URL of 5 minutes (P8.EXP.04)',
+      'x-permission': 'self; data.export and the source read code are checked at every request',
+      responses: {
+        '200': { description: 'OK', ...json('SignedUrl') },
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+        '409': PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 export function buildOpenApiDocument(version: string): JsonSchema {
   return {
     openapi: '3.1.0',
@@ -3300,6 +3391,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...REPORT_PATHS,
       ...DISCOUNT_CODE_PATHS,
       ...PRICE_OVERRIDE_PATHS,
+      ...EXPORT_PATHS,
     },
     components: {
       schemas: {
@@ -3406,7 +3498,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         AttachmentUpload: schema(attachmentUploadSchema, 'input'),
         RemoveRequest: schema(removeRequestSchema, 'input'),
         SignedUrl: schema(signedUrlSchema),
-        // add-data-export task 1.3 - P8.EXP.01 - 04 (Part 8); the paths come with the controller (part B).
+        // add-data-export task 1.3 - P8.EXP.01 - 04 (Part 8); the paths are in EXPORT_PATHS.
         Export: schema(exportSchema),
         ExportCreate: schema(exportCreateSchema, 'input'),
         // add-booking-cancel-reasons A2 — P3.CRS.01 / 02 (Part 3 §11 `CancelReason`).
