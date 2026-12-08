@@ -6,7 +6,7 @@ import { PayrollLock } from '../../payroll/index.js';
 import { SettingsReader } from '../../platform/index.js';
 import type { ActiveShift } from '../repositories/shifts.repository.js';
 import { AttendanceExceptions } from './attendance-exceptions.js';
-import { Redetection } from './redetection.js';
+import { type RedetectReport, Redetection } from './redetection.js';
 
 // The re-detection seam (add-schedule-roster design D1 · cross-change alignment 05/Nov/2026 · API Part 2
 // P2-RULE-07 / 09): a shift write or a leave write that touches today or a past date asks attendance to
@@ -52,7 +52,7 @@ export class AttendanceDetector {
   ) {}
 
   /** Detects the employee's exceptions again for each date that is today or earlier (P5-RULE-14 · design D5). */
-  redetect(tx: Tx, input: RedetectInput): Promise<void> {
+  redetect(tx: Tx, input: RedetectInput): Promise<RedetectReport> {
     return this.redetection.run(tx, input);
   }
 

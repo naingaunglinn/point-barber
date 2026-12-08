@@ -43,6 +43,12 @@ export interface RedetectionInput {
   readonly actor_user_id: string;
 }
 
+/** What a pass changed that a writer reports back (P5.ATR.03 `warnings[]`). */
+export interface RedetectReport {
+  /** OPEN ABSENT exceptions the pass made VOID — a record now covers their shift. */
+  readonly absent_voided: number;
+}
+
 /** What is read for one date, once: the records, shifts, leaves, closures and the settings (design D5). */
 interface DateContext {
   readonly date: string;
@@ -78,11 +84,12 @@ export class Redetection {
     private readonly exceptions: AttendanceExceptions,
   ) {}
 
-  async run(tx: Tx, input: RedetectionInput): Promise<void> {
+  async run(tx: Tx, input: RedetectionInput): Promise<RedetectReport> {
     const now = this.clock.now();
     const today = todayMmt(now);
     const dates = [...new Set(input.dates)].filter((date) => date <= today).sort();
-    if (dates.length === 0) return;
+    let absentVoided = 0;
+    if (dates.length === 0) return { absent_voided: absentVoided };
     await this.lock.acquire(tx, input.employee_id);
     const values = await this.settings.effective([
       'payroll.late_grace_minutes',
@@ -90,13 +97,14 @@ export class Redetection {
     ]);
     for (const date of dates) {
       if ((await this.payrollLock.finalizedRunFor(tx, date)) !== null) continue;
-      await this.reconcile(tx, input, {
+      absentVoided += await this.reconcile(tx, input, {
         date,
         now,
         grace: values['payroll.late_grace_minutes'],
         cutoff: values['leave.half_day_cutoff_time'],
       });
     }
+    return { absent_voided: absentVoided };
   }
 
   /**
@@ -178,7 +186,9 @@ export class Redetection {
     });
   }
 
-  private async reconcile(tx: Tx, input: RedetectionInput, ctx: DateContext): Promise<void> {
+  /** Reconciles one date; answers how many OPEN ABSENT exceptions it voided. */
+  private async reconcile(tx: Tx, input: RedetectionInput, ctx: DateContext): Promise<number> {
+    let absentVoided = 0;
     const expected = await this.expected(tx, input.employee_id, ctx);
     const rows = await this.existing.liveOn(tx, input.employee_id, ctx.date);
     const leaveStatus = await this.leaves.statusesOf(
@@ -203,7 +213,7 @@ export class Redetection {
       const item = holds.get(key);
       seen.add(key);
       if (status === AttendanceExceptionStatus.OPEN) {
-        await this.reconcileOpen(
+        const voided = await this.reconcileOpen(
           tx,
           row,
           item,
@@ -211,6 +221,7 @@ export class Redetection {
           input,
           ctx,
         );
+        if (voided && row.exception_type === AttendanceExceptionType.ABSENT) absentVoided += 1;
       } else if (
         !(
           row.exception_type === AttendanceExceptionType.ABSENT &&
@@ -226,6 +237,7 @@ export class Redetection {
       if (seen.has(keyOf(item))) continue;
       await this.create(tx, input.employee_id, ctx, item);
     }
+    return absentVoided;
   }
 
   private async reconcileOpen(
@@ -235,12 +247,12 @@ export class Redetection {
     cover: Expected['covered'][number] | undefined,
     input: RedetectionInput,
     ctx: DateContext,
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (item !== undefined) {
       if (item.minutes !== row.minutes && item.minutes !== null) {
         await this.existing.setMinutes(tx, row.id, item.minutes, ctx.now);
       }
-      return;
+      return false;
     }
     if (cover?.leave_status === LeaveStatus.APPROVED) {
       await this.existing.linkLeave(tx, row.id, {
@@ -248,13 +260,14 @@ export class Redetection {
         leave_id: cover.leave_id,
         at: ctx.now,
       });
-      return;
+      return false;
     }
     await this.existing.voidRow(tx, row.id, {
       actor_user_id: input.actor_user_id,
       reason: SCHEDULE_CHANGED_REASON,
       at: ctx.now,
     });
+    return true;
   }
 
   private async create(

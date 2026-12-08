@@ -15,6 +15,9 @@ import {
   AttendanceDetectJob,
 } from './attendance/attendance-detect.job.js';
 import { AttendanceDetector } from './attendance/attendance-detector.js';
+import { AttendanceGuardrails } from './attendance/attendance-guardrails.js';
+import { AttendanceRecords } from './attendance/attendance-records.js';
+import { RecordMatching } from './attendance/record-matching.js';
 import { Redetection } from './attendance/redetection.js';
 import { AttendanceEvents } from './attendance/attendance-events.js';
 import { AttendanceExceptionsController } from './attendance/attendance-exceptions.controller.js';
@@ -154,6 +157,9 @@ import { TodayShifts } from './shifts/today-shifts.js';
     AttendanceDetection,
     AttendanceDetectJob,
     Redetection,
+    AttendanceGuardrails,
+    RecordMatching,
+    AttendanceRecords,
     ShiftWriter,
     DayResetter,
     ShiftAccess,
