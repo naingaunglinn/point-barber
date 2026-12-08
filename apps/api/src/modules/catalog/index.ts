@@ -22,3 +22,9 @@ export { ServiceDetail, type ServiceViewer } from './service-detail/service-deta
 export { ServiceOptions, type OptionsSetResult } from './options/service-options.js';
 // add-staff-booking (design D8): the names of a variant's option values, for the booking item's label.
 export { VariantLabels, type VariantValueNames } from './options/variant-labels.js';
+// add-booking-config-warnings (design D1): the port `catalog` declares and `booking` implements.
+export {
+  type CatalogueBooking,
+  CatalogueBookings,
+  type CatalogueBookingsPort,
+} from './bookings/catalogue-bookings.port.js';
