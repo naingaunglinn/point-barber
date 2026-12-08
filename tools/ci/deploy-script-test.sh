@@ -139,6 +139,7 @@ sed -i \
   -e "s|^AUDIT_HASH_SECRET=.*|AUDIT_HASH_SECRET=$(openssl rand -hex 32)|" \
   -e "s|^MAIL_PAYLOAD_KEY=.*|MAIL_PAYLOAD_KEY=$(openssl rand -base64 32)|" \
   -e "s|^APP_ENV=.*|APP_ENV=staging|" \
+  -e "s|^TURNSTILE_SECRET_KEY=.*|TURNSTILE_SECRET_KEY=0x4$(openssl rand -hex 16)|" \
   -e "s|^MAIL_TRANSPORT=.*|MAIL_TRANSPORT=mailpit|" \
   -e "s|^SMTP_HOST=.*|SMTP_HOST=mailpit|" \
   -e "s|^RESEND_API_KEY=.*|RESEND_API_KEY=|" \

@@ -22,6 +22,8 @@ const compose = (args: string): string =>
     cwd: repoRoot,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
+    // `caddy logs --tail 2000` of a busy suite is several MB (the default 1 MB made spawnSync fail with ENOBUFS).
+    maxBuffer: 64 * 1024 * 1024,
   });
 
 interface Answer {
@@ -432,7 +434,15 @@ test.describe('add-staging-deploy · platform-runtime · Both hosts send the con
     const staff = (await app.get('/login')).headers()['content-security-policy'];
     const res = await site.get('/');
     expect(res.status()).toBe(200);
-    expect(res.headers()['content-security-policy']).toBe(staff);
+    // The same policy, plus Cloudflare's Turnstile script and frame for the booking form (add-public-booking-modal
+    // design D12): only the site host carries them.
+    const turnstile = 'https://challenges.cloudflare.com';
+    expect(res.headers()['content-security-policy']).toBe(
+      staff?.replace(
+        "script-src 'self' 'unsafe-inline';",
+        `script-src 'self' 'unsafe-inline' ${turnstile}; frame-src ${turnstile};`,
+      ),
+    );
     // An API answer through the edge carries it too.
     expect((await app.get('/api/v1/health')).headers()['content-security-policy']).toBe(staff);
   });
