@@ -5,6 +5,7 @@ import { GrantSource } from '../../common/access/grant-set.js';
 import { EMPLOYEE_TARGET, TargetResolvers, routeKey } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import {
+  AttachmentPolicies,
   Audit,
   CodeTables,
   CompanyOfSettings,
@@ -36,6 +37,9 @@ import { BranchLocations } from './directory/branch-locations.js';
 import { DisplayNames } from './directory/display-names.js';
 import { PeopleDirectory } from './directory/people-directory.js';
 import { PublicPeople } from './directory/public-people.js';
+import { EmployeeDocumentsController } from './employee-documents/employee-documents.controller.js';
+import { EmployeeDocuments } from './employee-documents/employee-documents.js';
+import { employeeDocumentPolicy } from './employee-documents/employee-document-policy.js';
 import { EmployeeCreator } from './employees/employee-creator.js';
 import { EmployeeAssignments } from './employees/employee-assignments.js';
 import { EmployeeEvents } from './employees/employee-events.js';
@@ -71,6 +75,7 @@ import { EmployeeRepository } from './repositories/employee.repository.js';
 import { PeopleRepository } from './repositories/people.repository.js';
 import { RecipientsRepository } from './repositories/recipients.repository.js';
 import { RoleDirectoryRepository } from './repositories/role-directory.repository.js';
+import { RoleWriteRepository } from './repositories/role-write.repository.js';
 import { RoleRepository } from './repositories/role.repository.js';
 import { WebsiteRepository } from './repositories/website.repository.js';
 import { CompanyAdmin } from './roles/company-admin.js';
@@ -78,6 +83,7 @@ import { FirstAdmin } from './roles/first-admin.js';
 import { RoleAssignments } from './roles/role-assignments.js';
 import { RoleAssignRepository } from './repositories/role-assign.repository.js';
 import { RoleDirectory } from './roles/role-directory.js';
+import { Roles } from './roles/roles.js';
 import { RolesController } from './roles/roles.controller.js';
 import { SeedRoles } from './roles/seed-roles.js';
 import { BaseSeed } from './seed/base-seed.js';
@@ -99,6 +105,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     BranchesController,
     EmployeePickerController,
     EmployeesController,
+    EmployeeDocumentsController,
     // add-role-permission-matrix: the roles and the catalogue (no route of `/v1/employees/:id`).
     RolesController,
   ],
@@ -158,6 +165,8 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     RoleAssignRepository,
     RoleAssignments,
     EmployeeCreator,
+    // add-employee-documents (design D1 / D4): the documents of an employee.
+    EmployeeDocuments,
     // add-service-prices (design D1 / D8): the picker and the port `catalog` implements.
     EmployeePickerRepository,
     EligibilityFilter,
@@ -166,6 +175,9 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     RoleDirectoryRepository,
     RoleDirectory,
     PermissionReader,
+    // add-role-permission-matrix (design D1 / D5): the role writes.
+    RoleWriteRepository,
+    Roles,
   ],
   exports: [
     GrantSource,
@@ -221,6 +233,7 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly recipients: RecipientsRepository,
     private readonly searchPorts: SearchPorts,
     private readonly employeeSearch: EmployeeSearch,
+    private readonly attachmentPolicies: AttachmentPolicies,
   ) {}
 
   onModuleInit(): void {
@@ -233,6 +246,8 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     // or a history line, and whether a branch exists (add-settings-store design D1).
     this.companyOfSettings.use(() => this.companies.companyId());
     this.userNames.use((userIds) => this.names.namesOfUsers(userIds));
+    // The policy of an employee's documents, `("employees", 1)` (add-employee-documents design D3 · P8-RULE-03).
+    this.attachmentPolicies.register(employeeDocumentPolicy());
     // `uploaded_by.display_name` of an attachment (P8.ATT.01): the employee's name in the caller's language.
     this.uploaderNames.use(async (userIds) =>
       this.displayNames.ofUsers(userIds, await this.displayNames.callerLocale()),

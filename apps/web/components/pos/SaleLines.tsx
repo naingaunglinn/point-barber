@@ -9,10 +9,13 @@ import {
   localized,
   moneyFromWire,
 } from '@point/shared';
-import { Button, EmployeeChip, MoneyText, ReasonDialog, useFormat } from '@point/ui';
+import { Button, EmployeeChip, FlagChip, MoneyText, ReasonDialog, useFormat } from '@point/ui';
 import { Minus, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+
+import type { ScreenProblem } from '../../lib/pos/problem';
+import { type PriceChange, PriceOverrideDialog } from './PriceOverrideDialog';
 
 // The service lines of a sale (AD-POS-04 · AD-POS-11 · AD-RSN-01 · D-VIS-05 · add-walkin-visit-checkout
 // task 11.3): name, price, duration and the performer's chip on every line; a removed line stays, struck
@@ -23,6 +26,10 @@ import { useState } from 'react';
 // A PRODUCT line (add-product-lines tasks 7.1 / 7.2 · AD-POS-04) shows its name, `quantity × unit price` and
 // the line amount in tabular digits, a quantity stepper (− disabled at 1, + at 100,000; each press is one
 // `onQuantity` — one PATCH) and Remove, named with its product.
+// A changed price (add-price-override tasks 4.1 / 4.2 · AD-POS-07 #1 · AD-POS-10 · owner PO1 / PO2 ★): the line
+// of a `price_overridden` item shows the list price struck through before the charged price, the flag "Price
+// changed" and the reason, to every reader; "Change price" (named with its line, like Remove) shows only where
+// `Sale.actions.override_price` allows it (`canChangePrice`) and opens the price dialog.
 
 export interface SaleLinesProps {
   readonly items: readonly SaleItemDto[];
@@ -34,6 +41,12 @@ export interface SaleLinesProps {
   readonly onQuantity?: (item: SaleItemDto, quantity: number) => void | Promise<unknown>;
   /** True while a line request runs: the stepper waits. */
   readonly busy?: boolean;
+  /** `Sale.actions.override_price`: "Change price" shows on each active line. */
+  readonly canChangePrice?: boolean;
+  /** The request of P4.SAL.07; resolves true after a 200 answer (the dialog then closes). */
+  readonly onChangePrice?: (item: SaleItemDto, change: PriceChange) => Promise<boolean>;
+  /** The refusal of the last price request, shown inside the dialog. */
+  readonly priceProblem?: ScreenProblem | null;
 }
 
 export function SaleLines({
@@ -43,12 +56,19 @@ export function SaleLines({
   onRemove,
   onQuantity,
   busy = false,
+  canChangePrice = false,
+  onChangePrice,
+  priceProblem = null,
 }: SaleLinesProps) {
   const t = useTranslations('pos.lines');
+  const tPrice = useTranslations('pos.price');
   const tProduct = useTranslations('pos.product');
   const format = useFormat('SaleLines');
   const locale = useLocale() as 'my' | 'en';
   const [removing, setRemoving] = useState<SaleItemDto | null>(null);
+  const [pricing, setPricing] = useState<SaleItemDto | null>(null);
+  // The refusal of this opening of the dialog only: a refusal of an earlier request is not shown again.
+  const [priced, setPriced] = useState(false);
   const removingProduct = removing?.line_type === SaleItemLineType.PRODUCT;
   return (
     <>
@@ -71,13 +91,30 @@ export function SaleLines({
                 className={removed ? 'flex justify-between line-through' : 'flex justify-between'}
               >
                 <span>{service}</span>
-                <MoneyText
-                  amount={moneyFromWire(product ? item.line_total_amount : item.unit_price_amount)}
-                />
+                <span className="flex items-baseline gap-2">
+                  {item.price_overridden && !product && (
+                    <span
+                      className="text-sm text-muted-foreground line-through"
+                      data-testid="line-list-price"
+                    >
+                      <MoneyText amount={moneyFromWire(item.list_price_amount)} />
+                    </span>
+                  )}
+                  <MoneyText
+                    amount={moneyFromWire(
+                      product ? item.line_total_amount : item.unit_price_amount,
+                    )}
+                  />
+                </span>
               </div>
               {product && (
                 <div className="mt-1 flex items-center justify-between gap-2 text-sm text-muted-foreground">
                   <span className="tabular-nums" data-testid="line-quantity-times">
+                    {item.price_overridden && (
+                      <span className="mr-2 line-through" data-testid="line-list-price">
+                        {formatMoney(moneyFromWire(item.list_price_amount), format)}
+                      </span>
+                    )}
                     {tProduct('quantity', {
                       quantity: item.quantity,
                       unit: formatMoney(moneyFromWire(item.unit_price_amount), format),
@@ -117,21 +154,61 @@ export function SaleLines({
                   <EmployeeChip name={item.effective_performed_by.display_name} />
                 )}
               </div>
-              {!removed && canEdit && !fee && (
-                <div className="mt-2">
-                  <Button
-                    variant="ghost"
-                    aria-label={[t('remove'), service].join(' ')}
-                    onClick={() => setRemoving(item)}
-                  >
-                    {t('remove')}
-                  </Button>
+              {item.price_overridden && (
+                <div className="mt-1 grid gap-1" data-testid="line-price-changed">
+                  <span>
+                    <FlagChip flag="price_changed" />
+                  </span>
+                  {item.price_override_reason !== null && (
+                    <p className="text-sm text-muted-foreground" data-testid="line-price-reason">
+                      {item.price_override_reason}
+                    </p>
+                  )}
+                </div>
+              )}
+              {/* The home visit fee line (add-home-service-visits) is the system's: no price change, no removal. */}
+              {!removed && !fee && (canEdit || (canChangePrice && onChangePrice !== undefined)) && (
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {canChangePrice && onChangePrice !== undefined && (
+                    <Button
+                      variant="ghost"
+                      aria-label={[tPrice('change'), service].join(' ')}
+                      data-testid="price-change"
+                      onClick={() => {
+                        setPriced(false);
+                        setPricing(item);
+                      }}
+                    >
+                      {tPrice('change')}
+                    </Button>
+                  )}
+                  {canEdit && (
+                    <Button
+                      variant="ghost"
+                      aria-label={[t('remove'), service].join(' ')}
+                      onClick={() => setRemoving(item)}
+                    >
+                      {t('remove')}
+                    </Button>
+                  )}
                 </div>
               )}
             </li>
           );
         })}
       </ul>
+      {pricing !== null && onChangePrice !== undefined && (
+        <PriceOverrideDialog
+          item={pricing}
+          busy={busy}
+          problem={priced ? priceProblem : null}
+          onSubmit={(change) => {
+            setPriced(true);
+            return onChangePrice(pricing, change);
+          }}
+          onCancel={() => setPricing(null)}
+        />
+      )}
       {removing !== null && (
         <ReasonDialog
           open

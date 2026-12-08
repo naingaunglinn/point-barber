@@ -5,6 +5,9 @@ import { InvitedUsers, PeopleModule } from '../people/index.js';
 import { Jobs, PlatformModule, SocketSessions, StaffSessions } from '../platform/index.js';
 import { AuthUserAccounts } from './accounts/auth-user-accounts.js';
 import { AuthController } from './auth.controller.js';
+import { HandoffController } from './handoff/handoff.controller.js';
+import { HandoffService } from './handoff/handoff.service.js';
+import { HandoffStore } from './handoff/handoff-store.js';
 import { GoogleStateStore } from './google/google-state.js';
 import { GoogleController } from './google/google.controller.js';
 import { GoogleSignIn } from './google/google.service.js';
@@ -26,7 +29,7 @@ import { SignInService } from './sign-in/sign-in.service.js';
 // through the platform audit writer.
 @Module({
   imports: [PeopleModule, PlatformModule],
-  controllers: [AuthController, GoogleController, MeController],
+  controllers: [AuthController, GoogleController, HandoffController, MeController],
   providers: [
     SessionRepository,
     LoginRepository,
@@ -38,6 +41,8 @@ import { SignInService } from './sign-in/sign-in.service.js';
     OtpService,
     MeService,
     GoogleStateStore,
+    HandoffStore,
+    HandoffService,
     GoogleSignIn,
     AuthCleanup,
   ],

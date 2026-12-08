@@ -1,5 +1,6 @@
 import { Controller, Get, Header, Param, Post, Query, Req, Res } from '@nestjs/common';
 import {
+  EMPLOYEE_DOCUMENT_ACTION,
   ErrorCode,
   attachmentListQuerySchema,
   attachmentUploadSchema,
@@ -12,6 +13,7 @@ import { Staff } from '../../../common/access/declarations.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { RequestContext } from '../../../common/http/request-context.js';
 import { ZQuery, ZodValidationPipe } from '../../../common/http/zod-validation.pipe.js';
+import { Audited } from '../audit/audited.js';
 import { type AttachmentDto } from './attachment-dto.js';
 import { AttachmentReads, type SignedUrl } from './attachment-reads.js';
 import { AttachmentUploads } from './attachment-uploads.js';
@@ -77,6 +79,8 @@ export class AttachmentsController {
   /** P8.ATT.04 — a link that lives 5 minutes, made for this request. */
   @Get('attachments/:id/url')
   @Staff()
+  // The one audited read (P8-RULE-20): a policy may name `employee.document_view`; every other row skips (D9).
+  @Audited({ actions: [EMPLOYEE_DOCUMENT_ACTION.VIEW] })
   // The answer is a live link: no shared cache may keep it for its five minutes (CG-SEC-10).
   @Header('Cache-Control', 'no-store')
   url(

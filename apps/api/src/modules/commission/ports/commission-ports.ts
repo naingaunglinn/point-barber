@@ -36,4 +36,26 @@ export interface PayrollLockPort {
   assertOpenFrom(tx: Tx, date: BusinessDate): Promise<void>;
 }
 
+/** The one run read by `PublishedCommission`: the final commission of an employee for a calendar month. */
+export interface PublishedCommissionQuery {
+  readonly employee_id: string;
+  readonly month_start: BusinessDate;
+  readonly month_end: BusinessDate;
+}
+
+export interface PublishedCommissionFigure {
+  /** Whole MMK, never negative. */
+  readonly commission_amount: bigint;
+  readonly entry_id: string;
+}
+
+/**
+ * Implemented by `payroll` (`PayrollPublishedCommission`, add-commission-estimate design D1): the final figure of the
+ * company's MONTHLY run of exactly that calendar month once it is PUBLISHED or PAID and the employee has an entry in it;
+ * `null` otherwise (a run in status 0 – 3, no entry, another period).
+ */
+export interface PublishedCommission {
+  find(tx: Tx, query: PublishedCommissionQuery): Promise<PublishedCommissionFigure | null>;
+}
+
 export const PAYROLL_LOCK_PORT = Symbol('PAYROLL_LOCK_PORT');

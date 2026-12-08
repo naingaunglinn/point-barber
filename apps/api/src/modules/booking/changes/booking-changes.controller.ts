@@ -1,18 +1,25 @@
-import { Controller, HttpCode, Param, Post } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
 import {
+  type AvailabilityDates,
+  type AvailabilitySlots,
   ErrorCode,
+  type RescheduleDatesQuery,
   type ReschedulePreviewDto,
   type RescheduleRequest,
+  type RescheduleSlotsQuery,
+  rescheduleDatesQuerySchema,
   rescheduleRequestSchema,
+  rescheduleSlotsQuerySchema,
 } from '@point/shared';
 
 import { Can } from '../../../common/access/declarations.js';
 import { PrismaService } from '../../../common/database/prisma.service.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { RequestContext } from '../../../common/http/request-context.js';
-import { ZBody } from '../../../common/http/zod-validation.pipe.js';
+import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Bookings } from '../bookings/bookings.js';
 import { ReschedulePreview } from './reschedule-preview.js';
+import { RescheduleReads } from './reschedule-reads.js';
 
 // The reschedule routes (add-booking-reschedule-cancel design D2 · P3-RULE-11 · D-BKG-13 · API-PERM-02): one access
 // declaration each — `booking.update` at the booking's branch, or the booked barber himself. The code is fixed; only the
@@ -24,6 +31,7 @@ const UPDATE = 'booking.update';
 export class BookingChangesController {
   constructor(
     private readonly preview: ReschedulePreview,
+    private readonly reads: RescheduleReads,
     private readonly bookings: Bookings,
     private readonly prisma: PrismaService,
   ) {}
@@ -38,6 +46,28 @@ export class BookingChangesController {
   ): Promise<ReschedulePreviewDto> {
     await this.assertMayName(id, body.booked_employee_id);
     return this.preview.preview(id, body);
+  }
+
+  /** P3.BKG.11 — the date strip for this booking. */
+  @Get(':id/availability/dates')
+  @Can(UPDATE, { branch: 'params.id→entity.branch_id', orSelf: 'entity.booked_employee_id' })
+  async dates(
+    @Param('id') id: string,
+    @ZQuery(rescheduleDatesQuerySchema) query: RescheduleDatesQuery,
+  ): Promise<AvailabilityDates> {
+    await this.assertMayName(id, query.employee_id);
+    return this.reads.dates(id, query);
+  }
+
+  /** P3.BKG.12 — the slots of one date for this booking. */
+  @Get(':id/availability/slots')
+  @Can(UPDATE, { branch: 'params.id→entity.branch_id', orSelf: 'entity.booked_employee_id' })
+  async slots(
+    @Param('id') id: string,
+    @ZQuery(rescheduleSlotsQuerySchema) query: RescheduleSlotsQuery,
+  ): Promise<AvailabilitySlots> {
+    await this.assertMayName(id, query.employee_id);
+    return this.reads.slots(id, query);
   }
 
   /** Design D2: naming another barber needs the code itself at the booking's branch, not the self path. */

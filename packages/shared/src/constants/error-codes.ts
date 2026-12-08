@@ -152,6 +152,8 @@ export const ErrorCode = {
   GRID_EFFECTIVE: 'grid_effective',
   // add-leave-requests — Part 2 §13b · API-ERR-02 · P2-RULE-09 · D-LV-05 (task 1.3)
   HALF_DAY_SINGLE_DATE: 'half_day_single_date',
+  // add-android-shell — Part 1 §11b · API-ERR-02 · P1.AUTH.06 · ADR-005 (task 1.1)
+  HANDOFF_INVALID: 'handoff_invalid',
   // add-option-services — Part 2 §13b · API-ERR-02 · P2-RULE-02 (task 1.5)
   HAS_VARIANT_PRICES: 'has_variant_prices',
   // add-staff-booking — API-ERR-02 · Part 3 §9 · P3-RULE-04 #3 · D-BKG-22 (task 2.2; texts proposed in the pull request, S18)

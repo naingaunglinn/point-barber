@@ -68,6 +68,7 @@ export * from './schemas/commission.js';
 export * from './schemas/company.js';
 export * from './schemas/counts.js';
 export * from './schemas/customers.js';
+export * from './schemas/earnings.js';
 export * from './schemas/employees.js';
 export * from './schemas/discount-codes.js';
 export * from './schemas/eligibility.js';
