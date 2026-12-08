@@ -27,6 +27,11 @@ export interface PayrollCategoryInsert {
   readonly sort_order: number;
 }
 
+/** A system row of the seed (codes 1 – 8, design D8); ACTIVE. */
+export interface PayrollSystemCategoryInsert extends PayrollCategoryInsert {
+  readonly system_code: number;
+}
+
 /** The members a PATCH, an archive or a restore may write (P5.CAT.03 – 05); `kind` is never among them. */
 export interface PayrollCategoryMembers {
   readonly name_mm?: string;
@@ -127,6 +132,21 @@ export class PayrollCategoriesRepository {
   async insert(tx: Tx, row: PayrollCategoryInsert, at: Date): Promise<void> {
     await tx.payroll_line_categories.create({
       data: { ...row, system_code: null, status: 1, created_at: at, updated_at: at },
+    });
+  }
+
+  /** The system codes the company already has (the DB keeps a system row from being archived). */
+  async systemCodes(tx: Tx, companyId: string): Promise<Set<number>> {
+    const rows = await tx.payroll_line_categories.findMany({
+      where: { company_id: companyId, system_code: { not: null } },
+      select: { system_code: true },
+    });
+    return new Set(rows.map((row) => row.system_code).filter((code) => code !== null));
+  }
+
+  async insertSystem(tx: Tx, row: PayrollSystemCategoryInsert, at: Date): Promise<void> {
+    await tx.payroll_line_categories.create({
+      data: { ...row, status: 1, created_at: at, updated_at: at },
     });
   }
 
