@@ -102,6 +102,15 @@ for (const [label, viewport] of [
       expect(`${location.pathname}${location.search}`).toBe('/my/book?branch=b3');
       await page.goto(site('/book?branch=b3'));
       await expect(page).toHaveURL(/\/my\/book\?branch=b3$/);
+      // What the page rendered, named in the failure when it is not the branch page (a cache hit may differ from a miss).
+      const rendered = z
+        .array(z.string())
+        .parse(
+          await page.evaluate(
+            `Array.from(document.querySelectorAll('[data-testid^="site-"]')).map((el) => el.getAttribute('data-testid'))`,
+          ),
+        );
+      expect(rendered, `${page.url()} rendered`).toContain('site-branch');
       await expect(page.getByTestId('site-branch')).toHaveAttribute('data-branch', 'B3');
     });
 
