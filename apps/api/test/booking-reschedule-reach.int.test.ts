@@ -86,9 +86,12 @@ describe('who may read the reschedule availability (P3.BKG.11 / 12)', () => {
     expect(dates.status).toBe(403);
   });
 
-  it('Scenario: another barber and a Manager of another branch — 403', async () => {
+  // API-PERM-03 / decide() row 8: a READ of a booking outside the caller's branches is hidden — 404, as for an unknown
+  // id — while a caller of the branch who lacks the code gets 403 (the spec lists 403 for the Manager of another branch;
+  // noted in followups.md).
+  it('Scenario: another barber — 403; a Manager of another branch — 404 (a read outside the grant is hidden)', async () => {
     expect((await w.getAs(who.min, slots(su))).status).toBe(403);
-    expect((await w.getAs(who.zaw, slots(su))).status).toBe(403);
+    expect((await w.getAs(who.zaw, slots(su))).status).toBe(404);
     expect((await w.getAs(who.min, `/v1/bookings/${su}/availability/dates`)).status).toBe(403);
   });
 
