@@ -94,10 +94,13 @@ export class RoleDirectoryRepository {
   ): Promise<RoleRow[]> {
     if (roles.length === 0) return [];
     const ids = roles.map((role) => role.id);
-    const links = await db.role_permissions.findMany({
-      where: { role_id: { in: ids }, permissions: { archived_at: null } },
-      select: { role_id: true, permissions: { select: { code: true } } },
-    });
+    // One statement for the codes: a relation select would send a second query for the `permissions` rows.
+    const links = await db.$queryRaw<{ role_id: string; code: string }[]>`
+      SELECT rp.role_id::text AS role_id, p.code AS code
+        FROM role_permissions rp
+        JOIN permissions p ON p.id = rp.permission_id
+       WHERE rp.role_id = ANY(${ids}::uuid[]) AND p.archived_at IS NULL
+       LIMIT ${ROLE_LIST_MAX * PERMISSION_LIST_MAX}`;
     const counts = await db.employee_roles.groupBy({
       by: ['role_id'],
       where: { role_id: { in: ids }, revoked_at: null },
@@ -106,7 +109,7 @@ export class RoleDirectoryRepository {
     const codesOf = new Map<string, string[]>();
     for (const link of links) {
       const codes = codesOf.get(link.role_id) ?? [];
-      codes.push(link.permissions.code);
+      codes.push(link.code);
       codesOf.set(link.role_id, codes);
     }
     const countOf = new Map(counts.map((row) => [row.role_id, row._count._all]));

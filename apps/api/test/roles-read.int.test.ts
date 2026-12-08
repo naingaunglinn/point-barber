@@ -94,8 +94,12 @@ describe('add-role-permission-matrix · access · The permission catalogue', () 
     const res = await get('/permissions', kyawZin);
     expect(res.status).toBe(200);
     const items = res.body.items as { code: string; module: string; kind: string; level: string }[];
-    const stored = await t.prisma.permissions.count({ where: { archived_at: null } });
-    expect(items).toHaveLength(stored);
+    // A row of the table with no entry in `permissions.json` (the fixture codes of other tests) is not listed.
+    const known = new Set(PERMISSIONS.map((entry) => entry.code));
+    const stored = (
+      await t.prisma.permissions.findMany({ where: { archived_at: null }, select: { code: true } })
+    ).filter((row) => known.has(row.code));
+    expect(items).toHaveLength(stored.length);
     const keys = items.map((item) => `${item.module}\u0000${item.code}`);
     expect(keys).toStrictEqual([...keys].sort());
     const byCode = new Map(items.map((item) => [item.code, item]));
@@ -118,15 +122,15 @@ describe('add-role-permission-matrix · access · The permission catalogue', () 
 
   it('Scenario: An archived code is not listed', async () => {
     await t.prisma.permissions.update({
-      where: { code: 'fixture.view' },
+      where: { code: 'stock.view' },
       data: { archived_at: new Date('2026-10-05T09:00:00+06:30') },
     });
     const res = await get('/permissions', kyawZin);
     const codes = (res.body.items as { code: string }[]).map((item) => item.code);
-    expect(codes).not.toContain('fixture.view');
-    expect(codes).toContain('fixture.shared_view');
+    expect(codes).not.toContain('stock.view');
+    expect(codes).toContain('stock.update');
     await t.prisma.permissions.update({
-      where: { code: 'fixture.view' },
+      where: { code: 'stock.view' },
       data: { archived_at: null },
     });
   });
@@ -145,12 +149,15 @@ describe('add-role-permission-matrix · access · The role list and the role det
       archived_at: string | null;
       updated_at: string;
     }[];
-    expect(items.slice(0, 3).map((role) => role.name_en)).toStrictEqual([
-      'Admin',
-      'Manager',
-      'Barber',
-    ]);
-    const [admin, manager, barber] = items;
+    // The order is `created_at`, then `id` (RM3): the same as the table's.
+    const order = await t.prisma.roles.findMany({
+      where: { archived_at: null },
+      orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+      select: { id: true },
+    });
+    expect(items.map((role) => role.id)).toStrictEqual(order.map((role) => role.id));
+    const named = (name: string) => items.find((role) => role.name_en === name);
+    const [admin, manager, barber] = [named('Admin'), named('Manager'), named('Barber')];
     const stored = await t.prisma.permissions.count({ where: { archived_at: null } });
     expect(admin?.permission_codes).toHaveLength(stored);
     expect(admin?.active_assignments).toBe(1);
