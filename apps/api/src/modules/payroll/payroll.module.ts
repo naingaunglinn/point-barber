@@ -9,6 +9,7 @@ import { PayrollAssignmentUsage } from './assignment-usage/payroll-assignment-us
 import { PayrollCategories } from './categories/payroll-categories.js';
 import { PayrollCategoriesController } from './categories/payroll-categories.controller.js';
 import { PayrollLock } from './payroll-lock/payroll-lock.js';
+import { PayrollPublishedCommission } from './published-commission/payroll-published-commission.js';
 import { ReceivablePresenter } from './receivables/receivable.presenter.js';
 import { ReceivableQueries } from './receivables/receivable-queries.js';
 import { ReceivableReads } from './receivables/receivable-reads.js';
@@ -51,6 +52,7 @@ import { PayrollCategorySeed } from './seed/payroll-category-seed.js';
     SalaryReads,
     PayrollLock,
     PayrollAssignmentUsage,
+    PayrollPublishedCommission,
     PayrollInputRegistry,
     ReceivablesRepository,
     ReceivablePresenter,
@@ -73,6 +75,7 @@ export class PayrollModule implements OnModuleInit {
     private readonly commission: CommissionRegistry,
     private readonly lock: PayrollLock,
     private readonly usage: PayrollAssignmentUsage,
+    private readonly published: PayrollPublishedCommission,
     private readonly codeTables: CodeTables,
     private readonly runner: TransactionRunner,
     private readonly categorySeed: PayrollCategorySeed,
@@ -81,6 +84,7 @@ export class PayrollModule implements OnModuleInit {
   onModuleInit(): void {
     this.commission.useLock(this.lock);
     this.commission.useUsage(this.usage);
+    this.commission.usePublished(this.published);
     // add-salaries-pay-tab design D8: after the payment methods (30), before the stock adjustment reasons (35).
     this.codeTables.contribute('payroll categories', 31, () =>
       this.runner.run((tx) => this.categorySeed.ensure(tx)),

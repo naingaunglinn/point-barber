@@ -200,6 +200,51 @@ export const COMMISSION_SCHEMAS: Record<string, Record<string, unknown>> = {
       reversal_amount: integer,
     },
   },
+  // add-commission-estimate — `MyEarnings` (P5.CMS.02), copied on 08/Dec/2026 from the same file. The OpenAPI `required`
+  // lists six members; the four nullable ones are always present and the consolidation adds them (proposal, edit 1).
+  MyEarnings: {
+    type: 'object',
+    required: [
+      'month',
+      'today_sales_amount',
+      'month_sales_amount',
+      'commissionable_amount',
+      'no_plan',
+      'note',
+    ],
+    properties: {
+      month: { type: 'string' },
+      today_sales_amount: integer,
+      month_sales_amount: integer,
+      commissionable_amount: integer,
+      commission_estimate_amount: nullable(integer),
+      current_tier: nullable({
+        type: 'object',
+        required: ['from_amount', 'rate_percent'],
+        properties: {
+          from_amount: integer,
+          to_amount: nullable(integer),
+          rate_percent: { type: 'number' },
+        },
+      }),
+      next_tier: nullable({
+        type: 'object',
+        required: ['from_amount', 'rate_percent', 'remaining_amount'],
+        properties: {
+          from_amount: integer,
+          rate_percent: { type: 'number' },
+          remaining_amount: integer,
+        },
+      }),
+      no_plan: { type: 'boolean' },
+      final: nullable({
+        type: 'object',
+        required: ['commission_amount', 'entry_id'],
+        properties: { commission_amount: integer, entry_id: uuid },
+      }),
+      note: { type: 'string', enum: ['final_at_month_end'] },
+    },
+  },
 };
 
 /**
@@ -219,4 +264,5 @@ export const COMMISSION_OPERATIONS: Record<string, string> = {
   'patch /employee-commission-plans/{id}': 'planAssignmentUpdate',
   'post /employee-commission-plans/{id}/withdraw': 'planAssignmentWithdraw',
   'get /commission/preview': 'commissionPreview',
+  'get /me/earnings': 'myEarnings',
 };
