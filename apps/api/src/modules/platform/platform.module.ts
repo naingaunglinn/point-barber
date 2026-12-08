@@ -12,13 +12,14 @@ import {
   SingleImageFields,
 } from './attachments/attachment-registries.js';
 import { AttachmentReads } from './attachments/attachment-reads.js';
+import { AttachmentRemoval } from './attachments/attachment-removal.js';
 import { AttachmentUploads } from './attachments/attachment-uploads.js';
 import { AttachmentsController } from './attachments/attachments.controller.js';
 import { EXPORTS_PURGE, ExportsPurge } from './attachments/exports-purge.job.js';
 import { Attachments } from './attachments/attachments.service.js';
 import { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
 import { UploaderNames } from './attachments/uploader-names.js';
-import { registerUploadPolicies } from './attachments/upload-policies.js';
+import { registerSingleImageFields, registerUploadPolicies } from './attachments/upload-policies.js';
 import { AuditReads } from './audit/audit-reads.js';
 import { Audit } from './audit/audit.service.js';
 import { AuditedInterceptor } from './audit/audited.js';
@@ -208,6 +209,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     // add-attachments-upload — the upload, the reads and the three registries of design D8.
     AttachmentUploads,
     AttachmentReads,
+    AttachmentRemoval,
     AttachmentPolicies,
     SingleImageFields,
     PublicMediaRules,
@@ -381,6 +383,7 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly exportsPurge: ExportsPurge,
     private readonly integrityCheck: IntegrityCheck,
     private readonly exportSources: ExportSources,
+    private readonly attachmentRows: AttachmentsRepository,
   ) {}
 
   onModuleInit(): void {
@@ -390,6 +393,7 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     this.jobs.schedule(INTEGRITY_CHECK_WEEKLY, '0 5 * * 1');
     this.closureAccess.register(this.targets);
     registerUploadPolicies(this.policies, () => this.company.id());
+    registerSingleImageFields(this.fields, (tx, type, id) => this.attachmentRows.currentImage(tx, type, id));
     // The catalogue file into notification_types (add-notifications-inbox design D3).
     this.codeTables.contribute('notification types', 40, () =>
       this.runner.run((tx) => this.typesSync.run(tx)),

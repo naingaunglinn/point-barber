@@ -1,8 +1,9 @@
-import { Controller, Get, Header, Param, Post, Query, Req, Res } from '@nestjs/common';
+import { Controller, Get, Header, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common';
 import {
   ErrorCode,
   attachmentListQuerySchema,
   attachmentUploadSchema,
+  removeRequestSchema,
   urlQuerySchema,
 } from '@point/shared';
 import type { Request, Response } from 'express';
@@ -11,8 +12,10 @@ import type { z } from 'zod';
 import { Staff } from '../../../common/access/declarations.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { RequestContext } from '../../../common/http/request-context.js';
-import { ZQuery, ZodValidationPipe } from '../../../common/http/zod-validation.pipe.js';
+import { ZBody, ZQuery, ZodValidationPipe } from '../../../common/http/zod-validation.pipe.js';
+import { Audited } from '../audit/audited.js';
 import { type AttachmentDto } from './attachment-dto.js';
+import { REMOVE_ACTIONS, AttachmentRemoval } from './attachment-removal.js';
 import { AttachmentReads, type SignedUrl } from './attachment-reads.js';
 import { AttachmentUploads } from './attachment-uploads.js';
 import { readUpload } from './multipart.js';
@@ -34,6 +37,7 @@ export class AttachmentsController {
   constructor(
     private readonly uploads: AttachmentUploads,
     private readonly reads: AttachmentReads,
+    private readonly removal: AttachmentRemoval,
   ) {}
 
   /** P8.ATT.01 — 201 with the staging row; the body is `multipart/form-data` (`file`, `purpose`). */
@@ -84,5 +88,18 @@ export class AttachmentsController {
     @ZQuery(urlQuerySchema) query: z.infer<typeof urlQuerySchema>,
   ): Promise<SignedUrl> {
     return this.reads.url(caller(), id, query);
+  }
+
+  /** P8.ATT.05 — a soft delete: 200 with the `Attachment`; a reason is needed unless it is your own staging file. */
+  @Post('attachments/:id/remove')
+  @Staff()
+  @HttpCode(200)
+  // One `attachment.remove` row, and the policy's own entry beside it (owner OC3 = B): both are declared here.
+  @Audited({ actions: [...REMOVE_ACTIONS] })
+  remove(
+    @Param('id') id: string,
+    @ZBody(removeRequestSchema) body: z.infer<typeof removeRequestSchema>,
+  ): Promise<AttachmentDto> {
+    return this.removal.remove(caller(), id, body.reason);
   }
 }

@@ -100,6 +100,11 @@ export class SingleImageFields extends Registry<SingleImageField> {
   of(field: string): SingleImageField | undefined {
     return this.find(field);
   }
+
+  /** The single-image fields of an entity type (P8.ATT.05 step 5: the current file of one cannot be removed). */
+  ofEntityType(entityType: string): SingleImageField[] {
+    return this.all().filter((field) => field.entity_type === entityType);
+  }
 }
 
 /** Whether the live image row of an entity type may be served without a session (P8-RULE-04). */
