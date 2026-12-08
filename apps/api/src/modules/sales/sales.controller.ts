@@ -5,6 +5,7 @@ import {
   type FinishRequest,
   type PaymentCollectorChange,
   type PaymentCreate,
+  type PriceOverrideRequest,
   type ProductSaleCreate,
   type ReasonBody,
   type ReceiptQuery,
@@ -16,6 +17,7 @@ import {
   finishRequestSchema,
   paymentCollectorChangeSchema,
   paymentCreateSchema,
+  priceOverrideRequestSchema,
   reasonBodySchema,
   receiptQuerySchema,
   productSaleCreateSchema,
@@ -37,7 +39,12 @@ import { Audited, IdempotencyKey, Idempotent } from '../platform/index.js';
 import { SALE_FINISH, SalesFinish } from './finish/sales-finish.js';
 import { ProductSales, SALE_CANCEL, SALE_CREATE } from './lines/product-sales.js';
 import { SaleLines } from './lines/sale-lines.js';
-import { SALE_ITEM_ADD, SALE_ITEM_REMOVE, SALE_ITEM_UPDATE } from './lines/sales.js';
+import {
+  SALE_ITEM_ADD,
+  SALE_ITEM_REMOVE,
+  SALE_ITEM_UPDATE,
+  SALE_PRICE_OVERRIDE,
+} from './lines/sales.js';
 import { CollectorList } from './collectors/collector-list.js';
 import {
   PAYMENT_ADD,
@@ -156,6 +163,24 @@ export class SalesController {
   ): Promise<SaleDto> {
     const viewer = await this.viewers.current();
     const { sale_id } = await this.lines.remove(viewer.actor, id, itemId, body.reason);
+    return this.sale(viewer, sale_id);
+  }
+
+  /**
+   * P4.SAL.07 — the charged price of a line, with a reason (D-SVC-04): `sale.override_price` at the sale's branch
+   * and no self rule (P4-RULE-03 "Price override — self: —"); the list price back resets it.
+   */
+  @Post('sales/:id/items/:item_id/price')
+  @HttpCode(200)
+  @Can('sale.override_price', { branch: SALE_BRANCH })
+  @Audited({ actions: [SALE_PRICE_OVERRIDE] })
+  async overridePrice(
+    @Param('id') id: string,
+    @Param('item_id') itemId: string,
+    @ZBody(priceOverrideRequestSchema) body: PriceOverrideRequest,
+  ): Promise<SaleDto> {
+    const viewer = await this.viewers.current();
+    const { sale_id } = await this.lines.overridePrice(viewer.actor, id, itemId, body);
     return this.sale(viewer, sale_id);
   }
 

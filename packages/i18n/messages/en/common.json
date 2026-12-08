@@ -113,7 +113,9 @@
     "today": "Today",
     "earlier": "Earlier",
     "empty": "No notifications",
-    "unknownDevice": "Unknown device"
+    "unknownDevice": "Unknown device",
+    "showOlder": "Show older",
+    "loadError": "Notifications could not be loaded."
   },
   "branch": {
     "all": "All branches"
