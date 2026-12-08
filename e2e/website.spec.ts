@@ -138,33 +138,6 @@ for (const [label, viewport] of [
       );
     });
 
-    test('Scenario: During maintenance — the status page shows the state and the message', async ({
-      page,
-    }) => {
-      await page.goto(site('/en/status'));
-      const state = page.locator('[data-slot="maintenance-state"]');
-      await expect(page.getByTestId('site-status')).toBeVisible();
-      const off = text.parse(await state.textContent());
-      try {
-        const on = await adminApi.put('/api/v1/system/maintenance', {
-          headers: APP_HEADERS,
-          data: { enabled: true, message_en: 'Server update' },
-        });
-        expect(on.status(), 'maintenance on').toBe(200);
-        await page.goto(site('/en/status'));
-        await expect(state).not.toHaveText(off);
-        await expect(page.getByTestId('site-status')).toContainText('Server update');
-      } finally {
-        const done = await adminApi.put('/api/v1/system/maintenance', {
-          headers: APP_HEADERS,
-          data: { enabled: false },
-        });
-        expect(done.status(), 'maintenance off').toBe(200);
-      }
-      await page.goto(site('/en/status'));
-      await expect(state).toHaveText(off);
-    });
-
     test('Scenario: Reduced motion — every section is in place, with no transform or opacity set', async ({
       browser,
     }) => {
@@ -231,4 +204,32 @@ test.describe('9.3 axe, no horizontal scroll and a visible focus', () => {
       await context.close();
     });
   }
+});
+
+// Last on purpose: maintenance is on for a moment, and no other case of this file should meet it.
+test('Scenario: During maintenance — the status page shows the state and the message (last: it turns maintenance on for a moment)', async ({
+  page,
+}) => {
+  await page.goto(site('/en/status'));
+  const state = page.locator('[data-slot="maintenance-state"]');
+  await expect(page.getByTestId('site-status')).toBeVisible();
+  const off = text.parse(await state.textContent());
+  try {
+    const on = await adminApi.put('/api/v1/system/maintenance', {
+      headers: APP_HEADERS,
+      data: { enabled: true, message_en: 'Server update' },
+    });
+    expect(on.status(), 'maintenance on').toBe(200);
+    await page.goto(site('/en/status'));
+    await expect(state).not.toHaveText(off);
+    await expect(page.getByTestId('site-status')).toContainText('Server update');
+  } finally {
+    const done = await adminApi.put('/api/v1/system/maintenance', {
+      headers: APP_HEADERS,
+      data: { enabled: false },
+    });
+    expect(done.status(), 'maintenance off').toBe(200);
+  }
+  await page.goto(site('/en/status'));
+  await expect(state).toHaveText(off);
 });
