@@ -6,6 +6,7 @@ import { Public } from '../../../common/access/public.decorator.js';
 import { AppConfig } from '../../../common/config/config.js';
 import { ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
+import { confirmCookie } from '../handoff/confirm-cookie.js';
 import { SESSION_COOKIE, readCookie, sessionCookie } from '../session/session-cookie.js';
 import { requestMeta } from '../sign-in/sign-in.service.js';
 import { GoogleSignIn, STATE_COOKIE, STATE_COOKIE_PATH } from './google.service.js';
@@ -38,7 +39,7 @@ export class GoogleController {
     @ZQuery(googleStartQuerySchema) query: GoogleStartQuery,
     @Res() res: Response,
   ): Promise<void> {
-    const { location, state } = await this.google.start(query, requestMeta());
+    const { location, state } = await this.google.start(query);
     res.append('Set-Cookie', stateCookie(state, 600, this.config.env.SESSION_COOKIE_SECURE));
     res.redirect(302, location);
   }
@@ -58,6 +59,9 @@ export class GoogleController {
     res.append('Set-Cookie', stateCookie('', 0, secure));
     if (result.ok && result.token !== null) {
       res.append('Set-Cookie', sessionCookie(result.token, secure));
+    }
+    if (result.ok && result.confirm !== undefined) {
+      res.append('Set-Cookie', confirmCookie(result.confirm.id, result.confirm.maxAge, secure));
     }
     res.redirect(302, result.location);
   }

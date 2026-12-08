@@ -2,16 +2,16 @@ import { Injectable } from '@nestjs/common';
 
 import { TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { Audit, RateLimiter } from '../../platform/index.js';
-import { NOT_LINKED, PWA_DONE_PATH, GoogleSignIn } from '../google/google.service.js';
+import { GoogleSignIn } from '../google/google.service.js';
 import { SessionService } from '../session/session.service.js';
 import { type SignInMeta, SignInService } from '../sign-in/sign-in.service.js';
 import { challengeOf } from './challenge.js';
 import { HandoffStore } from './handoff-store.js';
 
-// POST /v1/auth/handoff and the confirm step of the installed iPhone app (P1.AUTH.06 · ADR-005
+// POST /v1/auth/handoff and the confirm step of the installed iPhone app (P1.AUTH.06 / 07 · ADR-005
 // decision 4 and its Amendment of 08/Dec/2026 · API-LIM-02 · add-android-shell design D6). The per-IP cap
 // has its own counter (`handoff:ip`, 10 an hour, owner AS-A = A) and counts only the calls that failed
-// — a 401, which includes a wrong one-time code or an unknown confirm ticket; it is checked before the
+// — a 401, which includes a wrong one-time code; it is checked before the
 // look-up, so a valid call is refused too once the hour's 10 failures are used.
 
 export const HANDOFF_BUCKET = 'handoff:ip';
@@ -29,15 +29,8 @@ export type HandoffOutcome =
   | { readonly kind: 'invalid' }
   | { readonly kind: 'rate_limited'; readonly retryAfter: number };
 
-export type ConfirmInfo =
-  | { readonly kind: 'ok'; readonly deviceLabel: string | null }
-  | { readonly kind: 'invalid' }
-  | { readonly kind: 'rate_limited'; readonly retryAfter: number };
-
-export type ConfirmDecision =
-  | { readonly kind: 'ok'; readonly location: string }
-  | { readonly kind: 'invalid' }
-  | { readonly kind: 'rate_limited'; readonly retryAfter: number };
+export type ConfirmOutcome =
+  { readonly kind: 'confirmed' } | { readonly kind: 'cancelled' } | { readonly kind: 'invalid' };
 
 @Injectable()
 export class HandoffService {
@@ -94,51 +87,35 @@ export class HandoffService {
     return outcome;
   }
 
-  /** What the confirm page of the iPhone app shows: the device the sign-in was started on. */
-  async confirmInfo(ticket: string, meta: SignInMeta): Promise<ConfirmInfo> {
-    const ip = meta.ip ?? 'unknown';
-    const retryAfter = this.capped(ip);
-    if (retryAfter !== undefined) return { kind: 'rate_limited', retryAfter };
-    const found = this.store.peekTicket(ticket);
-    if (found === undefined) {
-      this.failed(ip);
-      return { kind: 'invalid' };
-    }
-    return { kind: 'ok', deviceLabel: found.deviceLabel };
-  }
-
   /**
-   * Continue → the session is made and parked, the browser goes to the "return to the app" page; Cancel
-   * (or an identity that stopped being eligible) → one `login.failed` row and the failed-sign-in page.
-   * The ticket works once.
+   * P1.AUTH.07, the confirm page of the installed iPhone app. Continue → the session is made and parked
+   * for the app's next poll; Cancel → the flow is dropped (that poll answers 401). The cookie's id works
+   * once. Not counted by the hand-off limiter: the id is 32 random bytes bound to the browser.
    */
   async decide(
-    ticket: string,
+    confirmId: string | undefined,
     decision: 'continue' | 'cancel',
     meta: SignInMeta,
-  ): Promise<ConfirmDecision> {
-    const ip = meta.ip ?? 'unknown';
-    const retryAfter = this.capped(ip);
-    if (retryAfter !== undefined) return { kind: 'rate_limited', retryAfter };
-    const taken = this.store.takeTicket(ticket);
+  ): Promise<ConfirmOutcome> {
+    const taken = confirmId === undefined ? undefined : this.store.takeConfirmation(confirmId);
     if (taken === undefined) {
       await this.runner.run(() => Promise.resolve(this.audit.skip()));
-      this.failed(ip);
       return { kind: 'invalid' };
     }
     const { challenge, identity } = taken;
-    if (decision === 'continue') {
-      const opened = await this.google.openConfirmed(identity, meta);
-      if ('session' in opened) {
-        this.store.park(challenge, this.google.parked(identity.userId, opened.session), false);
-        return { kind: 'ok', location: PWA_DONE_PATH };
-      }
+    if (decision === 'cancel') {
+      this.store.drop(challenge);
+      await this.runner.run(() => Promise.resolve(this.audit.skip()));
+      return { kind: 'cancelled' };
+    }
+    const opened = await this.google.openConfirmed(identity, meta);
+    if ('refused' in opened) {
+      // The user stopped being eligible between Google's answer and the press: a failed sign-in.
       this.store.drop(challenge);
       await this.google.stopped(identity, opened.refused, meta);
-      return { kind: 'ok', location: NOT_LINKED };
+      return { kind: 'invalid' };
     }
-    this.store.drop(challenge);
-    await this.google.stopped(identity, 'cancelled', meta);
-    return { kind: 'ok', location: NOT_LINKED };
+    this.store.park(challenge, this.google.parked(identity.userId, opened.session), false);
+    return { kind: 'confirmed' };
   }
 }

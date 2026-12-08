@@ -51,7 +51,7 @@ describe('HandoffStore (task 1.2)', () => {
 
   it('a started challenge is pending, and polling leaves it pending', () => {
     const { store: s } = store();
-    s.begin(C1, 'iOS · Safari');
+    s.begin(C1);
     expect(s.isPending(C1)).toBe(true);
     expect(s.collect(C1, undefined)).toStrictEqual({ kind: 'pending' });
     expect(s.collect(C1, undefined)).toStrictEqual({ kind: 'pending' });
@@ -60,7 +60,7 @@ describe('HandoffStore (task 1.2)', () => {
   describe('the shell: a session parked behind a one-time code', () => {
     it('hands the session over once, to the verifier together with the code', () => {
       const { store: s } = store();
-      s.begin(C1, null);
+      s.begin(C1);
       const code = s.park(C1, session, true);
       expect(code).toMatch(/^[A-Za-z0-9_-]{43}$/);
       expect(s.isPending(C1)).toBe(false);
@@ -70,7 +70,7 @@ describe('HandoffStore (task 1.2)', () => {
 
     it('without the code the answer is still pending, and nothing is consumed', () => {
       const { store: s } = store();
-      s.begin(C1, null);
+      s.begin(C1);
       const code = s.park(C1, session, true);
       expect(s.collect(C1, undefined)).toStrictEqual({ kind: 'pending' });
       expect(s.collect(C1, code ?? '')).toStrictEqual({ kind: 'parked', session });
@@ -78,7 +78,7 @@ describe('HandoffStore (task 1.2)', () => {
 
     it('a wrong code is refused as wrong and the entry stays for the right one', () => {
       const { store: s } = store();
-      s.begin(C1, null);
+      s.begin(C1);
       const code = s.park(C1, session, true) ?? '';
       expect(s.collect(C1, 'x'.repeat(43))).toStrictEqual({ kind: 'wrong_code' });
       expect(s.collect(C1, code)).toStrictEqual({ kind: 'parked', session });
@@ -86,62 +86,63 @@ describe('HandoffStore (task 1.2)', () => {
 
     it('every park makes a new code', () => {
       const { store: s } = store();
-      s.begin(C1, null);
-      s.begin(C2, null);
+      s.begin(C1);
+      s.begin(C2);
       expect(s.park(C1, session, true)).not.toBe(s.park(C2, session, true));
     });
   });
 
   describe('the iPhone app: a confirm step before any session exists', () => {
-    it('awaiting is pending to the poll, and a ticket is made once', () => {
+    it('confirming is pending to the poll, and the confirm id is made once', () => {
       const { store: s } = store();
-      s.begin(C1, 'iOS · Safari');
-      const ticket = s.awaitConfirmation(C1, identity);
-      expect(ticket).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      s.begin(C1);
+      const confirm = s.awaitConfirmation(C1, identity);
+      expect(confirm?.id).toMatch(/^[A-Za-z0-9_-]{43}$/);
       expect(s.isPending(C1)).toBe(false);
       expect(s.collect(C1, undefined)).toStrictEqual({ kind: 'pending' });
       expect(s.awaitConfirmation(C1, identity)).toBeUndefined();
     });
 
-    it('peeking shows the device and keeps the ticket; taking uses it up', () => {
+    it('the cookie lives for the seconds the flow has left', () => {
+      const { clock, store: s } = store();
+      s.begin(C1);
+      clock.advance(90_500);
+      expect(s.awaitConfirmation(C1, identity)?.maxAge).toBe(210);
+    });
+
+    it('taking the id returns the flow and uses it up (single use)', () => {
       const { store: s } = store();
-      s.begin(C1, 'iOS · Safari');
-      const ticket = s.awaitConfirmation(C1, identity) ?? '';
-      expect(s.peekTicket(ticket)).toStrictEqual({
-        challenge: C1,
-        deviceLabel: 'iOS · Safari',
-        identity,
-      });
-      expect(s.takeTicket(ticket)?.challenge).toBe(C1);
-      expect(s.takeTicket(ticket)).toBeUndefined();
-      expect(s.peekTicket(ticket)).toBeUndefined();
-      expect(s.peekTicket('x'.repeat(43))).toBeUndefined();
+      s.begin(C1);
+      const id = s.awaitConfirmation(C1, identity)?.id ?? '';
+      expect(s.takeConfirmation(id)).toStrictEqual({ challenge: C1, identity });
+      expect(s.takeConfirmation(id)).toBeUndefined();
+      expect(s.takeConfirmation('x'.repeat(43))).toBeUndefined();
     });
 
     it('after the confirm the session is parked with no code; the verifier alone collects it', () => {
       const { store: s } = store();
-      s.begin(C1, null);
-      const ticket = s.awaitConfirmation(C1, identity) ?? '';
-      s.takeTicket(ticket);
+      s.begin(C1);
+      const id = s.awaitConfirmation(C1, identity)?.id ?? '';
+      s.takeConfirmation(id);
       expect(s.park(C1, session, false)).toBeNull();
       expect(s.collect(C1, undefined)).toStrictEqual({ kind: 'parked', session });
     });
 
-    it('cancelling drops the flow: the poll is invalid and the ticket is gone', () => {
+    it('cancelling drops the flow: the poll is invalid and the id is gone', () => {
       const { store: s } = store();
-      s.begin(C1, null);
-      const ticket = s.awaitConfirmation(C1, identity) ?? '';
+      s.begin(C1);
+      const id = s.awaitConfirmation(C1, identity)?.id ?? '';
       s.drop(C1);
       expect(s.collect(C1, undefined)).toStrictEqual({ kind: 'invalid' });
-      expect(s.peekTicket(ticket)).toBeUndefined();
+      expect(s.takeConfirmation(id)).toBeUndefined();
     });
 
-    it('the ticket dies with the 5 minutes', () => {
+    it('the id dies with the 5 minutes', () => {
       const { clock, store: s } = store();
-      s.begin(C1, null);
-      const ticket = s.awaitConfirmation(C1, identity) ?? '';
+      s.begin(C1);
+      const id = s.awaitConfirmation(C1, identity)?.id ?? '';
       clock.advance(HANDOFF_TTL_MS);
-      expect(s.peekTicket(ticket)).toBeUndefined();
+      expect(s.takeConfirmation(id)).toBeUndefined();
       expect(s.size).toBe(0);
     });
   });
@@ -149,14 +150,14 @@ describe('HandoffStore (task 1.2)', () => {
   it('cannot park under an unknown challenge or park twice', () => {
     const { store: s } = store();
     expect(s.park(C1, session, true)).toBeUndefined();
-    s.begin(C1, null);
+    s.begin(C1);
     expect(s.park(C1, session, true)).toBeDefined();
     expect(s.park(C1, { ...session, token: 'U'.repeat(43) }, true)).toBeUndefined();
   });
 
   it('expires 5 minutes after the start: 10:04:59.999 holds, 10:05:00 does not', () => {
     const { clock, store: s } = store();
-    s.begin(C1, null);
+    s.begin(C1);
     clock.advance(HANDOFF_TTL_MS - 1);
     expect(s.collect(C1, undefined)).toStrictEqual({ kind: 'pending' });
     clock.advance(1);
@@ -165,7 +166,7 @@ describe('HandoffStore (task 1.2)', () => {
 
   it('the callback does not extend the 5 minutes', () => {
     const { clock, store: s } = store();
-    s.begin(C1, null);
+    s.begin(C1);
     clock.advance(4 * 60 * 1000);
     const code = s.park(C1, session, true) ?? '';
     clock.advance(60 * 1000);
@@ -174,7 +175,7 @@ describe('HandoffStore (task 1.2)', () => {
 
   it('a callback after the 5 minutes cannot park', () => {
     const { clock, store: s } = store();
-    s.begin(C1, null);
+    s.begin(C1);
     clock.advance(HANDOFF_TTL_MS);
     expect(s.isPending(C1)).toBe(false);
     expect(s.park(C1, session, true)).toBeUndefined();
@@ -182,31 +183,31 @@ describe('HandoffStore (task 1.2)', () => {
 
   it('a second start restarts a pending challenge but never replaces a parked session', () => {
     const { clock, store: s } = store();
-    s.begin(C1, null);
+    s.begin(C1);
     clock.advance(4 * 60 * 1000);
-    s.begin(C1, null);
+    s.begin(C1);
     clock.advance(4 * 60 * 1000);
     expect(s.collect(C1, undefined)).toStrictEqual({ kind: 'pending' });
     const code = s.park(C1, session, true) ?? '';
-    s.begin(C1, null);
+    s.begin(C1);
     expect(s.collect(C1, code)).toStrictEqual({ kind: 'parked', session });
   });
 
   it('the minute sweep drops abandoned entries without anyone asking for them', () => {
     const { clock, store: s } = store();
-    s.begin(C1, null);
-    s.begin(C2, null);
+    s.begin(C1);
+    s.begin(C2);
     expect(s.size).toBe(2);
     clock.advance(HANDOFF_TTL_MS + 1);
-    s.begin('x'.repeat(43), null); // the next call after a minute sweeps
+    s.begin('x'.repeat(43)); // the next call after a minute sweeps
     expect(s.size).toBe(1);
   });
 
   it('does not sweep more often than once a minute', () => {
     const { clock, store: s } = store();
-    s.begin(C1, null); // sweeps at the start
+    s.begin(C1); // sweeps at the start
     clock.advance(270_000);
-    s.begin(C2, null); // sweeps at +270 s: C1 is still alive
+    s.begin(C2); // sweeps at +270 s: C1 is still alive
     clock.advance(30_000); // C1 expired at +300 s
     s.isPending(C2); // 30 s since the last sweep: no sweep, C1 stays in the map
     expect(s.size).toBe(2);

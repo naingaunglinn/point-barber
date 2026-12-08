@@ -7,7 +7,7 @@ import { Clock } from '../../../common/clock/clock.js';
 // The hand-off store of a system-browser Google sign-in (ADR-005 decision 4 and its Amendment of
 // 08/Dec/2026 · P1.AUTH.03 / 04 / 06 · add-android-shell design D6): in process, keyed by the challenge,
 // one API instance (ADR-008 names the revisit trigger). An entry is `pending` from the start; for the
-// installed iPhone app it becomes `awaiting` when Google has answered and the browser must still confirm
+// installed iPhone app it becomes `confirming` when Google has answered and the browser must still confirm
 // (no session exists yet); it is `parked` once the session exists; it is gone when collected, cancelled
 // or 5 minutes after the start (no step extends it). An API restart loses every entry; the person taps
 // *Continue with Google* again (R5).
@@ -45,17 +45,16 @@ export type Collected =
 
 export interface Confirmation {
   readonly challenge: string;
-  readonly deviceLabel: string | null;
   readonly identity: ConfirmIdentity;
 }
 
 type Entry =
-  | { readonly state: 'pending'; readonly expiresAt: number; readonly deviceLabel: string | null }
+  | { readonly state: 'pending'; readonly expiresAt: number }
   | {
-      readonly state: 'awaiting';
+      readonly state: 'confirming';
       readonly expiresAt: number;
-      readonly deviceLabel: string | null;
-      readonly ticket: Buffer | undefined;
+      /** `sha256` of the confirm cookie's id; undefined once the confirm answer used it up. */
+      readonly confirm: Buffer | undefined;
       readonly identity: ConfirmIdentity;
     }
   | {
@@ -69,8 +68,8 @@ type Entry =
 @Injectable()
 export class HandoffStore {
   private readonly entries = new Map<string, Entry>();
-  /** `sha256(ticket)` as hex → challenge, for the awaiting entries. */
-  private readonly tickets = new Map<string, string>();
+  /** `sha256(confirm id)` as hex → challenge, for the confirming entries. */
+  private readonly confirms = new Map<string, string>();
   private lastSweep: number | undefined;
 
   constructor(private readonly clock: Clock) {}
@@ -81,11 +80,11 @@ export class HandoffStore {
   }
 
   /** Registers `challenge` as pending for 5 minutes. A live entry past `pending` is left as it is. */
-  begin(challenge: string, deviceLabel: string | null): void {
+  begin(challenge: string): void {
     const now = this.now();
     const live = this.live(challenge, now);
     if (live !== undefined && live.state !== 'pending') return;
-    this.entries.set(challenge, { state: 'pending', expiresAt: now + HANDOFF_TTL_MS, deviceLabel });
+    this.entries.set(challenge, { state: 'pending', expiresAt: now + HANDOFF_TTL_MS });
   }
 
   /** Whether `challenge` still waits for Google's answer. */
@@ -94,33 +93,40 @@ export class HandoffStore {
   }
 
   /**
-   * The installed iPhone app: Google answered, the browser must confirm. Returns the one-time ticket
-   * of the confirm page; undefined when the challenge is not pending any more.
+   * The installed iPhone app: Google answered, the browser must confirm. Returns the id of the confirm
+   * cookie and the seconds the flow has left (the cookie's `Max-Age`); undefined when the challenge is
+   * not pending any more.
    */
-  awaitConfirmation(challenge: string, identity: ConfirmIdentity): string | undefined {
-    const entry = this.live(challenge, this.now());
+  awaitConfirmation(
+    challenge: string,
+    identity: ConfirmIdentity,
+  ): { readonly id: string; readonly maxAge: number } | undefined {
+    const now = this.now();
+    const entry = this.live(challenge, now);
     if (entry?.state !== 'pending') return undefined;
-    const ticket = newSecret();
-    const hash = sha256(ticket);
+    const id = newSecret();
+    const hash = sha256(id);
     this.entries.set(challenge, {
-      state: 'awaiting',
+      state: 'confirming',
       expiresAt: entry.expiresAt,
-      deviceLabel: entry.deviceLabel,
-      ticket: hash,
+      confirm: hash,
       identity,
     });
-    this.tickets.set(hash.toString('hex'), challenge);
-    return ticket;
+    this.confirms.set(hash.toString('hex'), challenge);
+    return { id, maxAge: Math.max(1, Math.ceil((entry.expiresAt - now) / 1000)) };
   }
 
-  /** What the confirm page shows; the ticket stays valid. Undefined when unknown, used or expired. */
-  peekTicket(ticket: string): Confirmation | undefined {
-    return this.confirmation(ticket, false);
-  }
-
-  /** The confirm answer: the ticket is used up (single use) and its confirmation returned. */
-  takeTicket(ticket: string): Confirmation | undefined {
-    return this.confirmation(ticket, true);
+  /** The confirm answer: the cookie's id is used up (single use) and its flow returned. */
+  takeConfirmation(id: string): Confirmation | undefined {
+    const now = this.now();
+    const hash = sha256(id).toString('hex');
+    const challenge = this.confirms.get(hash);
+    if (challenge === undefined) return undefined;
+    this.confirms.delete(hash);
+    const entry = this.live(challenge, now);
+    if (entry?.state !== 'confirming') return undefined;
+    this.entries.set(challenge, { ...entry, confirm: undefined });
+    return { challenge, identity: entry.identity };
   }
 
   /**
@@ -132,7 +138,7 @@ export class HandoffStore {
     const entry = this.live(challenge, this.now());
     if (entry === undefined || entry.state === 'parked') return undefined;
     const code = withCode ? newSecret() : null;
-    this.forgetTicket(entry);
+    this.forgetConfirm(entry);
     this.entries.set(challenge, {
       state: 'parked',
       expiresAt: entry.expiresAt,
@@ -145,12 +151,12 @@ export class HandoffStore {
   /** Ends a flow without a session (the confirm step was cancelled or refused). */
   drop(challenge: string): void {
     const entry = this.entries.get(challenge);
-    if (entry !== undefined) this.forgetTicket(entry);
+    if (entry !== undefined) this.forgetConfirm(entry);
     this.entries.delete(challenge);
   }
 
   /**
-   * The app's poll. Waiting (pending, awaiting) → `pending`. Parked → the session once, when the
+   * The app's poll. Waiting (pending, confirming) → `pending`. Parked → the session once, when the
    * shell's code matches (or the entry needs none); without a code the answer is still `pending`, so
    * the holder of a verifier alone learns nothing; a wrong code → `wrong_code`, the entry stays.
    */
@@ -166,23 +172,9 @@ export class HandoffStore {
     return { kind: 'parked', session: entry.session };
   }
 
-  private confirmation(ticket: string, take: boolean): Confirmation | undefined {
-    const now = this.now();
-    const hash = sha256(ticket).toString('hex');
-    const challenge = this.tickets.get(hash);
-    if (challenge === undefined) return undefined;
-    const entry = this.live(challenge, now);
-    if (entry?.state !== 'awaiting') return undefined;
-    if (take) {
-      this.tickets.delete(hash);
-      this.entries.set(challenge, { ...entry, ticket: undefined });
-    }
-    return { challenge, deviceLabel: entry.deviceLabel, identity: entry.identity };
-  }
-
-  private forgetTicket(entry: Entry): void {
-    if (entry.state === 'awaiting' && entry.ticket !== undefined) {
-      this.tickets.delete(entry.ticket.toString('hex'));
+  private forgetConfirm(entry: Entry): void {
+    if (entry.state === 'confirming' && entry.confirm !== undefined) {
+      this.confirms.delete(entry.confirm.toString('hex'));
     }
   }
 
@@ -197,7 +189,7 @@ export class HandoffStore {
     const entry = this.entries.get(challenge);
     if (entry === undefined) return undefined;
     if (now >= entry.expiresAt) {
-      this.forgetTicket(entry);
+      this.forgetConfirm(entry);
       this.entries.delete(challenge);
       return undefined;
     }
@@ -210,7 +202,7 @@ export class HandoffStore {
     this.lastSweep = now;
     for (const [challenge, entry] of this.entries) {
       if (now >= entry.expiresAt) {
-        this.forgetTicket(entry);
+        this.forgetConfirm(entry);
         this.entries.delete(challenge);
       }
     }

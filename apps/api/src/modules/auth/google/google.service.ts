@@ -29,12 +29,17 @@ export const NOT_LINKED = '/login?error=google_not_linked';
 
 /** `token` is the cookie value of a browser sign-in; a shell or PWA sign-in is parked and has none. */
 export type CallbackResult =
-  | { readonly ok: true; readonly location: string; readonly token: string | null }
+  | {
+      readonly ok: true;
+      readonly location: string;
+      readonly token: string | null;
+      /** The installed iPhone app: the confirm cookie to set (id and seconds left); no session cookie. */
+      readonly confirm?: { readonly id: string; readonly maxAge: number };
+    }
   | { readonly ok: false; readonly location: string };
 
 /** Where the system browser lands after a shell or PWA sign-in (P1.AUTH.04 · ADR-005 · AS12). */
 export const SHELL_DONE = 'point://auth/handoff?done=1';
-export const PWA_DONE_PATH = '/auth/handoff?done=1';
 /** The page that asks the person to confirm before the iPhone app's session is made. */
 export const PWA_CONFIRM_PATH = '/auth/handoff/confirm';
 
@@ -94,10 +99,7 @@ export class GoogleSignIn {
    * P1.AUTH.03: the authorisation URL and the state for the cookie. A `shell` or `pwa` start also
    * registers its challenge as pending for 5 minutes, where the callback will park the session.
    */
-  async start(
-    query: GoogleStartQuery,
-    meta: SignInMeta,
-  ): Promise<{ location: string; state: string }> {
+  async start(query: GoogleStartQuery): Promise<{ location: string; state: string }> {
     const configuration = await this.oidcConfig();
     const codeVerifier = oidc.randomPKCECodeVerifier();
     const state = oidc.randomState();
@@ -106,12 +108,7 @@ export class GoogleSignIn {
       query.client === 'web' || query.challenge === undefined
         ? undefined
         : { client: query.client, challenge: query.challenge };
-    if (handoff !== undefined) {
-      this.handoffs.begin(
-        handoff.challenge,
-        deviceLabel(undefined, meta.userAgent ?? undefined, meta.client ?? undefined),
-      );
-    }
+    if (handoff !== undefined) this.handoffs.begin(handoff.challenge);
     this.states.put(state, {
       codeVerifier,
       nonce,
@@ -190,18 +187,22 @@ export class GoogleSignIn {
     if (handoff.client === 'pwa') {
       // The installed iPhone app: no session yet. The browser confirms first (owner A+B, 08/Dec/2026,
       // ADR-005 Amendment), so a start link made by someone else cannot hand over this person's session.
-      const ticket = this.handoffs.awaitConfirmation(handoff.challenge, {
+      const confirm = this.handoffs.awaitConfirmation(handoff.challenge, {
         userId: user.id,
         email,
         subject,
         linkSubject: link ? subject : null,
       });
-      if (ticket === undefined) return this.refuse('handoff_expired', user.id, email, meta);
+      if (confirm === undefined) return this.refuse('handoff_expired', user.id, email, meta);
       await this.runner.run(() => Promise.resolve(this.signIn.noAudit()));
+      // The label of THIS browser (never a start parameter — whoever made the link wrote that).
+      const device = deviceLabel(undefined, meta.userAgent ?? undefined, meta.client ?? undefined);
+      const query = device === null ? '' : `?device=${encodeURIComponent(device)}`;
       return {
         ok: true,
-        location: `${this.config.env.APP_ORIGIN}${PWA_CONFIRM_PATH}?ticket=${ticket}`,
+        location: `${this.config.env.APP_ORIGIN}${PWA_CONFIRM_PATH}${query}`,
         token: null,
+        confirm,
       };
     }
 

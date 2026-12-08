@@ -64,18 +64,11 @@ export const handoffBodySchema = z.object({
   device_label: z.string().max(100).optional(),
 });
 
-/** `GET /v1/auth/handoff/confirm` — the one-time ticket in the address of the iPhone app's confirm page. */
-export const handoffConfirmQuerySchema = z.object({ ticket: handoffToken });
-
-/** `POST /v1/auth/handoff/confirm` — Continue makes the session, Cancel ends the sign-in. */
-export const handoffConfirmBodySchema = z.object({
-  ticket: handoffToken,
-  decision: z.enum(['continue', 'cancel']),
-});
+/** P1.AUTH.07 `POST /v1/auth/handoff/confirm` — Continue makes the session, Cancel ends the sign-in. */
+export const handoffConfirmBodySchema = z.object({ decision: z.enum(['continue', 'cancel']) });
 
 export type OtpRequest = z.infer<typeof otpRequestSchema>;
 export type OtpVerify = z.infer<typeof otpVerifySchema>;
 export type GoogleStartQuery = z.infer<typeof googleStartQuerySchema>;
 export type HandoffBody = z.infer<typeof handoffBodySchema>;
-export type HandoffConfirmQuery = z.infer<typeof handoffConfirmQuerySchema>;
 export type HandoffConfirmBody = z.infer<typeof handoffConfirmBodySchema>;

@@ -6,7 +6,6 @@ import {
   googleStartQuerySchema,
   handoffBodySchema,
   handoffConfirmBodySchema,
-  handoffConfirmQuerySchema,
   otpRequestSchema,
   otpVerifySchema,
 } from './auth.js';
@@ -178,22 +177,14 @@ describe('the one-time code and the confirm schemas (owner A+B, 08/Dec/2026 · t
     }
   });
 
-  it('the confirm query and body need a 43-character ticket; the decision is continue or cancel', () => {
-    expect(handoffConfirmQuerySchema.parse({ ticket: CHALLENGE }).ticket).toBe(CHALLENGE);
-    expect(fieldErrors(handoffConfirmQuerySchema, {})[0]?.field).toBe('ticket');
+  it('the confirm body takes the decision continue or cancel, and nothing else', () => {
     for (const decision of ['continue', 'cancel'] as const) {
-      expect(handoffConfirmBodySchema.parse({ ticket: CHALLENGE, decision }).decision).toBe(
-        decision,
-      );
+      expect(handoffConfirmBodySchema.parse({ decision })).toStrictEqual({ decision });
     }
-    expect(
-      fieldErrors(handoffConfirmBodySchema, { ticket: CHALLENGE, decision: 'maybe' })[0],
-    ).toMatchObject({
+    expect(fieldErrors(handoffConfirmBodySchema, { decision: 'maybe' })[0]).toMatchObject({
       field: 'decision',
     });
-    expect(
-      fieldErrors(handoffConfirmBodySchema, { ticket: 'x', decision: 'cancel' })[0]?.field,
-    ).toBe('ticket');
+    expect(fieldErrors(handoffConfirmBodySchema, {})[0]?.field).toBe('decision');
   });
 });
 

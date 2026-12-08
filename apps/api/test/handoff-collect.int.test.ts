@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { RateLimiter } from '../src/modules/platform/index.js';
 import {
   HANDOFF,
-  confirmInfo,
+  confirmCookieOf,
   decide,
   finishFlow,
   memberOf,
@@ -232,34 +232,30 @@ describe('add-android-shell · auth · The shell hand-off needs the one-time cod
   });
 });
 
-describe('add-android-shell · auth · The installed iPhone app confirms in the browser before a session is made', () => {
+describe('add-android-shell · auth · The installed iPhone app’s sign-in is confirmed in the browser before a session exists', () => {
+  /** A PWA flow up to the callback: the verifier and the confirm cookie of the browser that signed in. */
   async function awaitingConfirm(identity = aung) {
     const verifier = newVerifier();
     const flow = await startFlow(t, 'pwa', verifier);
-    const ticket = memberOf(await finishFlow(t, stub, flow, identity), 'ticket');
-    return { verifier, ticket };
+    const cookie = confirmCookieOf(await finishFlow(t, stub, flow, identity)) ?? '';
+    return { verifier, cookie };
   }
 
-  it('Scenario: The page asks which device the sign-in was started on', async () => {
-    const { ticket } = await awaitingConfirm();
-    const res = await confirmInfo(t, ticket);
-    expect(res.status).toBe(200);
-    expect(res.body).toStrictEqual({ device_label: 'iOS · Safari' });
-    expect(res.headers['cache-control']).toBe('no-store');
-    // Asking does not use the ticket up.
-    expect((await confirmInfo(t, ticket)).status).toBe(200);
-  });
-
   it('Scenario: Continue makes and parks the session, and the verifier alone collects it', async () => {
-    const { verifier, ticket } = await awaitingConfirm();
+    const { verifier, cookie } = await awaitingConfirm();
     const before = await sessions(U.E004);
+    at('10:00:20');
     expect((await poll(t, verifier)).status).toBe(202);
     const audits = await t.prisma.audit_events.count();
 
-    const decided = await decide(t, ticket, 'continue');
+    at('10:00:30');
+    const decided = await decide(t, 'continue', { cookie });
     expect(decided.status).toBe(200);
-    expect(decided.body).toStrictEqual({ location: '/auth/handoff?done=1' });
-    expect(cookiesOf(decided)).toStrictEqual([]);
+    expect(decided.body).toStrictEqual({ status: 'confirmed' });
+    expect(cookiesOf(decided)).toContainEqual(
+      expect.stringMatching(/^point_handoff_confirm=; Max-Age=0; Path=\/api\/v1\/auth\/handoff;/),
+    );
+    expect(cookiesOf(decided).some((value) => value.startsWith('point_session='))).toBe(false);
     expect(await sessions(U.E004)).toBe(before + 1);
     expect(await t.prisma.audit_events.count()).toBe(audits);
 
@@ -272,33 +268,45 @@ describe('add-android-shell · auth · The installed iPhone app confirms in the 
     ]);
   });
 
-  it('a ticket works once: the second answer is 401, and a made-up ticket too', async () => {
-    const { ticket } = await awaitingConfirm();
-    expect((await decide(t, ticket, 'continue')).status).toBe(200);
-    const again = await decide(t, ticket, 'continue');
+  it('Scenario: Cancel drops the flow — no session, the next poll is 401', async () => {
+    const { verifier, cookie } = await awaitingConfirm();
+    const before = await sessions(U.E004);
+    const decided = await decide(t, 'cancel', { cookie });
+    expect(decided.status).toBe(200);
+    expect(decided.body).toStrictEqual({ status: 'cancelled' });
+    expect(await sessions(U.E004)).toBe(before);
+    const after = await poll(t, verifier);
+    expect(after.status).toBe(401);
+    expect(after.body).toMatchObject({ code: 'handoff_invalid' });
+  });
+
+  it('Scenario: Twice, or without the cookie — 401 handoff_invalid', async () => {
+    const { cookie } = await awaitingConfirm();
+    expect((await decide(t, 'continue', { cookie })).status).toBe(200);
+    const again = await decide(t, 'continue', { cookie });
     expect(again.status).toBe(401);
     expect(again.body).toMatchObject({ code: 'handoff_invalid' });
-    expect((await confirmInfo(t, ticket)).status).toBe(401);
-    expect((await decide(t, newVerifier(), 'cancel')).status).toBe(401);
+    const other = await decide(t, 'continue');
+    expect(other.status).toBe(401);
+    expect(
+      (await decide(t, 'cancel', { cookie: `point_handoff_confirm=${'z'.repeat(43)}` })).status,
+    ).toBe(401);
   });
 
-  it('Scenario: Cancel ends the flow as a failed sign-in — login.failed, no session, the poll is 401', async () => {
-    const { verifier, ticket } = await awaitingConfirm();
-    const before = await sessions(U.E004);
-    const decided = await decide(t, ticket, 'cancel');
-    expect(decided.status).toBe(200);
-    expect(decided.body).toStrictEqual({ location: '/login?error=google_not_linked' });
-    expect(await sessions(U.E004)).toBe(before);
-    expect(await rowsOf(decided)).toMatchObject([
-      { action: 'login.failed', after_data: { method: 'google', cause: 'cancelled' } },
-    ]);
-    expect((await poll(t, verifier)).status).toBe(401);
+  it('the cookie of one flow cannot decide another, and the decision of one leaves the other waiting', async () => {
+    const first = await awaitingConfirm();
+    const second = await awaitingConfirm();
+    expect((await decide(t, 'cancel', { cookie: first.cookie })).status).toBe(200);
+    expect((await poll(t, first.verifier)).status).toBe(401);
+    expect((await poll(t, second.verifier)).status).toBe(202);
+    expect((await decide(t, 'continue', { cookie: second.cookie })).status).toBe(200);
+    expect((await poll(t, second.verifier)).status).toBe(200);
   });
 
-  it('Scenario: The attack of the review — nobody gets a session until the signer presses Continue', async () => {
+  it('Scenario: The PWA link sent by Viber — nobody gets a session unless the signer presses Continue', async () => {
     // The attacker's verifier V is in a link the victim opens; the victim finishes Google and sees the
     // confirm page. Without a press there is no session at all, and Cancel ends it.
-    const { verifier, ticket } = await awaitingConfirm();
+    const { verifier, cookie } = await awaitingConfirm();
     const before = await sessions(U.E004);
     for (let n = 0; n < 3; n += 1) {
       const stolen = await poll(t, verifier);
@@ -306,39 +314,38 @@ describe('add-android-shell · auth · The installed iPhone app confirms in the 
       expect(sessionCookieOf(stolen)).toBeUndefined();
     }
     expect(await sessions(U.E004)).toBe(before);
-    await decide(t, ticket, 'cancel');
+    await decide(t, 'cancel', { cookie });
     expect((await poll(t, verifier)).status).toBe(401);
     expect(await sessions(U.E004)).toBe(before);
   });
 
-  it('a Continue after the 5 minutes is refused and makes no session', async () => {
-    const { verifier, ticket } = await awaitingConfirm();
+  it('a page left open: at 10:05:01 the poll is 401 and a Continue is refused with no session', async () => {
+    const { verifier, cookie } = await awaitingConfirm();
     at('10:05:01');
     const before = await sessions(U.E004);
-    expect((await decide(t, ticket, 'continue')).status).toBe(401);
+    expect((await decide(t, 'continue', { cookie })).status).toBe(401);
     expect(await sessions(U.E004)).toBe(before);
     expect((await poll(t, verifier)).status).toBe(401);
   });
 
-  it('the confirm answer needs the CSRF header, and a malformed ticket or decision is 400', async () => {
-    const { ticket } = await awaitingConfirm();
+  it('the confirm answer needs the CSRF header, and a bad decision is 400', async () => {
+    const { cookie } = await awaitingConfirm();
     const raw = await t.raw
       .post('/api/v1/auth/handoff/confirm')
-      .send({ ticket, decision: 'continue' });
+      .set('Cookie', cookie)
+      .send({ decision: 'continue' });
     expect(raw.status).toBe(403);
-    expect((await confirmInfo(t, ticket)).status).toBe(200);
-    const bad = await decide(t, ticket, 'continue', { body: { ticket, decision: 'maybe' } });
+    const bad = await decide(t, 'continue', { cookie, body: { decision: 'maybe' } });
     expect(bad.status).toBe(400);
     expect(bad.body).toMatchObject({ errors: [{ field: 'decision' }] });
-    const short = await confirmInfo(t, 'short');
-    expect(short.status).toBe(400);
+    expect((await decide(t, 'cancel', { cookie })).status).toBe(200);
   });
 
   it('the activation of an invited user happens at Continue, not at the callback', async () => {
     const thida = { sub: 'g-4004', email: 'thida@point.test', email_verified: true };
-    const { ticket } = await awaitingConfirm(thida);
+    const { cookie } = await awaitingConfirm(thida);
     expect((await t.prisma.users.findUniqueOrThrow({ where: { id: U.E008 } })).status).not.toBe(1);
-    await decide(t, ticket, 'continue');
+    await decide(t, 'continue', { cookie });
     expect(await t.prisma.users.findUniqueOrThrow({ where: { id: U.E008 } })).toMatchObject({
       status: 1,
       google_subject: 'g-4004',

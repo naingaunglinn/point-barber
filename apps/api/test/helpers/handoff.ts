@@ -48,10 +48,17 @@ export function finishFlow(
     .set('Cookie', `point_oauth_state=${flow.state}`);
 }
 
-/** A query member of the callback's `Location` (`code` of the shell's deep link, `ticket` of the confirm page). */
+/** A query member of the callback's `Location` (`code` of the shell's deep link, `device` of the confirm page). */
 export function memberOf(res: { headers: Record<string, unknown> }, name: string): string {
   const location = res.headers.location as string;
   return new URL(location.replace(/^point:/, 'https:')).searchParams.get(name) ?? '';
+}
+
+/** The `Cookie` header value the callback's confirm cookie becomes in the browser that got it. */
+export function confirmCookieOf(res: { headers: Record<string, unknown> }): string | undefined {
+  const cookies = (res.headers['set-cookie'] as string[] | undefined) ?? [];
+  const found = cookies.find((cookie) => cookie.startsWith('point_handoff_confirm='));
+  return found?.split(';')[0];
 }
 
 /** The app's poll: `POST /v1/auth/handoff` from `ip`, optionally with the one-time code or a cookie. */
@@ -67,16 +74,13 @@ export function poll(
   );
 }
 
-/** The confirm page's two calls. */
-export const confirmInfo = (t: TestApp, ticket: string, ip = IP) =>
-  t.http.get(`${CONFIRM}?ticket=${ticket}`).set('X-Forwarded-For', ip);
-export const decide = (
+/** The confirm page's call (P1.AUTH.07) from the browser that holds the confirm cookie. */
+export function decide(
   t: TestApp,
-  ticket: string,
   decision: 'continue' | 'cancel',
-  options: { ip?: string; body?: Record<string, unknown> } = {},
-) =>
-  t.http
-    .post(CONFIRM)
-    .set('X-Forwarded-For', options.ip ?? IP)
-    .send(options.body ?? { ticket, decision });
+  options: { cookie?: string; body?: Record<string, unknown> } = {},
+) {
+  let request = t.http.post(CONFIRM).set('X-Forwarded-For', IP);
+  if (options.cookie !== undefined) request = request.set('Cookie', options.cookie);
+  return request.send(options.body ?? { decision });
+}
