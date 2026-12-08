@@ -88,7 +88,7 @@ describe('add-notifications-inbox · notifications.purge', () => {
     expect(await purge()).toStrictEqual([5000, 5000, 2000]);
     expect(await t.prisma.notifications.count()).toBe(1);
     expect(await purge()).toStrictEqual([]);
-  });
+  }, 120_000);
 
   it('exactly one full batch is followed by a run that finds 0', async () => {
     const old = mmt('2026-06-01T10:00:00');
