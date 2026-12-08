@@ -30,3 +30,13 @@ export const PURGE_BATCH = 200;
 
 /** The purge reaches back 30 days — the bucket keeps a non-current version that long (design D11 · R8). */
 export const PURGE_WINDOW_DAYS = 30;
+
+/** An employee holds at most 20 live documents (API-LIM-03 · P8-RULE-05 · add-employee-documents D4). */
+export const EMPLOYEE_DOCUMENT_MAX = 20;
+
+/** The three audit actions of an employee document (P8-RULE-20); `branch_id` NULL, entity `employees`. */
+export const EMPLOYEE_DOCUMENT_ACTION = {
+  ADD: 'employee.document_add',
+  VIEW: 'employee.document_view',
+  REMOVE: 'employee.document_remove',
+} as const;
