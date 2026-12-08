@@ -131,6 +131,8 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/me/attendance/clock-in',
       '/me/attendance/clock-out',
       '/me/attendance/status',
+      // add-commission-estimate — P5.CMS.02.
+      '/me/earnings',
       '/me/leaves',
       // add-stock-transfers task 4.6 — P6.TRF.02.
       '/me/stock-transfers',

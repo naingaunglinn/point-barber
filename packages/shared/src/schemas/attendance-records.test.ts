@@ -202,6 +202,21 @@ describe('add-attendance-records · attendance · resolveSchema (P5.EXC.02)', ()
     ]);
   });
 
+  it('leave_id and create_leave are refused for every status but 4', () => {
+    for (const status of [0, 1, 2, 3]) {
+      const base = status === 0 || status === 2 ? { status, reason: 'Bus broke down' } : { status };
+      expect(fieldErrorsOf(resolveSchema, { ...base, leave_id: LEAVE })).toStrictEqual([
+        { field: 'leave_id', code: 'custom' },
+      ]);
+      expect(
+        fieldErrorsOf(resolveSchema, {
+          ...base,
+          create_leave: { leave_type_id: PAID, day_portion: 1 },
+        }),
+      ).toStrictEqual([{ field: 'create_leave', code: 'custom' }]);
+    }
+  });
+
   it('Scenario: A leave — leave_id xor create_leave for status 4', () => {
     expect(fieldErrorsOf(resolveSchema, { status: 4, leave_id: LEAVE })).toStrictEqual([]);
     expect(

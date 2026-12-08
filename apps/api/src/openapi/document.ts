@@ -6,6 +6,7 @@ import {
   allocationSharesSchema,
   attachmentSchema,
   attachmentUploadSchema,
+  documentAttachSchema,
   attendanceEvidenceSchema,
   attendanceExceptionPageSchema,
   attendanceExceptionSchema,
@@ -174,6 +175,7 @@ import {
   reportCatalogItemSchema,
   reportResultSchema,
   metricSchema,
+  myEarningsSchema,
   reportTableSchema,
   receivableCreateSchema,
   receivableSchema,
@@ -1690,6 +1692,25 @@ const CANCEL_REASON_LIST = {
 // add-commission-plans A2 / A3 — P5.COM.01, 02 and 04 – 07 as OpenAPI Part 5 writes them; the detail and the
 // six assignment and preview operations come with their controllers (A4 – A6).
 const COMMISSION_PATHS = {
+  // add-commission-estimate — P5.CMS.02: the caller's own figures; 403 `earnings_hidden` while the flag is OFF.
+  '/me/earnings': {
+    get: {
+      tags: ['commission'],
+      operationId: 'myEarnings',
+      summary:
+        'Own sales and commission estimate of a month (P5.CMS.02) — own figures only, no-store',
+      'x-permission': 'self (own-earnings flag ON)',
+      parameters: [
+        {
+          name: 'month',
+          in: 'query',
+          required: false,
+          schema: { type: 'string', pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' },
+        },
+      ],
+      responses: { '200': { description: 'OK', ...json('MyEarnings') }, default: PROBLEM_RESPONSE },
+    },
+  },
   '/commission-plans/{id}': {
     patch: {
       tags: ['commission'],
@@ -3498,6 +3519,8 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         AttachmentUpload: schema(attachmentUploadSchema, 'input'),
         RemoveRequest: schema(removeRequestSchema, 'input'),
         SignedUrl: schema(signedUrlSchema),
+        // add-employee-documents task 1.7 - P8.DOC.02 (Part 8 v1.4); the paths come with the controller (PR 4).
+        DocumentAttach: schema(documentAttachSchema, 'input'),
         // add-data-export task 1.3 - P8.EXP.01 - 04 (Part 8); the paths are in EXPORT_PATHS.
         Export: schema(exportSchema),
         ExportCreate: schema(exportCreateSchema, 'input'),
@@ -3651,6 +3674,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         PlanAssignmentCreate: schema(planAssignmentCreateSchema, 'input'),
         PlanAssignmentUpdate: schema(planAssignmentUpdateSchema, 'input'),
         CommissionPreviewItem: schema(commissionPreviewItemSchema),
+        MyEarnings: schema(myEarningsSchema),
         // add-stock-transfers task 4.6 — P6.TRF.01 – 09 (Part 6 §14 · OpenAPI Part 6 1.2.0).
         StockTransfer: schema(stockTransferSchema),
         StockTransferWithWarnings: schema(stockTransferWithWarningsSchema),

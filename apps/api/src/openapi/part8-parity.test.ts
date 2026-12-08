@@ -230,6 +230,13 @@ const PART8: Record<string, Schema> = {
     },
   },
   RemoveRequest: { properties: { reason: { type: ['string', 'null'], maxLength: 1000 } } },
+  // add-employee-documents task 1.7 — P8.DOC.02 (OpenAPI Part 8 v1.4): 1 to 20 staging uploads.
+  DocumentAttach: {
+    required: ['attachment_ids'],
+    properties: {
+      attachment_ids: { type: 'array', items: uuid, minItems: 1, maxItems: 20 },
+    },
+  },
 };
 
 const generated = (buildOpenApiDocument('0.1.0').components as { schemas: Record<string, Schema> })
@@ -257,7 +264,7 @@ function expectParity(contractIn: Schema, generatedIn: Schema, path: string): vo
   const contract = shapeOf(contractIn);
   const actual = shapeOf(generatedIn);
   expect(actual.types, `${path} type`).toStrictEqual(contract.types);
-  for (const key of ['format', 'values', 'maxLength'])
+  for (const key of ['format', 'values', 'maxLength', 'minItems', 'maxItems'])
     if (contract[key] !== undefined)
       expect(actual[key], `${path} ${key}`).toStrictEqual(contract[key]);
   if (contract.items !== undefined)

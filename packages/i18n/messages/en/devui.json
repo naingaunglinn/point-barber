@@ -161,7 +161,7 @@
     "opened": "onOpenItem({id})",
     "markAllRead": "onMarkAllRead()",
     "deleted": "onDelete({id})",
-    "retried": "onRetry()",
+    "bellRetried": "onRetry()",
     "approved": "onApprove()",
     "rejected": "onReject(\"{note}\")",
     "result": "onResult(\"{text}\")",

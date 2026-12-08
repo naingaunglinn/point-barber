@@ -22,6 +22,8 @@ interface Step {
 @Injectable()
 export class CodeTables implements OnModuleInit {
   private readonly steps: Step[] = [];
+  /** The run in progress or the last one ended; the next call starts after it. */
+  private last: Promise<void> = Promise.resolve();
 
   constructor(
     private readonly jobs: Jobs,
@@ -39,8 +41,21 @@ export class CodeTables implements OnModuleInit {
     this.jobs.sendAtStart(SYNC_CODE_TABLES, {}, { singletonKey: SYNC_CODE_TABLES });
   }
 
-  /** Every step, in order. The job handler; tests call it directly. */
-  async runAll(): Promise<void> {
+  /**
+   * Every step, in order. The job handler; `runSeed` and tests call it directly. The steps are check-then-insert,
+   * so two runs in this process (the start job and `runSeed`) must not interleave: a call waits until the run
+   * before it has ended, then runs every step itself. A failed run rejects its own caller only.
+   */
+  runAll(): Promise<void> {
+    const run = this.last.then(
+      () => this.runSteps(),
+      () => this.runSteps(),
+    );
+    this.last = run;
+    return run;
+  }
+
+  private async runSteps(): Promise<void> {
     for (const step of this.steps) {
       await step.run();
       this.log.info({ step: step.name }, `${SYNC_CODE_TABLES} step done`);
