@@ -121,7 +121,10 @@ describe('attachmentListQuerySchema (P8.ATT.02)', () => {
 // API-ERR-03 · CG-API-03); an item's field path is `attachment_ids[0]` (API-ERR-01).
 describe('documentAttachSchema (P8.DOC.02)', () => {
   const ids = (count: number) =>
-    Array.from({ length: count }, (_, i) => `0199a3f2-0000-7000-8a00-${String(i).padStart(12, '0')}`);
+    Array.from(
+      { length: count },
+      (_, i) => `0199a3f2-0000-7000-8a00-${String(i).padStart(12, '0')}`,
+    );
 
   it('20 ids pass', () => {
     expect(documentAttachSchema.safeParse({ attachment_ids: ids(20) }).success).toBe(true);
