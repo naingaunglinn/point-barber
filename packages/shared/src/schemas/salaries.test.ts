@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   allocationSharesSchema,
   payrollCategoryCreateSchema,
+  payrollCategoryListQuerySchema,
   payrollCategoryUpdateSchema,
   salaryReasonBodySchema,
   reasonSchema,
@@ -193,5 +194,27 @@ describe('salaryOverviewQuerySchema', () => {
     expect(salaryOverviewQuerySchema.safeParse({ q: 'a'.repeat(101) }).success).toBe(false);
     expect(salaryOverviewQuerySchema.safeParse({ active_on: '2026-10-20' }).success).toBe(true);
     expect(salaryOverviewQuerySchema.safeParse({ active_on: '2026-13-01' }).success).toBe(false);
+  });
+});
+
+describe('payrollCategoryListQuerySchema (P5.CAT.01)', () => {
+  const query = payrollCategoryListQuerySchema;
+
+  it('defaults to ACTIVE only and no archived rows', () => {
+    expect(query.parse({})).toStrictEqual({ status: [1], include_archived: false });
+  });
+
+  it('reads kind 1 or 2, a repeated status and include_archived', () => {
+    expect(query.parse({ kind: '1' }).kind).toBe(1);
+    expect(query.parse({ status: ['0', '1'] }).status).toStrictEqual([0, 1]);
+    expect(query.parse({ status: '0' }).status).toStrictEqual([0]);
+    expect(query.parse({ include_archived: 'true' }).include_archived).toBe(true);
+  });
+
+  it('refuses a status or kind outside the sets, and a blank one', () => {
+    expect(query.safeParse({ status: '2' }).success).toBe(false);
+    expect(query.safeParse({ status: '' }).success).toBe(false);
+    expect(query.safeParse({ kind: '3' }).success).toBe(false);
+    expect(query.safeParse({ include_archived: 'yes' }).success).toBe(false);
   });
 });

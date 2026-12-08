@@ -1,7 +1,6 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -37,6 +36,7 @@ import {
 } from './maintenance';
 import { navigation } from './navigate';
 import { loginUrl } from './return-to';
+import { beginSignOut } from './signing-out';
 import { ME_QUERY_KEY, useMe } from './use-me';
 
 // The session boundary of the signed-in staff area (AD-AUTH-01 · AD-PERM-03 · AD-L10N-06 · AD-NAV-04 ·
@@ -89,6 +89,8 @@ export async function signOut(): Promise<void> {
   // From here a 401 is expected: a query still in flight (Today refreshes its visits) would otherwise send
   // the browser to the login screen without the reason, before "You signed out" (e2e of 28/Oct/2026).
   setApiHandlers({});
+  // The realtime `session.revoked` of this very sign-out must not send the browser to the login screen first.
+  beginSignOut();
   // The recent searches of this tab hold customer names and phones: gone before the session ends (GS-B).
   clearRecentSearches();
   await api('/auth/logout', { method: 'POST', signIn: true }).catch(() => undefined);
@@ -240,39 +242,22 @@ function StaffShell({
         mobileSearch={<GlobalSearchButton />}
         language={<LanguageSwitch value={locale} onChange={setLanguage} />}
         userMenu={
-          <UserMenu me={me} onSignOut={signOutNow}>
-            {/* Me › My schedule (add-schedule-patterns design D9 · AD-NAV-02): every signed-in employee. */}
-            <Link
-              href="/me/schedule"
-              className="text-sm font-semibold text-primary underline"
-              data-testid="user-menu-my-schedule"
-            >
-              {tMe('schedule')}
-            </Link>
-            {/* Me › Clock in/out and My attendance (add-attendance-clock design D10 · AD-NAV-02): every signed-in employee. */}
-            <Link
-              href="/me/clock"
-              className="text-sm font-semibold text-primary underline"
-              data-testid="user-menu-clock"
-            >
-              {tMe('clock')}
-            </Link>
-            <Link
-              href="/me/attendance"
-              className="text-sm font-semibold text-primary underline"
-              data-testid="user-menu-my-attendance"
-            >
-              {tMe('attendance')}
-            </Link>
-            {/* Me › My leave (add-leave-requests design D10 · AD-NAV-02): every signed-in employee. */}
-            <Link
-              href="/me/leave"
-              className="text-sm font-semibold text-primary underline"
-              data-testid="user-menu-my-leave"
-            >
-              {tMe('leave')}
-            </Link>
-          </UserMenu>
+          <UserMenu
+            me={me}
+            onSignOut={signOutNow}
+            links={[
+              // Me › My schedule, My leave, Clock in/out, My attendance (AD-NAV-02 · AD-NAV-07; add-schedule-patterns
+              // D9, add-leave-requests D10, add-attendance-clock D10): every signed-in employee.
+              { label: tMe('schedule'), href: '/me/schedule', testId: 'user-menu-my-schedule' },
+              { label: tMe('leave'), href: '/me/leave', testId: 'user-menu-my-leave' },
+              { label: tMe('clock'), href: '/me/clock', testId: 'user-menu-clock' },
+              {
+                label: tMe('attendance'),
+                href: '/me/attendance',
+                testId: 'user-menu-my-attendance',
+              },
+            ]}
+          />
         }
       >
         {me.system.maintenance ? <MaintenanceBanner /> : null}

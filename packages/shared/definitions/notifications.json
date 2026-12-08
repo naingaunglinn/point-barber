@@ -99,6 +99,17 @@
     "emitted_by": "Part 1 · ADR-002"
   },
   {
+    "code": "booking.new",
+    "category": 1,
+    "mandatory": false,
+    "recipient_rule": 3,
+    "exclude_actor": true,
+    "template_key": "notification.booking.new",
+    "link_pattern": "/bookings/{id}",
+    "toast": true,
+    "emitted_by": "Part 3 · P3-RULE-12"
+  },
+  {
     "code": "leave.requested",
     "category": 2,
     "mandatory": false,
