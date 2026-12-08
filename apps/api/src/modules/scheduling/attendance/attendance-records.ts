@@ -167,7 +167,10 @@ export class AttendanceRecords {
         before: { clock_out_at: null },
         after: { clock_out_at: toMmtIso(clockOut), clock_out_source: closed.clock_out_source },
       });
-      return this.present(tx, closed, await this.warningsOf(tx, id));
+      const warnings = (await this.warningsOf(tx, id)).filter(
+        (item) => item.code === 'early_leave',
+      );
+      return this.present(tx, closed, warnings);
     });
   }
 

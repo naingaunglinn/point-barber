@@ -26,7 +26,7 @@ import {
 import { AccessContext } from '../../../common/access/access-context.js';
 import { Can, CanView } from '../../../common/access/declarations.js';
 import { toReadScope } from '../../../common/access/read-scope.js';
-import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
+import { ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
 import { AttendanceReads } from './attendance-reads.js';
 import {
@@ -37,6 +37,7 @@ import {
   AttendanceRecords,
 } from './attendance-records.js';
 import { notBuilt } from './not-built.js';
+import { ZReasonBody } from './reason-required-body.js';
 
 // The managers' side of attendance (P5.ATR.01 – 09 · add-attendance-records design D1): one access declaration
 // each (CG-API-02), every handler one service call (CG-API-01). The reads of P5.ATR.01 / 02 / 07 are built here;
@@ -63,7 +64,9 @@ export class AttendanceRecordsController {
   @Post('records')
   @Can('attendance.create', { branch: 'body.branch_id' })
   @Audited({ actions: [ATTENDANCE_MANUAL_CREATE] })
-  create(@ZBody(manualAttendanceSchema) body: ManualAttendanceBody): Promise<AttendanceRecord> {
+  create(
+    @ZReasonBody(manualAttendanceSchema) body: ManualAttendanceBody,
+  ): Promise<AttendanceRecord> {
     return this.writes.createManual(body);
   }
 
@@ -107,7 +110,7 @@ export class AttendanceRecordsController {
   @Audited({ actions: [ATTENDANCE_CORRECT] })
   correct(
     @Param('id') id: string,
-    @ZBody(correctionSchema) body: CorrectionBody,
+    @ZReasonBody(correctionSchema) body: CorrectionBody,
   ): Promise<AttendanceRecord> {
     return this.writes.correct(id, body);
   }
@@ -119,7 +122,7 @@ export class AttendanceRecordsController {
   @Audited({ actions: [ATTENDANCE_MANUAL_CLOCK_OUT] })
   clockOut(
     @Param('id') id: string,
-    @ZBody(manualClockOutSchema) body: ManualClockOutBody,
+    @ZReasonBody(manualClockOutSchema) body: ManualClockOutBody,
   ): Promise<AttendanceRecord> {
     return this.writes.manualClockOut(id, body);
   }
@@ -131,7 +134,7 @@ export class AttendanceRecordsController {
   @Audited({ actions: [ATTENDANCE_VOID] })
   voidRecord(
     @Param('id') id: string,
-    @ZBody(voidSchema) body: VoidBody,
+    @ZReasonBody(voidSchema) body: VoidBody,
   ): Promise<AttendanceRecord> {
     return this.writes.voidRecord(id, body);
   }
