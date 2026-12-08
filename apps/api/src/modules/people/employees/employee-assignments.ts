@@ -3,6 +3,7 @@ import {
   type BranchAssignBody,
   type BranchAssignment,
   type BranchEndBody,
+  BranchStatus,
   ErrorCode,
   type WarningDto,
   todayMmt,
@@ -65,9 +66,14 @@ export class EmployeeAssignments {
     return this.runner.run(async (tx) => {
       const now = this.clock.now();
       const today = todayMmt(now);
-      if (!(await this.repository.lockBranch(tx, body.branch_id))) throw notFound();
+      const branch = await this.repository.lockBranch(tx, body.branch_id);
+      if (branch === null) throw notFound();
       await this.lockEmployee(tx, employeeId);
       await this.assertReach(tx, employeeId, body.branch_id, today);
+      // Owner CN3-B = A (07/Dec/2026 · Part 1 v1.15): an INACTIVE branch takes no new assignment (P1-RULE-09).
+      if (branch.status === BranchStatus.INACTIVE) {
+        throw new ProblemException(ErrorCode.BRANCH_INACTIVE, 422);
+      }
       const from = body.effective_from ?? today;
       if (await this.repository.conflicts(tx, { employeeId, branchId: body.branch_id, from })) {
         throw new ProblemException(ErrorCode.ALREADY_EXISTS, 409, {
