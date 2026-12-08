@@ -3,6 +3,7 @@ import adjustmentReasonsEn from '../messages/en/adjustment_reasons.json';
 import attachmentEn from '../messages/en/attachment.json';
 import attendanceEn from '../messages/en/attendance.json';
 import authEn from '../messages/en/auth.json';
+import bookingEn from '../messages/en/booking.json';
 import branchEn from '../messages/en/branch.json';
 import cancelReasonEn from '../messages/en/cancelReason.json';
 import commissionEn from '../messages/en/commission.json';
@@ -14,6 +15,7 @@ import discountsEn from '../messages/en/discounts.json';
 import eligibilityEn from '../messages/en/eligibility.json';
 import employeeEn from '../messages/en/employee.json';
 import errorEn from '../messages/en/error.json';
+import inboxEn from '../messages/en/inbox.json';
 import leaveEn from '../messages/en/leave.json';
 import leaveTypeEn from '../messages/en/leaveType.json';
 import maintenanceEn from '../messages/en/maintenance.json';
@@ -33,6 +35,8 @@ import receiptEn from '../messages/en/receipt.json';
 import receiptsEn from '../messages/en/receipts.json';
 import reportEn from '../messages/en/report.json';
 import reportsEn from '../messages/en/reports.json';
+import roleEn from '../messages/en/role.json';
+import rolesEn from '../messages/en/roles.json';
 import scheduleEn from '../messages/en/schedule.json';
 import searchEn from '../messages/en/search.json';
 import servicesEn from '../messages/en/services.json';
@@ -50,6 +54,7 @@ import adjustmentReasonsMy from '../messages/my/adjustment_reasons.json';
 import attachmentMy from '../messages/my/attachment.json';
 import attendanceMy from '../messages/my/attendance.json';
 import authMy from '../messages/my/auth.json';
+import bookingMy from '../messages/my/booking.json';
 import branchMy from '../messages/my/branch.json';
 import cancelReasonMy from '../messages/my/cancelReason.json';
 import commissionMy from '../messages/my/commission.json';
@@ -61,6 +66,7 @@ import discountsMy from '../messages/my/discounts.json';
 import eligibilityMy from '../messages/my/eligibility.json';
 import employeeMy from '../messages/my/employee.json';
 import errorMy from '../messages/my/error.json';
+import inboxMy from '../messages/my/inbox.json';
 import leaveMy from '../messages/my/leave.json';
 import leaveTypeMy from '../messages/my/leaveType.json';
 import maintenanceMy from '../messages/my/maintenance.json';
@@ -80,6 +86,8 @@ import receiptMy from '../messages/my/receipt.json';
 import receiptsMy from '../messages/my/receipts.json';
 import reportMy from '../messages/my/report.json';
 import reportsMy from '../messages/my/reports.json';
+import roleMy from '../messages/my/role.json';
+import rolesMy from '../messages/my/roles.json';
 import scheduleMy from '../messages/my/schedule.json';
 import searchMy from '../messages/my/search.json';
 import servicesMy from '../messages/my/services.json';
@@ -103,6 +111,7 @@ const MESSAGES = {
     attachment: attachmentEn,
     attendance: attendanceEn,
     auth: authEn,
+    booking: bookingEn,
     branch: branchEn,
     cancelReason: cancelReasonEn,
     commission: commissionEn,
@@ -114,6 +123,7 @@ const MESSAGES = {
     eligibility: eligibilityEn,
     employee: employeeEn,
     error: errorEn,
+    inbox: inboxEn,
     leave: leaveEn,
     leaveType: leaveTypeEn,
     maintenance: maintenanceEn,
@@ -133,6 +143,8 @@ const MESSAGES = {
     receipts: receiptsEn,
     report: reportEn,
     reports: reportsEn,
+    role: roleEn,
+    roles: rolesEn,
     schedule: scheduleEn,
     search: searchEn,
     services: servicesEn,
@@ -152,6 +164,7 @@ const MESSAGES = {
     attachment: attachmentMy,
     attendance: attendanceMy,
     auth: authMy,
+    booking: bookingMy,
     branch: branchMy,
     cancelReason: cancelReasonMy,
     commission: commissionMy,
@@ -163,6 +176,7 @@ const MESSAGES = {
     eligibility: eligibilityMy,
     employee: employeeMy,
     error: errorMy,
+    inbox: inboxMy,
     leave: leaveMy,
     leaveType: leaveTypeMy,
     maintenance: maintenanceMy,
@@ -182,6 +196,8 @@ const MESSAGES = {
     receipts: receiptsMy,
     report: reportMy,
     reports: reportsMy,
+    role: roleMy,
+    roles: rolesMy,
     schedule: scheduleMy,
     search: searchMy,
     services: servicesMy,

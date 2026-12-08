@@ -683,6 +683,7 @@ export const receiptQuerySchema = z.object({
     .optional(),
 });
 
+export type CommissionEstimate = z.infer<typeof commissionEstimateSchema>;
 export type SaleItemDto = z.infer<typeof saleItemSchema>;
 export type PaymentDto = z.infer<typeof paymentSchema>;
 export type PaymentMethodDto = z.infer<typeof paymentMethodSchema>;

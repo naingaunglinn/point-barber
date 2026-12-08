@@ -198,5 +198,8 @@
   "stock_adjustment_reasons": {
     "ACTIVE": "အသုံးပြုဆဲ",
     "INACTIVE": "ပိတ်ထား"
+  },
+  "roles": {
+    "INACTIVE": "Archive လုပ်ပြီး"
   }
 }

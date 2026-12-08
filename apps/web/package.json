@@ -1,6 +1,13 @@
 {
   "name": "web",
   "private": true,
+  "sideEffects": [
+    "*.css",
+    "./lib/zod-jitless.ts",
+    "./lib/employees/employee-tabs.tsx",
+    "./lib/eligibility/employee-services-tab.tsx",
+    "./lib/inbox/tabs.ts"
+  ],
   "scripts": {
     "dev": "node scripts/copy-fonts.mjs && node scripts/copy-vendor.mjs && cross-env NEXT_PUBLIC_DEV_CATALOGUE=1 node scripts/write-catalogue-flag.mjs && next dev --port 3100",
     "build": "node scripts/copy-fonts.mjs && node scripts/copy-vendor.mjs && node scripts/write-catalogue-flag.mjs && next build",
@@ -14,7 +21,9 @@
     "@point/ui": "workspace:*",
     "@sentry/nextjs": "11.8.0",
     "@tanstack/react-query": "5.104.1",
+    "gsap": "3.15.1",
     "lucide-react": "1.52.0",
+    "motion": "14.14.0",
     "next": "16.3.8",
     "next-intl": "4.14.9",
     "radix-ui": "1.7.0",

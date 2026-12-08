@@ -38,7 +38,7 @@ export function BranchCard({
     <article
       data-slot="branch-card"
       data-branch={branch.code}
-      className="relative flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground hover:shadow-raised"
+      className="relative flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground transition-transform hover:shadow-raised motion-safe:[@media(hover:hover)]:hover:-translate-y-1"
     >
       <h3 className="font-display text-xl font-bold">
         <a

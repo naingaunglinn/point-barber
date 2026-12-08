@@ -134,6 +134,26 @@ export class BookingsRepository {
     });
   }
 
+  /**
+   * The employee's BOOKED bookings starting strictly after `after`, by start then id, at most `take`
+   * (P1.EMP.05 · design D7): the `LIMIT` is the named ceiling of the caller.
+   */
+  bookedStartingAfter(
+    tx: Tx,
+    key: { employee_id: string; after: Date; take: number },
+  ): Promise<{ id: string; starts_at: Date; customer_name: string }[]> {
+    return tx.bookings.findMany({
+      where: {
+        booked_employee_id: key.employee_id,
+        status: BookingStatus.BOOKED,
+        starts_at: { gt: key.after },
+      },
+      orderBy: [{ starts_at: 'asc' }, { id: 'asc' }],
+      take: key.take,
+      select: { id: true, starts_at: true, customer_name: true },
+    });
+  }
+
   /** The open bookings of a branch, whatever their date (P1-RULE-09 · proposal reading 2). */
   openAt(tx: Tx, branchId: string): Promise<number> {
     return tx.bookings.count({ where: { branch_id: branchId, status: { in: OPEN } } });
@@ -252,6 +272,14 @@ export class BookingsRepository {
     return assertWithinCeiling(rows, 'BookingsRepository.bookedAtBranch');
   }
 
+  /** What a notification of a booking names: the name for this booking and its start (read outside any transaction). */
+  notificationSource(id: string): Promise<{ customer_name: string; starts_at: Date } | null> {
+    return this.db.bookings.findUnique({
+      where: { id },
+      select: { customer_name: true, starts_at: true },
+    });
+  }
+
   /**
    * `pg_advisory_xact_lock(hashtextextended('bktoken:' || hash, 0))`, held to commit (design D5 · CG-DB-08 · API-IDEM-06):
    * exclusive and blocking — the second submit of one manage token waits for the first and then replays.
@@ -310,8 +338,15 @@ export class BookingsRepository {
         block_ends_at: true,
         business_date: true,
         status: true,
+        cancelled_at: true,
+        cancel_note: true,
+        cancelled_by_actor: true,
+        cancelled_by_user_id: true,
         created_at: true,
         updated_at: true,
+        booking_cancel_reasons: {
+          select: { id: true, name_mm: true, name_en: true, system_code: true },
+        },
         customers: { select: { id: true, name: true, phone: true, status: true } },
         booking_items: {
           orderBy: { sort_order: 'asc' },
@@ -330,6 +365,83 @@ export class BookingsRepository {
       take: READ_ROW_CEILING + 1,
     });
     return assertWithinCeiling(rows, 'BookingsRepository.viewRows');
+  }
+
+  /**
+   * The booking row `FOR UPDATE` (design D6 · P3-RULE-09): every writer of a booking takes this lock first, so the
+   * order "booking row first" holds everywhere. `null` for an unknown id.
+   */
+  async lockDetailsRow(tx: Tx, id: string): Promise<LockedBooking | null> {
+    const rows = await tx.$queryRaw<
+      {
+        id: string;
+        branch_id: string;
+        booked_employee_id: string;
+        location_type: number;
+        status: number;
+        customer_name: string;
+        home_address: string | null;
+        home_address_note: string | null;
+        channel: number;
+        starts_at: Date;
+        ends_at: Date;
+        updated_at: Date;
+      }[]
+    >`SELECT id, branch_id, booked_employee_id, location_type, status, customer_name, home_address,
+             home_address_note, channel, starts_at, ends_at, updated_at
+      FROM bookings WHERE id = ${id}::uuid FOR UPDATE`;
+    return rows[0] ?? null;
+  }
+
+  /** Writes the changed details and the new `updated_at` (P3.BKG.06); the caller holds the row lock. */
+  async updateDetails(
+    tx: Tx,
+    id: string,
+    change: {
+      readonly customer_name?: string;
+      readonly home_address?: string | null;
+      readonly home_address_note?: string | null;
+    },
+    at: Date,
+  ): Promise<void> {
+    await tx.bookings.update({ where: { id }, data: { ...change, updated_at: at } });
+  }
+
+  /** The caller's own bookings with a business date in `from … to`, in the given statuses, by start then id (P3.BKG.03). */
+  async mineIds(
+    db: Tx,
+    query: {
+      readonly employee_id: string;
+      readonly from: string;
+      readonly to: string;
+      readonly statuses: readonly number[];
+      readonly today: string;
+    },
+  ): Promise<string[]> {
+    const rows = await db.bookings.findMany({
+      where: {
+        booked_employee_id: query.employee_id,
+        business_date: {
+          gte: new Date(`${query.from}T00:00:00Z`),
+          lte: new Date(`${query.to}T00:00:00Z`),
+        },
+        ...(query.statuses.length > 0
+          ? { status: { in: [...query.statuses] } }
+          : {
+              OR: [
+                { status: { in: [BookingStatus.BOOKED, BookingStatus.STARTED] } },
+                {
+                  status: BookingStatus.CANCELLED,
+                  business_date: new Date(`${query.today}T00:00:00Z`),
+                },
+              ],
+            }),
+      },
+      orderBy: [{ starts_at: 'asc' }, { id: 'asc' }],
+      select: { id: true },
+      take: READ_ROW_CEILING + 1,
+    });
+    return assertWithinCeiling(rows, 'BookingsRepository.mineIds').map((row) => row.id);
   }
 
   /** The items of the bookings (booking, position). */
@@ -439,8 +551,18 @@ export interface BookingViewRow {
   readonly block_ends_at: Date;
   readonly business_date: Date;
   readonly status: number;
+  readonly cancelled_at: Date | null;
+  readonly cancel_note: string | null;
+  readonly cancelled_by_actor: number | null;
+  readonly cancelled_by_user_id: string | null;
   readonly created_at: Date;
   readonly updated_at: Date;
+  readonly booking_cancel_reasons: {
+    readonly id: string;
+    readonly name_mm: string;
+    readonly name_en: string | null;
+    readonly system_code: number | null;
+  } | null;
   readonly customers: {
     readonly id: string;
     readonly name: string;
@@ -457,4 +579,20 @@ export interface BookingViewRow {
     readonly buffer_minutes: number;
     readonly services: { readonly name_mm: string; readonly name_en: string | null };
   }[];
+}
+
+/** A booking row as `lockDetailsRow` reads it. */
+export interface LockedBooking {
+  readonly id: string;
+  readonly branch_id: string;
+  readonly booked_employee_id: string;
+  readonly location_type: number;
+  readonly status: number;
+  readonly customer_name: string;
+  readonly home_address: string | null;
+  readonly home_address_note: string | null;
+  readonly channel: number;
+  readonly starts_at: Date;
+  readonly ends_at: Date;
+  readonly updated_at: Date;
 }

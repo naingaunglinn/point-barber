@@ -26,6 +26,7 @@ const { MainQueryState } = await import('./main-query-state');
 const { useCan } = await import('./grants');
 const { MoreScreen } = await import('../../app/staff/(authed)/more/more-screen');
 const { ApiProblem, api } = await import('../api/client');
+const { isSigningOut, resetSigningOutForTests } = await import('./signing-out');
 
 const B3 = '0199a3f2-0000-7000-8001-0000000000b3';
 
@@ -77,6 +78,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   assign.mockReset();
   refresh.mockReset();
+  resetSigningOutForTests();
   vi.stubGlobal('fetch', fetchMock);
   document.cookie = 'point_locale=; Max-Age=0; Path=/';
 });
@@ -245,6 +247,8 @@ describe('add-walkin-visit-checkout task 10.1 · More shows who is signed in, MM
     more(meOf({ user: { ...meOf().user, ui_language: 2 } }), 'en');
     fireEvent.click(await screen.findByTestId('more-sign-out'));
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/login?reason=1'));
+    // The realtime echo of this revocation stands aside (provider.tsx): the sign-out lands on exactly this URL.
+    expect(isSigningOut()).toBe(true);
     expect(
       fetchMock.mock.calls.some(
         ([url, init]) => url === '/api/v1/auth/logout' && init?.method === 'POST',

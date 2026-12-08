@@ -10,6 +10,7 @@ import {
   type CountReviewFilter,
   type StockCount,
   localized,
+  moneyFromWire,
 } from '@point/shared';
 import {
   Button,
@@ -17,6 +18,7 @@ import {
   EmptyState,
   ErrorState,
   FormAlert,
+  MoneyText,
   Skeleton,
   toast,
 } from '@point/ui';
@@ -103,6 +105,7 @@ export function CountReviewStep({ count, onBack, onReload }: CountReviewStepProp
       reason:
         line.adjustment_reason === null ? null : localized(line.adjustment_reason, 'name', locale),
       note: line.note,
+      cost: line.last_unit_cost_amount,
     }));
     const { summary } = data;
     body = (
@@ -127,11 +130,24 @@ export function CountReviewStep({ count, onBack, onReload }: CountReviewStepProp
               </dd>
             </div>
           ))}
+          {summary.approx_cost_amount === null ? null : (
+            <div className="col-span-2 grid gap-0.5 sm:col-span-5">
+              <dt className="text-muted-foreground">{t('summary.approxCost')}</dt>
+              <dd className="font-semibold tabular-nums" data-testid="count-summary-approxCost">
+                <MoneyText amount={moneyFromWire(summary.approx_cost_amount)} />
+              </dd>
+            </div>
+          )}
         </dl>
         {rows.length === 0 ? (
           <EmptyState title={t('review.empty')} />
         ) : (
-          <CountTable rows={rows} showExpected testId="count-review-table" />
+          <CountTable
+            rows={rows}
+            showExpected
+            showCost={summary.approx_cost_amount !== null || rows.some((row) => row.cost !== null)}
+            testId="count-review-table"
+          />
         )}
         {summary.uncounted > 0 ? (
           <p role="status" className="text-sm font-semibold" data-testid="count-uncounted-left">

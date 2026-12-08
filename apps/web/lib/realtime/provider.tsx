@@ -18,6 +18,7 @@ import { setApiHandlers } from '../api/client';
 import { reportCaught } from '../observability/browser';
 import { navigation } from '../session/navigate';
 import { loginUrl } from '../session/return-to';
+import { isSigningOut } from '../session/signing-out';
 import { ME_QUERY_KEY } from '../session/use-me';
 import { createRealtimeClient, type RealtimeClient } from './client';
 import { type RealtimeHandler, RealtimeHub, type RealtimeMap } from './hub';
@@ -62,6 +63,8 @@ export function RealtimeProvider({
           // The session layer's 401 path, with the reason of the revoke: no question about unsaved edits,
           // and the calls still in flight must not send the browser there without it (AD-AUTH-01 · UG4).
           onOwnSessionRevoked: (reason) => {
+            // The user's own sign-out is on its way to `/login?reason=1` (`signOut()`); this event is its echo.
+            if (isSigningOut()) return;
             setApiHandlers({});
             latest.current.guard.bypass(() => {
               navigation.assign(
