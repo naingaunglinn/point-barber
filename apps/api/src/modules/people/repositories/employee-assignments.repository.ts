@@ -36,11 +36,11 @@ const dayOf = (date: string): Date => new Date(`${date}T00:00:00Z`);
 
 @Injectable()
 export class EmployeeAssignmentsRepository {
-  /** The branch row locked `FOR SHARE` until commit (add-branch-management D3); false when none. */
-  async lockBranch(tx: Tx, branchId: string): Promise<boolean> {
-    const rows = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id FROM branches WHERE id = ${branchId}::uuid FOR SHARE`;
-    return rows.length > 0;
+  /** The branch row locked `FOR SHARE` until commit (add-branch-management D3), with its status; null when none. */
+  async lockBranch(tx: Tx, branchId: string): Promise<{ readonly status: number } | null> {
+    const rows = await tx.$queryRaw<{ status: number }[]>`
+      SELECT status FROM branches WHERE id = ${branchId}::uuid FOR SHARE`;
+    return rows[0] ?? null;
   }
 
   /** The branches the employee is assigned to on `date` (both ends inclusive), each once, by id. */
