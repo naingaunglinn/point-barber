@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { isPublishedTestSecret } from './turnstile-keys.js';
+
 // The API's environment (CG-SEC-05 · API-SHAPE-02 · design D5 / D9). src/common/config/ is the only
 // place in the API that reads process.env; a missing or malformed variable stops the start with
 // the variable's name — never its value.
@@ -75,6 +77,10 @@ export const apiEnvSchema = z
     S3_SECRET_ACCESS_KEY: z.string().min(1),
     // add-attachments-upload D9 — the host a browser reaches the bucket on, used only inside signed links.
     S3_PUBLIC_ENDPOINT: z.url({ protocol: /^https?$/ }).optional(),
+    // add-public-booking-modal design D3 · CG-SEC-05 · owner PB-A (a): the secret of the website booking's bot
+    // check; required. In `staging` / `production` it may be neither empty nor one of Cloudflare's published
+    // test secrets (the start-up check below).
+    TURNSTILE_SECRET_KEY: z.string().min(1),
   })
   .refine((env) => env.INTERNAL_SSR_KEY !== env.INTERNAL_OPS_KEY, {
     message: 'INTERNAL_SSR_KEY and INTERNAL_OPS_KEY must be different',
@@ -101,6 +107,14 @@ export const apiEnvSchema = z
       issue('RESEND_API_KEY', 'is required');
     if (env.MAIL_TRANSPORT === 'mailpit' && env.SMTP_HOST === undefined)
       issue('SMTP_HOST', 'is required');
+    if (
+      (env.APP_ENV === 'staging' || env.APP_ENV === 'production') &&
+      isPublishedTestSecret(env.TURNSTILE_SECRET_KEY)
+    )
+      issue(
+        'TURNSTILE_SECRET_KEY',
+        'must be the real secret when APP_ENV is staging or production, not a published test secret',
+      );
     if (!env.SESSION_COOKIE_SECURE && env.APP_ENV !== 'development' && env.APP_ENV !== 'test')
       issue('SESSION_COOKIE_SECURE', 'may be false only when APP_ENV is development or test');
   });

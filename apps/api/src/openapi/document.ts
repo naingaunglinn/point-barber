@@ -69,6 +69,7 @@ import {
   customerStatusSchema,
   customerUpdateSchema,
   applyCodeBodySchema,
+  priceOverrideRequestSchema,
   availableCodeSchema,
   discountCodeCreateSchema,
   discountCodeSchema,
@@ -279,6 +280,7 @@ const ID_PARAMETER = {
   required: true,
   schema: { type: 'string', format: 'uuid' },
 };
+const ITEM_ID_PARAMETER = { ...ID_PARAMETER, name: 'item_id' };
 
 // add-reports-sales task 1.12 — P8.RPT.01 – .06 as OpenAPI Part 8 lists them (P8.RPT.07, report ⑥, comes with its
 // part; P8.RPT.08 – .11 are add-reports-operations's). The query parameters are the ones of §12; the request schemas of each report are in packages/shared.
@@ -2248,6 +2250,21 @@ const DISCOUNT_CODE_PATHS = {
   },
 };
 
+// add-price-override task 1.2 — P4.SAL.07 as OpenAPI Part 4 writes it.
+const PRICE_OVERRIDE_PATHS = {
+  '/sales/{id}/items/{item_id}/price': {
+    post: {
+      tags: ['sales'],
+      operationId: 'saleItemPriceOverride',
+      summary: 'Price override / reset (P4.SAL.07) — D-SVC-04/06, F-P4-03',
+      'x-permission': 'sale.override_price (branch data)',
+      parameters: [ID_PARAMETER, ITEM_ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('PriceOverrideRequest') },
+      responses: { ...SALE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+};
+
 // add-settings-store task 3.12 — the settings reads P1.SET.01 / 02 / 05 as Part 1 v1.7 writes them.
 const settingsOk = (schema: JsonSchema) => ({
   description: 'OK',
@@ -3189,6 +3206,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...CATALOGUE_PATHS,
       ...REPORT_PATHS,
       ...DISCOUNT_CODE_PATHS,
+      ...PRICE_OVERRIDE_PATHS,
     },
     components: {
       schemas: {
@@ -3246,6 +3264,8 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         DiscountCodeUpdate: schema(discountCodeUpdateSchema, 'input'),
         AvailableCode: schema(availableCodeSchema),
         ApplyDiscountCode: schema(applyCodeBodySchema, 'input'),
+        // add-price-override task 1.2 — the body of P4.SAL.07.
+        PriceOverrideRequest: schema(priceOverrideRequestSchema, 'input'),
         DurationRange: schema(durationRangeSchema),
         // add-payment-collector-picker task 1.2 — P4.SAL.14 / P4.PAY.04 (Part 4 v1.3).
         Collector: schema(collectorSchema),

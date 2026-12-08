@@ -18,6 +18,7 @@ beforeEach(() => {
   vi.stubEnv('API_INTERNAL_BASE', 'http://api:3001/api/v1');
   vi.stubEnv('APP_ENV', 'test');
   vi.stubEnv('INTERNAL_SSR_KEY', SSR);
+  vi.stubEnv('TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
   vi.stubEnv('INTERNAL_REVALIDATE_KEY', HOOK);
   revalidateTag.mockReset();
 });
