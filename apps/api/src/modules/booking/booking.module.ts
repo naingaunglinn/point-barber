@@ -60,6 +60,7 @@ import { BusyBlocksRepository } from './repositories/busy-blocks.repository.js';
 import { CalendarRepository } from './repositories/calendar.repository.js';
 import { CancelReasonsRepository } from './repositories/cancel-reasons.repository.js';
 import { CaptchaVerifier, TurnstileVerifier } from './public/captcha-verifier.js';
+import { ManageLink } from './public/manage-link.js';
 import { OneActiveBooking } from './public/one-active-booking.js';
 import { PublicBookingController } from './public/public-booking.controller.js';
 import { PublicBookingCreate } from './public/public-booking-create.js';
@@ -151,6 +152,7 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     PublicBookingCreate,
     PublicBookingView,
     OneActiveBooking,
+    ManageLink,
   ],
   exports: [
     Customers,
