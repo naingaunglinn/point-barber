@@ -133,6 +133,7 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       // add-payroll-runs A2b — P5.RUN.01 – 03 and 15.
       '/payroll-runs',
       '/payroll-runs/{id}',
+      '/payroll-runs/{id}/calculate',
       '/payroll-runs/{id}/cancel',
       '/product-categories',
       '/product-categories/order',
