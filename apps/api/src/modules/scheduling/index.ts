@@ -43,6 +43,7 @@ export {
 } from './availability/visit-busy-port.js';
 // add-availability-lookup (design D3 · D11 part A4): the function every booking path calls, and what it answers.
 export { Availability } from './availability/availability.js';
+export { toDatesDto, toSlotsDto } from './availability/availability-dto.js';
 export type {
   AvailabilityDay,
   AvailabilityDays,
