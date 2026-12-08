@@ -95,7 +95,7 @@ describe('add-role-permission-matrix · access · The permission catalogue', () 
     expect(res.status).toBe(200);
     const items = res.body.items as { code: string; module: string; kind: string; level: string }[];
     // A row of the table with no entry in `permissions.json` (the fixture codes of other tests) is not listed.
-    const known = new Set(PERMISSIONS.map((entry) => entry.code));
+    const known = new Set<string>(PERMISSIONS.map((entry) => entry.code));
     const stored = (
       await t.prisma.permissions.findMany({ where: { archived_at: null }, select: { code: true } })
     ).filter((row) => known.has(row.code));
