@@ -38,7 +38,7 @@ export class GoogleController {
     @ZQuery(googleStartQuerySchema) query: GoogleStartQuery,
     @Res() res: Response,
   ): Promise<void> {
-    const { location, state } = await this.google.start(query);
+    const { location, state } = await this.google.start(query, requestMeta());
     res.append('Set-Cookie', stateCookie(state, 600, this.config.env.SESSION_COOKIE_SECURE));
     res.redirect(302, location);
   }

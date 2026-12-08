@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { AppConfig } from '../src/common/config/config.js';
 import { RateLimiter } from '../src/modules/platform/index.js';
-import { finishFlow, newVerifier, poll, startFlow } from './helpers/handoff.js';
+import { finishFlow, memberOf, newVerifier, poll, startFlow } from './helpers/handoff.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 import { OidcStub } from './support/oidc-stub.js';
 
@@ -37,13 +37,15 @@ const rowsOf = (res: { headers: Record<string, unknown> }) =>
   t.prisma.audit_events.findMany({ where: { request_id: res.headers['x-request-id'] as string } });
 
 describe('add-android-shell · auth · The callback parks the session for the shell and the PWA', () => {
-  it('Scenario: The shell’s callback — 302 to the deep link, no session cookie, one new session row', async () => {
+  it('Scenario: The shell’s callback — 302 to the deep link with a one-time code, no session cookie, one new session row', async () => {
     const verifier = newVerifier();
     const flow = await startFlow(t, 'shell', verifier);
     const before = await sessionsOf(U.E004);
     const res = await finishFlow(t, stub, flow, aung);
     expect(res.status).toBe(302);
-    expect(res.headers.location).toBe('point://auth/handoff?done=1');
+    expect(res.headers.location).toMatch(
+      /^point:\/\/auth\/handoff\?done=1&code=[A-Za-z0-9_-]{43}$/,
+    );
     expect(cookiesOf(res).some((cookie) => cookie.startsWith('point_session='))).toBe(false);
     expect(cookiesOf(res)).toContainEqual(expect.stringMatching(/^point_oauth_state=; Max-Age=0/));
     expect(await sessionsOf(U.E004)).toBe(before + 1);
@@ -51,11 +53,29 @@ describe('add-android-shell · auth · The callback parks the session for the sh
     expect(await rowsOf(res)).toStrictEqual([]);
   });
 
-  it('Scenario: The installed iPhone app’s callback — 302 to the staff host page, no cookie', async () => {
-    const flow = await startFlow(t, 'pwa', newVerifier());
+  it('every shell callback makes a new one-time code', async () => {
+    const codes: string[] = [];
+    for (let n = 0; n < 2; n += 1) {
+      const flow = await startFlow(t, 'shell', newVerifier());
+      codes.push(memberOf(await finishFlow(t, stub, flow, aung), 'code'));
+    }
+    expect(codes[0]).not.toBe(codes[1]);
+  });
+
+  it('Scenario: The installed iPhone app’s callback — 302 to the confirm page, and no session exists yet', async () => {
+    const verifier = newVerifier();
+    const flow = await startFlow(t, 'pwa', verifier);
+    const before = await sessionsOf(U.E004);
     const res = await finishFlow(t, stub, flow, aung);
-    expect(res.headers.location).toBe(`${t.app.get(AppConfig).env.APP_ORIGIN}/auth/handoff?done=1`);
+    expect(res.status).toBe(302);
+    expect(String(res.headers.location)).toContain(
+      `${t.app.get(AppConfig).env.APP_ORIGIN}/auth/handoff/confirm?ticket=`,
+    );
+    expect(memberOf(res, 'ticket')).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(cookiesOf(res).some((cookie) => cookie.startsWith('point_session='))).toBe(false);
+    expect(await sessionsOf(U.E004)).toBe(before);
+    expect(await rowsOf(res)).toStrictEqual([]);
+    expect((await poll(t, verifier)).status).toBe(202);
   });
 
   it('a shell flow ignores the browser’s own session cookie: nothing is revoked at the callback', async () => {
@@ -104,7 +124,7 @@ describe('add-android-shell · auth · The callback parks the session for the sh
   });
 
   it('the activation of an invited user and the stored Google account happen at the callback', async () => {
-    const flow = await startFlow(t, 'pwa', newVerifier());
+    const flow = await startFlow(t, 'shell', newVerifier());
     const res = await finishFlow(t, stub, flow, {
       sub: 'g-4004',
       email: 'thida@point.test',

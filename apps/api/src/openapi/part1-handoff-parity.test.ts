@@ -6,6 +6,9 @@ import { z } from 'zod';
 // against Part 1 v1.14 of the OpenAPI (point-sdd docs/api/openapi/part1-foundation.yaml). Part 1 lives
 // in point-sdd, which CI does not check out, so the members are copied here from `authGoogleStart` and
 // `authHandoff`; the full comparison (`openapi:check`) is add-ci-guard-rails.
+// The one-time `code` of the shell and the two confirm calls of the iPhone app (owner A+B, 08/Dec/2026,
+// ADR-005 Amendment) are not in Part 1 v1.14 yet; the spec-writer's update adds them, and this test then
+// gains their members.
 const CONTRACT = {
   client: { type: 'string', enum: ['web', 'shell', 'pwa'], default: 'web' },
   challenge: { pattern: '^[A-Za-z0-9_-]{43}$' },

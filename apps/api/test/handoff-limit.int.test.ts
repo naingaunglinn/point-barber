@@ -1,7 +1,15 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { RateLimiter } from '../src/modules/platform/index.js';
-import { finishFlow, newVerifier, poll, startFlow } from './helpers/handoff.js';
+import {
+  confirmInfo,
+  decide,
+  finishFlow,
+  memberOf,
+  newVerifier,
+  poll,
+  startFlow,
+} from './helpers/handoff.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 import { latestCode, requestCode, sessionCookieOf, verify } from './helpers/sign-in.js';
 import { OidcStub } from './support/oidc-stub.js';
@@ -44,8 +52,8 @@ describe('add-android-shell · auth · The hand-off is rate-limited by its faile
       expect(res.status).toBe(202);
     }
     at('10:04:01');
-    await finishFlow(t, stub, flow, aung);
-    const done = await poll(t, verifier, { ip });
+    const code = memberOf(await finishFlow(t, stub, flow, aung), 'code');
+    const done = await poll(t, verifier, { ip, code });
     expect(done.status).toBe(200);
   });
 
@@ -53,7 +61,7 @@ describe('add-android-shell · auth · The hand-off is rate-limited by its faile
     const ip = '203.0.113.72';
     const verifier = newVerifier();
     const flow = await startFlow(t, 'shell', verifier);
-    await finishFlow(t, stub, flow, aung);
+    const code = memberOf(await finishFlow(t, stub, flow, aung), 'code');
     at('10:00:00');
     for (let n = 0; n < 10; n += 1) {
       const res = await poll(t, newVerifier(), { ip });
@@ -67,15 +75,42 @@ describe('add-android-shell · auth · The hand-off is rate-limited by its faile
     expect(eleventh.body).toMatchObject({ code: 'rate_limited', retry_after: 3360 });
     expect(eleventh.headers['retry-after']).toBe('3360');
     // The valid poll of the same IP is refused before the look-up, and the session stays parked.
-    const valid = await poll(t, verifier, { ip });
+    const valid = await poll(t, verifier, { ip, code });
     expect(valid.status).toBe(429);
     expect(valid.headers['set-cookie']).toBeUndefined();
     expect(await audits()).toBe(rows);
     // Another IP collects it (still inside its 5 minutes); the hour passing frees the first IP.
     at('10:04:30');
-    expect((await poll(t, verifier, { ip: '203.0.113.73' })).status).toBe(200);
+    expect((await poll(t, verifier, { ip: '203.0.113.73', code })).status).toBe(200);
     at('11:00:00');
     expect((await poll(t, newVerifier(), { ip })).status).toBe(401);
+  });
+
+  it('Scenario: A wrong one-time code counts as a failure — the 11th call is refused, the right code too', async () => {
+    const ip = '203.0.113.79';
+    const verifier = newVerifier();
+    const flow = await startFlow(t, 'shell', verifier);
+    const code = memberOf(await finishFlow(t, stub, flow, aung), 'code');
+    for (let n = 0; n < 10; n += 1) {
+      expect((await poll(t, verifier, { ip, code: newVerifier() })).status).toBe(401);
+    }
+    expect((await poll(t, verifier, { ip, code: newVerifier() })).status).toBe(429);
+    expect((await poll(t, verifier, { ip, code })).status).toBe(429);
+    expect((await poll(t, verifier, { ip: '203.0.113.80', code })).status).toBe(200);
+  });
+
+  it('Scenario: The confirm page shares the counter — unknown tickets count, a valid one is refused after 10', async () => {
+    const ip = '203.0.113.81';
+    const flow = await startFlow(t, 'pwa', newVerifier());
+    const ticket = memberOf(await finishFlow(t, stub, flow, aung), 'ticket');
+    for (let n = 0; n < 5; n += 1)
+      expect((await confirmInfo(t, newVerifier(), ip)).status).toBe(401);
+    for (let n = 0; n < 5; n += 1) {
+      expect((await decide(t, newVerifier(), 'cancel', { ip })).status).toBe(401);
+    }
+    expect((await confirmInfo(t, ticket, ip)).status).toBe(429);
+    expect((await decide(t, ticket, 'continue', { ip })).status).toBe(429);
+    expect((await decide(t, ticket, 'cancel', { ip: '203.0.113.82' })).status).toBe(200);
   });
 
   it('Scenario: A malformed verifier is not counted — 11 answers 400, then 401 not 429', async () => {

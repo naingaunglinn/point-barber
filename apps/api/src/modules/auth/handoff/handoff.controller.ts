@@ -1,11 +1,20 @@
-import { Controller, Header, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
-import { ErrorCode, type HandoffBody, type MeResponse, handoffBodySchema } from '@point/shared';
+import { Controller, Get, Header, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
+import {
+  ErrorCode,
+  type HandoffBody,
+  type HandoffConfirmBody,
+  type HandoffConfirmQuery,
+  type MeResponse,
+  handoffBodySchema,
+  handoffConfirmBodySchema,
+  handoffConfirmQuerySchema,
+} from '@point/shared';
 import type { Request, Response } from 'express';
 
 import { Public } from '../../../common/access/public.decorator.js';
 import { AppConfig } from '../../../common/config/config.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
-import { ZBody } from '../../../common/http/zod-validation.pipe.js';
+import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
 import { MeService } from '../me/me.service.js';
 import { SESSION_COOKIE, readCookie, sessionCookie } from '../session/session-cookie.js';
@@ -38,6 +47,7 @@ export class HandoffController {
     const replacesToken = readCookie(req.header('cookie'), SESSION_COOKIE);
     const outcome = await this.handoff.collect(
       body.verifier,
+      body.code,
       requestMeta(replacesToken === undefined ? {} : { replacesToken }),
     );
     switch (outcome.kind) {
@@ -55,5 +65,37 @@ export class HandoffController {
         );
         return this.me.build(outcome.userId, outcome.sessionId);
     }
+  }
+
+  /** The confirm page of the installed iPhone app asks which device the sign-in was started on. */
+  @Get('confirm')
+  @Header('Cache-Control', 'no-store')
+  @Public()
+  async confirmInfo(
+    @ZQuery(handoffConfirmQuerySchema) query: HandoffConfirmQuery,
+  ): Promise<{ device_label: string | null }> {
+    const outcome = await this.handoff.confirmInfo(query.ticket, requestMeta());
+    if (outcome.kind === 'rate_limited') throw rateLimited(outcome.retryAfter);
+    if (outcome.kind === 'invalid') {
+      throw new ProblemException(ErrorCode.HANDOFF_INVALID, HttpStatus.UNAUTHORIZED);
+    }
+    return { device_label: outcome.deviceLabel };
+  }
+
+  /** Continue creates and parks the session; Cancel ends the flow as a failed sign-in. One use. */
+  @Post('confirm')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  @Public()
+  @Audited({ actions: ['login.failed'] })
+  async confirm(
+    @ZBody(handoffConfirmBodySchema) body: HandoffConfirmBody,
+  ): Promise<{ location: string }> {
+    const outcome = await this.handoff.decide(body.ticket, body.decision, requestMeta());
+    if (outcome.kind === 'rate_limited') throw rateLimited(outcome.retryAfter);
+    if (outcome.kind === 'invalid') {
+      throw new ProblemException(ErrorCode.HANDOFF_INVALID, HttpStatus.UNAUTHORIZED);
+    }
+    return { location: outcome.location };
   }
 }
