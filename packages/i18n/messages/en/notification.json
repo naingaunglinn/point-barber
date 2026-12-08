@@ -1,4 +1,7 @@
 {
+  "booking": {
+    "new": "New booking: {customer} on {date} at {time}"
+  },
   "job": {
     "failed": "Background job {job_name} failed after {attempts} attempts."
   },
@@ -16,7 +19,10 @@
     "level_mismatch": "Nightly stock check: {count} quantities differ from the movement ledger.",
     "low": "Low stock: {quantity_on_hand} left, at or below the threshold of {threshold}. Open to see the product.",
     "purchase_post_requested": "A purchase is waiting to post — {line_count} line(s).",
-    "purchase_posted": "Your purchase was posted — {line_count} line(s) are in stock."
+    "purchase_posted": "Your purchase was posted — {line_count} line(s) are in stock.",
+    "transfer_difference": "A transfer arrived with a difference — short {short}, over {over}.",
+    "transfer_received": "Your transfer was received — {received} of {sent} pcs.",
+    "transfer_sent": "Stock is on its way to you — {line_count} line(s). Receive it when it arrives."
   },
   "unknown": "You have a new notification."
 }

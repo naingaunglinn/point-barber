@@ -15,7 +15,7 @@ import type { GrantSet } from '../../../common/access/grant-set.js';
 import { Clock } from '../../../common/clock/clock.js';
 import { TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
-import { RequestContext } from '../../../common/http/request-context.js';
+import { callerUserId } from '../attendance/caller.js';
 import { uuidV7 } from '../../../common/http/uuid-v7.js';
 import { PayrollLock } from '../../payroll/index.js';
 import { Assignments } from '../../people/index.js';
@@ -237,7 +237,7 @@ export class ShiftWriter {
         await this.detector.redetect(tx, {
           employee_id: employeeId,
           dates: [date],
-          actor_user_id: RequestContext.current()?.user_id ?? null,
+          actor_user_id: callerUserId(),
         });
       }
       const warning = await this.outsideShift.check(tx, employeeId, [date]);

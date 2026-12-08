@@ -8,6 +8,7 @@ import { PeopleModule } from '../people/index.js';
 import { Jobs, PlatformModule, TodayBranchRegistry, WebsiteShifts } from '../platform/index.js';
 import { AttendanceAccess } from './attendance/attendance-access.js';
 import { AttendanceDetector } from './attendance/attendance-detector.js';
+import { Redetection } from './attendance/redetection.js';
 import { AttendanceEvents } from './attendance/attendance-events.js';
 import { AttendanceExceptionsController } from './attendance/attendance-exceptions.controller.js';
 import { AttendanceListView } from './attendance/attendance-list-view.js';
@@ -143,6 +144,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     ShiftWritesRepository,
     ManualDay,
     AttendanceDetector,
+    Redetection,
     ShiftWriter,
     DayResetter,
     ShiftAccess,
