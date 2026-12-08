@@ -23,6 +23,7 @@ export function MonthStepper({
     <div className="flex items-center justify-between gap-2" data-testid="earnings-month-stepper">
       <Button
         variant="ghost"
+        iconOnly
         icon={<ChevronLeft aria-hidden />}
         aria-label={t('previous')}
         data-testid="earnings-previous"
@@ -36,6 +37,7 @@ export function MonthStepper({
       ) : (
         <Button
           variant="ghost"
+          iconOnly
           icon={<ChevronRight aria-hidden />}
           aria-label={t('next')}
           data-testid="earnings-next"
