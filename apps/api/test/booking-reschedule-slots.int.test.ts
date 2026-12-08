@@ -127,7 +127,7 @@ describe('the reschedule availability reads (P3.BKG.11 · P3.BKG.12)', () => {
 
   it('Scenario: its own time is offered — 2:00 PM with the block 2:00 – 2:30 PM', async () => {
     const su = await w.su();
-    const res = await w.get(who.hnin, slots(su, 'date=2026-10-05'));
+    const res = await w.getAs(who.hnin, slots(su, 'date=2026-10-05'));
     expect(res.status).toBe(200);
     expect(res.body.slots).toContainEqual(
       expect.objectContaining({
@@ -141,7 +141,7 @@ describe('the reschedule availability reads (P3.BKG.11 · P3.BKG.12)', () => {
   it('Scenario: only the kept haircut — duration 30 and block 30', async () => {
     const phyo = await w.phyo();
     const [haircut] = await w.itemIds(phyo);
-    const res = await w.get(who.hnin, slots(phyo, `date=2026-10-06&keep=${haircut}`));
+    const res = await w.getAs(who.hnin, slots(phyo, `date=2026-10-06&keep=${haircut}`));
     expect([res.status, res.body.duration_minutes, res.body.block_minutes]).toStrictEqual([
       200, 30, 30,
     ]);
@@ -149,19 +149,19 @@ describe('the reschedule availability reads (P3.BKG.11 · P3.BKG.12)', () => {
 
   it('Scenario: neither keep nor item — every item kept, 45 minutes', async () => {
     const phyo = await w.phyo();
-    const res = await w.get(who.hnin, slots(phyo, 'date=2026-10-06'));
+    const res = await w.getAs(who.hnin, slots(phyo, 'date=2026-10-06'));
     expect([res.body.duration_minutes, res.body.block_minutes]).toStrictEqual([45, 45]);
   });
 
   it('Scenario: item= only — timed by the quote (Shave 15 minutes)', async () => {
     const phyo = await w.phyo();
-    const res = await w.get(who.hnin, slots(phyo, `date=2026-10-06&item=${S.SHAVE}`));
+    const res = await w.getAs(who.hnin, slots(phyo, `date=2026-10-06&item=${S.SHAVE}`));
     expect([res.body.duration_minutes, res.body.block_minutes]).toStrictEqual([15, 15]);
   });
 
   it('Scenario: another barber re-times every item by the quote — Haircut of Ko Aung for BK-PHYO', async () => {
     const phyo = await w.phyo();
-    const res = await w.get(who.hnin, slots(phyo, `date=2026-10-06&employee_id=${E.E004}`));
+    const res = await w.getAs(who.hnin, slots(phyo, `date=2026-10-06&employee_id=${E.E004}`));
     expect(res.status).toBe(200);
     expect(
       res.body.slots.every((slot: { employee_ids: string[] }) =>
@@ -174,14 +174,14 @@ describe('the reschedule availability reads (P3.BKG.11 · P3.BKG.12)', () => {
     const su = await w.su();
     const phyo = await w.phyo();
     const [foreign] = await w.itemIds(su);
-    const res = await w.get(who.hnin, slots(phyo, `date=2026-10-06&keep=${foreign}`));
+    const res = await w.getAs(who.hnin, slots(phyo, `date=2026-10-06&keep=${foreign}`));
     expect([res.status, res.body.code]).toStrictEqual([404, 'not_found']);
   });
 
   it('Scenario: the date strip — 15 dates from 05/Oct to 19/Oct, 07/Oct closed', async () => {
     const su = await w.su();
     await closureRow(w.prisma, { branch: B3, start: '2026-10-07', end: '2026-10-07' });
-    const res = await w.get(who.aung, `/v1/bookings/${su}/availability/dates`);
+    const res = await w.getAs(who.aung, `/v1/bookings/${su}/availability/dates`);
     expect(res.status).toBe(200);
     expect(res.body.dates).toHaveLength(15);
     expect(res.body.dates[0].date).toBe('2026-10-05');
