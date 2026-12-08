@@ -7,6 +7,7 @@ import {
   LeaveStatus,
   PayrollRunStatus,
   ScopeType,
+  businessDateOf,
 } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -324,8 +325,8 @@ describe('add-attendance-records · attendance · An exception becomes leave, fr
       day_portion: DayPortion.FULL,
       requested_by_user_id: users.E002,
     });
-    expect(leave.start_date.toISOString().slice(0, 10)).toBe('2026-10-03');
-    expect(leave.end_date.toISOString().slice(0, 10)).toBe('2026-10-03');
+    expect(businessDateOf(leave.start_date)).toBe('2026-10-03');
+    expect(businessDateOf(leave.end_date)).toBe('2026-10-03');
     // Re-detection of the new leave voided the exception on the way; the resolution is the final state (D9).
     expect(res.body).toMatchObject({ status: Status.LEAVE, leave_id: leave.id });
     expect(await row(id)).toMatchObject({

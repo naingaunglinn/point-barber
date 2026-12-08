@@ -3,6 +3,7 @@ import adjustmentReasonsEn from '../messages/en/adjustment_reasons.json';
 import attachmentEn from '../messages/en/attachment.json';
 import attendanceEn from '../messages/en/attendance.json';
 import authEn from '../messages/en/auth.json';
+import bookingEn from '../messages/en/booking.json';
 import branchEn from '../messages/en/branch.json';
 import cancelReasonEn from '../messages/en/cancelReason.json';
 import commissionEn from '../messages/en/commission.json';
@@ -33,6 +34,8 @@ import receiptEn from '../messages/en/receipt.json';
 import receiptsEn from '../messages/en/receipts.json';
 import reportEn from '../messages/en/report.json';
 import reportsEn from '../messages/en/reports.json';
+import roleEn from '../messages/en/role.json';
+import rolesEn from '../messages/en/roles.json';
 import scheduleEn from '../messages/en/schedule.json';
 import searchEn from '../messages/en/search.json';
 import servicesEn from '../messages/en/services.json';
@@ -50,6 +53,7 @@ import adjustmentReasonsMy from '../messages/my/adjustment_reasons.json';
 import attachmentMy from '../messages/my/attachment.json';
 import attendanceMy from '../messages/my/attendance.json';
 import authMy from '../messages/my/auth.json';
+import bookingMy from '../messages/my/booking.json';
 import branchMy from '../messages/my/branch.json';
 import cancelReasonMy from '../messages/my/cancelReason.json';
 import commissionMy from '../messages/my/commission.json';
@@ -80,6 +84,8 @@ import receiptMy from '../messages/my/receipt.json';
 import receiptsMy from '../messages/my/receipts.json';
 import reportMy from '../messages/my/report.json';
 import reportsMy from '../messages/my/reports.json';
+import roleMy from '../messages/my/role.json';
+import rolesMy from '../messages/my/roles.json';
 import scheduleMy from '../messages/my/schedule.json';
 import searchMy from '../messages/my/search.json';
 import servicesMy from '../messages/my/services.json';
@@ -103,6 +109,7 @@ const MESSAGES = {
     attachment: attachmentEn,
     attendance: attendanceEn,
     auth: authEn,
+    booking: bookingEn,
     branch: branchEn,
     cancelReason: cancelReasonEn,
     commission: commissionEn,
@@ -133,6 +140,8 @@ const MESSAGES = {
     receipts: receiptsEn,
     report: reportEn,
     reports: reportsEn,
+    role: roleEn,
+    roles: rolesEn,
     schedule: scheduleEn,
     search: searchEn,
     services: servicesEn,
@@ -152,6 +161,7 @@ const MESSAGES = {
     attachment: attachmentMy,
     attendance: attendanceMy,
     auth: authMy,
+    booking: bookingMy,
     branch: branchMy,
     cancelReason: cancelReasonMy,
     commission: commissionMy,
@@ -182,6 +192,8 @@ const MESSAGES = {
     receipts: receiptsMy,
     report: reportMy,
     reports: reportsMy,
+    role: roleMy,
+    roles: rolesMy,
     schedule: scheduleMy,
     search: searchMy,
     services: servicesMy,

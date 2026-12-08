@@ -5,6 +5,7 @@ import {
   isDiscountRequestPending,
   isEmployeeCodeTaken,
   isLeaveTypeNameTaken,
+  isPayrollCategoryNameTaken,
   isPayrollRunOverlap,
   isUserEmailTaken,
   isVisitOnePerBooking,
@@ -90,5 +91,20 @@ describe('isUserEmailTaken and isEmployeeCodeTaken (add-employee-management desi
     expect(isEmployeeCodeTaken(violation('employees_company_id_employee_code_idx'))).toBe(true);
     expect(isEmployeeCodeTaken(violation('users_email_key'))).toBe(false);
     expect(isUserEmailTaken(new Error('boom'))).toBe(false);
+  });
+});
+
+describe('isPayrollCategoryNameTaken', () => {
+  it('matches a unique violation of payroll_line_categories_name_active, from a model call or a raw query', () => {
+    expect(isPayrollCategoryNameTaken(violation('payroll_line_categories_name_active'))).toBe(true);
+    expect(
+      isPayrollCategoryNameTaken(violation('payroll_line_categories_name_active', 'P2010')),
+    ).toBe(true);
+  });
+
+  it('does not match the system-code index, another index or a value that is not an error', () => {
+    expect(isPayrollCategoryNameTaken(violation('payroll_line_categories_system_uq'))).toBe(false);
+    expect(isPayrollCategoryNameTaken(violation('leave_types_name_active'))).toBe(false);
+    expect(isPayrollCategoryNameTaken(null)).toBe(false);
   });
 });
