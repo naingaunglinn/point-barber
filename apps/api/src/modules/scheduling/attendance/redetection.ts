@@ -166,7 +166,7 @@ export class Redetection {
       const item = holds.get(key);
       seen.add(key);
       if (status === AttendanceExceptionStatus.OPEN) {
-        await this.reconcileOpen(
+        const voided = await this.reconcileOpen(
           tx,
           row,
           item,
@@ -174,6 +174,7 @@ export class Redetection {
           input,
           ctx,
         );
+        if (voided && row.exception_type === AttendanceExceptionType.ABSENT) absentVoided += 1;
       } else if (
         !(
           row.exception_type === AttendanceExceptionType.ABSENT &&
