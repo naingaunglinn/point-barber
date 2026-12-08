@@ -139,7 +139,7 @@ const text = z.string();
 const maybeText = z.string().nullable();
 
 /** OpenAPI `PublicBranch` — what the website shows of a branch (the same members as the info pages). */
-export const publicBranchSchema = z.strictObject({
+export const publicBookingBranchSchema = z.strictObject({
   code: text,
   name_mm: text,
   name_en: maybeText,
@@ -160,7 +160,7 @@ export const publicVariantCellSchema = z.strictObject({
 });
 
 /** OpenAPI `PublicService` — `price_amount` is the branch-level price of a SIMPLE service (OPEN-35). */
-export const publicServiceSchema = z.strictObject({
+export const publicBookingServiceSchema = z.strictObject({
   id: z.uuid(),
   category_id: z.uuid(),
   name_mm: text,
@@ -184,7 +184,7 @@ export const publicServiceSchema = z.strictObject({
 });
 
 /** OpenAPI `PublicBarber` — photo and specialty only when `public_profile` is on (FE-BK-07). */
-export const publicBarberSchema = z.strictObject({
+export const publicBookingBarberSchema = z.strictObject({
   id: z.uuid(),
   name_mm: text,
   name_en: maybeText,
@@ -197,7 +197,7 @@ export const publicBarberSchema = z.strictObject({
 
 /** OpenAPI `PublicBookingOptions` (P3.PUB.01). */
 export const publicBookingOptionsSchema = z.strictObject({
-  branch: publicBranchSchema,
+  branch: publicBookingBranchSchema,
   location_type: z.literal([LocationType.BRANCH, LocationType.HOME]),
   home_available: z.boolean(),
   categories: z.array(
@@ -208,8 +208,8 @@ export const publicBookingOptionsSchema = z.strictObject({
       sort_order: z.int(),
     }),
   ),
-  services: z.array(publicServiceSchema),
-  barbers: z.array(publicBarberSchema),
+  services: z.array(publicBookingServiceSchema),
+  barbers: z.array(publicBookingBarberSchema),
   transport_fee_amount: wireAmount.nullable(),
   rules: z.strictObject({
     slot_interval_minutes: z.int(),
@@ -303,7 +303,7 @@ export const publicBookingItemSchema = z.strictObject({
  */
 export const publicBookingSchema = z.strictObject({
   status: codeOf(BookingStatus),
-  branch: publicBranchSchema,
+  branch: publicBookingBranchSchema,
   location_type: z.literal([LocationType.BRANCH, LocationType.HOME]),
   home_address: maybeText,
   home_address_note: maybeText,
