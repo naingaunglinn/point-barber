@@ -220,6 +220,32 @@ export class SaleItemsRepository {
     });
   }
 
+  /**
+   * The charged price of a line (P4.SAL.07 · add-price-override design D1 step 7): the price, the reason and the
+   * person in one `UPDATE`, so `sale_items_override_chk` sees the three together. A reset (price = list price)
+   * passes NULL reason and person; the list price and the description are never touched (D-SVC-04).
+   */
+  async setPrice(
+    tx: Tx,
+    id: string,
+    change: {
+      readonly unit_price_amount: bigint;
+      readonly reason: string | null;
+      readonly by_user_id: string | null;
+      readonly at: Date;
+    },
+  ): Promise<void> {
+    await tx.sale_items.update({
+      where: { id },
+      data: {
+        unit_price_amount: change.unit_price_amount,
+        price_override_reason: change.reason,
+        price_override_by_user_id: change.by_user_id,
+        updated_at: change.at,
+      },
+    });
+  }
+
   async markRemoved(
     tx: Tx,
     id: string,

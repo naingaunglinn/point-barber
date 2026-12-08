@@ -109,6 +109,7 @@ const PART8: Record<string, Schema> = {
       file_name: { type: ['string', 'null'] },
       size_bytes: { type: ['integer', 'null'] },
       error_code: { type: ['string', 'null'] },
+      error_params: { type: ['object', 'null'], additionalProperties: { type: 'number' } },
       created_at: dateTime,
       completed_at: { type: ['string', 'null'], format: 'date-time' },
       expires_at: { type: ['string', 'null'], format: 'date-time' },
@@ -285,5 +286,29 @@ describe('generated schemas = OpenAPI Part 8 (add-attachments-upload task 1.5 ·
   it.each(Object.keys(PART8))('%s', (name) => {
     expect(generated[name], name).toBeDefined();
     expectParity(PART8[name] as Schema, generated[name] as Schema, name);
+  });
+});
+
+// add-data-export task 3.7 - P8.EXP.01 - 04: the operations and the status codes of part8-platform.yaml
+// (`/exports`, `/exports/{id}`, `/exports/{id}/url`), with the 403 of the link (owner R3 = B).
+type Operation = { responses?: Record<string, { content?: Record<string, { schema?: Schema }> }> };
+const EXPORT_OPERATIONS: readonly [string, 'get' | 'post', string, readonly string[], string][] = [
+  ['/exports', 'post', 'exportCreate', ['200', '202', '400', '401', '403', '422'], 'Export'],
+  ['/exports', 'get', 'exportList', ['200', '401'], ''],
+  ['/exports/{id}', 'get', 'exportGet', ['200', '401', '404'], 'Export'],
+  ['/exports/{id}/url', 'get', 'exportUrl', ['200', '401', '403', '404', '409'], 'SignedUrl'],
+];
+
+describe('export operations = OpenAPI Part 8 (add-data-export task 3.7)', () => {
+  const paths = buildOpenApiDocument('0.0.0').paths as Record<string, Record<string, Operation>>;
+  it.each(EXPORT_OPERATIONS)('%s %s', (path, method, operationId, codes, ref) => {
+    const operation = paths[path]?.[method] as (Operation & { operationId?: string }) | undefined;
+    expect(operation?.operationId).toBe(operationId);
+    expect(Object.keys(operation?.responses ?? {}).sort()).toStrictEqual([...codes].sort());
+    const ok = operation?.responses?.[method === 'post' ? '202' : '200'];
+    if (ref !== '')
+      expect(ok?.content?.['application/json']?.schema).toStrictEqual({
+        $ref: `#/components/schemas/${ref}`,
+      });
   });
 });

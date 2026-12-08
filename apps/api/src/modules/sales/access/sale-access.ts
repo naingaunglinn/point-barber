@@ -29,6 +29,7 @@ export const SALE_ROUTES = [
   routeKey('POST', '/v1/sales/:id/items'),
   routeKey('PATCH', '/v1/sales/:id/items/:item_id'),
   routeKey('POST', '/v1/sales/:id/items/:item_id/remove'),
+  routeKey('POST', '/v1/sales/:id/items/:item_id/price'),
   routeKey('POST', '/v1/sales/:id/cancel'),
   routeKey('POST', '/v1/sales/:id/finish'),
   routeKey('POST', '/v1/sales/:id/payments'),

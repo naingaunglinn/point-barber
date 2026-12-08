@@ -68,6 +68,8 @@ export const exportSchema = z.strictObject({
   file_name: z.string().nullish(),
   size_bytes: z.int().nullish(),
   error_code: z.string().nullish(),
+  /** The numeric context of the failed code (`max_days`, `row_count`, `max_rows`); numbers only. */
+  error_params: z.record(z.string(), z.number()).nullish(),
   created_at: wireDateTime,
   completed_at: wireDateTime.nullish(),
   expires_at: wireDateTime.nullish(),

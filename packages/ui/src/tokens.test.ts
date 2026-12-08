@@ -145,6 +145,23 @@ describe('tokens.css — fonts and the two component variables per tree', () => 
     expect(myanmar).toBe("'Inter', 'Manrope', var(--font-myanmar), system-ui, sans-serif");
   });
 
+  // FE-VIS-02: the site draws Archivo Black, Roboto, Pyidaungsu and Inter only. Manrope (the staff font) is not in its
+  // numeric stack: a glyph Inter lacks must fall to Roboto, a file the site preloads, never to a Manrope fetched late.
+  it('site: --font-numeric names no Manrope, in English and in Myanmar text', () => {
+    const latin = declarationsOf(
+      tokens,
+      ":root[data-tree='site'], :root[data-tree='site'] [lang]:not(:lang(my))",
+    );
+    const myanmar = declarationsOf(
+      tokens,
+      ":root[data-tree='site']:lang(my), :root[data-tree='site'] :lang(my)",
+    );
+    expect(latin.get('--font-numeric')).toBe("'Inter', 'Roboto', system-ui, sans-serif");
+    expect(myanmar.get('--font-numeric')).toBe(
+      "'Inter', 'Roboto', var(--font-myanmar), system-ui, sans-serif",
+    );
+  });
+
   // ui-foundation "Myanmar fallback value in the English UI": a Myanmar value inside Latin text takes
   // the Myanmar line-height of the nearest text size (16 px → 28 px), not the inherited Latin one.
   it('every text size gives Myanmar text inside it its own line-height', () => {

@@ -28,6 +28,7 @@ import {
   branchStatusSchema,
   branchStockSummarySchema,
   branchSummarySchema,
+  bookingListItemSchema,
   bookingSearchHitSchema,
   branchUpdateSchema,
   cancelReasonCreateSchema,
@@ -70,6 +71,7 @@ import {
   customerStatusSchema,
   customerUpdateSchema,
   applyCodeBodySchema,
+  priceOverrideRequestSchema,
   availableCodeSchema,
   discountCodeCreateSchema,
   discountCodeSchema,
@@ -144,6 +146,7 @@ import {
   payrollRunListItemSchema,
   payrollRunSchema,
   payrollRunTotalsSchema,
+  permissionSchema,
   planAssignmentCreateSchema,
   planAssignmentSchema,
   planAssignmentUpdateSchema,
@@ -172,6 +175,7 @@ import {
   reportCatalogItemSchema,
   reportResultSchema,
   metricSchema,
+  myEarningsSchema,
   reportTableSchema,
   receivableCreateSchema,
   receivableSchema,
@@ -186,7 +190,13 @@ import {
   repaymentCreateSchema,
   requestLookupSchema,
   revokeAllSchema,
+  roleAssignSchema,
   roleAssignmentSchema,
+  roleCreateSchema,
+  rolePermissionsSchema,
+  roleRevokeSchema,
+  roleSchema,
+  roleUpdateSchema,
   saleActionsSchema,
   saleAdjustmentSchema,
   saleDiscountSchema,
@@ -273,6 +283,7 @@ const ID_PARAMETER = {
   required: true,
   schema: { type: 'string', format: 'uuid' },
 };
+const ITEM_ID_PARAMETER = { ...ID_PARAMETER, name: 'item_id' };
 
 // add-reports-sales task 1.12 — P8.RPT.01 – .06 as OpenAPI Part 8 lists them (P8.RPT.07, report ⑥, comes with its
 // part; P8.RPT.08 – .11 are add-reports-operations's). The query parameters are the ones of §12; the request schemas of each report are in packages/shared.
@@ -574,7 +585,7 @@ const transferListOk = (item: string, withPaging: boolean) => ({
     },
   },
 });
-// add-payroll-runs A2b — P5.RUN.01 – 03 and 15 (Part 5 §9); the rest of the eleven come with their parts.
+// add-payroll-runs A2b — P5.RUN.01 – 04 and 15 (Part 5 §9); the rest of the eleven come with their parts.
 const PAYROLL_RUN_STATUS_QUERY = {
   name: 'status',
   in: 'query',
@@ -622,6 +633,19 @@ const PAYROLL_RUN_PATHS = {
       summary: 'Payroll run detail (P5.RUN.03)',
       'x-permission': 'payroll.view+ (private — company scope)',
       parameters: [ID_PARAMETER],
+      responses: {
+        '200': { description: 'OK', ...json('PayrollRun') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/payroll-runs/{id}/calculate': {
+    post: {
+      tags: ['payroll'],
+      operationId: 'payrollRunCalculate',
+      summary: 'Calculate or recalculate a DRAFT or CALCULATED run (P5.RUN.04)',
+      'x-permission': 'payroll.update (private — company scope)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
       responses: {
         '200': { description: 'OK', ...json('PayrollRun') },
         default: PROBLEM_RESPONSE,
@@ -1681,6 +1705,25 @@ const CANCEL_REASON_LIST = {
 // add-commission-plans A2 / A3 — P5.COM.01, 02 and 04 – 07 as OpenAPI Part 5 writes them; the detail and the
 // six assignment and preview operations come with their controllers (A4 – A6).
 const COMMISSION_PATHS = {
+  // add-commission-estimate — P5.CMS.02: the caller's own figures; 403 `earnings_hidden` while the flag is OFF.
+  '/me/earnings': {
+    get: {
+      tags: ['commission'],
+      operationId: 'myEarnings',
+      summary:
+        'Own sales and commission estimate of a month (P5.CMS.02) — own figures only, no-store',
+      'x-permission': 'self (own-earnings flag ON)',
+      parameters: [
+        {
+          name: 'month',
+          in: 'query',
+          required: false,
+          schema: { type: 'string', pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$' },
+        },
+      ],
+      responses: { '200': { description: 'OK', ...json('MyEarnings') }, default: PROBLEM_RESPONSE },
+    },
+  },
   '/commission-plans/{id}': {
     patch: {
       tags: ['commission'],
@@ -2237,6 +2280,21 @@ const DISCOUNT_CODE_PATHS = {
       summary: 'Remove the applied discount code (P4.SAL.09)',
       'x-permission': SALE_DISCOUNT_ACTORS,
       parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      responses: { ...SALE_OK, default: PROBLEM_RESPONSE },
+    },
+  },
+};
+
+// add-price-override task 1.2 — P4.SAL.07 as OpenAPI Part 4 writes it.
+const PRICE_OVERRIDE_PATHS = {
+  '/sales/{id}/items/{item_id}/price': {
+    post: {
+      tags: ['sales'],
+      operationId: 'saleItemPriceOverride',
+      summary: 'Price override / reset (P4.SAL.07) — D-SVC-04/06, F-P4-03',
+      'x-permission': 'sale.override_price (branch data)',
+      parameters: [ID_PARAMETER, ITEM_ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('PriceOverrideRequest') },
       responses: { ...SALE_OK, default: PROBLEM_RESPONSE },
     },
   },
@@ -3027,6 +3085,97 @@ const LEAVE_PATHS = {
   },
 };
 
+// add-booking-list task 3.4 — P3.BKG.01 `bookingList` as API Part 3 v1.4 and OpenAPI Part 3 1.2.0 write it: the
+// management read for any booking code, branch scope-filtered; the `POST` of the same path is P3.BKG.04.
+const BOOKING_LIST_PATHS = {
+  '/bookings': {
+    get: {
+      tags: ['bookings'],
+      operationId: 'bookingList',
+      summary: 'Bookings list (P3.BKG.01) — AD-BKG-08',
+      'x-permission': 'booking.view+ (branch scope-filtered)',
+      parameters: [
+        { name: 'branch_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        { name: 'employee_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        { name: 'customer_id', in: 'query', schema: { type: 'string', format: 'uuid' } },
+        {
+          name: 'status',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [0, 1, 2, 3] } },
+          description: 'Repeatable; 0 CANCELLED · 1 BOOKED · 2 STARTED · 3 COMPLETED (D-BKG-18)',
+          style: 'form',
+          explode: true,
+        },
+        {
+          name: 'channel',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [1, 2] } },
+          description: 'Repeatable; 1 ONLINE · 2 STAFF',
+          style: 'form',
+          explode: true,
+        },
+        {
+          name: 'location_type',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [1, 2] } },
+          description: 'Repeatable; 1 BRANCH (shop) · 2 HOME (D-BKG-22)',
+          style: 'form',
+          explode: true,
+        },
+        {
+          name: 'from',
+          in: 'query',
+          schema: { type: 'string', format: 'date' },
+          description: 'Business date; default today',
+        },
+        {
+          name: 'to',
+          in: 'query',
+          schema: { type: 'string', format: 'date' },
+          description: 'Business date; default today + window',
+        },
+        {
+          name: 'q',
+          in: 'query',
+          schema: { type: 'string' },
+          description: 'Customer name or phone',
+        },
+        {
+          name: 'sort',
+          in: 'query',
+          schema: { type: 'string', enum: ['starts_at', '-starts_at'], default: 'starts_at' },
+        },
+        CURSOR_PARAMETER,
+        LIMIT_PARAMETER,
+      ],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['items', 'next_cursor'],
+                properties: {
+                  items: {
+                    type: 'array',
+                    items: { $ref: '#/components/schemas/BookingListItem' },
+                  },
+                  next_cursor: { type: ['string', 'null'] },
+                  total: { type: ['integer', 'null'] },
+                },
+              },
+            },
+          },
+        },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 // add-global-search task 2.6 — P1.SYS.04 `globalSearch` as API Part 1 v1.12 writes it (owner GS-A / GS-C /
 // GS-D): four groups, the customers and bookings items of Part 3 section 6, a group the caller may not see `[]`.
 const SEARCH_PATHS = {
@@ -3076,6 +3225,97 @@ const SEARCH_PATHS = {
         },
         '400': PROBLEM_RESPONSE,
         '401': PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
+// add-data-export task 3.7 - P8.EXP.01 - 04 (Part 8 `/exports`, `/exports/{id}`, `/exports/{id}/url`): the reads
+// answer 404 for another user's export; the link answers 403 and 409 as design D6 says.
+const EXPORT_PATHS = {
+  '/exports': {
+    post: {
+      tags: ['exports'],
+      operationId: 'exportCreate',
+      summary: 'Export / poster (P8.EXP.01)',
+      'x-permission':
+        '@Staff() + export policy: data.export + the source read right (report, list); website.view+ or attendance_qr.view+ for a poster',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ExportCreate') },
+      responses: {
+        '200': {
+          description: 'CSV / XLSX of at most 5,000 rows, streamed, nothing stored',
+          headers: {
+            'Content-Disposition': {
+              schema: { type: 'string' },
+              description: 'attachment; filename="..."',
+            },
+          },
+          content: {
+            'text/csv': { schema: { type: 'string', format: 'binary' } },
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
+              schema: { type: 'string', format: 'binary' },
+            },
+          },
+        },
+        '202': { description: 'Background export (job export.run)', ...json('Export') },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '422': PROBLEM_RESPONSE,
+      },
+    },
+    get: {
+      tags: ['exports'],
+      operationId: 'exportList',
+      summary: 'My exports (P8.EXP.02)',
+      'x-permission': 'self',
+      responses: {
+        '200': {
+          description: 'The live exports of the caller, newest first, at most 100',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['items'],
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/Export' } },
+                },
+              },
+            },
+          },
+        },
+        '401': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/exports/{id}': {
+    parameters: [ID_PARAMETER],
+    get: {
+      tags: ['exports'],
+      operationId: 'exportGet',
+      summary: 'Export status (P8.EXP.03)',
+      'x-permission': 'self',
+      responses: {
+        '200': { description: 'OK', ...json('Export') },
+        '401': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/exports/{id}/url': {
+    parameters: [ID_PARAMETER],
+    get: {
+      tags: ['exports'],
+      operationId: 'exportUrl',
+      summary: 'Signed download URL of 5 minutes (P8.EXP.04)',
+      'x-permission': 'self; data.export and the source read code are checked at every request',
+      responses: {
+        '200': { description: 'OK', ...json('SignedUrl') },
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+        '409': PROBLEM_RESPONSE,
       },
     },
   },
@@ -3173,6 +3413,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...CANCEL_REASON_PATHS,
       ...COMMISSION_PATHS,
       ...CUSTOMER_PATHS,
+      ...BOOKING_LIST_PATHS,
       ...SEARCH_PATHS,
       ...LEAVE_TYPE_PATHS,
       ...LEAVE_PATHS,
@@ -3183,6 +3424,8 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...CATALOGUE_PATHS,
       ...REPORT_PATHS,
       ...DISCOUNT_CODE_PATHS,
+      ...PRICE_OVERRIDE_PATHS,
+      ...EXPORT_PATHS,
     },
     components: {
       schemas: {
@@ -3226,6 +3469,8 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         // add-global-search task 2.6 — the four result items of P1.SYS.04 (API Part 1 v1.12).
         CustomerSearchHit: schema(customerSearchHitSchema),
         BookingSearchHit: schema(bookingSearchHitSchema),
+        // add-booking-list task 3.4 — P3.BKG.01 (OpenAPI Part 3 1.2.0).
+        BookingListItem: schema(bookingListItemSchema),
         SaleSearchHit: schema(saleSearchHitSchema),
         SearchHit: schema(searchHitSchema),
         CustomerStats: schema(customerStatsSchema),
@@ -3240,6 +3485,8 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         DiscountCodeUpdate: schema(discountCodeUpdateSchema, 'input'),
         AvailableCode: schema(availableCodeSchema),
         ApplyDiscountCode: schema(applyCodeBodySchema, 'input'),
+        // add-price-override task 1.2 — the body of P4.SAL.07.
+        PriceOverrideRequest: schema(priceOverrideRequestSchema, 'input'),
         DurationRange: schema(durationRangeSchema),
         // add-payment-collector-picker task 1.2 — P4.SAL.14 / P4.PAY.04 (Part 4 v1.3).
         Collector: schema(collectorSchema),
@@ -3287,7 +3534,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         SignedUrl: schema(signedUrlSchema),
         // add-employee-documents task 1.7 - P8.DOC.02 (Part 8 v1.4); the paths come with the controller (PR 4).
         DocumentAttach: schema(documentAttachSchema, 'input'),
-        // add-data-export task 1.3 - P8.EXP.01 - 04 (Part 8); the paths come with the controller (part B).
+        // add-data-export task 1.3 - P8.EXP.01 - 04 (Part 8); the paths are in EXPORT_PATHS.
         Export: schema(exportSchema),
         ExportCreate: schema(exportCreateSchema, 'input'),
         // add-booking-cancel-reasons A2 — P3.CRS.01 / 02 (Part 3 §11 `CancelReason`).
@@ -3324,6 +3571,15 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         EmployeeListItem: schema(employeeListItemSchema),
         EmployeeUpdate: schema(employeeUpdateSchema, 'input'),
         RoleAssignment: schema(roleAssignmentSchema),
+        // add-role-permission-matrix task 1.3 — P1.PERM.01 · P1.RL.01 – 06 · P1.EMP.11 / 11b (Part 1 v1.13);
+        // their paths are added with the endpoints (task 6.4).
+        Permission: schema(permissionSchema),
+        Role: schema(roleSchema),
+        RoleAssignRequest: schema(roleAssignSchema, 'input'),
+        RoleCreate: schema(roleCreateSchema, 'input'),
+        RolePermissionsRequest: schema(rolePermissionsSchema, 'input'),
+        RoleRevokeRequest: schema(roleRevokeSchema, 'input'),
+        RoleUpdate: schema(roleUpdateSchema, 'input'),
         Session: schema(sessionSchema),
         UserAccess: schema(userAccessSchema),
         EmployeeStatusRequest: schema(employeeStatusSchema, 'input'),
@@ -3431,6 +3687,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         PlanAssignmentCreate: schema(planAssignmentCreateSchema, 'input'),
         PlanAssignmentUpdate: schema(planAssignmentUpdateSchema, 'input'),
         CommissionPreviewItem: schema(commissionPreviewItemSchema),
+        MyEarnings: schema(myEarningsSchema),
         // add-stock-transfers task 4.6 — P6.TRF.01 – 09 (Part 6 §14 · OpenAPI Part 6 1.2.0).
         StockTransfer: schema(stockTransferSchema),
         StockTransferWithWarnings: schema(stockTransferWithWarningsSchema),

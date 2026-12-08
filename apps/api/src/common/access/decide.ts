@@ -79,6 +79,15 @@ export function decide(
   method: string,
 ): Decision {
   const view = declaration.kind === 'canView';
+  // `or` (design D2): a holder of one of the alternative codes passes at any scope — one more code
+  // accepted, the same table. The refusal below still names `<module>.view` (reading 14).
+  if (
+    declaration.kind === 'canView' &&
+    !grants.anyOf(declaration.module) &&
+    (declaration.or ?? []).some((code) => grants.has(code))
+  ) {
+    return ALLOW;
+  }
   // A route that declares the private level asks "is any code of the module held" over every scope, so a
   // branch-scope holder of it is told `company_scope_required` (row 3); the plain module gate does not count a
   // branch-scope grant of a private code (ADR-012 A1-1 · add-employee-documents).
