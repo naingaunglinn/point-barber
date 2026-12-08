@@ -8,6 +8,7 @@ import {
   type PublicServiceGroup,
   ServicePricingMode,
   moneyToWire,
+  optionLabel,
 } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
@@ -52,6 +53,33 @@ const named = (category: { id: string; name_mm: string; name_en: string | null }
   name_mm: category.name_mm,
   name_en: category.name_en,
 });
+
+/** A service the booking modal lists, with its option grid; prices come from `PriceQuote` (add-public-booking-modal design D4). */
+export interface BookableService {
+  readonly id: string;
+  readonly category: { id: string; name_mm: string; name_en: string | null; sort_order: number };
+  readonly name_mm: string;
+  readonly name_en: string | null;
+  readonly public_description_mm: string | null;
+  readonly public_description_en: string | null;
+  readonly image_url: string | null;
+  readonly pricing_mode: 1 | 2;
+  readonly option_groups: readonly {
+    id: string;
+    name_mm: string;
+    name_en: string | null;
+    values: readonly { id: string; name_mm: string; name_en: string | null }[];
+  }[];
+  /** The live cells, each with the ids of its option values in group order and its two labels. */
+  readonly variants: readonly {
+    id: string;
+    value_ids: readonly string[];
+    label_mm: string;
+    label_en: string | null;
+  }[];
+  /** A barber-level price row of the service is effective on the date at the branch and location (one query). */
+  readonly price_varies_by_barber: boolean;
+}
 
 @Injectable()
 export class PublicCatalog {
@@ -168,5 +196,63 @@ export class HomeService {
     query: { readonly branch_id: string; readonly date: string },
   ): Promise<boolean> {
     return (await this.repository.homeEligibleServiceIds(db, query.branch_id, query.date)).size > 0;
+  }
+
+  /**
+   * The services of the branch the modal can offer, in catalogue order, at most `take` (P3.PUB.01 · design D4).
+   * `price_varies_by_barber` reads the barber-level rows of the location effective on `date` in one query.
+   */
+  async bookableServices(
+    db: Tx,
+    query: {
+      readonly branch_id: string;
+      readonly date: string;
+      readonly location_type: number;
+      readonly take: number;
+    },
+  ): Promise<BookableService[]> {
+    const rows = await this.repository.bookableAt(db, query.branch_id, query.take);
+    const priceRows = await this.prices.priceRows(
+      db,
+      query.branch_id,
+      rows.map((row) => row.id),
+    );
+    return rows.map((row): BookableService => {
+      const groups = row.service_option_groups.map((group) => ({
+        id: group.id,
+        name_mm: group.name_mm,
+        name_en: group.name_en,
+        values: group.service_option_values,
+      }));
+      const own = priceRows.get(row.id) ?? [];
+      return {
+        id: row.id,
+        category: row.service_categories,
+        name_mm: row.name_mm,
+        name_en: row.name_en,
+        public_description_mm: row.public_description_mm,
+        public_description_en: row.public_description_en,
+        image_url: publicImagePath(row.image_attachment_id),
+        pricing_mode: row.pricing_mode === ServicePricingMode.OPTIONS ? 2 : 1,
+        option_groups: groups,
+        variants: row.service_variants.map((variant) => {
+          const chosen = new Set(variant.service_variant_values.map((v) => v.option_value_id));
+          const values = groups.flatMap((group) => group.values.filter((v) => chosen.has(v.id)));
+          return {
+            id: variant.id,
+            value_ids: values.map((v) => v.id),
+            label_mm: optionLabel(values, 'my'),
+            label_en: values.every((v) => v.name_en !== null) ? optionLabel(values, 'en') : null,
+          };
+        }),
+        price_varies_by_barber: own.some(
+          (price) =>
+            price.employee_id !== null &&
+            price.location_type === query.location_type &&
+            price.effective_from <= query.date &&
+            (price.effective_to === null || query.date <= price.effective_to),
+        ),
+      };
+    });
   }
 }
