@@ -28,7 +28,7 @@ export function renderOfflinePage(template: string, values: OfflinePageValues): 
   let page = template;
   for (const name of PLACEHOLDERS) {
     const value = fill[name];
-    if (/['"<>{}\;]/.test(value))
+    if (/['"<>{};\\]/.test(value))
       throw new Error(`The value of ${name} is not safe to write into the page`);
     page = page.replaceAll(`{{${name}}}`, value);
   }
