@@ -161,7 +161,7 @@ describe('add-foundation-auth-access · platform-runtime · The same key with di
     const rows = await prisma.$queryRaw<{ table_name: string }[]>`
       SELECT table_name FROM information_schema.tables
       WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> '_prisma_migrations'`;
-    expect(rows).toHaveLength(91);
+    expect(rows).toHaveLength(92);
     expect(rows.map((row) => row.table_name)).not.toContain('idempotency_keys');
   });
 });

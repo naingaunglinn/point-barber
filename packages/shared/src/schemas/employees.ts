@@ -72,11 +72,26 @@ const profileMembers = {
 const branchIds = z.array(z.uuid()).max(EmployeeLimits.BRANCH_IDS_MAX);
 
 /** One `role_assignments` item of the create (EM3): the role, the scope and, for scope 2, branches. */
-export const roleAssignmentInputSchema = z.object({
-  role_id: z.uuid(),
-  scope_type: z.literal([ScopeType.COMPANY, ScopeType.BRANCHES]),
-  branch_ids: branchIds.optional(),
-});
+export const roleAssignmentInputSchema = z
+  .object({
+    role_id: z.uuid(),
+    scope_type: z.literal([ScopeType.COMPANY, ScopeType.BRANCHES]),
+    branch_ids: branchIds.optional(),
+  })
+  .check((ctx) => {
+    const { scope_type, branch_ids } = ctx.value;
+    // Scope 2 needs at least one branch (3.6): the Zod issue `too_small`, minimum 1, on `branch_ids`.
+    if (scope_type === ScopeType.BRANCHES && (branch_ids?.length ?? 0) === 0) {
+      ctx.issues.push({
+        code: 'too_small',
+        origin: 'array',
+        minimum: 1,
+        inclusive: true,
+        path: ['branch_ids'],
+        input: branch_ids,
+      });
+    }
+  });
 
 /** P1.EMP.02 body — OpenAPI `EmployeeCreate` (v1.8). */
 export const employeeCreateSchema = z.object({
@@ -135,6 +150,7 @@ export const revokeAllSchema = z.object({
 });
 
 export type EmployeeCreateBody = z.infer<typeof employeeCreateSchema>;
+export type RoleAssignmentInput = z.infer<typeof roleAssignmentInputSchema>;
 export type EmployeeUpdateBody = z.infer<typeof employeeUpdateSchema>;
 export type EmployeeStatusBody = z.infer<typeof employeeStatusSchema>;
 export type BranchAssignBody = z.infer<typeof branchAssignSchema>;
