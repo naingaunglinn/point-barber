@@ -3,12 +3,20 @@
 import { useQuery } from '@tanstack/react-query';
 
 import {
+  type CursorPage,
   type CustomerLookupDto,
   type E164,
   type EmployeePickDto,
   LocationType,
   type QuoteDto,
   type QuoteRequest,
+  type OptionsViewDto,
+  type ServiceListItemDto,
+  type VariantCellDto,
+  type Mmk,
+  moneyFromWire,
+  moneyToWire,
+  sumMoney,
 } from '@point/shared';
 
 import { api } from '../api/client';
@@ -79,18 +87,57 @@ export function useBookableBarbers(input: {
   });
 }
 
+/** P2.PRC.06 takes at most 20 items; a longer booking asks in chunks (staff bookings have no maximum — owner #8). */
+const QUOTE_ITEMS_MAX = 20;
+
+/** The quote of every item: the chunks' items and subtotals together, the transport fee once. */
+export async function fetchQuote(request: QuoteRequest): Promise<QuoteDto> {
+  const answers: QuoteDto[] = [];
+  for (let at = 0; at < request.items.length; at += QUOTE_ITEMS_MAX) {
+    answers.push(
+      await api<QuoteDto>('/prices/quote', {
+        method: 'POST',
+        body: { ...request, items: request.items.slice(at, at + QUOTE_ITEMS_MAX) },
+      }),
+    );
+  }
+  const [first, ...rest] = answers;
+  if (first === undefined) throw new RangeError('A quote needs at least one item');
+  return rest.reduce<QuoteDto>(
+    (sum, next) => ({
+      ...sum,
+      complete: sum.complete && next.complete,
+      items: [...sum.items, ...next.items],
+      subtotal_amount: moneyToWire(
+        sumMoney([moneyFromWire(sum.subtotal_amount), moneyFromWire(next.subtotal_amount)]),
+      ),
+      duration_minutes: sum.duration_minutes + next.duration_minutes,
+      block_minutes: sum.block_minutes + next.block_minutes,
+    }),
+    first,
+  );
+}
+
 /**
  * P2.PRC.06 — the quote of the chosen items for the barber and the date: the prices, the transport fee of a
- * home booking and the total (D-SVC-03). Not cached; an empty item list asks nothing.
+ * home booking and the subtotal (D-SVC-03). Not cached; no items asks nothing.
  */
 export function useBookingQuote(request: QuoteRequest | null) {
   return useQuery({
     queryKey: bookingKeys.quote(JSON.stringify(request)),
-    queryFn: () => api<QuoteDto>('/prices/quote', { method: 'POST', body: request }),
+    queryFn: () => fetchQuote(request as QuoteRequest),
     enabled: request !== null,
     staleTime: 0,
     retry: false,
   });
+}
+
+/** The total of a quote: its subtotal and the transport fee (P3-RULE-05 · D-SVC-06) — what Save sends to be checked. */
+export function quoteTotal(quote: QuoteDto): Mmk {
+  return sumMoney([
+    moneyFromWire(quote.subtotal_amount),
+    moneyFromWire(quote.transport_fee_amount),
+  ]);
 }
 
 /** The quote request of the drawer's choices, or null while one is missing. */
@@ -113,4 +160,50 @@ export function quoteRequestOf(input: {
       ...(item.service_variant_id === '' ? {} : { service_variant_id: item.service_variant_id }),
     })),
   };
+}
+
+/** P2.SVC.01 — the services of the catalogue the branch sells, every pricing mode, catalogue order. */
+export function useBookingServices(branchId: string | undefined) {
+  return useQuery({
+    queryKey: bookingKeys.services(branchId ?? ''),
+    queryFn: async () =>
+      (await api<CursorPage<ServiceListItemDto>>(`/services?branch_id=${branchId}&limit=100`))
+        .items,
+    enabled: branchId !== undefined,
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** P2.OPT.01 — the option groups and values of an OPTIONS service; waits for the picker to open. */
+export function useServiceOptions(serviceId: string | null) {
+  return useQuery({
+    queryKey: bookingKeys.options(serviceId ?? ''),
+    queryFn: () => api<OptionsViewDto>(`/services/${serviceId}/options`),
+    enabled: serviceId !== null,
+    ...LIVE,
+    retry: false,
+  });
+}
+
+/** P2.OPT.03 — the combinations of an OPTIONS service at the branch, with the price and duration of the date. */
+export function useVariantCells(input: {
+  readonly serviceId: string | null;
+  readonly branchId: string | undefined;
+  readonly home: boolean;
+  readonly date: string;
+}) {
+  const { serviceId, branchId, home, date } = input;
+  return useQuery({
+    queryKey: bookingKeys.cells(serviceId ?? '', branchId ?? '', home, date),
+    queryFn: async () =>
+      (
+        await api<{ items: VariantCellDto[] }>(
+          `/services/${serviceId}/variants?branch_id=${branchId}&location_type=${home ? LocationType.HOME : LocationType.BRANCH}&as_of=${date}`,
+        )
+      ).items,
+    enabled: serviceId !== null && branchId !== undefined,
+    ...LIVE,
+    retry: false,
+  });
 }
