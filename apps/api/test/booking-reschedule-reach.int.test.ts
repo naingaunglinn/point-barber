@@ -72,14 +72,14 @@ describe('who may read the reschedule availability (P3.BKG.11 / 12)', () => {
     `/v1/bookings/${id}/availability/slots?date=2026-10-05${query}`;
 
   it('Scenario: the booked barber reads his own slots — 200, with or without his own employee_id', async () => {
-    expect((await w.get(who.aung, slots(su))).status).toBe(200);
-    expect((await w.get(who.aung, slots(su, `&employee_id=${E.E004}`))).status).toBe(200);
+    expect((await w.getAs(who.aung, slots(su))).status).toBe(200);
+    expect((await w.getAs(who.aung, slots(su, `&employee_id=${E.E004}`))).status).toBe(200);
   });
 
   it('Scenario: the barber asks for another barber’s slots — 403 with context.required = booking.update', async () => {
-    const res = await w.get(who.aung, slots(su, `&employee_id=${E.E005}`));
+    const res = await w.getAs(who.aung, slots(su, `&employee_id=${E.E005}`));
     expect({ status: res.status, body: res.body }).toMatchObject(forbidden);
-    const dates = await w.get(
+    const dates = await w.getAs(
       who.aung,
       `/v1/bookings/${su}/availability/dates?employee_id=${E.E005}`,
     );
@@ -87,16 +87,16 @@ describe('who may read the reschedule availability (P3.BKG.11 / 12)', () => {
   });
 
   it('Scenario: another barber and a Manager of another branch — 403', async () => {
-    expect((await w.get(who.min, slots(su))).status).toBe(403);
-    expect((await w.get(who.zaw, slots(su))).status).toBe(403);
-    expect((await w.get(who.min, `/v1/bookings/${su}/availability/dates`)).status).toBe(403);
+    expect((await w.getAs(who.min, slots(su))).status).toBe(403);
+    expect((await w.getAs(who.zaw, slots(su))).status).toBe(403);
+    expect((await w.getAs(who.min, `/v1/bookings/${su}/availability/dates`)).status).toBe(403);
   });
 
   it('Scenario: the Manager may name any barber of the branch — 200', async () => {
-    expect((await w.get(who.hnin, slots(su, `&employee_id=${E.E005}`))).status).toBe(200);
+    expect((await w.getAs(who.hnin, slots(su, `&employee_id=${E.E005}`))).status).toBe(200);
   });
 
   it('Scenario: an unknown booking — 404', async () => {
-    expect((await w.get(who.hnin, slots(uuidV7(Date.now())))).status).toBe(404);
+    expect((await w.getAs(who.hnin, slots(uuidV7(Date.now())))).status).toBe(404);
   });
 });

@@ -18,7 +18,8 @@ import { FlagChip, type FlagChipProps } from '@point/ui';
 // menu leave it out.
 
 /** Where the choices of a filter come from. */
-export type FilterSource = 'employees' | 'discount_codes' | 'products' | 'categories' | 'choices';
+export type FilterSource =
+  'employees' | 'discount_codes' | 'payment_methods' | 'products' | 'categories' | 'choices';
 
 export interface FilterChoice {
   readonly value: string;
@@ -138,6 +139,11 @@ const CHANNEL_CHOICES: readonly FilterChoice[] = [
   { value: String(CHANNEL.online), labelKey: 'channel.online' },
   { value: String(CHANNEL.staff), labelKey: 'channel.staff' },
 ];
+/** ③'s `verified` (the query takes one boolean): the KBZPay payments that are checked, or not yet. */
+const VERIFIED_CHOICES: readonly FilterChoice[] = [
+  { value: 'true', labelKey: 'verified.true' },
+  { value: 'false', labelKey: 'verified.false' },
+];
 const LOCATION_CHOICES: readonly FilterChoice[] = [
   { value: String(LocationType.BRANCH), labelKey: 'location_type.BRANCH' },
   { value: String(LocationType.HOME), labelKey: 'location_type.HOME' },
@@ -166,6 +172,17 @@ export const REPORT_CONFIGS: Readonly<Partial<Record<ReportKey, ReportConfig>>> 
     detailSorts: {
       visits: { business_date: 'finished_at', service_revenue: 'service_revenue' },
     },
+    cells: {},
+  },
+  payments: {
+    key: 'payments',
+    compare: true,
+    filters: [
+      { param: 'payment_method_id', source: 'payment_methods' },
+      { param: 'verified', source: 'choices', choices: VERIFIED_CHOICES, single: true },
+      { param: 'collected_by_employee_id', source: 'employees' },
+    ],
+    detailSorts: { payments: { received_at: 'received_at', amount: 'amount' } },
     cells: {},
   },
   discounts_refunds: {

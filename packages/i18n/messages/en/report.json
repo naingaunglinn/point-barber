@@ -125,6 +125,36 @@
     "type": "Type",
     "uses": "Uses"
   },
+  "payments": {
+    "after_close": "After closing",
+    "amount": "Amount",
+    "cash_amount": "Cash",
+    "collected_amount": "Collected",
+    "collected_by": "Collected by",
+    "collected_by_other_count": "Collected by someone else",
+    "collector": "Collected by",
+    "effective_method": "Method",
+    "method": "Method",
+    "noncash_amount": "Other methods",
+    "overpayment_returns_amount": "Overpayment returned",
+    "payments_count": "Payments",
+    "performer": "Barber",
+    "receipt_number": "Receipt",
+    "received_at": "Received",
+    "reference": "Reference",
+    "table": {
+      "by_collector": "By collector",
+      "by_method": "By method",
+      "payments": "Payments"
+    },
+    "unverified_amount": "Not checked",
+    "unverified_count": "Not checked payments",
+    "verified_after_close_count": "Checked after closing",
+    "verified_amount": "Checked",
+    "verified_at": "Checked at",
+    "verified_by": "Checked by",
+    "verified_count": "Checked payments"
+  },
   "stock": {
     "amount": "Amount",
     "branch": "Branch",

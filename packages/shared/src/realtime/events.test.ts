@@ -51,6 +51,8 @@ import {
   stockCountUpdated,
   stockLow,
   stockPurchasePosted,
+  stockTransferReceived,
+  stockTransferSent,
   visitCompleted,
   visitFinished,
   visitIncomplete,
@@ -99,6 +101,8 @@ describe('realtime catalogue — finance entries', () => {
       'stock.count_updated',
       'stock.low',
       'stock.purchase_posted',
+      'stock.transfer_received',
+      'stock.transfer_sent',
       'visit.completed',
       'visit.finished',
       'visit.incomplete',
@@ -812,6 +816,76 @@ describe('add-stock-counts · the stock.count_updated catalogue row', () => {
   it('holds no money member and no open text member', () => {
     expect(moneyMembersOf(stockCountUpdated.payload)).toStrictEqual([]);
     expect(openStringMembers(stockCountUpdated.payload)).toStrictEqual([]);
+  });
+});
+
+// add-stock-transfers task 5.2 — spec "Send announces the transfer to its receiver" and "Receive tells the creator and
+// the sender" (Part 6 §11 · API-RT-02 / 03 · RT-11 = B): the two entries, strict, entity-named, ids and counts only.
+describe('add-stock-transfers · the stock.transfer_sent and stock.transfer_received catalogue rows', () => {
+  const TRANSFER = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1d01';
+  const FROM = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1d02';
+  const TO = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1d03';
+  const EMPLOYEE = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1d04';
+  const sent = {
+    transfer_id: TRANSFER,
+    from_branch_id: FROM,
+    to_branch_id: TO,
+    receiver_type: 1,
+    receiver_employee_id: EMPLOYEE,
+    line_count: 1,
+  };
+
+  it('are registered once each, for the stock_transfers entity, with no family', () => {
+    for (const entry of [stockTransferSent, stockTransferReceived]) {
+      expect(REALTIME_EVENTS.filter((row) => row.name === entry.name)).toHaveLength(1);
+      expect(entry.entity).toStrictEqual({ type: 'stock_transfers', id_member: 'transfer_id' });
+      expect(entry.family).toBeUndefined();
+    }
+  });
+
+  it('stock.transfer_sent carries exactly the six members of the spec, strictly', () => {
+    expect(stockTransferSent.payload.safeParse(sent).success).toBe(true);
+    expect(
+      stockTransferSent.payload.safeParse({
+        ...sent,
+        receiver_type: 2,
+        receiver_employee_id: null,
+      }).success,
+    ).toBe(true);
+    expect(Object.keys(stockTransferSent.payload.shape)).toStrictEqual([
+      'transfer_id',
+      'from_branch_id',
+      'to_branch_id',
+      'receiver_type',
+      'receiver_employee_id',
+      'line_count',
+    ]);
+    for (const bad of [
+      { receiver_type: 3 },
+      { line_count: 0 },
+      { notes: 'For the weekend' },
+      { from_branch_name: 'Point 1.0' },
+      { product: 'Pomade' },
+    ]) {
+      expect(stockTransferSent.payload.safeParse({ ...sent, ...bad }).success).toBe(false);
+    }
+    expect(moneyMembersOf(stockTransferSent.payload)).toStrictEqual([]);
+    expect(openStringMembers(stockTransferSent.payload)).toStrictEqual([]);
+  });
+
+  it('stock.transfer_received carries the transfer and the two counts in pieces, strictly', () => {
+    const ok = { transfer_id: TRANSFER, short: 1, over: 0 };
+    expect(stockTransferReceived.payload.safeParse(ok).success).toBe(true);
+    expect(Object.keys(stockTransferReceived.payload.shape)).toStrictEqual([
+      'transfer_id',
+      'short',
+      'over',
+    ]);
+    for (const bad of [{ short: -1 }, { over: 1.5 }, { reason: 'One jar cracked' }]) {
+      expect(stockTransferReceived.payload.safeParse({ ...ok, ...bad }).success).toBe(false);
+    }
+    expect(moneyMembersOf(stockTransferReceived.payload)).toStrictEqual([]);
+    expect(openStringMembers(stockTransferReceived.payload)).toStrictEqual([]);
   });
 });
 
