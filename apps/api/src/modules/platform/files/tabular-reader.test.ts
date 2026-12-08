@@ -308,6 +308,26 @@ describe('TabularReader XLSX', () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
   });
 
+  it('reads the shared strings of a sheet stored before them when the whole file arrives at once', async () => {
+    // exceljs buffers such a sheet to a temp file; the zip reader used to report its end as soon as its input was
+    // written, so the strings behind the sheet were never read and the header row came out empty.
+    const bytes = await workbookBytes((workbook) => {
+      const first = workbook.addWorksheet('staff');
+      first.addRow(['name', 'phone']);
+      first.addRow(['Ko Phyo', '09 4600 3344']);
+      workbook.addWorksheet('other').addRow(['x']);
+    });
+    for (const chunkSize of [Number.POSITIVE_INFINITY, 1024, 64]) {
+      const table = await TabularReader.open(source(bytes, XLSX, chunkSize));
+      const rows: ImportCell[][] = [];
+      for await (const row of table.rows) rows.push(row);
+      expect({ headers: table.headers, rows }).toEqual({
+        headers: ['name', 'phone'],
+        rows: [['Ko Phyo', '09 4600 3344']],
+      });
+    }
+  });
+
   it('gives a date cell as its Excel serial number and a formula cell as its shown result', async () => {
     const bytes = await workbookBytes((workbook) => {
       const sheet = workbook.addWorksheet('s');
