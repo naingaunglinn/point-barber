@@ -9,8 +9,9 @@ import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 
 // add-employee-management tasks 4.4 / 6.4 — organization spec "Changes to what the website shows queue a
 // refresh of the barbers" (API-PUB-03), "Changing the earnings flag tells the employee's session" (P1-RULE-06)
-// and "Employee changes are announced as in-process events" (P1.EMP.07 / 08 · owner RT-9). Monday 05/Oct/2026
-// at 9:30 AM MMT. The status change and the create are covered with their own groups (5 and 3).
+// and "Employee changes are announced as in-process events" (P1.EMP.07 / 08 · owner RT-9); task 13b.1 adds the
+// `session.updated` each of those two changes collects for the user's sockets (Part 1 §11 · add-realtime-gateway
+// "The `session.updated` event and its one builder"). Monday 05/Oct/2026 at 9:30 AM MMT. The status change and the create are covered with their own groups (5 and 3).
 const E = FIXTURE_IDS.employees;
 const U = FIXTURE_IDS.users;
 const { B1, B3 } = FIXTURE_IDS.branches;
@@ -18,6 +19,7 @@ let t: SeededApp;
 let kyawZin: { readonly cookie: string };
 let aung: { readonly cookie: string };
 const seen: DomainEvent[] = [];
+const sessionUpdates: DomainEvent[] = [];
 
 beforeAll(async () => {
   t = await startSeededApp({ now: new Date('2026-10-05T09:30:00+06:30') });
@@ -29,12 +31,16 @@ beforeAll(async () => {
       seen.push(event);
     });
   }
+  events.on('session.updated', (event) => {
+    sessionUpdates.push(event);
+  });
 });
 afterAll(async () => {
   await t.close();
 });
 beforeEach(() => {
   seen.length = 0;
+  sessionUpdates.length = 0;
 });
 
 const patch = (id: string, body: object) =>
@@ -50,6 +56,15 @@ const jobs = async () => (await revalidateJobs(t.prisma)).length;
 const raised = async () => {
   await t.app.get(BackgroundTasks).drain();
   return seen.splice(0);
+};
+const sessionUpdated = (userId: string, reason: string) => ({
+  name: 'session.updated',
+  payload: { reason },
+  rooms: [`user:${userId}`],
+});
+const updates = async () => {
+  await t.app.get(BackgroundTasks).drain();
+  return sessionUpdates.splice(0);
 };
 
 describe('add-employee-management · organization · Changes to what the website shows queue a refresh', () => {
@@ -109,17 +124,20 @@ describe('add-employee-management · organization · Changing the earnings flag 
     expect(await raised()).toStrictEqual([
       { name: 'employee.flag_changed', payload: { user_id: U.E004, reason: 'flag_changed' } },
     ]);
+    expect(await updates()).toStrictEqual([sessionUpdated(U.E004, 'flag_changed')]);
     expect(await effective()).toBe(true);
   });
 
   it('Scenario: the same value again raises none', async () => {
     expect((await patch(E.E004, { show_own_earnings: true })).status).toBe(200);
     expect(await raised()).toStrictEqual([]);
+    expect(await updates()).toStrictEqual([]);
   });
 
   it('Scenario: following the company again raises the event and /me shows the company switch', async () => {
     expect((await patch(E.E004, { show_own_earnings: null })).status).toBe(200);
     expect(await raised()).toHaveLength(1);
+    expect(await updates()).toStrictEqual([sessionUpdated(U.E004, 'flag_changed')]);
     expect(await effective()).toBe(false);
   });
 
@@ -127,6 +145,7 @@ describe('add-employee-management · organization · Changing the earnings flag 
     expect((await patch(E.E004, { internal_notes: 'Note' })).status).toBe(200);
     expect((await patch(E.E004, { name_mm: null })).status).toBe(400);
     expect(await raised()).toStrictEqual([]);
+    expect(await updates()).toStrictEqual([]);
   });
 });
 
@@ -138,18 +157,35 @@ describe('add-employee-management · organization · A branch assignment changes
     expect(await raised()).toStrictEqual([
       { name: 'employee.scope_changed', payload: { user_id: person.userId } },
     ]);
+    expect(await updates()).toStrictEqual([sessionUpdated(person.userId, 'scope_changed')]);
     expect((await assign(person.employeeId, { branch_id: B3 })).status).toBe(409);
     expect(await raised()).toStrictEqual([]);
+    expect(await updates()).toStrictEqual([]);
     expect((await end(person.employeeId, res.body.id, { effective_to: '2026-10-31' })).status).toBe(
       200,
     );
     expect(await raised()).toStrictEqual([
       { name: 'employee.scope_changed', payload: { user_id: person.userId } },
     ]);
+    expect(await updates()).toStrictEqual([sessionUpdated(person.userId, 'scope_changed')]);
     // Ended again with the same date: nothing changed, nothing raised.
     expect((await end(person.employeeId, res.body.id, { effective_to: '2026-10-31' })).status).toBe(
       200,
     );
+    expect(await raised()).toStrictEqual([]);
+    expect(await updates()).toStrictEqual([]);
+  });
+
+  it('Scenario: a refused assignment (403, 404) raises no session.updated', async () => {
+    const person = await createPerson(t.prisma, await testCompany(t.prisma));
+    const unknownEmployee = '0199a3f2-0000-7000-8003-00000000ffff';
+    expect((await assign(unknownEmployee, { branch_id: B3 })).status).toBe(404);
+    const denied = await t.http
+      .post(`/api/v1/employees/${person.employeeId}/branches`)
+      .set('Cookie', aung.cookie)
+      .send({ branch_id: B3 });
+    expect(denied.status).toBe(403);
+    expect(await updates()).toStrictEqual([]);
     expect(await raised()).toStrictEqual([]);
   });
 });
