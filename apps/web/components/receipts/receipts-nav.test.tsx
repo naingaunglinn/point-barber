@@ -98,10 +98,14 @@ describe('More (phone)', () => {
 });
 
 describe('the bottom navigation is unchanged', () => {
-  it('Today · ＋ Start · More, no Receipts tab', async () => {
+  it('Today · Bookings · ＋ Start · More, no Receipts tab', async () => {
     renderPos(<StaffBottomNav />);
     const links = await screen.findAllByRole('link');
-    expect(links.map((link) => link.getAttribute('href'))).toStrictEqual(['/today', '/more']);
+    expect(links.map((link) => link.getAttribute('href'))).toStrictEqual([
+      '/today',
+      '/bookings',
+      '/more',
+    ]);
     expect(screen.queryByRole('link', { name: /Receipts|Sales/ })).toBeNull();
   });
 });
