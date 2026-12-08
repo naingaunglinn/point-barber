@@ -200,5 +200,40 @@
     "link_pattern": "/stock/transfers/{transfer_id}",
     "toast": false,
     "emitted_by": "Part 6 · P6.TRF.08"
+  },
+  {
+    "code": "stock.low",
+    "category": 4,
+    "mandatory": false,
+    "recipient_rule": 2,
+    "related_code": "stock.view",
+    "exclude_actor": false,
+    "template_key": "notification.stock.low",
+    "link_pattern": "/stock/levels?branch={branch_id}&product={product_id}",
+    "toast": false,
+    "emitted_by": "Part 6 · P6-RULE-04"
+  },
+  {
+    "code": "stock.adjusted",
+    "category": 4,
+    "mandatory": false,
+    "recipient_rule": 1,
+    "related_code": "stock.adjust",
+    "exclude_actor": true,
+    "template_key": "notification.stock.adjusted",
+    "link_pattern": "/stock/movements/{movement_id}",
+    "toast": false,
+    "emitted_by": "Part 6 · P6.STK.07"
+  },
+  {
+    "code": "stock.level_mismatch",
+    "category": 4,
+    "mandatory": false,
+    "recipient_rule": 1,
+    "exclude_actor": false,
+    "template_key": "notification.stock.level_mismatch",
+    "link_pattern": "/stock/movements",
+    "toast": false,
+    "emitted_by": "Part 6 · P6-RULE-14"
   }
 ]

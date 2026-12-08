@@ -7,6 +7,7 @@ import {
   optionLabel,
   sumMoney,
   toMmtIso,
+  toMmtIsoMillis,
 } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
@@ -18,7 +19,7 @@ import { type BookingViewRow, BookingsRepository } from '../repositories/booking
 // loaded for a page of rows in one query each (CG-DB-09) — the items with their service names, the variant labels,
 // the customer, the display names of the booked barber and the creator in the caller's language. The totals are
 // computed from the snapshots with the money module and never stored (P3-RULE-05). `visit_id` and `noshow` are null
-// until the changes that fill them (proposal readings 5 and 6); the cancel block comes with the read of part A5.
+// until the changes that fill them (proposal readings 5 and 6).
 @Injectable()
 export class BookingView {
   constructor(
@@ -48,7 +49,11 @@ export class BookingView {
       rows.flatMap((row) => (row.created_by_user_id === null ? [] : [row.created_by_user_id])),
       locale,
     );
-    return rows.map((row) => toDto(row, { variants, employees, creators }));
+    const cancellers = await this.names.ofUsers(
+      rows.flatMap((row) => (row.cancelled_by_user_id === null ? [] : [row.cancelled_by_user_id])),
+      locale,
+    );
+    return rows.map((row) => toDto(row, { variants, employees, creators, cancellers }));
   }
 
   /** The DTO of one booking; the booking exists (the caller has just written or found it). */
@@ -63,6 +68,7 @@ interface Names {
   readonly variants: ReadonlyMap<string, readonly { name_mm: string; name_en: string | null }[]>;
   readonly employees: ReadonlyMap<string, string>;
   readonly creators: ReadonlyMap<string, string>;
+  readonly cancellers: ReadonlyMap<string, string>;
 }
 
 function toDto(row: BookingViewRow, names: Names): BookingDto {
@@ -123,10 +129,37 @@ function toDto(row: BookingViewRow, names: Names): BookingDto {
     subtotal_amount: moneyToWire(subtotal),
     total_amount: moneyToWire(sumMoney([subtotal, fee])),
     duration_minutes: row.booking_items.reduce((sum, item) => sum + item.duration_minutes, 0),
-    cancel: null,
+    cancel: cancelOf(row, names),
     visit_id: null,
     noshow: null,
     created_at: toMmtIso(row.created_at),
-    updated_at: toMmtIso(row.updated_at),
+    // The edit stamp carries milliseconds: PATCH echoes it as `expected_updated_at` (API-IDEM-04).
+    updated_at: toMmtIsoMillis(row.updated_at),
+  };
+}
+
+/** The cancel block of a CANCELLED booking (P3-RULE-07); null otherwise. `by_user` names the cancelling user. */
+function cancelOf(row: BookingViewRow, names: Names): BookingDto['cancel'] {
+  const { booking_cancel_reasons: reason } = row;
+  if (row.cancelled_at === null || reason === null || row.cancelled_by_actor === null) {
+    return null;
+  }
+  return {
+    cancelled_at: toMmtIso(row.cancelled_at),
+    reason: {
+      id: reason.id,
+      name_mm: reason.name_mm,
+      name_en: reason.name_en,
+      system_code: reason.system_code,
+    },
+    note: row.cancel_note,
+    actor: row.cancelled_by_actor as NonNullable<BookingDto['cancel']>['actor'],
+    by_user:
+      row.cancelled_by_user_id === null
+        ? null
+        : {
+            id: row.cancelled_by_user_id,
+            display_name: names.cancellers.get(row.cancelled_by_user_id) ?? '',
+          },
   };
 }

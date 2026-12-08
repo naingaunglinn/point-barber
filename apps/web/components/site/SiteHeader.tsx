@@ -9,6 +9,7 @@ import { localized } from '@point/shared';
 import { Button } from '@point/ui';
 
 import { BookCta } from './BookCta';
+import { SiteImage } from './SiteImage';
 import { SiteLanguageSwitch } from './SiteLanguageSwitch';
 
 // The header of every page (FE-IA-04 · FE-GLB-01 · D-WEB-03): the company logo — or, without one, its name as text —
@@ -42,7 +43,15 @@ export function SiteHeader({ locale, company }: Readonly<SiteHeaderProps>) {
           {company.logo_url === null ? (
             name
           ) : (
-            <img src={company.logo_url} alt={name} className="h-8 w-auto" />
+            <SiteImage
+              src={company.logo_url}
+              alt={name}
+              width={128}
+              height={32}
+              sizes="128px"
+              className="h-8 w-auto"
+              above
+            />
           )}
         </a>
         <nav className="hidden flex-1 md:block">
