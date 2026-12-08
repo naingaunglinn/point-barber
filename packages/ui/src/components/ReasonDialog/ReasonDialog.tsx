@@ -81,6 +81,12 @@ export interface ReasonDialogProps {
   /** What the action needs before its reason — a date, a count (employee status: *Last day*) — above the reason. */
   readonly children?: ReactNode;
   readonly destructive?: boolean;
+  /**
+   * The confirm button stays disabled while this says so, from the trimmed note typed so far (the price change:
+   * Save waits for a new price and a reason). Default: never disabled — the dialog then shows
+   * `error.reason_required` on a confirm without a reason.
+   */
+  readonly confirmDisabled?: (draft: { readonly note: string }) => boolean;
   readonly onConfirm: (result: ReasonResult) => void | Promise<unknown>;
   readonly onCancel: () => void;
 }
@@ -99,6 +105,7 @@ export function ReasonDialog({
   alert,
   children,
   destructive = false,
+  confirmDisabled,
   onConfirm,
   onCancel,
 }: ReasonDialogProps) {
@@ -193,7 +200,11 @@ export function ReasonDialog({
           >
             {keepLabel ?? t(cancelLabel === 'keep' ? 'common.action.keep' : 'common.action.goBack')}
           </Button>
-          <Button variant={destructive ? 'destructive' : 'primary'} onClick={confirm}>
+          <Button
+            variant={destructive ? 'destructive' : 'primary'}
+            disabled={confirmDisabled?.({ note: noteText.trim() }) ?? false}
+            onClick={confirm}
+          >
             {confirmLabel}
           </Button>
         </>
