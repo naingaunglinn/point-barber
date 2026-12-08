@@ -349,6 +349,7 @@ export const publicBookingSchema = z.strictObject({
 /** OpenAPI `PublicBookingCreated` — the booking and the link built from the token the client sent. */
 export const publicBookingCreatedSchema = publicBookingSchema.extend({ manage_url: z.url() });
 
+export type PublicBookingBranch = z.infer<typeof publicBookingBranchSchema>;
 export type PublicBookingOptionsDto = z.infer<typeof publicBookingOptionsSchema>;
 export type PublicAvailabilityDatesDto = z.infer<typeof publicAvailabilityDatesSchema>;
 export type PublicAvailabilitySlotsDto = z.infer<typeof publicAvailabilitySlotsSchema>;
