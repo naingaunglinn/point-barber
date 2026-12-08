@@ -49,6 +49,11 @@ const people = {
   barber: grantsOf(),
   /** Holds sale.refund at branch scope B3 (the test role "Refund holder" — add-refunds). */
   refunder: grantsOf(row('sale.refund', ScopeType.BRANCHES, [B3])),
+  /** The test role "Team viewer" (Ko Min): `employee.view` and `branch.view` at B3 — no code of module `role`. */
+  viewer: grantsOf(
+    row('employee.view', ScopeType.BRANCHES, [B3]),
+    row('branch.view', ScopeType.BRANCHES, [B3]),
+  ),
   /** Holds the company code role.update only for B1. */
   seniorManager: grantsOf(row('role.update', ScopeType.BRANCHES, [B1])),
 } as const;
@@ -520,6 +525,56 @@ const cases: readonly [
     NONE,
     'GET',
     allow,
+  ],
+  // add-role-permission-matrix task 2.2 — the `or` option (design D2 · API-PERM-02): `role.view⁺` or
+  // `employee.view`, at any scope; rows 1 – 10 above are unchanged.
+  [
+    '11 · or: a holder of the alternative code, at branch scope',
+    'viewer',
+    canView('role', { or: ['employee.view'] }),
+    NONE,
+    'GET',
+    allow,
+  ],
+  [
+    '11 · or: a holder of a code of the module, no alternative needed',
+    'manager',
+    canView('role', { or: ['employee.view'] }),
+    NONE,
+    'GET',
+    allow,
+  ],
+  [
+    '11 · or: the company admin',
+    'admin',
+    canView('role', { or: ['employee.view'] }),
+    NONE,
+    'GET',
+    allow,
+  ],
+  [
+    '11 · or: a holder of neither → 403 naming role.view (reading 14)',
+    'barber',
+    canView('role', { or: ['employee.view'] }),
+    NONE,
+    'GET',
+    forbidden('role.view'),
+  ],
+  [
+    '11 · or: the alternative code is not held → 403',
+    'viewer',
+    canView('role', { or: ['sale.refund'] }),
+    NONE,
+    'GET',
+    forbidden('role.view'),
+  ],
+  [
+    '11 · no or: employee.view alone is not enough for the module (P1.RL.03)',
+    'viewer',
+    canView('role'),
+    NONE,
+    'GET',
+    forbidden('role.view'),
   ],
 ];
 
