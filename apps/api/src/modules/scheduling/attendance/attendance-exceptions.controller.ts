@@ -11,20 +11,22 @@ import {
 import { AccessContext } from '../../../common/access/access-context.js';
 import { Can, CanView } from '../../../common/access/declarations.js';
 import { toReadScope } from '../../../common/access/read-scope.js';
-import { ZBody, ZQuery } from '../../../common/http/zod-validation.pipe.js';
+import { ZQuery } from '../../../common/http/zod-validation.pipe.js';
 import { Audited } from '../../platform/index.js';
 import { AttendanceReads } from './attendance-reads.js';
-import { notBuilt } from './not-built.js';
+import { ATTENDANCE_EXCEPTION_RESOLVE, ExceptionResolver } from './exception-resolver.js';
+import { LEAVE_REQUEST } from '../leave/leaves.js';
+import { ZReasonBody } from './reason-required-body.js';
 
-// The exceptions board (P5.EXC.01 – 02 · add-attendance-records design D1). The read is built here; the resolution
-// answers as an unknown route until part A5.
-
-/** The audit action of a resolution (P5-RULE-19 · API-AUD-01); its handler writes it from part A5. */
-export const ATTENDANCE_EXCEPTION_RESOLVE = 'attendance.exception_resolve';
+// The exceptions board (P5.EXC.01 – 02 · add-attendance-records design D1). `create_leave` writes the leave's own audit
+// row (`leave.request`) next to `attendance.exception_resolve`, so both actions are declared.
 
 @Controller('v1/attendance/exceptions')
 export class AttendanceExceptionsController {
-  constructor(private readonly reads: AttendanceReads) {}
+  constructor(
+    private readonly reads: AttendanceReads,
+    private readonly resolver: ExceptionResolver,
+  ) {}
 
   /** P5.EXC.01 — the board: OPEN by default, with the payroll effect of each row. */
   @Get()
@@ -39,11 +41,11 @@ export class AttendanceExceptionsController {
   @Post(':id/resolve')
   @HttpCode(200)
   @Can('attendance.resolve', { branch: 'params.id→entity.branch_id' })
-  @Audited({ actions: [ATTENDANCE_EXCEPTION_RESOLVE] })
+  @Audited({ actions: [ATTENDANCE_EXCEPTION_RESOLVE, LEAVE_REQUEST] })
   resolve(
-    @Param('id') _id: string,
-    @ZBody(resolveSchema) _body: ResolveBody,
+    @Param('id') id: string,
+    @ZReasonBody(resolveSchema) body: ResolveBody,
   ): Promise<AttendanceException> {
-    return notBuilt('A5');
+    return this.resolver.resolve(id, body);
   }
 }

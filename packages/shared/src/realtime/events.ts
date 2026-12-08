@@ -20,9 +20,14 @@ import {
   VisitStatus,
 } from '../constants/status.js';
 import { NotificationCategory } from '../shapes.js';
+import { ErrorCode } from '../constants/error-codes.js';
 import { codeOf, wireDate, wireDateTime } from '../schemas/wire.js';
 import { SETTING_KEYS } from '../settings/catalogue.js';
-import { NOTIFICATION_TYPE_CODE_PATTERN, RECEIPT_NUMBER_PATTERN } from './guards.js';
+import {
+  GENERATED_FILE_NAME_PATTERN,
+  NOTIFICATION_TYPE_CODE_PATTERN,
+  RECEIPT_NUMBER_PATTERN,
+} from './guards.js';
 
 // The realtime event catalogue (API-RT-02 · add-realtime-gateway design D3). Created by add-receivables
 // task 1.5 with `defineRealtimeEvent` and the one row of this change as add-realtime-gateway defines
@@ -116,6 +121,18 @@ export const expenseUpdated = defineRealtimeEvent({
     change: z.enum(FINANCE_CHANGES),
   }),
   entity: { type: 'expenses', id_member: 'expense_id' },
+});
+
+/** add-data-export 3.6 · Part 8 §15: a background export finished or failed, to `user:<requester>` only; ids, status, the generated file name and an error code - no message. */
+export const exportReady = defineRealtimeEvent({
+  name: 'export.ready',
+  payload: z.strictObject({
+    export_id: z.uuid(),
+    status: z.enum(['completed', 'failed']),
+    file_name: z.string().regex(GENERATED_FILE_NAME_PATTERN),
+    error_code: z.enum(ErrorCode).optional(),
+  }),
+  entity: { type: 'exports', id_member: 'export_id' },
 });
 
 /** add-data-import task 1.6 · P8-RULE-07: a job changed status or finished a phase (no file name, row or text). */
@@ -582,6 +599,7 @@ export const REALTIME_EVENTS = [
   catalogueChanged,
   eligibilityChanged,
   expenseUpdated,
+  exportReady,
   importUpdated,
   incomeUpdated,
   leaveCancelled,

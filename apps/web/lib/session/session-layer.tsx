@@ -3,7 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 
 import { LOCALE_COOKIE, localeCookieUpdate, resolveLocale, type Locale } from '@point/i18n';
 import { type MeResponse, ScopeType } from '@point/shared';
@@ -21,8 +21,11 @@ import {
 import { UserMenu } from '../../components/employees/UserMenu';
 import { WithOfflineHelp } from '../../components/pos/OfflineHelp';
 import { StaffBottomNav, useStaffRail } from '../../components/pos/StaffBottomNav';
+import { BookingDrawerHost } from '../../components/booking/BookingDrawerHost';
 import { GlobalSearch, GlobalSearchButton } from '../../components/search/GlobalSearch';
+import { NotificationBellContainer } from '../notifications/NotificationBellContainer';
 import { api, setApiHandlers } from '../api/client';
+import { InboxCountsProvider } from '../inbox/counts';
 import { useInstallListener } from '../pwa/use-install-capability';
 import { RealtimeProvider } from '../realtime/provider';
 import { clearRecentSearches } from '../search/recent';
@@ -194,9 +197,12 @@ function SessionBoundary({
       <GrantsProvider me={data}>
         {/* One socket for the signed-in page (ADR-008 · add-realtime-gateway design D10). */}
         <RealtimeProvider>
-          <StaffShell me={data} locale={locale}>
-            {children}
-          </StaffShell>
+          {/* The counts of the approvals tabs for the rail and the bottom navigation (add-notifications-inbox D12). */}
+          <InboxCountsProvider>
+            <StaffShell me={data} locale={locale}>
+              {children}
+            </StaffShell>
+          </InboxCountsProvider>
         </RealtimeProvider>
       </GrantsProvider>
     </ClockProvider>
@@ -238,6 +244,7 @@ function StaffShell({
             />
           ) : undefined
         }
+        bell={<NotificationBellContainer />}
         search={<GlobalSearch />}
         mobileSearch={<GlobalSearchButton />}
         language={<LanguageSwitch value={locale} onChange={setLanguage} />}
@@ -262,6 +269,10 @@ function StaffShell({
       >
         {me.system.maintenance ? <MaintenanceBanner /> : null}
         <WithOfflineHelp>{children}</WithOfflineHelp>
+        {/* The booking drawer, opened by `?drawer=booking:new` on any page (add-staff-booking design D12). */}
+        <Suspense fallback={null}>
+          <BookingDrawerHost />
+        </Suspense>
       </AppShell>
     </BranchProvider>
   );

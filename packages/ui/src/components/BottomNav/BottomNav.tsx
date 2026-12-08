@@ -21,6 +21,8 @@ export interface NavLinkItem {
   readonly icon: ReactNode;
   readonly href: string;
   readonly badge?: number;
+  /** A stable test id on the item's link (e.g. `nav-approvals`). */
+  readonly testId?: string;
 }
 
 export interface BottomNavCentre {
@@ -70,6 +72,7 @@ export function BottomNav({ items, centre, activeKey }: BottomNavProps) {
         <Link
           href={item.href}
           aria-current={active ? 'page' : undefined}
+          data-testid={item.testId}
           className={cn(
             ITEM_CLASS,
             '[&_svg]:size-6',

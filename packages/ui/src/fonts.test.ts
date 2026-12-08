@@ -13,12 +13,22 @@ const fontFaceUrls = [...tokens.matchAll(/url\('([^']+)'\) format\('woff2'\)/g)]
 );
 
 // FE-PERF-06 · design D3: preload only the fonts used above the fold in the current language (owner 07/Dec/2026: the
-// site's `my` pages also preload the Latin digit fonts, Inter and Roboto).
+// site's `my` pages also preload the Latin digit fonts, Inter and Roboto; the `en` pages the Pyidaungsu Bold of the
+// language switch and Inter, which their first screen draws).
 describe('fontPreloads', () => {
   it.each([
     ['staff', 'en', ['/fonts/manrope-latin.woff2', '/fonts/inter-latin.woff2']],
     ['staff', 'my', ['/fonts/pyidaungsu-regular.woff2', '/fonts/pyidaungsu-bold.woff2']],
-    ['site', 'en', ['/fonts/archivo-black-latin.woff2', '/fonts/roboto-latin.woff2']],
+    [
+      'site',
+      'en',
+      [
+        '/fonts/archivo-black-latin.woff2',
+        '/fonts/roboto-latin.woff2',
+        '/fonts/pyidaungsu-bold.woff2',
+        '/fonts/inter-latin.woff2',
+      ],
+    ],
     [
       'site',
       'my',

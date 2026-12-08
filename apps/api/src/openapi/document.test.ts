@@ -81,6 +81,8 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/booking-cancel-reasons/order',
       '/booking-cancel-reasons/{id}',
       '/booking-cancel-reasons/{id}/archive',
+      // add-booking-list task 3.4 — P3.BKG.01.
+      '/bookings',
       // add-branch-management task 3.12 — P1.BR.02 – 05.
       '/branches',
       '/branches/{id}',
@@ -125,6 +127,8 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/me/attendance/clock-in',
       '/me/attendance/clock-out',
       '/me/attendance/status',
+      // add-commission-estimate — P5.CMS.02.
+      '/me/earnings',
       '/me/leaves',
       // add-stock-transfers task 4.6 — P6.TRF.02.
       '/me/stock-transfers',
@@ -167,6 +171,8 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/reports/sales',
       '/reports/stock',
       '/sales/{id}/discount-code',
+      // add-price-override A — price override endpoint.
+      '/sales/{id}/items/{item_id}/price',
       // add-global-search A1 — P1.SYS.04.
       '/search',
       '/settings',

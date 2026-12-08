@@ -49,6 +49,11 @@ const people = {
   barber: grantsOf(),
   /** Holds sale.refund at branch scope B3 (the test role "Refund holder" — add-refunds). */
   refunder: grantsOf(row('sale.refund', ScopeType.BRANCHES, [B3])),
+  /** The test role "Team viewer" (Ko Min): `employee.view` and `branch.view` at B3 — no code of module `role`. */
+  viewer: grantsOf(
+    row('employee.view', ScopeType.BRANCHES, [B3]),
+    row('branch.view', ScopeType.BRANCHES, [B3]),
+  ),
   /** Holds the company code role.update only for B1. */
   seniorManager: grantsOf(row('role.update', ScopeType.BRANCHES, [B1])),
 } as const;
@@ -521,6 +526,56 @@ const cases: readonly [
     'GET',
     allow,
   ],
+  // add-role-permission-matrix task 2.2 — the `or` option (design D2 · API-PERM-02): `role.view⁺` or
+  // `employee.view`, at any scope; rows 1 – 10 above are unchanged.
+  [
+    '11 · or: a holder of the alternative code, at branch scope',
+    'viewer',
+    canView('role', { or: ['employee.view'] }),
+    NONE,
+    'GET',
+    allow,
+  ],
+  [
+    '11 · or: a holder of a code of the module, no alternative needed',
+    'manager',
+    canView('role', { or: ['employee.view'] }),
+    NONE,
+    'GET',
+    allow,
+  ],
+  [
+    '11 · or: the company admin',
+    'admin',
+    canView('role', { or: ['employee.view'] }),
+    NONE,
+    'GET',
+    allow,
+  ],
+  [
+    '11 · or: a holder of neither → 403 naming role.view (reading 14)',
+    'barber',
+    canView('role', { or: ['employee.view'] }),
+    NONE,
+    'GET',
+    forbidden('role.view'),
+  ],
+  [
+    '11 · or: the alternative code is not held → 403',
+    'viewer',
+    canView('role', { or: ['sale.refund'] }),
+    NONE,
+    'GET',
+    forbidden('role.view'),
+  ],
+  [
+    '11 · no or: employee.view alone is not enough for the module (P1.RL.03)',
+    'viewer',
+    canView('role'),
+    NONE,
+    'GET',
+    forbidden('role.view'),
+  ],
 ];
 
 describe('decide() (task 4.6 · design D11)', () => {
@@ -536,5 +591,45 @@ describe('decide() (task 4.6 · design D11)', () => {
     expect(decide(declaration, people.manager, at([B1]), 'DELETE')).toStrictEqual(
       forbidden('employee.rating_update'),
     );
+  });
+});
+
+// add-employee-documents task 1.4 — `@CanView('employee')` and the private level (ADR-011 #4 · ADR-012 A1-1): a
+// holder of `employee.documents` alone passes at company scope and gets 403 `forbidden` with `required =
+// employee.view` at B3; a route that declares the private level itself tells a branch-scope holder
+// `company_scope_required` (the rows of payroll, commission and receivables are unchanged).
+describe('the private code of module employee', () => {
+  const view: CanViewDeclaration = { kind: 'canView', module: 'employee' };
+  const none: Target = { kind: 'none' };
+
+  it('a company-scope holder of employee.documents alone passes the employee gate', () => {
+    expect(
+      decide(view, grantsOf(row('employee.documents', ScopeType.COMPANY)), none, 'GET'),
+    ).toStrictEqual({
+      allow: true,
+    });
+  });
+
+  it('the same code at B3 is 403 forbidden with context.required employee.view', () => {
+    expect(
+      decide(view, grantsOf(row('employee.documents', ScopeType.BRANCHES, [B3])), none, 'GET'),
+    ).toMatchObject({ allow: false, status: 403, code: 'forbidden', required: 'employee.view' });
+  });
+
+  it('employee.view at B3 plus employee.documents at company scope passes', () => {
+    const grants = grantsOf(
+      row('employee.view', ScopeType.BRANCHES, [B3]),
+      row('employee.documents', ScopeType.COMPANY),
+    );
+    expect(decide(view, grants, none, 'GET')).toStrictEqual({ allow: true });
+  });
+
+  it('a route declaring the private level answers a branch-scope holder company_scope_required', () => {
+    const grants = grantsOf(row('employee.documents', ScopeType.BRANCHES, [B3]));
+    expect(decide({ ...view, level: 'private' }, grants, none, 'GET')).toMatchObject({
+      allow: false,
+      status: 403,
+      code: 'company_scope_required',
+    });
   });
 });

@@ -173,5 +173,50 @@
   },
   "data": {
     "export": "Export lists and reports"
+  },
+  "company": {
+    "view": "View company profile",
+    "update": "Edit company profile"
+  },
+  "branch": {
+    "view": "View branches",
+    "create": "Add branches",
+    "update": "Edit branches",
+    "delete": "Deactivate branches"
+  },
+  "employee": {
+    "view": "View employees",
+    "create": "Add employees",
+    "update": "Edit employees",
+    "delete": "Deactivate and re-activate employees",
+    "rating_update": "Rating",
+    "earnings_update": "Own-earnings flag",
+    "access_update": "Login & devices",
+    "branch_assign": "Branch assignment",
+    "documents": "View, attach and remove staff documents"
+  },
+  "role": {
+    "view": "View roles",
+    "create": "Add roles",
+    "update": "Edit roles",
+    "delete": "Archive roles",
+    "assign": "Assign roles"
+  },
+  "settings": {
+    "view": "View settings",
+    "update": "Change settings"
+  },
+  "module": {
+    "company": "Company",
+    "branch": "Branches",
+    "employee": "Employees",
+    "role": "Roles",
+    "settings": "Settings"
+  },
+  "group": {
+    "sales": "Sales",
+    "customers": "Customers",
+    "team": "Team",
+    "settings": "Settings"
   }
 }

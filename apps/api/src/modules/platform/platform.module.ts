@@ -32,7 +32,9 @@ import { RestoreLock } from './repositories/restore-lock.js';
 import { CodeTables } from './code-tables/code-tables.js';
 import { ChromiumDocumentRenderer } from './documents/chromium-renderer.js';
 import { DocumentRenderer } from './documents/document-renderer.js';
+import { ExportJobs } from './exports/export-jobs.js';
 import { ExportPolicy } from './exports/export-policy.js';
+import { EXPORT_RUN, ExportRunJob } from './exports/export-run.job.js';
 import { ExportSources } from './exports/export-source.js';
 import { ExportsController } from './exports/exports.controller.js';
 import { ExportsService } from './exports/exports.service.js';
@@ -82,6 +84,7 @@ import { GlobalSearch } from './search/global-search.js';
 import { SearchController } from './search/search.controller.js';
 import { SearchPorts } from './search/search-ports.js';
 import { AttachmentsRepository } from './repositories/attachments.repository.js';
+import { ExportJobsRepository } from './repositories/export-jobs.repository.js';
 import { ExportsRepository } from './repositories/exports.repository.js';
 import { BranchClosuresRepository } from './repositories/branch-closures.repository.js';
 import { IdempotencyRepository } from './repositories/idempotency.repository.js';
@@ -108,7 +111,7 @@ import { SystemJobs } from './system/system-jobs.js';
 import { SystemService } from './system/system.service.js';
 import { AffectedBookings } from './website/affected-bookings.js';
 import { BranchClosures } from './website/branch-closures.js';
-import { BookingOptionsCache, NoBookingOptionsCache } from './website/booking-options-cache.js';
+import { BookingOptionsCache, BookingOptionsCacheHost } from './website/booking-options-cache.js';
 import { ClosureAccess } from './website/closure-access.js';
 import { ClosureBookings } from './website/closure-bookings.js';
 import { ClosureEffects } from './website/closure-effects.js';
@@ -223,6 +226,10 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     ExportPolicy,
     ExportsRepository,
     ExportsService,
+    // part B - the job of the queue `export.run` and the reads of *My exports* (design D4 / D6).
+    ExportRunJob,
+    ExportJobsRepository,
+    ExportJobs,
     Audit,
     AuditReads,
     AuditedInterceptor,
@@ -309,7 +316,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     TodayBranchRegistry,
     { provide: TodayBranch, useExisting: TodayBranchRegistry },
     // A4 — the booking-options cache port of a closure write (design D9); add-public-booking-modal fills it.
-    { provide: BookingOptionsCache, useClass: NoBookingOptionsCache },
+    BookingOptionsCacheHost,
+    { provide: BookingOptionsCache, useExisting: BookingOptionsCacheHost },
     // ADR-014: the bucket of generated documents (add-walkin-visit-checkout design D10). In development
     // and test the local MinIO's bucket is created when missing; a failure is a warning, never a stop.
     {
@@ -354,6 +362,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     ClosureBookings,
     SearchPorts,
     BookingOptionsCache,
+    BookingOptionsCacheHost,
     WebsiteDirectory,
     WebsiteCatalog,
     WebsiteShifts,
@@ -388,6 +397,7 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly notificationsPurge: NotificationsPurge,
     private readonly integrityCheck: IntegrityCheck,
     private readonly exportSources: ExportSources,
+    private readonly exportRun: ExportRunJob,
   ) {}
 
   onModuleInit(): void {
@@ -396,6 +406,14 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     // add-notifications-inbox design D7: the nightly purge of notifications older than 90 days.
     this.jobs.register(NOTIFICATIONS_PURGE, () => this.notificationsPurge.run(this.clock.now()));
     this.jobs.schedule(NOTIFICATIONS_PURGE, NOTIFICATIONS_PURGE_CRON);
+    // One export at a time in a process: a 50,000-row file is built in memory (design D3 / D4).
+    this.jobs.register(
+      EXPORT_RUN,
+      (data: { export_id: string }, attempt) => this.exportRun.handle(data, attempt),
+      {
+        localConcurrency: 1,
+      },
+    );
     this.jobs.register(INTEGRITY_CHECK_WEEKLY, () => this.integrityCheck.run());
     this.jobs.schedule(INTEGRITY_CHECK_WEEKLY, '0 5 * * 1');
     this.closureAccess.register(this.targets);
