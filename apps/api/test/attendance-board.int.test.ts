@@ -82,6 +82,8 @@ async function clockAt(
 ): Promise<void> {
   at(t, iso);
   if (direction === 'in') {
+    const read = await get(kyawZin, `/branches/${branch}/attendance-qr`);
+    expect([read.status, read.body.code]).toStrictEqual([200, undefined]);
     const token = await tokenOf(t, branch, kyawZin);
     const res = await clockIn(t, caller, { qr_token: token, ...door });
     expect(res.status).toBe(201);

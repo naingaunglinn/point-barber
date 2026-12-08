@@ -93,7 +93,8 @@ export class AttendanceRecordsController {
   @Get('today')
   @CanView('attendance', { branch: 'query.branch_id' })
   today(@ZQuery(attendanceTodayQuerySchema) query: AttendanceTodayQuery): Promise<AttendanceToday> {
-    return this.board.today(query, toReadScope(AccessContext.scope()));
+    // The guard has checked that the caller's `attendance.*` grants cover this branch; `today` declares no list scope.
+    return this.board.today(query, [query.branch_id]);
   }
 
   /** P5.ATR.02 — the full record; coordinates for the employee and `attendance.update` holders only. */
