@@ -6,12 +6,10 @@ import type { OidcStub, StubIdentity } from '../support/oidc-stub.js';
 
 // The shell / PWA Google flow of add-android-shell for the integration tests (P1.AUTH.03 / 04 / 06 and
 // the owner's A+B answer of 08/Dec/2026): start with a challenge, finish Google at the stub issuer, then
-// the app collects with its verifier (and, for the shell, the one-time code of the deep link) or the
-// iPhone app's browser confirms.
+// the app collects with its verifier and the one-time code of the deep link.
 export const START = '/api/v1/auth/google/start';
 export const CALLBACK = '/api/v1/auth/google/callback';
 export const HANDOFF = '/api/v1/auth/handoff';
-export const CONFIRM = '/api/v1/auth/handoff/confirm';
 export const IP = '203.0.113.60';
 
 /** A 32-byte verifier as the app makes it: base64url, 43 characters. */
@@ -48,17 +46,10 @@ export function finishFlow(
     .set('Cookie', `point_oauth_state=${flow.state}`);
 }
 
-/** A query member of the callback's `Location` (`code` of the shell's deep link, `device` of the confirm page). */
+/** A query member of the callback's `Location` (the `code` of the shell's deep link). */
 export function memberOf(res: { headers: Record<string, unknown> }, name: string): string {
   const location = res.headers.location as string;
   return new URL(location.replace(/^point:/, 'https:')).searchParams.get(name) ?? '';
-}
-
-/** The `Cookie` header value the callback's confirm cookie becomes in the browser that got it. */
-export function confirmCookieOf(res: { headers: Record<string, unknown> }): string | undefined {
-  const cookies = (res.headers['set-cookie'] as string[] | undefined) ?? [];
-  const found = cookies.find((cookie) => cookie.startsWith('point_handoff_confirm='));
-  return found?.split(';')[0];
 }
 
 /** The app's poll: `POST /v1/auth/handoff` from `ip`, optionally with the one-time code or a cookie. */
@@ -72,15 +63,4 @@ export function poll(
   return request.send(
     options.body ?? { verifier, ...(options.code === undefined ? {} : { code: options.code }) },
   );
-}
-
-/** The confirm page's call (P1.AUTH.07) from the browser that holds the confirm cookie. */
-export function decide(
-  t: TestApp,
-  decision: 'continue' | 'cancel',
-  options: { cookie?: string; body?: Record<string, unknown> } = {},
-) {
-  let request = t.http.post(CONFIRM).set('X-Forwarded-For', IP);
-  if (options.cookie !== undefined) request = request.set('Cookie', options.cookie);
-  return request.send(options.body ?? { decision });
 }

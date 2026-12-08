@@ -8,12 +8,7 @@ import { AppConfig } from '../../../common/config/config.js';
 import { TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { LOGGER } from '../../../common/logging/logger.js';
 import { type LoginUser, LoginRepository } from '../repositories/login.repository.js';
-import {
-  type ConfirmIdentity,
-  HandoffStore,
-  type ParkedSession,
-} from '../handoff/handoff-store.js';
-import { deviceLabel } from '../sign-in/device-label.js';
+import { HandoffStore } from '../handoff/handoff-store.js';
 import { type OpenedSession, type SignInMeta, SignInService } from '../sign-in/sign-in.service.js';
 import { GoogleStateStore, safeReturnTo } from './google-state.js';
 
@@ -27,21 +22,13 @@ export const STATE_COOKIE = 'point_oauth_state';
 export const STATE_COOKIE_PATH = '/api/v1/auth/google';
 export const NOT_LINKED = '/login?error=google_not_linked';
 
-/** `token` is the cookie value of a browser sign-in; a shell or PWA sign-in is parked and has none. */
+/** `token` is the cookie value of a browser sign-in; a shell sign-in is parked and has none. */
 export type CallbackResult =
-  | {
-      readonly ok: true;
-      readonly location: string;
-      readonly token: string | null;
-      /** The installed iPhone app: the confirm cookie to set (id and seconds left); no session cookie. */
-      readonly confirm?: { readonly id: string; readonly maxAge: number };
-    }
+  | { readonly ok: true; readonly location: string; readonly token: string | null }
   | { readonly ok: false; readonly location: string };
 
-/** Where the system browser lands after a shell or PWA sign-in (P1.AUTH.04 · ADR-005 · AS12). */
+/** Where the system browser lands after a shell sign-in; `&code=<one-time code>` follows (P1.AUTH.04). */
 export const SHELL_DONE = 'point://auth/handoff?done=1';
-/** The page that asks the person to confirm before the iPhone app's session is made. */
-export const PWA_CONFIRM_PATH = '/auth/handoff/confirm';
 
 type Identity =
   | { readonly kind: 'user'; readonly user: LoginUser; readonly link: boolean }
@@ -185,67 +172,25 @@ export class GoogleSignIn {
     }
 
     if (handoff.client === 'pwa') {
-      // The installed iPhone app: no session yet. The browser confirms first (owner A+B, 08/Dec/2026,
-      // ADR-005 Amendment), so a start link made by someone else cannot hand over this person's session.
-      const confirm = this.handoffs.awaitConfirmation(handoff.challenge, {
-        userId: user.id,
-        email,
-        subject,
-        linkSubject: link ? subject : null,
-      });
-      if (confirm === undefined) return this.refuse('handoff_expired', user.id, email, meta);
-      await this.runner.run(() => Promise.resolve(this.signIn.noAudit()));
-      // The label of THIS browser (never a start parameter — whoever made the link wrote that).
-      const device = deviceLabel(undefined, meta.userAgent ?? undefined, meta.client ?? undefined);
-      const query = device === null ? '' : `?device=${encodeURIComponent(device)}`;
-      return {
-        ok: true,
-        location: `${this.config.env.APP_ORIGIN}${PWA_CONFIRM_PATH}${query}`,
-        token: null,
-        confirm,
-      };
+      // The installed iPhone app needs the browser's confirm step before any session exists (owner B,
+      // 08/Dec/2026); it arrives with the next part, so until then this flow ends as a failed sign-in.
+      return this.refuse('handoff_unavailable', user.id, email, meta);
     }
 
     // The shell: the session now, parked behind a one-time code that only the redirect carries.
     const outcome = await this.openSession(user.id, subject, link, true, meta);
     if ('refused' in outcome) return this.refuse(outcome.refused, user.id, email, meta);
     // After the commit; undefined only when the 5 minutes ended meanwhile (the poll then answers 401).
-    const code = this.handoffs.park(handoff.challenge, this.parked(user.id, outcome.session), true);
+    const code = this.handoffs.park(handoff.challenge, {
+      userId: user.id,
+      sessionId: outcome.session.sessionId,
+      token: outcome.session.token,
+      deviceLabel: outcome.session.deviceLabel,
+    });
     return {
       ok: true,
       location: code === undefined ? SHELL_DONE : `${SHELL_DONE}&code=${code}`,
       token: null,
-    };
-  }
-
-  /**
-   * The Continue of the confirm page: the session is made now and parked (P1.AUTH.04, installed iPhone
-   * app). Refused when the user stopped being eligible in the meantime.
-   */
-  async openConfirmed(
-    identity: ConfirmIdentity,
-    meta: SignInMeta,
-  ): Promise<{ readonly session: OpenedSession } | { readonly refused: string }> {
-    return this.openSession(
-      identity.userId,
-      identity.subject,
-      identity.linkSubject !== null,
-      true,
-      meta,
-    );
-  }
-
-  /** The failure of a flow the person stopped: one `login.failed` row, the one failed-sign-in answer. */
-  async stopped(identity: ConfirmIdentity, cause: string, meta: SignInMeta): Promise<string> {
-    return (await this.refuse(cause, identity.userId, identity.email, meta)).location;
-  }
-
-  parked(userId: string, session: OpenedSession): ParkedSession {
-    return {
-      userId,
-      sessionId: session.sessionId,
-      token: session.token,
-      deviceLabel: session.deviceLabel,
     };
   }
 

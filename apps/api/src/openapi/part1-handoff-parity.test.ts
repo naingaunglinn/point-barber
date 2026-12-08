@@ -1,4 +1,4 @@
-import { googleStartQuerySchema, handoffBodySchema, handoffConfirmBodySchema } from '@point/shared';
+import { googleStartQuerySchema, handoffBodySchema } from '@point/shared';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
@@ -11,9 +11,8 @@ const CONTRACT = {
   challenge: { pattern: '^[A-Za-z0-9_-]{43}$' },
   verifier: { type: 'string', pattern: '^[A-Za-z0-9_-]{43}$' },
   deviceLabel: { type: 'string', maxLength: 100 },
-  // v1.16 (owner A + B, 08/Dec/2026): the shell's one-time code and the PWA's confirm decision.
+  // v1.16 (owner A, 08/Dec/2026): the shell's one-time code.
   code: { type: 'string', pattern: '^[A-Za-z0-9_-]{43}$' },
-  decision: { type: 'string', enum: ['continue', 'cancel'] },
 };
 
 const members = (schema: z.ZodType): Record<string, Record<string, unknown>> =>
@@ -45,12 +44,5 @@ describe('add-android-shell task 1.7 — P1.AUTH.03 / 06 = OpenAPI Part 1 v1.16'
     expect(accepts('a'.repeat(43))).toBe(true);
     expect(new RegExp(CONTRACT.challenge.pattern).test('a'.repeat(43))).toBe(true);
     expect(accepts('a'.repeat(44))).toBe(false);
-  });
-
-  it('the confirm body (P1.AUTH.07) is { decision: continue | cancel }, required', () => {
-    expect(members(handoffConfirmBodySchema).decision).toMatchObject(CONTRACT.decision);
-    expect(z.toJSONSchema(handoffConfirmBodySchema, { io: 'input' }).required).toStrictEqual([
-      'decision',
-    ]);
   });
 });

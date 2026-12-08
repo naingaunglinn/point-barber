@@ -3,23 +3,15 @@ import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { RateLimiter } from '../src/modules/platform/index.js';
-import {
-  HANDOFF,
-  confirmCookieOf,
-  decide,
-  finishFlow,
-  memberOf,
-  newVerifier,
-  poll,
-  startFlow,
-} from './helpers/handoff.js';
+import { HANDOFF, finishFlow, memberOf, newVerifier, poll, startFlow } from './helpers/handoff.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 import { sessionCookieOf } from './helpers/sign-in.js';
 import { OidcStub } from './support/oidc-stub.js';
 
 // add-android-shell task 1.5 — auth spec "The hand-off gives the parked session to the caller that
 // holds the verifier" (P1.AUTH.06 · ADR-005 · API-AUTH-01 / 02 · P1-RULE-15), with the owner's answer
-// A+B of 08/Dec/2026 (ADR-005 Amendment): the shell's one-time code and the iPhone app's confirm step.
+// A+B of 08/Dec/2026 (ADR-005 Amendment): the shell's one-time code (the iPhone app's confirm step
+// is the next part).
 // Against the stub issuer.
 const mmt = (local: string) => new Date(`${local}+06:30`);
 const U = FIXTURE_IDS.users;
@@ -229,126 +221,5 @@ describe('add-android-shell · auth · The shell hand-off needs the one-time cod
       expect(stolen.status).not.toBe(200);
       expect(sessionCookieOf(stolen)).toBeUndefined();
     }
-  });
-});
-
-describe('add-android-shell · auth · The installed iPhone app’s sign-in is confirmed in the browser before a session exists', () => {
-  /** A PWA flow up to the callback: the verifier and the confirm cookie of the browser that signed in. */
-  async function awaitingConfirm(identity = aung) {
-    const verifier = newVerifier();
-    const flow = await startFlow(t, 'pwa', verifier);
-    const cookie = confirmCookieOf(await finishFlow(t, stub, flow, identity)) ?? '';
-    return { verifier, cookie };
-  }
-
-  it('Scenario: Continue makes and parks the session, and the verifier alone collects it', async () => {
-    const { verifier, cookie } = await awaitingConfirm();
-    const before = await sessions(U.E004);
-    at('10:00:20');
-    expect((await poll(t, verifier)).status).toBe(202);
-    const audits = await t.prisma.audit_events.count();
-
-    at('10:00:30');
-    const decided = await decide(t, 'continue', { cookie });
-    expect(decided.status).toBe(200);
-    expect(decided.body).toStrictEqual({ status: 'confirmed' });
-    expect(cookiesOf(decided)).toContainEqual(
-      expect.stringMatching(/^point_handoff_confirm=; Max-Age=0; Path=\/api\/v1\/auth\/handoff;/),
-    );
-    expect(cookiesOf(decided).some((value) => value.startsWith('point_session='))).toBe(false);
-    expect(await sessions(U.E004)).toBe(before + 1);
-    expect(await t.prisma.audit_events.count()).toBe(audits);
-
-    const done = await poll(t, verifier);
-    expect(done.status).toBe(200);
-    expect(done.body).toMatchObject({ user: { id: U.E004 } });
-    expect(sessionCookieOf(done)).toBeDefined();
-    expect(await rowsOf(done)).toMatchObject([
-      { action: 'login.success', after_data: { method: 'google' } },
-    ]);
-  });
-
-  it('Scenario: Cancel drops the flow — no session, the next poll is 401', async () => {
-    const { verifier, cookie } = await awaitingConfirm();
-    const before = await sessions(U.E004);
-    const decided = await decide(t, 'cancel', { cookie });
-    expect(decided.status).toBe(200);
-    expect(decided.body).toStrictEqual({ status: 'cancelled' });
-    expect(await sessions(U.E004)).toBe(before);
-    const after = await poll(t, verifier);
-    expect(after.status).toBe(401);
-    expect(after.body).toMatchObject({ code: 'handoff_invalid' });
-  });
-
-  it('Scenario: Twice, or without the cookie — 401 handoff_invalid', async () => {
-    const { cookie } = await awaitingConfirm();
-    expect((await decide(t, 'continue', { cookie })).status).toBe(200);
-    const again = await decide(t, 'continue', { cookie });
-    expect(again.status).toBe(401);
-    expect(again.body).toMatchObject({ code: 'handoff_invalid' });
-    const other = await decide(t, 'continue');
-    expect(other.status).toBe(401);
-    expect(
-      (await decide(t, 'cancel', { cookie: `point_handoff_confirm=${'z'.repeat(43)}` })).status,
-    ).toBe(401);
-  });
-
-  it('the cookie of one flow cannot decide another, and the decision of one leaves the other waiting', async () => {
-    const first = await awaitingConfirm();
-    const second = await awaitingConfirm();
-    expect((await decide(t, 'cancel', { cookie: first.cookie })).status).toBe(200);
-    expect((await poll(t, first.verifier)).status).toBe(401);
-    expect((await poll(t, second.verifier)).status).toBe(202);
-    expect((await decide(t, 'continue', { cookie: second.cookie })).status).toBe(200);
-    expect((await poll(t, second.verifier)).status).toBe(200);
-  });
-
-  it('Scenario: The PWA link sent by Viber — nobody gets a session unless the signer presses Continue', async () => {
-    // The attacker's verifier V is in a link the victim opens; the victim finishes Google and sees the
-    // confirm page. Without a press there is no session at all, and Cancel ends it.
-    const { verifier, cookie } = await awaitingConfirm();
-    const before = await sessions(U.E004);
-    for (let n = 0; n < 3; n += 1) {
-      const stolen = await poll(t, verifier);
-      expect(stolen.status).toBe(202);
-      expect(sessionCookieOf(stolen)).toBeUndefined();
-    }
-    expect(await sessions(U.E004)).toBe(before);
-    await decide(t, 'cancel', { cookie });
-    expect((await poll(t, verifier)).status).toBe(401);
-    expect(await sessions(U.E004)).toBe(before);
-  });
-
-  it('a page left open: at 10:05:01 the poll is 401 and a Continue is refused with no session', async () => {
-    const { verifier, cookie } = await awaitingConfirm();
-    at('10:05:01');
-    const before = await sessions(U.E004);
-    expect((await decide(t, 'continue', { cookie })).status).toBe(401);
-    expect(await sessions(U.E004)).toBe(before);
-    expect((await poll(t, verifier)).status).toBe(401);
-  });
-
-  it('the confirm answer needs the CSRF header, and a bad decision is 400', async () => {
-    const { cookie } = await awaitingConfirm();
-    const raw = await t.raw
-      .post('/api/v1/auth/handoff/confirm')
-      .set('Cookie', cookie)
-      .send({ decision: 'continue' });
-    expect(raw.status).toBe(403);
-    const bad = await decide(t, 'continue', { cookie, body: { decision: 'maybe' } });
-    expect(bad.status).toBe(400);
-    expect(bad.body).toMatchObject({ errors: [{ field: 'decision' }] });
-    expect((await decide(t, 'cancel', { cookie })).status).toBe(200);
-  });
-
-  it('the activation of an invited user happens at Continue, not at the callback', async () => {
-    const thida = { sub: 'g-4004', email: 'thida@point.test', email_verified: true };
-    const { cookie } = await awaitingConfirm(thida);
-    expect((await t.prisma.users.findUniqueOrThrow({ where: { id: U.E008 } })).status).not.toBe(1);
-    await decide(t, 'continue', { cookie });
-    expect(await t.prisma.users.findUniqueOrThrow({ where: { id: U.E008 } })).toMatchObject({
-      status: 1,
-      google_subject: 'g-4004',
-    });
   });
 });

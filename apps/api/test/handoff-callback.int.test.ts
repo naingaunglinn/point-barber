@@ -1,16 +1,8 @@
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { AppConfig } from '../src/common/config/config.js';
 import { RateLimiter } from '../src/modules/platform/index.js';
-import {
-  confirmCookieOf,
-  finishFlow,
-  memberOf,
-  newVerifier,
-  poll,
-  startFlow,
-} from './helpers/handoff.js';
+import { finishFlow, memberOf, newVerifier, poll, startFlow } from './helpers/handoff.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 import { OidcStub } from './support/oidc-stub.js';
 
@@ -69,35 +61,18 @@ describe('add-android-shell · auth · The callback parks the session for the sh
     expect(codes[0]).not.toBe(codes[1]);
   });
 
-  it('Scenario: The installed iPhone app’s callback — no session, a confirm cookie, 302 to the confirm page with the device', async () => {
+  it('a PWA flow makes no session yet: until the confirm step arrives it ends as a failed sign-in', async () => {
     const verifier = newVerifier();
     const flow = await startFlow(t, 'pwa', verifier);
     const before = await sessionsOf(U.E004);
     const res = await finishFlow(t, stub, flow, aung);
-    expect(res.status).toBe(302);
-    expect(res.headers.location).toBe(
-      `${t.app.get(AppConfig).env.APP_ORIGIN}/auth/handoff/confirm?device=iOS%20%C2%B7%20Safari`,
-    );
+    expect(res.headers.location).toBe(NOT_LINKED);
     expect(cookiesOf(res).some((cookie) => cookie.startsWith('point_session='))).toBe(false);
-    expect(cookiesOf(res)).toContainEqual(
-      expect.stringMatching(
-        /^point_handoff_confirm=[A-Za-z0-9_-]{43}; Max-Age=300; Path=\/api\/v1\/auth\/handoff; HttpOnly; Secure; SameSite=Lax$/,
-      ),
-    );
     expect(await sessionsOf(U.E004)).toBe(before);
-    expect(await rowsOf(res)).toStrictEqual([]);
+    expect(await rowsOf(res)).toMatchObject([
+      { action: 'login.failed', after_data: { cause: 'handoff_unavailable' } },
+    ]);
     expect((await poll(t, verifier)).status).toBe(202);
-  });
-
-  it('the device on the confirm page is the label of the browser that finished Google, not of the start', async () => {
-    const flow = await startFlow(t, 'pwa', newVerifier());
-    const code = stub.issue({ ...aung, nonce: flow.nonce });
-    const res = await t.http
-      .get(`/api/v1/auth/google/callback?state=${flow.state}&code=${code}`)
-      .set('Cookie', `point_oauth_state=${flow.state}`)
-      .set('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/129.0 Safari/537.36');
-    expect(memberOf(res, 'device')).toBe('Windows · Chrome');
-    expect(confirmCookieOf(res)).toBeDefined();
   });
 
   it('a shell flow ignores the browser’s own session cookie: nothing is revoked at the callback', async () => {
