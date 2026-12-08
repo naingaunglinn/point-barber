@@ -7,6 +7,7 @@ import {
   type PriceCopyRequest,
   type PriceGridDto,
   type PriceGridWrite,
+  type WarningDto,
   moneyToWire,
   todayMmt,
 } from '@point/shared';
@@ -29,7 +30,7 @@ import { PRICE_COPY, PriceGridWriter } from './price-grid-writer.js';
 // target (it must sell the service) and plans from a fresh read.
 
 export interface PriceCopyResult extends PriceGridDto {
-  readonly warnings: CopyWarning[];
+  readonly warnings: (CopyWarning | WarningDto)[];
 }
 
 @Injectable()
@@ -84,11 +85,12 @@ export class PriceCopy {
             duration_minutes: cell.duration_minutes,
           })),
         };
-        const { grid } = await this.writer.write(tx, serviceId, write, {
+        const { grid, warnings } = await this.writer.write(tx, serviceId, write, {
           action: PRICE_COPY,
           diff: { from_branch_id: body.from_branch_id },
         });
-        return { ...grid, warnings: selection.warnings };
+        // The copy's own skip warnings come first (reading 8), then `price_raised_with_bookings`.
+        return { ...grid, warnings: [...selection.warnings, ...warnings] };
       });
     } catch (error) {
       if (!isPriceOverlap(error)) throw error;

@@ -12,6 +12,7 @@ import {
   priceGridWriteSchema,
   priceHistoryQuerySchema,
   priceWithdrawRequestSchema,
+  type WarningDto,
 } from '@point/shared';
 
 import { Can, CanView } from '../../../common/access/declarations.js';
@@ -59,15 +60,15 @@ export class PricesController {
     return this.reader.history(this.prisma, id, query);
   }
 
-  /** P2.PRC.02 — replaces the whole grid of a branch and location from `effective_from`; `warnings` is [] here. */
+  /** P2.PRC.02 — replaces the whole grid of a branch and location from `effective_from`; `warnings` hold `price_raised_with_bookings` (design D4). */
   @Put('services/:id/prices')
   @Can('price.update', { branch: 'body.branch_id' })
   @Audited({ actions: [PRICE_SET] })
   async write(
     @Param('id') id: string,
     @ZBody(priceGridWriteSchema) body: PriceGridWrite,
-  ): Promise<PriceGridDto & { warnings: never[] }> {
-    return { ...(await this.writer.put(id, body)), warnings: [] };
+  ): Promise<PriceGridDto & { warnings: WarningDto[] }> {
+    return this.writer.put(id, body);
   }
 
   /** P2.PRC.04 — the grid effective today at `from_branch_id` becomes the target's grid from `effective_from`. */
