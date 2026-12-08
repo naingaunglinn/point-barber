@@ -76,6 +76,9 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
       '/attendance/records/{id}/void',
       '/attendance/summary',
       '/attendance/today',
+      // add-audit-log-screen task 3.2 — P8.AUD.01 / 02.
+      '/audit-events',
+      '/audit-events/{id}',
       // add-booking-cancel-reasons A2 / A3 — P3.CRS.01 – 05.
       '/booking-cancel-reasons',
       '/booking-cancel-reasons/order',
