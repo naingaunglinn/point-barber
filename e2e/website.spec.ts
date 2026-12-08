@@ -186,10 +186,13 @@ test.describe('9.3 axe, no horizontal scroll and a visible focus', () => {
         reducedMotion: 'reduce',
       });
       const page = await context.newPage();
+      // Every page is read before the verdict, so one run names all that fail (not only the first).
+      const problems: string[] = [];
       for (const [path, landmark] of PAGES) {
         await page.goto(site(path));
         await expect(page.getByTestId(landmark), path).toBeVisible();
-        expect(await violations(page), `axe on ${path}`).toStrictEqual([]);
+        const found = await violations(page);
+        if (found.length > 0) problems.push(`axe on ${path}: ${found.join(' ; ')}`);
         const overflow = z
           .number()
           .parse(
@@ -197,7 +200,7 @@ test.describe('9.3 axe, no horizontal scroll and a visible focus', () => {
               'document.documentElement.scrollWidth - document.documentElement.clientWidth',
             ),
           );
-        expect(overflow, `horizontal scroll on ${path}`).toBeLessThanOrEqual(0);
+        if (overflow > 0) problems.push(`horizontal scroll on ${path}: ${String(overflow)} px`);
         await page.keyboard.press('Tab');
         const outlined = z.boolean().parse(
           await page.evaluate(
@@ -206,8 +209,9 @@ test.describe('9.3 axe, no horizontal scroll and a visible focus', () => {
                  return (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== 'none'; })()`,
           ),
         );
-        expect(outlined, `a visible focus after Tab on ${path}`).toBe(true);
+        if (!outlined) problems.push(`no visible focus after Tab on ${path}`);
       }
+      expect(problems, `the six pages at ${String(width)} px`).toStrictEqual([]);
       await context.close();
     });
   }
