@@ -95,6 +95,7 @@ export * from './schemas/public-site.js';
 export * from './schemas/receipts.js';
 export * from './schemas/receivables.js';
 export * from './schemas/refunds.js';
+export * from './schemas/roles.js';
 export * from './schemas/salaries.js';
 export * from './schemas/sale-adjustments.js';
 export * from './schemas/sales.js';
