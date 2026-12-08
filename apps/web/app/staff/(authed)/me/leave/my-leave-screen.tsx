@@ -8,7 +8,9 @@ import { PageHeader } from '@point/ui';
 import { LeaveList } from '../../../../../components/leave/LeaveList';
 import { useLeaveOverlay } from '../../../../../components/leave/LeaveOverlay';
 import { leaveInAddress } from '../../../../../lib/leave/address';
+import { LEAVE_REALTIME_MAP } from '../../../../../lib/leave/leave-map';
 import { useMyLeaves } from '../../../../../lib/leave/queries';
+import { useRealtime } from '../../../../../lib/realtime/use-realtime';
 
 // /me/leave — Me › My leave (add-leave-requests spec "My leave and the request form" · AD-LV-01 · AD-LIST-02
 // · AD-STATE-01 … 04 · design D10): the signed-in employee's own leaves — those they asked for and those a
@@ -17,6 +19,7 @@ import { useMyLeaves } from '../../../../../lib/leave/queries';
 // **Request leave** opens the form. A row opens the drawer. It needs no permission code.
 
 export function MyLeaveScreen() {
+  useRealtime(LEAVE_REALTIME_MAP);
   const t = useTranslations('leave');
   const tNav = useTranslations('me.nav');
   const search = useSearchParams();

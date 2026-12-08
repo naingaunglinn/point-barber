@@ -20,7 +20,9 @@ import { LeaveList } from '../../../../../components/leave/LeaveList';
 import { useLeaveOverlay } from '../../../../../components/leave/LeaveOverlay';
 import { useLeaveAccess } from '../../../../../lib/leave/access';
 import { leaveInAddress } from '../../../../../lib/leave/address';
+import { LEAVE_REALTIME_MAP } from '../../../../../lib/leave/leave-map';
 import { useLeaveEmployees, useLeaves } from '../../../../../lib/leave/queries';
+import { useRealtime } from '../../../../../lib/realtime/use-realtime';
 import { RefusedPage } from '../../../../../lib/session/main-query-state';
 import { useBranch } from '../../../../../lib/session/branch';
 
@@ -42,6 +44,7 @@ const STATUS_CODES = [
 ];
 
 function Leaves() {
+  useRealtime(LEAVE_REALTIME_MAP);
   const t = useTranslations('leave');
   const tNav = useTranslations('team.nav');
   const search = useSearchParams();

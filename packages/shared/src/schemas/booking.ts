@@ -196,3 +196,101 @@ export type BookingItemDto = z.infer<typeof bookingItemSchema>;
 export type BookingCancelInfoDto = z.infer<typeof bookingCancelInfoSchema>;
 export type BookingDto = z.infer<typeof bookingSchema>;
 export type BookingCreatedDto = z.infer<typeof bookingCreatedSchema>;
+
+// add-booking-reschedule-cancel — P3.BKG.07 · 08 (OpenAPI Part 3 `RescheduleRequest`, `RescheduleItem`,
+// `ReschedulePreview` · design D3 · D5 · RC-1 ★ · API-ERR-03). Request objects are plain z.object: the
+// branch, the customer and the phone are not members, so a request that sends one has it stripped.
+
+/** `RescheduleItem` — an existing item by `booking_item_id` (kept / changed), or a new one without it (added). */
+export const rescheduleItemSchema = z.object({
+  booking_item_id: z.uuid().nullable().optional(),
+  service_id: z.uuid(),
+  service_variant_id: z.uuid().nullable().optional(),
+});
+
+/**
+ * P3.BKG.07 / 08 body. `items` omitted = every current item is kept; an empty list is `too_small` on `items`. A
+ * `booking_item_id` listed twice is one issue on `items[<n>].booking_item_id` (n = its second place — RC-1 ★), so the
+ * preview and the confirm agree. An address member on a request that itself says BRANCH is one issue on that member; a
+ * request without `location_type` takes the booking's, which only the planner knows (design D5).
+ */
+export const rescheduleRequestSchema = z
+  .object({
+    starts_at: wireDateTime,
+    booked_employee_id: z.uuid().optional(),
+    location_type: codeOf(LocationType).optional(),
+    home_address: addressTextSchema.nullable().optional(),
+    home_address_note: addressTextSchema.nullable().optional(),
+    items: z.array(rescheduleItemSchema).min(1).optional(),
+    expected_total_amount: wireAmount.nullable().optional(),
+    expected_updated_at: wireDateTime,
+  })
+  .superRefine((body, ctx) => {
+    const seen = new Set<string>();
+    (body.items ?? []).forEach((item, index) => {
+      const id = item.booking_item_id;
+      if (id === undefined || id === null) return;
+      if (seen.has(id)) {
+        ctx.addIssue({ code: 'custom', input: id, path: ['items', index, 'booking_item_id'] });
+      }
+      seen.add(id);
+    });
+    if (body.location_type !== LocationType.BRANCH) return;
+    for (const member of ['home_address', 'home_address_note'] as const) {
+      const value = body[member];
+      if (value !== undefined && value !== null) {
+        ctx.addIssue({ code: 'custom', input: value, path: [member] });
+        return;
+      }
+    }
+  });
+
+/** OpenAPI `ProposedItem` — `reason` says why the row has its price (RC-1 ★ · design D3). */
+export const proposedItemSchema = z.strictObject({
+  booking_item_id: z.uuid().nullable(),
+  service_id: z.uuid(),
+  service_variant_id: z.uuid().nullable(),
+  unit_price_amount: wireAmount,
+  duration_minutes: z.int().min(0),
+  buffer_minutes: z.int().min(0),
+  repriced: z.boolean(),
+  reason: z.enum(['kept', 'changed', 'added', 'barber_or_location_changed']),
+});
+
+/** OpenAPI `PriceChange`. */
+export const priceChangeSchema = z.strictObject({
+  old_total_amount: wireAmount,
+  new_total_amount: wireAmount,
+  reason: z.enum(['time_only', 'items_changed', 'barber_or_location_changed']),
+});
+
+/** OpenAPI `ReschedulePreview` — the booking now, the booking as it would be, and what the price does. */
+export const reschedulePreviewSchema = z.strictObject({
+  booking_id: z.uuid(),
+  available: z.boolean(),
+  unavailable_reason: z.string().nullable(),
+  current: z.strictObject({
+    starts_at: wireDateTime,
+    ends_at: wireDateTime,
+    booked_employee_id: z.uuid(),
+    location_type: codeOf(LocationType),
+    total_amount: wireAmount,
+  }),
+  proposed: z.strictObject({
+    starts_at: wireDateTime,
+    ends_at: wireDateTime,
+    block_starts_at: wireDateTime,
+    block_ends_at: wireDateTime,
+    booked_employee_id: z.uuid(),
+    location_type: codeOf(LocationType),
+    transport_fee_amount: wireAmount.nullable(),
+    items: z.array(proposedItemSchema),
+    removed_item_ids: z.array(z.uuid()),
+    total_amount: wireAmount,
+  }),
+  price_change: priceChangeSchema,
+});
+
+export type RescheduleItem = z.infer<typeof rescheduleItemSchema>;
+export type RescheduleRequest = z.infer<typeof rescheduleRequestSchema>;
+export type ReschedulePreviewDto = z.infer<typeof reschedulePreviewSchema>;
