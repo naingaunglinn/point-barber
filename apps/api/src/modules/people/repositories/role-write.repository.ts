@@ -127,4 +127,17 @@ export class RoleWriteRepository {
   async touch(tx: Tx, id: string, at: Date): Promise<void> {
     await tx.roles.update({ where: { id }, data: { updated_at: at } });
   }
+
+  /** The unrevoked assignments of the role, whatever the employee's status (P1-RULE-09 · reading 13). */
+  async activeAssignments(tx: Tx, roleId: string): Promise<number> {
+    return tx.employee_roles.count({ where: { role_id: roleId, revoked_at: null } });
+  }
+
+  /** `status = 0` and `archived_at` (the row stays: assignments keep their history, RM6). */
+  async archive(tx: Tx, id: string, at: Date): Promise<void> {
+    await tx.roles.update({
+      where: { id },
+      data: { status: RoleStatus.INACTIVE, archived_at: at, updated_at: at },
+    });
+  }
 }

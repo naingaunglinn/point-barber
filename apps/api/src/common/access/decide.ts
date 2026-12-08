@@ -88,7 +88,14 @@ export function decide(
   ) {
     return ALLOW;
   }
-  const holds = view ? grants.anyOf(declaration.module) : grants.has(declaration.code);
+  // A route that declares the private level asks "is any code of the module held" over every scope, so a
+  // branch-scope holder of it is told `company_scope_required` (row 3); the plain module gate does not count a
+  // branch-scope grant of a private code (ADR-012 A1-1 · add-employee-documents).
+  const holds = view
+    ? declaration.level === 'private'
+      ? grants.holdsModule(declaration.module)
+      : grants.anyOf(declaration.module)
+    : grants.has(declaration.code);
   const company = view
     ? grants.isCompanyInModule(declaration.module)
     : grants.isCompany(declaration.code);

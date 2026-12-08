@@ -184,10 +184,8 @@ export class Employees {
         this.audit.skip();
         return { ...(await this.directory.detail(id)), warnings: [] };
       }
-      if (leaving && (await this.admins.isCompanyAdmin(id, tx))) {
-        if (!(await this.admins.otherActiveExists(tx, id))) {
-          throw new ProblemException(ErrorCode.LAST_ADMIN, 409);
-        }
+      if (leaving && (await this.admins.wouldLeaveNone(tx, { kind: 'status', employeeId: id }))) {
+        throw new ProblemException(ErrorCode.LAST_ADMIN, 409);
       }
       const now = this.clock.now();
       const open = leaving ? await this.assignments.openOf(tx, id) : [];
