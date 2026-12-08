@@ -90,7 +90,7 @@ export class PublicBookingOptions {
       if (item.sold) sold.set(key(item.service_id, item.service_variant_id), item);
     }
 
-    const services = listed.flatMap((service) => {
+    const services = listed.flatMap((service): PublicBookingOptionsDto['services'] => {
       const base = {
         id: service.id,
         category_id: service.category.id,
