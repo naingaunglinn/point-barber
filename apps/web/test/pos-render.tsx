@@ -15,10 +15,11 @@ import { GrantsProvider } from '../lib/session/grants';
 import { ME_QUERY_KEY } from '../lib/session/use-me';
 import { IDS, meOf } from './pos-fixtures';
 import { json, renderStaff } from './render';
+import { unroutedError } from './unrouted';
 
 // add-walkin-visit-checkout — a POS screen as the signed-in area frames it: `/me` already in the cache,
 // its grants (the session layer's GrantsProvider), the branch context of the chip, and a fetch answered by route (`'POST /api/v1/visits'`). An unrouted
-// call answers 404, so a test sees every request the screen makes.
+// call throws, naming the URL, and fails the test (test/unrouted.ts): a test names every request the screen makes.
 
 export type Route =
   Response | ((init: RequestInit | undefined, url: string) => Response | Promise<Response>);
@@ -29,8 +30,9 @@ export function routeFetch(
 ) {
   fetchMock.mockImplementation(async (input, init) => {
     const url = String(input);
-    const route = routes[`${init?.method ?? 'GET'} ${url}`];
-    if (route === undefined) return json(404, { code: 'not_found', request_id: '' });
+    const method = init?.method ?? 'GET';
+    const route = routes[`${method} ${url}`];
+    if (route === undefined) throw unroutedError(method, url);
     return typeof route === 'function' ? route(init, url) : route.clone();
   });
 }
