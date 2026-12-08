@@ -211,7 +211,7 @@ describe('what a cancel writes (P3-RULE-07 · DB bookings_cancel_fields_chk)', (
     expect([row.status, row.cancelled_by_actor, row.cancelled_by_user_id, row.cancel_note]).toEqual(
       [0, 2, users.E002, null],
     );
-    expect(row.booking_items.map((item) => Number(item.unit_price_amount))).toStrictEqual([10000]);
+    expect(row.booking_items.map((item) => item.unit_price_amount)).toStrictEqual([10000n]);
   });
 });
 
