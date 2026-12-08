@@ -59,7 +59,7 @@ export class ExceptionResolver {
     private readonly audit: Audit,
   ) {}
 
-  resolve(id: string, body: ResolveBody): Promise<AttendanceException> {
+  async resolve(id: string, body: ResolveBody): Promise<AttendanceException> {
     const actor = callerEmployee();
     const made: { leave: Leave | null } = { leave: null };
     const answer = await this.runner.run(async (tx) => {
