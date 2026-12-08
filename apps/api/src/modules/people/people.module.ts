@@ -71,6 +71,7 @@ import { EmployeeRepository } from './repositories/employee.repository.js';
 import { PeopleRepository } from './repositories/people.repository.js';
 import { RecipientsRepository } from './repositories/recipients.repository.js';
 import { RoleDirectoryRepository } from './repositories/role-directory.repository.js';
+import { RoleWriteRepository } from './repositories/role-write.repository.js';
 import { RoleRepository } from './repositories/role.repository.js';
 import { WebsiteRepository } from './repositories/website.repository.js';
 import { CompanyAdmin } from './roles/company-admin.js';
@@ -78,6 +79,7 @@ import { FirstAdmin } from './roles/first-admin.js';
 import { RoleAssignments } from './roles/role-assignments.js';
 import { RoleAssignRepository } from './repositories/role-assign.repository.js';
 import { RoleDirectory } from './roles/role-directory.js';
+import { Roles } from './roles/roles.js';
 import { RolesController } from './roles/roles.controller.js';
 import { SeedRoles } from './roles/seed-roles.js';
 import { BaseSeed } from './seed/base-seed.js';
@@ -166,6 +168,9 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     RoleDirectoryRepository,
     RoleDirectory,
     PermissionReader,
+    // add-role-permission-matrix (design D1 / D5): the role writes.
+    RoleWriteRepository,
+    Roles,
   ],
   exports: [
     GrantSource,
