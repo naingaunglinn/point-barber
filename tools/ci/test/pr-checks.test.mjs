@@ -211,6 +211,7 @@ describe('add-ci-checks · platform-runtime · Generated files, lockfiles, migra
   it('leaves out each entry of the list', async () => {
     const pr = pullRequest({
       'apps/api/src/generated/client.ts': 100,
+      'packages/shared/src/permissions/permissions.generated.ts': 100,
       'pnpm-lock.yaml': 100,
       'db/migrations/20260101_baseline/up.sql': 100,
       'db/source/schema.dbml': 100,
@@ -368,6 +369,7 @@ describe('add-ci-checks · platform-runtime · A guard-rail file changed without
   const samples = {
     'tools/guards/check-x.mjs': 1,
     'tools/eslint/rules/x.mjs': 1,
+    'tools/eslint-plugin-point/rules/no-raw-status.mjs': 1,
     'tools/ci/pr-checks.mjs': 1,
     'eslint.config.mjs': 1,
     '.github/workflows/ci.yml': 1,
@@ -401,9 +403,21 @@ describe('add-ci-checks · platform-runtime · A guard-rail file changed without
     assert.equal((await check(pr, { body: `${FULL}\nGuard rails: none` })).problems.length, 1);
   });
 
-  it('a fixture of tools/eslint is excepted', async () => {
-    const pr = pullRequest({ 'tools/eslint/fixtures/typescript/enum.ts': 4 });
-    assert.deepEqual((await check(pr)).problems, []);
+  it('a fixture of tools/eslint or of tools/eslint-plugin-point is excepted', async () => {
+    for (const file of [
+      'tools/eslint/fixtures/typescript/enum.ts',
+      'tools/eslint-plugin-point/fixtures/no-raw-status/bad.ts',
+    ]) {
+      const pr = pullRequest({ [file]: 4 });
+      assert.deepEqual((await check(pr)).problems, [], file);
+    }
+  });
+
+  it('every file under .github/ is a guard rail: the setup action and the PR template too', async () => {
+    for (const file of ['.github/actions/setup/action.yml', '.github/pull_request_template.md']) {
+      const pr = pullRequest({ [file]: 1 });
+      assert.deepEqual((await check(pr)).problems, [line(file)], file);
+    }
   });
 });
 

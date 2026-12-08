@@ -13,6 +13,7 @@ export const MARKER = '<!-- point:pr-size -->';
 // D9: not counted. Tests ARE counted; `spec-source/**` is added by C5 (task 20.4).
 export const NOT_COUNTED = [
   '**/generated/**',
+  '**/*.generated.*',
   'pnpm-lock.yaml',
   'db/migrations/*_baseline/**',
   'db/source/**',
@@ -47,15 +48,19 @@ export const SECURITY_PATHS = [
 export const GUARD_RAIL_PATHS = [
   'tools/guards/**',
   'tools/eslint/**',
+  'tools/eslint-plugin-point/**',
   'tools/ci/**',
   'eslint.config.mjs',
-  '.github/workflows/**',
+  '.github/**',
   'knip.json',
   '**/vitest*.config.*',
   'tools/ci/coverage-floors.json',
   'tools/ci/*.json',
 ];
-export const GUARD_RAIL_EXCEPT = ['tools/eslint/fixtures/**'];
+export const GUARD_RAIL_EXCEPT = [
+  'tools/eslint/fixtures/**',
+  'tools/eslint-plugin-point/fixtures/**',
+];
 
 const DEPENDENCY_KEYS = ['dependencies', 'devDependencies', 'overrides'];
 const matches = (file, globs) => globs.some((glob) => path.posix.matchesGlob(file, glob));
@@ -256,7 +261,8 @@ export async function runChecks({ cwd, base, head, body, number, repo, ghApi, lo
 /** The real call: `gh api`, no shell; the body goes through stdin. */
 export function ghApiReal(method, endpoint, body) {
   const args = ['api', '--method', method, endpoint];
-  if (method === 'GET') args.push('--paginate');
+  // Every page as one JSON array of pages (`--slurp`), flattened below: no text surgery on the JSON.
+  if (method === 'GET') args.push('--paginate', '--slurp');
   if (body) args.push('--input', '-');
   const r = spawnSync('gh', args, {
     input: body ? JSON.stringify(body) : undefined,
@@ -264,7 +270,7 @@ export function ghApiReal(method, endpoint, body) {
   });
   if (r.status !== 0) throw new Error((r.stderr || r.error?.message || '').trim());
   if (method !== 'GET') return null;
-  return JSON.parse(r.stdout.trim().replace(/\]\s*\[/g, ',') || '[]');
+  return JSON.parse(r.stdout.trim() || '[]').flat();
 }
 
 async function main() {
