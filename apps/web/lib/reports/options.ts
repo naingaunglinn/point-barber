@@ -19,6 +19,7 @@ export interface FilterOption {
 }
 
 const named = z.object({ id: z.uuid(), name_mm: z.string(), name_en: z.string().nullable() });
+/** A list answer whose items carry `id`, `name_mm` and `name_en` (employees, products, categories). */
 const employeePage = z.object({ items: z.array(named) });
 const codePage = z.object({
   items: z.array(
@@ -51,6 +52,39 @@ export function useDiscountCodeOptions(enabled: boolean) {
       codePage
         .parse(await api<unknown>('/discount-codes?limit=100'))
         .items.map((item) => ({ id: item.id, name_mm: item.code, name_en: item.code })),
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/** P6.PRD.01 — the active products, at most 100 (⑩'s `product_id`). */
+export function useProductOptions(enabled: boolean) {
+  return useQuery({
+    queryKey: reportKeys.products,
+    queryFn: async (): Promise<readonly FilterOption[]> =>
+      employeePage.parse(await api<unknown>('/products?limit=100')).items,
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/** P6.CAT.02 — the active product categories (⑩'s `category_id`). */
+export function useCategoryOptions(enabled: boolean) {
+  return useQuery({
+    queryKey: reportKeys.categories,
+    queryFn: async (): Promise<readonly FilterOption[]> =>
+      employeePage.parse(await api<unknown>('/product-categories')).items,
+    enabled,
+    staleTime: 60_000,
+  });
+}
+
+/** P4.PMT.01 — the active payment methods (③'s `payment_method_id`). */
+export function usePaymentMethodOptions(enabled: boolean) {
+  return useQuery({
+    queryKey: reportKeys.paymentMethods,
+    queryFn: async (): Promise<readonly FilterOption[]> =>
+      employeePage.parse(await api<unknown>('/payment-methods')).items,
     enabled,
     staleTime: 60_000,
   });

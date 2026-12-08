@@ -74,6 +74,12 @@ describe('add-service-catalogue · services-pricing · The service list', () => 
       '30 min',
     ]);
     expect(cells(rows[2] as HTMLElement)[4]).toBe('10–20 min');
+    // A name opens the service page (add-service-catalogue task 7.6).
+    expect(
+      within(screen.getByTestId(`service-row-${SERVICES.haircut.id}`))
+        .getByRole('link', { name: 'Haircut' })
+        .getAttribute('href'),
+    ).toBe(`/settings/services/${SERVICES.haircut.id}`);
     expect(screen.getByTestId('service-new').textContent).toBe('New service');
     fireEvent.click(screen.getByTestId('service-new'));
     expect(push).toHaveBeenCalledWith('/settings/services/new');

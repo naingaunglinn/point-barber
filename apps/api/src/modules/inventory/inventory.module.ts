@@ -58,6 +58,7 @@ import { PurchaseChecks } from './purchases/purchase-checks.js';
 import { PurchaseDtos } from './purchases/purchase-dtos.js';
 import { PurchaseCosts } from './purchases/purchase-costs.js';
 import { PurchaseLabelsAdapter } from './purchases/purchase-labels-adapter.js';
+import { PurchaseNotifier } from './purchases/purchase-notifier.js';
 import { PurchasePost } from './purchases/purchase-post.js';
 import { PurchaseReads } from './purchases/purchase-reads.js';
 import { PurchaseWrites } from './purchases/purchase-writes.js';
@@ -83,6 +84,7 @@ import { StockLevelsController } from './stock/stock-levels.controller.js';
 import { StockLevels } from './stock/stock-levels.js';
 import { StockMovementsController } from './stock/stock-movements.controller.js';
 import { StockMovements } from './stock/stock-movements.js';
+import { StockNotifier } from './stock/stock-notifier.js';
 import { StockViews } from './stock/stock-views.js';
 import { MyStockUsagesController, StockUsagesController } from './stock/stock-usages.controller.js';
 import { UsageBranch } from './stock/usage-branch.js';
@@ -94,6 +96,7 @@ import { TransferAccess } from './transfers/transfer-access.js';
 import { TransferChecks } from './transfers/transfer-checks.js';
 import { TransferDtos } from './transfers/transfer-dtos.js';
 import { TransferReads } from './transfers/transfer-reads.js';
+import { TransferEvents, TransferNotifier } from './transfers/transfer-notifier.js';
 import { TransferReceive } from './transfers/transfer-receive.js';
 import { TransferSend } from './transfers/transfer-send.js';
 import { TransferWrites } from './transfers/transfer-writes.js';
@@ -177,6 +180,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     PurchaseCosts,
     SupplierPicker,
     PurchaseLabelsAdapter,
+    PurchaseNotifier,
     PurchaseAccess,
     TransfersRepository,
     TransferDtos,
@@ -184,6 +188,8 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     TransferWrites,
     TransferSend,
     TransferReceive,
+    TransferEvents,
+    TransferNotifier,
     TransferReads,
     TransferAccess,
     StockCountsRepository,
@@ -198,6 +204,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     CountEvents,
     CountNotifier,
     CountAccess,
+    StockNotifier,
     StockReportRepository,
     StockReport,
   ],
@@ -225,6 +232,7 @@ export class InventoryModule implements OnModuleInit {
     private readonly reasons: AdjustmentReasons,
     private readonly purchaseAccess: PurchaseAccess,
     private readonly purchaseLabels: PurchaseLabelsAdapter,
+    private readonly purchaseNotifier: PurchaseNotifier,
     private readonly labelsRegistry: PurchaseLabelsRegistry,
     private readonly orSelf: OrSelfResolvers,
     private readonly jobs: Jobs,
@@ -235,6 +243,8 @@ export class InventoryModule implements OnModuleInit {
 
   onModuleInit(): void {
     this.access.register(this.targets);
+    // add-purchases design D10: the two notifications, after the commit of a send to admin and of a post.
+    this.purchaseNotifier.register();
     // add-stock-levels-usage design D11: the nightly comparison of the cache with the ledger, 01:30 Myanmar time.
     this.jobs.register<unknown>(STOCK_RECONCILE_LEVELS, () =>
       this.reconcileJob.run().then(() => undefined),

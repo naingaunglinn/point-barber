@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -47,11 +48,13 @@ import { useMe } from '../../../../../lib/session/use-me';
 
 const STATUS_CODES = [ServiceStatus.ACTIVE, ServiceStatus.INACTIVE];
 
-/** The name in the UI language (AD-L10N-03 fallback), carrying the row's test id. */
+/** The name in the UI language (AD-L10N-03 fallback), carrying the row's test id; it opens the service page. */
 function NameCell({ id, name }: Readonly<{ id: string; name: string }>) {
   return (
     <span className="font-semibold" data-testid={`service-row-${id}`}>
-      <DataText>{name}</DataText>
+      <Link href={`/settings/services/${id}`} className="underline-offset-4 hover:underline">
+        <DataText>{name}</DataText>
+      </Link>
     </span>
   );
 }

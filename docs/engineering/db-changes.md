@@ -54,6 +54,6 @@ The baseline is never rebuilt (`db/scripts/build-baseline.mjs` refuses when one 
 | `pnpm db:test`                       | Constraint tests: template database migrated once, one copy per `*-test.sql`, `PGTZ=Asia/Yangon` |
 | `pnpm db:check-source`               | `db/source/` = manifest (+ = `../point-sdd/docs/db` when present)                                |
 | `pnpm db:check-introspection`        | Committed `db/schema.prisma` = a fresh `prisma db pull`                                          |
-| `node db/scripts/check-baseline.mjs` | CI checks: 91 tables, `btree_gist`, `Asia/Yangon`, `point_app` privileges                        |
+| `node db/scripts/check-baseline.mjs` | CI checks: 92 tables, `btree_gist`, `Asia/Yangon`, `point_app` privileges                        |
 
 These need `psql` (PostgreSQL 16 client) on the PATH and a reachable PostgreSQL 16.

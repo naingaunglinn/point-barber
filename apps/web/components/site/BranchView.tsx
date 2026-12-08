@@ -5,6 +5,7 @@ import { BarbersSection } from './BarbersSection';
 import { BranchHeader } from './BranchHeader';
 import { BranchServices } from './BranchServices';
 import { OpeningHoursTable } from './OpeningHoursTable';
+import { Reveal } from './Reveal';
 import { StickyBookBar } from './StickyBookBar';
 
 // The branch page `/<locale>/branches/<code>` (FE-BR-01 – 06): head, hours, services, barbers (only while the owner's
@@ -14,9 +15,15 @@ export function BranchView({ locale, branch }: Readonly<{ locale: Locale; branch
   return (
     <div data-testid="site-branch" data-branch={branch.code} className="pb-24 md:pb-0">
       <BranchHeader locale={locale} branch={branch} />
-      <OpeningHoursTable hours={branch.hours} locale={locale} />
-      <BranchServices locale={locale} branch={branch} />
-      <BarbersSection locale={locale} barbers={branch.barbers} here={branch.code} />
+      <Reveal>
+        <OpeningHoursTable hours={branch.hours} locale={locale} />
+      </Reveal>
+      <Reveal>
+        <BranchServices locale={locale} branch={branch} />
+      </Reveal>
+      <Reveal>
+        <BarbersSection locale={locale} barbers={branch.barbers} here={branch.code} />
+      </Reveal>
       <StickyBookBar locale={locale} branch={branch.code} />
     </div>
   );

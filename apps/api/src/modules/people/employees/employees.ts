@@ -4,6 +4,7 @@ import {
   type EmployeeDto,
   type EmployeeStatusBody,
   type EmployeeUpdateBody,
+  EmployeeStatus,
   ErrorCode,
   type FieldError,
   type PublicRatingBody,
@@ -15,6 +16,7 @@ import {
   isZawgyi,
   normalizeEmployeeMembers,
   toMmtIso,
+  todayMmt,
 } from '@point/shared';
 
 import { Clock } from '../../../common/clock/clock.js';
@@ -25,11 +27,14 @@ import { RequestContext } from '../../../common/http/request-context.js';
 import { isUuid } from '../../../common/http/uuid-v7.js';
 import { UserAccounts } from '../../../common/identity/user-accounts.js';
 import { Audit, SiteContent } from '../../platform/index.js';
+import { CurrentCompany } from '../company/current-company.js';
+import { EmployeeAssignmentsRepository } from '../repositories/employee-assignments.repository.js';
 import {
   type EmployeeRow,
   type EmployeeWrite,
   EmployeeWriteRepository,
 } from '../repositories/employee-write.repository.js';
+import { CompanyAdmin } from '../roles/company-admin.js';
 import {
   type ChangedMember,
   type Member,
@@ -39,11 +44,14 @@ import {
 import { EmployeeDirectory } from './employee-directory.js';
 import { SessionAdminEvents } from './session-admin-events.js';
 import { EmployeeEvents } from './employee-events.js';
+import { InviteMail } from './invite-mail.js';
+import { StatusWarnings } from './status-warnings.js';
 
 export const EMPLOYEE_UPDATE = 'employee.update';
 export const EMPLOYEE_RATING_SET = 'employee.rating_set';
 export const EMPLOYEE_INVITE_RESEND = 'employee.invite_resend';
 export const EMPLOYEE_INVITE_CANCEL = 'employee.invite_cancel';
+export const EMPLOYEE_STATUS = 'employee.status';
 export const SESSION_REVOKED = 'session.revoked';
 
 /** API-LIM-02: an invite is resent at most once every 60 seconds. */
@@ -124,6 +132,11 @@ export class Employees {
     private readonly accounts: UserAccounts,
     private readonly sessionEvents: SessionAdminEvents,
     private readonly events: EmployeeEvents,
+    private readonly company: CurrentCompany,
+    private readonly admins: CompanyAdmin,
+    private readonly assignments: EmployeeAssignmentsRepository,
+    private readonly invite: InviteMail,
+    private readonly warnings: StatusWarnings,
   ) {}
 
   /** P1.EMP.02 — tasks 3.x. */
@@ -151,12 +164,78 @@ export class Employees {
     });
   }
 
-  /** P1.EMP.05 — tasks 5.x. */
+  /**
+   * P1.EMP.05 — design D3 step 3, lock order of D1: `coadmin` (leaving only), the employee row, the user
+   * row, then the sessions and the assignments, all in one transaction. The same status writes nothing.
+   * Leaving (0, 2, 3) refuses the last company admin, then ends the open assignments, signs the person out
+   * (reason 4) and disables the login; 1 enables the login again and restores nothing else (task 5.4).
+   * Leaving then asks `StatusWarnings` (after the writes, design D7); re-activation answers `[]`.
+   */
   setStatus(
-    _id: string,
-    _body: EmployeeStatusBody,
+    id: string,
+    body: EmployeeStatusBody,
   ): Promise<EmployeeDto & { warnings: WarningDto[] }> {
-    return notBuilt('5');
+    return this.runner.run(async (tx) => {
+      const leaving = body.status !== EmployeeStatus.ACTIVE;
+      if (leaving) await this.admins.lock(tx, await this.company.id(tx));
+      await this.lock(tx, id);
+      const before = await this.repository.statusOf(tx, id);
+      if (before === body.status) {
+        this.audit.skip();
+        return { ...(await this.directory.detail(id)), warnings: [] };
+      }
+      if (leaving && (await this.admins.isCompanyAdmin(id, tx))) {
+        if (!(await this.admins.otherActiveExists(tx, id))) {
+          throw new ProblemException(ErrorCode.LAST_ADMIN, 409);
+        }
+      }
+      const now = this.clock.now();
+      const open = leaving ? await this.assignments.openOf(tx, id) : [];
+      const date = body.effective_date ?? todayMmt(now);
+      const latest = open
+        .map((row) => row.effective_from)
+        .sort()
+        .at(-1);
+      if (latest !== undefined && date < latest) {
+        throw new ProblemException(ErrorCode.VALIDATION, 400, {
+          errors: [{ field: 'effective_date', code: 'too_small', params: { minimum: latest } }],
+        });
+      }
+      await this.repository.setStatus(tx, id, body.status, now);
+      const user = await this.repository.userOf(tx, id);
+      if (leaving) {
+        await this.accounts.setStatus(tx, user.id, UserStatus.DISABLED);
+        await this.accounts.revokeAllSessions(
+          tx,
+          user.id,
+          RevokeReason.ACCOUNT_INACTIVE,
+          RequestContext.current()?.user_id ?? null,
+        );
+        for (const row of open) await this.assignments.setEnd(tx, row.id, date, now);
+      } else {
+        await this.accounts.reactivate(tx, user.id);
+      }
+      const warnings = leaving
+        ? await this.warnings.collect(tx, {
+            employee_id: id,
+            status: body.status,
+            effective_date: date,
+            now,
+          })
+        : [];
+      await this.audit.emit({
+        action: EMPLOYEE_STATUS,
+        entity_type: ENTITY,
+        entity_id: id,
+        employee_id: id,
+        before: { status: before },
+        after: { status: body.status },
+        reason: body.reason ?? null,
+      });
+      if (open.length > 0) await this.site.touch(tx, ['barbers']);
+      if (leaving) this.events.deactivated(id, user.id);
+      return { ...(await this.directory.detail(id)), warnings };
+    });
   }
 
   /** P1.EMP.12 — the same rules, code and audit action as the member of the update (design D3). */
@@ -171,7 +250,7 @@ export class Employees {
   /**
    * P1.EMP.13 — design D3 step 5: employee row locked, the user must be INVITED (409), at least 60
    * seconds since the last send (429), then the send time is stored and the audit row written.
-   * The `auth.invite` e-mail is queued by task 3.7 (PR 9); no token is ever created.
+   * The `auth.invite` e-mail is queued in the same transaction (task 3.7); no token is ever created.
    */
   resendInvite(id: string): Promise<{ invite_last_sent_at: string }> {
     return this.runner.run(async (tx) => {
@@ -183,7 +262,7 @@ export class Employees {
         const left = INVITE_COOLDOWN_MS - (now.getTime() - user.invite_last_sent_at.getTime());
         if (left > 0) throw rateLimited(Math.ceil(left / 1000));
       }
-      await this.accounts.markInviteSent(tx, user.id, now);
+      await this.invite.send(tx, user, user.name_mm);
       await this.audit.emit({
         action: EMPLOYEE_INVITE_RESEND,
         entity_type: 'users',

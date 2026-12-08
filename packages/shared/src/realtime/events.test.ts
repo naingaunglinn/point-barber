@@ -19,6 +19,8 @@ import {
   REALTIME_EVENT_NAMES,
   REALTIME_EVENTS,
   attendanceClocked,
+  bookingCreated,
+  bookingUpdated,
   cashOutCreated,
   cashOutUpdated,
   cashReturnCancelled,
@@ -28,19 +30,29 @@ import {
   expenseUpdated,
   importUpdated,
   incomeUpdated,
+  leaveCancelled,
+  leaveDecided,
+  leaveRequested,
   notificationCreated,
   notificationReadAll,
   notificationUpdated,
   paymentVoided,
+  payrollRunUpdated,
   receivableChanged,
   SESSION_UPDATE_REASONS,
+  STOCK_CHANGE_SOURCES,
   saleFinished,
   saleUpdated,
   scheduleChanged,
   sessionRevoked,
   sessionUpdatedEvent,
   settingsChanged,
+  stockChanged,
   stockCountUpdated,
+  stockLow,
+  stockPurchasePosted,
+  stockTransferReceived,
+  stockTransferSent,
   visitCompleted,
   visitFinished,
   visitIncomplete,
@@ -58,6 +70,8 @@ describe('realtime catalogue — finance entries', () => {
   it('holds the finance entries and those of add-realtime-gateway, in alphabetical order', () => {
     expect(REALTIME_EVENT_NAMES).toStrictEqual([
       'attendance.clocked',
+      'booking.created',
+      'booking.updated',
       'cash_out.created',
       'cash_out.updated',
       'cash_return.cancelled',
@@ -67,10 +81,14 @@ describe('realtime catalogue — finance entries', () => {
       'expense.updated',
       'import.updated',
       'income.updated',
+      'leave.cancelled',
+      'leave.decided',
+      'leave.requested',
       'notification.created',
       'notification.read_all',
       'notification.updated',
       'payment.voided',
+      'payroll.run_updated',
       'receivable.changed',
       'sale.cancelled',
       'sale.finished',
@@ -79,7 +97,12 @@ describe('realtime catalogue — finance entries', () => {
       'session.revoked',
       'session.updated',
       'settings.changed',
+      'stock.changed',
       'stock.count_updated',
+      'stock.low',
+      'stock.purchase_posted',
+      'stock.transfer_received',
+      'stock.transfer_sent',
       'visit.completed',
       'visit.finished',
       'visit.incomplete',
@@ -484,6 +507,42 @@ describe('add-realtime-gateway · the ten entries (task 1.4)', () => {
   });
 });
 
+// add-staff-booking task 4.6 (tests first) — "A created booking is announced after commit" (D-BKG-23 · API-RT-02 ·
+// RT-11 = B · design D7): `booking.created` and `booking.updated` carry ids, instants and codes only, for the entity
+// `bookings` / `booking_id`; the payloads of the create (3.14) and the details edit (4.3) pass.
+describe('realtime catalogue — booking entries', () => {
+  const booking = {
+    booking_id: ID,
+    branch_id: B3,
+    booked_employee_id: ID,
+    starts_at: '2026-10-05T14:00:00+06:30',
+    ends_at: '2026-10-05T14:30:00+06:30',
+    status: 1,
+    channel: 2,
+    location_type: 1,
+    actor_user_id: ID,
+  };
+
+  it('names the entity and accepts the payloads of the create and the edit', () => {
+    for (const entry of [bookingCreated, bookingUpdated]) {
+      expect(entry.entity).toStrictEqual({ type: 'bookings', id_member: 'booking_id' });
+      expect(entry.payload.safeParse(booking).success).toBe(true);
+      expect(entry.payload.safeParse({ ...booking, actor_user_id: null }).success).toBe(true);
+    }
+  });
+
+  it('refuses a money member, a name, a free text and a code outside the lists', () => {
+    for (const entry of [bookingCreated, bookingUpdated]) {
+      expect(entry.payload.safeParse({ ...booking, total_amount: 10000 }).success).toBe(false);
+      expect(entry.payload.safeParse({ ...booking, customer_name: 'Ma Su' }).success).toBe(false);
+      expect(entry.payload.safeParse({ ...booking, status: 7 }).success).toBe(false);
+      expect(entry.payload.safeParse({ ...booking, channel: 3 }).success).toBe(false);
+      expect(moneyMembersOf(entry.payload)).toStrictEqual([]);
+      expect(openStringMembers(entry.payload)).toStrictEqual([]);
+    }
+  });
+});
+
 // add-service-prices task 4.9 — the one shared `catalogue.changed` entry (Part 2 §13 · API-RT-03 · #41 design
 // D3): `data` = `{ entity, id }` over the closed list, `branch_id` lifted by the envelope, no entity pair.
 describe('add-service-prices · catalogue.changed (task 4.9)', () => {
@@ -603,6 +662,80 @@ describe('add-service-eligibility · the eligibility.changed catalogue row (task
   });
 });
 
+describe('add-leave-requests · the leave events (task 4.5 · design D9)', () => {
+  const leave = {
+    leave_id: '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5e90',
+    employee_id: '0199a3f2-0000-7000-8000-000000000004',
+    status: 1,
+    start_date: '2026-10-08',
+    end_date: '2026-10-08',
+  };
+  const entries = [leaveRequested, leaveDecided, leaveCancelled];
+
+  it('are registered once each, for the leaves entity', () => {
+    for (const entry of entries) {
+      expect(REALTIME_EVENTS.filter((candidate) => candidate.name === entry.name)).toHaveLength(1);
+      expect(entry.entity).toStrictEqual({ type: 'leaves', id_member: 'leave_id' });
+    }
+    expect(entries.map((entry) => entry.name)).toStrictEqual([
+      'leave.requested',
+      'leave.decided',
+      'leave.cancelled',
+    ]);
+  });
+
+  it('accept { leave_id, employee_id, status, start_date, end_date } for each leave status', () => {
+    for (const entry of entries) {
+      for (const status of [0, 1, 2, 3]) {
+        expect(entry.payload.safeParse({ ...leave, status }).success).toBe(true);
+      }
+    }
+  });
+
+  it('refuse a status outside the leave codes, a decision note, a reason, a branch and an actor', () => {
+    for (const entry of entries) {
+      expect(entry.payload.safeParse({ ...leave, status: 4 }).success).toBe(false);
+      for (const extra of ['decision_note', 'reason', 'branch_id', 'actor_user_id', 'amount']) {
+        expect(entry.payload.safeParse({ ...leave, [extra]: 'x' }).success, extra).toBe(false);
+      }
+    }
+  });
+});
+
+// add-purchases task 5.2 — spec "Post tells the drafter and the branches" (API-RT-02 · ADR-008 · RT-11 = B): the
+// entry holds ids only, is strict and names its entity; no member is an amount or a text.
+describe('add-purchases · the stock.purchase_posted event (task 5.2)', () => {
+  const PURCHASE = '0199a3f2-0000-7000-9000-0000000000a1';
+  const BRANCH_A = '0199a3f2-0000-7000-8002-000000000003';
+
+  it('carries { purchase_id, branch_ids } and names its entity', () => {
+    expect(Object.keys(stockPurchasePosted.payload.shape)).toStrictEqual([
+      'purchase_id',
+      'branch_ids',
+    ]);
+    expect(stockPurchasePosted.entity).toStrictEqual({
+      type: 'purchases',
+      id_member: 'purchase_id',
+    });
+    expect(
+      stockPurchasePosted.payload.safeParse({ purchase_id: PURCHASE, branch_ids: [BRANCH_A] })
+        .success,
+    ).toBe(true);
+  });
+
+  it('is strict: no amount, no name, no line count, and ids must be uuids', () => {
+    const payload = { purchase_id: PURCHASE, branch_ids: [BRANCH_A] };
+    for (const extra of [{ total_amount: 85000 }, { supplier: 'Shwe Hla' }, { line_count: 2 }]) {
+      expect(stockPurchasePosted.payload.safeParse({ ...payload, ...extra }).success).toBe(false);
+    }
+    expect(
+      stockPurchasePosted.payload.safeParse({ purchase_id: 'x', branch_ids: [] }).success,
+    ).toBe(false);
+    expect(moneyMembersOf(stockPurchasePosted.payload)).toStrictEqual([]);
+    expect(openStringMembers(stockPurchasePosted.payload)).toStrictEqual([]);
+  });
+});
+
 // add-settings-store task 3.13 — spec "settings.changed reaches the company room" (Part 1 §11 · API-RT-02 / 03):
 // one entry, the key of a setting and the branch only, no entity, no value.
 describe('add-settings-store · the settings.changed catalogue row (task 3.13)', () => {
@@ -673,6 +806,138 @@ describe('add-stock-counts · the stock.count_updated catalogue row', () => {
   it('holds no money member and no open text member', () => {
     expect(moneyMembersOf(stockCountUpdated.payload)).toStrictEqual([]);
     expect(openStringMembers(stockCountUpdated.payload)).toStrictEqual([]);
+  });
+});
+
+// add-stock-transfers task 5.2 — spec "Send announces the transfer to its receiver" and "Receive tells the creator and
+// the sender" (Part 6 §11 · API-RT-02 / 03 · RT-11 = B): the two entries, strict, entity-named, ids and counts only.
+describe('add-stock-transfers · the stock.transfer_sent and stock.transfer_received catalogue rows', () => {
+  const TRANSFER = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1d01';
+  const FROM = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1d02';
+  const TO = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1d03';
+  const EMPLOYEE = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1d04';
+  const sent = {
+    transfer_id: TRANSFER,
+    from_branch_id: FROM,
+    to_branch_id: TO,
+    receiver_type: 1,
+    receiver_employee_id: EMPLOYEE,
+    line_count: 1,
+  };
+
+  it('are registered once each, for the stock_transfers entity, with no family', () => {
+    for (const entry of [stockTransferSent, stockTransferReceived]) {
+      expect(REALTIME_EVENTS.filter((row) => row.name === entry.name)).toHaveLength(1);
+      expect(entry.entity).toStrictEqual({ type: 'stock_transfers', id_member: 'transfer_id' });
+      expect(entry.family).toBeUndefined();
+    }
+  });
+
+  it('stock.transfer_sent carries exactly the six members of the spec, strictly', () => {
+    expect(stockTransferSent.payload.safeParse(sent).success).toBe(true);
+    expect(
+      stockTransferSent.payload.safeParse({
+        ...sent,
+        receiver_type: 2,
+        receiver_employee_id: null,
+      }).success,
+    ).toBe(true);
+    expect(Object.keys(stockTransferSent.payload.shape)).toStrictEqual([
+      'transfer_id',
+      'from_branch_id',
+      'to_branch_id',
+      'receiver_type',
+      'receiver_employee_id',
+      'line_count',
+    ]);
+    for (const bad of [
+      { receiver_type: 3 },
+      { line_count: 0 },
+      { notes: 'For the weekend' },
+      { from_branch_name: 'Point 1.0' },
+      { product: 'Pomade' },
+    ]) {
+      expect(stockTransferSent.payload.safeParse({ ...sent, ...bad }).success).toBe(false);
+    }
+    expect(moneyMembersOf(stockTransferSent.payload)).toStrictEqual([]);
+    expect(openStringMembers(stockTransferSent.payload)).toStrictEqual([]);
+  });
+
+  it('stock.transfer_received carries the transfer and the two counts in pieces, strictly', () => {
+    const ok = { transfer_id: TRANSFER, short: 1, over: 0 };
+    expect(stockTransferReceived.payload.safeParse(ok).success).toBe(true);
+    expect(Object.keys(stockTransferReceived.payload.shape)).toStrictEqual([
+      'transfer_id',
+      'short',
+      'over',
+    ]);
+    for (const bad of [{ short: -1 }, { over: 1.5 }, { reason: 'One jar cracked' }]) {
+      expect(stockTransferReceived.payload.safeParse({ ...ok, ...bad }).success).toBe(false);
+    }
+    expect(moneyMembersOf(stockTransferReceived.payload)).toStrictEqual([]);
+    expect(openStringMembers(stockTransferReceived.payload)).toStrictEqual([]);
+  });
+});
+
+// add-stock-levels-usage task 5.6 — spec "Stock events carry ids, status and counts only" (Part 6 §11 · API-RT-02 /
+// 03 · RT-11 = B · design D5 step 6 · D6): `stock.changed` and `stock.low`, strict, ids and counts, no name, note
+// or amount.
+describe('add-stock-levels-usage · the stock.changed and stock.low catalogue rows', () => {
+  const BRANCH = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1c01';
+  const PRODUCT = '0190a1b2-c3d4-7e5f-8a6b-7c8d9e0f1c02';
+
+  it('are registered once each, with no family', () => {
+    for (const entry of [stockChanged, stockLow]) {
+      expect(REALTIME_EVENTS.filter((row) => row.name === entry.name)).toHaveLength(1);
+      expect(entry.family).toBeUndefined();
+    }
+    expect(stockChanged.entity).toBeNull();
+    expect(stockLow.entity).toStrictEqual({ type: 'products', id_member: 'product_id' });
+  });
+
+  it('stock.changed carries the branch, the products and one of seven sources, strictly', () => {
+    const ok = { branch_id: BRANCH, product_ids: [PRODUCT], source: 'usage' };
+    expect(stockChanged.payload.safeParse(ok).success).toBe(true);
+    expect(Object.keys(stockChanged.payload.shape)).toStrictEqual([
+      'branch_id',
+      'product_ids',
+      'source',
+    ]);
+    expect(STOCK_CHANGE_SOURCES).toHaveLength(7);
+    for (const source of STOCK_CHANGE_SOURCES) {
+      expect(stockChanged.payload.safeParse({ ...ok, source }).success).toBe(true);
+    }
+    for (const bad of [
+      { source: 'threshold' },
+      { product_ids: ['Pomade'] },
+      { name: 'Pomade' },
+      { note: 'x' },
+      { quantity_delta: -1 },
+    ]) {
+      expect(stockChanged.payload.safeParse({ ...ok, ...bad }).success).toBe(false);
+    }
+    expect(openStringMembers(stockChanged.payload)).toStrictEqual([]);
+  });
+
+  it('stock.low carries ids and the two counts, strictly', () => {
+    const ok = { branch_id: BRANCH, product_id: PRODUCT, quantity_on_hand: -1, threshold: 2 };
+    expect(stockLow.payload.safeParse(ok).success).toBe(true);
+    expect(Object.keys(stockLow.payload.shape)).toStrictEqual([
+      'branch_id',
+      'product_id',
+      'quantity_on_hand',
+      'threshold',
+    ]);
+    for (const bad of [
+      { threshold: 1.5 },
+      { product_name: 'Shampoo' },
+      { branch_name: 'Point 3.0' },
+      { note: 'x' },
+    ]) {
+      expect(stockLow.payload.safeParse({ ...ok, ...bad }).success).toBe(false);
+    }
+    expect(moneyMembersOf(stockLow.payload)).toStrictEqual([]);
+    expect(openStringMembers(stockLow.payload)).toStrictEqual([]);
   });
 });
 
@@ -758,5 +1023,30 @@ describe('realtime catalogue — attendance.clocked', () => {
         at: '2026-10-05T10:12:00+06:30',
       },
     });
+  });
+});
+
+// add-payroll-runs task 2.3 — the `payroll.run_updated` row (API-RT-02 · P5-RULE-19): four members, no amount.
+const RUN_ID = '6b2e1a40-7d3c-4f5a-9b8e-2c1d0e9f8a7b';
+
+describe('add-payroll-runs · the payroll.run_updated catalogue row (task 2.3)', () => {
+  it('is registered once, with the payroll_runs entity', () => {
+    expect(REALTIME_EVENTS.filter((entry) => entry.name === 'payroll.run_updated')).toHaveLength(1);
+    expect(payrollRunUpdated.entity).toStrictEqual({ type: 'payroll_runs', id_member: 'run_id' });
+  });
+
+  it('accepts { run_id, status, period_start, period_end } and nothing else', () => {
+    const payload = {
+      run_id: RUN_ID,
+      status: 1,
+      period_start: '2026-09-01',
+      period_end: '2026-09-30',
+    };
+    expect(payrollRunUpdated.payload.safeParse(payload).success).toBe(true);
+    expect(payrollRunUpdated.payload.safeParse({ ...payload, net_amount: 1 }).success).toBe(false);
+    expect(payrollRunUpdated.payload.safeParse({ ...payload, status: 7 }).success).toBe(false);
+    expect(Object.keys(payrollRunUpdated.payload.shape).some((name) => moneyMember(name, 1))).toBe(
+      false,
+    );
   });
 });

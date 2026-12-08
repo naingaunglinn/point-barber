@@ -21,3 +21,12 @@ export {
   type MatchResult,
 } from './customers/customers.js';
 export type { RecentVisit } from './customers/preferred-barber.js';
+export { BookingItemsForVisit } from './bookings/booking-items-for-visit.js';
+export { BookingLifecycle } from './bookings/booking-lifecycle.js';
+export { type BookingVisitPort, BookingVisitLookup } from './bookings/booking-visit-lookup.js';
+export { Bookings } from './bookings/bookings.js';
+export type {
+  BookingItemRow,
+  BookingPeek,
+  BookingRow,
+} from './repositories/bookings.repository.js';

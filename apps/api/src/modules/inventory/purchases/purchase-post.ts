@@ -6,6 +6,7 @@ import {
   type Purchase,
   type PurchasePost as PurchasePostBody,
   PurchaseStatus,
+  branchRoom,
   businessDateOf,
   moneyToWire,
   toMmtIso,
@@ -14,6 +15,7 @@ import {
 import type { Actor } from '../../../common/access/actor.js';
 import type { GrantSet } from '../../../common/access/grant-set.js';
 import { Clock } from '../../../common/clock/clock.js';
+import { DomainEvents } from '../../../common/events/domain-events.js';
 import { TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { Expenses } from '../../finance/index.js';
@@ -22,6 +24,7 @@ import { PurchasesRepository } from '../repositories/purchases.repository.js';
 import { StockLedger } from '../stock/stock-ledger.js';
 import { PurchaseChecks, assertFresh, invalidTransition } from './purchase-checks.js';
 import { PurchaseDtos, valuesOf } from './purchase-dtos.js';
+import { PURCHASE_POSTED, STOCK_PURCHASE_POSTED, branchIdsOf } from './purchase-notifier.js';
 import { previousMonthWarning, subtotalsByBranch, sumOf } from './purchase-rules.js';
 import { PURCHASE_ENTITY, PURCHASE_POST, PurchaseWrites } from './purchase-writes.js';
 
@@ -44,6 +47,7 @@ export class PurchasePost {
     private readonly ledger: StockLedger,
     private readonly audit: Audit,
     private readonly clock: Clock,
+    private readonly events: DomainEvents,
   ) {}
 
   post(id: string, body: PurchasePostBody, actor: Actor, grants: GrantSet): Promise<Purchase> {
@@ -110,6 +114,24 @@ export class PurchasePost {
           occurred_at: stored.purchased_at,
         })),
       );
+      // After the commit: the realtime event to the branch rooms of the lines (ids only — ADR-008 · RT-11 = B) and, for
+      // `PurchaseNotifier`, the in-process event that tells the drafter (D10). A refusal above never reaches here.
+      const branchIds = branchIdsOf(lines);
+      this.events.collect({
+        name: STOCK_PURCHASE_POSTED,
+        rooms: branchIds.map(branchRoom),
+        payload: { purchase_id: id, branch_ids: branchIds },
+      });
+      this.events.collect({
+        name: PURCHASE_POSTED,
+        payload: {
+          purchase_id: id,
+          branch_ids: branchIds,
+          line_count: lines.length,
+          actor_user_id: actor.user_id,
+          created_by_user_id: stored.created_by_user_id,
+        },
+      });
       await this.audit.emit({
         action: PURCHASE_POST,
         entity_type: PURCHASE_ENTITY,

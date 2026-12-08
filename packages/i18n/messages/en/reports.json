@@ -2,33 +2,76 @@
   "catalog": {
     "title": "Reports"
   },
+  "choice": {
+    "cancel_actor": {
+      "customer": "By the customer",
+      "staff": "By staff",
+      "system": "By the timer"
+    },
+    "channel": {
+      "online": "Online",
+      "staff": "By staff"
+    },
+    "location_type": {
+      "BRANCH": "At the shop",
+      "HOME": "At home"
+    },
+    "movement_type": {
+      "COUNT_ADJUST": "Count adjustment",
+      "MANUAL_ADJUST": "Manual adjustment",
+      "PURCHASE_IN": "Purchase",
+      "SALE_OUT": "Sale",
+      "SALE_RETURN_IN": "Sale return",
+      "TRANSFER_IN": "Transfer in",
+      "TRANSFER_OUT": "Transfer out",
+      "USAGE_OUT": "Used"
+    },
+    "verified": {
+      "false": "Not checked",
+      "true": "Checked"
+    }
+  },
   "compare": {
     "toggle": "Compare with previous period",
     "vs": "vs previous period ({value})"
   },
   "desc": {
     "barber_performance": "Visits, revenue and phone capture per barber",
+    "bookings_customers": "Online and staff bookings, cancellations, no-shows; new and returning customers",
     "closing_cash": "Each day's count and difference; cash outs and money still to return",
     "discounts_refunds": "Code use, discount requests, refunds and corrections",
     "expenses_pnl": "Monthly profit and loss, expenses and other income",
     "payments": "Money by method and collector; KBZPay checked and not checked",
-    "sales": "Revenue by day, branch, category and service; sales and visits"
+    "sales": "Revenue by day, branch, category and service; sales and visits",
+    "stock": "Levels, low and negative stock, movements, purchases, transfers, write-offs"
   },
   "detail": "Details",
   "empty": "Nothing in this period. Try another date range or branch.",
   "filter": {
+    "booked_employee_id": "Barber",
+    "category_id": "Category",
+    "channel": "Booked through",
+    "collected_by_employee_id": "Collected by",
     "discount_code_id": "Discount code",
-    "employee_id": "Barber"
+    "employee_id": "Barber",
+    "location_type": "Where",
+    "movement_type": "Movement",
+    "payment_method_id": "Method",
+    "product_id": "Product",
+    "verified": "Checking"
   },
   "filters": "Filters",
   "generated": "Generated {date} {time}",
+  "inTransit": "In transit",
   "name": {
     "barber_performance": "Barber performance",
+    "bookings_customers": "Bookings & customers",
     "closing_cash": "Daily closing & cash",
     "discounts_refunds": "Discounts & refunds",
     "expenses_pnl": "Expenses & P&L",
     "payments": "Payments & KBZPay",
-    "sales": "Sales summary"
+    "sales": "Sales summary",
+    "stock": "Stock"
   },
   "nav": {
     "title": "Reports"

@@ -4,6 +4,7 @@ import {
   type ReportColumn,
   type ReportResult,
   type ReportTable,
+  BookingStatus,
   DiscountRequestStatus,
   EmployeeStatus,
   ScopeType,
@@ -25,6 +26,8 @@ export const REPORT_CODES = [
   'report_payments.view',
   'report_discounts_refunds.view',
   'report_closing_cash.view',
+  'report_bookings_customers.view',
+  'report_stock.view',
 ] as const;
 
 const company = (code: string): Grant => ({ code, scope_type: ScopeType.COMPANY, branch_ids: [] });
@@ -123,6 +126,22 @@ export function catalogueOf(exportAllowed = false) {
         code: 'report_closing_cash.view',
         default_preset: 'this_month',
         details: ['days'],
+        export_allowed: exportAllowed,
+      }),
+      item({
+        key: 'bookings_customers',
+        number: 9,
+        code: 'report_bookings_customers.view',
+        filters: ['channel', 'booked_employee_id', 'location_type'],
+        details: ['bookings'],
+        export_allowed: exportAllowed,
+      }),
+      item({
+        key: 'stock',
+        number: 10,
+        code: 'report_stock.view',
+        filters: ['product_id', 'category_id', 'movement_type'],
+        details: ['movements'],
         export_allowed: exportAllowed,
       }),
     ],
@@ -335,3 +354,378 @@ export const adjustmentsDetail = (): ReportTable =>
       },
     ],
   });
+
+const POMADE = cell('0199a3f2-0000-7000-8012-000000000001', 'ပိုမိတ်', 'Pomade');
+const HAIR_COLOUR = cell(
+  '0199a3f2-0000-7000-8012-000000000002',
+  'ဆံပင်ဆိုး အမည်း',
+  'Hair colour black',
+);
+const SHAMPOO = cell('0199a3f2-0000-7000-8012-000000000003', 'ရှမ်ပူ', 'Shampoo');
+const POINT_1 = cell(BRANCH_IDS.B1, 'ပွိုင့် ၁.၀', 'Point 1.0');
+
+/** ⑨ on 05/Oct at B3: BK1 – BK5 (5 bookings, online 2, staff 3, 2 cancelled), with an optional bookings detail. */
+export function bookingsAnswer(
+  over: { detail?: ReportTable; compare?: boolean } = {},
+): ReportResult {
+  const comparison =
+    over.compare === true
+      ? {
+          previous_value: 1,
+          change_percent: 400,
+          previous_from: '2026-10-04',
+          previous_to: '2026-10-04',
+        }
+      : null;
+  return reportResultSchema.parse({
+    report_key: 'bookings_customers',
+    period: { from: '2026-10-05', to: '2026-10-05' },
+    scope: { level: 'branches', branch_ids: [BRANCH_IDS.B3] },
+    filters: {},
+    summary: [
+      metric('bookings_count', 5, 'count', comparison),
+      metric('online_count', 2, 'count'),
+      metric('staff_count', 3, 'count'),
+      metric('online_share_percent', 40, 'percent'),
+      metric('completed_count', 2, 'count'),
+      metric('cancelled_count', 2, 'count'),
+      metric('cancelled_by_customer_count', 1, 'count'),
+      metric('cancelled_by_staff_count', 0, 'count'),
+      metric('cancelled_by_system_count', 1, 'count'),
+      metric('no_show_count', 1, 'count'),
+      metric('reschedule_count', 1, 'count'),
+    ],
+    breakdowns: [
+      table({
+        key: 'by_barber',
+        columns: [
+          column('employee', 'employee', 'bookings_customers'),
+          column('bookings_count', 'count', 'bookings_customers'),
+          column('completed_count', 'count', 'bookings_customers'),
+          column('cancelled_count', 'count', 'bookings_customers'),
+          column('no_show_count', 'count', 'bookings_customers'),
+        ],
+        rows: [
+          {
+            employee: KO_AUNG,
+            bookings_count: 3,
+            completed_count: 2,
+            cancelled_count: 0,
+            no_show_count: 0,
+          },
+          {
+            employee: KO_MIN,
+            bookings_count: 2,
+            completed_count: 0,
+            cancelled_count: 2,
+            no_show_count: 1,
+          },
+        ],
+      }),
+      table({
+        key: 'cancellations_by_reason',
+        columns: [
+          column('reason', 'string', 'bookings_customers'),
+          column('actor', 'count', 'bookings_customers'),
+          column('count', 'count', 'bookings_customers'),
+        ],
+        rows: [
+          {
+            reason: cell(
+              '0199a3f2-0000-7000-8013-000000000001',
+              'Customer ပြောင်းချင်',
+              'Customer wants to change',
+            ),
+            actor: 1,
+            count: 1,
+          },
+          {
+            reason: cell(
+              '0199a3f2-0000-7000-8013-000000000003',
+              'Customer မလာ',
+              'Customer no-show',
+            ),
+            actor: 3,
+            count: 1,
+          },
+        ],
+      }),
+    ],
+    detail: over.detail ?? null,
+    flags: [],
+    notes: [],
+    generated_at: GENERATED_AT,
+  });
+}
+
+/** The `bookings` detail of ⑨: BK5 (booked, at home, moved once) and BK4 (cancelled by the timer). */
+export function bookingsDetail(): ReportTable {
+  return table({
+    key: 'bookings',
+    columns: [
+      column('business_date', 'date', 'bookings_customers'),
+      column('starts_at', 'datetime', 'bookings_customers'),
+      column('booked_employee', 'employee', 'bookings_customers'),
+      column('channel', 'count', 'bookings_customers'),
+      column('location_type', 'count', 'bookings_customers'),
+      column('status', 'count', 'bookings_customers'),
+      column('total', 'money', 'bookings_customers'),
+      column('cancel_reason', 'string', 'bookings_customers'),
+      column('cancelled_by_actor', 'count', 'bookings_customers'),
+      column('reschedules', 'count', 'bookings_customers'),
+    ],
+    rows: [
+      {
+        business_date: '2026-10-05',
+        starts_at: '2026-10-05T17:30:00.000+06:30',
+        booked_employee: KO_AUNG,
+        channel: 2,
+        location_type: 2,
+        status: BookingStatus.BOOKED,
+        total: 10_000,
+        cancel_reason: null,
+        cancelled_by_actor: null,
+        reschedules: 1,
+      },
+      {
+        business_date: '2026-10-05',
+        starts_at: '2026-10-05T16:00:00.000+06:30',
+        booked_employee: KO_MIN,
+        channel: 2,
+        location_type: 1,
+        status: BookingStatus.CANCELLED,
+        total: 0,
+        cancel_reason: cell(
+          '0199a3f2-0000-7000-8013-000000000003',
+          'Customer မလာ',
+          'Customer no-show',
+        ),
+        cancelled_by_actor: 3,
+        reschedules: 0,
+      },
+    ],
+    totals: { total: 10_000 },
+  });
+}
+
+/** ⑩ for B3 now (levels, transfers) with an optional movements detail. */
+export function stockAnswer(over: { detail?: ReportTable } = {}): ReportResult {
+  return reportResultSchema.parse({
+    report_key: 'stock',
+    period: { from: '2026-10-05', to: '2026-10-05' },
+    scope: { level: 'branches', branch_ids: [BRANCH_IDS.B3] },
+    filters: {},
+    summary: [
+      metric('low_stock_count', 2, 'count'),
+      metric('negative_count', 0, 'count'),
+      metric('in_transit_quantity', 2, 'quantity'),
+      metric('purchases_amount', 0, 'money'),
+      metric('usage_quantity', 3, 'quantity'),
+      metric('writeoff_quantity', 2, 'quantity'),
+      metric('count_difference_quantity', -1, 'quantity'),
+    ],
+    breakdowns: [
+      table({
+        key: 'levels',
+        columns: [
+          column('branch', 'branch', 'stock'),
+          column('product', 'string', 'stock'),
+          column('quantity', 'quantity', 'stock'),
+          column('threshold', 'quantity', 'stock'),
+          column('state', 'string', 'stock'),
+        ],
+        rows: [
+          { branch: POINT_3, product: POMADE, quantity: 12, threshold: 5, state: 'ok' },
+          { branch: POINT_3, product: HAIR_COLOUR, quantity: 2, threshold: 3, state: 'low' },
+          { branch: POINT_3, product: SHAMPOO, quantity: 0, threshold: 2, state: 'low' },
+          { branch: POINT_1, product: POMADE, quantity: -1, threshold: 5, state: 'negative' },
+        ],
+      }),
+      table({
+        key: 'movements_by_type',
+        columns: [
+          column('movement_type', 'count', 'stock'),
+          column('quantity', 'quantity', 'stock'),
+          column('movements_count', 'count', 'stock'),
+        ],
+        rows: [{ movement_type: 6, quantity: -3, movements_count: 3 }],
+      }),
+      table({
+        key: 'transfers',
+        columns: [
+          column('from', 'branch', 'stock'),
+          column('to', 'branch', 'stock'),
+          column('product', 'string', 'stock'),
+          column('sent_quantity', 'quantity', 'stock'),
+          column('short_quantity', 'quantity', 'stock'),
+          column('over_quantity', 'quantity', 'stock'),
+          column('in_transit', 'boolean', 'stock'),
+        ],
+        rows: [
+          {
+            from: POINT_3,
+            to: POINT_1,
+            product: SHAMPOO,
+            sent_quantity: 2,
+            short_quantity: null,
+            over_quantity: null,
+            in_transit: true,
+          },
+          {
+            from: POINT_1,
+            to: POINT_3,
+            product: POMADE,
+            sent_quantity: 4,
+            short_quantity: 1,
+            over_quantity: 0,
+            in_transit: false,
+          },
+        ],
+      }),
+    ],
+    detail: over.detail ?? null,
+    flags: [],
+    notes: [],
+    generated_at: GENERATED_AT,
+  });
+}
+
+/** The `movements` detail of ⑩. */
+export function movementsDetail(): ReportTable {
+  return table({
+    key: 'movements',
+    columns: [
+      column('occurred_at', 'datetime', 'stock'),
+      column('product', 'string', 'stock'),
+      column('movement_type', 'count', 'stock'),
+      column('quantity', 'quantity', 'stock'),
+      column('reference', 'string', 'stock'),
+    ],
+    rows: [
+      {
+        occurred_at: '2026-10-05T17:00:00.000+06:30',
+        product: SHAMPOO,
+        movement_type: 2,
+        quantity: -2,
+        reference: null,
+      },
+      {
+        occurred_at: '2026-10-05T15:00:00.000+06:30',
+        product: SHAMPOO,
+        movement_type: 6,
+        quantity: -1,
+        reference: null,
+      },
+    ],
+    total_rows: 10,
+  });
+}
+
+/** ③ on 05/Oct at B3: 47,000 collected (cash 26,000, KBZPay 21,000), 15,000 checked and 6,000 not, with an optional detail. */
+export function paymentsAnswer(
+  over: { detail?: ReportTable; compare?: boolean } = {},
+): ReportResult {
+  const comparison =
+    over.compare === true
+      ? {
+          previous_value: 8_000,
+          change_percent: 487.5,
+          previous_from: '2026-10-04',
+          previous_to: '2026-10-04',
+        }
+      : null;
+  return reportResultSchema.parse({
+    report_key: 'payments',
+    period: { from: '2026-10-05', to: '2026-10-05' },
+    scope: { level: 'branches', branch_ids: [BRANCH_IDS.B3] },
+    filters: {},
+    summary: [
+      metric('collected_amount', 47_000, 'money', comparison),
+      metric('cash_amount', 26_000, 'money'),
+      metric('noncash_amount', 21_000, 'money'),
+      metric('verified_amount', 15_000, 'money'),
+      metric('verified_count', 1, 'count'),
+      metric('unverified_amount', 6_000, 'money'),
+      metric('unverified_count', 1, 'count'),
+      metric('verified_after_close_count', 0, 'count'),
+      metric('overpayment_returns_amount', 0, 'money'),
+      metric('collected_by_other_count', 1, 'count'),
+    ],
+    breakdowns: [
+      table({
+        key: 'by_method',
+        columns: [
+          column('method', 'string', 'payments'),
+          column('payments_count', 'count', 'payments'),
+          column('amount', 'money', 'payments'),
+        ],
+        rows: [
+          {
+            method: cell('0199a3f2-0000-7000-8009-0000000000c1', 'ငွေသား', 'Cash'),
+            payments_count: 3,
+            amount: 26_000,
+          },
+          {
+            method: cell('0199a3f2-0000-7000-8009-0000000000c2', 'KBZPay', 'KBZPay'),
+            payments_count: 2,
+            amount: 21_000,
+          },
+        ],
+        totals: { amount: 47_000 },
+      }),
+      table({
+        key: 'by_collector',
+        columns: [
+          column('collector', 'employee', 'payments'),
+          column('payments_count', 'count', 'payments'),
+          column('amount', 'money', 'payments'),
+        ],
+        rows: [
+          { collector: KO_MIN, payments_count: 2, amount: 20_000 },
+          { collector: KO_AUNG, payments_count: 1, amount: 15_000 },
+        ],
+      }),
+    ],
+    detail: over.detail ?? null,
+    flags: [],
+    notes: [],
+    generated_at: GENERATED_AT,
+  });
+}
+
+/** The `payments` detail of ③: S2's KBZPay (checked) and S3's KBZPay (checked after the close). */
+export function paymentsDetail(): ReportTable {
+  return table({
+    key: 'payments',
+    columns: [
+      column('receipt_number', 'string', 'payments'),
+      column('received_at', 'datetime', 'payments'),
+      column('effective_method', 'string', 'payments'),
+      column('amount', 'money', 'payments'),
+      column('reference', 'string', 'payments'),
+      column('verified_by', 'employee', 'payments'),
+      column('after_close', 'boolean', 'payments'),
+    ],
+    rows: [
+      {
+        receipt_number: 'B3-2026-OCT-00004',
+        received_at: '2026-10-05T13:30:00.000+06:30',
+        effective_method: cell('0199a3f2-0000-7000-8009-0000000000c2', 'KBZPay', 'KBZPay'),
+        amount: 6_000,
+        reference: 'KBZ0001234568',
+        verified_by: null,
+        after_close: false,
+      },
+      {
+        receipt_number: 'B3-2026-OCT-00002',
+        received_at: '2026-10-05T10:42:00.000+06:30',
+        effective_method: cell('0199a3f2-0000-7000-8009-0000000000c2', 'KBZPay', 'KBZPay'),
+        amount: 15_000,
+        reference: 'KBZ0001234567',
+        verified_by: KO_MIN,
+        after_close: true,
+      },
+    ],
+    totals: { amount: 21_000 },
+  });
+}

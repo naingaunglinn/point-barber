@@ -102,7 +102,8 @@ export class BackupRuns {
     return this.repository.failedSinceLastDaily(db);
   }
 
-  private async views(rows: readonly BackupRunRow[]): Promise<BackupRunView[]> {
+  /** The wire view of runs: Myanmar times, the performer's name, the restorable flag. */
+  async views(rows: readonly BackupRunRow[]): Promise<BackupRunView[]> {
     const now = this.clock.now();
     const performers = await this.names.of(
       rows.flatMap((row) => (row.performed_by_user_id === null ? [] : [row.performed_by_user_id])),

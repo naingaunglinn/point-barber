@@ -26,19 +26,41 @@ export class PayrollLock {
   ) {}
 
   /**
+   * The shared payroll lock, held to commit (P5-RULE-10 · API-IDEM-06): Calculate takes it first, so that
+   * the carry and the pending balances read a stable set of other runs. It never waits for another shared
+   * holder; it waits for `lockExclusive`.
+   */
+  async lockShared(tx: Tx): Promise<void> {
+    await this.repository.lockPayrollShared(tx, await this.company.id(tx));
+  }
+
+  /**
+   * The exclusive payroll lock, held to commit: finalize and reopen of add-payroll-finalize-pay take it. It
+   * waits for every shared holder and blocks new ones.
+   */
+  async lockExclusive(tx: Tx): Promise<void> {
+    await this.repository.lockPayrollExclusive(tx, await this.company.id(tx));
+  }
+
+  /**
    * The shared payroll lock, then the last frozen period: a date on or before its end → 423
    * `payroll_finalized` with that run (P5-RULE-03 · P5-RULE-10, add-commission-plans design D1). It also
    * stops a date before the first frozen period, which `assertNotFinalized` (a date inside a run) lets by.
-   * Implements `PayrollLockPort` of `commission`; no frozen run → passes.
+   * Implements `PayrollLockPort` of `commission`; no frozen run → passes. `employeeId` fills the 423
+   * `context.employee_id` of a salary write (add-salaries-pay-tab spec "A salary may not start on or before…").
    */
-  async assertOpenFrom(tx: Tx, date: BusinessDate): Promise<void> {
+  async assertOpenFrom(
+    tx: Tx,
+    date: BusinessDate,
+    employeeId: string | null = null,
+  ): Promise<void> {
     const companyId = await this.company.id(tx);
     await this.repository.lockPayrollShared(tx, companyId);
     const run = await this.repository.lastFrozenRun(tx, companyId);
     if (run === null || date > isoDate(run.period_end)) return;
     throw new ProblemException(ErrorCode.PAYROLL_FINALIZED, 423, {
       context: {
-        employee_id: null,
+        employee_id: employeeId,
         run_id: run.id,
         period: { start: isoDate(run.period_start), end: isoDate(run.period_end) },
         status: run.status,

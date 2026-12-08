@@ -1,14 +1,20 @@
 import { z } from 'zod';
 
 import {
+  BookingChannel,
+  BookingStatus,
   CashOutAccountingType,
   CashOutState,
   EmployeeReceivableStatus,
   ExpenseSource,
   ExpenseStatus,
   ImportJobStatus,
+  LeaveStatus,
+  LocationType,
   ManualIncomeStatus,
+  PayrollRunStatus,
   ProxyReason,
+  ReceiverType,
   RevokeReason,
   StockCountStatus,
   VisitStatus,
@@ -189,6 +195,21 @@ export const eligibilityChanged = defineRealtimeEvent({
 });
 
 /**
+ * Part 5 §15 · P5-RULE-19 (add-payroll-runs D8): a payroll run was created, calculated or cancelled. Ids,
+ * status and the period only — no amount: the client refetches the authorised resource.
+ */
+export const payrollRunUpdated = defineRealtimeEvent({
+  name: 'payroll.run_updated',
+  payload: z.strictObject({
+    run_id: z.uuid(),
+    status: codeOf(PayrollRunStatus),
+    period_start: wireDate,
+    period_end: wireDate,
+  }),
+  entity: { type: 'payroll_runs', id_member: 'run_id' },
+});
+
+/**
  * Part 5 §15 · P5-RULE-19: a receivable was issued, changed, repaid or cancelled. Ids and status only —
  * no amount, no reason: the client refetches the authorised resource.
  */
@@ -326,6 +347,17 @@ export const sessionUpdatedEvent = defineRealtimeEvent({
 });
 
 /**
+ * Part 6 §11 · API-RT-02 · ADR-008 (add-purchases task 5.2): a purchase was posted — the screens of every branch of
+ * its lines refetch the purchase, the waiting list and the product page. Ids only: no amount, supplier, product or
+ * person (RT-11 = B). The rooms are `branch:<id>` of each line branch (`rooms` of the DomainEvent).
+ */
+export const stockPurchasePosted = defineRealtimeEvent({
+  name: 'stock.purchase_posted',
+  payload: z.strictObject({ purchase_id: z.uuid(), branch_ids: z.array(z.uuid()) }),
+  entity: { type: 'purchases', id_member: 'purchase_id' },
+});
+
+/**
  * Part 1 §11 · API-RT-03 (add-settings-store task 3.13): a setting changed — the staff app reads its settings
  * again. `key` is a key of `settings.json` (a closed list, never a value), `branch_id` the branch of an
  * override and null for the company value; the envelope lifts `branch_id`. No entity. The room is `company`.
@@ -377,6 +409,119 @@ export const visitStarted = defineRealtimeEvent({
 });
 
 /**
+ * add-staff-booking task 4.6 · design D7 — a staff booking was created (P3.BKG.04): to `branch:` and the booked barber's
+ * `user:` room. `data` is ids, instants and codes only (API-RT-02 · RT-11 = B): no amount, no customer name.
+ */
+export const bookingCreated = defineRealtimeEvent({
+  name: 'booking.created',
+  payload: z.strictObject({
+    booking_id: z.uuid(),
+    booked_employee_id: z.uuid(),
+    starts_at: wireDateTime,
+    ends_at: wireDateTime,
+    status: codeOf(BookingStatus),
+    channel: codeOf(BookingChannel),
+    location_type: codeOf(LocationType),
+    ...lifted,
+  }),
+  entity: { type: 'bookings', id_member: 'booking_id' },
+});
+
+/**
+ * add-staff-booking task 4.6 — a booking's details changed (P3.BKG.06): the same members as `booking.created`.
+ * One entry shared with `add-booking-reschedule-cancel` (`previous_employee_id?` / `previous_starts_at?`) and
+ * `add-booking-visit-start`, which fit their members into it.
+ */
+export const bookingUpdated = defineRealtimeEvent({
+  name: 'booking.updated',
+  payload: z.strictObject({
+    booking_id: z.uuid(),
+    booked_employee_id: z.uuid(),
+    starts_at: wireDateTime,
+    ends_at: wireDateTime,
+    status: codeOf(BookingStatus),
+    channel: codeOf(BookingChannel),
+    location_type: codeOf(LocationType),
+    ...lifted,
+  }),
+  entity: { type: 'bookings', id_member: 'booking_id' },
+});
+
+/** add-leave-requests design D9 · task 4.5 — the data of the three leave events (ids, status and dates only; the
+ * decision note and the reason stay out — RT-11 = B). */
+const leavePayload = z.strictObject({
+  leave_id: z.uuid(),
+  employee_id: z.uuid(),
+  status: codeOf(LeaveStatus),
+  start_date: wireDate,
+  end_date: wireDate,
+});
+
+/** A leave was cancelled (P2.LV.06). */
+export const leaveCancelled = defineRealtimeEvent({
+  name: 'leave.cancelled',
+  payload: leavePayload,
+  entity: { type: 'leaves', id_member: 'leave_id' },
+});
+
+/** A leave was approved or rejected (P2.LV.07 / 08). */
+export const leaveDecided = defineRealtimeEvent({
+  name: 'leave.decided',
+  payload: leavePayload,
+  entity: { type: 'leaves', id_member: 'leave_id' },
+});
+
+/** A leave was requested or edited (P2.LV.03 / 05). */
+export const leaveRequested = defineRealtimeEvent({
+  name: 'leave.requested',
+  payload: leavePayload,
+  entity: { type: 'leaves', id_member: 'leave_id' },
+});
+
+/** `source` of `stock.changed` (Part 6 §11 · design D5 step 6): the kind of the call's first movement. */
+export const STOCK_CHANGE_SOURCES = [
+  'usage',
+  'adjustment',
+  'sale',
+  'refund',
+  'purchase',
+  'transfer',
+  'count',
+] as const;
+
+/**
+ * add-stock-levels-usage task 5.6 · Part 6 §11 · API-RT-02 / 03 (design D5 step 6): a stock write changed the
+ * quantities of a branch — the levels, the movements and the product picker of that branch are read again. Ids
+ * and the source only: no product, branch or person name, no note, no amount (owner RT-11 = B). The room is
+ * `branch:<branch_id>`.
+ */
+export const stockChanged = defineRealtimeEvent({
+  name: 'stock.changed',
+  payload: z.strictObject({
+    branch_id: z.uuid(),
+    product_ids: z.array(z.uuid()),
+    source: z.enum(STOCK_CHANGE_SOURCES),
+  }),
+  entity: null,
+});
+
+/**
+ * add-stock-levels-usage task 5.6 · Part 6 §11 (design D6 · D12): a row crossed to low stock. Ids and the two
+ * counts only. The rooms are `branch:<branch_id>` and the `user:` room of each recipient (the same set as the
+ * notification — P6-RULE-04).
+ */
+export const stockLow = defineRealtimeEvent({
+  name: 'stock.low',
+  payload: z.strictObject({
+    branch_id: z.uuid(),
+    product_id: z.uuid(),
+    quantity_on_hand: z.int(),
+    threshold: z.int(),
+  }),
+  entity: { type: 'products', id_member: 'product_id' },
+});
+
+/**
  * add-stock-counts task 5.2 · Part 6 §11 · API-RT-02 / 03 (design D12): a count was started, entered, added to,
  * posted or cancelled — the phones counting together refetch it. Ids, the status and the two progress numbers
  * only: no expected quantity, no name, no note (owner RT-11 = B). The room is `branch:<the count's branch>`.
@@ -392,9 +537,44 @@ export const stockCountUpdated = defineRealtimeEvent({
   entity: { type: 'stock_counts', id_member: 'count_id' },
 });
 
+/**
+ * add-stock-transfers task 5.2 · Part 6 §11 · API-RT-01 / 02 / 03 (design D10): a transfer was sent — the screens of
+ * both branches refetch it and the receiver's Today shows the card. Ids, the receiver type and the line count only: no
+ * product, branch or person name, no note, no amount (owner RT-11 = B). The rooms are `branch:<from>`, `branch:<to>`
+ * and the `user:` room of each receiver.
+ */
+export const stockTransferSent = defineRealtimeEvent({
+  name: 'stock.transfer_sent',
+  payload: z.strictObject({
+    transfer_id: z.uuid(),
+    from_branch_id: z.uuid(),
+    to_branch_id: z.uuid(),
+    receiver_type: codeOf(ReceiverType),
+    receiver_employee_id: z.uuid().nullable(),
+    line_count: z.int().min(1),
+  }),
+  entity: { type: 'stock_transfers', id_member: 'transfer_id' },
+});
+
+/**
+ * add-stock-transfers task 5.2 · Part 6 §11 (design D10): a transfer was received — both branches refetch it. Ids
+ * and the two counts in pieces (short, over); no amount, no reason. The rooms are `branch:<from>` and `branch:<to>`.
+ */
+export const stockTransferReceived = defineRealtimeEvent({
+  name: 'stock.transfer_received',
+  payload: z.strictObject({
+    transfer_id: z.uuid(),
+    short: z.int().min(0),
+    over: z.int().min(0),
+  }),
+  entity: { type: 'stock_transfers', id_member: 'transfer_id' },
+});
+
 /** The catalogue, in alphabetical order of the event names. */
 export const REALTIME_EVENTS = [
   attendanceClocked,
+  bookingCreated,
+  bookingUpdated,
   cashOutCreated,
   cashOutUpdated,
   cashReturnCancelled,
@@ -404,10 +584,14 @@ export const REALTIME_EVENTS = [
   expenseUpdated,
   importUpdated,
   incomeUpdated,
+  leaveCancelled,
+  leaveDecided,
+  leaveRequested,
   notificationCreated,
   notificationReadAll,
   notificationUpdated,
   paymentVoided,
+  payrollRunUpdated,
   receivableChanged,
   saleCancelled,
   saleFinished,
@@ -416,7 +600,12 @@ export const REALTIME_EVENTS = [
   sessionRevoked,
   sessionUpdatedEvent,
   settingsChanged,
+  stockChanged,
   stockCountUpdated,
+  stockLow,
+  stockPurchasePosted,
+  stockTransferReceived,
+  stockTransferSent,
   visitCompleted,
   visitFinished,
   visitIncomplete,

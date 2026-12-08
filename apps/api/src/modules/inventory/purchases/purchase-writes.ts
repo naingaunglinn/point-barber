@@ -18,6 +18,7 @@ import {
 import type { Actor } from '../../../common/access/actor.js';
 import type { GrantSet } from '../../../common/access/grant-set.js';
 import { Clock } from '../../../common/clock/clock.js';
+import { DomainEvents } from '../../../common/events/domain-events.js';
 import { type Tx, TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { isUuid, uuidV7 } from '../../../common/http/uuid-v7.js';
@@ -36,6 +37,7 @@ import {
   assertNoZawgyi,
   invalidTransition,
 } from './purchase-checks.js';
+import { PURCHASE_POST_REQUESTED, branchIdsOf } from './purchase-notifier.js';
 import { previousMonthWarning, sumOf } from './purchase-rules.js';
 
 // The draft writes P6.PUR.02 / 04 / 05 / 06 / 08 of add-purchases (design D3 · D5 · D6 · P6-RULE-08 · P6-RULE-12 ·
@@ -90,6 +92,7 @@ export class PurchaseWrites {
     private readonly company: CurrentCompany,
     private readonly audit: Audit,
     private readonly clock: Clock,
+    private readonly events: DomainEvents,
   ) {}
 
   /** P6.PUR.02 — a DRAFT with its lines; nothing is locked (a new row), nothing moves. */
@@ -294,6 +297,18 @@ export class PurchaseWrites {
         entity_id: id,
         before: null,
         after: { post_requested_at: toMmtIso(at) },
+      });
+      // After the commit `PurchaseNotifier` tells the posters (D10): ids and counts, never an amount or a name.
+      const lines = await this.repository.items(tx, id);
+      this.events.collect({
+        name: PURCHASE_POST_REQUESTED,
+        payload: {
+          purchase_id: id,
+          branch_ids: branchIdsOf(lines),
+          line_count: lines.length,
+          actor_user_id: actor.user_id,
+          created_by_user_id: stored.created_by_user_id,
+        },
       });
       return this.dtos.detail(tx, stored, grants, {
         requestedBy: { at, user_id: actor.user_id },

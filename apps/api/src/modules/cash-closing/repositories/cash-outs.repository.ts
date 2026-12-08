@@ -74,6 +74,7 @@ export class CashOutsRepository {
       | 'taken_by_name'
       | 'expected_return_date'
       | 'settled_at'
+      | 'converted_expense_at'
     >,
   ): Promise<CashOutRow> {
     return tx.cash_outs.update({ where: { id }, data });
@@ -125,6 +126,65 @@ export class CashOutsRepository {
   oldestFirst(db: Tx, filter: Prisma.cash_outsWhereInput, take: number): Promise<CashOutRow[]> {
     return db.cash_outs.findMany({
       where: filter,
+      orderBy: [{ occurred_at: 'asc' }, { id: 'asc' }],
+      take,
+    });
+  }
+
+  /**
+   * One page of the month-end candidates (type 4, not cancelled, not converted, dated before `monthStart`), ordered
+   * by `business_date, id` after `after` (design D9). The outstanding at month end is judged by the caller.
+   */
+  mustReturnCandidates(
+    db: Tx,
+    monthStart: Date,
+    after: { readonly business_date: Date; readonly id: string } | null,
+    take: number,
+  ): Promise<CashOutRow[]> {
+    const position: Prisma.cash_outsWhereInput =
+      after === null
+        ? {}
+        : {
+            OR: [
+              { business_date: { gt: after.business_date } },
+              { business_date: after.business_date, id: { gt: after.id } },
+            ],
+          };
+    return db.cash_outs.findMany({
+      where: {
+        AND: [
+          {
+            accounting_type: CashOutAccountingType.MUST_RETURN,
+            cancelled_at: null,
+            converted_expense_at: null,
+            business_date: { lt: monthStart },
+          },
+          position,
+        ],
+      },
+      orderBy: [{ business_date: 'asc' }, { id: 'asc' }],
+      take,
+    });
+  }
+
+  /** `Σ amount` and the count of the day's cash outs that are not cancelled: one aggregate (P7-RULE-04). */
+  async dayFigures(
+    db: Tx,
+    branchId: string,
+    businessDate: Date,
+  ): Promise<{ readonly amount: bigint; readonly count: number }> {
+    const sum = await db.cash_outs.aggregate({
+      where: { branch_id: branchId, business_date: businessDate, cancelled_at: null },
+      _sum: { amount: true },
+      _count: { _all: true },
+    });
+    return { amount: sum._sum.amount ?? 0n, count: sum._count._all };
+  }
+
+  /** The day's cash outs that are not cancelled, in the order of the list, at most `take`. */
+  dayRows(db: Tx, branchId: string, businessDate: Date, take: number): Promise<CashOutRow[]> {
+    return db.cash_outs.findMany({
+      where: { branch_id: branchId, business_date: businessDate, cancelled_at: null },
       orderBy: [{ occurred_at: 'asc' }, { id: 'asc' }],
       take,
     });
