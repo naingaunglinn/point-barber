@@ -9,6 +9,7 @@ import {
 import type { ReadScope } from '../../../common/access/read-scope.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
+import { SCHEDULE_CHANGED_REASON } from '../attendance/resolution-reasons.js';
 
 // `attendance_exceptions` (DB Part 5 — the scheduling module owns it, design D1 / D7): the one insert,
 // and the reads the clock needs. The partial uniques `attendance_exceptions_one_per_shift` and
@@ -224,6 +225,29 @@ export class AttendanceExceptionsRepository {
     });
   }
 
+  /**
+   * The shifts of `date` whose ABSENT a person VOIDed (owner AR11 = A): a VOID ABSENT whose reason is not the system's
+   * own "schedule changed" text. The job never writes a new ABSENT for them.
+   */
+  async personVoidedAbsentShifts(db: Tx, employeeId: string, date: string): Promise<Set<string>> {
+    const rows = await db.attendance_exceptions.findMany({
+      where: {
+        employee_id: employeeId,
+        business_date: new Date(`${date}T00:00:00Z`),
+        exception_type: AttendanceExceptionType.ABSENT,
+        status: AttendanceExceptionStatus.VOID,
+        schedule_shift_id: { not: null },
+        NOT: { resolution_reason: SCHEDULE_CHANGED_REASON },
+      },
+      orderBy: [{ detected_at: 'asc' }, { id: 'asc' }],
+      take: LIVE_ON_DATE_CAP,
+      select: { schedule_shift_id: true },
+    });
+    return new Set(
+      rows.flatMap((row) => (row.schedule_shift_id === null ? [] : [row.schedule_shift_id])),
+    );
+  }
+
   /** OPEN → VOID with the reason and the actor (`attendance_exceptions_resolution_chk`: a reason, no leave). */
   async voidRow(
     tx: Tx,
@@ -310,6 +334,73 @@ export class AttendanceExceptionsRepository {
   /** Marks a resolved exception "changed after resolution" (AR5): only `updated_at` moves. */
   async touch(tx: Tx, id: string, at: Date): Promise<void> {
     await tx.attendance_exceptions.update({ where: { id }, data: { updated_at: at } });
+  }
+
+  /** One exception with everything P5.EXC.01 answers, or null (the resolution reads it again after the lock). */
+  async byId(db: Tx, id: string): Promise<OwnExceptionRow | null> {
+    const row = await db.attendance_exceptions.findUnique({ where: { id }, select: OWN_SELECT });
+    return row === null ? null : { ...row, business_date: businessDateOf(row.business_date) };
+  }
+
+  /** Locks the exception row `FOR UPDATE` (lock order: payroll lock → attendance key → rows) and reads it. */
+  async lockById(tx: Tx, id: string): Promise<OwnExceptionRow | null> {
+    await tx.$queryRaw`SELECT id FROM attendance_exceptions WHERE id = ${id}::uuid FOR UPDATE`;
+    return this.byId(tx, id);
+  }
+
+  /**
+   * True when another non-void exception of the same shift and type (or of the same record, for INCOMPLETE)
+   * exists — what `attendance_exceptions_one_per_shift` / `_one_incomplete` would refuse (AR6 ★).
+   */
+  async hasLiveTwin(
+    db: Tx,
+    row: Pick<
+      OwnExceptionRow,
+      'id' | 'exception_type' | 'schedule_shift_id' | 'attendance_record_id'
+    >,
+  ): Promise<boolean> {
+    const incomplete = row.exception_type === AttendanceExceptionType.INCOMPLETE;
+    const key = incomplete ? row.attendance_record_id : row.schedule_shift_id;
+    if (key === null) return false;
+    return (
+      (await db.attendance_exceptions.count({
+        where: {
+          id: { not: row.id },
+          exception_type: row.exception_type,
+          status: { not: AttendanceExceptionStatus.VOID },
+          ...(incomplete ? { attendance_record_id: key } : { schedule_shift_id: key }),
+        },
+      })) > 0
+    );
+  }
+
+  /**
+   * Sets or clears the resolution (`attendance_exceptions_resolution_chk`): OPEN clears all four members, EXCUSED /
+   * VOID carry a reason, CONFIRMED may, LEAVE carries the leave and no reason.
+   */
+  async resolve(
+    tx: Tx,
+    id: string,
+    resolution: {
+      readonly status: number;
+      readonly resolved_by_user_id: string | null;
+      readonly resolution_reason: string | null;
+      readonly leave_id: string | null;
+      readonly at: Date;
+    },
+  ): Promise<void> {
+    const open = resolution.status === AttendanceExceptionStatus.OPEN;
+    await tx.attendance_exceptions.update({
+      where: { id },
+      data: {
+        status: resolution.status,
+        resolved_by_user_id: open ? null : resolution.resolved_by_user_id,
+        resolved_at: open ? null : resolution.at,
+        resolution_reason: resolution.resolution_reason,
+        leave_id: resolution.leave_id,
+        updated_at: resolution.at,
+      },
+    });
   }
 
   /** The exceptions of the records, by detection time (bounded: at most four types per record). */

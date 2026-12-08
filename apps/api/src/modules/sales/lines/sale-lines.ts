@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   ErrorCode,
   type Mmk,
+  type PriceOverrideRequest,
   type ProductItemCreate,
   type SaleItemCreate,
   SaleItemLineType,
@@ -9,6 +10,7 @@ import {
   type SaleLineCreate,
   VisitStatus,
   type WarningDto,
+  moneyFromWire,
   moneyToWire,
 } from '@point/shared';
 
@@ -21,10 +23,12 @@ import { SaleEventCollector } from '../events/sale-event-collector.js';
 import type { VisitForSale } from '../ports/visits-port.js';
 import { VisitsRegistry } from '../ports/visits-registry.js';
 import { type OptionCorrectionPath, optionCorrectionPath } from './option-correction.js';
+import { correctionPathOfPrice } from './price-correction.js';
 import {
   SALE_ITEM_ADD,
   SALE_ITEM_REMOVE,
   SALE_ITEM_UPDATE,
+  SALE_PRICE_OVERRIDE,
   Sales,
   assertSaleOpen,
 } from './sales.js';
@@ -200,6 +204,61 @@ export class SaleLines {
         actor_user_id: actor.user_id,
       });
       return { sale_id: sale.id, warnings: [] };
+    });
+  }
+
+  /**
+   * P4.SAL.07 (add-price-override design D1): the charged price of one line of an OPEN sale, by a holder of
+   * `sale.override_price` (the guard — no self rule). Sale `FOR UPDATE` → the line (404) → the state (FINISHED
+   * answers 409 with the correction path of the new price — owner PO-B = A; CANCELLED without one; a difference
+   * sale's line 422 `difference_line_type`) → a removed line and the line's own price change nothing (200, no
+   * audit row) → a price equal to the list price resets the override (no reason; NULL reason and person),
+   * any other needs a reason (400 `reason_required`) → the line, the totals, one `sale.price_override` row.
+   */
+  overridePrice(
+    actor: Actor,
+    saleId: string,
+    itemId: string,
+    body: PriceOverrideRequest,
+  ): Promise<{ sale_id: string }> {
+    const price = moneyFromWire(body.unit_price_amount);
+    const reason = blank(body.reason) ? null : (body.reason ?? null);
+    return this.runner.run(async (tx) => {
+      const sale = await this.sales.lockForUpdate(tx, saleId);
+      const line = (await this.sales.lines(tx, sale.id)).find((item) => item.id === itemId);
+      if (line === undefined) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+      assertSaleOpen(sale, correctionPathOfPrice(line.line_type, price, line.unit_price_amount));
+      // A difference sale holds its one SERVICE or TRANSPORT_FEE line as written by P4.SAL.13 (P4.SAL.04).
+      if (
+        sale.visit_id === null &&
+        (line.line_type === SaleItemLineType.SERVICE ||
+          line.line_type === SaleItemLineType.TRANSPORT_FEE)
+      )
+        throw new ProblemException(ErrorCode.DIFFERENCE_LINE_TYPE, 422);
+      if (line.removed_at !== null || price === line.unit_price_amount) {
+        this.audit.skip();
+        return { sale_id: sale.id };
+      }
+      const reset = price === line.list_price_amount;
+      if (!reset && reason === null) throw new ProblemException(ErrorCode.REASON_REQUIRED, 400);
+      await this.sales.setLinePrice(tx, sale.id, line.id, {
+        unit_price: price,
+        reason: reset ? null : reason,
+        by_user_id: reset ? null : actor.user_id,
+      });
+      await this.audit.emit({
+        action: SALE_PRICE_OVERRIDE,
+        entity_type: 'sales',
+        entity_id: sale.id,
+        branch_id: sale.branch_id,
+        before: { item_id: line.id, unit_price_amount: moneyToWire(line.unit_price_amount as Mmk) },
+        after: { item_id: line.id, unit_price_amount: moneyToWire(price) },
+        reason: reset ? null : reason,
+        actor_user_id: actor.user_id,
+      });
+      const visit = sale.visit_id === null ? null : await this.visitOf(tx, sale.visit_id);
+      await this.saleEvents.updated(tx, sale, visit, 'lines', actor.user_id);
+      return { sale_id: sale.id };
     });
   }
 
