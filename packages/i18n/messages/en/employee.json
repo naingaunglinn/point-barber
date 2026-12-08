@@ -97,7 +97,6 @@
     "empty": "No documents yet. Add an ID card scan or a contract.",
     "count": "{count} of {max} documents",
     "add": "Add documents",
-    "placesLeft": "{count, plural, one {# place left} other {# places left}}",
     "full": "This employee has {max} documents. Remove one to add another.",
     "view": "View",
     "download": "Download",
