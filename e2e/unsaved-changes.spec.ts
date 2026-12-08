@@ -132,24 +132,13 @@ test.describe('5.1 laptop at 1280 × 800', () => {
     await context.close();
   });
 
-  test('a Ctrl-click opens a new tab without asking; the language switch keeps the value; a reload raises the browser’s question; Sign out asks', async ({
+  test('the language switch keeps the value; a reload raises the browser’s question; Sign out asks', async ({
     browser,
   }) => {
     setLanguage(KYAW_ZIN, 'en');
     const { context, page } = await pageAs(browser, kyawZin, DESKTOP);
     await page.goto(COMPANY);
     await typePhone(page);
-
-    const opened = context.waitForEvent('page');
-    await page.locator(RAIL_TODAY).click({ modifiers: ['Control'] });
-    const tab = await opened;
-    await tab.close();
-    // Playwright's waits poll on animation frames; a page left in the background by the closed tab gets none
-    // (CI: the test timed out here with the count never read).
-    await page.bringToFront();
-    await expect(question(page)).toHaveCount(0);
-    await expect(page).toHaveURL(/\/settings\/company$/);
-    await expect(phoneOf(page)).toHaveValue(TYPED);
 
     await page.locator('[data-slot="language-switch"] button[aria-pressed="false"]').click();
     await expect(
@@ -177,6 +166,51 @@ test.describe('5.1 laptop at 1280 × 800', () => {
     expect(logouts).toStrictEqual([]);
     await page.getByTestId('unsaved-keep-editing').click();
     await expect(phoneOf(page)).toHaveValue(TYPED);
+    await context.close();
+  });
+
+  // The requirement is that the guard lets a modified click through (Ctrl / Cmd opens the browser's own new tab). The tab
+  // is the browser's job and the unreliable part on CI: in headless Chromium a real background tab hung this test until
+  // the 60 s timeout, in `waitForEvent('page')` and in `waitForURL` (#336 · #256 · #381 · run 47992850774 on #347). So no
+  // tab is opened: a Ctrl-click is dispatched on the rail link and read once, in the page, where the guard has
+  // already run (React listens on the root; a `window` listener in the bubble phase comes after it). That listener
+  // then cancels the click, so the page itself goes nowhere either.
+  test('a Ctrl-click opens a new tab without asking', async ({ browser }) => {
+    setLanguage(KYAW_ZIN, 'en');
+    const { context, page } = await pageAs(browser, kyawZin, DESKTOP);
+    await page.goto(COMPANY);
+    await typePhone(page);
+
+    const click = await page.evaluate((selector) => {
+      const link = document.querySelector<HTMLAnchorElement>(selector);
+      if (link === null) return null;
+      let guardPrevented: boolean | null = null;
+      window.addEventListener(
+        'click',
+        (event) => {
+          guardPrevented = event.defaultPrevented;
+          event.preventDefault();
+        },
+        { once: true },
+      );
+      link.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true, metaKey: false }),
+      );
+      return { guardPrevented, href: link.getAttribute('href') };
+    }, RAIL_TODAY);
+    // The guard left the click alone, and the link is the one that opens `/today` in the new tab.
+    expect(click).toStrictEqual({ guardPrevented: false, href: '/today' });
+
+    // The page, read once: no question, still on Settings › Company, the typed phone in place.
+    expect(await question(page).count()).toBe(0);
+    expect(page.url()).toMatch(/\/settings\/company$/);
+    expect(
+      await page.evaluate(
+        () =>
+          document.querySelector<HTMLInputElement>('[data-testid="company-phone"]')?.value ?? null,
+      ),
+    ).toBe(TYPED);
+
     await context.close();
   });
 });

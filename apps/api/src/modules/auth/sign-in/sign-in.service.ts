@@ -28,6 +28,13 @@ export interface SignInMeta {
   readonly replacesToken?: string;
 }
 
+/** A new session with the label it was given. */
+export interface OpenedSession {
+  readonly sessionId: string;
+  readonly token: string;
+  readonly deviceLabel: string | null;
+}
+
 /** The meta of the current request, from the request context. */
 export function requestMeta(
   extra: { deviceLabel?: string; replacesToken?: string } = {},
@@ -67,18 +74,18 @@ export class SignInService {
   }
 
   /**
-   * The success step, inside the sign-in transaction after the user row was locked: an INVITED user
-   * becomes ACTIVE with `activated_at`; the counter is reset; the session is created (revoking the
-   * still-valid session of the request's cookie); `login.success` names the new session.
+   * The session of a sign-in, inside the sign-in transaction after the user row was locked: an
+   * INVITED user becomes ACTIVE with `activated_at`; the counter is reset (code sign-in); the session
+   * is created, revoking the still-valid session of the request's cookie. No audit row, no cookie.
    */
-  async succeed(
+  private async openSession(
     tx: Tx,
     user: { readonly id: string; readonly status: number },
     method: SignInMethod,
     at: Date,
     meta: SignInMeta,
-    options: { readonly googleSubject?: string } = {},
-  ): Promise<{ readonly sessionId: string; readonly token: string }> {
+    options: { readonly googleSubject?: string },
+  ): Promise<OpenedSession> {
     await this.logins.recordSuccess(tx, user.id, at, {
       activate: user.status === UserStatus.INVITED,
       resetFailures: method === 'otp',
@@ -96,14 +103,59 @@ export class SignInService {
       { device_label: label, user_agent: meta.userAgent, ip: meta.ip },
       meta.replacesToken === undefined ? {} : { replacesToken: meta.replacesToken },
     );
+    return { ...session, deviceLabel: label };
+  }
+
+  /** `login.success` names the new session and its device label. */
+  async loggedIn(
+    userId: string,
+    method: SignInMethod,
+    session: { readonly sessionId: string; readonly deviceLabel: string | null },
+  ): Promise<void> {
     await this.audit.emit({
       action: 'login.success',
       entity_type: 'users',
-      entity_id: user.id,
-      after: { method, device_label: label },
-      actor_user_id: user.id,
+      entity_id: userId,
+      after: { method, device_label: session.deviceLabel },
+      actor_user_id: userId,
       actor_session_id: session.sessionId,
     });
+  }
+
+  /** The success step: the session, then `login.success` (the session's cookie is the caller's). */
+  async succeed(
+    tx: Tx,
+    user: { readonly id: string; readonly status: number },
+    method: SignInMethod,
+    at: Date,
+    meta: SignInMeta,
+    options: { readonly googleSubject?: string } = {},
+  ): Promise<{ readonly sessionId: string; readonly token: string }> {
+    const session = await this.openSession(tx, user, method, at, meta, options);
+    await this.loggedIn(user.id, method, session);
+    return { sessionId: session.sessionId, token: session.token };
+  }
+
+  /**
+   * The Google callback of a shell or PWA flow (P1.AUTH.04 · ADR-005): the session row now, no cookie,
+   * no audit row — `login.success` is written when the app collects the session (P1.AUTH.06). The
+   * request's own cookie belongs to the system browser, so no session is replaced here.
+   */
+  async openForHandoff(
+    tx: Tx,
+    user: { readonly id: string; readonly status: number },
+    at: Date,
+    meta: SignInMeta,
+    options: { readonly googleSubject?: string } = {},
+  ): Promise<OpenedSession> {
+    const own: SignInMeta = {
+      ip: meta.ip,
+      userAgent: meta.userAgent,
+      client: meta.client,
+      ...(meta.deviceLabel === undefined ? {} : { deviceLabel: meta.deviceLabel }),
+    };
+    const session = await this.openSession(tx, user, 'google', at, own, options);
+    this.audit.skip();
     return session;
   }
 

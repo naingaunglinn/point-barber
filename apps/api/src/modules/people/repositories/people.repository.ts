@@ -88,6 +88,18 @@ export class PeopleRepository {
     );
   }
 
+  /**
+   * `employees.show_own_earnings` as stored — `true`, `false` or `null` (follow the company switch); `null` too for an
+   * unknown id. One indexed read (add-commission-estimate design D4 · P1-RULE-06).
+   */
+  async ownEarningsOverride(employeeId: string): Promise<boolean | null> {
+    const row = await this.db.employees.findUnique({
+      where: { id: employeeId },
+      select: { show_own_earnings: true },
+    });
+    return row?.show_own_earnings ?? null;
+  }
+
   /** The employee of a user with the members `/me` shows (P1.ME.01). */
   employeeProfile(userId: string) {
     return this.db.employees.findUnique({

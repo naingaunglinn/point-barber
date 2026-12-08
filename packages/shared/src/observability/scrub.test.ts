@@ -5,6 +5,7 @@ import {
   REDACTED_KEYS,
   redactSignedUrls,
   redactText,
+  redactTokenPaths,
   scrubEvent,
   withoutQuery,
 } from './scrub.js';
@@ -210,5 +211,68 @@ describe('redactSignedUrls (add-attachments-upload task 3.10)', () => {
     expect(REDACTED_KEYS).toEqual(
       expect.arrayContaining(['x-amz-signature', 'x-amz-credential', 'x-amz-security-token']),
     );
+  });
+});
+
+// add-public-booking-modal task 2.1 — P3-RULE-10 · CG-OBS-03 · design D10: the manage token (T2 = 43 × `B`) is
+// never in a path that reaches a log or a report; the whole segment goes, whatever sticks to it.
+describe('redactTokenPaths (task 2.1)', () => {
+  const T2 = 'B'.repeat(43);
+
+  it.each([
+    [`/api/v1/public/bookings/${T2}`, '/api/v1/public/bookings/***'],
+    [`/api/v1/public/bookings/${T2}/nothing`, '/api/v1/public/bookings/***/nothing'],
+    [`/my/booking/${T2}`, '/my/booking/***'],
+    [`/en/booking/${T2}`, '/en/booking/***'],
+    [`/booking/${T2}`, '/booking/***'],
+    [`https://point.test/en/booking/${T2}`, 'https://point.test/en/booking/***'],
+  ])('%s -> %s', (path, expected) => {
+    expect(redactTokenPaths(path)).toBe(expected);
+  });
+
+  it('drops the query of an address through withoutQuery, and the token stays out of the rest', () => {
+    expect(redactTokenPaths(withoutQuery(`/en/booking/${T2}?new=1`))).toBe('/en/booking/***');
+  });
+
+  it.each([`${T2}.`, `${T2})`, `${T2}%0A`, `${T2}${'B'.repeat(10)}`, 'BBBBBBBBBB'])(
+    'takes the whole segment: %s',
+    (segment) => {
+      expect(redactTokenPaths(`/api/v1/public/bookings/${segment}`)).toBe(
+        '/api/v1/public/bookings/***',
+      );
+      expect(redactTokenPaths(`/my/booking/${segment}`)).toBe('/my/booking/***');
+    },
+  );
+
+  it('redacts inside a sentence and stops at a space or a quote', () => {
+    expect(redactTokenPaths(`GET /en/booking/${T2} 404 "/my/booking/${T2}"`)).toBe(
+      'GET /en/booking/*** 404 "/my/booking/***"',
+    );
+  });
+
+  it('leaves the read paths of the options and the create path alone', () => {
+    for (const path of [
+      '/api/v1/public/booking/options',
+      '/api/v1/public/booking/availability/dates',
+      '/api/v1/public/booking/quote',
+      '/api/v1/public/bookings',
+      '/en/book',
+    ]) {
+      expect(redactTokenPaths(path)).toBe(path);
+    }
+  });
+
+  it('scrubEvent applies it to the event URL, the transaction, the message and the exception values', () => {
+    const scrubbed = scrubEvent({
+      message: `render failed at /en/booking/${T2}`,
+      transaction: `GET /en/booking/${T2}`,
+      request: { url: `https://point.test/en/booking/${T2}?new=1`, method: 'GET' },
+      exception: { values: [{ value: `404 /api/v1/public/bookings/${T2}%0A` }] },
+    });
+    expect(scrubbed.message).toBe('render failed at /en/booking/***');
+    expect(scrubbed.transaction).toBe('GET /en/booking/***');
+    expect(scrubbed.request?.url).toBe('https://point.test/en/booking/***');
+    expect(scrubbed.exception?.values?.[0]?.value).toBe('404 /api/v1/public/bookings/***');
+    expect(JSON.stringify(scrubbed)).not.toContain(T2);
   });
 });

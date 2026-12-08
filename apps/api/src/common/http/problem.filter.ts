@@ -5,7 +5,7 @@ import {
   HttpException,
   Inject,
 } from '@nestjs/common';
-import { ErrorCode } from '@point/shared';
+import { ErrorCode, redactTokenPaths } from '@point/shared';
 import type { Request, Response } from 'express';
 import type { Logger } from 'pino';
 
@@ -20,12 +20,15 @@ import {
   isInventoryNameTaken,
   isLeaveOverlap,
   isLeaveTypeNameTaken,
+  isPayrollCategoryNameTaken,
   isOptionNameTaken,
   isPaymentMethodTaken,
   isPaymentReferenceConflict,
   isShiftOverlap,
 } from '../database/errors.js';
 import { LOGGER } from '../logging/logger.js';
+import { routePattern } from '../logging/request-log.middleware.js';
+import { loggedPath } from '../logging/request-log.js';
 import { ErrorReporter, isReported } from '../observability/error-reporter.js';
 import { problemBody } from './problem-body.js';
 import { ProblemException } from './problem.exception.js';
@@ -68,6 +71,8 @@ function toProblem(error: unknown): ProblemException | null {
   if (isOptionNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // The same for a cancel reason's Myanmar name (add-booking-cancel-reasons design D6).
   if (isCancelReasonNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
+  // A payroll line category's Myanmar name another non-archived category holds (add-salaries-pay-tab D8).
+  if (isPayrollCategoryNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // A code text the company already holds, archived or not (add-discount-codes design D3).
   if (isDiscountCodeTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // A name, SKU or reason name of the Part 6 masters (add-product-catalogue design D8).
@@ -127,7 +132,15 @@ export class ProblemFilter implements ExceptionFilter {
       this.reporter.capture(
         error,
         { request_id: requestId },
-        { url: new URL(req.originalUrl, this.config.env.APP_ORIGIN).href, method: req.method },
+        {
+          // The route pattern of a matched request, else its bare path; a token route reports `***` either way
+          // (add-public-booking-modal design D10 · spec "An error report from a token route").
+          url: new URL(
+            redactTokenPaths(loggedPath(routePattern(req), req.originalUrl)),
+            this.config.env.APP_ORIGIN,
+          ).href,
+          method: req.method,
+        },
       );
     }
 

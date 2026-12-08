@@ -64,6 +64,8 @@ services:
       OTP_HMAC_SECRET: ${OTP_HMAC_SECRET}
       AUDIT_HASH_SECRET: ${AUDIT_HASH_SECRET}
       MAIL_PAYLOAD_KEY: ${MAIL_PAYLOAD_KEY}
+      # The website booking's bot check (add-public-booking-modal): api only.
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY}
       MAIL_TRANSPORT: ${MAIL_TRANSPORT}
       MAIL_FROM: ${MAIL_FROM}
       SMTP_HOST: ${SMTP_HOST}
@@ -117,6 +119,8 @@ services:
       # Error reporting (add-staging-deploy — design D10): read at run time, off when the DSN is empty.
       APP_ENV: ${APP_ENV}
       SENTRY_DSN_WEB: ${SENTRY_DSN_WEB}
+      # The public key of the website booking's bot check (add-public-booking-modal), read at run time.
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY}
     volumes:
       - next_cache:/app/apps/web/.next/cache
 

@@ -4,6 +4,8 @@
 // Keep sorted; new entries go in their sorted place (a test fails otherwise). One comment line per
 // code: the change and the spec or decision it comes from.
 export const ErrorCode = {
+  // add-public-booking-modal — API-ERR-02 · Part 3 §9 · D-BKG-09 · FE-BK-11 (task 1.3; 422, no details)
+  ACTIVE_BOOKING_EXISTS: 'active_booking_exists',
   // add-sale-adjustments — API-ERR-02
   ADJUSTMENT_TARGET_INVALID: 'adjustment_target_invalid',
   // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
@@ -42,12 +44,18 @@ export const ErrorCode = {
   BOOKING_OTHER_BRANCH: 'booking_other_branch',
   // add-discount-codes — API-ERR-02
   BRANCHES_REQUIRED: 'branches_required',
+  // add-employee-management — API-ERR-02 · Part 1 §11b · P1.EMP.07 · P1-RULE-09 (owner CN3-B = A, 07/Dec/2026)
+  BRANCH_INACTIVE: 'branch_inactive',
   // add-branch-management — API-ERR-02 · Part 1 §11b · P1.BR.02 · P1-RULE-09 (task 1.1)
   BRANCH_IN_USE: 'branch_in_use',
   // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
   BRANCH_LOCATION_MISSING: 'branch_location_missing',
   // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-06 (task 1.4; usage branch not found)
   BRANCH_REQUIRED: 'branch_required',
+  // add-public-booking-modal — API-ERR-02 · Part 3 §9 · P3-RULE-10 (task 1.3; 403, also a filled honeypot)
+  CAPTCHA_FAILED: 'captcha_failed',
+  // add-public-booking-modal — API-ERR-02 · Part 3 §9 · FE-BK-16 (task 1.3; 503)
+  CAPTCHA_UNAVAILABLE: 'captcha_unavailable',
   // add-expenses-incomes — Part 7 §12 · API-ERR-02 · P7-RULE-16 (task 1.4; 422, a cash manual income has no branch)
   CASH_INCOME_REQUIRES_BRANCH: 'cash_income_requires_branch',
   // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
@@ -120,6 +128,8 @@ export const ErrorCode = {
   DUPLICATE_REFERENCE: 'duplicate_reference',
   // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
   EARLIER_RUN_OPEN: 'earlier_run_open',
+  // add-commission-estimate — Part 5 P5.CMS.02 · API-ERR-02 · D7 (task 1.2): the own-earnings flag is OFF (403, no context)
+  EARNINGS_HIDDEN: 'earnings_hidden',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · P2-RULE-04 (A3; text a ★ proposal, owner standing rule 01/Nov/2026)
   EFFECTIVE_DATE_PAST: 'effective_date_past',
   // add-foundation-auth-access — API-ERR-03 v1.6 · Part 1 v1.6 §11b · D4 (catalogue field code)
@@ -142,6 +152,8 @@ export const ErrorCode = {
   GRID_EFFECTIVE: 'grid_effective',
   // add-leave-requests — Part 2 §13b · API-ERR-02 · P2-RULE-09 · D-LV-05 (task 1.3)
   HALF_DAY_SINGLE_DATE: 'half_day_single_date',
+  // add-android-shell — Part 1 §11b · API-ERR-02 · P1.AUTH.06 · ADR-005 (task 1.1)
+  HANDOFF_INVALID: 'handoff_invalid',
   // add-option-services — Part 2 §13b · API-ERR-02 · P2-RULE-02 (task 1.5)
   HAS_VARIANT_PRICES: 'has_variant_prices',
   // add-staff-booking — API-ERR-02 · Part 3 §9 · P3-RULE-04 #3 · D-BKG-22 (task 2.2; texts proposed in the pull request, S18)
@@ -275,6 +287,8 @@ export const ErrorCode = {
   REASON_IN_USE: 'reason_in_use',
   // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★) · P6.RSN.04 · P1.SET.03 / 04
   REASON_IN_USE_BY_SETTING: 'reason_in_use_by_setting',
+  // add-booking-reschedule-cancel — Part 3 §9 · API-ERR-02 · P3-RULE-07 (task 1.3 — design D12; texts proposed in the pull request, S18)
+  REASON_NOT_ALLOWED: 'reason_not_allowed',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   REASON_REQUIRED: 'reason_required',
   // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
@@ -299,6 +313,8 @@ export const ErrorCode = {
   RESTORE_PENDING: 'restore_pending',
   // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
   RETURN_EXCEEDS_OUTSTANDING: 'return_exceeds_outstanding',
+  // add-role-permission-matrix — Part 1 §11b · API-ERR-02 · P1.RL.06 · P1-RULE-09 (task 1.1; 409 with context.active_assignments)
+  ROLE_IN_USE: 'role_in_use',
   // add-stock-transfers — API-ERR-02 · Part 6 §12 · P6-RULE-09 (task 1.3)
   SAME_BRANCH: 'same_branch',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · D-SCH-02 (task 2.2)
@@ -341,6 +357,8 @@ export const ErrorCode = {
   TIMES_REQUIRED: 'times_required',
   // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
   TOO_FAR: 'too_far',
+  // add-public-booking-modal — API-ERR-02 · Part 3 §9 · owner PB2 / PB7 (task 1.3; 422; text proposed in the pull request, S18)
+  TOO_MANY_SERVICES: 'too_many_services',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   TOTAL_CHANGED: 'total_changed',
   // add-booking-visit-start — API-ERR-02 · Part 4 §11 · P4.SAL.06 · P4-RULE-04 (task 1.2)
@@ -405,6 +423,8 @@ export const FieldIssueCode = {
   INVALID_VALUE: 'invalid_value',
   // add-employee-management — the rating step: 4.7 is not a multiple of 0.5 (Zod 4 `not_multiple_of`).
   NOT_MULTIPLE_OF: 'not_multiple_of',
+  // add-role-permission-matrix — Part 1 §11b · P1.RL.02 / 05: a code that is no non-archived permission (params.codes; task 1.1).
+  PERMISSION_UNKNOWN: 'permission_unknown',
 } as const;
 
 export type FieldIssueCode = (typeof FieldIssueCode)[keyof typeof FieldIssueCode];

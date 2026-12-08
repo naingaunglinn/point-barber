@@ -89,6 +89,14 @@ describe('add-repo-scaffold · platform-runtime · Every endpoint declares exact
     },
   );
 
+  // add-role-permission-matrix task 2.2: the `or` option is an option of @CanView, not a second decorator.
+  it("@CanView('role', { or: [...] }) counts as exactly one access decorator", async () => {
+    const one = `@Controller('x')\nexport class X {\n  @Get()\n  @CanView('role', { or: ['employee.view'] })\n  handle() {}\n}\n`;
+    expect(await lint(one)).toEqual([]);
+    const two = one.replace('  @Get()\n', '  @Get()\n  @Staff()\n');
+    expect(await lint(two)).toEqual([{ ruleId: 'point/one-access-decorator', line: 6 }]);
+  });
+
   it('a class that is not a controller is not checked', async () => {
     expect(await lint(`export class X {\n  @Get()\n  handle() {}\n}\n`)).toEqual([]);
   });

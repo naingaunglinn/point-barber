@@ -221,71 +221,91 @@ export class Leaves {
   /**
    * P2.LV.03 — design D5: the day-portion rule (422), the start bound (400), the employee ACTIVE (422), the type
    * locked `FOR SHARE` (404), the INSERT (409 under the EXCLUDE), the affected bookings, the audit row.
-   * `opts.earliestStart` defaults to today − 7 (`add-attendance-records` passes its own bound).
+   * `opts.earliestStart` defaults to today − 7; `add-attendance-records` passes its own bound, or `null` for no bound
+   * at all (P5-RULE-16 · design D9: no finalized payroll period yet).
    */
   async create(
     body: LeaveCreateBody,
     actor: LeaveActor,
-    opts: { readonly earliestStart?: string } = {},
+    opts: { readonly earliestStart?: string | null } = {},
   ): Promise<Leave> {
-    const leave = await this.runner.run(async (tx) => {
-      const now = this.clock.now();
-      assertHalfDay(body.day_portion, body.start_date, body.end_date);
+    const leave = await this.runner.run((tx) => this.createIn(tx, body, actor, opts));
+    await this.notifier.requested(leave, actor);
+    return leave;
+  }
+
+  /**
+   * The body of {@link create} inside the caller's transaction, for a write that makes a leave as one step of its own
+   * (the exceptions board's `create_leave`, add-attendance-records design D9). It does not notify: the caller does,
+   * with {@link notifyRequested}, once its transaction has committed.
+   */
+  async createIn(
+    tx: Tx,
+    body: LeaveCreateBody,
+    actor: LeaveActor,
+    opts: { readonly earliestStart?: string | null } = {},
+  ): Promise<Leave> {
+    const now = this.clock.now();
+    assertHalfDay(body.day_portion, body.start_date, body.end_date);
+    if (opts.earliestStart !== null) {
       assertStartBound(body.start_date, opts.earliestStart ?? leaveEarliestStart(todayMmt(now)));
-      const employeeId = body.employee_id ?? actor.employee_id;
-      const status = await this.directory.statusOf(tx, employeeId);
-      if (status === null) throw notFound();
-      if (status !== EmployeeStatus.ACTIVE) {
-        throw new ProblemException(ErrorCode.EMPLOYEE_INACTIVE, 422);
-      }
-      await this.assertOpenPeriod(tx, employeeId, [{ start: body.start_date, end: body.end_date }]);
-      if ((await this.leaveTypes.lockActive(tx, body.leave_type_id)) === null) throw notFound();
-      const id = uuidV7(now.getTime());
-      const reason = body.reason ?? null;
-      await this.rows.insert(tx, {
-        id,
-        employee_id: employeeId,
+    }
+    const employeeId = body.employee_id ?? actor.employee_id;
+    const status = await this.directory.statusOf(tx, employeeId);
+    if (status === null) throw notFound();
+    if (status !== EmployeeStatus.ACTIVE) {
+      throw new ProblemException(ErrorCode.EMPLOYEE_INACTIVE, 422);
+    }
+    await this.assertOpenPeriod(tx, employeeId, [{ start: body.start_date, end: body.end_date }]);
+    if ((await this.leaveTypes.lockActive(tx, body.leave_type_id)) === null) throw notFound();
+    const id = uuidV7(now.getTime());
+    const reason = body.reason ?? null;
+    await this.rows.insert(tx, {
+      id,
+      employee_id: employeeId,
+      leave_type_id: body.leave_type_id,
+      start_date: body.start_date,
+      end_date: body.end_date,
+      day_portion: body.day_portion,
+      reason,
+      requested_by_user_id: actor.user_id,
+      at: now,
+    });
+    await this.redetect(
+      tx,
+      employeeId,
+      [{ start: body.start_date, end: body.end_date }],
+      todayMmt(now),
+      actor,
+    );
+    await this.audit.emit({
+      action: LEAVE_REQUEST,
+      entity_type: ENTITY,
+      entity_id: id,
+      employee_id: employeeId,
+      before: null,
+      after: {
         leave_type_id: body.leave_type_id,
         start_date: body.start_date,
         end_date: body.end_date,
         day_portion: body.day_portion,
-        reason,
-        requested_by_user_id: actor.user_id,
-        at: now,
-      });
-      await this.redetect(
-        tx,
-        employeeId,
-        [{ start: body.start_date, end: body.end_date }],
-        todayMmt(now),
-        actor,
-      );
-      await this.audit.emit({
-        action: LEAVE_REQUEST,
-        entity_type: ENTITY,
-        entity_id: id,
-        employee_id: employeeId,
-        before: null,
-        after: {
-          leave_type_id: body.leave_type_id,
-          start_date: body.start_date,
-          end_date: body.end_date,
-          day_portion: body.day_portion,
-          status: LeaveStatus.PENDING,
-          reason,
-        },
-      });
-      await this.leaveEvents.collect(tx, LEAVE_EVENT.requested, {
-        id,
-        employee_id: employeeId,
         status: LeaveStatus.PENDING,
-        start_date: body.start_date,
-        end_date: body.end_date,
-      });
-      return this.view(tx, id, true);
+        reason,
+      },
     });
-    await this.notifier.requested(leave, actor);
-    return leave;
+    await this.leaveEvents.collect(tx, LEAVE_EVENT.requested, {
+      id,
+      employee_id: employeeId,
+      status: LeaveStatus.PENDING,
+      start_date: body.start_date,
+      end_date: body.end_date,
+    });
+    return this.view(tx, id, true);
+  }
+
+  /** The notification of a leave made through {@link createIn}, sent after the caller's transaction committed. */
+  notifyRequested(leave: Leave, actor: LeaveActor): Promise<void> {
+    return this.notifier.requested(leave, actor);
   }
 
   /**

@@ -82,19 +82,17 @@ const PART8: Record<string, Schema> = {
     properties: { url: { type: 'string', format: 'uri' }, expires_at: dateTime },
   },
   // add-data-export task 1.3 - P8.EXP.01 - 04 (`Export` and `ExportCreate` of part8-platform.yaml; the
-  // download link answers `SignedUrl`). `ExportCreate.query` is an open object.
+  // download link answers `SignedUrl`). `ExportCreate.query` is an open object. v1.5: `kind`, `format` and
+  // `size` are the numeric codes (owner answer of 03/Dec/2026).
   ExportCreate: {
     required: ['kind', 'format'],
     properties: {
-      kind: {
-        type: 'string',
-        enum: ['report', 'list', 'booking_qr_poster', 'attendance_qr_poster'],
-      },
+      kind: { type: 'integer', enum: [1, 2, 3, 4] },
       key: { type: 'string' },
-      format: { type: 'string', enum: ['csv', 'xlsx', 'pdf'] },
+      format: { type: 'integer', enum: [1, 2, 3] },
       query: { type: 'object' },
       branch_id: uuid,
-      size: { type: 'string', enum: ['A5', 'A6'] },
+      size: { type: 'integer', enum: [1, 2] },
       language: { type: 'integer', enum: [1, 2] },
     },
   },
@@ -102,15 +100,16 @@ const PART8: Record<string, Schema> = {
     required: ['id', 'kind', 'format', 'status', 'truncated', 'created_at'],
     properties: {
       id: uuid,
-      kind: { type: 'string' },
+      kind: { type: 'integer', enum: [1, 2, 3, 4] },
       key: { type: ['string', 'null'] },
-      format: { type: 'string', enum: ['csv', 'xlsx', 'pdf'] },
+      format: { type: 'integer', enum: [1, 2, 3] },
       status: { type: 'string', enum: ['queued', 'running', 'completed', 'failed'] },
       row_count: { type: ['integer', 'null'] },
       truncated: { type: 'boolean' },
       file_name: { type: ['string', 'null'] },
       size_bytes: { type: ['integer', 'null'] },
       error_code: { type: ['string', 'null'] },
+      error_params: { type: ['object', 'null'], additionalProperties: { type: 'number' } },
       created_at: dateTime,
       completed_at: { type: ['string', 'null'], format: 'date-time' },
       expires_at: { type: ['string', 'null'], format: 'date-time' },
@@ -231,6 +230,13 @@ const PART8: Record<string, Schema> = {
     },
   },
   RemoveRequest: { properties: { reason: { type: ['string', 'null'], maxLength: 1000 } } },
+  // add-employee-documents task 1.7 — P8.DOC.02 (OpenAPI Part 8 v1.4): 1 to 20 staging uploads.
+  DocumentAttach: {
+    required: ['attachment_ids'],
+    properties: {
+      attachment_ids: { type: 'array', items: uuid, minItems: 1, maxItems: 20 },
+    },
+  },
 };
 
 const generated = (buildOpenApiDocument('0.1.0').components as { schemas: Record<string, Schema> })
@@ -258,7 +264,7 @@ function expectParity(contractIn: Schema, generatedIn: Schema, path: string): vo
   const contract = shapeOf(contractIn);
   const actual = shapeOf(generatedIn);
   expect(actual.types, `${path} type`).toStrictEqual(contract.types);
-  for (const key of ['format', 'values', 'maxLength'])
+  for (const key of ['format', 'values', 'maxLength', 'minItems', 'maxItems'])
     if (contract[key] !== undefined)
       expect(actual[key], `${path} ${key}`).toStrictEqual(contract[key]);
   if (contract.items !== undefined)
@@ -280,5 +286,29 @@ describe('generated schemas = OpenAPI Part 8 (add-attachments-upload task 1.5 ·
   it.each(Object.keys(PART8))('%s', (name) => {
     expect(generated[name], name).toBeDefined();
     expectParity(PART8[name] as Schema, generated[name] as Schema, name);
+  });
+});
+
+// add-data-export task 3.7 - P8.EXP.01 - 04: the operations and the status codes of part8-platform.yaml
+// (`/exports`, `/exports/{id}`, `/exports/{id}/url`), with the 403 of the link (owner R3 = B).
+type Operation = { responses?: Record<string, { content?: Record<string, { schema?: Schema }> }> };
+const EXPORT_OPERATIONS: readonly [string, 'get' | 'post', string, readonly string[], string][] = [
+  ['/exports', 'post', 'exportCreate', ['200', '202', '400', '401', '403', '422'], 'Export'],
+  ['/exports', 'get', 'exportList', ['200', '401'], ''],
+  ['/exports/{id}', 'get', 'exportGet', ['200', '401', '404'], 'Export'],
+  ['/exports/{id}/url', 'get', 'exportUrl', ['200', '401', '403', '404', '409'], 'SignedUrl'],
+];
+
+describe('export operations = OpenAPI Part 8 (add-data-export task 3.7)', () => {
+  const paths = buildOpenApiDocument('0.0.0').paths as Record<string, Record<string, Operation>>;
+  it.each(EXPORT_OPERATIONS)('%s %s', (path, method, operationId, codes, ref) => {
+    const operation = paths[path]?.[method] as (Operation & { operationId?: string }) | undefined;
+    expect(operation?.operationId).toBe(operationId);
+    expect(Object.keys(operation?.responses ?? {}).sort()).toStrictEqual([...codes].sort());
+    const ok = operation?.responses?.[method === 'post' ? '202' : '200'];
+    if (ref !== '')
+      expect(ok?.content?.['application/json']?.schema).toStrictEqual({
+        $ref: `#/components/schemas/${ref}`,
+      });
   });
 });

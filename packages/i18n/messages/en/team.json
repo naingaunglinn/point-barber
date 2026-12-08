@@ -5,6 +5,7 @@
     "attendanceQr": "Branch QR",
     "employees": "Employees",
     "leave": "Leave",
-    "schedule": "Schedule"
+    "schedule": "Schedule",
+    "roles": "Roles"
   }
 }

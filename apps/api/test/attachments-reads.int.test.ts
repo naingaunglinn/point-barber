@@ -204,15 +204,24 @@ describe('Scenario: logo, photo and other kinds follow the policy of their owner
     expect(JSON.stringify(res.body)).not.toMatch(/https?:|att\/20|storage_key/);
   });
 
-  it('Employee rows are filtered per kind: a photo is listed, a kind-1 row has no policy and is left out', async () => {
+  it('Employee rows are filtered per kind: a photo is listed, a document is left out for a caller without employee.documents', async () => {
     const employee = FIXTURE_IDS.employees[AUNG];
     const photo = await insertRow('employees', employee, 2, 'image/jpeg', [600, 600]);
     const document = await insertRow('employees', employee, 1, 'application/pdf');
     const res = await get(MIN, `/attachments?entity_type=employees&entity_id=${employee}`);
     expect(res.status).toBe(200);
     expect((res.body.items as { id: string }[]).map((item) => item.id)).toStrictEqual([photo.id]);
-    // by id and by URL, the row without a policy is not found — for the admin as for anyone
+    // by id and by URL the hidden row is not found, with the body of an unknown id (add-employee-documents D3)
     for (const path of [`/attachments/${document.id}`, `/attachments/${document.id}/url`]) {
+      const denied = await get(MIN, path);
+      expect([denied.status, denied.body.code]).toStrictEqual([404, ErrorCode.NOT_FOUND]);
+    }
+  });
+
+  it('A row whose policy does not exist is not readable by id or URL, not even by the admin', async () => {
+    // `("test_docs", 1)` is never registered (add-employee-documents registers `("employees", 1)`).
+    const orphan = await insertRow('test_docs', FIXTURE_IDS.employees[AUNG], 1, 'application/pdf');
+    for (const path of [`/attachments/${orphan.id}`, `/attachments/${orphan.id}/url`]) {
       const denied = await get(ZIN, path);
       expect([denied.status, denied.body.code]).toStrictEqual([404, ErrorCode.NOT_FOUND]);
     }

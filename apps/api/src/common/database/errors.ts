@@ -94,12 +94,30 @@ export function isLeaveTypeNameTaken(error: unknown): boolean {
 }
 
 /**
+ * A second non-archived role with a Myanmar name the company already has hit roles_company_name_mm_active
+ * (P1.RL.02 / 04 · add-role-permission-matrix design D5): the final word behind two creates at once, answered
+ * 409 already_exists with `context.field = "name_mm"` (RM5).
+ */
+export function isRoleNameTaken(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'roles_company_name_mm_active';
+}
+
+/**
  * A second non-archived cancel reason with a Myanmar name the company already has hit
  * booking_cancel_reasons_name_active (P3.CRS.02 / 03 · add-booking-cancel-reasons design D6): the final
  * word behind the service's pre-check, answered 409 already_exists.
  */
 export function isCancelReasonNameTaken(error: unknown): boolean {
   return uniqueViolationIndex(error) === 'booking_cancel_reasons_name_active';
+}
+
+/**
+ * A second non-archived payroll line category with a Myanmar name the company already has hit
+ * payroll_line_categories_name_active (P5.CAT.02 / 03 / 05 · add-salaries-pay-tab design D8 · SA5): the
+ * final word behind the service's pre-check, answered 409 already_exists.
+ */
+export function isPayrollCategoryNameTaken(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'payroll_line_categories_name_active';
 }
 
 /** The five unique indexes of the Part 6 masters (DB Part 6 v1.2): a name, a SKU or a reason name taken. */
@@ -209,6 +227,19 @@ export function isLeaveOverlap(error: unknown): boolean {
     { driverAdapterError?: { cause?: { originalMessage?: unknown } } } | undefined;
   const message = meta?.driverAdapterError?.cause?.originalMessage;
   return typeof message === 'string' && message.includes('leaves_no_overlap');
+}
+
+/**
+ * Two non-cancelled payroll runs of one company share a day: the EXCLUDE `payroll_runs_no_overlap` refused the
+ * second — SQLSTATE `23P01` (P5-RULE-05 · API-IDEM-05 · add-payroll-runs): the service answers 409
+ * `period_overlap` with the run it finds in a new transaction. Only this constraint counts.
+ */
+export function isPayrollRunOverlap(error: unknown): boolean {
+  if (sqlStateOf(error) !== '23P01') return false;
+  const meta = (error as PrismaLikeError).meta as
+    { driverAdapterError?: { cause?: { originalMessage?: unknown } } } | undefined;
+  const message = meta?.driverAdapterError?.cause?.originalMessage;
+  return typeof message === 'string' && message.includes('payroll_runs_no_overlap');
 }
 
 /**

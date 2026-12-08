@@ -25,6 +25,10 @@
       "TRANSFER_IN": "Transfer in",
       "TRANSFER_OUT": "Transfer out",
       "USAGE_OUT": "Used"
+    },
+    "verified": {
+      "false": "Not checked",
+      "true": "Checked"
     }
   },
   "compare": {
@@ -47,11 +51,14 @@
     "booked_employee_id": "Barber",
     "category_id": "Category",
     "channel": "Booked through",
+    "collected_by_employee_id": "Collected by",
     "discount_code_id": "Discount code",
     "employee_id": "Barber",
     "location_type": "Where",
     "movement_type": "Movement",
-    "product_id": "Product"
+    "payment_method_id": "Method",
+    "product_id": "Product",
+    "verified": "Checking"
   },
   "filters": "Filters",
   "generated": "Generated {date} {time}",

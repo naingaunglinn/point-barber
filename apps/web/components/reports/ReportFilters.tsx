@@ -13,6 +13,7 @@ import {
   useCategoryOptions,
   useDiscountCodeOptions,
   useEmployeeOptions,
+  usePaymentMethodOptions,
   useProductOptions,
 } from '../../lib/reports/options';
 
@@ -64,6 +65,7 @@ export function ReportFilters({
   const tAction = useTranslations('common.action');
   const employees = useEmployeeOptions(defs.some((def) => def.source === 'employees'));
   const codes = useDiscountCodeOptions(defs.some((def) => def.source === 'discount_codes'));
+  const methods = usePaymentMethodOptions(defs.some((def) => def.source === 'payment_methods'));
   const products = useProductOptions(defs.some((def) => def.source === 'products'));
   const categories = useCategoryOptions(defs.some((def) => def.source === 'categories'));
   const tChoice = useTranslations('reports.choice');
@@ -91,9 +93,11 @@ export function ReportFilters({
             ? employees
             : def.source === 'discount_codes'
               ? codes
-              : def.source === 'products'
-                ? products
-                : categories;
+              : def.source === 'payment_methods'
+                ? methods
+                : def.source === 'products'
+                  ? products
+                  : categories;
         const options = def.source === 'choices' ? fixed : query.data;
         return options === undefined ? (
           <Skeleton key={def.param} shape="card" />

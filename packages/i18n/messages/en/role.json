@@ -1,0 +1,8 @@
+{
+  "field": {
+    "nameMm": "Name (Myanmar)",
+    "nameEn": "Name (English)",
+    "description": "Description",
+    "nameTaken": "A role with this name already exists."
+  }
+}

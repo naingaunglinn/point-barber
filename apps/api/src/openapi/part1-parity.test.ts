@@ -3,6 +3,7 @@ import {
   branchStatusSchema,
   branchUpdateSchema,
   employeeCreateSchema,
+  rolePermissionsSchema,
   socialLinksSchema,
 } from '@point/shared';
 import { describe, expect, it } from 'vitest';
@@ -478,6 +479,80 @@ const PART1: Record<string, Schema> = {
   },
 };
 
+// add-role-permission-matrix task 1.3 — Role, RoleCreate, Permission and the four inline bodies of
+// P1.RL.04 / 05 and P1.EMP.11 / 11b, copied from Part 1 (OpenAPI 1.13.0: `Role`, `RoleCreate`,
+// `Permission`; the request bodies of `patchRole`, `setRolePermissions`, `assignEmployeeRole` and
+// `revokeEmployeeRole`). The limits the proposal adds (RM4) are asserted below.
+const roleTexts = {
+  name_mm: { type: 'string', maxLength: 100 },
+  name_en: { type: ['string', 'null'], maxLength: 100 },
+  description_mm: { type: ['string', 'null'], maxLength: 1000 },
+  description_en: { type: ['string', 'null'], maxLength: 1000 },
+};
+const permissionCodesList = {
+  type: 'array',
+  maxItems: 500,
+  items: { type: 'string', pattern: '^[a-z_]+\\.[a-z_]+(\\.[a-z_]+)?$' },
+  uniqueItems: true,
+};
+Object.assign(PART1, {
+  Role: {
+    type: 'object',
+    required: ['id', 'name_mm', 'status', 'permission_codes', 'active_assignments'],
+    properties: {
+      id: uuid,
+      name_mm: { type: 'string' },
+      name_en: nullableText,
+      description_mm: nullableText,
+      description_en: nullableText,
+      status: { type: 'integer', enum: [0, 1] },
+      permission_codes: { type: 'array', items: { type: 'string' } },
+      active_assignments: { type: 'integer' },
+      archived_at: { type: ['string', 'null'], format: 'date-time' },
+      updated_at: dateTime,
+    },
+  },
+  RoleCreate: {
+    type: 'object',
+    required: ['name_mm', 'permission_codes'],
+    properties: {
+      ...roleTexts,
+      permission_codes: { ...permissionCodesList, items: { type: 'string' } },
+    },
+  },
+  RoleUpdate: { type: 'object', properties: roleTexts },
+  RolePermissionsRequest: {
+    type: 'object',
+    required: ['permission_codes'],
+    properties: { permission_codes: permissionCodesList },
+  },
+  Permission: {
+    type: 'object',
+    required: ['code', 'module', 'action', 'kind', 'level'],
+    properties: {
+      code: { type: 'string' },
+      module: { type: 'string' },
+      action: { type: 'string' },
+      kind: { type: 'string', enum: ['crud', 'special'] },
+      level: { type: 'string', enum: ['company', 'branch', 'mixed', 'shared', 'private'] },
+      description: nullableText,
+    },
+  },
+  RoleAssignRequest: {
+    type: 'object',
+    required: ['role_id', 'scope_type'],
+    properties: {
+      role_id: uuid,
+      scope_type: { type: 'integer', enum: [1, 2] },
+      branch_ids: { type: 'array', items: uuid, minItems: 1, maxItems: 20 },
+    },
+  },
+  RoleRevokeRequest: {
+    type: 'object',
+    properties: { reason: { type: 'string', maxLength: 500 } },
+  },
+});
+
 const document = buildOpenApiDocument('0.1.0');
 const generated = (document.components as { schemas: Record<string, Schema> }).schemas;
 
@@ -714,6 +789,7 @@ describe('add-employee-management task 1.7 — the employee schemas = OpenAPI Pa
       true,
     );
     const roleItem = { role_id: '0199a3f2-0000-7000-8002-000000000001' };
+    const branchId = '0199a3f2-0000-7000-8001-000000000001';
     for (const [scope_type, ok] of [
       [1, true],
       [2, true],
@@ -724,7 +800,10 @@ describe('add-employee-management task 1.7 — the employee schemas = OpenAPI Pa
         employeeCreateSchema.safeParse({
           email: 'lin@point.test',
           name_mm: 'x',
-          role_assignments: [{ ...roleItem, scope_type }],
+          // scope 2 names its branches (organization spec, "role_assignments": `branch_ids` required, at least 1)
+          role_assignments: [
+            { ...roleItem, scope_type, ...(scope_type === 2 ? { branch_ids: [branchId] } : {}) },
+          ],
         }).success,
         String(scope_type),
       ).toBe(ok);
@@ -747,5 +826,63 @@ describe('add-jobs-panel task 2.6 — GET /system/jobs = OpenAPI Part 1 (P1.SYS.
     expect((responses['200']?.content as Schema)['application/json'] as Schema).toStrictEqual({
       schema: { $ref: '#/components/schemas/SystemJobs' },
     });
+  });
+});
+
+describe('add-role-permission-matrix task 1.3 — the role schemas = OpenAPI Part 1 v1.13', () => {
+  it.each(['Role', 'Permission'])('%s', (name) => {
+    expect(generated[name], name).toBeDefined();
+    expectParity(PART1[name] as Schema, generated[name] as Schema, name);
+  });
+
+  it.each([
+    'RoleCreate',
+    'RoleUpdate',
+    'RolePermissionsRequest',
+    'RoleAssignRequest',
+    'RoleRevokeRequest',
+  ])('%s — members, types, bounds and exactly the required list of Part 1', (name) => {
+    const part1 = PART1[name] as Schema;
+    const actual = generated[name] as Schema;
+    expect(actual, name).toBeDefined();
+    expectParity(part1, actual, name);
+    expect([...((actual.required as string[] | undefined) ?? [])].sort(), name).toStrictEqual(
+      [...((part1.required as string[] | undefined) ?? [])].sort(),
+    );
+  });
+
+  it('the limits the batch adds (RM4) are in the document: 1,000 · 500 · 20 · 500', () => {
+    const create = (generated.RoleCreate as Schema).properties as Record<string, Schema>;
+    const assign = (generated.RoleAssignRequest as Schema).properties as Record<string, Schema>;
+    const revoke = (generated.RoleRevokeRequest as Schema).properties as Record<string, Schema>;
+    expect(valueBranch(create.description_en as Schema).maxLength).toBe(1000);
+    expect(create.permission_codes?.maxItems).toBe(500);
+    expect(assign.branch_ids?.maxItems).toBe(20);
+    expect(revoke.reason?.maxLength).toBe(500);
+  });
+
+  it('the permission-code pattern of Part 1 is the schema pattern: a code is accepted exactly when it matches', () => {
+    const pattern = new RegExp(
+      (
+        (
+          (PART1.RolePermissionsRequest?.properties as Record<string, Schema>)
+            .permission_codes as Schema
+        ).items as Schema
+      ).pattern as string,
+    );
+    for (const code of [
+      'employee.view',
+      'report_sales.view',
+      'a.b.c',
+      'Employee.view',
+      'employee',
+      'employee.view ',
+      'a.b.c.d',
+      '',
+    ]) {
+      expect(rolePermissionsSchema.safeParse({ permission_codes: [code] }).success, code).toBe(
+        pattern.test(code),
+      );
+    }
   });
 });

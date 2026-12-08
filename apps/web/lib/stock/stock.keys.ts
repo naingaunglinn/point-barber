@@ -1,6 +1,6 @@
 // The query keys of the stock screens (CG-UI-07 · add-stock-levels-usage design D14): every query and
 // invalidation of lib/stock takes its key from here. Invalidating `levels` reloads every levels list;
-// the realtime `stock.changed` of part B3 invalidates the same keys.
+// the realtime `stock.changed` and `stock.low` (lib/stock/stock-map.ts) invalidate the same keys.
 
 export const stockKeys = {
   levels: ['stock-levels'] as const,
@@ -12,6 +12,8 @@ export const stockKeys = {
   picker: (branchId: string, purpose: string, q: string, categoryId: string) =>
     ['product-picker', branchId, purpose, q, categoryId] as const,
   pickerAll: ['product-picker'] as const,
+  /** Every picker query of one branch (the `stock.changed` of that branch invalidates this prefix). */
+  pickerOf: (branchId: string) => ['product-picker', branchId] as const,
   reasonsAll: ['stock-adjustment-reasons'] as const,
   reasons: ['stock-adjustment-reasons', 'active'] as const,
   categories: ['product-categories', 'active'] as const,

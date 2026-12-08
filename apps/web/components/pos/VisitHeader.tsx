@@ -1,13 +1,14 @@
 'use client';
 
-import { type VisitDto, formatDuration, formatTime } from '@point/shared';
+import { LocationType, type VisitDto, formatDuration, formatTime } from '@point/shared';
 import { EmployeeChip, FlagChip, useNow } from '@point/ui';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { minutesSince } from './minutes';
 
 // The sticky header of a visit (AD-POS-04 · AD-POS-06 · AD-GOAL-02 · add-walkin-visit-checkout task 11.2;
-// add-proxy-recording task 4.2: the flag "Recorded by <name>" when the visit was recorded for another barber):
+// add-proxy-recording task 4.2: the flag "Recorded by <name>" when the visit was recorded for another barber;
+// add-home-service-visits design D9 · AD-CMP-06: the flag "Home service" and the address of a HOME visit):
 // the customer or "Walk-in", the performer's chip, the branch, the start time and the minutes since. It
 // stays on the in-progress screen and every checkout step, so the barber never loses who and where.
 // It sticks under the AppShell top bar (sticky, z-20), not behind it. The shell has no height token — the
@@ -39,6 +40,7 @@ export function VisitHeader({ visit, branchName }: VisitHeaderProps) {
       </div>
       <div className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
         <span>{branchName}</span>
+        {visit.location_type === LocationType.HOME && <FlagChip flag="home_service" />}
         {visit.is_late_entry && <FlagChip flag="late_entry" />}
         {visit.proxy_reason !== null && (
           <FlagChip flag="proxy_recorded" name={visit.started_by.display_name} />
@@ -50,6 +52,11 @@ export function VisitHeader({ visit, branchName }: VisitHeaderProps) {
           })}
         </span>
       </div>
+      {visit.location_type === LocationType.HOME && visit.home_address !== null && (
+        <p className="text-sm break-words" data-testid="visit-home-address">
+          {visit.home_address}
+        </p>
+      )}
     </header>
   );
 }
