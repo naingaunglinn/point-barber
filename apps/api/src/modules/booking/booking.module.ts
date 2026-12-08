@@ -5,6 +5,7 @@ import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { CatalogModule } from '../catalog/index.js';
 import { BranchUsage, PeopleModule, StatusWarnings } from '../people/index.js';
 import {
+  BookingOptionsCacheHost,
   ClosureBookings,
   CodeTables,
   PlatformModule,
@@ -58,6 +59,11 @@ import { BookingsRepository } from './repositories/bookings.repository.js';
 import { BusyBlocksRepository } from './repositories/busy-blocks.repository.js';
 import { CalendarRepository } from './repositories/calendar.repository.js';
 import { CancelReasonsRepository } from './repositories/cancel-reasons.repository.js';
+import { PublicBookingReadController } from './public/public-booking-read.controller.js';
+import { PublicBookingOptions } from './public/public-options.js';
+import { PublicBranches } from './public/public-branches.js';
+import { PublicLookups } from './public/public-lookups.js';
+import { PublicOptionsCache } from './public/public-options-cache.js';
 import { CustomerBookingsRepository } from './repositories/customer-bookings.repository.js';
 import { CustomersRepository } from './repositories/customers.repository.js';
 
@@ -84,6 +90,7 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingListController,
     BookingChangesController,
     MyBookingsController,
+    PublicBookingReadController,
     CalendarFeedController,
   ],
   providers: [
@@ -129,6 +136,10 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingsReportRepository,
     BookingsCustomersReport,
     VisitCustomersRegistry,
+    PublicBranches,
+    PublicBookingOptions,
+    PublicOptionsCache,
+    PublicLookups,
   ],
   exports: [
     Customers,
@@ -165,10 +176,14 @@ export class BookingModule implements OnModuleInit {
     private readonly futureBookings: FutureBookingWarnings,
     private readonly reportRegistry: ReportRegistry,
     private readonly bookingsReport: BookingsCustomersReport,
+    private readonly optionsCache: PublicOptionsCache,
+    private readonly optionsHost: BookingOptionsCacheHost,
     private readonly notifier: BookingNotifier,
   ) {}
 
   onModuleInit(): void {
+    // add-public-booking-modal design D4: the real `clear` of #61's port `BookingOptionsCache` (platform cannot import booking).
+    this.optionsCache.bind(this.optionsHost);
     // Report ⑨ on the shell of `platform/reports` (add-reports-operations design D1).
     this.bookingsReport.register(this.reportRegistry);
     // add-staff-booking design D7: `booking.created` → the notification `booking.new` (after commit, best effort).
