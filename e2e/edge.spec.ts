@@ -187,8 +187,118 @@ test.describe('add-attendance-clock · attendance · An attendance QR token neve
       })
       .toBe(true);
     expect(line).toContain('"uri":"/clock"');
-    expect(line).toContain(`"Referer":["${APP_ORIGIN}/clock"]`);
+    // add-public-booking-modal design D10: the Referer is no longer logged at all, cut or not.
+    expect(line).not.toContain('"Referer"');
     expect(line).not.toContain(token);
+  });
+});
+
+// ── The booking manage token (add-public-booking-modal task 2.4 · P3-RULE-10 · CG-OBS-03 · design D10) ──────────
+
+/** The Caddy lines (access and error) of the last two minutes that carry this request id. */
+const caddyLines = (requestId: string): string[] =>
+  compose('logs --no-color --no-log-prefix --since 2m --tail 2000 caddy')
+    .split('\n')
+    .filter((entry) => entry.includes(requestId));
+
+test.describe('add-public-booking-modal · booking · The manage token never reaches a log', () => {
+  const token = randomBytes(32).toString('base64url');
+
+  /** Sends the path as written (a client would clean `%0A`) and returns the Caddy lines of its request id. */
+  const sent = async (path: string, headers: Record<string, string> = {}): Promise<string> => {
+    const requestId = randomUUID();
+    await rawRequest({
+      host: SITE_HOST,
+      path,
+      headers: {
+        'X-Request-Id': requestId,
+        Referer: `${SITE_ORIGIN}/my/booking/${token}`,
+        'Next-Url': `/my/booking/${token}`,
+        ...headers,
+      },
+    });
+    let lines: string[] = [];
+    await expect
+      .poll(() => {
+        lines = caddyLines(requestId);
+        return lines.length;
+      })
+      .toBeGreaterThan(0);
+    return lines.join('\n');
+  };
+
+  test('Scenario: The Caddy access log — the page and the API call show `***`, and no Referer', async () => {
+    const page = await sent(`/my/booking/${token}?new=1`);
+    expect(page).toContain('"uri":"/my/booking/***"');
+    const api = await sent(`/api/v1/public/bookings/${token}`);
+    expect(api).toContain('"uri":"/api/v1/public/bookings/***"');
+    for (const line of [page, api]) {
+      expect(line).not.toContain(token);
+      expect(line).not.toContain('"Referer"');
+      expect(line).not.toContain('"Next-Url"');
+      expect(line).not.toContain('"Next-Router-State-Tree"');
+    }
+  });
+
+  test('Scenario: A link pasted with a trailing character — the whole segment goes', async () => {
+    for (const [path, uri] of [
+      [`/my/booking/${token}.`, '/my/booking/***'],
+      [`/my/booking/${token}%0A`, '/my/booking/***'],
+      [`/api/v1/public/bookings/${token})`, '/api/v1/public/bookings/***'],
+    ] as const) {
+      const line = await sent(path);
+      expect(line).toContain(`"uri":"${uri}"`);
+      expect(line).not.toContain(token);
+    }
+  });
+
+  test('Scenario: The bare /booking/<token> redirect — no Location line and no token', async () => {
+    const line = await sent(`/booking/${token}`);
+    expect(line).toContain('"uri":"/booking/***"');
+    expect(line).not.toContain(token);
+    expect(line).not.toContain('"Location"');
+  });
+
+  test('Scenario: The options path carries no token and is logged as it is', async () => {
+    const line = await sent('/api/v1/public/booking/options?branch=B3');
+    expect(line).toContain('"uri":"/api/v1/public/booking/options"');
+  });
+
+  test('Scenario: The booking page sends no Referer, and the site host lets Turnstile load', async ({
+    site,
+    app,
+  }) => {
+    const page = await site.get(`/my/booking/${token}`, { maxRedirects: 0 });
+    expect(page.headers()['referrer-policy']).toBe('no-referrer');
+    const policy = page.headers()['content-security-policy'] ?? '';
+    expect(policy).toContain("script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com");
+    expect(policy).toContain('frame-src https://challenges.cloudflare.com');
+    const info = await site.get('/en', { maxRedirects: 0 });
+    expect(info.headers()['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    const staff = await app.get('/login', { maxRedirects: 0 });
+    expect(staff.headers()['content-security-policy'] ?? '').not.toContain('challenges.cloudflare');
+  });
+
+  test('Scenario: The web upstream is down — Caddy’s error line names no token', async ({
+    playwright,
+  }) => {
+    test.setTimeout(180_000);
+    compose('stop web');
+    try {
+      const line = await sent(`/my/booking/${token}`);
+      expect(line).toContain('/my/booking/***');
+      expect(line).not.toContain(token);
+    } finally {
+      compose('start web');
+    }
+    const context = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+    try {
+      await expect
+        .poll(async () => (await context.get(`${APP_ORIGIN}/login`)).status(), { timeout: 90_000 })
+        .toBe(200);
+    } finally {
+      await context.dispose();
+    }
   });
 });
 
