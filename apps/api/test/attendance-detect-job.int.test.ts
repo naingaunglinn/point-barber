@@ -74,8 +74,6 @@ beforeEach(async () => {
   await t.prisma.branch_closures.deleteMany();
   // hard-delete: CG-TEST-09 — each test builds its own leaves, closures and payroll runs
   await t.prisma.payroll_runs.deleteMany();
-  // hard-delete: CG-TEST-09 — the automatic clock-out audit rows of an earlier case
-  await t.prisma.audit_events.deleteMany({ where: { action: 'attendance.auto_switch' } });
   await storeSetting(t, 'payroll.late_grace_minutes', 0);
   await storeSetting(t, AUTO, 0);
 });
@@ -169,17 +167,13 @@ describe('add-attendance-records · attendance · the 15-minute run — ABSENT',
     await shiftAt(t, 'E002', B.B3, '2026-10-05', '09:00', '18:00');
     await Promise.all([
       every15(),
-      t.app
-        .get(TransactionRunner)
-        .run((tx) =>
-          t.app
-            .get(AttendanceDetector)
-            .redetect(tx, {
-              employee_id: E.E002,
-              dates: ['2026-10-05'],
-              actor_user_id: users.E001,
-            }),
-        ),
+      t.app.get(TransactionRunner).run((tx) =>
+        t.app.get(AttendanceDetector).redetect(tx, {
+          employee_id: E.E002,
+          dates: ['2026-10-05'],
+          actor_user_id: users.E001,
+        }),
+      ),
     ]);
     expect(await rowsOf('E002')).toHaveLength(1);
   });
@@ -199,7 +193,7 @@ describe('add-attendance-records · attendance · the automatic clock-out', () =
     expect(closed).toMatchObject({ clock_out_source: 3, early_leave_minutes: 0 });
     expect(closed.clock_out_at).toEqual(new Date(T('20:00')));
     const audit = await t.prisma.audit_events.findMany({
-      where: { action: 'attendance.auto_switch' },
+      where: { action: 'attendance.auto_switch', entity_id: record },
     });
     expect(audit).toHaveLength(1);
     expect(audit[0]).toMatchObject({
@@ -210,9 +204,11 @@ describe('add-attendance-records · attendance · the automatic clock-out', () =
     });
     at(t, '2026-10-05T21:00:00');
     await every15();
-    expect(await t.prisma.audit_events.count({ where: { action: 'attendance.auto_switch' } })).toBe(
-      1,
-    );
+    expect(
+      await t.prisma.audit_events.count({
+        where: { action: 'attendance.auto_switch', entity_id: record },
+      }),
+    ).toBe(1);
     at(t, '2026-10-05T23:55:00');
     await endOfDay();
     const rows = await rowsOf('E005');
@@ -227,9 +223,11 @@ describe('add-attendance-records · attendance · the automatic clock-out', () =
     at(t, '2026-10-05T23:45:00');
     await every15();
     expect((await recordOf(record)).clock_out_at).toBeNull();
-    expect(await t.prisma.audit_events.count({ where: { action: 'attendance.auto_switch' } })).toBe(
-      0,
-    );
+    expect(
+      await t.prisma.audit_events.count({
+        where: { action: 'attendance.auto_switch', entity_id: record },
+      }),
+    ).toBe(0);
   });
 
   it("closes at the end of the whole block, not at the first shift's end", async () => {
