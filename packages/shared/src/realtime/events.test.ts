@@ -19,6 +19,8 @@ import {
   REALTIME_EVENT_NAMES,
   REALTIME_EVENTS,
   attendanceClocked,
+  bookingCreated,
+  bookingUpdated,
   cashOutCreated,
   cashOutUpdated,
   cashReturnCancelled,
@@ -35,6 +37,7 @@ import {
   notificationReadAll,
   notificationUpdated,
   paymentVoided,
+  payrollRunUpdated,
   receivableChanged,
   SESSION_UPDATE_REASONS,
   STOCK_CHANGE_SOURCES,
@@ -65,6 +68,8 @@ describe('realtime catalogue — finance entries', () => {
   it('holds the finance entries and those of add-realtime-gateway, in alphabetical order', () => {
     expect(REALTIME_EVENT_NAMES).toStrictEqual([
       'attendance.clocked',
+      'booking.created',
+      'booking.updated',
       'cash_out.created',
       'cash_out.updated',
       'cash_return.cancelled',
@@ -81,6 +86,7 @@ describe('realtime catalogue — finance entries', () => {
       'notification.read_all',
       'notification.updated',
       'payment.voided',
+      'payroll.run_updated',
       'receivable.changed',
       'sale.cancelled',
       'sale.finished',
@@ -497,6 +503,42 @@ describe('add-realtime-gateway · the ten entries (task 1.4)', () => {
   });
 });
 
+// add-staff-booking task 4.6 (tests first) — "A created booking is announced after commit" (D-BKG-23 · API-RT-02 ·
+// RT-11 = B · design D7): `booking.created` and `booking.updated` carry ids, instants and codes only, for the entity
+// `bookings` / `booking_id`; the payloads of the create (3.14) and the details edit (4.3) pass.
+describe('realtime catalogue — booking entries', () => {
+  const booking = {
+    booking_id: ID,
+    branch_id: B3,
+    booked_employee_id: ID,
+    starts_at: '2026-10-05T14:00:00+06:30',
+    ends_at: '2026-10-05T14:30:00+06:30',
+    status: 1,
+    channel: 2,
+    location_type: 1,
+    actor_user_id: ID,
+  };
+
+  it('names the entity and accepts the payloads of the create and the edit', () => {
+    for (const entry of [bookingCreated, bookingUpdated]) {
+      expect(entry.entity).toStrictEqual({ type: 'bookings', id_member: 'booking_id' });
+      expect(entry.payload.safeParse(booking).success).toBe(true);
+      expect(entry.payload.safeParse({ ...booking, actor_user_id: null }).success).toBe(true);
+    }
+  });
+
+  it('refuses a money member, a name, a free text and a code outside the lists', () => {
+    for (const entry of [bookingCreated, bookingUpdated]) {
+      expect(entry.payload.safeParse({ ...booking, total_amount: 10000 }).success).toBe(false);
+      expect(entry.payload.safeParse({ ...booking, customer_name: 'Ma Su' }).success).toBe(false);
+      expect(entry.payload.safeParse({ ...booking, status: 7 }).success).toBe(false);
+      expect(entry.payload.safeParse({ ...booking, channel: 3 }).success).toBe(false);
+      expect(moneyMembersOf(entry.payload)).toStrictEqual([]);
+      expect(openStringMembers(entry.payload)).toStrictEqual([]);
+    }
+  });
+});
+
 // add-service-prices task 4.9 — the one shared `catalogue.changed` entry (Part 2 §13 · API-RT-03 · #41 design
 // D3): `data` = `{ entity, id }` over the closed list, `branch_id` lifted by the envelope, no entity pair.
 describe('add-service-prices · catalogue.changed (task 4.9)', () => {
@@ -907,5 +949,30 @@ describe('realtime catalogue — attendance.clocked', () => {
         at: '2026-10-05T10:12:00+06:30',
       },
     });
+  });
+});
+
+// add-payroll-runs task 2.3 — the `payroll.run_updated` row (API-RT-02 · P5-RULE-19): four members, no amount.
+const RUN_ID = '6b2e1a40-7d3c-4f5a-9b8e-2c1d0e9f8a7b';
+
+describe('add-payroll-runs · the payroll.run_updated catalogue row (task 2.3)', () => {
+  it('is registered once, with the payroll_runs entity', () => {
+    expect(REALTIME_EVENTS.filter((entry) => entry.name === 'payroll.run_updated')).toHaveLength(1);
+    expect(payrollRunUpdated.entity).toStrictEqual({ type: 'payroll_runs', id_member: 'run_id' });
+  });
+
+  it('accepts { run_id, status, period_start, period_end } and nothing else', () => {
+    const payload = {
+      run_id: RUN_ID,
+      status: 1,
+      period_start: '2026-09-01',
+      period_end: '2026-09-30',
+    };
+    expect(payrollRunUpdated.payload.safeParse(payload).success).toBe(true);
+    expect(payrollRunUpdated.payload.safeParse({ ...payload, net_amount: 1 }).success).toBe(false);
+    expect(payrollRunUpdated.payload.safeParse({ ...payload, status: 7 }).success).toBe(false);
+    expect(Object.keys(payrollRunUpdated.payload.shape).some((name) => moneyMember(name, 1))).toBe(
+      false,
+    );
   });
 });

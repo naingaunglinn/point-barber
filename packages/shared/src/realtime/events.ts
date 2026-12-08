@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 import {
+  BookingChannel,
+  BookingStatus,
   CashOutAccountingType,
   CashOutState,
   EmployeeReceivableStatus,
@@ -8,7 +10,9 @@ import {
   ExpenseStatus,
   ImportJobStatus,
   LeaveStatus,
+  LocationType,
   ManualIncomeStatus,
+  PayrollRunStatus,
   ProxyReason,
   RevokeReason,
   StockCountStatus,
@@ -187,6 +191,21 @@ export const eligibilityChanged = defineRealtimeEvent({
   name: 'eligibility.changed',
   payload: z.strictObject({ branch_id: z.uuid(), employee_ids: z.array(z.uuid()) }),
   entity: null,
+});
+
+/**
+ * Part 5 §15 · P5-RULE-19 (add-payroll-runs D8): a payroll run was created, calculated or cancelled. Ids,
+ * status and the period only — no amount: the client refetches the authorised resource.
+ */
+export const payrollRunUpdated = defineRealtimeEvent({
+  name: 'payroll.run_updated',
+  payload: z.strictObject({
+    run_id: z.uuid(),
+    status: codeOf(PayrollRunStatus),
+    period_start: wireDate,
+    period_end: wireDate,
+  }),
+  entity: { type: 'payroll_runs', id_member: 'run_id' },
 });
 
 /**
@@ -388,6 +407,45 @@ export const visitStarted = defineRealtimeEvent({
   family: 'visit_sale',
 });
 
+/**
+ * add-staff-booking task 4.6 · design D7 — a staff booking was created (P3.BKG.04): to `branch:` and the booked barber's
+ * `user:` room. `data` is ids, instants and codes only (API-RT-02 · RT-11 = B): no amount, no customer name.
+ */
+export const bookingCreated = defineRealtimeEvent({
+  name: 'booking.created',
+  payload: z.strictObject({
+    booking_id: z.uuid(),
+    booked_employee_id: z.uuid(),
+    starts_at: wireDateTime,
+    ends_at: wireDateTime,
+    status: codeOf(BookingStatus),
+    channel: codeOf(BookingChannel),
+    location_type: codeOf(LocationType),
+    ...lifted,
+  }),
+  entity: { type: 'bookings', id_member: 'booking_id' },
+});
+
+/**
+ * add-staff-booking task 4.6 — a booking's details changed (P3.BKG.06): the same members as `booking.created`.
+ * One entry shared with `add-booking-reschedule-cancel` (`previous_employee_id?` / `previous_starts_at?`) and
+ * `add-booking-visit-start`, which fit their members into it.
+ */
+export const bookingUpdated = defineRealtimeEvent({
+  name: 'booking.updated',
+  payload: z.strictObject({
+    booking_id: z.uuid(),
+    booked_employee_id: z.uuid(),
+    starts_at: wireDateTime,
+    ends_at: wireDateTime,
+    status: codeOf(BookingStatus),
+    channel: codeOf(BookingChannel),
+    location_type: codeOf(LocationType),
+    ...lifted,
+  }),
+  entity: { type: 'bookings', id_member: 'booking_id' },
+});
+
 /** add-leave-requests design D9 · task 4.5 — the data of the three leave events (ids, status and dates only; the
  * decision note and the reason stay out — RT-11 = B). */
 const leavePayload = z.strictObject({
@@ -481,6 +539,8 @@ export const stockCountUpdated = defineRealtimeEvent({
 /** The catalogue, in alphabetical order of the event names. */
 export const REALTIME_EVENTS = [
   attendanceClocked,
+  bookingCreated,
+  bookingUpdated,
   cashOutCreated,
   cashOutUpdated,
   cashReturnCancelled,
@@ -497,6 +557,7 @@ export const REALTIME_EVENTS = [
   notificationReadAll,
   notificationUpdated,
   paymentVoided,
+  payrollRunUpdated,
   receivableChanged,
   saleCancelled,
   saleFinished,

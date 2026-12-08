@@ -21,9 +21,12 @@ export {
   type EligibilityKeep,
 } from './picker/eligibility-filter.js';
 export {
+  type AssignmentEndContext,
+  type StatusChangeContext,
   type StatusWarningContext,
   type StatusWarningProvider,
   StatusWarnings,
+  isAssignmentEnd,
 } from './employees/status-warnings.js';
 export { InvitedUsers } from './employees/invited-users.js';
 export { PublicPeople } from './directory/public-people.js';
