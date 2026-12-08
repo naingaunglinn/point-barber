@@ -33,7 +33,9 @@ let s: SeededApp;
 let companyId: string;
 
 async function post(who: FixturePerson, id: string, body?: object): Promise<Response> {
-  const request = s.http.post(`/api/v1/attachments/${id}/remove`).set('Cookie', (await s.signIn(who)).cookie);
+  const request = s.http
+    .post(`/api/v1/attachments/${id}/remove`)
+    .set('Cookie', (await s.signIn(who)).cookie);
   return body === undefined ? request : request.send(body);
 }
 const auditRows = (id?: string) =>
@@ -87,7 +89,12 @@ describe('add-attachments-upload · data-management · Remove is a soft delete',
     expect(await row(a)).toMatchObject({ deleted_by_user_id: users[AUNG] });
     const [audit, ...rest] = await auditRows(a);
     expect(rest).toStrictEqual([]);
-    expect(audit).toMatchObject({ source: 1, reason: null, entity_type: 'attachments', branch_id: null });
+    expect(audit).toMatchObject({
+      source: 1,
+      reason: null,
+      entity_type: 'attachments',
+      branch_id: null,
+    });
     expect(JSON.stringify(audit)).not.toMatch(/storage_key|X-Amz|att\/20/);
   });
 
@@ -135,7 +142,11 @@ describe('add-attachments-upload · data-management · Remove is a soft delete',
     const a = await staging();
     const res = await post(AUNG, a, { reason: 'x'.repeat(1001) });
     expect(res.status).toBe(400);
-    expect(res.body.errors[0]).toMatchObject({ field: 'reason', code: 'too_big', params: { maximum: 1000 } });
+    expect(res.body.errors[0]).toMatchObject({
+      field: 'reason',
+      code: 'too_big',
+      params: { maximum: 1000 },
+    });
   });
 
   it('Scenario: A link and a removal at the same moment — the row lock orders them; a linked row is never deleted as staging', async () => {
@@ -275,7 +286,10 @@ describe('add-attachments-upload · data-management · A policy decides who remo
     const x = await insert('expenses', entity);
     expect((await post(ZIN, x, { reason: 'Wrong scan' })).status).toBe(200);
     const rows = await s.prisma.audit_events.findMany({
-      where: { action: { in: ['attachment.remove', 'employee.document_remove'] }, request_id: { not: null } },
+      where: {
+        action: { in: ['attachment.remove', 'employee.document_remove'] },
+        request_id: { not: null },
+      },
       orderBy: { occurred_at: 'asc' },
     });
     const mine = rows.filter((found) => found.entity_id === x || found.entity_id === entity);

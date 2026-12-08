@@ -64,7 +64,8 @@ const invalid = (attachmentId: string, reason: string) =>
 /** The signed-in user of the request: a call outside a request (a job) is refused (design D7). */
 function callerOf(): string {
   const userId = RequestContext.current()?.user_id;
-  if (userId === undefined) throw new Error('Attachments: link and replace need a signed-in request');
+  if (userId === undefined)
+    throw new Error('Attachments: link and replace need a signed-in request');
   return userId;
 }
 
@@ -160,7 +161,8 @@ export class Attachments {
       if (moving.includes(id)) continue;
       if (row.entity_type !== STAGING_ENTITY) throw invalid(id, 'already_linked');
       if (row.entity_id !== userId) throw invalid(id, 'not_yours');
-      if (now - row.uploaded_at.getTime() >= STAGING_HOURS * 3_600_000) throw invalid(id, 'expired');
+      if (now - row.uploaded_at.getTime() >= STAGING_HOURS * 3_600_000)
+        throw invalid(id, 'expired');
       if (!target.kinds.includes(row.kind)) throw invalid(id, 'type_not_allowed');
       if (target.max !== undefined && held + moving.length + 1 > target.max) {
         throw invalid(id, 'too_many');
@@ -188,7 +190,9 @@ export class Attachments {
     callerOf();
     const registered = this.fields.of(field);
     if (registered === undefined || registered.entity_type !== target.entity_type) {
-      throw new Error(`Attachments.replace: "${field}" is not a single-image field of ${target.entity_type}`);
+      throw new Error(
+        `Attachments.replace: "${field}" is not a single-image field of ${target.entity_type}`,
+      );
     }
     await this.repository.lockEntity(tx, target.entity_type, target.entity_id);
     const current = await registered.current(tx, target.entity_id);

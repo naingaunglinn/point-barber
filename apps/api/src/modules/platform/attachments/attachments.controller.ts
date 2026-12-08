@@ -98,7 +98,7 @@ export class AttachmentsController {
   @Audited({ actions: [...REMOVE_ACTIONS] })
   remove(
     @Param('id') id: string,
-    @ZBody(removeRequestSchema) body: z.infer<typeof removeRequestSchema>,
+    @ZBody(removeRequestSchema.default({})) body: z.infer<typeof removeRequestSchema>,
   ): Promise<AttachmentDto> {
     return this.removal.remove(caller(), id, body.reason);
   }

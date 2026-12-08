@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EMPLOYEE_DOCUMENT_ACTION, ErrorCode } from '@point/shared';
+import { ErrorCode } from '@point/shared';
 
 import { reaches } from '../../../common/access/grant-set.js';
 import { Clock } from '../../../common/clock/clock.js';
@@ -34,7 +34,7 @@ import { UploaderNames } from './uploader-names.js';
 export const ATTACHMENT_REMOVE = 'attachment.remove';
 
 /** The audit actions P8.ATT.05 may write: its own and the document removal of `add-employee-documents`. */
-export const REMOVE_ACTIONS = [ATTACHMENT_REMOVE, EMPLOYEE_DOCUMENT_ACTION.REMOVE] as const;
+export const REMOVE_ACTIONS = [ATTACHMENT_REMOVE, 'employee.document_remove'] as const;
 
 /** System files (design D8): no registered policy — read rules are constants here and a removal is 403. */
 const SYSTEM_TYPES = new Set(['sales', 'refunds', 'import_jobs', 'exports']);
@@ -127,7 +127,11 @@ export class AttachmentRemoval {
     switch (row.entity_type) {
       case 'sales':
       case 'refunds': {
-        const branchId = await this.repository.branchOfSystemFile(tx, row.entity_type, row.entity_id);
+        const branchId = await this.repository.branchOfSystemFile(
+          tx,
+          row.entity_type,
+          row.entity_id,
+        );
         return branchId !== null && grants !== undefined && reaches(grants.readScope, branchId);
       }
       case 'exports':

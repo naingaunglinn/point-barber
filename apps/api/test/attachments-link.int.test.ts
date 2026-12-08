@@ -74,7 +74,9 @@ async function insert(
   });
   return id;
 }
-async function reason(promise: Promise<unknown>): Promise<{ status: number; code: string; context: unknown }> {
+async function reason(
+  promise: Promise<unknown>,
+): Promise<{ status: number; code: string; context: unknown }> {
   try {
     await promise;
   } catch (error) {
@@ -97,7 +99,11 @@ describe('Attachments.link — the checks', () => {
   it('Scenario: A link — the row is the entity’s, no longer staging, and link returns its id', async () => {
     const r = await insert(AUNG);
     expect(await link(AUNG, [r])).toStrictEqual([r]);
-    expect(await row(r)).toMatchObject({ entity_type: 'expenses', entity_id: E1, deleted_at: null });
+    expect(await row(r)).toMatchObject({
+      entity_type: 'expenses',
+      entity_id: E1,
+      deleted_at: null,
+    });
   });
 
   it('Scenario: Linking again to the same entity returns [] and writes nothing', async () => {
@@ -123,7 +129,9 @@ describe('Attachments.link — the checks', () => {
 
   it('Scenario: Someone else’s staging file → not_yours, and it stays staging', async () => {
     const a = await insert(AUNG);
-    expect(await reason(link(MIN, [a]))).toMatchObject({ context: { attachment_id: a, reason: 'not_yours' } });
+    expect(await reason(link(MIN, [a]))).toMatchObject({
+      context: { attachment_id: a, reason: 'not_yours' },
+    });
     expect(await row(a)).toMatchObject({ entity_type: 'uploads', entity_id: AUNG });
   });
 
@@ -159,8 +167,14 @@ describe('Attachments.link — the checks', () => {
   });
 
   it('Scenario: Too many — three ids and max 2 → too_many at the third, and the first two stay staging', async () => {
-    const [r1, r2, r3] = [await insert(AUNG), await insert(AUNG), await insert(AUNG)] as [string, string, string];
-    expect(await reason(link(AUNG, [r1, r2, r3], { max: 2, entity_id: randomUUID() }))).toMatchObject({
+    const [r1, r2, r3] = [await insert(AUNG), await insert(AUNG), await insert(AUNG)] as [
+      string,
+      string,
+      string,
+    ];
+    expect(
+      await reason(link(AUNG, [r1, r2, r3], { max: 2, entity_id: randomUUID() })),
+    ).toMatchObject({
       context: { attachment_id: r3, reason: 'too_many' },
     });
     for (const id of [r1, r2]) expect((await row(id)).entity_type).toBe('uploads');
@@ -168,10 +182,13 @@ describe('Attachments.link — the checks', () => {
 
   it('Scenario: The cap counts what is already there — 19 live documents, max 20, two ids → too_many at the second', async () => {
     const entity = randomUUID();
-    for (let n = 0; n < 19; n += 1) await insert(ZIN, '2026-10-05T10:05:00', 1, { type: 'employees', id: entity });
+    for (let n = 0; n < 19; n += 1)
+      await insert(ZIN, '2026-10-05T10:05:00', 1, { type: 'employees', id: entity });
     const [r1, r2] = [await insert(AUNG), await insert(AUNG)] as [string, string];
     expect(
-      await reason(link(AUNG, [r1, r2], { entity_type: 'employees', entity_id: entity, kinds: [1], max: 20 })),
+      await reason(
+        link(AUNG, [r1, r2], { entity_type: 'employees', entity_id: entity, kinds: [1], max: 20 }),
+      ),
     ).toMatchObject({ context: { attachment_id: r2, reason: 'too_many' } });
     expect((await row(r1)).entity_type).toBe('uploads');
   });
@@ -207,16 +224,22 @@ describe('Attachments.link — the checks', () => {
 describe('Attachments.link — two writers at the same moment', () => {
   it('Scenario: 19 live documents and two links of different files → exactly one wins, the count is never 21', async () => {
     const entity = randomUUID();
-    for (let n = 0; n < 19; n += 1) await insert(ZIN, '2026-10-05T10:05:00', 1, { type: 'employees', id: entity });
+    for (let n = 0; n < 19; n += 1)
+      await insert(ZIN, '2026-10-05T10:05:00', 1, { type: 'employees', id: entity });
     const [r1, r2] = [await insert(AUNG), await insert(AUNG)] as [string, string];
     const attempt = (id: string) =>
       link(AUNG, [id], { entity_type: 'employees', entity_id: entity, kinds: [1], max: 20 }).then(
         () => 'ok',
-        (error: unknown) => (error as { options: { context: { reason: string } } }).options.context.reason,
+        (error: unknown) =>
+          (error as { options: { context: { reason: string } } }).options.context.reason,
       );
     const results = await Promise.all([attempt(r1), attempt(r2)]);
     expect(results.sort()).toStrictEqual(['ok', 'too_many']);
-    expect(await s.prisma.attachments.count({ where: { entity_type: 'employees', entity_id: entity, deleted_at: null } })).toBe(20);
+    expect(
+      await s.prisma.attachments.count({
+        where: { entity_type: 'employees', entity_id: entity, deleted_at: null },
+      }),
+    ).toBe(20);
   });
 
   it('Scenario: two links of one file → exactly one succeeds, the other is already_linked', async () => {
@@ -224,9 +247,13 @@ describe('Attachments.link — two writers at the same moment', () => {
     const attempt = (entity: string) =>
       link(AUNG, [r], { entity_id: entity }).then(
         () => 'ok',
-        (error: unknown) => (error as { options: { context: { reason: string } } }).options.context.reason,
+        (error: unknown) =>
+          (error as { options: { context: { reason: string } } }).options.context.reason,
       );
-    expect((await Promise.all([attempt(E1), attempt(E2)])).sort()).toStrictEqual(['already_linked', 'ok']);
+    expect((await Promise.all([attempt(E1), attempt(E2)])).sort()).toStrictEqual([
+      'already_linked',
+      'ok',
+    ]);
   });
 });
 
@@ -243,7 +270,9 @@ describe('Attachments.replace — a single-image field', () => {
 
   afterEach(async () => {
     // hard-delete: CG-TEST-09 — the logos of one scenario must not reach the next
-    await s.prisma.attachments.deleteMany({ where: { entity_type: 'companies', entity_id: companyId } });
+    await s.prisma.attachments.deleteMany({
+      where: { entity_type: 'companies', entity_id: companyId },
+    });
   });
 
   it('Scenario: The first logo, then a new logo replaces the old, then removing it', async () => {
@@ -280,7 +309,10 @@ describe('Attachments.replace — a single-image field', () => {
   it('Scenario: Two replaces at once → one live logo, the other file and the old one are deleted', async () => {
     const a = await insert(ZIN, '2026-10-05T10:05:00', 2);
     await replace(ZIN, a);
-    const [b, c] = [await insert(ZIN, '2026-10-05T10:06:00', 2), await insert(ZIN, '2026-10-05T10:06:00', 2)] as [string, string];
+    const [b, c] = [
+      await insert(ZIN, '2026-10-05T10:06:00', 2),
+      await insert(ZIN, '2026-10-05T10:06:00', 2),
+    ] as [string, string];
     await Promise.all([replace(ZIN, b), replace(ZIN, c)]);
     expect(await live()).toHaveLength(1);
     expect((await row(a)).deleted_at).not.toBeNull();
@@ -293,12 +325,23 @@ describe('Attachments.replace — a single-image field', () => {
     const currentOf = (name: string) => async (tx: Tx) =>
       (
         await tx.attachments.findFirst({
-          where: { entity_type: 'test_items', entity_id: entity, kind: 2, deleted_at: null, file_name: name },
+          where: {
+            entity_type: 'test_items',
+            entity_id: entity,
+            kind: 2,
+            deleted_at: null,
+            file_name: name,
+          },
           select: { id: true },
         })
       )?.id ?? null;
     for (const field of ['test_front', 'test_back']) {
-      fields.register({ field, member: field, entity_type: 'test_items', current: currentOf(field) });
+      fields.register({
+        field,
+        member: field,
+        entity_type: 'test_items',
+        current: currentOf(field),
+      });
     }
     const local = new Attachments(
       s.app.get(AttachmentsRepository),
