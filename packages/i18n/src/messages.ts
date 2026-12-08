@@ -22,6 +22,7 @@ import maintenanceEn from '../messages/en/maintenance.json';
 import meEn from '../messages/en/me.json';
 import moneyEn from '../messages/en/money.json';
 import notificationEn from '../messages/en/notification.json';
+import notificationTypeEn from '../messages/en/notificationType.json';
 import permissionEn from '../messages/en/permission.json';
 import posEn from '../messages/en/pos.json';
 import pricesEn from '../messages/en/prices.json';
@@ -73,6 +74,7 @@ import maintenanceMy from '../messages/my/maintenance.json';
 import meMy from '../messages/my/me.json';
 import moneyMy from '../messages/my/money.json';
 import notificationMy from '../messages/my/notification.json';
+import notificationTypeMy from '../messages/my/notificationType.json';
 import permissionMy from '../messages/my/permission.json';
 import posMy from '../messages/my/pos.json';
 import pricesMy from '../messages/my/prices.json';
@@ -130,6 +132,7 @@ const MESSAGES = {
     me: meEn,
     money: moneyEn,
     notification: notificationEn,
+    notificationType: notificationTypeEn,
     permission: permissionEn,
     pos: posEn,
     prices: pricesEn,
@@ -183,6 +186,7 @@ const MESSAGES = {
     me: meMy,
     money: moneyMy,
     notification: notificationMy,
+    notificationType: notificationTypeMy,
     permission: permissionMy,
     pos: posMy,
     prices: pricesMy,

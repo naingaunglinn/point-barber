@@ -33,6 +33,7 @@ export const NAMESPACES = [
   'me',
   'money',
   'notification',
+  'notificationType',
   'permission',
   'pos',
   'prices',

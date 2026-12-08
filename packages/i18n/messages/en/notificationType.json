@@ -1,0 +1,38 @@
+{
+  "title": "Notification types",
+  "column": {
+    "name": "Type",
+    "recipients": "Sent to",
+    "relatedCode": "Permission that picks the recipients",
+    "emittedBy": "Raised by",
+    "enabled": "On"
+  },
+  "category": {
+    "1": "Booking",
+    "2": "Staff",
+    "3": "Money",
+    "4": "Stock",
+    "5": "Payroll",
+    "6": "Security"
+  },
+  "rule": {
+    "1": "Administrators",
+    "2": "Branch managers",
+    "3": "The person concerned",
+    "4": "Branch staff"
+  },
+  "mandatory": "Always on — this type cannot be turned off.",
+  "name": {
+    "login": {
+      "new_device": "New sign-in on a device"
+    },
+    "job": {
+      "failed": "Background job failed"
+    }
+  },
+  "toast": {
+    "saved": "Notification type saved"
+  },
+  "conflict": "This type was changed by someone else. Reload to see the changes.",
+  "reload": "Reload"
+}
