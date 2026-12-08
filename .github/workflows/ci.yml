@@ -425,3 +425,31 @@ jobs:
         env:
           PR_BRANCH: ${{ github.head_ref }}
         run: node tools/guards/check-branch-name.mjs
+
+  # The size of the pull request and what its description says (CG-GIT-03, CG-GIT-04, CG-REVIEW-04, CG-DEP-01,
+  # CG-AI-06 · add-ci-checks design D9, D10). It runs again when the description is edited.
+  pr-checks:
+    name: pr-checks
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # Everything the script reads reaches it through the environment, never the shell text (CG-SEC-05).
+      - name: Size, sections, security tick, dependency note, guard rails
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/ci/pr-checks.mjs

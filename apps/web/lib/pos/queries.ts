@@ -125,10 +125,12 @@ export function useQuote(input: {
   readonly employeeId: string | undefined;
   readonly date: string | undefined;
   readonly serviceIds: readonly string[] | undefined;
+  /** The visit's `location_type`: a HOME visit is quoted at the HOME location (P4-RULE-05); 1 when absent. */
+  readonly location?: number | undefined;
 }) {
-  const { branchId, employeeId, date, serviceIds } = input;
+  const { branchId, employeeId, date, serviceIds, location = LocationType.BRANCH } = input;
   return useQuery({
-    queryKey: posKeys.quote(branchId, employeeId, date, serviceIds),
+    queryKey: posKeys.quote(branchId, employeeId, date, serviceIds, location),
     queryFn: async () => {
       const ids = serviceIds ?? [];
       const items: QuoteItemDto[] = [];
@@ -137,7 +139,7 @@ export function useQuote(input: {
           method: 'POST',
           body: {
             branch_id: branchId,
-            location_type: LocationType.BRANCH,
+            location_type: location,
             date,
             employee_id: employeeId,
             items: ids.slice(at, at + QUOTE_ITEMS_MAX).map((service_id) => ({ service_id })),

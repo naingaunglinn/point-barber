@@ -14,6 +14,8 @@ export interface PendingSignIn {
   readonly codeVerifier: string;
   readonly nonce: string;
   readonly returnTo: string | undefined;
+  /** `shell` / `pwa` with the challenge of the hand-off (P1.AUTH.03); `web` has none. */
+  readonly handoff: { readonly client: 'shell' | 'pwa'; readonly challenge: string } | undefined;
   readonly createdAt: number;
 }
 

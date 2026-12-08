@@ -212,6 +212,28 @@ export class ShiftsRepository {
   }
 
   /**
+   * The employees and dates of the non-archived shifts whose `ends_at` lies in `(after, until]` — what the
+   * 15-minute detection run looks at (add-attendance-records design D6: the 24-hour look-back). One query,
+   * distinct pairs, by date and employee.
+   */
+  async endedBetween(
+    db: Tx,
+    window: { readonly after: Date; readonly until: Date },
+  ): Promise<{ employee_id: string; shift_date: string }[]> {
+    const rows = await db.schedule_shifts.findMany({
+      where: { archived_at: null, ends_at: { gt: window.after, lte: window.until } },
+      distinct: ['employee_id', 'shift_date'],
+      orderBy: [{ shift_date: 'asc' }, { employee_id: 'asc' }],
+      take: READ_ROW_CEILING + 1,
+      select: { employee_id: true, shift_date: true },
+    });
+    return assertWithinCeiling(rows, 'ShiftsRepository.endedBetween').map((row) => ({
+      employee_id: row.employee_id,
+      shift_date: businessDateOf(row.shift_date),
+    }));
+  }
+
+  /**
    * The non-archived shifts dated `from` … `to` for the roster reads (design D7 — one query): of one
    * employee, of one branch, of a list of branches, or of every branch (`branch_ids` absent), by date,
    * start and the employee's code. `activeShifts` cannot serve it: it needs an employee list and leaves

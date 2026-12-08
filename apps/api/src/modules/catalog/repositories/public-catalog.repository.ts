@@ -110,6 +110,56 @@ export class PublicCatalogRepository {
     return assertWithinCeiling(rows, 'PublicCatalog.branchServices');
   }
 
+  /**
+   * The services the booking modal can offer at the branch (add-public-booking-modal design D4 · P3.PUB.01): ACTIVE,
+   * non-archived, of an ACTIVE, non-archived category, with an ACTIVE `branch_services` row — whatever
+   * `show_on_website` says — in catalogue order, with option groups and variants. Bounded by `take`
+   * (CG-PERF-02 · `PUBLIC_OPTIONS_MAX_ROWS`); the caller logs a capped read.
+   */
+  async bookableAt(db: Tx, branchId: string, take: number) {
+    return db.services.findMany({
+      where: {
+        status: ServiceStatus.ACTIVE,
+        archived_at: null,
+        service_categories: { status: ServiceCategoryStatus.ACTIVE, archived_at: null },
+        branch_services: { some: { branch_id: branchId, status: ServiceStatus.ACTIVE } },
+      },
+      orderBy: [...catalogueOrder],
+      take,
+      select: {
+        id: true,
+        name_mm: true,
+        name_en: true,
+        pricing_mode: true,
+        public_description_mm: true,
+        public_description_en: true,
+        image_attachment_id: true,
+        service_categories: {
+          select: { id: true, name_mm: true, name_en: true, sort_order: true },
+        },
+        service_option_groups: {
+          where: { archived_at: null },
+          orderBy: [{ sort_order: 'asc' }, { id: 'asc' }],
+          select: {
+            id: true,
+            name_mm: true,
+            name_en: true,
+            service_option_values: {
+              where: { archived_at: null },
+              orderBy: [{ sort_order: 'asc' }, { id: 'asc' }],
+              select: { id: true, name_mm: true, name_en: true },
+            },
+          },
+        },
+        service_variants: {
+          where: { archived_at: null },
+          orderBy: { id: 'asc' },
+          select: { id: true, service_variant_values: { select: { option_value_id: true } } },
+        },
+      },
+    });
+  }
+
   /** Per service id: a barber assigned here and eligible with `home_allowed` on `date` exists. */
   async homeEligibleServiceIds(db: Tx, branchId: string, date: string): Promise<Set<string>> {
     const rows = await db.employee_service_eligibilities.findMany({

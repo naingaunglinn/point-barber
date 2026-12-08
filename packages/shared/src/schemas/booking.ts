@@ -8,6 +8,7 @@ import {
   LocationType,
 } from '../constants/status.js';
 import { customerNameSchema, customerPhoneSchema } from './customers.js';
+import { listQuerySchema } from './list-query.js';
 import { warningSchema } from './sales.js';
 import {
   codeOf,
@@ -196,3 +197,196 @@ export type BookingItemDto = z.infer<typeof bookingItemSchema>;
 export type BookingCancelInfoDto = z.infer<typeof bookingCancelInfoSchema>;
 export type BookingDto = z.infer<typeof bookingSchema>;
 export type BookingCreatedDto = z.infer<typeof bookingCreatedSchema>;
+
+// add-booking-list — P3.BKG.01 (API Part 3 v1.4 §4 · §11 · OpenAPI Part 3 `bookingList`, `BookingListItem` ·
+// API-ERR-03 · API-DATA-08 · design D3 · owners BL1 – BL4).
+
+/** `q` of the list: the customer's name or phone, at most 255 characters after trimming (owner BL1 · CG-API-03). */
+export const BOOKING_LIST_QUERY_MAX = 255;
+
+/**
+ * A repeatable code filter (`status=1` once, or `status=0&status=1`). Anything outside the named set — a blank
+ * value included — is one `invalid_value` issue on the parameter itself, so the answer names `status`, not
+ * `status[0]` (spec "A bad bookings list parameter is refused with its name"). A value sent twice counts once.
+ */
+function repeatedCodes<const T extends Record<string, number>>(set: T) {
+  const code = codeOf(set);
+  const allowed: readonly number[] = Object.values(set);
+  return z.union([z.string(), z.array(z.string())]).transform((value, ctx) => {
+    const texts = typeof value === 'string' ? [value] : value;
+    const codes: z.infer<typeof code>[] = [];
+    for (const text of texts) {
+      const parsed = /^\d+$/.test(text) ? code.safeParse(Number(text)) : undefined;
+      if (parsed === undefined || !parsed.success) {
+        ctx.issues.push({ code: 'invalid_value', values: [...allowed], input: value });
+        return z.NEVER;
+      }
+      if (!codes.includes(parsed.data)) codes.push(parsed.data);
+    }
+    return codes;
+  });
+}
+
+/**
+ * P3.BKG.01 query: every filter optional and AND-ed. `from` / `to` are business dates that take their defaults in
+ * the service (today, today + the booking window — they need the clock and a setting), so only a `from` after a
+ * sent `to` is refused here, on `to`; the service checks the same once the defaults are applied (design D3).
+ * `q` is trimmed (blank = absent).
+ */
+export const bookingListQuerySchema = listQuerySchema
+  .extend({
+    branch_id: z.uuid().optional(),
+    employee_id: z.uuid().optional(),
+    customer_id: z.uuid().optional(),
+    status: repeatedCodes(BookingStatus).optional(),
+    channel: repeatedCodes(BookingChannel).optional(),
+    location_type: repeatedCodes(LocationType).optional(),
+    from: wireDate.optional(),
+    to: wireDate.optional(),
+    q: z
+      .string()
+      .trim()
+      .max(BOOKING_LIST_QUERY_MAX)
+      .transform((text) => (text === '' ? undefined : text))
+      .optional(),
+    sort: z.enum(['starts_at', '-starts_at']).default('starts_at'),
+  })
+  .superRefine((query, ctx) => {
+    if (query.from !== undefined && query.to !== undefined && query.from > query.to) {
+      ctx.addIssue({ code: 'custom', path: ['to'], message: '`to` is before `from`' });
+    }
+  });
+
+export type BookingListQuery = z.infer<typeof bookingListQuerySchema>;
+
+/** The filter of P3.BKG.01 without paging — what a screen or `useBookings` holds (design D6). */
+export type BookingListFilter = Partial<Omit<BookingListQuery, 'cursor' | 'limit'>>;
+
+/**
+ * OpenAPI `BookingListItem` — one row of the list: the times, the customer's name for this booking, the services
+ * and the computed total (P3-RULE-05). No phone, no home address or note, no cancel reason (proposal reading 1).
+ */
+export const bookingListItemSchema = z.strictObject({
+  id: z.uuid(),
+  branch_id: z.uuid(),
+  business_date: wireDate,
+  starts_at: wireDateTime,
+  ends_at: wireDateTime,
+  customer_id: z.uuid(),
+  customer_name: z.string(),
+  services_label_mm: z.string(),
+  services_label_en: z.string().nullable(),
+  booked_employee: employeeRefSchema,
+  channel: codeOf(BookingChannel),
+  location_type: codeOf(LocationType),
+  status: codeOf(BookingStatus),
+  total_amount: wireAmount,
+});
+
+/** The answer of P3.BKG.01; `total` is always a number here (the shared `CursorPage` shape allows null). */
+export const bookingListPageSchema = z.strictObject({
+  items: z.array(bookingListItemSchema),
+  next_cursor: z.string().nullable(),
+  total: z.int().min(0).nullable(),
+});
+
+export type BookingListItem = z.infer<typeof bookingListItemSchema>;
+export type BookingListPage = z.infer<typeof bookingListPageSchema>;
+
+// add-booking-reschedule-cancel — P3.BKG.07 · 08 (OpenAPI Part 3 `RescheduleRequest`, `RescheduleItem`,
+// `ReschedulePreview` · design D3 · D5 · RC-1 ★ · API-ERR-03). Request objects are plain z.object: the
+// branch, the customer and the phone are not members, so a request that sends one has it stripped.
+
+/** `RescheduleItem` — an existing item by `booking_item_id` (kept / changed), or a new one without it (added). */
+export const rescheduleItemSchema = z.object({
+  booking_item_id: z.uuid().nullable().optional(),
+  service_id: z.uuid(),
+  service_variant_id: z.uuid().nullable().optional(),
+});
+
+/**
+ * P3.BKG.07 / 08 body. `items` omitted = every current item is kept; an empty list is `too_small` on `items`. A
+ * `booking_item_id` listed twice is one issue on `items[<n>].booking_item_id` (n = its second place — RC-1 ★), so the
+ * preview and the confirm agree. An address member on a request that itself says BRANCH is one issue on that member; a
+ * request without `location_type` takes the booking's, which only the planner knows (design D5).
+ */
+export const rescheduleRequestSchema = z
+  .object({
+    starts_at: wireDateTime,
+    booked_employee_id: z.uuid().optional(),
+    location_type: codeOf(LocationType).optional(),
+    home_address: addressTextSchema.nullable().optional(),
+    home_address_note: addressTextSchema.nullable().optional(),
+    items: z.array(rescheduleItemSchema).min(1).optional(),
+    expected_total_amount: wireAmount.nullable().optional(),
+    expected_updated_at: wireDateTime,
+  })
+  .superRefine((body, ctx) => {
+    const seen = new Set<string>();
+    (body.items ?? []).forEach((item, index) => {
+      const id = item.booking_item_id;
+      if (id === undefined || id === null) return;
+      if (seen.has(id)) {
+        ctx.addIssue({ code: 'custom', input: id, path: ['items', index, 'booking_item_id'] });
+      }
+      seen.add(id);
+    });
+    if (body.location_type !== LocationType.BRANCH) return;
+    for (const member of ['home_address', 'home_address_note'] as const) {
+      const value = body[member];
+      if (value !== undefined && value !== null) {
+        ctx.addIssue({ code: 'custom', input: value, path: [member] });
+        return;
+      }
+    }
+  });
+
+/** OpenAPI `ProposedItem` — `reason` says why the row has its price (RC-1 ★ · design D3). */
+export const proposedItemSchema = z.strictObject({
+  booking_item_id: z.uuid().nullable(),
+  service_id: z.uuid(),
+  service_variant_id: z.uuid().nullable(),
+  unit_price_amount: wireAmount,
+  duration_minutes: z.int().min(0),
+  buffer_minutes: z.int().min(0),
+  repriced: z.boolean(),
+  reason: z.enum(['kept', 'changed', 'added', 'barber_or_location_changed']),
+});
+
+/** OpenAPI `PriceChange`. */
+export const priceChangeSchema = z.strictObject({
+  old_total_amount: wireAmount,
+  new_total_amount: wireAmount,
+  reason: z.enum(['time_only', 'items_changed', 'barber_or_location_changed']),
+});
+
+/** OpenAPI `ReschedulePreview` — the booking now, the booking as it would be, and what the price does. */
+export const reschedulePreviewSchema = z.strictObject({
+  booking_id: z.uuid(),
+  available: z.boolean(),
+  unavailable_reason: z.string().nullable(),
+  current: z.strictObject({
+    starts_at: wireDateTime,
+    ends_at: wireDateTime,
+    booked_employee_id: z.uuid(),
+    location_type: codeOf(LocationType),
+    total_amount: wireAmount,
+  }),
+  proposed: z.strictObject({
+    starts_at: wireDateTime,
+    ends_at: wireDateTime,
+    block_starts_at: wireDateTime,
+    block_ends_at: wireDateTime,
+    booked_employee_id: z.uuid(),
+    location_type: codeOf(LocationType),
+    transport_fee_amount: wireAmount.nullable(),
+    items: z.array(proposedItemSchema),
+    removed_item_ids: z.array(z.uuid()),
+    total_amount: wireAmount,
+  }),
+  price_change: priceChangeSchema,
+});
+
+export type RescheduleItem = z.infer<typeof rescheduleItemSchema>;
+export type RescheduleRequest = z.infer<typeof rescheduleRequestSchema>;
+export type ReschedulePreviewDto = z.infer<typeof reschedulePreviewSchema>;

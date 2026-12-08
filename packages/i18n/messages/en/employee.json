@@ -45,6 +45,7 @@
     "schedule": "Schedule",
     "access": "Access",
     "services": "Services",
+    "roles": "Roles",
     "documents": "Documents"
   },
   "toast": {

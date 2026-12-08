@@ -13,7 +13,7 @@ import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 // (P5-RULE-18 · API-PERM-02 · API-PERM-03 · CG-SEC-02): Ma Hnin (Manager · B3) and U Kyaw Zin (Admin) pass, Ko Zaw
 // (Manager · B1) sees nothing of B3 (an empty list, a 404 for a read, a 403 for a change), Ko Aung (Barber) is
 // refused with `context.required`, and the test role "Attendance viewer" (`attendance.view` only) reads but
-// changes nothing. A route whose part has not landed answers 404 with `context.not_built` once the guard has let the caller in. Monday
+// changes nothing. The four writes are built (part A3): the allowed callers' answers are in the write tests, so only the refusals are pinned here. A route whose part has not landed answers 404 with `context.not_built` once the guard has let the caller in. Monday
 // 05/Oct/2026, 10:30 AM.
 let t: SeededApp;
 let hnin: Caller;
@@ -99,8 +99,6 @@ const ROUTES = (): Route[] => [
       manual_reason: 1,
     }),
     expected: [
-      ['hnin', NOT_BUILT],
-      ['kyawZin', NOT_BUILT],
       ['zaw', 403, 'attendance.create'],
       ['viewer', 403, 'attendance.create'],
       ['aung', 403, 'attendance.create'],
@@ -126,8 +124,6 @@ const ROUTES = (): Route[] => [
         expected_updated_at: T('10:00'),
       })(caller),
     expected: [
-      ['hnin', NOT_BUILT],
-      ['kyawZin', NOT_BUILT],
       ['zaw', 403, 'attendance.update'],
       ['viewer', 403, 'attendance.update'],
       ['aung', 403, 'attendance.update'],
@@ -141,8 +137,6 @@ const ROUTES = (): Route[] => [
         reason: 'Left at 10',
       })(caller),
     expected: [
-      ['hnin', NOT_BUILT],
-      ['kyawZin', NOT_BUILT],
       ['zaw', 403, 'attendance.create'],
       ['viewer', 403, 'attendance.create'],
       ['aung', 403, 'attendance.create'],
@@ -153,8 +147,6 @@ const ROUTES = (): Route[] => [
     send: (caller) =>
       send('post', `/attendance/records/${record}/void`, { void_reason: 'Wrong person' })(caller),
     expected: [
-      ['hnin', NOT_BUILT],
-      ['kyawZin', NOT_BUILT],
       ['zaw', 403, 'attendance.update'],
       ['viewer', 403, 'attendance.update'],
       ['aung', 403, 'attendance.update'],
@@ -212,8 +204,8 @@ const ROUTES = (): Route[] => [
         reason: 'Bus broke down',
       })(caller),
     expected: [
-      ['hnin', NOT_BUILT],
-      ['kyawZin', NOT_BUILT],
+      ['hnin', 200],
+      ['kyawZin', 200],
       ['zaw', 403, 'attendance.resolve'],
       ['viewer', 403, 'attendance.resolve'],
       ['aung', 403, 'attendance.resolve'],

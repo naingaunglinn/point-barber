@@ -7,7 +7,7 @@ import { RequestContext } from '../http/request-context.js';
 import { requestLogLine } from './request-log.js';
 
 /** The pattern of the route Express matched (`/api/v1/me/sessions/:id`); undefined for none. */
-function routePattern(req: Request): string | undefined {
+export function routePattern(req: Request): string | undefined {
   const path: unknown = (req.route as { path?: unknown } | undefined)?.path;
   return typeof path === 'string' ? `${req.baseUrl}${path}` : undefined;
 }

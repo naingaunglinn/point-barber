@@ -46,11 +46,13 @@ const CONSEQUENCE =
 function Demo({
   source,
   note,
+  confirmDisabled,
   onConfirm,
   onCancel,
 }: {
   source: ReasonSource;
   note?: 'none' | 'optional' | 'by-reason' | 'required';
+  confirmDisabled?: (draft: { readonly note: string }) => boolean;
   onConfirm: (result: ReasonResult) => void;
   onCancel?: () => void;
 }) {
@@ -66,6 +68,7 @@ function Demo({
         note={note}
         confirmLabel={TITLE}
         destructive
+        {...(confirmDisabled === undefined ? {} : { confirmDisabled })}
         onConfirm={(result) => {
           onConfirm(result);
           setOpen(false);
@@ -327,5 +330,25 @@ describe('ReasonDialog', () => {
     const note = screen.getByRole('textbox');
     expect(refusal.compareDocumentPosition(extra) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(extra.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('add-price-override — confirmDisabled keeps the confirm button disabled until the typed note allows it', () => {
+    const onConfirm = vi.fn();
+    renderIntl(
+      <Demo
+        source={{ type: 'free' }}
+        confirmDisabled={({ note }) => note === ''}
+        onConfirm={onConfirm}
+      />,
+    );
+    open();
+    const button = screen.getByRole('button', { name: TITLE }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+    expect(onConfirm).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '  Short beard ' } });
+    expect(button.disabled).toBe(false);
+    fireEvent.click(button);
+    expect(onConfirm).toHaveBeenCalledWith({ note: 'Short beard' });
   });
 });

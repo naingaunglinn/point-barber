@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+
+import { newBookingAddress, newBookingInAddress, withoutBookingDrawer } from './address';
+
+// add-staff-booking task 7.1 — the drawer's address (AD-NAV-06 · design D12).
+const params = (search: string) => new URLSearchParams(search);
+
+describe('add-staff-booking · booking drawer address', () => {
+  it('reads the prefill of a new-booking address', () => {
+    expect(
+      newBookingInAddress(
+        params('drawer=booking:new&employee=e1&starts_at=2026-10-05T14:00:00%2B06:30'),
+      ),
+    ).toStrictEqual({ employeeId: 'e1', startsAt: '2026-10-05T14:00:00+06:30' });
+  });
+
+  it('reads a bare new-booking address as an empty prefill', () => {
+    expect(newBookingInAddress(params('drawer=booking:new'))).toStrictEqual({});
+  });
+
+  it('is not a new booking when the address names another drawer or none', () => {
+    expect(newBookingInAddress(params('drawer=leave:1'))).toBeNull();
+    expect(newBookingInAddress(params(''))).toBeNull();
+  });
+
+  it('writes the address with the prefill and keeps the page parameters', () => {
+    expect(
+      newBookingAddress(
+        { pathname: '/bookings', search: '?from=2026-10-05&drawer=leave:1' },
+        { employeeId: 'e1', startsAt: '2026-10-05T14:00:00+06:30' },
+      ),
+    ).toBe(
+      '/bookings?from=2026-10-05&drawer=booking:new&employee=e1&starts_at=2026-10-05T14:00:00%2B06:30',
+    );
+    expect(newBookingAddress({ pathname: '/today', search: '' })).toBe('/today?drawer=booking:new');
+  });
+
+  it('takes the drawer and its prefill out', () => {
+    expect(
+      withoutBookingDrawer({
+        pathname: '/bookings',
+        search: '?from=2026-10-05&drawer=booking:new&employee=e1&starts_at=x',
+      }),
+    ).toBe('/bookings?from=2026-10-05');
+    expect(withoutBookingDrawer({ pathname: '/today', search: '?drawer=booking:new' })).toBe(
+      '/today',
+    );
+  });
+});

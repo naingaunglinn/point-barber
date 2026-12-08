@@ -132,24 +132,13 @@ test.describe('5.1 laptop at 1280 × 800', () => {
     await context.close();
   });
 
-  test('a Ctrl-click opens a new tab without asking; the language switch keeps the value; a reload raises the browser’s question; Sign out asks', async ({
+  test('the language switch keeps the value; a reload raises the browser’s question; Sign out asks', async ({
     browser,
   }) => {
     setLanguage(KYAW_ZIN, 'en');
     const { context, page } = await pageAs(browser, kyawZin, DESKTOP);
     await page.goto(COMPANY);
     await typePhone(page);
-
-    const opened = context.waitForEvent('page');
-    await page.locator(RAIL_TODAY).click({ modifiers: ['Control'] });
-    const tab = await opened;
-    await tab.close();
-    // Playwright's waits poll on animation frames; a page left in the background by the closed tab gets none
-    // (CI: the test timed out here with the count never read).
-    await page.bringToFront();
-    await expect(question(page)).toHaveCount(0);
-    await expect(page).toHaveURL(/\/settings\/company$/);
-    await expect(phoneOf(page)).toHaveValue(TYPED);
 
     await page.locator('[data-slot="language-switch"] button[aria-pressed="false"]').click();
     await expect(
@@ -177,6 +166,42 @@ test.describe('5.1 laptop at 1280 × 800', () => {
     expect(logouts).toStrictEqual([]);
     await page.getByTestId('unsaved-keep-editing').click();
     await expect(phoneOf(page)).toHaveValue(TYPED);
+    await context.close();
+  });
+
+  // Last of this block and a test of its own: once the new tab is open it is the visible one and the original
+  // page is hidden, so it gets no animation frames — an assertion that waits for one (`toHaveCount`,
+  // `toHaveValue`, `toHaveURL` on the original page) would time out. `page.bringToFront()` is not the way back:
+  // it hangs until the 60 s timeout now and then (#336 · #256, 7/Dec/2026; 8 hangs in 450 runs of the same
+  // steps on a plain page, also when it ran before the tab closed). So nothing waits on the original page
+  // after the click: it is read once, with `count()`, `url()` and `evaluate()`, which never wait for a frame.
+  test('a Ctrl-click opens a new tab without asking', async ({ browser }) => {
+    setLanguage(KYAW_ZIN, 'en');
+    const { context, page } = await pageAs(browser, kyawZin, DESKTOP);
+    await page.goto(COMPANY);
+    await typePhone(page);
+
+    const opened = context.waitForEvent('page');
+    await page.locator(RAIL_TODAY).click({ modifiers: ['Control'] });
+    const tab = await opened;
+    // The new tab is a background tab: it commits `/today` and loads it (CI trace of run 47981187815, attempt 1:
+    // every request of the tab answered 200 within 0.5 s), yet `waitForURL`'s default wait for the `load` state
+    // sometimes never returned and ate the whole 60 s of the test. The URL is all this step asserts, so it waits
+    // for the navigation to commit, with its own short timeout.
+    await tab.waitForURL(/\/today$/, { waitUntil: 'commit', timeout: 15_000 });
+    expect(tab.url()).toMatch(/\/today$/);
+
+    // The original page, read once: no question, still on Settings › Company, the typed phone in place.
+    expect(await question(page).count()).toBe(0);
+    expect(page.url()).toMatch(/\/settings\/company$/);
+    expect(
+      await page.evaluate(
+        () =>
+          document.querySelector<HTMLInputElement>('[data-testid="company-phone"]')?.value ?? null,
+      ),
+    ).toBe(TYPED);
+
+    await tab.close();
     await context.close();
   });
 });

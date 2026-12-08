@@ -9,3 +9,4 @@ export {
   ReceivableLedgerRegistry,
 } from './ports/receivable-ledger.js';
 export { CashOutReasons, type CashOutReasonRow } from './reasons/cash-out-reasons.js';
+export { CashMovements, type DayFigures, type DayLines } from './cash-outs/cash-movements.js';
