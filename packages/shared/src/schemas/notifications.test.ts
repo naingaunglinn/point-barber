@@ -87,8 +87,8 @@ describe('add-notifications-inbox · readAllBodySchema and readAllResultSchema',
   });
 
   it('names invalid_format on up_to for a value that is not a date-time', () => {
-    for (const up_to of ['yesterday', '2026-10-05', '2026-10-05T08:30:00']) {
-      const result = readAllBodySchema.safeParse({ up_to });
+    for (const moment of ['yesterday', '2026-10-05', '2026-10-05T08:30:00']) {
+      const result = readAllBodySchema.safeParse({ up_to: moment });
       expect(result.success).toBe(false);
       expect(
         result.success
