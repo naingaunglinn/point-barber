@@ -15,19 +15,19 @@
     "impact_key": "settings.booking.advance_window_days.impact"
   },
   {
-    "key": "booking.slot_interval_minutes",
+    "key": "booking.customer_change_cutoff_minutes",
     "module": "booking",
-    "type": "choice",
-    "default": 15,
+    "type": "number",
+    "default": 120,
     "scope": "company",
-    "client_readable": true,
+    "client_readable": false,
     "validation": {
       "unit": "minutes",
-      "choices": [5, 10, 15, 30]
+      "min": 0
     },
-    "label_key": "settings.booking.slot_interval_minutes.label",
-    "help_key": "settings.booking.slot_interval_minutes.help",
-    "impact_key": "settings.booking.slot_interval_minutes.impact"
+    "label_key": "settings.booking.customer_change_cutoff_minutes.label",
+    "help_key": "settings.booking.customer_change_cutoff_minutes.help",
+    "impact_key": null
   },
   {
     "key": "booking.public_max_services",
@@ -59,19 +59,19 @@
     "impact_key": null
   },
   {
-    "key": "booking.customer_change_cutoff_minutes",
+    "key": "booking.slot_interval_minutes",
     "module": "booking",
-    "type": "number",
-    "default": 120,
+    "type": "choice",
+    "default": 15,
     "scope": "company",
-    "client_readable": false,
+    "client_readable": true,
     "validation": {
       "unit": "minutes",
-      "min": 0
+      "choices": [5, 10, 15, 30]
     },
-    "label_key": "settings.booking.customer_change_cutoff_minutes.label",
-    "help_key": "settings.booking.customer_change_cutoff_minutes.help",
-    "impact_key": null
+    "label_key": "settings.booking.slot_interval_minutes.label",
+    "help_key": "settings.booking.slot_interval_minutes.help",
+    "impact_key": "settings.booking.slot_interval_minutes.impact"
   },
   {
     "key": "home_service.transport_fee_amount",

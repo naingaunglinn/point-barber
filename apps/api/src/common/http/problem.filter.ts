@@ -5,7 +5,7 @@ import {
   HttpException,
   Inject,
 } from '@nestjs/common';
-import { ErrorCode } from '@point/shared';
+import { ErrorCode, redactTokenPaths } from '@point/shared';
 import type { Request, Response } from 'express';
 import type { Logger } from 'pino';
 
@@ -130,8 +130,12 @@ export class ProblemFilter implements ExceptionFilter {
         error,
         { request_id: requestId },
         {
-          url: new URL(loggedPath(routePattern(req), req.originalUrl), this.config.env.APP_ORIGIN)
-            .href,
+          // The route pattern of a matched request, else its bare path; a token route reports `***` either way
+          // (add-public-booking-modal design D10 · spec "An error report from a token route").
+          url: new URL(
+            redactTokenPaths(loggedPath(routePattern(req), req.originalUrl)),
+            this.config.env.APP_ORIGIN,
+          ).href,
           method: req.method,
         },
       );

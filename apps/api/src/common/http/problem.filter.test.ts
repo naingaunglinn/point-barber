@@ -170,7 +170,7 @@ describe('ProblemFilter · error reporting', () => {
   // add-public-booking-modal task 2.2 · CG-OBS-03: the manage token is in no report URL.
   const T2 = 'B'.repeat(43);
 
-  it('reports the route pattern of a token route, never the token', () => {
+  it('reports a matched token route as `***`, never the token', () => {
     const capture = reporting(new Error('boom'), {
       method: 'GET',
       originalUrl: `/api/v1/public/bookings/${T2}`,
@@ -180,7 +180,7 @@ describe('ProblemFilter · error reporting', () => {
     expect(capture).toHaveBeenCalledWith(
       expect.any(Error),
       { request_id: REQUEST_ID },
-      { url: 'https://app.point.test/api/v1/public/bookings/:token', method: 'GET' },
+      { url: 'https://app.point.test/api/v1/public/bookings/***', method: 'GET' },
     );
   });
 

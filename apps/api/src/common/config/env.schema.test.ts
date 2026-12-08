@@ -34,6 +34,9 @@ const valid = {
   TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
 };
 
+// Not one of Cloudflare's published test secrets (add-public-booking-modal task 1.4).
+const REAL_TURNSTILE_SECRET = '0x4AAAAAAAreal-secret-of-the-site-0000';
+
 function messageOf(raw: Record<string, string | undefined>): string {
   try {
     parseApiEnv(raw);
@@ -190,6 +193,7 @@ describe('API environment schema · sign-in, mail, jobs (design D18)', () => {
         APP_ENV: 'production',
         MAIL_TRANSPORT: 'resend',
         RESEND_API_KEY: 're_x',
+        TURNSTILE_SECRET_KEY: REAL_TURNSTILE_SECRET,
       }),
     ).toMatchObject({ MAIL_TRANSPORT: 'resend' });
   });
@@ -197,7 +201,13 @@ describe('API environment schema · sign-in, mail, jobs (design D18)', () => {
   it.each(['development', 'test', 'staging'])(
     'refuses resend in %s unless MAIL_ALLOW_REAL=true',
     (appEnv) => {
-      const env = { ...valid, APP_ENV: appEnv, MAIL_TRANSPORT: 'resend', RESEND_API_KEY: 're_x' };
+      const env = {
+        ...valid,
+        APP_ENV: appEnv,
+        MAIL_TRANSPORT: 'resend',
+        RESEND_API_KEY: 're_x',
+        TURNSTILE_SECRET_KEY: REAL_TURNSTILE_SECRET,
+      };
       expect(messageOf(env)).toMatch(
         /MAIL_TRANSPORT resend outside production needs MAIL_ALLOW_REAL=true/,
       );
@@ -283,7 +293,7 @@ describe('API environment schema · TURNSTILE_SECRET_KEY (task 1.4)', () => {
     '2x0000000000000000000000000000000AA',
     '3x0000000000000000000000000000000AA',
   ];
-  const real = '0x4AAAAAAAreal-secret-of-the-site-0000';
+  const real = REAL_TURNSTILE_SECRET;
   // `staging` / `production` need a real mail setup and a secure cookie as well.
   const deployed = (APP_ENV: string, TURNSTILE_SECRET_KEY: string | undefined) => ({
     ...valid,
