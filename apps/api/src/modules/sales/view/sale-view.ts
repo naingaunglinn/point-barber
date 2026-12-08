@@ -20,6 +20,7 @@ import { Customers } from '../../booking/index.js';
 import { DisplayNames } from '../../people/index.js';
 import { AuditReads } from '../../platform/index.js';
 import { type ActionRights, saleActions, visitlessSaleActions } from '../actions/sale-actions.js';
+import { SaleCommissionEstimate } from '../commission/sale-commission-estimate.js';
 import { DifferenceLinkToken } from '../difference/difference-link.js';
 import {
   type EffectiveItem,
@@ -39,7 +40,7 @@ import { computeSaleTotals, rateToHundredths } from '../totals/sale-totals.js';
 // moneyToWire, instants through toMmtIso, people by display name in the caller's language (one lookup
 // for the users and one for the employees of a response). paid / remaining / change come from the
 // totals rule; the stored totals are the rule's last result. The members of later changes are null
-// or empty (commission_estimate, discount, pending_discount_request, difference_of). Payments, lines and
+// or empty (discount, pending_discount_request, difference_of). Payments, lines and
 // the ledger come from EffectiveSale in one call (add-sale-adjustments design D5): the stored members
 // stay as written and the effective_* members follow the ledger (P4-RULE-15).
 
@@ -73,6 +74,7 @@ export class SaleView {
     private readonly names: DisplayNames,
     private readonly registry: VisitsRegistry,
     private readonly auditReads: AuditReads,
+    private readonly estimate: SaleCommissionEstimate,
   ) {}
 
   async build(
@@ -315,7 +317,7 @@ export class SaleView {
         ),
       ),
       adjustments: adjustments.map(adjustmentDto),
-      commission_estimate: null,
+      commission_estimate: await this.estimate.of(db, sale, visit, viewer.actor.employee_id),
       difference_of: null,
       actions: await this.actions(db, sale, visit, viewer, totals.finish_allowed, items),
       warnings: [...warnings],
