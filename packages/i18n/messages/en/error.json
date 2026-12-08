@@ -74,6 +74,7 @@
   "gps_inaccurate": "Location not precise enough — wait a moment or step outside",
   "grid_effective": "This price list has already started, so it can't be withdrawn.",
   "half_day_single_date": "A half day can only be taken on a single date.",
+  "handoff_invalid": "This sign-in did not finish. Tap Continue with Google to start again.",
   "has_variant_prices": "This service still has prices on its option combinations. Close those prices first.",
   "home_address_required": "Enter the home address for a home booking.",
   "idempotency_in_progress": "Still saving. Please wait.",
