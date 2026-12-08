@@ -41,6 +41,8 @@ describe('Attachments.newGeneratedKey', () => {
       {} as AttachmentsRepository,
       new FixedClock(new Date('2026-10-05T04:30:00Z')),
       CONFIG,
+      {} as CompanyOfSettings,
+      {} as SingleImageFields,
     );
     const { id, storage_key } = attachments.newGeneratedKey('csv', 'exports');
     expect(storage_key).toBe(`exports/2026/10/${id}/original.csv`);
