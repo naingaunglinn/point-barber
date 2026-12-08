@@ -74,7 +74,10 @@ describe('VisitHeader — recorded for another barber (add-proxy-recording task 
 });
 
 describe('SaleLines (task 11.3)', () => {
-  const lines = [item('1', 'Haircut', 'ဆံပင်ညှပ်', 8000), item('2', 'Shave', 'မုတ်ဆိတ်ရိတ်', 3000, true)];
+  const lines = [
+    item('1', 'Haircut', 'ဆံပင်ညှပ်', 8000),
+    item('2', 'Shave', 'မုတ်ဆိတ်ရိတ်', 3000, true),
+  ];
 
   it('name, price, duration and performer; a removed line struck through without Remove', () => {
     renderStaff(
@@ -109,7 +112,10 @@ describe('SaleLines (task 11.3)', () => {
   });
 
   it('each "Remove" is named by its line\'s service, in both languages', () => {
-    const open = [item('1', 'Haircut', 'ဆံပင်ညှပ်', 8000), item('3', 'Shave', 'မုတ်ဆိတ်ရိတ်', 3000)];
+    const open = [
+      item('1', 'Haircut', 'ဆံပင်ညှပ်', 8000),
+      item('3', 'Shave', 'မုတ်ဆိတ်ရိတ်', 3000),
+    ];
     const view = renderStaff(<SaleLines items={open} canEdit onRemove={() => {}} />);
     expect(
       screen.getAllByRole('button', { name: /^Remove/ }).map((b) => b.getAttribute('aria-label')),
