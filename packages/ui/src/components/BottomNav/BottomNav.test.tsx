@@ -52,6 +52,11 @@ describe('BottomNav', () => {
     expect(screen.getByRole('link', { name: 'Bookings' }).getAttribute('aria-current')).toBeNull();
   });
 
+  it('an item with a testId puts it on its link (add-notifications-inbox: nav-approvals)', () => {
+    render(<BottomNav items={[TODAY, { ...CUSTOMERS, testId: 'nav-approvals' }, MORE]} />);
+    expect(screen.getByTestId('nav-approvals').getAttribute('href')).toBe('/customers');
+  });
+
   it('Scenario: No create action — 4 items and no centre button', () => {
     render(<BottomNav items={[TODAY, BOOKINGS, CUSTOMERS, MORE]} />);
     expect(screen.getAllByRole('link')).toHaveLength(4);
