@@ -6,6 +6,7 @@ import { PayrollInputRegistry } from './inputs/payroll-input-registry.js';
 import { PlatformModule } from '../platform/index.js';
 import { PayrollAssignmentUsage } from './assignment-usage/payroll-assignment-usage.js';
 import { PayrollLock } from './payroll-lock/payroll-lock.js';
+import { PayrollPublishedCommission } from './published-commission/payroll-published-commission.js';
 import { ReceivablePresenter } from './receivables/receivable.presenter.js';
 import { ReceivableQueries } from './receivables/receivable-queries.js';
 import { ReceivableReads } from './receivables/receivable-reads.js';
@@ -38,6 +39,7 @@ import { SalaryReads } from './salaries/salary-reads.js';
     SalaryReads,
     PayrollLock,
     PayrollAssignmentUsage,
+    PayrollPublishedCommission,
     PayrollInputRegistry,
     ReceivablesRepository,
     ReceivablePresenter,
@@ -53,10 +55,12 @@ export class PayrollModule implements OnModuleInit {
     private readonly commission: CommissionRegistry,
     private readonly lock: PayrollLock,
     private readonly usage: PayrollAssignmentUsage,
+    private readonly published: PayrollPublishedCommission,
   ) {}
 
   onModuleInit(): void {
     this.commission.useLock(this.lock);
     this.commission.useUsage(this.usage);
+    this.commission.usePublished(this.published);
   }
 }
