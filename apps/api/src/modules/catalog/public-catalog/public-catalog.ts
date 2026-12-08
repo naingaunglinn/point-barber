@@ -183,20 +183,6 @@ export class PublicCatalog {
       };
     }).map((group) => ({ category: named(group.category), items: group.items }));
   }
-}
-
-/** The home-service rule of P3.PUB.01 `home_available` (proposal reading 8 · D-BKG-22). */
-@Injectable()
-export class HomeService {
-  constructor(private readonly repository: PublicCatalogRepository) {}
-
-  /** A service sold here with an ACTIVE barber assigned here whose eligibility has `home_allowed` on `date`. */
-  async availableAt(
-    db: Tx,
-    query: { readonly branch_id: string; readonly date: string },
-  ): Promise<boolean> {
-    return (await this.repository.homeEligibleServiceIds(db, query.branch_id, query.date)).size > 0;
-  }
 
   /**
    * The services of the branch the modal can offer, in catalogue order, at most `take` (P3.PUB.01 · design D4).
@@ -254,5 +240,19 @@ export class HomeService {
         ),
       };
     });
+  }
+}
+
+/** The home-service rule of P3.PUB.01 `home_available` (proposal reading 8 · D-BKG-22). */
+@Injectable()
+export class HomeService {
+  constructor(private readonly repository: PublicCatalogRepository) {}
+
+  /** A service sold here with an ACTIVE barber assigned here whose eligibility has `home_allowed` on `date`. */
+  async availableAt(
+    db: Tx,
+    query: { readonly branch_id: string; readonly date: string },
+  ): Promise<boolean> {
+    return (await this.repository.homeEligibleServiceIds(db, query.branch_id, query.date)).size > 0;
   }
 }

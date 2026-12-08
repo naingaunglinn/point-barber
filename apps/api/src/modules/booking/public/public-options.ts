@@ -177,7 +177,7 @@ export class PublicBookingOptions {
       barbers,
       transport_fee_amount:
         query.location_type === LocationType.HOME
-          ? moneyToWire(rules['home_service.transport_fee_amount'])
+          ? rules['home_service.transport_fee_amount']
           : null,
       rules: {
         slot_interval_minutes: rules['booking.slot_interval_minutes'],
