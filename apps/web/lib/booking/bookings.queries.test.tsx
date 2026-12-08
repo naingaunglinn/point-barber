@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { type BookingListItem, type BookingListPage, ScopeType } from '@point/shared';
+import {
+  BookingStatus,
+  type BookingListItem,
+  type BookingListPage,
+  HttpStatus,
+  ScopeType,
+} from '@point/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -32,7 +38,7 @@ const item = (n: number, customer: string): BookingListItem => ({
   booked_employee: { id: AUNG, display_name: 'Ko Aung' },
   channel: 2,
   location_type: 1,
-  status: 1,
+  status: BookingStatus.BOOKED,
   total_amount: 8_000,
 });
 const FIRST: BookingListPage = {
@@ -268,7 +274,7 @@ describe('useBookings (task 4.2)', () => {
       [`GET ${DIALOG_URL}`]: json(403, {
         type: 'about:blank',
         title: '',
-        status: 403,
+        status: HttpStatus.FORBIDDEN,
         code: 'forbidden',
         request_id: '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5e70',
       }),

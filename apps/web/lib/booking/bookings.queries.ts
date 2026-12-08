@@ -4,6 +4,7 @@ import {
   type BookingListFilter,
   type BookingListItem,
   type BookingListPage,
+  HttpStatus,
   LIST_LIMIT_DEFAULT,
   listQuerySchema,
 } from '@point/shared';
@@ -97,7 +98,7 @@ function limitProblem(limit: number): ApiProblem | null {
     400,
     {
       title: '',
-      status: 400,
+      status: HttpStatus.BAD_REQUEST,
       code: 'validation',
       errors: [
         {
