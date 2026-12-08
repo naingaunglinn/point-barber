@@ -1,0 +1,78 @@
+{
+  "title": "Roles",
+  "list": {
+    "new": "New role",
+    "showArchived": "Show archived",
+    "column": {
+      "name": "Name",
+      "codes": "Codes",
+      "people": "People",
+      "status": "Status"
+    }
+  },
+  "badge": {
+    "companyAdmin": "Company admin"
+  },
+  "toast": {
+    "created": "Role created",
+    "saved": "Role saved",
+    "archived": "Role archived",
+    "assigned": "Role assigned",
+    "revoked": "Role revoked"
+  },
+  "matrix": {
+    "column": {
+      "view": "View",
+      "create": "Create",
+      "update": "Update",
+      "delete": "Delete (archive)"
+    },
+    "special": "Special actions",
+    "selectRow": "Select all in row",
+    "selectGroup": "Select all in group",
+    "level": {
+      "company": "Company",
+      "branch": "Branch",
+      "mixed": "Company + branch",
+      "shared": "Shared",
+      "private": "Private"
+    },
+    "hint": {
+      "company": "Company-wide data: with branch scope this gives read-only access.",
+      "private": "Private data: with branch scope this gives no access."
+    }
+  },
+  "archivedNote": "This role is archived. It can be read but not changed.",
+  "archive": {
+    "consequence": "Archiving {name} keeps its history. It can no longer be given to anyone.",
+    "inUse": "{count} people still hold this role. Take it away from them first."
+  },
+  "error": {
+    "lastAdminRevoke": "You can't take this role away: it is the last company admin.",
+    "lastAdminPermissions": "This change would leave the shop with no company admin.",
+    "lastAdminArchive": "You can't archive the role of the last company admin."
+  },
+  "assign": {
+    "title": "Assign role",
+    "scope": {
+      "company": "Whole company",
+      "branches": "Selected branches"
+    },
+    "hint": "With branch scope, company-wide items are view-only and private items give no access.",
+    "forbidden": "You can only give roles and branches you hold yourself.",
+    "assignedOn": "Assigned"
+  },
+  "revokedOn": "Revoked",
+  "scope": {
+    "company": "Company"
+  },
+  "history": "History",
+  "revoke": {
+    "action": "Revoke",
+    "consequence": "{name} will lose the role {role} ({scope}) now. Their other roles stay."
+  },
+  "filter": {
+    "label": "Role",
+    "all": "All roles"
+  }
+}

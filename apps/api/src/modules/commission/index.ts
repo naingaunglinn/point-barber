@@ -12,3 +12,5 @@ export { PAYROLL_LOCK_PORT } from './ports/commission-ports.js';
 export { CommissionRegistry } from './ports/commission-registry.js';
 export { type ActiveAssignment } from './plans/active-assignment.js';
 export { CommissionPlanReads } from './plans/commission-plan-reads.js';
+export { Commission, type EstimateInput } from './estimate/commission.js';
+export { OwnEarningsGate } from './own-earnings-gate.js';
