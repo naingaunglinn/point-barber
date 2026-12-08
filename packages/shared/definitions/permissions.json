@@ -126,6 +126,15 @@
     "description": "employee · branch_assign — P1.EMP.07/08"
   },
   {
+    "code": "employee.documents",
+    "module": "employee",
+    "action": "documents",
+    "kind": "special",
+    "level": "private",
+    "label_key": "permission.employee.documents",
+    "description": "employee · documents (list, attach, view and remove the files of an employee; private, company scope) — P8.DOC.01 / 02"
+  },
+  {
     "code": "role.view",
     "module": "role",
     "action": "view",

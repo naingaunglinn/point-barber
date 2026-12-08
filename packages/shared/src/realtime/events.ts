@@ -14,14 +14,20 @@ import {
   ManualIncomeStatus,
   PayrollRunStatus,
   ProxyReason,
+  ReceiverType,
   RevokeReason,
   StockCountStatus,
   VisitStatus,
 } from '../constants/status.js';
 import { NotificationCategory } from '../shapes.js';
+import { ErrorCode } from '../constants/error-codes.js';
 import { codeOf, wireDate, wireDateTime } from '../schemas/wire.js';
 import { SETTING_KEYS } from '../settings/catalogue.js';
-import { NOTIFICATION_TYPE_CODE_PATTERN, RECEIPT_NUMBER_PATTERN } from './guards.js';
+import {
+  GENERATED_FILE_NAME_PATTERN,
+  NOTIFICATION_TYPE_CODE_PATTERN,
+  RECEIPT_NUMBER_PATTERN,
+} from './guards.js';
 
 // The realtime event catalogue (API-RT-02 · add-realtime-gateway design D3). Created by add-receivables
 // task 1.5 with `defineRealtimeEvent` and the one row of this change as add-realtime-gateway defines
@@ -115,6 +121,18 @@ export const expenseUpdated = defineRealtimeEvent({
     change: z.enum(FINANCE_CHANGES),
   }),
   entity: { type: 'expenses', id_member: 'expense_id' },
+});
+
+/** add-data-export 3.6 · Part 8 §15: a background export finished or failed, to `user:<requester>` only; ids, status, the generated file name and an error code - no message. */
+export const exportReady = defineRealtimeEvent({
+  name: 'export.ready',
+  payload: z.strictObject({
+    export_id: z.uuid(),
+    status: z.enum(['completed', 'failed']),
+    file_name: z.string().regex(GENERATED_FILE_NAME_PATTERN),
+    error_code: z.enum(ErrorCode).optional(),
+  }),
+  entity: { type: 'exports', id_member: 'export_id' },
 });
 
 /** add-data-import task 1.6 · P8-RULE-07: a job changed status or finished a phase (no file name, row or text). */
@@ -536,6 +554,39 @@ export const stockCountUpdated = defineRealtimeEvent({
   entity: { type: 'stock_counts', id_member: 'count_id' },
 });
 
+/**
+ * add-stock-transfers task 5.2 · Part 6 §11 · API-RT-01 / 02 / 03 (design D10): a transfer was sent — the screens of
+ * both branches refetch it and the receiver's Today shows the card. Ids, the receiver type and the line count only: no
+ * product, branch or person name, no note, no amount (owner RT-11 = B). The rooms are `branch:<from>`, `branch:<to>`
+ * and the `user:` room of each receiver.
+ */
+export const stockTransferSent = defineRealtimeEvent({
+  name: 'stock.transfer_sent',
+  payload: z.strictObject({
+    transfer_id: z.uuid(),
+    from_branch_id: z.uuid(),
+    to_branch_id: z.uuid(),
+    receiver_type: codeOf(ReceiverType),
+    receiver_employee_id: z.uuid().nullable(),
+    line_count: z.int().min(1),
+  }),
+  entity: { type: 'stock_transfers', id_member: 'transfer_id' },
+});
+
+/**
+ * add-stock-transfers task 5.2 · Part 6 §11 (design D10): a transfer was received — both branches refetch it. Ids
+ * and the two counts in pieces (short, over); no amount, no reason. The rooms are `branch:<from>` and `branch:<to>`.
+ */
+export const stockTransferReceived = defineRealtimeEvent({
+  name: 'stock.transfer_received',
+  payload: z.strictObject({
+    transfer_id: z.uuid(),
+    short: z.int().min(0),
+    over: z.int().min(0),
+  }),
+  entity: { type: 'stock_transfers', id_member: 'transfer_id' },
+});
+
 /** The catalogue, in alphabetical order of the event names. */
 export const REALTIME_EVENTS = [
   attendanceClocked,
@@ -548,6 +599,7 @@ export const REALTIME_EVENTS = [
   catalogueChanged,
   eligibilityChanged,
   expenseUpdated,
+  exportReady,
   importUpdated,
   incomeUpdated,
   leaveCancelled,
@@ -570,6 +622,8 @@ export const REALTIME_EVENTS = [
   stockCountUpdated,
   stockLow,
   stockPurchasePosted,
+  stockTransferReceived,
+  stockTransferSent,
   visitCompleted,
   visitFinished,
   visitIncomplete,

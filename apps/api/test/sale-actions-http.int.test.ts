@@ -40,6 +40,7 @@ describe('Sale.actions from the caller’s grants (review of #20)', () => {
       finish: true,
       finish_needs_reason: true,
       mark_incomplete: true,
+      override_price: true,
     });
   });
 
@@ -49,6 +50,7 @@ describe('Sale.actions from the caller’s grants (review of #20)', () => {
       finish: true,
       finish_needs_reason: false,
       mark_incomplete: true,
+      override_price: false,
     });
   });
 });
