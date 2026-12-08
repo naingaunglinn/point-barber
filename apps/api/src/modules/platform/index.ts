@@ -58,7 +58,16 @@ export {
   type RefreshResult,
 } from './realtime/publisher.js';
 export { RealtimeDirectory, type SocketSessionState, SocketSessions } from './realtime/ports.js';
-export { PublicLimit, PublicLimitGuard } from './rate-limit/public-limit.js';
+export {
+  BOOKING_CREATE_IP_BUCKET,
+  BOOKING_CREATE_PHONE_BUCKET,
+  BOOKING_CREATE_PHONE_LIMIT,
+  BOOKING_CREATE_WINDOW_SECONDS,
+  PUBLIC_AVAILABILITY_BUCKET,
+  PUBLIC_READ_BUCKET,
+  PublicLimit,
+  PublicLimitGuard,
+} from './rate-limit/public-limit.js';
 export { StaffSessions } from './rate-limit/staff-sessions.js';
 export {
   type BookingReach,
@@ -129,7 +138,7 @@ export {
   ClosureBookings,
   type ClosureBookingReads,
 } from './website/closure-bookings.js';
-export { BookingOptionsCache } from './website/booking-options-cache.js';
+export { BookingOptionsCache, BookingOptionsCacheHost } from './website/booking-options-cache.js';
 export { type OpeningDay, OpeningHours } from './website/opening-hours.js';
 export { WebsitePeople } from './website/website-people.js';
 export {

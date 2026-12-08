@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { expect, test } from './fixtures.js';
 import { APP_HEADERS } from './helpers/sign-in.js';
+import { socketOpened } from './helpers/socket.js';
 import { restartApi, sql } from './helpers/stack.js';
 import {
   DESKTOP,
@@ -39,16 +40,6 @@ let laptopSession: Session;
 let phoneApi: APIRequestContext;
 
 const walkIn = z.object({ items: z.array(z.object({ id: z.string() })) });
-
-/** The page's socket: resolves when it opens a WebSocket to the gateway (set before the page is opened). */
-function socketOpened(page: Page, timeout = 30_000): Promise<void> {
-  return page
-    .waitForEvent('websocket', {
-      predicate: (socket) => new URL(socket.url()).pathname === '/rt/',
-      timeout,
-    })
-    .then(() => undefined);
-}
 
 /** The "in progress" list of Today: there once a visit is open (an empty Today shows the empty state). */
 const inProgress = (page: Page) => page.locator('section[aria-labelledby="today-in-progress"]');

@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-import type { APIRequestContext, Page } from '@playwright/test';
+import type { APIRequestContext } from '@playwright/test';
 import { z } from 'zod';
 
 import { expect, test } from './fixtures.js';
 import { readJson } from './helpers/json.js';
 import { APP_HEADERS } from './helpers/sign-in.js';
+import { socketOpened } from './helpers/socket.js';
 import { restartApi, sql } from './helpers/stack.js';
 import {
   MOBILE,
@@ -117,16 +118,6 @@ async function noticesOf(
   const list = await readJson(notificationsBody, await api.get('/api/v1/notifications'));
   return list.items.filter((item) => item.template_key === templateKey && item.link_path === link)
     .length;
-}
-
-/** The page's socket: resolves when it opens a WebSocket to the gateway (set before the page is opened). */
-function socketOpened(page: Page, timeout = 30_000): Promise<void> {
-  return page
-    .waitForEvent('websocket', {
-      predicate: (socket) => new URL(socket.url()).pathname === '/rt/',
-      timeout,
-    })
-    .then(() => undefined);
 }
 
 test.describe('8.3 Flow "Ko Zaw sends, Ko Aung receives 4 of 5 — the card, the receipt and the difference arrive live"', () => {

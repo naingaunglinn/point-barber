@@ -103,7 +103,7 @@ import { SystemJobs } from './system/system-jobs.js';
 import { SystemService } from './system/system.service.js';
 import { AffectedBookings } from './website/affected-bookings.js';
 import { BranchClosures } from './website/branch-closures.js';
-import { BookingOptionsCache, NoBookingOptionsCache } from './website/booking-options-cache.js';
+import { BookingOptionsCache, BookingOptionsCacheHost } from './website/booking-options-cache.js';
 import { ClosureAccess } from './website/closure-access.js';
 import { ClosureBookings } from './website/closure-bookings.js';
 import { ClosureEffects } from './website/closure-effects.js';
@@ -303,7 +303,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     TodayBranchRegistry,
     { provide: TodayBranch, useExisting: TodayBranchRegistry },
     // A4 — the booking-options cache port of a closure write (design D9); add-public-booking-modal fills it.
-    { provide: BookingOptionsCache, useClass: NoBookingOptionsCache },
+    BookingOptionsCacheHost,
+    { provide: BookingOptionsCache, useExisting: BookingOptionsCacheHost },
     // ADR-014: the bucket of generated documents (add-walkin-visit-checkout design D10). In development
     // and test the local MinIO's bucket is created when missing; a failure is a warning, never a stop.
     {
@@ -348,6 +349,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     ClosureBookings,
     SearchPorts,
     BookingOptionsCache,
+    BookingOptionsCacheHost,
     WebsiteDirectory,
     WebsiteCatalog,
     WebsiteShifts,
