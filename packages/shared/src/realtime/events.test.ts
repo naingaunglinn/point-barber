@@ -301,8 +301,9 @@ describe('add-notifications-inbox · the notification events (task 1.4)', () => 
 
   it('name no member like an amount and carry no text', () => {
     for (const entry of entries) {
+      // A number member named like an amount fails; `change: 'read' | 'deleted'` is a word, not money (guards.ts).
+      expect(moneyMembersOf(entry.payload)).toStrictEqual([]);
       for (const name of Object.keys(entry.payload.shape)) {
-        expect(moneyMember(name, 1)).toBe(false);
         expect(['text', 'title', 'body', 'message']).not.toContain(name);
       }
     }
