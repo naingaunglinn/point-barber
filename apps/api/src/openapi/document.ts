@@ -585,7 +585,7 @@ const transferListOk = (item: string, withPaging: boolean) => ({
     },
   },
 });
-// add-payroll-runs A2b — P5.RUN.01 – 03 and 15 (Part 5 §9); the rest of the eleven come with their parts.
+// add-payroll-runs A2b — P5.RUN.01 – 04 and 15 (Part 5 §9); the rest of the eleven come with their parts.
 const PAYROLL_RUN_STATUS_QUERY = {
   name: 'status',
   in: 'query',
@@ -633,6 +633,19 @@ const PAYROLL_RUN_PATHS = {
       summary: 'Payroll run detail (P5.RUN.03)',
       'x-permission': 'payroll.view+ (private — company scope)',
       parameters: [ID_PARAMETER],
+      responses: {
+        '200': { description: 'OK', ...json('PayrollRun') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/payroll-runs/{id}/calculate': {
+    post: {
+      tags: ['payroll'],
+      operationId: 'payrollRunCalculate',
+      summary: 'Calculate or recalculate a DRAFT or CALCULATED run (P5.RUN.04)',
+      'x-permission': 'payroll.update (private — company scope)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
       responses: {
         '200': { description: 'OK', ...json('PayrollRun') },
         default: PROBLEM_RESPONSE,
