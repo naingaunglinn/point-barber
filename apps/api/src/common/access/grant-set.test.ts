@@ -198,3 +198,65 @@ describe('GrantSet (task 4.5)', () => {
     ]);
   });
 });
+
+// add-employee-documents tasks 1.4 / 1.5 — "`employee.documents` is a private special code …" (ADR-011 #4 ·
+// ADR-012 A1-1): "any code of the module" counts a company-scope grant of a private code and ignores a
+// branch-scope one, which reaches nothing.
+describe('GrantSet and the private code of module employee (add-employee-documents)', () => {
+  const documents = (scope: number, branchIds: string[] = []) =>
+    row('employee.documents', scope, branchIds);
+  const build = (...assignments: AssignmentRow[]) =>
+    GrantSet.build({ assignments, branches: [assigned(B3)] }, TODAY);
+
+  it('employee.documents alone at company scope counts for the module', () => {
+    const grants = build(documents(ScopeType.COMPANY));
+    expect(grants.anyOf('employee')).toBe(true);
+    expect(grants.isCompanyInModule('employee')).toBe(true);
+    expect(ids(grants.branchesOfModule('employee'))).toBe('all');
+  });
+
+  it('the same code at B3 is not counted: no module, no branch', () => {
+    const grants = build(documents(ScopeType.BRANCHES, [B3]));
+    expect(grants.anyOf('employee')).toBe(false);
+    expect(grants.isCompanyInModule('employee')).toBe(false);
+    expect(ids(grants.branchesOfModule('employee'))).toStrictEqual([]);
+    // The code itself is still held, so the guard answers 403 company_scope_required for it.
+    expect(grants.has('employee.documents')).toBe(true);
+    expect(grants.isCompany('employee.documents')).toBe(false);
+  });
+
+  it('employee.view at B3 plus employee.documents at company scope: the module is held at company scope', () => {
+    const grants = build(
+      row('employee.view', ScopeType.BRANCHES, [B3]),
+      documents(ScopeType.COMPANY),
+    );
+    expect(grants.anyOf('employee')).toBe(true);
+    expect(ids(grants.branchesOfModule('employee'))).toBe('all');
+  });
+
+  it('employee.view at B3 plus employee.documents at B2: only the B3 grant counts', () => {
+    const grants = build(
+      row('employee.view', ScopeType.BRANCHES, [B3]),
+      documents(ScopeType.BRANCHES, [B2]),
+    );
+    expect(grants.anyOf('employee')).toBe(true);
+    expect(ids(grants.branchesOfModule('employee'))).toStrictEqual([B3]);
+  });
+
+  it('a branch-scope grant of an ordinary code still counts (every existing row unchanged)', () => {
+    const grants = build(row('employee.view', ScopeType.BRANCHES, [B3]));
+    expect(grants.anyOf('employee')).toBe(true);
+    expect(ids(grants.branchesOfModule('employee'))).toStrictEqual([B3]);
+  });
+
+  it('holdsModule counts a branch-scope grant of a private code too (the private-level routes ask it)', () => {
+    const grants = build(documents(ScopeType.BRANCHES, [B3]));
+    expect(grants.holdsModule('employee')).toBe(true);
+    expect(grants.holdsModule('role')).toBe(false);
+  });
+
+  it('a code the catalogue does not know is counted as an ordinary one', () => {
+    const grants = build(row('widget.view', ScopeType.BRANCHES, [B3]));
+    expect(grants.anyOf('widget')).toBe(true);
+  });
+});

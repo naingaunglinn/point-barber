@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
-import { FILE_NAME_MAX, REASON_MAX, VARIANT_WIDTHS } from '../constants/attachments.js';
+import {
+  EMPLOYEE_DOCUMENT_MAX,
+  FILE_NAME_MAX,
+  REASON_MAX,
+  VARIANT_WIDTHS,
+} from '../constants/attachments.js';
 import { AttachmentKind } from '../constants/status.js';
 import { codeOf, userRefSchema, wireDateTime } from './wire.js';
 
@@ -73,4 +78,9 @@ export const attachmentSchema = z.strictObject({
 export const attachmentListQuerySchema = z.object({
   entity_type: z.string().min(1).max(60),
   entity_id: z.uuid(),
+});
+
+/** OpenAPI Part 8 `DocumentAttach` (P8.DOC.02): the staging uploads of purpose `document`, 1 to 20 (API-LIM-03). */
+export const documentAttachSchema = z.object({
+  attachment_ids: z.array(z.uuid()).min(1).max(EMPLOYEE_DOCUMENT_MAX),
 });

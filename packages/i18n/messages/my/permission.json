@@ -192,7 +192,8 @@
     "rating_update": "Rating ပေး",
     "earnings_update": "ကိုယ်ပိုင်ဝင်ငွေ ပြမလား",
     "access_update": "Login နဲ့ စက်များ",
-    "branch_assign": "ဆိုင်ခွဲ ချထား"
+    "branch_assign": "ဆိုင်ခွဲ ချထား",
+    "documents": "ဝန်ထမ်း စာရွက်စာတမ်း ကြည့်၊ တွဲ၊ ဖယ်ရှားရန်"
   },
   "role": {
     "view": "Role ကြည့်",
