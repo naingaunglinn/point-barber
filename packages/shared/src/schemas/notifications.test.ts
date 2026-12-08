@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { notificationListQuerySchema, notificationSchema } from './notifications.js';
+import {
+  notificationListQuerySchema,
+  notificationSchema,
+  readAllBodySchema,
+  readAllResultSchema,
+} from './notifications.js';
 
 // add-notifications-inbox task 1.2 — pins, against the installed Zod, the issue each rule of the list
 // query produces (API-ERR-03 · design D8): the API maps an issue to `errors[]` unchanged.
@@ -67,5 +72,42 @@ describe('add-notifications-inbox · notificationSchema', () => {
     expect(Object.keys(notificationSchema.shape)).toHaveLength(11);
     expect(notificationSchema.safeParse(row).success).toBe(true);
     expect(notificationSchema.safeParse({ ...row, text: 'New booking' }).success).toBe(false);
+  });
+});
+
+// add-notifications-inbox task 6.7 — P8.NTF.04: `up_to` is an ISO 8601 date-time with an offset; no body is
+// `{}`; a bad moment names the issue `invalid_format` on `up_to` (API-ERR-03 · design D8).
+describe('add-notifications-inbox · readAllBodySchema and readAllResultSchema', () => {
+  it('accepts no body, an empty body and a moment with an offset', () => {
+    expect(readAllBodySchema.parse(undefined)).toStrictEqual({});
+    expect(readAllBodySchema.parse({})).toStrictEqual({});
+    expect(readAllBodySchema.parse({ up_to: '2026-10-05T08:30:00+06:30' })).toStrictEqual({
+      up_to: '2026-10-05T08:30:00+06:30',
+    });
+  });
+
+  it('names invalid_format on up_to for a value that is not a date-time', () => {
+    for (const up_to of ['yesterday', '2026-10-05', '2026-10-05T08:30:00']) {
+      const result = readAllBodySchema.safeParse({ up_to });
+      expect(result.success).toBe(false);
+      expect(
+        result.success
+          ? []
+          : result.error.issues.map((issue) => ({ path: issue.path.join('.'), code: issue.code })),
+      ).toStrictEqual([{ path: 'up_to', code: 'invalid_format' }]);
+    }
+  });
+
+  it('the answer holds the two counts and nothing else', () => {
+    expect(readAllResultSchema.parse({ updated_count: 21, unread_count: 25 })).toStrictEqual({
+      updated_count: 21,
+      unread_count: 25,
+    });
+    expect(readAllResultSchema.safeParse({ updated_count: 1, unread_count: 0, x: 1 }).success).toBe(
+      false,
+    );
+    expect(readAllResultSchema.safeParse({ updated_count: -1, unread_count: 0 }).success).toBe(
+      false,
+    );
   });
 });

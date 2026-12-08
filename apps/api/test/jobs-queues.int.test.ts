@@ -42,4 +42,14 @@ describe('add-jobs-panel · the queues of exports.purge and integrity.check_week
       SELECT cron, timezone FROM pgboss.schedule WHERE name = 'integrity.check_weekly'`;
     expect(schedules).toStrictEqual([{ cron: '0 5 * * 1', timezone: 'Asia/Yangon' }]);
   });
+
+  // add-notifications-inbox task 6.10 — "Rows older than 90 days are purged every night at 02:00" (ADR-002).
+  it('notifications.purge: 3 retries with backoff, nightly at 02:00 in Asia/Yangon', async () => {
+    const queues = await prisma.$queryRaw<{ retry_limit: number; retry_backoff: boolean }[]>`
+      SELECT retry_limit, retry_backoff FROM pgboss.queue WHERE name = 'notifications.purge'`;
+    expect(queues).toStrictEqual([{ retry_limit: 3, retry_backoff: true }]);
+    const schedules = await prisma.$queryRaw<{ cron: string; timezone: string }[]>`
+      SELECT cron, timezone FROM pgboss.schedule WHERE name = 'notifications.purge'`;
+    expect(schedules).toStrictEqual([{ cron: '0 2 * * *', timezone: 'Asia/Yangon' }]);
+  });
 });

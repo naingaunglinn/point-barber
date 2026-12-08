@@ -229,6 +229,40 @@ const PART8: Record<string, Schema> = {
     },
   },
   RemoveRequest: { properties: { reason: { type: ['string', 'null'], maxLength: 1000 } } },
+  // add-notifications-inbox task 6.11 - P8.NTF.01 - 05 (`Notification` and `ReadAllRequest` of part8-platform.yaml;
+  // the page, the count and the read-all answer are inline objects there, components here). `total` is pinned to
+  // null by P8.NTF.01 ("a count under the filters is not cheap"), narrower than the YAML's integer-or-null.
+  Notification: {
+    required: ['id', 'type_code', 'category', 'template_key', 'payload', 'created_at', 'read_at'],
+    properties: {
+      id: uuid,
+      type_code: { type: 'string' },
+      category: { type: 'integer', enum: [1, 2, 3, 4, 5, 6] },
+      template_key: { type: 'string' },
+      payload: { type: 'object' },
+      link_path: { type: ['string', 'null'] },
+      entity_type: { type: ['string', 'null'] },
+      entity_id: { type: ['string', 'null'], format: 'uuid' },
+      branch_id: { type: ['string', 'null'], format: 'uuid' },
+      created_at: dateTime,
+      read_at: { type: ['string', 'null'], format: 'date-time' },
+    },
+  },
+  NotificationPage: {
+    required: ['items', 'next_cursor', 'unread_count'],
+    properties: {
+      items: { type: 'array', items: { type: 'object' } },
+      next_cursor: { type: ['string', 'null'] },
+      total: { type: 'null' },
+      unread_count: { type: 'integer' },
+    },
+  },
+  UnreadCount: { required: ['count'], properties: { count: { type: 'integer' } } },
+  ReadAllRequest: { properties: { up_to: dateTime } },
+  ReadAllResult: {
+    required: ['updated_count', 'unread_count'],
+    properties: { updated_count: { type: 'integer' }, unread_count: { type: 'integer' } },
+  },
 };
 
 const generated = (buildOpenApiDocument('0.1.0').components as { schemas: Record<string, Schema> })
@@ -278,5 +312,27 @@ describe('generated schemas = OpenAPI Part 8 (add-attachments-upload task 1.5 ·
   it.each(Object.keys(PART8))('%s', (name) => {
     expect(generated[name], name).toBeDefined();
     expectParity(PART8[name] as Schema, generated[name] as Schema, name);
+  });
+});
+
+// add-notifications-inbox task 6.11 — the five operations of the bell as OpenAPI Part 8 lists them: the method, the
+// operation id and `x-permission: self` (the three writes also carry the CSRF header).
+describe('the bell paths = OpenAPI Part 8 (add-notifications-inbox task 6.11)', () => {
+  const paths = buildOpenApiDocument('0.1.0').paths as Record<
+    string,
+    Record<string, { operationId: string; 'x-permission': string; parameters?: { name: string }[] }>
+  >;
+  it.each([
+    ['/notifications', 'get', 'notificationList', false],
+    ['/notifications/unread-count', 'get', 'notificationUnreadCount', false],
+    ['/notifications/read-all', 'post', 'notificationReadAll', true],
+    ['/notifications/{id}/read', 'post', 'notificationRead', true],
+    ['/notifications/{id}', 'delete', 'notificationDelete', true],
+  ])('%s %s is %s', (path, method, operationId, csrf) => {
+    const operation = paths[path]?.[method];
+    expect(operation?.operationId).toBe(operationId);
+    expect(operation?.['x-permission']).toBe('self');
+    const names = (operation?.parameters ?? []).map((parameter) => parameter.name);
+    expect(names.includes('X-Requested-With')).toBe(csrf);
   });
 });

@@ -243,7 +243,7 @@ export const notificationUpdated = defineRealtimeEvent({
   name: 'notification.updated',
   payload: z.strictObject({
     notification_id: z.uuid(),
-    action: z.enum(['read', 'deleted']),
+    change: z.enum(['read', 'deleted']),
     unread_count: z.int().min(0),
   }),
   entity: null,
