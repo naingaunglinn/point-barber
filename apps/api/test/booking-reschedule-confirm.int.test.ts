@@ -43,11 +43,11 @@ interface Confirmed {
   readonly ends_at: string;
   readonly total_amount: number;
   readonly updated_at: string;
-  readonly booked_employee_id: string;
+  readonly booked_employee: { id: string };
   readonly items: {
     id: string;
     sort_order: number;
-    service_id: string;
+    service: { id: string };
     unit_price_amount: number;
   }[];
   readonly warnings: unknown[];
@@ -213,7 +213,7 @@ describe('the price the screen showed is re-checked (D-BKG-12 · API-ERR-01)', (
     });
     expect(res.status).toBe(200);
     const body = confirmed(res);
-    expect([body.total_amount, body.booked_employee_id, body.warnings]).toStrictEqual([
+    expect([body.total_amount, body.booked_employee.id, body.warnings]).toStrictEqual([
       8000,
       E.E005,
       [],
@@ -262,7 +262,7 @@ describe('the item rows (owner A2 · D-DAT-05)', () => {
     expect(res.status).toBe(200);
     const body = confirmed(res);
     expect(body.total_amount).toBe(13000);
-    expect(body.items.map((item) => [item.service_id, item.unit_price_amount])).toStrictEqual([
+    expect(body.items.map((item) => [item.service.id, item.unit_price_amount])).toStrictEqual([
       [S.HAIRCUT, 10000],
       [S.SHAVE, 3000],
     ]);
