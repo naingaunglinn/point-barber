@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ScopeType } from '@point/shared';
 
@@ -11,6 +11,11 @@ import { useEmployeeAccess, useHasEmployeeCode } from './access';
 // add-employee-documents task 1.4 / 1.5 — "`employee.documents` is a private special code …" (ADR-011 #4 ·
 // ADR-012 A1-1): the web gate of Team › Employees counts a company-scope grant of the private code and
 // ignores a branch-scope one.
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/employees',
+  useSearchParams: () => new URLSearchParams(),
+}));
 afterEach(cleanup);
 
 function Probe() {
