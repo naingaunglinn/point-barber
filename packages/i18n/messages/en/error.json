@@ -1,4 +1,5 @@
 {
+  "active_booking_exists": "This phone number already has an upcoming booking. Use your booking link to change it, or call the branch.",
   "adjustment_target_invalid": "This payment or line cannot be corrected here.",
   "already_clocked_in": "You're already clocked in at this branch.",
   "already_exists": "This already exists. Check the value and try again.",
@@ -21,6 +22,8 @@
   "branch_location_missing": "This branch has no location yet. Ask your manager to record your attendance.",
   "branch_required": "Choose the branch you are working at.",
   "branches_required": "Choose at least one branch",
+  "captcha_failed": "Too many attempts from this connection. Please wait a few minutes or call the branch.",
+  "captcha_unavailable": "Online booking is temporarily unavailable. Please call the branch.",
   "cash_income_requires_branch": "A cash income needs a branch.",
   "cash_out_converted": "This cash out was already charged to expense, so it can't be changed.",
   "cash_out_has_returns": "This cash out has returns. Cancel them first.",
@@ -178,6 +181,7 @@
   "times_required": "Enter the opening and closing times.",
   "too_big": "This value is too long or too large — maximum {maximum}.",
   "too_far": "You're {distance} m from {branch}; you need to be within {radius} m",
+  "too_many_services": "You chose more services than can be booked online. Remove some, or call the branch.",
   "too_small": "This value is too short or too small — minimum {minimum}.",
   "total_changed": "The total has changed. Check it and finish again.",
   "transport_line_locked": "The transport fee line cannot be removed.",

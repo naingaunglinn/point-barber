@@ -4,6 +4,8 @@
 // Keep sorted; new entries go in their sorted place (a test fails otherwise). One comment line per
 // code: the change and the spec or decision it comes from.
 export const ErrorCode = {
+  // add-public-booking-modal — API-ERR-02 · Part 3 §9 · D-BKG-09 · FE-BK-11 (task 1.3; 422, no details)
+  ACTIVE_BOOKING_EXISTS: 'active_booking_exists',
   // add-sale-adjustments — API-ERR-02
   ADJUSTMENT_TARGET_INVALID: 'adjustment_target_invalid',
   // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
@@ -48,6 +50,10 @@ export const ErrorCode = {
   BRANCH_LOCATION_MISSING: 'branch_location_missing',
   // add-stock-levels-usage — Part 6 §12 · API-ERR-02 · P6-RULE-06 (task 1.4; usage branch not found)
   BRANCH_REQUIRED: 'branch_required',
+  // add-public-booking-modal — API-ERR-02 · Part 3 §9 · P3-RULE-10 (task 1.3; 403, also a filled honeypot)
+  CAPTCHA_FAILED: 'captcha_failed',
+  // add-public-booking-modal — API-ERR-02 · Part 3 §9 · FE-BK-16 (task 1.3; 503)
+  CAPTCHA_UNAVAILABLE: 'captcha_unavailable',
   // add-expenses-incomes — Part 7 §12 · API-ERR-02 · P7-RULE-16 (task 1.4; 422, a cash manual income has no branch)
   CASH_INCOME_REQUIRES_BRANCH: 'cash_income_requires_branch',
   // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
@@ -347,6 +353,8 @@ export const ErrorCode = {
   TIMES_REQUIRED: 'times_required',
   // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
   TOO_FAR: 'too_far',
+  // add-public-booking-modal — API-ERR-02 · Part 3 §9 · owner PB2 / PB7 (task 1.3; 422; text proposed in the pull request, S18)
+  TOO_MANY_SERVICES: 'too_many_services',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   TOTAL_CHANGED: 'total_changed',
   // add-booking-visit-start — API-ERR-02 · Part 4 §11 · P4.SAL.06 · P4-RULE-04 (task 1.2)
