@@ -20,6 +20,7 @@ import {
   isInventoryNameTaken,
   isLeaveOverlap,
   isLeaveTypeNameTaken,
+  isPayrollCategoryNameTaken,
   isOptionNameTaken,
   isPaymentMethodTaken,
   isPaymentReferenceConflict,
@@ -70,6 +71,8 @@ function toProblem(error: unknown): ProblemException | null {
   if (isOptionNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // The same for a cancel reason's Myanmar name (add-booking-cancel-reasons design D6).
   if (isCancelReasonNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
+  // A payroll line category's Myanmar name another non-archived category holds (add-salaries-pay-tab D8).
+  if (isPayrollCategoryNameTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // A code text the company already holds, archived or not (add-discount-codes design D3).
   if (isDiscountCodeTaken(error)) return new ProblemException(ErrorCode.ALREADY_EXISTS, 409);
   // A name, SKU or reason name of the Part 6 masters (add-product-catalogue design D8).

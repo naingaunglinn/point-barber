@@ -620,3 +620,112 @@ export function movementsDetail(): ReportTable {
     total_rows: 10,
   });
 }
+
+/** ③ on 05/Oct at B3: 47,000 collected (cash 26,000, KBZPay 21,000), 15,000 checked and 6,000 not, with an optional detail. */
+export function paymentsAnswer(
+  over: { detail?: ReportTable; compare?: boolean } = {},
+): ReportResult {
+  const comparison =
+    over.compare === true
+      ? {
+          previous_value: 8_000,
+          change_percent: 487.5,
+          previous_from: '2026-10-04',
+          previous_to: '2026-10-04',
+        }
+      : null;
+  return reportResultSchema.parse({
+    report_key: 'payments',
+    period: { from: '2026-10-05', to: '2026-10-05' },
+    scope: { level: 'branches', branch_ids: [BRANCH_IDS.B3] },
+    filters: {},
+    summary: [
+      metric('collected_amount', 47_000, 'money', comparison),
+      metric('cash_amount', 26_000, 'money'),
+      metric('noncash_amount', 21_000, 'money'),
+      metric('verified_amount', 15_000, 'money'),
+      metric('verified_count', 1, 'count'),
+      metric('unverified_amount', 6_000, 'money'),
+      metric('unverified_count', 1, 'count'),
+      metric('verified_after_close_count', 0, 'count'),
+      metric('overpayment_returns_amount', 0, 'money'),
+      metric('collected_by_other_count', 1, 'count'),
+    ],
+    breakdowns: [
+      table({
+        key: 'by_method',
+        columns: [
+          column('method', 'string', 'payments'),
+          column('payments_count', 'count', 'payments'),
+          column('amount', 'money', 'payments'),
+        ],
+        rows: [
+          {
+            method: cell('0199a3f2-0000-7000-8009-0000000000c1', 'ငွေသား', 'Cash'),
+            payments_count: 3,
+            amount: 26_000,
+          },
+          {
+            method: cell('0199a3f2-0000-7000-8009-0000000000c2', 'KBZPay', 'KBZPay'),
+            payments_count: 2,
+            amount: 21_000,
+          },
+        ],
+        totals: { amount: 47_000 },
+      }),
+      table({
+        key: 'by_collector',
+        columns: [
+          column('collector', 'employee', 'payments'),
+          column('payments_count', 'count', 'payments'),
+          column('amount', 'money', 'payments'),
+        ],
+        rows: [
+          { collector: KO_MIN, payments_count: 2, amount: 20_000 },
+          { collector: KO_AUNG, payments_count: 1, amount: 15_000 },
+        ],
+      }),
+    ],
+    detail: over.detail ?? null,
+    flags: [],
+    notes: [],
+    generated_at: GENERATED_AT,
+  });
+}
+
+/** The `payments` detail of ③: S2's KBZPay (checked) and S3's KBZPay (checked after the close). */
+export function paymentsDetail(): ReportTable {
+  return table({
+    key: 'payments',
+    columns: [
+      column('receipt_number', 'string', 'payments'),
+      column('received_at', 'datetime', 'payments'),
+      column('effective_method', 'string', 'payments'),
+      column('amount', 'money', 'payments'),
+      column('reference', 'string', 'payments'),
+      column('verified_by', 'employee', 'payments'),
+      column('after_close', 'boolean', 'payments'),
+    ],
+    rows: [
+      {
+        receipt_number: 'B3-2026-OCT-00004',
+        received_at: '2026-10-05T13:30:00.000+06:30',
+        effective_method: cell('0199a3f2-0000-7000-8009-0000000000c2', 'KBZPay', 'KBZPay'),
+        amount: 6_000,
+        reference: 'KBZ0001234568',
+        verified_by: null,
+        after_close: false,
+      },
+      {
+        receipt_number: 'B3-2026-OCT-00002',
+        received_at: '2026-10-05T10:42:00.000+06:30',
+        effective_method: cell('0199a3f2-0000-7000-8009-0000000000c2', 'KBZPay', 'KBZPay'),
+        amount: 15_000,
+        reference: 'KBZ0001234567',
+        verified_by: KO_MIN,
+        after_close: true,
+      },
+    ],
+    totals: { amount: 21_000 },
+  });
+}

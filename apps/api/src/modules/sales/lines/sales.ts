@@ -33,6 +33,8 @@ import { type ChargeRates, type SaleTotals, computeSaleTotals } from '../totals/
 export const SALE_ITEM_ADD = 'sale.item_add';
 export const SALE_ITEM_REMOVE = 'sale.item_remove';
 export const SALE_ITEM_UPDATE = 'sale.item_update';
+/** P4.SAL.07 — the price of a line (P4-RULE-21). */
+export const SALE_PRICE_OVERRIDE = 'sale.price_override';
 
 @Injectable()
 export class Sales {
@@ -295,6 +297,29 @@ export class Sales {
         params: { branch_id: sale.branch_id, product_id: productId, quantity_on_hand: projected },
       },
     ];
+  }
+
+  /**
+   * The charged price of a line, the totals after (P4.SAL.07 · design D1 steps 7 – 8): `reason` and `byUserId`
+   * are null for a reset to the list price. The list price and the description stay.
+   */
+  async setLinePrice(
+    tx: Tx,
+    saleId: string,
+    itemId: string,
+    change: {
+      readonly unit_price: bigint;
+      readonly reason: string | null;
+      readonly by_user_id: string | null;
+    },
+  ): Promise<void> {
+    await this.items.setPrice(tx, itemId, {
+      unit_price_amount: change.unit_price,
+      reason: change.reason,
+      by_user_id: change.by_user_id,
+      at: this.clock.now(),
+    });
+    await this.recomputeTotals(tx, saleId);
   }
 
   /** Marks a line removed (the row stays — D-DAT-05) and recomputes the totals. */

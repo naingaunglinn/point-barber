@@ -7,6 +7,7 @@ import type { Locale } from '@point/i18n';
 import type { MeResponse } from '@point/shared';
 import { UnsavedChangesProvider } from '@point/ui';
 
+import { InboxCountsProvider } from '../lib/inbox/counts';
 import { BranchProvider, startBranchOf } from '../lib/session/branch';
 import { GrantsProvider } from '../lib/session/grants';
 import { ME_QUERY_KEY } from '../lib/session/use-me';
@@ -48,7 +49,10 @@ export function renderPos(
         value={{ branchId, setBranchId: () => undefined, startBranch: startBranchOf(me, branchId) }}
       >
         {/* The guard of the signed-in area (add-unsaved-changes-guard design D2), as SessionLayer mounts it. */}
-        <UnsavedChangesProvider>{ui}</UnsavedChangesProvider>
+        <UnsavedChangesProvider>
+          {/* The counts of the approvals tabs, as SessionLayer mounts them (add-notifications-inbox D12). */}
+          <InboxCountsProvider>{ui}</InboxCountsProvider>
+        </UnsavedChangesProvider>
       </BranchProvider>
     </GrantsProvider>,
     { client, locale },

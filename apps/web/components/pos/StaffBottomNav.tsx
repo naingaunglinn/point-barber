@@ -5,6 +5,7 @@ import {
   CalendarCheck,
   ChartColumn,
   Globe,
+  Inbox,
   Menu,
   Package,
   Plus,
@@ -19,6 +20,8 @@ import { BottomNav, type ShellModule, useGuardedRouter } from '@point/ui';
 import { useAttendanceQrAccess } from '../../lib/attendance/access';
 import { useCustomerAccess } from '../../lib/customers/access';
 import { useHasEmployeeCode } from '../../lib/employees/access';
+import { useInboxTabs } from '../../lib/inbox/registry';
+import { useInboxTotal } from '../../lib/inbox/counts';
 import { useHasLeaveCode } from '../../lib/leave/access';
 import { useHasReports } from '../../lib/reports/access';
 import { useScheduleAccess } from '../../lib/schedule/access';
@@ -67,6 +70,7 @@ export function useStaffRail(): {
   const tWebsite = useTranslations('website.nav');
   const tStock = useTranslations('stock.nav');
   const tReports = useTranslations('reports.nav');
+  const tInbox = useTranslations('inbox');
   const pathname = usePathname();
   const count = useOpenVisits().data?.length ?? 0;
   const customers = useCustomerAccess().any;
@@ -75,6 +79,8 @@ export function useStaffRail(): {
   const leaves = useHasLeaveCode();
   const employees = useHasEmployeeCode();
   const reports = useHasReports();
+  const approvals = useInboxTabs().length > 0;
+  const approvalsTotal = useInboxTotal();
   const teamItems = [
     ...(schedules ? [{ key: 'schedule', label: tTeam('schedule'), href: '/team/schedule' }] : []),
     ...(leaves ? [{ key: 'leave', label: tTeam('leave'), href: '/team/leave' }] : []),
@@ -110,6 +116,20 @@ export function useStaffRail(): {
           { key: 'receipts', label: tReceipts('title'), href: '/receipts' },
         ],
       },
+      // Approvals (add-notifications-inbox design D12 · AD-NAV-01 · AD-NTF-05): after Today, only for a user
+      // with at least one visible tab; the badge is the sum of the visible tabs' counts.
+      ...(approvals
+        ? [
+            {
+              key: 'approvals',
+              label: tInbox('nav'),
+              icon: <Inbox />,
+              href: '/approvals',
+              testId: 'nav-approvals',
+              ...(approvalsTotal > 0 ? { badge: approvalsTotal } : {}),
+            },
+          ]
+        : []),
       ...(customers
         ? [{ key: 'customers', label: tCustomer('title'), icon: <Users />, href: '/customers' }]
         : []),
@@ -177,21 +197,23 @@ export function useStaffRail(): {
     activeKey:
       pathname.startsWith('/today') || pathname.startsWith('/receipts')
         ? 'today'
-        : pathname.startsWith('/customers')
-          ? 'customers'
-          : stock !== undefined
-            ? 'stock'
-            : pathname.startsWith('/team') || pathname.startsWith('/employees')
-              ? 'team'
-              : pathname.startsWith('/reports')
-                ? 'reports'
-                : money !== undefined
-                  ? 'money'
-                  : website !== undefined
-                    ? 'website'
-                    : setting !== undefined
-                      ? 'settings'
-                      : undefined,
+        : pathname.startsWith('/approvals')
+          ? 'approvals'
+          : pathname.startsWith('/customers')
+            ? 'customers'
+            : stock !== undefined
+              ? 'stock'
+              : pathname.startsWith('/team') || pathname.startsWith('/employees')
+                ? 'team'
+                : pathname.startsWith('/reports')
+                  ? 'reports'
+                  : money !== undefined
+                    ? 'money'
+                    : website !== undefined
+                      ? 'website'
+                      : setting !== undefined
+                        ? 'settings'
+                        : undefined,
     activeItemKey: pathname.startsWith('/receipts')
       ? 'receipts'
       : pathname.startsWith('/today')
@@ -217,6 +239,9 @@ export function StaffBottomNav() {
   const open = useOpenVisits();
   const count = open.data?.length ?? 0;
   const customers = useCustomerAccess().any;
+  const approvals = useInboxTabs().length > 0;
+  const approvalsTotal = useInboxTotal();
+  const tInbox = useTranslations('inbox');
   const today = {
     key: 'today',
     label: t('title'),
@@ -230,6 +255,15 @@ export function StaffBottomNav() {
     icon: <Users />,
     href: '/customers',
   };
+  // Approvals (add-notifications-inbox design D12 · AD-NAV-01): before More, for a user with a visible tab.
+  const approval = {
+    key: 'approvals',
+    label: tInbox('nav'),
+    icon: <Inbox />,
+    href: '/approvals',
+    testId: 'nav-approvals',
+    ...(approvalsTotal > 0 ? { badge: approvalsTotal } : {}),
+  };
   const more = { key: 'more', label: tAction('more'), icon: <Menu />, href: '/more' };
   return (
     <BottomNav
@@ -238,11 +272,21 @@ export function StaffBottomNav() {
           ? 'today'
           : pathname.startsWith('/customers')
             ? 'customers'
-            : pathname.startsWith('/more')
-              ? 'more'
-              : undefined
+            : pathname.startsWith('/approvals')
+              ? 'approvals'
+              : pathname.startsWith('/more')
+                ? 'more'
+                : undefined
       }
-      items={customers ? [today, customer, more] : [today, more]}
+      items={
+        customers
+          ? approvals
+            ? [today, customer, approval, more]
+            : [today, customer, more]
+          : approvals
+            ? [today, approval, more]
+            : [today, more]
+      }
       centre={{ label: t('nav.start'), icon: <Plus />, onPress: () => router.push('/visits/new') }}
     />
   );

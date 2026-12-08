@@ -22,6 +22,7 @@ import { type TransferRow, TransfersRepository } from '../repositories/transfers
 import { StockLedger } from '../stock/stock-ledger.js';
 import { TransferChecks, assertFresh, invalidTransition } from './transfer-checks.js';
 import { TransferDtos } from './transfer-dtos.js';
+import { TransferEvents } from './transfer-notifier.js';
 import { TRANSFER_ENTITY } from './transfer-writes.js';
 
 // P6.TRF.07 — Send (add-stock-transfers design D3 · D6 · P6-RULE-02 / 03 / 09 / 12 · owner D5 · TR2 ★): the transfer
@@ -40,6 +41,7 @@ export class TransferSend {
     private readonly dtos: TransferDtos,
     private readonly audit: Audit,
     private readonly clock: Clock,
+    private readonly events: TransferEvents,
   ) {}
 
   send(
@@ -95,6 +97,7 @@ export class TransferSend {
         updated_at: at,
       });
       const row = await this.sent(tx, id);
+      await this.events.sent(tx, row, lines.length, actor.user_id);
       const inactive: WarningDto[] = levels
         .filter((level) => level.product_status === ProductStatus.INACTIVE)
         .map((level) => ({ code: 'inactive_product', params: { product_id: level.product_id } }));

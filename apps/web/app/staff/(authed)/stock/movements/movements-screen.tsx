@@ -37,6 +37,8 @@ import { MovementDrawer } from '../../../../../components/stock/MovementDrawer';
 import { MovementReference } from '../../../../../components/stock/MovementReference';
 import { ProductPicker } from '../../../../../components/stock/ProductPicker';
 import { screenProblem } from '../../../../../lib/pos/problem';
+import { useRealtime } from '../../../../../lib/realtime/use-realtime';
+import { STOCK_REALTIME_MAP } from '../../../../../lib/stock/stock-map';
 import { useBranch } from '../../../../../lib/session/branch';
 import { MainQueryState, RefusedPage } from '../../../../../lib/session/main-query-state';
 import { useMe } from '../../../../../lib/session/use-me';
@@ -72,6 +74,7 @@ function cardFields(first: ReactNode, rest: readonly ReactNode[]): CardFields {
 
 function MovementsList({ openId }: { readonly openId: string | undefined }) {
   const t = useTranslations('stock.movements');
+  useRealtime(STOCK_REALTIME_MAP);
   const tType = useTranslations('status.movementType');
   const tRecompute = useTranslations('stock.recompute');
   const raw = useLocale();

@@ -11,6 +11,7 @@ import {
   bookingItemSchema,
   bookingSchema,
   myBookingsQuerySchema as myQuery,
+  rescheduleRequestSchema as reschedule,
 } from './booking.js';
 
 // add-staff-booking task 2.1 — the P3.BKG.03 – 06 schemas at each bound (API Part 3 v1.4 · OpenAPI `BookingCreate` ·
@@ -318,5 +319,78 @@ describe('the Booking answer (OpenAPI `Booking`, `BookingCreated`)', () => {
     };
     expect(bookingCancelInfoSchema.safeParse(cancel).success).toBe(true);
     expect(bookingCancelInfoSchema.safeParse({ ...cancel, actor: 4 }).success).toBe(false);
+  });
+});
+
+// add-booking-reschedule-cancel task 1.2 — the P3.BKG.07 / 08 schemas (OpenAPI `RescheduleRequest` · design D3 · D5 · RC-1 ★ · API-ERR-03).
+const ID2 = '0199b2a4-6c00-7000-8000-000000000002';
+const UPDATED = '2026-10-05T09:30:00.123+06:30';
+const move = (change: Record<string, unknown> = {}) => ({
+  starts_at: AT,
+  expected_updated_at: UPDATED,
+  ...change,
+});
+
+describe('rescheduleRequestSchema — the body (P3.BKG.07 / 08)', () => {
+  it('Scenario: starts_at and expected_updated_at are enough; items omitted means every item kept', () => {
+    const parsed = reschedule.parse(move());
+    expect(parsed.items).toBeUndefined();
+  });
+
+  it('Scenario: No expected_updated_at names it', () => {
+    expect(fails(reschedule, { starts_at: AT })).toStrictEqual([
+      'expected_updated_at:invalid_type',
+    ]);
+  });
+
+  it('Scenario: An empty item list is too_small on items', () => {
+    expect(fails(reschedule, move({ items: [] }))).toStrictEqual(['items:too_small']);
+  });
+
+  it('Scenario: The same booking_item_id twice is one issue on the second place', () => {
+    const items = [
+      { booking_item_id: ID, service_id: ID },
+      { booking_item_id: ID, service_id: ID2 },
+    ];
+    expect(fails(reschedule, move({ items }))).toStrictEqual(['items.1.booking_item_id:custom']);
+  });
+
+  it('Scenario: Added items (no id) may repeat a service', () => {
+    const items = [
+      { service_id: ID },
+      { service_id: ID },
+      { booking_item_id: null, service_id: ID },
+    ];
+    expect(reschedule.safeParse(move({ items })).success).toBe(true);
+  });
+
+  it('Scenario: A branch, a customer or a phone is stripped — a reschedule never changes them', () => {
+    const parsed = reschedule.parse(move({ branch_id: ID, customer_id: ID, phone: '09 1' }));
+    expect(parsed).not.toHaveProperty('branch_id');
+    expect(parsed).not.toHaveProperty('customer_id');
+    expect(parsed).not.toHaveProperty('phone');
+  });
+
+  it('Scenario: An address on a request that says BRANCH is refused on that member', () => {
+    expect(fails(reschedule, move({ location_type: BRANCH, home_address: 'No. 5' }))).toStrictEqual(
+      ['home_address:custom'],
+    );
+    expect(
+      fails(reschedule, move({ location_type: BRANCH, home_address_note: 'blue gate' })),
+    ).toStrictEqual(['home_address_note:custom']);
+    expect(reschedule.safeParse(move({ location_type: BRANCH, home_address: null })).success).toBe(
+      true,
+    );
+  });
+
+  it('Scenario: expected_total_amount is a whole kyat ≥ 0 or null', () => {
+    expect(reschedule.safeParse(move({ expected_total_amount: 8000 })).success).toBe(true);
+    expect(reschedule.safeParse(move({ expected_total_amount: null })).success).toBe(true);
+    expect(fails(reschedule, move({ expected_total_amount: 8000.5 }))).toStrictEqual([
+      'expected_total_amount:invalid_type',
+    ]);
+    expect(fails(reschedule, move({ expected_total_amount: -1 }))).toStrictEqual([
+      'expected_total_amount:too_small',
+    ]);
   });
 });
