@@ -228,7 +228,7 @@ describe('release, audit and event (P3-RULE-13 · API-AUD-01 · API-RT-03)', () 
       block: { starts_at: '2026-10-05T14:00:00+06:30', ends_at: '2026-10-05T14:30:00+06:30' },
     });
     const slots = await w.get(
-      null,
+      who.hnin,
       `/availability/slots?branch_id=${B3}&employee_id=${E.E004}&item=${S.HAIRCUT}&date=2026-10-05`,
     );
     expect(slots.status).toBe(200);
