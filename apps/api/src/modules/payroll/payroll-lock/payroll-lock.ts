@@ -26,6 +26,23 @@ export class PayrollLock {
   ) {}
 
   /**
+   * The shared payroll lock, held to commit (P5-RULE-10 · API-IDEM-06): Calculate takes it first, so that
+   * the carry and the pending balances read a stable set of other runs. It never waits for another shared
+   * holder; it waits for `lockExclusive`.
+   */
+  async lockShared(tx: Tx): Promise<void> {
+    await this.repository.lockPayrollShared(tx, await this.company.id(tx));
+  }
+
+  /**
+   * The exclusive payroll lock, held to commit: finalize and reopen of add-payroll-finalize-pay take it. It
+   * waits for every shared holder and blocks new ones.
+   */
+  async lockExclusive(tx: Tx): Promise<void> {
+    await this.repository.lockPayrollExclusive(tx, await this.company.id(tx));
+  }
+
+  /**
    * The shared payroll lock, then the last frozen period: a date on or before its end → 423
    * `payroll_finalized` with that run (P5-RULE-03 · P5-RULE-10, add-commission-plans design D1). It also
    * stops a date before the first frozen period, which `assertNotFinalized` (a date inside a run) lets by.
