@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { BookingCancelActor } from '@point/shared';
+
 import type { Clock } from '../../../common/clock/clock.js';
 import type { Tx, TransactionRunner } from '../../../common/database/transaction-runner.js';
 import type { DomainEvents } from '../../../common/events/domain-events.js';
@@ -58,7 +60,11 @@ function setup() {
 describe('BookingCancel.cancel — the audit argument', () => {
   it('writes booking.cancel through Audit.emit by default', async () => {
     const { cancel, audit } = setup();
-    await cancel.cancel({} as Tx, booking.id, { reason_id: reason.id, actor: 2, user_id: null });
+    await cancel.cancel({} as Tx, booking.id, {
+      reason_id: reason.id,
+      actor: BookingCancelActor.STAFF,
+      user_id: null,
+    });
     expect(audit.emitSystem).not.toHaveBeenCalled();
     expect(audit.emit).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'booking.cancel', reason: 'Customer no-show' }),
@@ -69,7 +75,7 @@ describe('BookingCancel.cancel — the audit argument', () => {
     const { cancel, audit, events, release, changes } = setup();
     await cancel.cancel({} as Tx, booking.id, {
       reason_id: reason.id,
-      actor: 3,
+      actor: BookingCancelActor.SYSTEM,
       user_id: null,
       audit: { action: 'booking.auto_cancel', source: 'system' },
     });
@@ -81,13 +87,16 @@ describe('BookingCancel.cancel — the audit argument', () => {
     expect(events.collect).toHaveBeenCalledWith(
       expect.objectContaining({
         name: 'booking.cancelled',
-        payload: expect.objectContaining({ cancelled_by_actor: 3, reason_system_code: 1 }),
+        payload: expect.objectContaining({
+          cancelled_by_actor: BookingCancelActor.SYSTEM,
+          reason_system_code: 1,
+        }),
       }),
     );
     expect(changes.markCancelled).toHaveBeenCalledWith(
       expect.anything(),
       booking.id,
-      expect.objectContaining({ actor: 3, user_id: null }),
+      expect.objectContaining({ actor: BookingCancelActor.SYSTEM, user_id: null }),
       NOW,
     );
   });

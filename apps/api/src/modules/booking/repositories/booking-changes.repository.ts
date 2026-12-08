@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Mmk } from '@point/shared';
+import { type Mmk, BookingStatus } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
 
@@ -162,7 +162,7 @@ export class BookingChangesRepository {
     await tx.bookings.update({
       where: { id },
       data: {
-        status: 0,
+        status: BookingStatus.CANCELLED,
         cancelled_at: at,
         cancel_reason_id: fields.reason_id,
         cancel_note: fields.note,
