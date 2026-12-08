@@ -62,7 +62,7 @@ export class PublicBookingCreate {
   async admit(raw: unknown, request: PublicCreateRequest): Promise<PublicCreateAdmission> {
     // Step 1: the schema; the phone is normalised here because the phone counter needs the normalised number.
     const parsed = publicBookingCreateSchema.safeParse(raw);
-    const phone = parsed.success ? normalizePhone(parsed.data.phone) : null;
+    const phone = parsed.success ? normalizePhone(parsed.data.phone) : 'phone_invalid';
 
     // Step 2: the token, before any limit.
     if (parsed.success && phone !== 'phone_invalid') {
