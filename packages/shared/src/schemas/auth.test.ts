@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
 import { branchesQuerySchema } from './branches.js';
-import { googleStartQuerySchema, otpRequestSchema, otpVerifySchema } from './auth.js';
+import {
+  googleStartQuerySchema,
+  handoffBodySchema,
+  otpRequestSchema,
+  otpVerifySchema,
+} from './auth.js';
 import { CATALOGUE_CODE_PREFIX } from './catalogue-code.js';
 import { patchMeSchema } from './me.js';
 
@@ -96,19 +101,68 @@ describe('otpVerifySchema (P1.AUTH.02)', () => {
   });
 });
 
-describe('googleStartQuerySchema (P1.AUTH.03)', () => {
-  it('takes an optional return_to string', () => {
-    expect(googleStartQuerySchema.parse({})).toStrictEqual({});
+const CHALLENGE = 'E9Mxz0Wc3rQkVb1AaH4nT6yUoPdSgLjIfZ2XeKh8N5w';
+const VERIFIER = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+
+describe('googleStartQuerySchema (P1.AUTH.03 · add-android-shell task 1.1)', () => {
+  it('defaults the client to web and keeps return_to', () => {
+    expect(googleStartQuerySchema.parse({})).toStrictEqual({ client: 'web' });
     expect(googleStartQuerySchema.parse({ return_to: '/today' })).toStrictEqual({
       return_to: '/today',
+      client: 'web',
     });
   });
 
-  it('ignores client and challenge, which this change does not have (design D7)', () => {
-    expect(
-      googleStartQuerySchema.parse({ return_to: '/today', client: 'shell', challenge: 'x' }),
-    ).toStrictEqual({ return_to: '/today' });
+  it('ignores a challenge for the web client, valid or not', () => {
+    expect(googleStartQuerySchema.parse({ challenge: 'x' }).client).toBe('web');
+    expect(fieldErrors(googleStartQuerySchema, { client: 'web', challenge: 'x' })).toStrictEqual([]);
   });
+
+  it.each(['shell', 'pwa'])('takes client=%s with a 43-character base64url challenge', (client) => {
+    expect(googleStartQuerySchema.parse({ client, challenge: CHALLENGE })).toStrictEqual({
+      client,
+      challenge: CHALLENGE,
+    });
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['empty', ''],
+    ['42 characters', CHALLENGE.slice(1)],
+    ['44 characters', `${CHALLENGE}A`],
+    ['a character outside base64url', `${CHALLENGE.slice(1)}+`],
+    ['padding', `${CHALLENGE.slice(1)}=`],
+  ])('refuses a %s challenge for the shell on the challenge member', (_name, challenge) => {
+    const errors = fieldErrors(googleStartQuerySchema, { client: 'shell', challenge });
+    expect(errors.map((error) => error.field)).toStrictEqual(['challenge']);
+  });
+
+  it('refuses an unknown client on the client member', () => {
+    expect(
+      fieldErrors(googleStartQuerySchema, { client: 'tv', challenge: CHALLENGE }).map(
+        (error) => error.field,
+      ),
+    ).toStrictEqual(['client']);
+  });
+});
+
+describe('handoffBodySchema (P1.AUTH.06 · add-android-shell task 1.1)', () => {
+  it('takes a 43-character base64url verifier and an optional label up to 100 characters', () => {
+    expect(handoffBodySchema.parse({ verifier: VERIFIER })).toStrictEqual({ verifier: VERIFIER });
+    expect(
+      handoffBodySchema.parse({ verifier: VERIFIER, device_label: 'a'.repeat(100) }).device_label,
+    ).toHaveLength(100);
+    expect(
+      fieldErrors(handoffBodySchema, { verifier: VERIFIER, device_label: 'a'.repeat(101) })[0],
+    ).toMatchObject({ field: 'device_label', code: 'too_big' });
+  });
+
+  it.each(['', VERIFIER.slice(1), `${VERIFIER}A`, `${VERIFIER.slice(1)}!`, 7, undefined])(
+    'refuses the verifier %j',
+    (verifier) => {
+      expect(fieldErrors(handoffBodySchema, { verifier })[0]?.field).toBe('verifier');
+    },
+  );
 });
 
 describe('patchMeSchema (P1.ME.02)', () => {
