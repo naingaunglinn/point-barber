@@ -134,3 +134,17 @@ describe('discount request error codes', () => {
     }
   });
 });
+
+// add-employee-documents task 1.3 — the label `permission.employee.documents` (owner answer 08/Dec/2026, point-sdd
+// #40 comment 7502758982): one text per language, the English one the owner chose.
+describe('employee documents permission label', () => {
+  it.each(LOCALES)('permission.employee.documents has a text in %s', (locale) => {
+    const t = createTranslator({ locale, messages: loadMessages(locale) });
+    expect(t('permission.employee.documents')).toMatch(/\S/);
+  });
+
+  it('permission.employee.documents is the owner text in English', () => {
+    const t = createTranslator({ locale: 'en', messages: loadMessages('en') });
+    expect(t('permission.employee.documents')).toBe('View, attach and remove staff documents');
+  });
+});

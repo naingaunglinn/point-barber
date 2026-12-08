@@ -7,6 +7,7 @@ import {
   attachmentListQuerySchema,
   attachmentSchema,
   attachmentUploadSchema,
+  documentAttachSchema,
   removeRequestSchema,
   urlQuerySchema,
 } from './attachments.js';
@@ -113,5 +114,38 @@ describe('attachmentListQuerySchema (P8.ATT.02)', () => {
     expect(
       issuesOf(attachmentListQuerySchema, { entity_type: 'uploads', entity_id: 'abc' }),
     ).toMatchObject([{ path: ['entity_id'] }]);
+  });
+});
+
+// add-employee-documents task 1.6 — "Attaching documents …": `attachment_ids` 1 to 20 uuids (API-LIM-03 ·
+// API-ERR-03 · CG-API-03); an item's field path is `attachment_ids[0]` (API-ERR-01).
+describe('documentAttachSchema (P8.DOC.02)', () => {
+  const ids = (count: number) =>
+    Array.from(
+      { length: count },
+      (_, i) => `0199a3f2-0000-7000-8a00-${String(i).padStart(12, '0')}`,
+    );
+
+  it('20 ids pass', () => {
+    expect(documentAttachSchema.safeParse({ attachment_ids: ids(20) }).success).toBe(true);
+    expect(documentAttachSchema.safeParse({ attachment_ids: ids(1) }).success).toBe(true);
+  });
+
+  it('21 ids are one too_big issue, none are one too_small issue', () => {
+    expect(issuesOf(documentAttachSchema, { attachment_ids: ids(21) })).toMatchObject([
+      { code: 'too_big', path: ['attachment_ids'], maximum: 20 },
+    ]);
+    expect(issuesOf(documentAttachSchema, { attachment_ids: [] })).toMatchObject([
+      { code: 'too_small', path: ['attachment_ids'], minimum: 1 },
+    ]);
+  });
+
+  it('a missing member is invalid_type, a text that is no uuid is invalid_format on its item', () => {
+    expect(issuesOf(documentAttachSchema, {})).toMatchObject([
+      { code: 'invalid_type', path: ['attachment_ids'] },
+    ]);
+    expect(issuesOf(documentAttachSchema, { attachment_ids: ['not-a-uuid'] })).toMatchObject([
+      { code: 'invalid_format', path: ['attachment_ids', 0] },
+    ]);
   });
 });

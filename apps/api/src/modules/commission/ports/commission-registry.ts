@@ -1,15 +1,21 @@
 import { Injectable } from '@nestjs/common';
 
-import type { AssignmentUsage, CommissionableSales, PayrollLockPort } from './commission-ports.js';
+import type {
+  AssignmentUsage,
+  CommissionableSales,
+  PayrollLockPort,
+  PublishedCommission,
+} from './commission-ports.js';
 
 // Where `sales` and `payroll` register their ports at start-up (design D1); every `commission` service
 // reads them from here. A missing port is a wiring error and throws at first use, as `VisitsRegistry`
-// does. `add-commission-estimate` (#69) adds the fourth port, `PublishedCommission`.
+// does. `add-commission-estimate` adds the fourth port, `PublishedCommission`.
 @Injectable()
 export class CommissionRegistry {
   private salesPort: CommissionableSales | undefined;
   private usagePort: AssignmentUsage | undefined;
   private lockPort: PayrollLockPort | undefined;
+  private publishedPort: PublishedCommission | undefined;
 
   useSales(port: CommissionableSales): void {
     this.salesPort = port;
@@ -21,6 +27,10 @@ export class CommissionRegistry {
 
   useLock(port: PayrollLockPort): void {
     this.lockPort = port;
+  }
+
+  usePublished(port: PublishedCommission): void {
+    this.publishedPort = port;
   }
 
   get sales(): CommissionableSales {
@@ -42,5 +52,12 @@ export class CommissionRegistry {
       throw new Error('No PayrollLockPort registered (PayrollModule not loaded)');
     }
     return this.lockPort;
+  }
+
+  get published(): PublishedCommission {
+    if (this.publishedPort === undefined) {
+      throw new Error('No PublishedCommission registered (PayrollModule not loaded)');
+    }
+    return this.publishedPort;
   }
 }
