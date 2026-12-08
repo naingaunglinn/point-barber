@@ -104,6 +104,8 @@ export interface BookingSpec {
   readonly channel?: 1 | 2;
   /** A HOME booking (location 2) with its address and transport fee (DB Part 3 `bookings_home_chk`); a shop booking unless given. */
   readonly home?: { readonly address: string; readonly transportFee: Mmk };
+  /** Minutes of block before the start and after the end (the travel of a home booking, a buffer); none unless given. */
+  readonly block?: { readonly before: number; readonly after: number };
 }
 
 /** One booking (with its items), entered by U Kyaw Zin; a CANCELLED one carries its cancel fields. */
@@ -138,8 +140,8 @@ export async function bookingAt(prisma: PrismaService | Tx, spec: BookingSpec): 
           }),
       starts_at: spec.startsAt,
       ends_at: endsAt,
-      block_starts_at: spec.startsAt,
-      block_ends_at: endsAt,
+      block_starts_at: new Date(spec.startsAt.getTime() - (spec.block?.before ?? 0) * 60_000),
+      block_ends_at: new Date(endsAt.getTime() + (spec.block?.after ?? 0) * 60_000),
       business_date: new Date(`${businessDateOf(spec.startsAt)}T00:00:00Z`),
       status: spec.status,
       manage_token_hash: `test-${id}`,

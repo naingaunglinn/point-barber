@@ -89,6 +89,7 @@ export default defineConfig<CatalogueOptions>({
       INTERNAL_SSR_KEY: 'ci-only-ssr-key-16',
       INTERNAL_REVALIDATE_KEY: 'ci-only-revalidate-16',
       APP_ENV: 'test',
+      TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
     },
   },
 });

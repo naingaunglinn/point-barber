@@ -16,7 +16,11 @@ export {
   toQuoteDto,
 } from './price-quote/price-quote.js';
 export { type PilotCatalogueKeys, PilotCatalogue } from './pilot/pilot-catalogue.js';
-export { HomeService, PublicCatalog } from './public-catalog/public-catalog.js';
+export {
+  type BookableService,
+  HomeService,
+  PublicCatalog,
+} from './public-catalog/public-catalog.js';
 export { ServiceCatalog } from './service-list/service-catalog.js';
 export { ServiceDetail, type ServiceViewer } from './service-detail/service-detail.js';
 export { ServiceOptions, type OptionsSetResult } from './options/service-options.js';
