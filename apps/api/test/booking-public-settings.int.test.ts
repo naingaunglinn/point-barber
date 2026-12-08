@@ -1,3 +1,4 @@
+import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { type SeededApp, seededApp } from './helpers/seeded.js';
@@ -62,7 +63,7 @@ describe('add-public-booking-modal · booking · Three booking settings exist wi
   });
 
   it('Scenario: Company scope only — a branch override is refused, and a client cannot read them', async () => {
-    const branch = await put(PER_HOUR, { value: 3, branch_id: s.ids.branches.B3 });
+    const branch = await put(PER_HOUR, { value: 3, branch_id: FIXTURE_IDS.branches.B3 });
     expect([branch.status, branch.body.code]).toStrictEqual([400, 'setting_scope']);
     const client = await s.http.get('/api/v1/settings/client');
     expect(JSON.stringify(client.body)).not.toContain('public_max_services');
