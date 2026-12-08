@@ -19,7 +19,10 @@ export interface CatalogueBooking {
   readonly business_date: string;
   readonly starts_at: Date;
   readonly ends_at: Date;
-  readonly items: readonly { readonly service_id: string; readonly service_variant_id: string | null }[];
+  readonly items: readonly {
+    readonly service_id: string;
+    readonly service_variant_id: string | null;
+  }[];
 }
 
 export interface CatalogueBookingsPort {
@@ -40,7 +43,11 @@ export interface CatalogueBookingsPort {
   /** The same, holding an item of one of the variants. */
   holdingVariants(
     db: Tx,
-    query: { readonly variant_ids: readonly string[]; readonly from: string; readonly take: number },
+    query: {
+      readonly variant_ids: readonly string[];
+      readonly from: string;
+      readonly take: number;
+    },
   ): Promise<CatalogueBooking[]>;
 }
 

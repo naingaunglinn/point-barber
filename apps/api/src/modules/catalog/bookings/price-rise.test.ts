@@ -63,8 +63,11 @@ const BW_HOME = booking('bw-home', KO_AUNG, '2026-10-08', { location_type: 2 });
 
 const BEFORE = [row(8000), row(10000, { employee_id: KO_AUNG })];
 const ids = (rows: readonly CatalogueBooking[]) => rows.map((found) => found.booking_id);
-const raised = (before: PriceRow[], after: PriceRow[], bookings = [BK_SU, BK_PHYO, BW_07, BW_HOME]) =>
-  ids(raisedBookings(bookings, HAIRCUT, lookup(before), lookup(after)));
+const raised = (
+  before: PriceRow[],
+  after: PriceRow[],
+  bookings = [BK_SU, BK_PHYO, BW_07, BW_HOME],
+) => ids(raisedBookings(bookings, HAIRCUT, lookup(before), lookup(after)));
 
 describe('raisedBookings', () => {
   it('Scenario: B3 Haircut 8,000 → 9,000 from 05/Oct — Ko Min’s two and the HOME booking, not Ko Aung’s own 10,000', () => {
@@ -134,7 +137,8 @@ describe('raisedBookings', () => {
   });
 
   it('a variant is read by its own rows', () => {
-    const variantRow = (amount: number, variant: string) => row(amount, { service_variant_id: variant });
+    const variantRow = (amount: number, variant: string) =>
+      row(amount, { service_variant_id: variant });
     const colour = booking('col', KO_MIN, '2026-10-06', {
       items: [{ service_id: HAIRCUT, service_variant_id: 'brown-short' }],
     });

@@ -2,7 +2,7 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 
 import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
-import { CatalogModule } from '../catalog/index.js';
+import { CatalogModule, CatalogueBookings } from '../catalog/index.js';
 import { BranchUsage, PeopleModule, StatusWarnings } from '../people/index.js';
 import {
   ClosureBookings,
@@ -26,6 +26,7 @@ import { BookingPricing } from './bookings/booking-pricing.js';
 import { BookingReplayInterceptor } from './bookings/booking-replay.interceptor.js';
 import { BookingTokenLock } from './bookings/booking-token-lock.js';
 import { BookingView } from './bookings/booking-view.js';
+import { BookingsForCatalogue } from './bookings/bookings-for-catalogue.js';
 import { BookedBlocks } from './bookings/booked-blocks.js';
 import { BookingAccess } from './bookings/booking-access.js';
 import { BookingsController, MyBookingsController } from './bookings/bookings.controller.js';
@@ -51,6 +52,7 @@ import { BookingChangesRepository } from './repositories/booking-changes.reposit
 import { BookingsRepository } from './repositories/bookings.repository.js';
 import { BusyBlocksRepository } from './repositories/busy-blocks.repository.js';
 import { CancelReasonsRepository } from './repositories/cancel-reasons.repository.js';
+import { CatalogueBookingsRepository } from './repositories/catalogue-bookings.repository.js';
 import { CustomerBookingsRepository } from './repositories/customer-bookings.repository.js';
 import { CustomersRepository } from './repositories/customers.repository.js';
 
@@ -108,6 +110,8 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingPricing,
     BookingTokenLock,
     BookingView,
+    CatalogueBookingsRepository,
+    BookingsForCatalogue,
     BookingReplayInterceptor,
     FutureBookingWarnings,
     BookingsReportRepository,
@@ -149,10 +153,14 @@ export class BookingModule implements OnModuleInit {
     private readonly futureBookings: FutureBookingWarnings,
     private readonly reportRegistry: ReportRegistry,
     private readonly bookingsReport: BookingsCustomersReport,
+    private readonly catalogueBookings: CatalogueBookings,
+    private readonly forCatalogue: BookingsForCatalogue,
     private readonly notifier: BookingNotifier,
   ) {}
 
   onModuleInit(): void {
+    // add-booking-config-warnings design D1: `catalog` declares the port, `booking` answers it.
+    this.catalogueBookings.use(this.forCatalogue);
     // Report ⑨ on the shell of `platform/reports` (add-reports-operations design D1).
     this.bookingsReport.register(this.reportRegistry);
     // add-staff-booking design D7: `booking.created` → the notification `booking.new` (after commit, best effort).

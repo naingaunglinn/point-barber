@@ -6,6 +6,7 @@ import {
   type PriceGridDto,
   type PriceGridWrite,
   ServicePricingMode,
+  type WarningDto,
   branchRoom,
   moneyFromWire,
   todayMmt,
@@ -20,6 +21,11 @@ import { ProblemException } from '../../../common/http/problem.exception.js';
 import { isUuid, uuidV7 } from '../../../common/http/uuid-v7.js';
 import { BranchCodes, Assignments } from '../../people/index.js';
 import { Audit, SiteContent } from '../../platform/index.js';
+import { BookingWarningReads } from '../bookings/booking-warning-reads.js';
+import { bookingItem, priceRaisedWarning } from '../bookings/booking-warnings.js';
+import { type PriceLookup, raisedBookings } from '../bookings/price-rise.js';
+import { type PriceRow, resolvePrice } from '../price-quote/resolve-price.js';
+import { CatalogRepository } from '../repositories/catalog.repository.js';
 import { PriceWriteRepository } from '../repositories/price-write.repository.js';
 import { PriceGridReader } from './price-grid-reader.js';
 import { type GridWritePlan, type WriteCell, cellKey, planGridWrite } from './plan-grid-write.js';
@@ -39,6 +45,8 @@ export interface PriceWriteResult {
   readonly grid: PriceGridDto;
   /** At least one row was inserted, updated or archived. */
   readonly changed: boolean;
+  /** `price_raised_with_bookings` when this write raised the price of BOOKED bookings (owner BW4); else []. */
+  readonly warnings: WarningDto[];
 }
 
 export interface PriceWriteOptions {
@@ -47,6 +55,12 @@ export interface PriceWriteOptions {
   /** Members added to the audit diff beside `location_type` and `effective_from` (`from_branch_id`). */
   readonly diff?: Readonly<Record<string, unknown>>;
 }
+
+/** The price in force for a booking's key, from rows read at one moment (P2-RULE-03 resolution). */
+const lookupOf =
+  (rows: readonly PriceRow[]): PriceLookup =>
+  (key) =>
+    resolvePrice(rows, key)?.row.price_amount ?? null;
 
 const unprocessable = (code: ErrorCode) => new ProblemException(code, 422);
 
@@ -62,15 +76,20 @@ export class PriceGridWriter {
     private readonly audit: Audit,
     private readonly events: DomainEvents,
     private readonly clock: Clock,
+    private readonly catalogue: CatalogRepository,
+    private readonly bookingReads: BookingWarningReads,
   ) {}
 
   /** P2.PRC.02 — the whole transaction of a PUT; a race on the DB exclusion is 409 `price_overlap`. */
-  async put(serviceId: string, body: PriceGridWrite): Promise<PriceGridDto> {
+  async put(
+    serviceId: string,
+    body: PriceGridWrite,
+  ): Promise<PriceGridDto & { warnings: WarningDto[] }> {
     try {
-      const { grid } = await this.runner.run((tx) =>
+      const { grid, warnings } = await this.runner.run((tx) =>
         this.write(tx, serviceId, body, { action: PRICE_SET }),
       );
-      return grid;
+      return { ...grid, warnings };
     } catch (error) {
       if (!isPriceOverlap(error)) throw error;
       throw new ProblemException(ErrorCode.PRICE_OVERLAP, 409);
@@ -105,7 +124,30 @@ export class PriceGridWriter {
     await this.repository.lockGrid(tx, key);
     const rows = await this.repository.gridRows(tx, key);
     const plan = planGridWrite(rows, cells, body.effective_from, toMmtIso(now));
-    return this.commit(tx, serviceId, body, plan, options);
+    // The BOOKED bookings of the branch from the start date on, and the prices that applied to them before the
+    // plan (owner BW4 · design D4): read after the locks, before anything is written.
+    const bookings = await this.bookingReads.holdingService(tx, {
+      service_id: serviceId,
+      from: body.effective_from,
+      branch_ids: [body.branch_id],
+    });
+    const before =
+      bookings.length === 0 ? [] : await this.priceRowsOf(tx, body.branch_id, serviceId);
+    const result = await this.commit(tx, serviceId, body, plan, options);
+    if (bookings.length === 0 || !result.changed) return result;
+    const raised = raisedBookings(
+      bookings,
+      serviceId,
+      lookupOf(before),
+      lookupOf(await this.priceRowsOf(tx, body.branch_id, serviceId)),
+    );
+    const warning = priceRaisedWarning(raised.map((row) => bookingItem(row)));
+    return { ...result, warnings: warning === null ? [] : [warning] };
+  }
+
+  /** Every non-archived price row of the service at the branch, both locations (a Shop write can raise a HOME booking). */
+  private async priceRowsOf(tx: Tx, branchId: string, serviceId: string): Promise<PriceRow[]> {
+    return (await this.catalogue.priceRows(tx, branchId, [serviceId])).get(serviceId) ?? [];
   }
 
   /**
@@ -175,7 +217,7 @@ export class PriceGridWriter {
       branch_id: target.branch_id,
       location_type: target.location_type,
     });
-    return { grid, changed: plan.operations.length > 0 };
+    return { grid, changed: plan.operations.length > 0, warnings: [] };
   }
 
   /**
