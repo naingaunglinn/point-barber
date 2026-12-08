@@ -45,6 +45,8 @@ export const NAMESPACES = [
   'receipts',
   'report',
   'reports',
+  'role',
+  'roles',
   'schedule',
   'search',
   'services',

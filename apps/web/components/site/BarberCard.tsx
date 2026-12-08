@@ -11,6 +11,7 @@ import { Button } from '@point/ui';
 import { textIn } from '../../lib/site/text-in';
 import { BookCta } from './BookCta';
 import { RatingRow } from './RatingRow';
+import { SiteImage } from './SiteImage';
 
 /** A specialty longer than this is clamped to 3 lines with *More* (FE-HOME-05); shorter ones fit anyway. */
 const CLAMP_FROM_CHARACTERS = 90;
@@ -69,14 +70,16 @@ export function BarberCard({
   return (
     <article
       data-slot="barber-card"
-      className="relative flex flex-col gap-3 overflow-hidden rounded-lg border border-border bg-card p-0 text-card-foreground hover:shadow-raised"
+      className="relative flex flex-col gap-3 overflow-hidden rounded-lg border border-border bg-card p-0 text-card-foreground transition-transform hover:shadow-raised motion-safe:[@media(hover:hover)]:hover:-translate-y-1"
     >
       {barber.photo_url === null ? null : (
-        <img
+        <SiteImage
           src={barber.photo_url}
           alt=""
+          width={400}
+          height={400}
+          sizes="(min-width: 1024px) 18rem, (min-width: 640px) 33vw, 50vw"
           className="aspect-square w-full object-cover"
-          loading="lazy"
         />
       )}
       <div className="flex flex-1 flex-col gap-3 p-4">

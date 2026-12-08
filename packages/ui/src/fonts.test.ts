@@ -12,13 +12,23 @@ const fontFaceUrls = [...tokens.matchAll(/url\('([^']+)'\) format\('woff2'\)/g)]
   m[1] === undefined ? [] : [m[1]],
 );
 
-// FE-PERF-06 · design D3: preload only the fonts used above the fold in the current language.
+// FE-PERF-06 · design D3: preload only the fonts used above the fold in the current language (owner 07/Dec/2026: the
+// site's `my` pages also preload the Latin digit fonts, Inter and Roboto).
 describe('fontPreloads', () => {
   it.each([
     ['staff', 'en', ['/fonts/manrope-latin.woff2', '/fonts/inter-latin.woff2']],
     ['staff', 'my', ['/fonts/pyidaungsu-regular.woff2', '/fonts/pyidaungsu-bold.woff2']],
     ['site', 'en', ['/fonts/archivo-black-latin.woff2', '/fonts/roboto-latin.woff2']],
-    ['site', 'my', ['/fonts/pyidaungsu-regular.woff2', '/fonts/pyidaungsu-bold.woff2']],
+    [
+      'site',
+      'my',
+      [
+        '/fonts/pyidaungsu-regular.woff2',
+        '/fonts/pyidaungsu-bold.woff2',
+        '/fonts/inter-latin.woff2',
+        '/fonts/roboto-latin.woff2',
+      ],
+    ],
   ] as const)('%s / %s preloads %j', (tree, locale, hrefs) => {
     expect(fontPreloads(tree, locale)).toEqual(hrefs.map((href) => ({ href, type: 'font/woff2' })));
   });

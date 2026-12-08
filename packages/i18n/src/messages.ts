@@ -34,6 +34,8 @@ import receiptEn from '../messages/en/receipt.json';
 import receiptsEn from '../messages/en/receipts.json';
 import reportEn from '../messages/en/report.json';
 import reportsEn from '../messages/en/reports.json';
+import roleEn from '../messages/en/role.json';
+import rolesEn from '../messages/en/roles.json';
 import scheduleEn from '../messages/en/schedule.json';
 import searchEn from '../messages/en/search.json';
 import servicesEn from '../messages/en/services.json';
@@ -82,6 +84,8 @@ import receiptMy from '../messages/my/receipt.json';
 import receiptsMy from '../messages/my/receipts.json';
 import reportMy from '../messages/my/report.json';
 import reportsMy from '../messages/my/reports.json';
+import roleMy from '../messages/my/role.json';
+import rolesMy from '../messages/my/roles.json';
 import scheduleMy from '../messages/my/schedule.json';
 import searchMy from '../messages/my/search.json';
 import servicesMy from '../messages/my/services.json';
@@ -136,6 +140,8 @@ const MESSAGES = {
     receipts: receiptsEn,
     report: reportEn,
     reports: reportsEn,
+    role: roleEn,
+    roles: rolesEn,
     schedule: scheduleEn,
     search: searchEn,
     services: servicesEn,
@@ -186,6 +192,8 @@ const MESSAGES = {
     receipts: receiptsMy,
     report: reportMy,
     reports: reportsMy,
+    role: roleMy,
+    roles: rolesMy,
     schedule: scheduleMy,
     search: searchMy,
     services: servicesMy,

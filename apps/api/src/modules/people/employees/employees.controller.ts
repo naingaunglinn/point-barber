@@ -33,7 +33,7 @@ import {
   EMPLOYEE_BRANCH_END,
   EmployeeAssignments,
 } from './employee-assignments.js';
-import { EMPLOYEE_CREATE, EmployeeCreator } from './employee-creator.js';
+import { EMPLOYEE_CREATE, EMPLOYEE_ROLE_ASSIGN, EmployeeCreator } from './employee-creator.js';
 import { EmployeeDirectory, type EmployeePage } from './employee-directory.js';
 import { EMPLOYEE_UPDATE_FIELDS } from './employee-fields.js';
 import {
@@ -68,7 +68,7 @@ export class EmployeesController {
   /** P1.EMP.02 — 201 + Location (API-DATA-10). */
   @Post()
   @Can('employee.create', { branch: 'body.branch_ids[]' })
-  @Audited({ actions: [EMPLOYEE_CREATE] })
+  @Audited({ actions: [EMPLOYEE_CREATE, EMPLOYEE_ROLE_ASSIGN] })
   async create(
     @ZBody(employeeCreateSchema) body: EmployeeCreateBody,
     @Res({ passthrough: true }) res: Response,

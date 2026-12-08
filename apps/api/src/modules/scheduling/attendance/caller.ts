@@ -11,3 +11,10 @@ export function callerEmployee(): { user_id: string; employee_id: string } {
   }
   return { user_id: context.user_id, employee_id: context.employee_id };
 }
+
+/** The caller's user id: the actor of a re-detection or a write, never null (design D5). */
+export function callerUserId(): string {
+  const userId = RequestContext.current()?.user_id;
+  if (userId === undefined) throw new ProblemException(ErrorCode.UNAUTHENTICATED, 401);
+  return userId;
+}
