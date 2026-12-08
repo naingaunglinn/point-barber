@@ -21,7 +21,8 @@ beforeAll(async () => {
   cookie = (await t.signIn('E001')).cookie;
 }, 60_000);
 afterAll(() => t.close());
-afterEach(() => resetHairColour(t.prisma));
+// BW-COL holds Brown · Short, so the combinations stay and the seed re-opens them.
+afterEach(() => resetHairColour(t.prisma, { keepVariants: true }));
 
 /** The Hair colour body without the Brown value, as the screen sends it. */
 async function withoutBrown() {
