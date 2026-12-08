@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { BookingStatus, DayPortion, LeaveStatus, type Mmk } from '@point/shared';
+import { BookingStatus, DayPortion, LeaveStatus, businessDateOf, type Mmk } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import type { FixturePerson, SeededApp } from '../helpers/seeded.js';
@@ -29,7 +29,7 @@ const dates = (from: string, to: string): string[] => {
     day <= Date.parse(`${to}T00:00:00Z`);
     day += 86_400_000
   ) {
-    out.push(new Date(day).toISOString().slice(0, 10));
+    out.push(businessDateOf(new Date(day)));
   }
   return out;
 };
