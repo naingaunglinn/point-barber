@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import type { APIRequestContext } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 import { z } from 'zod';
 
 import { expect, test } from './fixtures.js';
@@ -119,6 +119,16 @@ async function noticesOf(
     .length;
 }
 
+/** The page's socket: resolves when it opens a WebSocket to the gateway (set before the page is opened). */
+function socketOpened(page: Page, timeout = 30_000): Promise<void> {
+  return page
+    .waitForEvent('websocket', {
+      predicate: (socket) => new URL(socket.url()).pathname === '/rt/',
+      timeout,
+    })
+    .then(() => undefined);
+}
+
 test.describe('8.3 Flow "Ko Zaw sends, Ko Aung receives 4 of 5 — the card, the receipt and the difference arrive live"', () => {
   test('Ko Aung’s open Today shows the card without a reload; Ko Zaw’s list holds the receipt and U Kyaw Zin’s the difference', async ({
     browser,
@@ -131,7 +141,11 @@ test.describe('8.3 Flow "Ko Zaw sends, Ko Aung receives 4 of 5 — the card, the
 
     // Ko Aung's phone: Today is open and holds no card for the transfer yet.
     const phone = await pageAs(browser, aung, MOBILE);
+    // The page's socket is connected before the transfer is sent: an event sent earlier is not replayed.
+    const phoneSocket = socketOpened(phone.page);
     await phone.page.goto('/today');
+    await expect(phone.page.getByTestId('today')).toBeVisible();
+    await phoneSocket;
     await expect(phone.page.getByTestId('today-transfers')).toHaveCount(0);
 
     // Ko Zaw drafts T1 to all B3 staff and sends it (through the API, as his screen would).
