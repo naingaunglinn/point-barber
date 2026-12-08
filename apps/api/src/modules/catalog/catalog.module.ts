@@ -13,6 +13,7 @@ import { EligibilityMatrixReader } from './eligibility/eligibility-matrix.js';
 import { EligibilityWriter } from './eligibility/eligibility-writer.js';
 import { EligibleEmployees } from './eligibility/eligible-employees.js';
 import { EmployeeEligibilities } from './eligibility/employee-eligibilities.js';
+import { CatalogueAnnouncer } from './catalogue-announcer.js';
 import { CatalogueOrder } from './catalogue-order.js';
 import { CategoryWrites } from './category-writes/category-writes.js';
 import { CategoryWritesRepository } from './repositories/category-writes.repository.js';
@@ -57,6 +58,7 @@ import { PilotCatalogue } from './pilot/pilot-catalogue.js';
   ],
   providers: [
     CatalogRepository,
+    CatalogueAnnouncer,
     CatalogueOrder,
     CategoryWrites,
     CategoryWritesRepository,

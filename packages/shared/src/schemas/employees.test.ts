@@ -159,6 +159,25 @@ describe('employeeCreateSchema (task 1.5)', () => {
     ).toMatchObject([{ code: 'too_big', maximum: 20 }]);
   });
 
+  it('scope 2 needs at least one branch; scope 1 needs none', () => {
+    for (const branches of [[], undefined]) {
+      expect(
+        issuesOf(employeeCreateSchema, {
+          ...LIN,
+          role_assignments: [{ role_id: ROLE, scope_type: 2, branch_ids: branches }],
+        }),
+      ).toMatchObject([
+        { code: 'too_small', minimum: 1, path: ['role_assignments', 0, 'branch_ids'] },
+      ]);
+    }
+    expect(
+      employeeCreateSchema.safeParse({
+        ...LIN,
+        role_assignments: [{ role_id: ROLE, scope_type: 1 }],
+      }).success,
+    ).toBe(true);
+  });
+
   it('an unknown member is stripped (CG-API-03)', () => {
     expect(employeeCreateSchema.parse({ ...LIN, status: 1, user_id: B1 })).toEqual(LIN);
   });

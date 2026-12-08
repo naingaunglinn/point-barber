@@ -110,10 +110,11 @@ describe('add-jobs-panel · integrity.check_weekly', () => {
     const before = await counts();
     s.logs.length = 0;
     const report = await run();
+    // b5 points to `exports`, a table since DB Part 8 v1.3: checked, and dangling (no export row has its id).
     expect(report.attachments).toStrictEqual({
-      checked: baseline.attachments.checked + 4,
-      dangling: baseline.attachments.dangling + 1,
-      unchecked: baseline.attachments.unchecked + 1,
+      checked: baseline.attachments.checked + 5,
+      dangling: baseline.attachments.dangling + 2,
+      unchecked: baseline.attachments.unchecked,
       object_missing: 1,
     });
     expect(report.audit_events.checked - baseline.audit_events.checked).toBe(3);
@@ -121,6 +122,7 @@ describe('add-jobs-panel · integrity.check_weekly', () => {
     expect(report.notifications.dangling - baseline.notifications.dangling).toBe(1);
     expect(report.objects_without_row).toBe(1);
     expect(report.findings['attachments.dangling']).toContain(B(3));
+    expect(report.findings['attachments.dangling']).toContain(B(5));
     expect(report.findings['attachments.dangling']).not.toContain(B(6));
     expect(report.findings['notifications.dangling']).toContain(D1);
     expect(report.findings['attachments.object_missing']).toStrictEqual([B(4)]);
@@ -157,8 +159,9 @@ describe('add-jobs-panel · the bucket check', () => {
   });
 
   it('Scenario: a clean week logs info', async () => {
+    // b5 too: its export row does not exist, so it dangles now that `exports` is a checked table.
     await s.prisma.attachments.updateMany({
-      where: { id: { in: [B(3), B(4)] } },
+      where: { id: { in: [B(3), B(4), B(5)] } },
       data: { deleted_at: new Date('2026-10-05T04:00:00+06:30') },
     });
     await storage.delete(keyOf(C1));
