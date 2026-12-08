@@ -538,3 +538,43 @@ describe('decide() (task 4.6 · design D11)', () => {
     );
   });
 });
+
+// add-employee-documents task 1.4 — `@CanView('employee')` and the private level (ADR-011 #4 · ADR-012 A1-1): a
+// holder of `employee.documents` alone passes at company scope and gets 403 `forbidden` with `required =
+// employee.view` at B3; a route that declares the private level itself tells a branch-scope holder
+// `company_scope_required` (the rows of payroll, commission and receivables are unchanged).
+describe('the private code of module employee', () => {
+  const view: CanViewDeclaration = { kind: 'canView', module: 'employee' };
+  const none: Target = { kind: 'none' };
+
+  it('a company-scope holder of employee.documents alone passes the employee gate', () => {
+    expect(
+      decide(view, grantsOf(row('employee.documents', ScopeType.COMPANY)), none, 'GET'),
+    ).toStrictEqual({
+      allow: true,
+    });
+  });
+
+  it('the same code at B3 is 403 forbidden with context.required employee.view', () => {
+    expect(
+      decide(view, grantsOf(row('employee.documents', ScopeType.BRANCHES, [B3])), none, 'GET'),
+    ).toMatchObject({ allow: false, status: 403, code: 'forbidden', required: 'employee.view' });
+  });
+
+  it('employee.view at B3 plus employee.documents at company scope passes', () => {
+    const grants = grantsOf(
+      row('employee.view', ScopeType.BRANCHES, [B3]),
+      row('employee.documents', ScopeType.COMPANY),
+    );
+    expect(decide(view, grants, none, 'GET')).toStrictEqual({ allow: true });
+  });
+
+  it('a route declaring the private level answers a branch-scope holder company_scope_required', () => {
+    const grants = grantsOf(row('employee.documents', ScopeType.BRANCHES, [B3]));
+    expect(decide({ ...view, level: 'private' }, grants, none, 'GET')).toMatchObject({
+      allow: false,
+      status: 403,
+      code: 'company_scope_required',
+    });
+  });
+});

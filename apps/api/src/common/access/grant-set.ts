@@ -134,6 +134,16 @@ export class GrantSet {
     return [...this.byCode.values()].some((grant) => grant.module === module && counts(grant));
   }
 
+  /**
+   * Any code of the module is held at any scope, a branch-scope grant of a private code included. A route that
+   * declares the private level itself (`@CanView('payroll', { level: 'private' })`) asks this, so a branch-scope
+   * holder gets 403 `company_scope_required` there, as before — only the menu and the plain module gates use
+   * `anyOf` (ADR-012 A1-1).
+   */
+  holdsModule(module: string): boolean {
+    return [...this.byCode.values()].some((grant) => grant.module === module);
+  }
+
   /** Some code of the module is held at company scope. */
   isCompanyInModule(module: string): boolean {
     return [...this.byCode.values()].some((grant) => grant.module === module && grant.company);
