@@ -238,7 +238,10 @@ const NEVER = [
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-/** Every member name an answer schema (strict objects) can carry, at any depth. */
+/**
+ * Every member name an answer schema (strict objects) can carry, at any depth. The `branch` object is not walked: it is
+ * the branch's own public contact (`phone` of the shop), which API-PUB-02 shows on every public page.
+ */
 function memberNames(schema: z.ZodType): string[] {
   const names: string[] = [];
   const walk = (node: unknown): void => {
@@ -249,7 +252,7 @@ function memberNames(schema: z.ZodType): string[] {
     if (isRecord(shape)) {
       for (const [key, child] of Object.entries(shape)) {
         names.push(key);
-        walk(child);
+        if (key !== 'branch') walk(child);
       }
     }
     for (const key of ['element', 'innerType', 'in', 'out', 'left', 'right']) walk(def[key]);
