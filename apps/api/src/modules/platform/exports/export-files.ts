@@ -1,7 +1,8 @@
-import { EXPORT_PAGE_ROWS, ExportFormat } from '@point/shared';
+import { EXPORT_PAGE_ROWS, type ExportCreate, ExportFormat } from '@point/shared';
 
 import type { Scope } from '../../../common/access/grant-set.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
+import type { ExportRow as StoredExport } from '../repositories/exports.repository.js';
 import { TabularWriter } from '../files/tabular-writer.js';
 import type { ExportColumn, ExportLanguage, ExportRow, ExportSource } from './export-source.js';
 
@@ -42,4 +43,17 @@ export function buildTable(
 ): Buffer {
   if (format === ExportFormat.CSV) return TabularWriter.toCsv(columns, rows);
   throw new Error(`export format ${format} has no writer yet`);
+}
+
+/** What the policy needs, rebuilt from a stored `exports` row (the job and the download link check it again). */
+export function exportRequestOf(row: StoredExport): ExportCreate {
+  return {
+    kind: row.kind,
+    format: row.format,
+    query: { ...row.query },
+    language: row.language,
+    ...(row.key === null ? {} : { key: row.key }),
+    ...(row.branch_id === null ? {} : { branch_id: row.branch_id }),
+    ...(row.size === null ? {} : { size: row.size }),
+  };
 }

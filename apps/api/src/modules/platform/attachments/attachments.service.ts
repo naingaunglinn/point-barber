@@ -51,13 +51,17 @@ export class Attachments {
 
   /**
    * A new attachment id and the key to store its object under before the row exists:
-   * `att/<yyyy>/<mm>/<id>/original.<ext>` (ADR-014), the month in Myanmar Time.
+   * `att/<yyyy>/<mm>/<id>/original.<ext>` (ADR-014), the month in Myanmar Time. An export file takes the
+   * prefix `exports` instead (add-data-export D4).
    */
-  newGeneratedKey(ext: string): { id: string; storage_key: string } {
+  newGeneratedKey(
+    ext: string,
+    prefix: 'att' | 'exports' = 'att',
+  ): { id: string; storage_key: string } {
     const now = this.clock.now();
     const id = uuidV7(now.getTime());
     const [year, month] = businessDateOf(now).split('-');
-    return { id, storage_key: `att/${year ?? ''}/${month ?? ''}/${id}/original.${ext}` };
+    return { id, storage_key: `${prefix}/${year ?? ''}/${month ?? ''}/${id}/original.${ext}` };
   }
 
   /** One row for an object already in storage, inside the caller's transaction. */
@@ -95,6 +99,14 @@ export class Attachments {
    */
   variantObject(row: VariantSource, variant: AttachmentVariant): { key: string; mime: string } {
     return variantObject(row, variant);
+  }
+
+  /**
+   * The live rows of one `(entity_type, kind)`, newest first (`uploaded_at`, then `id`, descending), at most
+   * `LIST_MAX`: the list of an entity's own files (P8.DOC.01). It checks no read right — the caller's rule does.
+   */
+  liveOfKind(entityType: string, entityId: string, kind: number): Promise<AttachmentRow[]> {
+    return this.repository.liveOfEntity(entityType, entityId, kind);
   }
 
   /** The live rows of an entity (PDF before PNG); inside a transaction, through it. */

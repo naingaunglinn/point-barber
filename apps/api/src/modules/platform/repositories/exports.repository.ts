@@ -113,6 +113,13 @@ export class ExportsRepository {
     return row === null ? null : toRow(row);
   }
 
+  /** The rows of `ids` (at most 100), in one query. */
+  async findByIds(tx: Tx, ids: readonly string[]): Promise<ExportRow[]> {
+    if (ids.length === 0) return [];
+    const rows = await tx.exports.findMany({ where: { id: { in: [...ids] } }, take: ids.length });
+    return rows.map(toRow);
+  }
+
   /** Stores the numeric context of a failed export (design D9). */
   async setErrorParams(
     tx: Tx,

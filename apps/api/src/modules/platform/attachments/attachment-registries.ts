@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
+import type { AttachmentRow } from '../repositories/attachments.repository.js';
+import type { AttachmentVariant } from './variant-object.js';
 
 // The three registries of the attachments module (add-attachments-upload design D8 · CG-ARCH-02 ·
 // CG-ARCH-08 — the pattern of `BranchUsage`): the module that owns the rows registers, in its
@@ -42,14 +44,46 @@ export interface PolicyCaller {
   readonly user_id: string;
 }
 
+/**
+ * The audit row a policy asks for (add-employee-documents design D2 · P8-RULE-20): the action must be one the
+ * endpoint declares with `@Audited`, or the request fails with 500 (#3 D12).
+ */
+export interface AuditEntry {
+  readonly action: string;
+  readonly entity_type: string;
+  readonly entity_id: string;
+  readonly after?: Readonly<Record<string, unknown>>;
+  readonly reason?: string | null;
+}
+
+/** What the caller asked of the signed link (P8.ATT.04): the hook records it. */
+export interface UrlRequest {
+  readonly variant: AttachmentVariant;
+  readonly download: boolean;
+}
+
+/**
+ * The optional audit of a policy. `url` is written by P8.ATT.04 with the link (a refused or failed insert
+ * stops the link); `remove` is written by P8.ATT.05 in addition to its own `attachment.remove` row. A policy
+ * without `audit` behaves as before.
+ */
+export interface AttachmentPolicyAudit {
+  url?(caller: PolicyCaller, row: AttachmentRow, request: UrlRequest): AuditEntry | null;
+  remove?(caller: PolicyCaller, row: AttachmentRow, reason: string | null): AuditEntry | null;
+}
+
 /** Who may read and who may remove the files of one `(entity_type, kind)` (P8-RULE-03 policy table). */
 export interface AttachmentPolicy {
   readonly entity_type: string;
   readonly kind: number;
   /** The right to read the files of this entity (`entity_id` is the entity the file belongs to). */
   read(caller: PolicyCaller, entityId: string): PolicyDecision | Promise<PolicyDecision>;
-  /** The right to remove a file of this entity (task 4.6 uses it). */
+  /**
+   * The right to remove a file of this entity (task 4.6 uses it). A rule may throw an API error, which the
+   * remove endpoint answers as it is: a branch-scope holder of a private code gets 403 `company_scope_required`.
+   */
   remove(caller: PolicyCaller, entityId: string): PolicyDecision | Promise<PolicyDecision>;
+  readonly audit?: AttachmentPolicyAudit;
 }
 
 @Injectable()
