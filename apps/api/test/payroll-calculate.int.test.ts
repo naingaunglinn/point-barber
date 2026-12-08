@@ -42,11 +42,13 @@ let s: SeededApp;
 let api: PayrollRunsHttp;
 let assignments: { min: string; aung: string };
 let aungHaircut: { saleId: string; itemId: string };
+let pointPlan: string;
 
 beforeAll(async () => {
   s = await seededApp(at('2026-10-05T10:00:00'));
   api = payrollRunsHttp(s);
   const { planId } = await buildCommissionPlan(s.prisma, { name: 'Point', tiers: POINT_TIERS });
+  pointPlan = planId;
   assignments = {
     min: await buildAssignment(s.prisma, { employee: 'E005', plan: planId, from: '2026-09-01' }),
     aung: await buildAssignment(s.prisma, { employee: 'E004', plan: planId, from: '2026-09-01' }),
@@ -115,7 +117,7 @@ describe('the first Calculate (spec "Calculate is one synchronous transaction…
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       status: 2,
-      calculated_at: '2026-10-05T10:00:00+06:30',
+      calculated_at: '2026-10-05T10:00:00.000+06:30',
       calculated_by: { user_id: FIXTURE_IDS.users.E001 },
     });
     // jsonb keeps its keys in its own order, so the ten are compared as a set
@@ -220,7 +222,7 @@ describe('the repeat, the guards and the lock (spec "Calculate is one synchronou
     const again = await calculate(run);
     expect([again.status, again.body.calculated_at]).toStrictEqual([
       200,
-      '2026-10-05T11:00:00+06:30',
+      '2026-10-05T11:00:00.000+06:30',
     ]);
     expect(await s.prisma.payroll_lines.count()).toBe(before);
     expect(await s.prisma.payroll_entries.count({ where: { payroll_run_id: run } })).toBe(3);
@@ -388,7 +390,7 @@ describe('the REVERSAL and the carry (spec "A refund after finalize…", "The re
       base: 10_000,
       commission: 1_500,
     });
-    await buildRefundItem(s.prisma, {
+    const refund = await buildRefundItem(s.prisma, {
       ...aungHaircut,
       branch: B3,
       amount: 4_000,
@@ -398,11 +400,17 @@ describe('the REVERSAL and the carry (spec "A refund after finalize…", "The re
     s.clock?.set(at('2026-10-09T10:00:00'));
     await calculate(october);
     expect((await calculate(october)).status).toBe(200);
-    expect(await s.prisma.commission_result_lines.count({ where: { kind: 2 } })).toBe(1);
+    // This refund item only: the earlier case's refund of the same sale line is still there (refunds are not cleared).
+    expect(
+      await s.prisma.commission_result_lines.count({
+        where: { kind: 2, refund_item_id: refund.refundItemId },
+      }),
+    ).toBe(1);
   });
 
   it('Ko Htet: 900 outstanding from October is collected from the 200,000 salary in November', async () => {
-    const plan = await buildCommissionPlan(s.prisma, { name: 'Point', tiers: POINT_TIERS });
+    // The plan "Point" of `beforeAll` (a second one breaks `commission_plans_name_active`).
+    const plan = { planId: pointPlan };
     const assignment = await buildAssignment(s.prisma, {
       employee: 'E006',
       plan: plan.planId,
