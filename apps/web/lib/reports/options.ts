@@ -78,3 +78,14 @@ export function useCategoryOptions(enabled: boolean) {
     staleTime: 60_000,
   });
 }
+
+/** P4.PMT.01 — the active payment methods (③'s `payment_method_id`). */
+export function usePaymentMethodOptions(enabled: boolean) {
+  return useQuery({
+    queryKey: reportKeys.paymentMethods,
+    queryFn: async (): Promise<readonly FilterOption[]> =>
+      employeePage.parse(await api<unknown>('/payment-methods')).items,
+    enabled,
+    staleTime: 60_000,
+  });
+}
