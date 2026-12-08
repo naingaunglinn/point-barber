@@ -44,7 +44,8 @@
     "branches": "Branches",
     "schedule": "Schedule",
     "access": "Access",
-    "services": "Services"
+    "services": "Services",
+    "documents": "Documents"
   },
   "toast": {
     "created": "Employee added",
@@ -91,5 +92,26 @@
     "logoutAll": "Log out all devices",
     "logoutAllConsequence": "{name} will be signed out of {count} devices now.",
     "keep": "Keep signed in"
+  },
+  "documents": {
+    "empty": "No documents yet. Add an ID card scan or a contract.",
+    "count": "{count} of {max} documents",
+    "add": "Add documents",
+    "placesLeft": "{count, plural, one {# place left} other {# places left}}",
+    "full": "This employee has {max} documents. Remove one to add another.",
+    "view": "View",
+    "download": "Download",
+    "remove": "Remove",
+    "removeTitle": "Remove document",
+    "removeConsequence": "\"{file}\" will no longer be listed. It cannot be opened again from the app. Enter the reason.",
+    "added": "Documents saved.",
+    "removed": "Document removed.",
+    "col": {
+      "name": "File name",
+      "type": "Type",
+      "size": "Size",
+      "addedBy": "Added by",
+      "addedOn": "Added on"
+    }
   }
 }
