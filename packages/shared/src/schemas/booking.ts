@@ -296,8 +296,8 @@ export const bookingListPageSchema = z.strictObject({
 export type BookingListItem = z.infer<typeof bookingListItemSchema>;
 export type BookingListPage = z.infer<typeof bookingListPageSchema>;
 
-// add-booking-reschedule-cancel — P3.BKG.07 · 08 · 11 · 12 (OpenAPI Part 3 `RescheduleRequest`, `RescheduleItem`,
-// `ReschedulePreview` · design D3 · D5 · RC-1 ★ · API-ERR-03). Request objects are plain z.object: the
+// add-booking-reschedule-cancel — P3.BKG.07 · 08 · 09 · 11 · 12 (OpenAPI Part 3 `RescheduleRequest`, `RescheduleItem`,
+// `ReschedulePreview`, `CancelRequest` · design D3 · D5 · RC-1 ★ · API-ERR-03). Request objects are plain z.object: the
 // branch, the customer and the phone are not members, so a request that sends one has it stripped.
 
 /** `RescheduleItem` — an existing item by `booking_item_id` (kept / changed), or a new one without it (added). */
@@ -387,6 +387,12 @@ export const rescheduleSlotsQuerySchema = z.object({
   date: wireDate,
 });
 
+/** P3.BKG.09 body: the reason is required; `note` is at most 1,000 characters (a missing note on a `requires_note` reason is the domain's 400). */
+export const cancelRequestSchema = z.object({
+  reason_id: z.uuid(),
+  note: z.string().max(1_000).nullable().optional(),
+});
+
 /** OpenAPI `ProposedItem` — `reason` says why the row has its price (RC-1 ★ · design D3). */
 export const proposedItemSchema = z.strictObject({
   booking_item_id: z.uuid().nullable(),
@@ -435,6 +441,7 @@ export const reschedulePreviewSchema = z.strictObject({
 
 export type RescheduleItem = z.infer<typeof rescheduleItemSchema>;
 export type RescheduleRequest = z.infer<typeof rescheduleRequestSchema>;
+export type CancelRequest = z.infer<typeof cancelRequestSchema>;
 export type RescheduleDatesQuery = z.infer<typeof rescheduleDatesQuerySchema>;
 export type RescheduleSlotsQuery = z.infer<typeof rescheduleSlotsQuerySchema>;
 export type ReschedulePreviewDto = z.infer<typeof reschedulePreviewSchema>;
