@@ -136,6 +136,17 @@ export class LeavesRepository {
     }));
   }
 
+  /** The status of each leave among `ids` (any status) — a LEAVE exception checks that its leave still stands. */
+  async statusesOf(db: Tx, ids: readonly string[]): Promise<Map<string, number>> {
+    if (ids.length === 0) return new Map();
+    const rows = await db.leaves.findMany({
+      where: { id: { in: [...ids] } },
+      select: { id: true, status: true },
+      take: ids.length,
+    });
+    return new Map(rows.map((row) => [row.id, row.status]));
+  }
+
   /** One leave with its type's names; null when there is none. */
   async findById(db: Tx, id: string): Promise<LeaveDetailRow | null> {
     const rows = await db.$queryRaw<unknown[]>`

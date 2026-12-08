@@ -120,6 +120,8 @@ export const ErrorCode = {
   DUPLICATE_REFERENCE: 'duplicate_reference',
   // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
   EARLIER_RUN_OPEN: 'earlier_run_open',
+  // add-commission-estimate — Part 5 P5.CMS.02 · API-ERR-02 · D7 (task 1.2): the own-earnings flag is OFF (403, no context)
+  EARNINGS_HIDDEN: 'earnings_hidden',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · P2-RULE-04 (A3; text a ★ proposal, owner standing rule 01/Nov/2026)
   EFFECTIVE_DATE_PAST: 'effective_date_past',
   // add-foundation-auth-access — API-ERR-03 v1.6 · Part 1 v1.6 §11b · D4 (catalogue field code)
@@ -275,6 +277,8 @@ export const ErrorCode = {
   REASON_IN_USE: 'reason_in_use',
   // add-product-lines — Part 4 §11 · Part 6 §12 · API-ERR-02 (task 1.4 — design D11; texts proposed in the pull request, PL10 ★) · P6.RSN.04 · P1.SET.03 / 04
   REASON_IN_USE_BY_SETTING: 'reason_in_use_by_setting',
+  // add-booking-reschedule-cancel — Part 3 §9 · API-ERR-02 · P3-RULE-07 (task 1.3 — design D12; texts proposed in the pull request, S18)
+  REASON_NOT_ALLOWED: 'reason_not_allowed',
   // add-repo-scaffold · add-shared-ui-components — API-ERR-02 · CG-ERR-03 (design D6)
   REASON_REQUIRED: 'reason_required',
   // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
