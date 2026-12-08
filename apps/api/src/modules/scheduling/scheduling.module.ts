@@ -74,6 +74,7 @@ import {
   SHIFTS_GENERATE_CRON,
   ShiftsGenerateJob,
 } from './shifts/shifts-generate.job.js';
+import { Roster } from './shifts/roster.js';
 import { RosterReader } from './shifts/roster-reader.js';
 import { MyShiftsController, ShiftsController } from './shifts/shifts.controller.js';
 import { TodayShifts } from './shifts/today-shifts.js';
@@ -121,6 +122,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     ShiftsGenerateJob,
     GenerateNow,
     RosterReader,
+    Roster,
     ConflictsReader,
     LeaveTypes,
     LeaveTypesRepository,
@@ -170,6 +172,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     AttendanceDetector,
     EvidenceVisitsRegistry,
     TodayShifts,
+    Roster,
     ShiftsRepository,
     VisitBusyRegistry,
     Availability,
