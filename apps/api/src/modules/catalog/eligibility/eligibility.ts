@@ -19,6 +19,18 @@ export class Eligibility {
   }
 
   /**
+   * Whether the employee may do the service at a customer's home on `date`: a non-archived eligibility row of (employee,
+   * branch, service) effective that day with `home_allowed` (P2-RULE-06 · NV-1 = A). The check START makes for a
+   * performer who is not the booked barber, and the HOME walk-in for an added service.
+   */
+  isHomeAllowed(
+    db: Tx,
+    key: { employee_id: string; branch_id: string; service_id: string; date: string },
+  ): Promise<boolean> {
+    return this.repository.hasEligibility(db, key, { home: true });
+  }
+
+  /**
    * The pairs among `pairs` that are eligible — the definition of `isEligible` over many pairs in one
    * query (add-schedule-roster design D1): a non-archived row of (employee, branch, service) effective on
    * the date, and for a HOME pair (`home`) one with `home_allowed`.

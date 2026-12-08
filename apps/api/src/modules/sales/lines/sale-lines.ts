@@ -305,7 +305,8 @@ export class SaleLines {
   }
 
   /**
-   * P4.SAL.06 — the row is kept with removed_at / by / reason (D-DAT-05); the last active SERVICE
+   * P4.SAL.06 — the row is kept with removed_at / by / reason (D-DAT-05); the TRANSPORT_FEE line cannot go
+   * (422 transport_line_locked, for every role); the last active SERVICE
    * line of a COMPLETED visit cannot go (422 service_required). Removing a removed line changes
    * nothing (200, no audit row).
    */
@@ -323,6 +324,11 @@ export class SaleLines {
       const lines = await this.sales.lines(tx, sale.id);
       const line = lines.find((item) => item.id === itemId);
       if (line === undefined) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+      // The fee line of a HOME visit is written by START only and no role removes it (add-booking-visit-start D11 ·
+      // P4-RULE-04 · D-SVC-06); it is judged after the 400 / 409 / 404 checks above. Its price is a price override.
+      if (line.line_type === SaleItemLineType.TRANSPORT_FEE) {
+        throw new ProblemException(ErrorCode.TRANSPORT_LINE_LOCKED, 422);
+      }
       if (line.removed_at !== null) {
         this.audit.skip();
         return { sale_id: sale.id };
