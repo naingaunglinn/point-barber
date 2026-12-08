@@ -299,6 +299,8 @@ export const ErrorCode = {
   RESTORE_PENDING: 'restore_pending',
   // add-cash-outs-returns — Part 7 §12 · API-ERR-02 (task 1.4); P7-RULE-09 – 11
   RETURN_EXCEEDS_OUTSTANDING: 'return_exceeds_outstanding',
+  // add-role-permission-matrix — Part 1 §11b · API-ERR-02 · P1.RL.06 · P1-RULE-09 (task 1.1; 409 with context.active_assignments)
+  ROLE_IN_USE: 'role_in_use',
   // add-stock-transfers — API-ERR-02 · Part 6 §12 · P6-RULE-09 (task 1.3)
   SAME_BRANCH: 'same_branch',
   // add-schedule-patterns — Part 2 §13b · API-ERR-02 · D-SCH-02 (task 2.2)
@@ -405,6 +407,8 @@ export const FieldIssueCode = {
   INVALID_VALUE: 'invalid_value',
   // add-employee-management — the rating step: 4.7 is not a multiple of 0.5 (Zod 4 `not_multiple_of`).
   NOT_MULTIPLE_OF: 'not_multiple_of',
+  // add-role-permission-matrix — Part 1 §11b · P1.RL.02 / 05: a code that is no non-archived permission (params.codes; task 1.1).
+  PERMISSION_UNKNOWN: 'permission_unknown',
 } as const;
 
 export type FieldIssueCode = (typeof FieldIssueCode)[keyof typeof FieldIssueCode];
