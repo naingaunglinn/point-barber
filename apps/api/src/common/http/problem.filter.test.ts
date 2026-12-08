@@ -24,7 +24,16 @@ interface Sent {
   headers: Record<string, string>;
 }
 
-function send(error: unknown, reporter = new ErrorReporter()): Sent {
+interface FakeRequest {
+  method: string;
+  originalUrl: string;
+  baseUrl?: string;
+  route?: { path: string };
+}
+
+const BOOM: FakeRequest = { method: 'POST', originalUrl: '/api/v1/_fixtures/boom?code=1' };
+
+function send(error: unknown, reporter = new ErrorReporter(), request: FakeRequest = BOOM): Sent {
   const sent: Sent = { headers: {} };
   const res = {
     getHeader: () => undefined,
@@ -47,7 +56,7 @@ function send(error: unknown, reporter = new ErrorReporter()): Sent {
   };
   const host = {
     switchToHttp: () => ({
-      getRequest: () => ({ method: 'POST', originalUrl: '/api/v1/_fixtures/boom?code=1' }),
+      getRequest: () => request,
       getResponse: () => res,
     }),
   } as unknown as ArgumentsHost;
@@ -139,11 +148,11 @@ describe('ProblemFilter · extension members', () => {
 
 // add-staging-deploy task 3.4 — the capture filter (design D9 · CG-OBS-04): only a defect is reported.
 describe('ProblemFilter · error reporting', () => {
-  const reporting = (error: unknown) => {
+  const reporting = (error: unknown, request?: FakeRequest) => {
     const capture = vi.fn();
     const reporter = new ErrorReporter();
     reporter.use({ capture, close: () => Promise.resolve(true) });
-    send(error, reporter);
+    send(error, reporter, request);
     return capture;
   };
 
@@ -154,7 +163,36 @@ describe('ProblemFilter · error reporting', () => {
     expect(capture).toHaveBeenCalledWith(
       error,
       { request_id: REQUEST_ID },
-      { url: 'https://app.point.test/api/v1/_fixtures/boom?code=1', method: 'POST' },
+      { url: 'https://app.point.test/api/v1/_fixtures/boom', method: 'POST' },
+    );
+  });
+
+  // add-public-booking-modal task 2.2 · CG-OBS-03: the manage token is in no report URL.
+  const T2 = 'B'.repeat(43);
+
+  it('reports the route pattern of a token route, never the token', () => {
+    const capture = reporting(new Error('boom'), {
+      method: 'GET',
+      originalUrl: `/api/v1/public/bookings/${T2}`,
+      baseUrl: '',
+      route: { path: '/api/v1/public/bookings/:token' },
+    });
+    expect(capture).toHaveBeenCalledWith(
+      expect.any(Error),
+      { request_id: REQUEST_ID },
+      { url: 'https://app.point.test/api/v1/public/bookings/:token', method: 'GET' },
+    );
+  });
+
+  it('reports an unmatched token path as `…/public/bookings/***`', () => {
+    const capture = reporting(new Error('boom'), {
+      method: 'GET',
+      originalUrl: `/api/v1/public/bookings/${T2}%0A?x=1`,
+    });
+    expect(capture).toHaveBeenCalledWith(
+      expect.any(Error),
+      { request_id: REQUEST_ID },
+      { url: 'https://app.point.test/api/v1/public/bookings/***', method: 'GET' },
     );
   });
 

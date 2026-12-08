@@ -26,6 +26,8 @@ import {
   isShiftOverlap,
 } from '../database/errors.js';
 import { LOGGER } from '../logging/logger.js';
+import { routePattern } from '../logging/request-log.middleware.js';
+import { loggedPath } from '../logging/request-log.js';
 import { ErrorReporter, isReported } from '../observability/error-reporter.js';
 import { problemBody } from './problem-body.js';
 import { ProblemException } from './problem.exception.js';
@@ -127,7 +129,11 @@ export class ProblemFilter implements ExceptionFilter {
       this.reporter.capture(
         error,
         { request_id: requestId },
-        { url: new URL(req.originalUrl, this.config.env.APP_ORIGIN).href, method: req.method },
+        {
+          url: new URL(loggedPath(routePattern(req), req.originalUrl), this.config.env.APP_ORIGIN)
+            .href,
+          method: req.method,
+        },
       );
     }
 
