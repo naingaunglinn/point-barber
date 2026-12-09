@@ -61,9 +61,11 @@ describe('add-public-booking-modal · booking · The manage token never reaches 
       expect(lines).not.toContain(secret);
       expect(seen).not.toContain(secret);
     }
-    // The token routes are named by their template or the redacted path, never by the token.
+    // The token routes are named by their template, never by the token. A path no route matches (`<T2>/nothing`) is
+    // answered by the not-found route, so its line names `/api*path`; `redactTokenPaths` on a bare path is pinned by
+    // the unit tests of tasks 2.1 / 2.2.
     expect(lines).toContain('/api/v1/public/bookings/:token');
-    expect(lines).toContain('/api/v1/public/bookings/***');
+    expect(lines).toContain('/api*path');
     expect(reports.map((report) => report.request?.url)).toStrictEqual([
       expect.stringMatching(/\/api\/v1\/public\/bookings\/(:token|\*\*\*)$/),
     ]);
