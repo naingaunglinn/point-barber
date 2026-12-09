@@ -30,7 +30,7 @@ const HAIRCUT = '7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f';
 const CASH = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
 
 describe('request schemas strip what this change does not build', () => {
-  it('START keeps branch_id, items and the performer; drops booking, location and price', () => {
+  it('START keeps branch_id, items, the performer and the location; drops booking and price', () => {
     expect(
       startVisitRequestSchema.parse({
         branch_id: B3,
@@ -43,6 +43,7 @@ describe('request schemas strip what this change does not build', () => {
       branch_id: B3,
       items: [{ service_id: HAIRCUT }],
       performed_by_employee_id: CASH,
+      location_type: 2,
     });
   });
 
@@ -574,5 +575,52 @@ describe('visitListPageSchema', () => {
     expect(visitListItemSchema.safeParse({ ...item, payments: [] }).success).toBe(false);
     expect(visitListItemSchema.safeParse({ ...item, total_amount: 10.5 }).success).toBe(false);
     expect(visitListItemSchema.safeParse({ ...item, status: 4 }).success).toBe(false);
+  });
+});
+
+// add-home-service-visits task 1.3 — the location members of START (design D7 · R1 · P4.VIS.03 · SB3): `location_type` 1 or
+// 2, `home_address` at most 1,000 characters after trimming. An empty address at `location_type` 2 is the service's 422
+// `home_address_required`, not a schema error. (The `booking_id` refusals of R2 come with the schema member, `add-booking-visit-start`.)
+describe('START location members (add-home-service-visits)', () => {
+  const parse = (extra: object) => startVisitRequestSchema.safeParse({ branch_id: B3, ...extra });
+  const issues = (extra: object) =>
+    parse(extra).error?.issues.map((issue) => [issue.path.join('.'), issue.code]);
+
+  it.each([[{}], [{ location_type: 1 }], [{ location_type: 2, home_address: 'No. 7, Test Lane' }]])(
+    '%j passes',
+    (extra) => {
+      expect(parse(extra).success).toBe(true);
+    },
+  );
+
+  it.each([3, 0, '2', 2.5])('location_type %j is refused on location_type', (location_type) => {
+    expect(issues({ location_type })?.map(([field]) => field)).toStrictEqual(['location_type']);
+  });
+
+  it('keeps the address trimmed; 1,000 characters pass, 1,001 are too_big on home_address', () => {
+    expect(
+      startVisitRequestSchema.parse({ branch_id: B3, location_type: 2, home_address: '  No. 7  ' })
+        .home_address,
+    ).toBe('No. 7');
+    expect(parse({ location_type: 2, home_address: 'က'.repeat(1000) }).success).toBe(true);
+    expect(issues({ location_type: 2, home_address: `  ${'က'.repeat(1001)}  ` })).toStrictEqual([
+      ['home_address', 'too_big'],
+    ]);
+  });
+
+  it("three spaces pass the schema — the 422 is the service's", () => {
+    expect(parse({ location_type: 2, home_address: '   ' }).success).toBe(true);
+  });
+
+  it.each([[{ home_address: 'No. 7' }], [{ location_type: 1, home_address: 'No. 7' }]])(
+    'a shop request with an address (%j) is custom on home_address',
+    (extra) => {
+      expect(issues(extra)).toStrictEqual([['home_address', 'custom']]);
+    },
+  );
+
+  it('null and a missing address pass in a shop request', () => {
+    expect(parse({ location_type: 1, home_address: null }).success).toBe(true);
+    expect(parse({ home_address: null }).success).toBe(true);
   });
 });

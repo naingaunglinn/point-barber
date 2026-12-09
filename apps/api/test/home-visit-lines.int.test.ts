@@ -12,6 +12,7 @@ import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { PrismaService } from '../src/common/database/prisma.service.js';
+import { homeAllowed } from './builders/home-service.js';
 import { homeVisit } from './builders/home-visit.js';
 import { type SeededApp, seededApp } from './helpers/seeded.js';
 import { type WalkinHttp, walkinHttp } from './helpers/walkin-http.js';
@@ -19,8 +20,7 @@ import { type WalkinHttp, walkinHttp } from './helpers/walkin-http.js';
 // add-home-service-visits tasks 3.1 – 3.2 and 3.5 – 3.8 — visits spec "A HOME visit prices its services at the HOME
 // location", "A HOME sale is paid and finished with the fee inside its total, and a fee alone cannot complete a
 // visit" and "The fee line is shown last on the sale and printed on the receipt in English" (P4-RULE-05 / 06 / 09 /
-// 10 / 11 · P2-RULE-03 · D-SVC-06 · AD-RCPT-01 #5). The visit is a HOME walk-in built by `homeVisit` (the HOME START
-// itself is part A2, which waits for `add-booking-visit-start`'s fee-line writer). Monday 05/Oct/2026 at B3; Ko Aung's
+// 10 / 11 · P2-RULE-03 · D-SVC-06 · AD-RCPT-01 #5). The visit is a HOME walk-in built by `homeVisit` through the production HOME START. Monday 05/Oct/2026 at B3; Ko Aung's
 // own Haircut is 10,000, B3's shop price 8,000, the fee 6,000.
 const { branches, services } = FIXTURE_IDS;
 const AUNG = 'E004';
@@ -37,6 +37,8 @@ beforeAll(async () => {
   api = walkinHttp(s);
   prisma = s.app.get(PrismaService);
   cash = (await prisma.payment_methods.findFirstOrThrow({ where: { code: 'CASH' } })).id;
+  // Every HOME line needs the performer's `home_allowed` (P4-RULE-04 · P2-RULE-06): Ko Aung's Haircut, spec-fixtures §10.5.
+  await homeAllowed(s, 'E004', 'HAIRCUT');
 });
 afterAll(() => s.close());
 
@@ -52,7 +54,7 @@ const unitPrices = async (saleId: string) =>
 describe('A HOME visit prices its services at the HOME location (R5 · P4-RULE-05)', () => {
   it('Scenario: No Home row — the shop price is used, 8,000, and the subtotal is 14,000', async () => {
     at('09:10:00');
-    const visit = await homeVisit(prisma, api, AUNG);
+    const visit = await homeVisit(s, api, AUNG);
     const added = await api.post(AUNG, `/sales/${visit.sale.id}/items`, haircut);
     expect(added.status).toBe(200);
     // The fee line is shown last (R13), so the Haircut is listed first.
@@ -87,7 +89,7 @@ describe('A HOME visit prices its services at the HOME location (R5 · P4-RULE-0
   it('Scenario: A Home row exists — 12,000 from 2026-10-01, the subtotal is 18,000', async () => {
     at('09:20:00');
     await withHomeRow('2026-10-01', 12_000n, async () => {
-      const visit = await homeVisit(prisma, api, AUNG);
+      const visit = await homeVisit(s, api, AUNG);
       await api.post(AUNG, `/sales/${visit.sale.id}/items`, haircut);
       expect(await unitPrices(visit.sale.id)).toStrictEqual([
         [1, 12_000],
@@ -100,7 +102,7 @@ describe('A HOME visit prices its services at the HOME location (R5 · P4-RULE-0
   it('Scenario: A Home row that starts tomorrow is ignored — 8,000', async () => {
     at('09:25:00');
     await withHomeRow('2026-10-06', 12_000n, async () => {
-      const visit = await homeVisit(prisma, api, AUNG);
+      const visit = await homeVisit(s, api, AUNG);
       await api.post(AUNG, `/sales/${visit.sale.id}/items`, haircut);
       expect((await unitPrices(visit.sale.id))[0]).toStrictEqual([1, 8000]);
     });
@@ -117,7 +119,7 @@ describe('A HOME visit prices its services at the HOME location (R5 · P4-RULE-0
 describe('A HOME sale is paid and finished with the fee inside its total (R12 · P4-RULE-06 / 09 / 10 / 11)', () => {
   it('Scenario: Cash for the whole home visit — 14,000, receipt B3-2026-OCT-00001', async () => {
     at('13:00:00');
-    const visit = await homeVisit(prisma, api, AUNG);
+    const visit = await homeVisit(s, api, AUNG);
     await api.post(AUNG, `/sales/${visit.sale.id}/items`, haircut);
     at('13:40:00');
     await api.complete(AUNG, visit.id);
@@ -139,7 +141,7 @@ describe('A HOME sale is paid and finished with the fee inside its total (R12 ·
 
   it('Scenario: Cash for the Haircut only — 422 amount_mismatch with remaining_amount 6,000', async () => {
     at('14:00:00');
-    const visit = await homeVisit(prisma, api, AUNG);
+    const visit = await homeVisit(s, api, AUNG);
     await api.post(AUNG, `/sales/${visit.sale.id}/items`, haircut);
     await api.complete(AUNG, visit.id);
     await api.pay(AUNG, visit.sale.id, { payment_method_id: cash, amount: 8000 });
@@ -159,7 +161,7 @@ describe('A HOME sale is paid and finished with the fee inside its total (R12 ·
 
   it('Scenario: The fee is not a service — COMPLETE of a visit with only the fee is 422 service_required', async () => {
     at('14:30:00');
-    const visit = await homeVisit(prisma, api, MIN);
+    const visit = await homeVisit(s, api, MIN);
     const res = await api.post(MIN, `/visits/${visit.id}/complete`);
     expect([res.status, res.body.code]).toStrictEqual([422, ErrorCode.SERVICE_REQUIRED]);
     await api.post(MIN, `/visits/${visit.id}/incomplete`, { reason: 'Test cleanup' });
@@ -167,7 +169,7 @@ describe('A HOME sale is paid and finished with the fee inside its total (R12 ·
 
   it('Scenario: The customer was not at home — INCOMPLETE keeps both lines, no receipt number', async () => {
     at('15:00:00');
-    const visit = await homeVisit(prisma, api, AUNG);
+    const visit = await homeVisit(s, api, AUNG);
     await api.post(AUNG, `/sales/${visit.sale.id}/items`, haircut);
     at('15:30:00');
     const res = await api.post(AUNG, `/visits/${visit.id}/incomplete`, {
@@ -187,7 +189,7 @@ describe('A HOME sale is paid and finished with the fee inside its total (R12 ·
 describe('The fee line is shown last and printed in English (R13 · AD-RCPT-01 #5)', () => {
   it('Scenario: The fee is last although it was written first; the receipt prints Haircut, then the fee', async () => {
     at('16:00:00');
-    const visit = await homeVisit(prisma, api, AUNG);
+    const visit = await homeVisit(s, api, AUNG);
     await api.post(AUNG, `/sales/${visit.sale.id}/items`, haircut);
     const stored = await prisma.sale_items.findMany({
       where: { sale_id: visit.sale.id },

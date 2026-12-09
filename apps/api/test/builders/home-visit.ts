@@ -1,46 +1,38 @@
 import { randomUUID } from 'node:crypto';
 
-import { LocationType, type Mmk, SaleItemLineType, type VisitDto } from '@point/shared';
+import { LocationType, type Mmk, type VisitDto } from '@point/shared';
 
-import type { PrismaService } from '../../src/common/database/prisma.service.js';
-import type { FixturePerson } from '../helpers/seeded.js';
-import type { WalkinHttp } from '../helpers/walkin-http.js';
+import type { FixturePerson, SeededApp } from '../helpers/seeded.js';
+import { BRANCH_OF, type WalkinHttp } from '../helpers/walkin-http.js';
+import { homeServiceSettings } from './home-service.js';
 
 // add-home-service-visits task 1.6 (design D10) — a STARTED HOME visit of `who` at B3 with its one TRANSPORT_FEE
-// line, until the HOME START of part A2 writes both (it needs `add-booking-visit-start`'s writer, which is not on
-// main yet). The visit starts through the production walk-in START; the two members of the location and the
-// fee line are then written the way DB Part 4 holds them (`visits_home_chk`, `sale_items_type_refs_chk`:
-// `line_type` 3, quantity 1, no service, product, booking item or performer, list = unit = fee). Test data only.
+// line, written by the production HOME START (P4.VIS.03: the address, the fee from B3's setting, then the items).
+// `fee` is put into B3's setting first, so the line carries it. Test data only.
 
 export const HOME_ADDRESS = 'No. 5, Example Road, Point 3.0 township';
 
 export async function homeVisit(
-  prisma: PrismaService,
+  s: SeededApp,
   api: WalkinHttp,
   who: FixturePerson,
   fee: Mmk | number = 6000,
+  items: readonly string[] = [],
 ): Promise<VisitDto> {
-  const visit = await api.start(who, []);
-  await prisma.visits.update({
-    where: { id: visit.id },
-    data: { location_type: LocationType.HOME, home_address: HOME_ADDRESS },
-  });
-  await prisma.sale_items.create({
-    data: {
-      id: randomUUID(),
-      sale_id: visit.sale.id,
-      sort_order: 1,
-      line_type: SaleItemLineType.TRANSPORT_FEE,
-      description_mm: 'ကားခ',
-      description_en: 'Transport fee',
-      quantity: 1,
-      list_price_amount: BigInt(fee),
-      unit_price_amount: BigInt(fee),
+  const branch = BRANCH_OF[who];
+  if (branch === undefined) throw new Error(`${who} has no fixture branch`);
+  await homeServiceSettings(s, { b3: Number(fee) });
+  const res = await api.post(
+    who,
+    '/visits',
+    {
+      branch_id: branch,
+      location_type: LocationType.HOME,
+      home_address: HOME_ADDRESS,
+      items: items.map((service_id) => ({ service_id })),
     },
-  });
-  await prisma.sales.update({
-    where: { id: visit.sale.id },
-    data: { subtotal_amount: BigInt(fee), total_amount: BigInt(fee) },
-  });
-  return visit;
+    randomUUID(),
+  );
+  if (res.status !== 201) throw new Error(`HOME START ${res.status} ${JSON.stringify(res.body)}`);
+  return res.body as VisitDto;
 }
