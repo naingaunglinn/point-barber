@@ -46,7 +46,11 @@ async function openSale(branch: string): Promise<string> {
   return id;
 }
 
-async function pendingRequest(branch: string, by: string, status = DiscountRequestStatus.PENDING) {
+async function pendingRequest(
+  branch: string,
+  by: string,
+  status: number = DiscountRequestStatus.PENDING,
+) {
   await t.prisma.discount_requests.create({
     data: {
       id: randomUUID(),
