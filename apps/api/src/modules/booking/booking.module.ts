@@ -2,7 +2,7 @@ import { Module, type OnModuleInit } from '@nestjs/common';
 
 import { OrSelfResolvers, TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
-import { CatalogModule } from '../catalog/index.js';
+import { CatalogModule, CatalogueBookings } from '../catalog/index.js';
 import { BranchUsage, PeopleModule, StatusWarnings } from '../people/index.js';
 import {
   BookingOptionsCacheHost,
@@ -23,6 +23,9 @@ import { BookingListController } from './bookings/booking-list.controller.js';
 import { BookingListView } from './bookings/booking-list-view.js';
 import { BookingList } from './bookings/booking-list.js';
 import { BookingChangesController } from './changes/booking-changes.controller.js';
+import { BookingCancel } from './changes/booking-cancel.js';
+import { BookingReschedule } from './changes/booking-reschedule.js';
+import { SlotRelease } from './changes/slot-release.js';
 import { ReschedulePlanner } from './changes/reschedule-planner.js';
 import { ReschedulePreview } from './changes/reschedule-preview.js';
 import { RescheduleReads } from './changes/reschedule-reads.js';
@@ -33,6 +36,7 @@ import { BookingPricing } from './bookings/booking-pricing.js';
 import { BookingReplayInterceptor } from './bookings/booking-replay.interceptor.js';
 import { BookingTokenLock } from './bookings/booking-token-lock.js';
 import { BookingView } from './bookings/booking-view.js';
+import { BookingsForCatalogue } from './bookings/bookings-for-catalogue.js';
 import { BookedBlocks } from './bookings/booked-blocks.js';
 import { BookingAccess } from './bookings/booking-access.js';
 import { BookingsController, MyBookingsController } from './bookings/bookings.controller.js';
@@ -62,6 +66,7 @@ import { BookingsRepository } from './repositories/bookings.repository.js';
 import { BusyBlocksRepository } from './repositories/busy-blocks.repository.js';
 import { CalendarRepository } from './repositories/calendar.repository.js';
 import { CancelReasonsRepository } from './repositories/cancel-reasons.repository.js';
+import { CatalogueBookingsRepository } from './repositories/catalogue-bookings.repository.js';
 import { CaptchaVerifier, TurnstileVerifier } from './public/captcha-verifier.js';
 import { PublicBookingCreate } from './public/public-booking-create.js';
 import { PublicBookingReadController } from './public/public-booking-read.controller.js';
@@ -127,6 +132,9 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingCreate,
     BookingChangesRepository,
     ReschedulePlanner,
+    BookingReschedule,
+    BookingCancel,
+    SlotRelease,
     ReschedulePreview,
     RescheduleReads,
     BookingDetails,
@@ -135,6 +143,8 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingPricing,
     BookingTokenLock,
     BookingView,
+    CatalogueBookingsRepository,
+    BookingsForCatalogue,
     BookingList,
     BookingListView,
     BookingListRepository,
@@ -186,6 +196,8 @@ export class BookingModule implements OnModuleInit {
     private readonly futureBookings: FutureBookingWarnings,
     private readonly reportRegistry: ReportRegistry,
     private readonly bookingsReport: BookingsCustomersReport,
+    private readonly catalogueBookings: CatalogueBookings,
+    private readonly forCatalogue: BookingsForCatalogue,
     private readonly optionsCache: PublicOptionsCache,
     private readonly optionsHost: BookingOptionsCacheHost,
     private readonly notifier: BookingNotifier,
@@ -196,6 +208,8 @@ export class BookingModule implements OnModuleInit {
   onModuleInit(): void {
     // add-dashboards design D2: the caller's next and upcoming bookings on *My day*.
     this.bookingDashboard.register(this.dashboards);
+    // add-booking-config-warnings design D1: `catalog` declares the port, `booking` answers it.
+    this.catalogueBookings.use(this.forCatalogue);
     // add-public-booking-modal design D4: the real `clear` of #61's port `BookingOptionsCache` (platform cannot import booking).
     this.optionsCache.bind(this.optionsHost);
     // Report ⑨ on the shell of `platform/reports` (add-reports-operations design D1).

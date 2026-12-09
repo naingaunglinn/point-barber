@@ -2,6 +2,7 @@
 
 import { AccessTab } from '../../components/employees/AccessTab';
 import { BranchesTab } from '../../components/employees/BranchesTab';
+import { DocumentsTab } from '../../components/employees/DocumentsTab';
 import { ProfileTab } from '../../components/employees/ProfileTab';
 import { EmployeeScheduleTab } from '../../components/schedule/EmployeeScheduleTab';
 import '../eligibility/employee-services-tab';
@@ -10,8 +11,9 @@ import { holdsForEmployee } from './access';
 import { registerEmployeeTab } from './registry';
 
 // The tabs the employee page has from this change (add-employee-management spec "The employee page has the
-// tabs the caller may use" · AD-EMP-02 · task 10.1): Profile 1, Branches 2 and Access 8. The page imports this
-// module; a change that owns another tab (Roles 3 · Services 4 · Schedule 5 · Attendance 5.5 · Pay 6 · Documents 7 ·
+// tabs the caller may use" · AD-EMP-02 · task 10.1): Profile 1, Branches 2 and Access 8, and Documents 7 of
+// add-employee-documents. The page imports this
+// module; a change that owns another tab (Roles 3 · Services 4 · Schedule 5 · Attendance 5.5 · Pay 6 ·
 // Activity 9) calls `registerEmployeeTab` from its own client module and adds one `import` line here.
 
 registerEmployeeTab({
@@ -42,6 +44,19 @@ registerEmployeeTab({
   visible: ({ can, employee }) =>
     employee.branch_ids.some((branchId) => holdsScheduleAt(can, branchId)),
   content: EmployeeScheduleTab,
+});
+
+/**
+ * Documents — the files of an employee (add-employee-documents spec "The employee page gets a Documents tab" ·
+ * AD-EMP-02 · D-EMP-03 · owner F11): only a company-scope holder of `employee.documents`, whatever the employee's
+ * status, and not any other user — a branch-scope grant of a private code reaches nothing.
+ */
+registerEmployeeTab({
+  key: 'documents',
+  labelKey: 'employee.tab.documents',
+  order: 7,
+  visible: ({ can }) => can('employee.documents', { level: 'company' }),
+  content: DocumentsTab,
 });
 
 registerEmployeeTab({

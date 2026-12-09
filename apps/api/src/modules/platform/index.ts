@@ -4,6 +4,7 @@ export {
   type AttachmentRow,
   Attachments,
   type GeneratedFile,
+  type LinkTarget,
 } from './attachments/attachments.service.js';
 export { type AttachmentDto, toAttachment } from './attachments/attachment-dto.js';
 export {
