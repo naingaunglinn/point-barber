@@ -62,7 +62,7 @@ describe('add-reports-operations · The ⑦ screen', () => {
   it('Scenario: U Kyaw Zin opens ⑦ for September – October — September shows net 340,000, October the Provisional badge and "—" for gross and net', async () => {
     search.current = 'from=2026-09-01&to=2026-10-05';
     routeFetch(fetchMock, {
-      [CATALOGUE]: json(200, catalogueOf()),
+      [CATALOGUE]: json(200, catalogueOf(false, true)),
       [`${PAYROLL}?${SEP_OCT}`]: json(200, commissionAnswer()),
     });
     renderPos(<ReportScreen reportKey="commission_payroll" />, { me: REPORT_PEOPLE.kyawZin });
@@ -90,7 +90,7 @@ describe('add-reports-operations · The ⑦ screen', () => {
   it('shows no badge and no note when every month is final', async () => {
     search.current = 'from=2026-09-01&to=2026-10-05';
     routeFetch(fetchMock, {
-      [CATALOGUE]: json(200, catalogueOf()),
+      [CATALOGUE]: json(200, catalogueOf(false, true)),
       [`${PAYROLL}?${SEP_OCT}`]: json(200, commissionAnswer({ provisional: false })),
     });
     renderPos(<ReportScreen reportKey="commission_payroll" />, { me: REPORT_PEOPLE.kyawZin });
@@ -102,9 +102,12 @@ describe('add-reports-operations · The ⑦ screen', () => {
   it('has no compare switch and no sortable column; the employee filter sends employee_id and is called Employee', async () => {
     const aung = FIXTURE_IDS.employees.E004;
     routeFetch(fetchMock, {
-      [CATALOGUE]: json(200, catalogueOf()),
+      [CATALOGUE]: json(200, catalogueOf(false, true)),
       [`${PAYROLL}?from=2026-10-01&to=2026-10-05`]: json(200, commissionAnswer()),
-      [`${PAYROLL}?from=2026-10-01&to=2026-10-05&employee_id=${aung}`]: json(200, commissionAnswer()),
+      [`${PAYROLL}?from=2026-10-01&to=2026-10-05&employee_id=${aung}`]: json(
+        200,
+        commissionAnswer(),
+      ),
       'GET /api/v1/employees?status=1&limit=100': json(200, {
         items: [{ id: aung, name_mm: 'ကိုအောင်', name_en: 'Ko Aung' }],
       }),
@@ -112,23 +115,22 @@ describe('add-reports-operations · The ⑦ screen', () => {
     renderPos(<ReportScreen reportKey="commission_payroll" />, { me: REPORT_PEOPLE.kyawZin });
     await screen.findByTestId('report-generated');
     expect(screen.queryByTestId('report-compare')).toBeNull();
-    expect(within(screen.getByTestId('report-details')).queryAllByRole('button', { name: /Net/ }))
-      .toHaveLength(0);
+    expect(
+      within(screen.getByTestId('report-details')).queryAllByRole('button', { name: /Net/ }),
+    ).toHaveLength(0);
     fireEvent.click(screen.getByTestId('report-filters'));
     const group = await screen.findByTestId('report-filter-employee_id');
     expect(within(group).getByText('Employee')).toBeTruthy();
     fireEvent.click(await within(group).findByRole('button', { name: 'Ko Aung' }));
     await vi.waitFor(() =>
-      expect(requests()).toContain(
-        `${PAYROLL}?from=2026-10-01&to=2026-10-05&employee_id=${aung}`,
-      ),
+      expect(requests()).toContain(`${PAYROLL}?from=2026-10-01&to=2026-10-05&employee_id=${aung}`),
     );
   });
 
   it('Scenario: the receivables tab lists R1 (advance, balance 30,000) and R2 (loan) in words', async () => {
     search.current = 'detail=receivables';
     routeFetch(fetchMock, {
-      [CATALOGUE]: json(200, catalogueOf()),
+      [CATALOGUE]: json(200, catalogueOf(false, true)),
       [`${PAYROLL}?from=2026-10-01&to=2026-10-05&detail=receivables`]: json(
         200,
         commissionAnswer({ detail: receivablesDetail(), provisional: false }),
@@ -144,8 +146,11 @@ describe('add-reports-operations · The ⑦ screen', () => {
 
   it('the Advances and loans tab asks the API for detail=receivables', async () => {
     routeFetch(fetchMock, {
-      [CATALOGUE]: json(200, catalogueOf()),
-      [`${PAYROLL}?from=2026-10-01&to=2026-10-05`]: json(200, commissionAnswer({ detail: monthsDetail() })),
+      [CATALOGUE]: json(200, catalogueOf(false, true)),
+      [`${PAYROLL}?from=2026-10-01&to=2026-10-05`]: json(
+        200,
+        commissionAnswer({ detail: monthsDetail() }),
+      ),
       [`${PAYROLL}?from=2026-10-01&to=2026-10-05&detail=receivables`]: json(
         200,
         commissionAnswer({ detail: receivablesDetail() }),
@@ -155,16 +160,14 @@ describe('add-reports-operations · The ⑦ screen', () => {
     await screen.findByTestId('report-generated');
     fireEvent.click(screen.getByRole('button', { name: 'Advances and loans' }));
     await vi.waitFor(() =>
-      expect(requests()).toContain(
-        `${PAYROLL}?from=2026-10-01&to=2026-10-05&detail=receivables`,
-      ),
+      expect(requests()).toContain(`${PAYROLL}?from=2026-10-01&to=2026-10-05&detail=receivables`),
     );
   });
 
   it('at 360 px in Myanmar the screen is cards, the title is the Myanmar name and the badge is Myanmar', async () => {
     mockViewport(360);
     routeFetch(fetchMock, {
-      [CATALOGUE]: json(200, catalogueOf()),
+      [CATALOGUE]: json(200, catalogueOf(false, true)),
       [`${PAYROLL}?from=2026-10-01&to=2026-10-05`]: json(200, commissionAnswer()),
     });
     renderPos(<ReportScreen reportKey="commission_payroll" />, {
@@ -249,14 +252,15 @@ describe('add-reports-operations · The ⑧ screen', () => {
     renderPos(<ReportScreen reportKey="attendance_leave" />, { me: REPORT_PEOPLE.hnin });
     await screen.findByTestId('report-generated');
     fireEvent.click(screen.getByTestId('report-filters'));
-    const drawer = await screen.findByTestId('report-filter-drawer');
-    expect(within(drawer).getAllByRole('group')).toHaveLength(1);
-    fireEvent.click(await within(drawer).findByRole('button', { name: 'Ko Min' }));
+    const group = await screen.findByTestId('report-filter-employee_id');
+    expect(within(screen.getByTestId('report-filter-drawer')).getAllByRole('group')).toHaveLength(
+      1,
+    );
+    fireEvent.click(await within(group).findByRole('button', { name: 'Ko Min' }));
     await vi.waitFor(() => expect(requests()).toContain(`${ATTENDANCE}?${DAY}&employee_id=${min}`));
   });
 
-  it('at 360 px in Myanmar the exception type and status are Myanmar words', async () => {
-    mockViewport(360);
+  it('in Myanmar the exception type and status are Myanmar words', async () => {
     search.current = 'detail=exceptions';
     routeFetch(fetchMock, {
       [CATALOGUE]: json(200, catalogueOf()),

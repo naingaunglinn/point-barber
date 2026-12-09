@@ -4,9 +4,11 @@ import {
   type ReportColumn,
   type ReportResult,
   type ReportTable,
+  AttendanceExceptionStatus,
   BookingStatus,
   DiscountRequestStatus,
   EmployeeStatus,
+  PayrollRunStatus,
   ScopeType,
   reportCatalogSchema,
   reportResultSchema,
@@ -85,8 +87,11 @@ const item = (
     ...over,
   }) satisfies ReportCatalogItem;
 
-/** P8.RPT.01 for Ma Hnin: ① – ⑤ (⑥ needs `pnl.view`), in AD-RPT-04 order. */
-export function catalogueOf(exportAllowed = false) {
+/**
+ * P8.RPT.01 for Ma Hnin: ① – ⑤ and ⑧ – ⑩ (⑥ needs `pnl.view`, ⑦ a company-scope grant), in AD-RPT-04 order; with `admin`
+ * U Kyaw Zin's list, which adds ⑦.
+ */
+export function catalogueOf(exportAllowed = false, admin = false) {
   return reportCatalogSchema.parse({
     items: [
       item({
@@ -130,16 +135,20 @@ export function catalogueOf(exportAllowed = false) {
         details: ['days'],
         export_allowed: exportAllowed,
       }),
-      item({
-        key: 'commission_payroll',
-        number: 7,
-        code: 'report_commission_payroll.view',
-        level: 'private',
-        default_preset: 'this_month',
-        filters: ['employee_id'],
-        details: ['by_employee_month', 'receivables'],
-        export_allowed: exportAllowed,
-      }),
+      ...(admin
+        ? [
+            item({
+              key: 'commission_payroll',
+              number: 7,
+              code: 'report_commission_payroll.view',
+              level: 'private',
+              default_preset: 'this_month',
+              filters: ['employee_id'],
+              details: ['by_employee_month', 'receivables'],
+              export_allowed: exportAllowed,
+            }),
+          ]
+        : []),
       item({
         key: 'attendance_leave',
         number: 8,
@@ -857,7 +866,7 @@ export function exceptionsDetail(): ReportTable {
         employee: KO_MIN,
         exception_type: 1,
         minutes: 15,
-        status: 1,
+        status: AttendanceExceptionStatus.OPEN,
         resolution_reason: null,
         resolved_by: null,
       },
@@ -867,7 +876,7 @@ export function exceptionsDetail(): ReportTable {
         employee: KO_MIN,
         exception_type: 3,
         minutes: null,
-        status: 2,
+        status: AttendanceExceptionStatus.EXCUSED,
         resolution_reason: 'Sick',
         resolved_by: KO_AUNG,
       },
@@ -878,7 +887,9 @@ export function exceptionsDetail(): ReportTable {
 const PERIOD_SEP_OCT = { from: '2026-09-01', to: '2026-10-31' };
 
 /** ⑦ for September – October: Ko Aung's final September, his provisional October (no pay), with an optional detail. */
-export function commissionAnswer(over: { detail?: ReportTable | null; provisional?: boolean } = {}) {
+export function commissionAnswer(
+  over: { detail?: ReportTable | null; provisional?: boolean } = {},
+) {
   const provisional = over.provisional ?? true;
   return reportResultSchema.parse({
     report_key: 'commission_payroll',
@@ -935,7 +946,7 @@ export function monthsDetail(provisional = true): ReportTable {
       {
         month: '2026-09',
         employee: KO_AUNG,
-        run_status: 3,
+        run_status: PayrollRunStatus.FINALIZED,
         provisional: false,
         commissionable: 400_000,
         commission: 60_000,
