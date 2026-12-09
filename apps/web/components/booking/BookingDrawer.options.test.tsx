@@ -125,7 +125,7 @@ describe('add-staff-booking · booking drawer · option services', { timeout: 10
         ]),
       ),
     });
-    renderPos(<BookingDrawer onClose={vi.fn()} />, { me: BOOKING_PEOPLE.aung });
+    renderPos(<BookingDrawer onClose={vi.fn()} onSaved={vi.fn()} />, { me: BOOKING_PEOPLE.aung });
     fireEvent.click(screen.getByTestId('booking-add-service'));
     fireEvent.click(await screen.findByTestId(`booking-pick-${COLOUR}`));
     fireEvent.click(await screen.findByRole('button', { name: 'Black' }));
