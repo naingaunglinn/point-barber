@@ -150,7 +150,7 @@ describe('add-attendance-records · Team › Attendance · The record drawer act
     fireEvent.click(await dialogButton('Void'));
     expect(await within(dialog).findByText('Enter a reason.')).toBeTruthy();
     expect(writes()).toHaveLength(0);
-    fireEvent.change(within(dialog).getByLabelText('Reason'), { target: { value: 'Wrong day' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Reason/), { target: { value: 'Wrong day' } });
     fireEvent.click(await dialogButton('Void'));
     await waitFor(() => expect(writes()).toHaveLength(1));
     expect(bodyOf('POST', '/void')).toStrictEqual({ void_reason: 'Wrong day' });
@@ -168,7 +168,7 @@ describe('add-attendance-records · Team › Attendance · The record drawer act
     const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByTestId('attendance-correct-in-time'));
     fireEvent.click(await screen.findByTestId('attendance-correct-in-time-10:00'));
-    fireEvent.change(within(dialog).getByLabelText('Reason'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Reason/), {
       target: { value: 'Clocked late' },
     });
     fireEvent.click(await dialogButton('Correct'));
@@ -194,7 +194,7 @@ describe('add-attendance-records · Team › Attendance · The record drawer act
     fireEvent.click(screen.getByTestId(`record-row-${MIN_RECORD_ID}`));
     fireEvent.click(await screen.findByTestId('record-void-action'));
     const dialog = await screen.findByRole('alertdialog');
-    fireEvent.change(within(dialog).getByLabelText('Reason'), { target: { value: 'Wrong day' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Reason/), { target: { value: 'Wrong day' } });
     fireEvent.click(await dialogButton('Void'));
     const banner = await screen.findByText(
       'Payroll for 01/Sep/2026 – 30/Sep/2026 is finalized — this record is read-only.',

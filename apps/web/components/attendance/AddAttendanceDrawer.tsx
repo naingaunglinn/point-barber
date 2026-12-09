@@ -63,6 +63,9 @@ interface Values {
 
 const NOTE_MAX = 1000;
 
+/** A label and its value on one line of the evidence panel. */
+const labelled = (label: string, value: string): string => [label, value].join(': ');
+
 export function AddAttendanceDrawer({ onClose }: Readonly<{ onClose: () => void }>) {
   const t = useTranslations('attendance');
   const tCommon = useTranslations('common.action');
@@ -352,22 +355,26 @@ export function AddAttendanceDrawer({ onClose }: Readonly<{ onClose: () => void 
               )}
               {evidence.data.shifts.length === 0 ? null : (
                 <p className="text-sm" data-testid="add-evidence-shifts">
-                  {t('form.evidenceShifts')}:{' '}
-                  {evidence.data.shifts
-                    .map((shift) => formatTimeRange(shift.starts_at, shift.ends_at, { locale }))
-                    .join(' · ')}
+                  {labelled(
+                    t('form.evidenceShifts'),
+                    evidence.data.shifts
+                      .map((shift) => formatTimeRange(shift.starts_at, shift.ends_at, { locale }))
+                      .join(' · '),
+                  )}
                 </p>
               )}
               {evidence.data.records.length === 0 ? null : (
                 <p className="text-sm" data-testid="add-evidence-records">
-                  {t('form.evidenceRecords')}:{' '}
-                  {evidence.data.records
-                    .map((record) =>
-                      record.clock_out_at === null || record.clock_out_at === undefined
-                        ? `${formatTime(record.clock_in_at, { locale })} – ${t('my.open')}`
-                        : formatTimeRange(record.clock_in_at, record.clock_out_at, { locale }),
-                    )
-                    .join(' · ')}
+                  {labelled(
+                    t('form.evidenceRecords'),
+                    evidence.data.records
+                      .map((record) =>
+                        record.clock_out_at === null || record.clock_out_at === undefined
+                          ? `${formatTime(record.clock_in_at, { locale })} – ${t('my.open')}`
+                          : formatTimeRange(record.clock_in_at, record.clock_out_at, { locale }),
+                      )
+                      .join(' · '),
+                  )}
                 </p>
               )}
             </>

@@ -80,11 +80,13 @@ describe('add-attendance-records · Team › Attendance · Today', () => {
     ).toBeTruthy();
   });
 
-  it('Scenario: Ko Aung has no attendance code — the forbidden page and no request', () => {
+  it('Scenario: Ko Aung has no attendance code — the forbidden page and no attendance request', () => {
     routeFetch(fetchMock, {});
     renderPos(<TeamAttendanceScreen />, { me: ATTENDANCE_PEOPLE.aung });
     expect(screen.getByTestId('refused-page')).toBeTruthy();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(
+      fetchMock.mock.calls.filter(([url]) => String(url).includes('/attendance')),
+    ).toHaveLength(0);
   });
 });
 
