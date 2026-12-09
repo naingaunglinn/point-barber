@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { todayMmt } from '@point/shared';
 import { DateText, PageHeader, useGuardedRouter, useNow } from '@point/ui';
 
+import { NextBookingsToday } from '../../../../components/booking/NextBookingsToday';
 import { EarningsTile } from '../../../../components/earnings/EarningsTile';
 import { ClockChip } from '../../../../components/attendance/ClockChip';
 import { StaffOfflineBanner } from '../../../../components/pos/OfflineHelp';
@@ -48,6 +49,7 @@ export function TodayScreen() {
         onOpen={(visit) => router.push(`/sales/${visit.sale.id}`)}
         onStart={() => router.push('/visits/new')}
       />
+      <NextBookingsToday />
       <TodayTransfers />
       <EarningsTile />
     </div>

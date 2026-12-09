@@ -13,5 +13,9 @@
   "nav": {
     "start": "စမယ်",
     "sales": "အရောင်း"
+  },
+  "nextBookings": {
+    "title": "ယနေ့ ရောက်လာမယ့် booking များ",
+    "cancelledByCustomer": "ဧည့်သည်က ပယ်ဖျက်ထားပါတယ်"
   }
 }

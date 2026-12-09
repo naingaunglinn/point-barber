@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { CancelReasonSystemCode } from '@point/shared';
+import { CancelReasonStatus, CancelReasonSystemCode } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { CANCEL_REASONS_MAX_ROWS } from '../../../common/limits.js';
@@ -120,6 +120,25 @@ export class CancelReasonsRepository {
         company_id: companyId,
         status: { in: [...filter.status] },
         ...(filter.includeArchived ? {} : { archived_at: null }),
+      },
+      orderBy: [{ sort_order: 'asc' }, { name_mm: 'asc' }, { id: 'asc' }],
+      take: CANCEL_REASONS_MAX_ROWS,
+      select: ROW,
+    });
+  }
+
+  /**
+   * The reasons a customer may pick on the website (P3.PUB.07 · add-public-booking-modal design D9): ACTIVE, not
+   * archived, with no `system_code` (the no-show reason is the timer's), in the list's order; at most
+   * CANCEL_REASONS_MAX_ROWS.
+   */
+  offeredToCustomers(db: Tx, companyId: string): Promise<CancelReasonRow[]> {
+    return db.booking_cancel_reasons.findMany({
+      where: {
+        company_id: companyId,
+        status: CancelReasonStatus.ACTIVE,
+        archived_at: null,
+        system_code: null,
       },
       orderBy: [{ sort_order: 'asc' }, { name_mm: 'asc' }, { id: 'asc' }],
       take: CANCEL_REASONS_MAX_ROWS,

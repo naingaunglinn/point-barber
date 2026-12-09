@@ -52,5 +52,47 @@
     "slot": {
       "pickAnotherBarber": "တခြား barber ရွေးမယ်"
     }
+  },
+  "nav": {
+    "title": "Booking များ",
+    "plus": "ထည့်မယ်",
+    "new": "Booking အသစ်"
+  },
+  "mine": {
+    "title": "ကျွန်ုပ်၏ booking များ",
+    "new": "Booking အသစ်",
+    "empty": {
+      "title": "Booking မရှိသေးပါ",
+      "body": "သင်ထည့်ထားတဲ့ ဒါမှမဟုတ် သင့်ကို ပေးထားတဲ့ booking တွေ ဒီမှာ ပေါ်ပါမယ်။"
+    }
+  },
+  "detail": {
+    "title": "Booking",
+    "channel": {
+      "staff": "ဝန်ထမ်း · {name}",
+      "online": "အွန်လိုင်း"
+    },
+    "line": {
+      "buffer": "ကြားအချိန် {minutes} မိနစ်"
+    },
+    "home": {
+      "title": "အိမ်ရောက် ဝန်ဆောင်မှု",
+      "fee": "သယ်ယူပို့ဆောင်ခ"
+    },
+    "total": "စုစုပေါင်း",
+    "edit": "ပြင်မယ်",
+    "field": {
+      "name": "ဒီ booking အတွက် နာမည်",
+      "address": "အိမ်လိပ်စာ",
+      "note": "လိပ်စာ မှတ်ချက်"
+    },
+    "cancel": {
+      "title": "ပယ်ဖျက်ပြီး",
+      "actor": {
+        "customer": "ဧည့်သည်က",
+        "staff": "ဝန်ထမ်းက",
+        "system": "စနစ်က"
+      }
+    }
   }
 }

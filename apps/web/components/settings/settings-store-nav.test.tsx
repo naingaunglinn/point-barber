@@ -71,7 +71,7 @@ describe('add-settings-store · settings · The Additional settings screen', () 
     expect(within(list).getByTestId('more-settings-maintenance').textContent).toBe(
       'Maintenance mode',
     );
-    expect(railLinks()).toStrictEqual(['/today', '/settings/additional']);
+    expect(railLinks()).toStrictEqual(['/today', '/bookings', '/settings/additional']);
     expect(subNavLinks()).toStrictEqual([
       ['Additional settings', '/settings/additional'],
       ['Maintenance mode', '/settings/maintenance'],
@@ -84,7 +84,7 @@ describe('add-settings-store · settings · The Additional settings screen', () 
     renderMore(KO_AUNG);
     await screen.findByTestId('more-name');
     expect(screen.queryByTestId('more-settings')).toBeNull();
-    expect(railLinks()).toStrictEqual(['/today']);
+    expect(railLinks()).toStrictEqual(['/today', '/bookings']);
   });
 });
 

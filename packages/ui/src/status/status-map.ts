@@ -124,6 +124,8 @@ export const STATUS_MAP = {
   commission_plans: { INACTIVE: muted },
   // add-product-catalogue — a disabled stock adjustment reason (AD-CMP-05 master data; D-STK-05).
   stock_adjustment_reasons: { INACTIVE: muted },
+  // add-role-permission-matrix — AD-CMP-05 master data, as branches: ACTIVE shows no badge (design D9).
+  roles: { INACTIVE: muted },
 } as const satisfies Record<string, Record<string, StatusStyle>>;
 
 /**
