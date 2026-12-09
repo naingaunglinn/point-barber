@@ -8,7 +8,11 @@
   "leave": {
     "requested": "{employee} က {dates} ခွင့် တင်ထားပါတယ်။",
     "decided": "သင့်ရဲ့ {dates} ခွင့်ကို {status}။",
-    "cancelled": "{employee} ရဲ့ {dates} ခွင့်ကို cancel လုပ်လိုက်ပါပြီ။"
+    "cancelled": "{employee} ရဲ့ {dates} ခွင့်ကို cancel လုပ်လိုက်ပါပြီ။",
+    "status": {
+      "approved": "ခွင့်ပြုလိုက်ပါပြီ",
+      "rejected": "ငြင်းလိုက်ပါပြီ"
+    }
   },
   "login": {
     "new_device": "{at_date} {at_time} မှာ {device_label} ကနေ အကောင့်ထဲ ဝင်ထားပါတယ်။"

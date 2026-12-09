@@ -100,6 +100,10 @@ export class LeaveNotifier {
           end_date: leave.end_date,
           day_portion: leave.day_portion,
           status: leave.status,
+          // The notification text names the employee (`notification.leave.*` — design D9 + employee_name, lead
+          // L1 09/Dec/2026): the master name, as `booking.new` carries `customer_name`. The realtime event stays
+          // ids and status only (RT-11 = B).
+          employee_name: leave.employee.name_mm,
         },
         link_params: { leave_id: leave.id },
         recipients,

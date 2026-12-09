@@ -60,8 +60,11 @@ describe('add-leave-requests · leave · Approvers and employees are notified in
         end_date: '2026-10-08',
         day_portion: 1,
         status: 1,
+        // The name the bell's sentence needs (`{employee}`): the employee's master name at emit time.
+        employee_name: created.employee.name_mm,
       },
     });
+    expect(created.employee.name_mm).not.toBe('');
     const rows = await t.prisma.notifications.findMany({ where: { entity_id: created.id } });
     expect(rows.map((row) => row.user_id).sort()).toStrictEqual([U.E001, U.E002].sort());
   });
