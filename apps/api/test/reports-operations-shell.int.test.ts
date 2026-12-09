@@ -1,7 +1,6 @@
 import {
   ScopeType,
   attendanceLeaveQuerySchema,
-  commissionPayrollQuerySchema,
   type Metric,
   type ReportCommonQuery,
 } from '@point/shared';
@@ -17,8 +16,9 @@ import { type FixturePerson, type SeededApp, seededApp } from './helpers/seeded.
 // add-reports-operations tasks 1.4 – 1.6 — spec "Report ⑦ answers only a company-scope holder", "The catalogue adds
 // reports ⑦ – ⑩ with their presets and options", "Reports ⑦ and ⑧ snap to whole months" and "Report ⑨ may look
 // ahead up to the booking window" (P8-RULE-14 · P5-RULE-01 · P8.RPT.01 · P8.RPT.08 – .10 · D-BKG-06 · owner C1).
-// Part A has no ⑦ or ⑧ report of its own: each is registered here as a probe (a counted `run`, so "nothing is read on
-// a refusal" is a fact), and the part that builds the real report removes its probe. ⑨ (part C) and ⑩ (part B) are the real ones.
+// Part A has no ⑧ report of its own: it is registered here as a probe (a counted `run`), and the part that builds the real
+// report removes its probe. ⑦ (part E, `reports-commission-payroll.int.test.ts` holds its refusal cases), ⑨ (part C)
+// and ⑩ (part B) are the real ones.
 // Monday 05/Oct/2026 6:00 PM MMT; U Kyaw Zin is Admin, Ma Hnin Manager (B3), Ko Zaw Manager (B1), Ko Aung Barber (B3).
 const { B1, B2, B3 } = FIXTURE_IDS.branches;
 const { E004 } = FIXTURE_IDS.employees;
@@ -55,17 +55,6 @@ beforeAll(async () => {
   t = await seededApp(now);
   const registry = t.app.get(ReportRegistry);
   registry.register(
-    probe(commissionPayrollQuerySchema, {
-      key: 'commission_payroll',
-      number: 7,
-      code: 'report_commission_payroll.view',
-      level: 'private',
-      monthly: true,
-      filters: ['employee_id'],
-      details: ['by_employee_month', 'receivables'],
-    }),
-  );
-  registry.register(
     probe(attendanceLeaveQuerySchema, {
       key: 'attendance_leave',
       number: 8,
@@ -96,24 +85,20 @@ const get = async (person: FixturePerson, path: string) => {
 describe('add-reports-operations · reports-dashboards · Report ⑦ answers only a company-scope holder', () => {
   const P7 = '/commission-payroll?from=2026-09-01&to=2026-10-05';
 
-  it('Scenario: Manager without the code — 403 forbidden with context.required, nothing read', async () => {
-    const before = runs.commission_payroll;
+  it('Scenario: Manager without the code — 403 forbidden with context.required', async () => {
     const res = await get('E002', P7);
     expect(res.status).toBe(403);
     expect(res.body).toMatchObject({
       code: 'forbidden',
       context: { required: 'report_commission_payroll.view' },
     });
-    expect(runs.commission_payroll).toBe(before);
   });
 
   it('Scenario: A branch-scope grant of the private code — 403 company_scope_required, with and without branch_id', async () => {
-    const before = runs.commission_payroll;
     for (const path of [`${P7}&branch_id=${B3}`, P7, `${P7}&branch_id=${B1}`]) {
       const res = await get('E004', path);
       expect([res.status, res.body.code], path).toStrictEqual([403, 'company_scope_required']);
     }
-    expect(runs.commission_payroll).toBe(before);
   });
 
   it('Scenario: Admin — 200 with the company scope of every branch', async () => {
