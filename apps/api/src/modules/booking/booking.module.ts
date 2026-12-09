@@ -21,8 +21,12 @@ import { BookingListController } from './bookings/booking-list.controller.js';
 import { BookingListView } from './bookings/booking-list-view.js';
 import { BookingList } from './bookings/booking-list.js';
 import { BookingChangesController } from './changes/booking-changes.controller.js';
+import { BookingCancel } from './changes/booking-cancel.js';
+import { BookingReschedule } from './changes/booking-reschedule.js';
+import { SlotRelease } from './changes/slot-release.js';
 import { ReschedulePlanner } from './changes/reschedule-planner.js';
 import { ReschedulePreview } from './changes/reschedule-preview.js';
+import { RescheduleReads } from './changes/reschedule-reads.js';
 import { BookingDetails } from './bookings/booking-details.js';
 import { MyBookings } from './bookings/my-bookings.js';
 import { BookingItems } from './bookings/booking-items.js';
@@ -59,6 +63,8 @@ import { BookingsRepository } from './repositories/bookings.repository.js';
 import { BusyBlocksRepository } from './repositories/busy-blocks.repository.js';
 import { CalendarRepository } from './repositories/calendar.repository.js';
 import { CancelReasonsRepository } from './repositories/cancel-reasons.repository.js';
+import { CaptchaVerifier, TurnstileVerifier } from './public/captcha-verifier.js';
+import { PublicBookingCreate } from './public/public-booking-create.js';
 import { PublicBookingReadController } from './public/public-booking-read.controller.js';
 import { PublicBookingOptions } from './public/public-options.js';
 import { PublicBranches } from './public/public-branches.js';
@@ -122,7 +128,11 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingCreate,
     BookingChangesRepository,
     ReschedulePlanner,
+    BookingReschedule,
+    BookingCancel,
+    SlotRelease,
     ReschedulePreview,
+    RescheduleReads,
     BookingDetails,
     MyBookings,
     BookingPricing,
@@ -140,6 +150,9 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     PublicBookingOptions,
     PublicOptionsCache,
     PublicLookups,
+    // add-public-booking-modal design D8: the bot check; an integration test replaces the binding with a fake.
+    { provide: CaptchaVerifier, useClass: TurnstileVerifier },
+    PublicBookingCreate,
   ],
   exports: [
     Customers,

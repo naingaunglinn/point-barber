@@ -129,6 +129,26 @@ export class ExportsRepository {
     await tx.exports.update({ where: { id }, data: { error_params: params } });
   }
 
+  /**
+   * `exports.purge` step 3 (design D6 · task 3.8): deletes the rows whose instant has passed, by the one clock
+   * of the reads - the live file's `uploaded_at`, else `created_at`, older than `cutoff` (exactly 24 h stays).
+   * Run after the files went, so a purged file's row has no live attachment left and counts from `created_at`.
+   * A row whose job is running is never deleted. Returns the number of rows.
+   */
+  async deleteExpired(tx: Tx, cutoff: Date): Promise<number> {
+    // hard-delete: P8-RULE-18 / D-DB-12 amended (EX9 = B) - the row goes with its file at exports.purge
+    const rows = await tx.$queryRaw<{ id: string }[]>`DELETE FROM exports e
+      WHERE COALESCE(
+              (SELECT max(a.uploaded_at) FROM attachments a
+               WHERE a.entity_type = 'exports' AND a.entity_id = e.id AND a.deleted_at IS NULL),
+              e.created_at) < ${cutoff}
+        AND NOT EXISTS (
+              SELECT 1 FROM pgboss.job j
+              WHERE j.name = 'export.run' AND j.id = e.id AND j.state = 'active')
+      RETURNING e.id`;
+    return rows.length;
+  }
+
   /** Deletes the rows created before `before` (the clock of `exports.purge`); returns the count. */
   async deleteBefore(tx: Tx, before: Date): Promise<number> {
     // hard-delete: P8-RULE-18 / D-DB-12 amended (EX9 = B) - the row goes with its file at exports.purge
