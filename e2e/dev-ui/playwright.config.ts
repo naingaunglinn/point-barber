@@ -17,6 +17,7 @@ const LAYOUT = 'layout.spec.ts';
 const ZONE = 'zone.spec.ts';
 const REDUCED_MOTION = 'reduced-motion.spec.ts';
 const TARGETS = 'targets.spec.ts';
+const UPLOAD_API = 'upload-api.spec.ts';
 
 export default defineConfig<CatalogueOptions>({
   testDir: '.',
@@ -36,7 +37,7 @@ export default defineConfig<CatalogueOptions>({
     ...(['my', 'en'] as const).flatMap((lang) =>
       [320, 1280].map((width) => ({
         name: `${lang}-${width}`,
-        testIgnore: [ZONE, REDUCED_MOTION],
+        testIgnore: [ZONE, REDUCED_MOTION, UPLOAD_API],
         use: { ...at(width), lang },
       })),
     ),
@@ -48,6 +49,12 @@ export default defineConfig<CatalogueOptions>({
         use: { ...at(width), lang },
       })),
     ),
+    // The upload field against the stand-in of the API, on a phone (add-attachments-upload task 7.8).
+    ...(['my', 'en'] as const).map((lang) => ({
+      name: `${lang}-360x800`,
+      testMatch: UPLOAD_API,
+      use: { ...desktop, viewport: { width: 360, height: 800 }, lang },
+    })),
     // A phone in Los Angeles whose clock says 2020: the catalogue clock alone decides "today"
     // (D-PLT-15 · CG-TIME-04).
     {
