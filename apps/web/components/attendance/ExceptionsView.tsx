@@ -288,7 +288,9 @@ function RowActions({
 }>) {
   const t = useTranslations('attendance.exceptions');
   const resolve = useResolveException(exception.id);
-  const send = async (status: number) => {
+  const send = async (
+    status: (typeof AttendanceExceptionStatus)[keyof typeof AttendanceExceptionStatus],
+  ) => {
     onRefused(null);
     try {
       await resolve.mutateAsync({ status });
