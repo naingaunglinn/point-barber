@@ -76,6 +76,12 @@ function open(
   return renderPos(<AdditionalSettingsScreen />, { me, locale });
 }
 
+const unloadAsks = () => {
+  const event = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+
 describe('the Stock group (task 7.5)', () => {
   it("Scenario: The admin's Stock group — between Payroll & attendance and Dashboard, radio choices, the default selected, the badge Default", async () => {
     open();
@@ -157,6 +163,7 @@ describe('the Stock group (task 7.5)', () => {
     renderPos(<AdditionalSettingsScreen />, { me: kyawZinMe() });
     const stock = within(await screen.findByTestId(`setting-${KEY}-row`));
     fireEvent.click(await stock.findByRole('radio', { name: 'Lost' }));
+    expect(unloadAsks()).toBe(true); // the edit is guarded while it is unsaved
     fireEvent.click(stock.getByRole('button', { name: 'Save' }));
     expect(
       await stock.findByText('This reason is turned off — choose an active one.'),
@@ -166,6 +173,8 @@ describe('the Stock group (task 7.5)', () => {
       stock.getByRole('radio', { name: 'Damaged — customer return' }).getAttribute('aria-checked'),
     ).toBe('true');
     expect(stock.getByText('This reason is turned off — choose an active one.')).toBeTruthy();
+    // The draft equals the saved value again: leaving the page does not ask "Discard changes?".
+    expect(unloadAsks()).toBe(false);
   });
 
   it("Scenario: The manager reads it — the reason's name as text, no control, no Save", async () => {

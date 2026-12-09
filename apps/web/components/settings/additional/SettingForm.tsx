@@ -117,13 +117,16 @@ export function SettingForm({
           : screenProblem(failure),
       );
       // The refused reason is gone from the choices, and the row keeps the saved value (settings spec
-      // "A reason disabled meanwhile"): the draft goes back to it, the message stays under the control.
+      // "A reason disabled meanwhile"): the draft goes back to it (and the form is clean again), the message stays under the control.
       if (
         kind === 'ref' &&
         failure instanceof ApiProblem &&
         (failure.problem.errors ?? []).some((item) => item.code === 'reason_inactive')
       ) {
-        form.setValue('value', draftOf(settingKey, view.effective), { shouldDirty: false });
+        form.resetField('value', {
+          defaultValue: draftOf(settingKey, view.effective),
+          keepError: true,
+        });
       }
     }
   };
