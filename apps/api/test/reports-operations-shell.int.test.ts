@@ -1,6 +1,5 @@
 import {
   ScopeType,
-  attendanceLeaveQuerySchema,
   commissionPayrollQuerySchema,
   type Metric,
   type ReportCommonQuery,
@@ -17,14 +16,15 @@ import { type FixturePerson, type SeededApp, seededApp } from './helpers/seeded.
 // add-reports-operations tasks 1.4 – 1.6 — spec "Report ⑦ answers only a company-scope holder", "The catalogue adds
 // reports ⑦ – ⑩ with their presets and options", "Reports ⑦ and ⑧ snap to whole months" and "Report ⑨ may look
 // ahead up to the booking window" (P8-RULE-14 · P5-RULE-01 · P8.RPT.01 · P8.RPT.08 – .10 · D-BKG-06 · owner C1).
-// Part A has no ⑦ or ⑧ report of its own: each is registered here as a probe (a counted `run`, so "nothing is read on
-// a refusal" is a fact), and the part that builds the real report removes its probe. ⑨ (part C) and ⑩ (part B) are the real ones.
+// Part A has no ⑦ report of its own: it is registered here as a probe (a counted `run`, so "nothing is read on a
+// refusal" is a fact), and the part that builds the real report removes its probe. ⑧ (part D), ⑨ (part C) and ⑩ (part B)
+// are the real ones.
 // Monday 05/Oct/2026 6:00 PM MMT; U Kyaw Zin is Admin, Ma Hnin Manager (B3), Ko Zaw Manager (B1), Ko Aung Barber (B3).
 const { B1, B2, B3 } = FIXTURE_IDS.branches;
 const { E004 } = FIXTURE_IDS.employees;
 const now = new Date('2026-10-05T18:00:00+06:30');
 let t: SeededApp;
-const runs = { commission_payroll: 0, attendance_leave: 0 };
+const runs = { commission_payroll: 0 };
 
 const probe = <Q extends ReportCommonQuery>(
   querySchema: z.ZodType<Q>,
@@ -63,18 +63,6 @@ beforeAll(async () => {
       monthly: true,
       filters: ['employee_id'],
       details: ['by_employee_month', 'receivables'],
-    }),
-  );
-  registry.register(
-    probe(attendanceLeaveQuerySchema, {
-      key: 'attendance_leave',
-      number: 8,
-      code: 'report_attendance_leave.view',
-      level: 'branch',
-      monthly: true,
-      defaultPreset: 'today',
-      filters: ['employee_id'],
-      details: ['exceptions'],
     }),
   );
   // The B3 test user of the spec: Ko Aung holds the private code at branch scope only.
