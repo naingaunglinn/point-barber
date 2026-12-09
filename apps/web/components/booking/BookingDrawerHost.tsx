@@ -32,5 +32,14 @@ export function BookingDrawerHost() {
   if (detail !== null) return <BookingDetailDrawer key={detail} id={detail} onClose={close} />;
   // Nothing to book at: a user with no branch in scope never gets the create drawer.
   if (prefill === null || (branchId === ALL_BRANCHES && startBranch === null)) return null;
-  return <BookingDrawer key={JSON.stringify(prefill)} prefill={prefill} onClose={close} />;
+  // After a save the detail opens as its own page (`/bookings/<id>` — AD-BKG-03, the page of group 8).
+  const saved = (booking: { readonly id: string }) => router.push(`/bookings/${booking.id}`);
+  return (
+    <BookingDrawer
+      key={JSON.stringify(prefill)}
+      prefill={prefill}
+      onClose={close}
+      onSaved={saved}
+    />
+  );
 }

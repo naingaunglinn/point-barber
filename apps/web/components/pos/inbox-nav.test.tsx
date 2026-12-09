@@ -127,6 +127,7 @@ describe('add-notifications-inbox · bottom navigation item Approvals', () => {
     expect(link.getAttribute('href')).toBe('/approvals');
     expect(screen.getAllByRole('link').map((item) => item.getAttribute('href'))).toStrictEqual([
       '/today',
+      '/bookings', // add-staff-booking D12 · AD-NAV-02: every staff user's own bookings, after Today
       '/approvals',
       '/more',
     ]);
