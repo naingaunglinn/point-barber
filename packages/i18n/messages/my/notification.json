@@ -1,6 +1,8 @@
 {
   "booking": {
-    "new": "Booking အသစ် — {customer} · {date} {time}"
+    "new": "Booking အသစ် — {customer} · {date} {time}",
+    "rescheduled": "{customer_name} ရဲ့ booking ကို {starts_at_date} {starts_at_time} ကို ရွှေ့ထားတယ်",
+    "cancelled": "{customer_name} ရဲ့ {starts_at_time} booking ကို ပယ်ဖျက်လိုက်ပြီ"
   },
   "job": {
     "failed": "နောက်ကွယ်အလုပ် {job_name} ကို {attempts} ကြိမ် ကြိုးစားပေမယ့် မအောင်မြင်ပါ။"
