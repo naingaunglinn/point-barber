@@ -6,11 +6,7 @@ import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { TransactionRunner } from '../src/common/database/transaction-runner.js';
-import {
-  BookingOptionsCache,
-  SiteContent,
-  type SiteTag,
-} from '../src/modules/platform/index.js';
+import { BookingOptionsCache, SiteContent, type SiteTag } from '../src/modules/platform/index.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 import { type TestApp, startTestApp } from './helpers/test-app.js';
 
