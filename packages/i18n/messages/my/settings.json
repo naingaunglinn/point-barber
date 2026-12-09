@@ -11,7 +11,8 @@
     "leaveTypes": "ခွင့်အမျိုးအစားများ",
     "cancelReasons": "Cancel အကြောင်းပြချက်များ",
     "discountCodes": "လျှော့ငွေ ကုဒ်များ",
-    "stock_adjustment_reasons": "Stock ချိန်ညှိ အကြောင်းပြချက်များ"
+    "stock_adjustment_reasons": "Stock ချိန်ညှိ အကြောင်းပြချက်များ",
+    "audit": "စာရင်းစစ် မှတ်တမ်း"
   },
   "company": {
     "title": "ကုမ္ပဏီ",

@@ -2,6 +2,7 @@ import type { Locale } from './config';
 import adjustmentReasonsEn from '../messages/en/adjustment_reasons.json';
 import attachmentEn from '../messages/en/attachment.json';
 import attendanceEn from '../messages/en/attendance.json';
+import auditEn from '../messages/en/audit.json';
 import authEn from '../messages/en/auth.json';
 import bookingEn from '../messages/en/booking.json';
 import branchEn from '../messages/en/branch.json';
@@ -16,6 +17,7 @@ import earningsEn from '../messages/en/earnings.json';
 import eligibilityEn from '../messages/en/eligibility.json';
 import employeeEn from '../messages/en/employee.json';
 import errorEn from '../messages/en/error.json';
+import fieldEn from '../messages/en/field.json';
 import inboxEn from '../messages/en/inbox.json';
 import leaveEn from '../messages/en/leave.json';
 import leaveTypeEn from '../messages/en/leaveType.json';
@@ -55,6 +57,7 @@ import websiteEn from '../messages/en/website.json';
 import adjustmentReasonsMy from '../messages/my/adjustment_reasons.json';
 import attachmentMy from '../messages/my/attachment.json';
 import attendanceMy from '../messages/my/attendance.json';
+import auditMy from '../messages/my/audit.json';
 import authMy from '../messages/my/auth.json';
 import bookingMy from '../messages/my/booking.json';
 import branchMy from '../messages/my/branch.json';
@@ -69,6 +72,7 @@ import earningsMy from '../messages/my/earnings.json';
 import eligibilityMy from '../messages/my/eligibility.json';
 import employeeMy from '../messages/my/employee.json';
 import errorMy from '../messages/my/error.json';
+import fieldMy from '../messages/my/field.json';
 import inboxMy from '../messages/my/inbox.json';
 import leaveMy from '../messages/my/leave.json';
 import leaveTypeMy from '../messages/my/leaveType.json';
@@ -114,6 +118,7 @@ const MESSAGES = {
     adjustment_reasons: adjustmentReasonsEn,
     attachment: attachmentEn,
     attendance: attendanceEn,
+    audit: auditEn,
     auth: authEn,
     booking: bookingEn,
     branch: branchEn,
@@ -128,6 +133,7 @@ const MESSAGES = {
     eligibility: eligibilityEn,
     employee: employeeEn,
     error: errorEn,
+    field: fieldEn,
     inbox: inboxEn,
     leave: leaveEn,
     leaveType: leaveTypeEn,
@@ -169,6 +175,7 @@ const MESSAGES = {
     adjustment_reasons: adjustmentReasonsMy,
     attachment: attachmentMy,
     attendance: attendanceMy,
+    audit: auditMy,
     auth: authMy,
     booking: bookingMy,
     branch: branchMy,
@@ -183,6 +190,7 @@ const MESSAGES = {
     eligibility: eligibilityMy,
     employee: employeeMy,
     error: errorMy,
+    field: fieldMy,
     inbox: inboxMy,
     leave: leaveMy,
     leaveType: leaveTypeMy,
