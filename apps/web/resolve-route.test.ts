@@ -122,6 +122,13 @@ describe('add-foundation-auth-access · platform-runtime · The Host header sele
     });
   });
 
+  // add-android-shell task 2.4 · P1.AUTH.04 / 07 · the confirm page of the iPhone app's Google sign-in.
+  it('Scenario: The confirm page of the Google hand-off needs no session', () => {
+    expect(
+      resolveRoute('app.point.test', '/auth/handoff/confirm', hosts, { search: '?device=iOS' }),
+    ).toEqual({ kind: 'rewrite', pathname: '/staff/auth/handoff/confirm' });
+  });
+
   it('Scenario: The public site has no manifest — the site tree has no such route, so it answers 404', () => {
     expect(resolveRoute('point.test', '/manifest.webmanifest', hosts)).toEqual({
       kind: 'not-found',

@@ -72,3 +72,15 @@
     display: none;
   }
 }
+
+/* The hatches of the calendar (add-booking-calendar design D8 · AD-CAL-01 · AD-VIS-04): time off shift and the
+ * busy time at another branch (`bg-hatch`), the travel and buffer of a booking (`bg-hatch-light`). Their colours
+ * are the tokens `--border` and `--muted` — no colour literal. Shared with the roster of add-schedule-roster and
+ * the views of add-booking-calendar-views. */
+@utility bg-hatch {
+  background-image: repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 8px);
+}
+
+@utility bg-hatch-light {
+  background-image: repeating-linear-gradient(135deg, var(--muted) 0 2px, transparent 2px 8px);
+}

@@ -41,6 +41,19 @@ export const TONE_CLASS: Readonly<Record<Tone, string>> = {
   muted: 'border-border bg-transparent text-muted-foreground',
 };
 
+/**
+ * The left border of a calendar block (add-booking-calendar design D8 · AD-CAL-02): the booking's tone as a
+ * border beside `TONE_CLASS`. Token utilities only; `muted` (a cancelled block of #86) also dims the text.
+ */
+export const TONE_BORDER_CLASS: Readonly<Record<Tone, string>> = {
+  neutral: 'border-l-border',
+  info: 'border-l-info',
+  success: 'border-l-success',
+  warning: 'border-l-warning',
+  danger: 'border-l-destructive',
+  muted: 'border-l-border text-muted-foreground',
+};
+
 export const ICONS: Readonly<Record<IconName, LucideIcon>> = {
   circle: Circle,
   'circle-dot': CircleDot,
