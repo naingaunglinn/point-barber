@@ -19,6 +19,7 @@ export * from './constants/roles.js';
 export * from './constants/status.js';
 export * from './constants/time.js';
 export * from './customers/query.js';
+export * from './dashboard/index.js';
 export * from './employees/employee-code.js';
 export * from './errors/message-key.js';
 export * from './files/detect-file-type.js';
