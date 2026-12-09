@@ -94,5 +94,31 @@
         "system": "By the system"
       }
     }
+  },
+  "list": {
+    "title": "Bookings list",
+    "searchPlaceholder": "Name or phone",
+    "column": {
+      "date": "Date",
+      "time": "Time",
+      "customer": "Customer",
+      "services": "Services",
+      "barber": "Barber",
+      "channel": "Channel",
+      "status": "Status",
+      "total": "Total"
+    },
+    "filter": {
+      "barber": "Barber",
+      "anyBarber": "Any barber",
+      "channel": "Channel",
+      "home": "Home only"
+    },
+    "channel": {
+      "1": "Online",
+      "2": "Staff"
+    },
+    "empty": "No bookings for these dates.",
+    "emptySearch": "No booking matches this search."
   }
 }
