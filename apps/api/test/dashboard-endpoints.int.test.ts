@@ -57,6 +57,13 @@ beforeAll(async () => {
   t = await seededApp(clock);
   clock.set(NOW);
   const registry = t.app.get(DashboardRegistry);
+  // The suppliers on main register their own entries at module start; this file tests the endpoints against known
+  // figures, so it empties the registry first (test set-up only — each supplier has its own test).
+  const stores = registry as unknown as Record<
+    'tileEntries' | 'cardEntries' | 'approvalEntries',
+    Map<string, unknown>
+  >;
+  for (const store of Object.values(stores)) store.clear();
   // Registered out of order on purpose: the answers come back in the fixed orders.
   registry.registerTile(revenue('revenue_month', 'month', MONTH, LAST_MONTH));
   registry.registerTile(revenue('revenue_today', 'today', TODAY, YESTERDAY));
