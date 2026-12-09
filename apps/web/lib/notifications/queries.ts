@@ -16,7 +16,7 @@ import { notificationKeys } from './notifications.keys';
 // D12 · API-RT-02 · AD-PERF-03 · CG-UI-03 · CG-UI-07): the list (P8.NTF.01, 25 a page by `next_cursor`) and the
 // unread count (P8.NTF.02). Never treated as fresh: loaded on mount, on window focus, on reconnect and every
 // 5 minutes (the fallback when the socket is absent — ADR-008 "correctness does not depend on realtime"). The
-// writes (read, read all, delete) come with the API of group 6 of the change.
+// writes (read, read all, delete) are in `mutations.ts`.
 
 export const NOTIFICATION_PAGE_SIZE = 25;
 /** The refetch fallback: 5 minutes. */

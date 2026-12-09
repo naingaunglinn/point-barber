@@ -9,6 +9,7 @@ import {
   ServicePricingMode,
   type ServiceOrderBody,
   type ServiceUpdateBody,
+  type WarningDto,
   todayMmt,
   toMmtIso,
 } from '@point/shared';
@@ -19,6 +20,7 @@ import { ProblemException } from '../../../common/http/problem.exception.js';
 import { isUuid, uuidV7 } from '../../../common/http/uuid-v7.js';
 import { BranchCodes, CurrentCompany } from '../../people/index.js';
 import { Audit, SiteContent } from '../../platform/index.js';
+import { BookingWarningReads } from '../bookings/booking-warning-reads.js';
 import { CatalogueAnnouncer } from '../catalogue-announcer.js';
 import { CatalogueOrder } from '../catalogue-order.js';
 import { ServiceOptions } from '../options/service-options.js';
@@ -99,6 +101,7 @@ export class ServiceWrites {
     private readonly branchCodes: BranchCodes,
     private readonly site: SiteContent,
     private readonly announce: CatalogueAnnouncer,
+    private readonly warnings: BookingWarningReads,
   ) {}
 
   /** P2.SVC.02 — an ACTIVE service, last in its category, and its `branch_services` rows. */
@@ -169,7 +172,7 @@ export class ServiceWrites {
   }
 
   /** P2.SVC.04 — only the members sent; the token is compared with the locked row (API-IDEM-04). */
-  update(id: string, body: ServiceUpdateBody): Promise<ServiceDto & { warnings: [] }> {
+  update(id: string, body: ServiceUpdateBody): Promise<ServiceDto & { warnings: WarningDto[] }> {
     return this.runner.run(async (tx) => {
       // Lock order: the target category first (when the category changes), then the service (design D4).
       const target =
@@ -224,7 +227,15 @@ export class ServiceWrites {
       });
       await this.touchSite(tx, await this.repository.soldBranchIds(tx, id));
       await this.announce.company(tx, 'service', id);
-      return { ...(await this.detail.get(tx, id, VIEWER)), warnings: [] };
+      // Switched off (status 1 → 0): the bookings that still hold it are kept and listed (owner BW1 · BW2).
+      const warnings =
+        stored.status === 1 && changes.status === 0
+          ? await this.warnings.serviceInactive(tx, {
+              service_id: id,
+              from: todayMmt(this.clock.now()),
+            })
+          : [];
+      return { ...(await this.detail.get(tx, id, VIEWER)), warnings };
     });
   }
 
@@ -232,7 +243,7 @@ export class ServiceWrites {
    * P2.SVC.05 — `archived_at` now, every non-archived price row closed as of today in the same transaction (D6); a
    * repeat answers 200 with the row unchanged and no audit row. Nothing is deleted.
    */
-  archive(id: string): Promise<ServiceDto & { warnings: [] }> {
+  archive(id: string): Promise<ServiceDto & { warnings: WarningDto[] }> {
     return this.runner.run(async (tx) => {
       const stored = isUuid(id) ? await this.repository.lock(tx, id) : null;
       if (stored === null) throw notFound();
@@ -259,7 +270,11 @@ export class ServiceWrites {
       });
       await this.touchSite(tx, sold);
       await this.announce.company(tx, 'service', id);
-      return { ...(await this.detail.get(tx, id, VIEWER)), warnings: [] };
+      const warnings = await this.warnings.serviceInactive(tx, {
+        service_id: id,
+        from: todayMmt(now),
+      });
+      return { ...(await this.detail.get(tx, id, VIEWER)), warnings };
     });
   }
 
@@ -269,7 +284,7 @@ export class ServiceWrites {
    * audit row per branch written. The guard has checked the caller's grant per item; here an item naming no branch of
    * the company answers 403 `out_of_scope` with its field (Recorded reading 4).
    */
-  setBranches(id: string, body: BranchesSetBody): Promise<ServiceDto & { warnings: [] }> {
+  setBranches(id: string, body: BranchesSetBody): Promise<ServiceDto & { warnings: WarningDto[] }> {
     return this.runner.run(async (tx) => {
       await this.lockLive(tx, id);
       const codes = await this.branchCodes.codesOf(
@@ -296,6 +311,8 @@ export class ServiceWrites {
       const now = this.clock.now();
       const today = todayMmt(now);
       const changedBranches: string[] = [];
+      // The branches whose sale row goes from sold to not sold in this write (owner BW2 · reading 5).
+      const unsold: string[] = [];
       for (const item of body.items) {
         const row = rows.get(item.branch_id);
         const status = item.sold ? 1 : 0;
@@ -321,6 +338,7 @@ export class ServiceWrites {
             now,
           );
         }
+        if (!item.sold && row?.status === 1) unsold.push(item.branch_id);
         const closed = item.sold
           ? null
           : await this.priceRows.closeAsOfToday(
@@ -354,7 +372,15 @@ export class ServiceWrites {
         // The branches whose sale row changed: "B3 duration" refreshes the page of B3 alone (spec scenario).
         await this.touchSite(tx, changedBranches);
       }
-      return { ...(await this.detail.get(tx, id, VIEWER)), warnings: [] };
+      const warnings =
+        unsold.length === 0
+          ? []
+          : await this.warnings.serviceInactive(tx, {
+              service_id: id,
+              from: today,
+              branch_ids: unsold,
+            });
+      return { ...(await this.detail.get(tx, id, VIEWER)), warnings };
     });
   }
 
