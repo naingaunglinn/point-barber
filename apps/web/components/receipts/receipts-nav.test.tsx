@@ -31,7 +31,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 function RailProbe() {
   const { nav, activeKey, activeItemKey } = useStaffRail();
-  const [first] = nav;
+  const first = nav.find((module) => module.key === 'today');
   return (
     <output data-testid="rail">
       {JSON.stringify({

@@ -61,7 +61,7 @@ const subNavLinks = () =>
   ]);
 
 describe('add-settings-store · settings · The Additional settings screen', () => {
-  it('U Kyaw Zin — Settings last in the rail with Additional settings and Maintenance mode; More lists both', async () => {
+  it('U Kyaw Zin (Home first — DS1) — Settings last in the rail with Additional settings and Maintenance mode; More lists both', async () => {
     renderMore(KYAW_ZIN);
     const list = await screen.findByTestId('more-settings');
     expect(within(list).getByRole('heading', { name: 'Settings' })).toBeTruthy();
@@ -71,7 +71,7 @@ describe('add-settings-store · settings · The Additional settings screen', () 
     expect(within(list).getByTestId('more-settings-maintenance').textContent).toBe(
       'Maintenance mode',
     );
-    expect(railLinks()).toStrictEqual(['/today', '/bookings', '/settings/additional']);
+    expect(railLinks()).toStrictEqual(['/home', '/today', '/bookings', '/settings/additional']);
     expect(subNavLinks()).toStrictEqual([
       ['Additional settings', '/settings/additional'],
       ['Maintenance mode', '/settings/maintenance'],
@@ -84,7 +84,7 @@ describe('add-settings-store · settings · The Additional settings screen', () 
     renderMore(KO_AUNG);
     await screen.findByTestId('more-name');
     expect(screen.queryByTestId('more-settings')).toBeNull();
-    expect(railLinks()).toStrictEqual(['/today', '/bookings']);
+    expect(railLinks()).toStrictEqual(['/home', '/today', '/bookings']);
   });
 });
 

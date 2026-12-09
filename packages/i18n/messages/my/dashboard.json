@@ -1,0 +1,65 @@
+{
+  "title": "ပင်မ",
+  "updated": "နောက်ဆုံး update {time}",
+  "tile": {
+    "revenue_today": "ဒီနေ့ ဝင်ငွေ",
+    "revenue_month": "ဒီလ ဝင်ငွေ",
+    "service_visits_today": "ဒီနေ့ visit အရေအတွက်",
+    "avg_per_visit_month": "visit တစ်ခု ပျမ်းမျှ (ဒီလ)",
+    "branch_comparison_month": "ဆိုင်ခွဲ နှိုင်းယှဉ်ချက် (ဒီလ)",
+    "top_barbers_month": "ဒီလ barber ထိပ်ဆုံး",
+    "bookings_today": "ဒီနေ့ booking",
+    "online_bookings_month": "online booking (ဒီလ)",
+    "returning_rate_month": "ပြန်လာတဲ့ ဧည့်သည် (ဒီလ)",
+    "attendance_today": "ဒီနေ့ ဝင်ချိန်မှတ်ထားသူ",
+    "low_stock_count": "stock နည်းတဲ့ ပစ္စည်း",
+    "expenses_month": "ဒီလ ကုန်ကျစရိတ်",
+    "net_profit_month": "ဒီလ အသားတင်အမြတ်"
+  },
+  "card": {
+    "open_visits": "မပြီးသေးတဲ့ visit",
+    "discount_requests_pending": "discount တောင်းဆိုမှု",
+    "expenses_pending": "ခွင့်ပြုရန် ကုန်ကျစရိတ်",
+    "incomes_pending": "ခွင့်ပြုရန် ဝင်ငွေ",
+    "leave_pending": "ခွင့်တောင်းဆိုမှု",
+    "attendance_exceptions_open": "တက်ရောက်မှု ချွင်းချက်",
+    "kbzpay_unverified_today": "KBZPay မစစ်ရသေးတာ",
+    "days_not_closed": "စာရင်းမပိတ်ရသေးတဲ့ ရက်",
+    "transfers_in_transit": "လမ်းမှာရှိတဲ့ transfer",
+    "low_stock": "stock နည်း",
+    "negative_stock": "stock အနုတ်",
+    "stock_counts_in_progress": "ရေတွက်နေဆဲ stock count",
+    "must_return_outstanding": "ပြန်အပ်ရန် ကျန်ငွေ",
+    "payroll_unpaid": "မပေးရသေးတဲ့ လစာ",
+    "purchases_to_post": "စာရင်းသွင်းရန် ဝယ်ယူမှု",
+    "jobs_failing": "မအောင်မြင်တဲ့ job",
+    "backups": "မအောင်မြင်တဲ့ backup"
+  },
+  "compare": {
+    "yesterday": "မနေ့နဲ့ နှိုင်းယှဉ်",
+    "lastMonth": "ပြီးခဲ့တဲ့လနဲ့ နှိုင်းယှဉ်"
+  },
+  "attention": {
+    "title": "လုပ်စရာ ကျန်",
+    "empty": "လုပ်စရာ မကျန်ပါ"
+  },
+  "branch": {
+    "label": "ဆိုင်ခွဲ"
+  },
+  "myDay": {
+    "title": "ကျွန်ုပ်ရဲ့ ဒီနေ့",
+    "shift": "ဒီနေ့ အလုပ်ချိန်",
+    "noShift": "ဒီနေ့ အလုပ်ချိန် မရှိပါ",
+    "clockedIn": "{time} မှာ ဝင်ချိန်မှတ်ပြီး",
+    "notClockedIn": "ဝင်ချိန် မမှတ်ရသေးပါ",
+    "currentVisit": "လုပ်နေတဲ့ visit",
+    "nextBooking": "နောက် booking",
+    "upcoming": "လာမယ့် booking",
+    "noBookings": "ဒီနေ့ booking မကျန်တော့ပါ",
+    "finished": "ဒီနေ့ ပြီးပြီ {count}",
+    "unread": "မဖတ်ရသေးတဲ့ အကြောင်းကြားချက်: {count}",
+    "pendingLeave": "စောင့်ဆိုင်းနေတဲ့ ကျွန်ုပ်ရဲ့ ခွင့်: {count}",
+    "earnings": "ဒီနေ့ ကျွန်ုပ်ရဲ့ ဝင်ငွေ",
+    "shiftRange": "{from} – {to}"
+  }
+}

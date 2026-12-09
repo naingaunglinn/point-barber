@@ -62,9 +62,11 @@ test.describe('add-foundation-auth-access · auth · A lost session leads to the
     expect(res?.url()).toBe(`${APP_ORIGIN}/login?return_to=%2F%3Fbranch%3DB3`);
     await expect(page.getByTestId('login-reason')).toHaveCount(0);
     await codeStep(page, 'hnin@point.test'); // Ma Hnin: B3 is in her scope
-    // `/` opens Today with the query kept (add-walkin-visit-checkout task 10.1).
-    await page.waitForURL(`${APP_ORIGIN}/today?branch=B3`);
-    await expect(page.getByTestId('today')).toBeVisible();
+    // `/` opens Home for a holder of a tile code and Today for everyone else, the query kept (add-dashboards owner
+    // DS1 · AD-NAV-01 · spec "Two start pages", which replaces the fixed Today of add-walkin-visit-checkout task
+    // 10.1). Ma Hnin holds `report_sales.view`, so she lands on Home.
+    await page.waitForURL(`${APP_ORIGIN}/home?branch=B3`);
+    await expect(page.getByTestId('home')).toBeVisible();
   });
 });
 

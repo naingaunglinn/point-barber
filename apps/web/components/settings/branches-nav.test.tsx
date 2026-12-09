@@ -73,26 +73,28 @@ describe('Settings › Branches in the rail (useStaffRail)', () => {
   it('Scenario: Who sees the item — U Kyaw Zin: Settings, the last module, with Branches', () => {
     const rail = railOf(PEOPLE.kyawZin);
     expect(rail.modules.map((module) => module.key)).toStrictEqual([
+      'home',
       'today',
       'bookings',
       'settings',
     ]);
-    expect(rail.modules[2]).toStrictEqual(SETTINGS);
+    expect(rail.modules[3]).toStrictEqual(SETTINGS);
   });
 
   it('Scenario: Who sees the item — Ma Hnin (branch.view at B3): Settings with Branches', () => {
-    expect(railOf(PEOPLE.hnin).modules[2]).toStrictEqual(SETTINGS);
+    expect(railOf(PEOPLE.hnin).modules[3]).toStrictEqual(SETTINGS);
   });
 
   it('Scenario: Who sees the item — Ko Aung (no branch code): no Settings module', () => {
     expect(railOf(PEOPLE.aung).modules.map((module) => module.key)).toStrictEqual([
+      'home',
       'today',
       'bookings',
     ]);
   });
 
   it('labels the module and the screen in Myanmar', () => {
-    const settings = railOf(PEOPLE.hnin, 'my').modules[2];
+    const settings = railOf(PEOPLE.hnin, 'my').modules[3];
     expect(settings?.label).toBe('ဆက်တင်');
     expect(settings?.items).toStrictEqual([
       { key: 'branches', label: 'ဆိုင်ခွဲများ', href: '/settings/branches' },

@@ -21,6 +21,7 @@ export const NAMESPACES = [
   'commission',
   'common',
   'customer',
+  'dashboard',
   'devices',
   'devui',
   'discounts',

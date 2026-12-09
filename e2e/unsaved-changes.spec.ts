@@ -29,7 +29,8 @@ const STORED = '09 400 000 111';
 const TYPED = '09 400 000 112';
 const COMPANY = '/settings/company';
 const RAIL_TODAY = '[data-slot="rail"] a[href="/today"]';
-const NAV_TODAY = '[data-slot="bottom-nav"] a[href="/today"]';
+// U Kyaw Zin holds tile codes, so item 1 of the bottom navigation is Home, not Today (add-dashboards owner DS1).
+const NAV_HOME = '[data-slot="bottom-nav"] a[href="/home"]';
 const WCAG_21_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 let kyawZin: Session;
@@ -230,7 +231,7 @@ test.describe('5.2 phone at 360 × 800', () => {
     setLanguage(KYAW_ZIN, 'my');
     const { context, page } = await pageAs(browser, kyawZin, MOBILE);
     await fromMore(page);
-    await page.locator(NAV_TODAY).click();
+    await page.locator(NAV_HOME).click();
     await expect(question(page)).toBeVisible();
     await expect(page).toHaveURL(/\/settings\/company$/);
     await animationsSettled(page);
@@ -276,9 +277,9 @@ test.describe('5.2 phone at 360 × 800', () => {
     setLanguage(KYAW_ZIN, 'en');
     const { context, page } = await pageAs(browser, kyawZin, MOBILE);
     await fromMore(page);
-    await page.locator(NAV_TODAY).click();
+    await page.locator(NAV_HOME).click();
     await page.getByTestId('unsaved-discard').click();
-    await expect(page).toHaveURL(/\/today$/);
+    await expect(page).toHaveURL(/\/home$/);
     await page.goBack();
     await expect(page).toHaveURL(/\/settings\/company$/);
     await expect(page.getByTestId('company-form')).toBeVisible();
