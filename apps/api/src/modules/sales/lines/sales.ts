@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import posEn from '@point/i18n/messages/en/pos.json' with { type: 'json' };
+import posMy from '@point/i18n/messages/my/pos.json' with { type: 'json' };
 import {
   ErrorCode,
   type Mmk,
@@ -181,6 +183,31 @@ export class Sales {
     }
     await this.recomputeTotals(tx, sale.id);
     return warnings;
+  }
+
+  /**
+   * The only writer of a `line_type` 3 row (add-booking-visit-start design D11 · NV-1 = A): one TRANSPORT_FEE line of the
+   * HOME visit's sale, written by START from the booking's snapshot `fee_amount` (never today's setting). Quantity 1, list
+   * = unit = the fee (0 stays a line — the shop pays, D-SVC-06), no discount, no performer; both descriptions are the
+   * owner's snapshots of `pos.lines.transportFee`. Totals after. `SaleLines.remove` refuses to remove it
+   * (422 `transport_line_locked`) and the add route takes no `line_type` 3.
+   */
+  async addTransportLine(
+    tx: Tx,
+    sale: SaleRow,
+    fee: { readonly fee_amount: Mmk },
+  ): Promise<string> {
+    const now = this.clock.now();
+    const line = await this.items.insertTransportLine(tx, {
+      id: uuidV7(now.getTime()),
+      sale_id: sale.id,
+      description_mm: posMy.lines.transportFee,
+      description_en: posEn.lines.transportFee,
+      fee_amount: fee.fee_amount,
+      at: now,
+    });
+    await this.recomputeTotals(tx, sale.id);
+    return line.id;
   }
 
   /** The quote of one service (and variant) for the visit's branch, performer and business date. */

@@ -48,6 +48,16 @@ export interface NewServiceLine {
   readonly at: Date;
 }
 
+/** The TRANSPORT_FEE line of a HOME visit (add-booking-visit-start design D11): no service, product, booking item or performer. */
+export interface NewTransportLine {
+  readonly id: string;
+  readonly sale_id: string;
+  readonly description_mm: string;
+  readonly description_en: string;
+  readonly fee_amount: bigint;
+  readonly at: Date;
+}
+
 /** A PRODUCT line (add-product-lines design D5): no performer, list price = unit price = the product's. */
 export interface NewProductLine {
   readonly id: string;
@@ -182,6 +192,31 @@ export class SaleItemsRepository {
         quantity: line.quantity,
         list_price_amount: line.price_amount,
         unit_price_amount: line.price_amount,
+        line_discount_amount: 0n,
+        created_at: line.at,
+        updated_at: line.at,
+      },
+      select: ITEM,
+    });
+  }
+
+  /**
+   * The one TRANSPORT_FEE row (`line_type` 3): quantity 1, list = unit = the fee (0 stays a line), no discount, no performer,
+   * so it enters no commission base (D-COM-02). Only `Sales.addTransportLine` calls it.
+   */
+  async insertTransportLine(tx: Tx, line: NewTransportLine): Promise<ItemRow> {
+    return tx.sale_items.create({
+      data: {
+        id: line.id,
+        sale_id: line.sale_id,
+        sort_order: await this.nextSortOrder(tx, line.sale_id),
+        line_type: SaleItemLineType.TRANSPORT_FEE,
+        performed_by_employee_id: null,
+        description_mm: line.description_mm,
+        description_en: line.description_en,
+        quantity: 1,
+        list_price_amount: line.fee_amount,
+        unit_price_amount: line.fee_amount,
         line_discount_amount: 0n,
         created_at: line.at,
         updated_at: line.at,

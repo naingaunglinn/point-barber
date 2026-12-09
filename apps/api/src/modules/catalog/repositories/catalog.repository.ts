@@ -138,10 +138,14 @@ export class CatalogRepository {
     return byService;
   }
 
-  /** A non-archived eligibility row of (employee, branch, service) effective on `date`. */
+  /**
+   * A non-archived eligibility row of (employee, branch, service) effective on `date`; with `home` one that also has
+   * `home_allowed`.
+   */
   async hasEligibility(
     db: Tx,
     key: { employee_id: string; branch_id: string; service_id: string; date: string },
+    options: { home?: boolean } = {},
   ): Promise<boolean> {
     const row = await db.employee_service_eligibilities.findFirst({
       where: {
@@ -149,6 +153,7 @@ export class CatalogRepository {
         branch_id: key.branch_id,
         service_id: key.service_id,
         archived_at: null,
+        ...(options.home === true ? { home_allowed: true } : {}),
         effective_from: { lte: day(key.date) },
         OR: [{ effective_to: null }, { effective_to: { gte: day(key.date) } }],
       },

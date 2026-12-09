@@ -106,6 +106,7 @@
     }
   },
   "lines": {
+    "transportFee": "Transport fee",
     "remove": "Remove",
     "removeTitle": "Remove service",
     "removeConsequence": "{service} stays on the sale, struck through, and is no longer charged.",
