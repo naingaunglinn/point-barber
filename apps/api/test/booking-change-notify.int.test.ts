@@ -48,6 +48,12 @@ const rows = (userId: string, code: string) =>
     where: { user_id: userId, notification_types: { code } },
     include: { notification_types: true },
   });
+// The create of BK-SU / BK-PHYO in the setup raises its own `booking.new` for the booked barber: only the rows of this
+// change's two types count here.
+const changeRows = () =>
+  w.prisma.notifications.count({
+    where: { notification_types: { code: { in: ['booking.rescheduled', 'booking.cancelled'] } } },
+  });
 const countOf = async (userId: string, code: string) => (await rows(userId, code)).length;
 
 describe('a reschedule notifies the booked barber, never the one who moved it (P3-RULE-12 · D-BKG-15)', () => {
@@ -81,7 +87,7 @@ describe('a reschedule notifies the booked barber, never the one who moved it (P
     const su = await w.su();
     expect((await w.reschedule(who.aung, su, {})).status).toBe(200);
     await settled();
-    expect(await w.prisma.notifications.count()).toBe(0);
+    expect(await changeRows()).toBe(0);
   });
 
   it('Scenario: a refused move (409 slot_taken) rolls back — no notification and no event', async () => {
@@ -93,7 +99,7 @@ describe('a reschedule notifies the booked barber, never the one who moved it (P
     });
     expect(res.status).toBe(409);
     await settled();
-    expect(await w.prisma.notifications.count()).toBe(0);
+    expect(await changeRows()).toBe(0);
     expect(publisher.messages.filter((m) => m.envelope.event === 'booking.updated')).toHaveLength(
       0,
     );
@@ -109,7 +115,7 @@ describe('a reschedule notifies the booked barber, never the one who moved it (P
     });
     expect(res.status).toBe(200);
     await settled();
-    expect(await w.prisma.notifications.count()).toBe(0);
+    expect(await changeRows()).toBe(0);
   });
 });
 
@@ -133,7 +139,7 @@ describe('a cancel notifies the booked barber, never the one who cancelled it (P
     const su = await w.su();
     expect((await cancel(who.aung, su, 'Customer wants to change')).status).toBe(200);
     await settled();
-    expect(await w.prisma.notifications.count()).toBe(0);
+    expect(await changeRows()).toBe(0);
   });
 
   it('Scenario: a cancel the Manager is refused (409 on a cancelled booking) adds no second row', async () => {
