@@ -178,8 +178,7 @@ export class NotificationsRepository {
    */
   async purgeBatch(tx: Tx, cutoff: Date, batch: number): Promise<number> {
     // hard-delete: D-NTF-02 — notifications older than 90 days are removed by the nightly purge (P8-RULE-18)
-    return tx.$executeRaw`
-      DELETE FROM notifications
+    return tx.$executeRaw`DELETE FROM notifications
        WHERE id IN (SELECT id FROM notifications WHERE created_at < ${cutoff}
                      ORDER BY created_at LIMIT ${batch})`;
   }

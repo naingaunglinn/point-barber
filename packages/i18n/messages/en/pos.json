@@ -57,7 +57,15 @@
     "subtotal": "Subtotal",
     "discount": "Discount",
     "serviceCharge": "Service charge",
-    "tax": "Tax"
+    "tax": "Tax",
+    "commission_estimate": {
+      "line": "Est. commission ~{amount} · final at month end",
+      "help": {
+        "this_sale": "Your services in this sale",
+        "month_so_far": "Month so far",
+        "estimate": "Commission estimate · final at month end"
+      }
+    }
   },
   "finish": {
     "submit": "Finish · {total}",

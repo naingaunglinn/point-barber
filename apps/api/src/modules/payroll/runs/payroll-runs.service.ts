@@ -24,20 +24,25 @@ import { uuidV7, isUuid } from '../../../common/http/uuid-v7.js';
 import { CurrentCompany, DisplayNames } from '../../people/index.js';
 import { Audit, SettingsReader } from '../../platform/index.js';
 import { dayOf, periodValid } from '../calc/period.js';
+import { PayrollLock } from '../payroll-lock/payroll-lock.js';
+import { PayrollCalcRepository } from '../repositories/payroll-calc.repository.js';
 import {
   PayrollRunsRepository,
   type RunModel,
   type RunTotals,
 } from '../repositories/payroll-runs.repository.js';
 import { type RunHolds, runActions } from './payroll-run-actions.js';
+import { CALCULATE_STATUSES, assertReviewable } from './payroll-run-guard.js';
+import { PayrollCalculation } from './payroll-calculation.js';
 import { payrollRunEvents } from './payroll-run-events.js';
 import { PayrollRunRecipients } from './payroll-run-recipients.js';
 import { runRowOf, totalsRowOf, userIdsOf } from './payroll-run-row.js';
 import { EMPTY_TOTALS, runDto, runListItemDto } from './payroll-run.mappers.js';
 
 // The runs of P5.RUN.01 – 03 and 15 (add-payroll-runs design D1 · D3 · D4 · D8). Create relies on the exclusion
-// `payroll_runs_no_overlap` (API-IDEM-05), cancel locks the run row first and checks after it (CG-DB-06); neither
-// takes the payroll lock (it is Calculate's). Calculate and the review writes come with later parts.
+// `payroll_runs_no_overlap` (API-IDEM-05) behind the run-create lock (two racing creates deadlocked in the
+// exclusion check — 500 on CI, 08/Dec/2026), cancel locks the run row first and checks after it (CG-DB-06); neither
+// takes the payroll lock (it is Calculate's). The review writes come with later parts.
 
 /** The audit actions of the endpoints (their @Audited lists name the same constants). */
 export const PAYROLL_RUN_CREATE = 'payroll.run_create';
@@ -60,6 +65,9 @@ export class PayrollRuns {
     private readonly recipients: PayrollRunRecipients,
     private readonly names: DisplayNames,
     private readonly clock: Clock,
+    private readonly lock: PayrollLock,
+    private readonly calcRepository: PayrollCalcRepository,
+    private readonly calculation: PayrollCalculation,
   ) {}
 
   /** P5.RUN.02 — 201 with the DRAFT run; `period_gap` is the one warning a create gives. */
@@ -75,6 +83,7 @@ export class PayrollRuns {
     try {
       const { row, warnings } = await this.runner.run(async (tx) => {
         const companyId = await this.company.id(tx);
+        await this.repository.lockRunCreate(tx, companyId);
         const range = { start: body.period_start, end: body.period_end };
         const overlap = await this.repository.overlappingRun(tx, companyId, range);
         if (overlap !== null) this.overlapping(overlap.id);
@@ -155,6 +164,40 @@ export class PayrollRuns {
       return { run: found, totals: await this.repository.totalsOf(tx, [id]) };
     });
     return this.present(run, totalsOf(totals, id), holds, []);
+  }
+
+  /**
+   * P5.RUN.04 — one READ COMMITTED transaction in the one lock order (D3 · CG-DB-06 · CG-DB-07): the shared
+   * payroll lock, the run row `FOR UPDATE`, then the checks (status 1 / 2, no earlier run still open), then the
+   * rebuild. A repeat on status 2 recalculates.
+   */
+  async calculate(id: string, actor: string, holds: RunHolds): Promise<PayrollRun> {
+    const { run, totals, warnings } = await this.runner.run(async (tx) => {
+      const companyId = await this.company.id(tx);
+      if (!isUuid(id)) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+      await this.lock.lockShared(tx);
+      if (!(await this.repository.lockRun(tx, companyId, id))) {
+        throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+      }
+      const current = await this.repository.findRun(tx, companyId, id);
+      if (current === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+      await assertReviewable(current, (userId) => this.nameOf(userId), CALCULATE_STATUSES);
+      const earlier = await this.calcRepository.earlierOpenRun(tx, companyId, current.period_start);
+      if (earlier !== null) {
+        throw new ProblemException(ErrorCode.EARLIER_RUN_OPEN, 409, {
+          context: { run_id: earlier.id },
+        });
+      }
+      const done = await this.calculation.rebuild(tx, { run: current, actor });
+      await this.announce(tx, done.run);
+      return { ...done, totals: await this.repository.totalsOf(tx, [id]) };
+    });
+    return this.present(run, totalsOf(totals, id), holds, warnings);
+  }
+
+  private async nameOf(userId: string): Promise<string> {
+    const names = await this.names.ofUsers([userId], await this.names.callerLocale());
+    return names.get(userId) ?? '';
   }
 
   /**

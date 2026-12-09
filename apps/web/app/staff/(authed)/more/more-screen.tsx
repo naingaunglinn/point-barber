@@ -9,6 +9,7 @@ import {
   Clock,
   QrCode,
   Users,
+  Wallet,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
@@ -26,9 +27,11 @@ import { useWebsiteScreens } from '../../../../components/website/website-nav';
 import { useAttendanceQrAccess } from '../../../../lib/attendance/access';
 import { useCustomerAccess } from '../../../../lib/customers/access';
 import { useHasEmployeeCode } from '../../../../lib/employees/access';
+import { useHasRoleCode } from '../../../../lib/roles/access';
 import { useHasLeaveCode } from '../../../../lib/leave/access';
 import { useScheduleAccess } from '../../../../lib/schedule/access';
 import { useSetLanguage, useSignOut } from '../../../../lib/session/session-layer';
+import { useCan } from '../../../../lib/session/grants';
 import { useMe } from '../../../../lib/session/use-me';
 
 // More — the last item of the phone's bottom navigation (AD-NAV-01 · AD-LAY-03 · AD-NAV-07 ·
@@ -59,6 +62,8 @@ export function MoreScreen() {
   const tToday = useTranslations('today.nav');
   const tTeam = useTranslations('team.nav');
   const tMe = useTranslations('me.nav');
+  const tNav = useTranslations('nav');
+  const can = useCan();
   const tReceipts = useTranslations('receipts');
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
@@ -71,6 +76,7 @@ export function MoreScreen() {
   const attendanceQr = useAttendanceQrAccess().any;
   const teamLeave = useHasLeaveCode();
   const teamEmployees = useHasEmployeeCode();
+  const teamRoles = useHasRoleCode();
   const website = useWebsiteScreens();
   const stock = useStockScreens();
   const money = useMoneyScreens();
@@ -128,7 +134,7 @@ export function MoreScreen() {
           </Link>
         </nav>
       ) : null}
-      {team || teamLeave || teamEmployees || attendanceQr ? (
+      {team || teamLeave || teamEmployees || teamRoles || attendanceQr ? (
         <nav aria-label={tTeam('title')} className="grid gap-1" data-testid="more-team-nav">
           {team ? (
             <MoreLink
@@ -162,6 +168,13 @@ export function MoreScreen() {
               <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
             </Link>
           ) : null}
+          {teamRoles ? (
+            <MoreLink
+              href="/roles"
+              testId="more-team-roles"
+              label={[tTeam('title'), tTeam('roles')].join(BREADCRUMB)}
+            />
+          ) : null}
         </nav>
       ) : null}
       <nav aria-label={tMe('schedule')} className="grid gap-1" data-testid="more-me-nav">
@@ -189,6 +202,14 @@ export function MoreScreen() {
           label={tMe('attendance')}
           icon={<ClipboardCheck aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
         />
+        {can('earnings.view_own') ? (
+          <MoreLink
+            href="/me/earnings"
+            testId="more-my-earnings"
+            label={tNav('my_earnings')}
+            icon={<Wallet aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+          />
+        ) : null}
       </nav>
       <ScreenList heading={tMoney('title')} screens={money} testId="more-money" />
       <ScreenList heading={tStock('title')} screens={stock} testId="more-stock" />

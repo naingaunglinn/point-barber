@@ -44,6 +44,8 @@ const PART3_BOOKING_MODULES = new Set(['booking']);
 const PART5_MODULES = new Set(['payroll', 'receivable']);
 /** The Part 8 §14 `backup` module of add-backup-restore, below. */
 const PART8_BACKUP_MODULES = new Set(['backup']);
+/** The Part 8 §14 `notification` module of add-notifications-inbox, below. */
+const PART8_NOTIFICATION_MODULES = new Set(['notification']);
 /** The Part 5 §14 `payroll_category` module of add-salaries-pay-tab, below. */
 const PART5_CATEGORY_MODULES = new Set(['payroll_category']);
 /** The Part 7 §10 module on main so far: `closing` (add-daily-closing), below; the cash-out and finance codes come later. */
@@ -180,6 +182,7 @@ describe('add-foundation-auth-access · access · The permission catalogue is on
       ...PART6_PURCHASE_MODULES,
       ...PART8_MODULES,
       ...PART8_BACKUP_MODULES,
+      ...PART8_NOTIFICATION_MODULES,
     ]);
     expect(PERMISSIONS.filter((entry) => !modules.has(entry.module))).toStrictEqual([]);
   });
@@ -1007,6 +1010,26 @@ describe('add-backup-restore · data-management · The codes backup.view and bac
 
   it('types the codes and answers their level', () => {
     const code: PermissionCode = 'backup.restore';
+    expect(permissionLevel(code)).toBe('company');
+  });
+});
+
+// add-notifications-inbox task 7.2 — spec "Two permission codes open the notification types" (Part 8 §14 ·
+// P1-RULE-12 · D-ROLE-09): both `crud`, company level, one label key each. The sync that gives them to the
+// company-admin role and not to the Manager or the Barber: notification-types.int.test.ts.
+describe('add-notifications-inbox · notification-types · The codes notification.view and notification.update exist', () => {
+  it('holds the two codes once each, crud and company, with their label keys', () => {
+    const codes = PERMISSIONS.filter((entry) => PART8_NOTIFICATION_MODULES.has(entry.module));
+    expect(
+      codes.map((entry) => [entry.code, `${entry.kind} · ${entry.level}`, entry.label_key]),
+    ).toStrictEqual([
+      ['notification.view', 'crud · company', 'permission.notification.view'],
+      ['notification.update', 'crud · company', 'permission.notification.update'],
+    ]);
+  });
+
+  it('types the codes and answers their level', () => {
+    const code: PermissionCode = 'notification.update';
     expect(permissionLevel(code)).toBe('company');
   });
 });
