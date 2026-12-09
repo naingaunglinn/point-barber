@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { VisitStatus } from '@point/shared';
 
 import { renderStaff } from '../../test/render';
+import { earningsKeys } from '../earnings/earnings.keys';
 import { posKeys } from '../pos/pos.keys';
 import { FakeRealtimeClient } from './client';
 import { RealtimeProvider } from './provider';
@@ -61,7 +62,11 @@ describe('The Today map', () => {
     act(() =>
       fake.emit('visit.started', envelope('visit.started', { visit_id: VISIT, sale_id: SALE })),
     );
-    expect(invalidated).toStrictEqual([[...posKeys.openVisits], [...posKeys.visit(VISIT)]]);
+    expect(invalidated).toStrictEqual([
+      [...posKeys.openVisits],
+      [...posKeys.visit(VISIT)],
+      [...earningsKeys.all],
+    ]);
   });
 
   it('Scenario: A key built from the envelope — sale.updated invalidates the sale and the open visits', () => {
@@ -69,7 +74,11 @@ describe('The Today map', () => {
     act(() =>
       fake.emit('sale.updated', envelope('sale.updated', { sale_id: SALE, change: 'lines' })),
     );
-    expect(invalidated).toStrictEqual([[...posKeys.openVisits], [...posKeys.sale(SALE)]]);
+    expect(invalidated).toStrictEqual([
+      [...posKeys.openVisits],
+      [...posKeys.sale(SALE)],
+      [...earningsKeys.all],
+    ]);
   });
 
   it.each(['visit.completed', 'visit.incomplete', 'visit.finished'])(
@@ -82,20 +91,28 @@ describe('The Today map', () => {
           envelope(name, { visit_id: VISIT, sale_id: SALE, status: VisitStatus.COMPLETED }),
         ),
       );
-      expect(invalidated).toStrictEqual([[...posKeys.openVisits], [...posKeys.visit(VISIT)]]);
+      expect(invalidated).toStrictEqual([
+        [...posKeys.openVisits],
+        [...posKeys.visit(VISIT)],
+        [...earningsKeys.all],
+      ]);
     },
   );
 
   it.each(['sale.finished', 'sale.cancelled'])('%s refetches the sale', (name) => {
     const { fake, invalidated } = setup();
     act(() => fake.emit(name, envelope(name, { sale_id: SALE })));
-    expect(invalidated).toStrictEqual([[...posKeys.openVisits], [...posKeys.sale(SALE)]]);
+    expect(invalidated).toStrictEqual([
+      [...posKeys.openVisits],
+      [...posKeys.sale(SALE)],
+      [...earningsKeys.all],
+    ]);
   });
 
   it('an event with no id still refetches the open visits', () => {
     const { fake, invalidated } = setup();
     act(() => fake.emit('sale.updated', envelope('sale.updated', {})));
-    expect(invalidated).toStrictEqual([[...posKeys.openVisits]]);
+    expect(invalidated).toStrictEqual([[...posKeys.openVisits], [...earningsKeys.all]]);
   });
 
   it('nothing after unmount, and the safety net is the open visits', () => {

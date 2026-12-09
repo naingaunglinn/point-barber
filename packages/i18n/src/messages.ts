@@ -12,14 +12,17 @@ import customerEn from '../messages/en/customer.json';
 import devicesEn from '../messages/en/devices.json';
 import devuiEn from '../messages/en/devui.json';
 import discountsEn from '../messages/en/discounts.json';
+import earningsEn from '../messages/en/earnings.json';
 import eligibilityEn from '../messages/en/eligibility.json';
 import employeeEn from '../messages/en/employee.json';
 import errorEn from '../messages/en/error.json';
+import inboxEn from '../messages/en/inbox.json';
 import leaveEn from '../messages/en/leave.json';
 import leaveTypeEn from '../messages/en/leaveType.json';
 import maintenanceEn from '../messages/en/maintenance.json';
 import meEn from '../messages/en/me.json';
 import moneyEn from '../messages/en/money.json';
+import navEn from '../messages/en/nav.json';
 import notificationEn from '../messages/en/notification.json';
 import permissionEn from '../messages/en/permission.json';
 import posEn from '../messages/en/pos.json';
@@ -62,14 +65,17 @@ import customerMy from '../messages/my/customer.json';
 import devicesMy from '../messages/my/devices.json';
 import devuiMy from '../messages/my/devui.json';
 import discountsMy from '../messages/my/discounts.json';
+import earningsMy from '../messages/my/earnings.json';
 import eligibilityMy from '../messages/my/eligibility.json';
 import employeeMy from '../messages/my/employee.json';
 import errorMy from '../messages/my/error.json';
+import inboxMy from '../messages/my/inbox.json';
 import leaveMy from '../messages/my/leave.json';
 import leaveTypeMy from '../messages/my/leaveType.json';
 import maintenanceMy from '../messages/my/maintenance.json';
 import meMy from '../messages/my/me.json';
 import moneyMy from '../messages/my/money.json';
+import navMy from '../messages/my/nav.json';
 import notificationMy from '../messages/my/notification.json';
 import permissionMy from '../messages/my/permission.json';
 import posMy from '../messages/my/pos.json';
@@ -118,14 +124,17 @@ const MESSAGES = {
     devices: devicesEn,
     devui: devuiEn,
     discounts: discountsEn,
+    earnings: earningsEn,
     eligibility: eligibilityEn,
     employee: employeeEn,
     error: errorEn,
+    inbox: inboxEn,
     leave: leaveEn,
     leaveType: leaveTypeEn,
     maintenance: maintenanceEn,
     me: meEn,
     money: moneyEn,
+    nav: navEn,
     notification: notificationEn,
     permission: permissionEn,
     pos: posEn,
@@ -170,14 +179,17 @@ const MESSAGES = {
     devices: devicesMy,
     devui: devuiMy,
     discounts: discountsMy,
+    earnings: earningsMy,
     eligibility: eligibilityMy,
     employee: employeeMy,
     error: errorMy,
+    inbox: inboxMy,
     leave: leaveMy,
     leaveType: leaveTypeMy,
     maintenance: maintenanceMy,
     me: meMy,
     money: moneyMy,
+    nav: navMy,
     notification: notificationMy,
     permission: permissionMy,
     pos: posMy,

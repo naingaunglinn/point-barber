@@ -34,7 +34,7 @@ describe('add-commission-plans task 1.6 — the commission schemas = OpenAPI Par
     }).toThrow(/PlanAssignment\.effective_to type/);
   });
 
-  it('lists the twelve operations of P5.COM.01 - 07, P5.CPA.01 - 04 and P5.CMS.01', () => {
+  it('lists the twelve operations of P5.COM.01 - 07, P5.CPA.01 - 04 and P5.CMS.01, and P5.CMS.02', () => {
     expect(Object.values(COMMISSION_OPERATIONS).sort()).toStrictEqual([
       'commissionPlanArchive',
       'commissionPlanCreate',
@@ -44,6 +44,7 @@ describe('add-commission-plans task 1.6 — the commission schemas = OpenAPI Par
       'commissionPlanRestore',
       'commissionPlanUpdate',
       'commissionPreview',
+      'myEarnings',
       'planAssignmentCreate',
       'planAssignmentList',
       'planAssignmentUpdate',
@@ -59,6 +60,7 @@ describe('add-commission-plans task 1.6 — the commission schemas = OpenAPI Par
     'post /commission-plans/{id}/new-version',
     'post /commission-plans/{id}/archive',
     'post /commission-plans/{id}/restore',
+    'get /me/earnings',
   ];
 
   it.each(BUILT)('the document holds %s with its operation id', (key) => {

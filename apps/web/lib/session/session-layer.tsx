@@ -23,12 +23,14 @@ import { WithOfflineHelp } from '../../components/pos/OfflineHelp';
 import { StaffBottomNav, useStaffRail } from '../../components/pos/StaffBottomNav';
 import { BookingDrawerHost } from '../../components/booking/BookingDrawerHost';
 import { GlobalSearch, GlobalSearchButton } from '../../components/search/GlobalSearch';
+import { NotificationBellContainer } from '../notifications/NotificationBellContainer';
 import { api, setApiHandlers } from '../api/client';
+import { InboxCountsProvider } from '../inbox/counts';
 import { useInstallListener } from '../pwa/use-install-capability';
 import { RealtimeProvider } from '../realtime/provider';
 import { clearRecentSearches } from '../search/recent';
 import { BranchProvider, initialBranchId, startBranchOf } from './branch';
-import { GrantsProvider } from './grants';
+import { GrantsProvider, useCan } from './grants';
 import {
   MaintenanceBanner,
   MaintenanceNotice,
@@ -195,9 +197,12 @@ function SessionBoundary({
       <GrantsProvider me={data}>
         {/* One socket for the signed-in page (ADR-008 · add-realtime-gateway design D10). */}
         <RealtimeProvider>
-          <StaffShell me={data} locale={locale}>
-            {children}
-          </StaffShell>
+          {/* The counts of the approvals tabs for the rail and the bottom navigation (add-notifications-inbox D12). */}
+          <InboxCountsProvider>
+            <StaffShell me={data} locale={locale}>
+              {children}
+            </StaffShell>
+          </InboxCountsProvider>
         </RealtimeProvider>
       </GrantsProvider>
     </ClockProvider>
@@ -214,6 +219,8 @@ function StaffShell({
   children,
 }: Readonly<{ me: MeResponse; locale: Locale; children: ReactNode }>) {
   const tMe = useTranslations('me.nav');
+  const tNav = useTranslations('nav');
+  const can = useCan();
   const company = me.grants.some((grant) => grant.scope_type === ScopeType.COMPANY);
   const [branch, setBranch] = useState<string>(() => initialBranchId(me));
   const setLanguage = useSetLanguage();
@@ -239,6 +246,7 @@ function StaffShell({
             />
           ) : undefined
         }
+        bell={<NotificationBellContainer />}
         search={<GlobalSearch />}
         mobileSearch={<GlobalSearchButton />}
         language={<LanguageSwitch value={locale} onChange={setLanguage} />}
@@ -257,6 +265,17 @@ function StaffShell({
                 href: '/me/attendance',
                 testId: 'user-menu-my-attendance',
               },
+              // Me › My earnings (add-commission-estimate task 3.7 · AD-NAV-07 · CE3): hidden, never disabled, while the
+              // own-earnings flag is OFF.
+              ...(can('earnings.view_own')
+                ? [
+                    {
+                      label: tNav('my_earnings'),
+                      href: '/me/earnings',
+                      testId: 'user-menu-my-earnings',
+                    },
+                  ]
+                : []),
             ]}
           />
         }

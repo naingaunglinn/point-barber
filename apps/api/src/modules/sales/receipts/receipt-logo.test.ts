@@ -32,6 +32,8 @@ const row = (overrides: Partial<AttachmentRow> = {}): AttachmentRow => ({
   uploaded_at: new Date('2026-10-05T09:40:00+06:30'),
   image_width: 600,
   image_height: 600,
+  deleted_at: null,
+  deleted_by_user_id: null,
   ...overrides,
 });
 

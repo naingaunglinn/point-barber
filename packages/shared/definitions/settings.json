@@ -15,6 +15,50 @@
     "impact_key": "settings.booking.advance_window_days.impact"
   },
   {
+    "key": "booking.customer_change_cutoff_minutes",
+    "module": "booking",
+    "type": "number",
+    "default": 120,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {
+      "unit": "minutes",
+      "min": 0
+    },
+    "label_key": "settings.booking.customer_change_cutoff_minutes.label",
+    "help_key": "settings.booking.customer_change_cutoff_minutes.help",
+    "impact_key": null
+  },
+  {
+    "key": "booking.public_max_services",
+    "module": "booking",
+    "type": "number",
+    "default": 5,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {
+      "min": 1,
+      "max": 100
+    },
+    "label_key": "settings.booking.public_max_services.label",
+    "help_key": "settings.booking.public_max_services.help",
+    "impact_key": null
+  },
+  {
+    "key": "booking.public_rate_limit_per_hour",
+    "module": "booking",
+    "type": "number",
+    "default": 10,
+    "scope": "company",
+    "client_readable": false,
+    "validation": {
+      "min": 1
+    },
+    "label_key": "settings.booking.public_rate_limit_per_hour.label",
+    "help_key": "settings.booking.public_rate_limit_per_hour.help",
+    "impact_key": null
+  },
+  {
     "key": "booking.slot_interval_minutes",
     "module": "booking",
     "type": "choice",

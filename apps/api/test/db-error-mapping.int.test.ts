@@ -96,7 +96,10 @@ function sent(error: unknown): { status?: number; body?: Record<string, unknown>
     },
   };
   const host = {
-    switchToHttp: () => ({ getRequest: () => ({ method: 'POST' }), getResponse: () => res }),
+    switchToHttp: () => ({
+      getRequest: () => ({ method: 'POST', originalUrl: '/api/v1/_fixtures/boom' }),
+      getResponse: () => res,
+    }),
   } as unknown as ArgumentsHost;
   RequestContext.run({ request_id: randomUUID() }, () => {
     filter.catch(error, host);

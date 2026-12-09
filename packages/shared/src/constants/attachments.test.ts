@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BYTES_PER_MB,
+  EMPLOYEE_DOCUMENT_ACTION,
+  EMPLOYEE_DOCUMENT_MAX,
   FILE_NAME_MAX,
   IMAGE_LONG_EDGE_PX,
   IMAGE_MAX_INPUT_PIXELS,
@@ -29,5 +31,18 @@ describe('attachment limits', () => {
 
   it('the kind codes of attachments.kind are declared once, in status.ts', () => {
     expect(AttachmentKind).toEqual({ DOCUMENT: 1, IMAGE: 2, IMPORT_FILE: 3 });
+  });
+});
+
+// add-employee-documents task 1.6 — the 20-document limit and the three audit actions are pinned (API-LIM-03 ·
+// P8-RULE-20).
+describe('employee document constants', () => {
+  it('pins the limit and the actions', () => {
+    expect(EMPLOYEE_DOCUMENT_MAX).toBe(20);
+    expect(Object.values(EMPLOYEE_DOCUMENT_ACTION)).toStrictEqual([
+      'employee.document_add',
+      'employee.document_view',
+      'employee.document_remove',
+    ]);
   });
 });
