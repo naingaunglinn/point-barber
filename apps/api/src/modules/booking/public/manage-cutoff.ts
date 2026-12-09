@@ -13,7 +13,7 @@ import { SettingsReader } from '../../platform/index.js';
 // `assertOpen` — under the booking's row lock for the writes. The staff endpoints of #38 never call it (D-BKG-12).
 
 /** What the cutoff reads of a booking: its status and its current `starts_at`. */
-export interface CutoffBooking {
+interface CutoffBooking {
   readonly status: number;
   readonly starts_at: Date;
 }
