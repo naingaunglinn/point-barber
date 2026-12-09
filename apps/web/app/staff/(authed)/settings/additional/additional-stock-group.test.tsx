@@ -141,6 +141,33 @@ describe('the Stock group (task 7.5)', () => {
     expect(stock.getAllByRole('radio')).toHaveLength(3);
   });
 
+  it('Scenario: A reason disabled meanwhile — the row keeps Damaged — customer return selected, and the message stays', async () => {
+    let list = FOUR;
+    routeFetch(fetchMock, {
+      [SETTINGS]: json(200, listOf({ only: ONLY })),
+      [REASONS_URL]: () => json(200, list),
+      [`PUT /api/v1/settings/${KEY}`]: () => {
+        list = { items: FOUR.items.filter((item) => item.id !== STOCK_IDS.LOST) };
+        return json(
+          400,
+          problem(400, 'validation', { errors: [{ field: 'value', code: 'reason_inactive' }] }),
+        );
+      },
+    });
+    renderPos(<AdditionalSettingsScreen />, { me: kyawZinMe() });
+    const stock = within(await screen.findByTestId(`setting-${KEY}-row`));
+    fireEvent.click(await stock.findByRole('radio', { name: 'Lost' }));
+    fireEvent.click(stock.getByRole('button', { name: 'Save' }));
+    expect(
+      await stock.findByText('This reason is turned off — choose an active one.'),
+    ).toBeTruthy();
+    await waitFor(() => expect(stock.queryByRole('radio', { name: 'Lost' })).toBeNull());
+    expect(
+      stock.getByRole('radio', { name: 'Damaged — customer return' }).getAttribute('aria-checked'),
+    ).toBe('true');
+    expect(stock.getByText('This reason is turned off — choose an active one.')).toBeTruthy();
+  });
+
   it("Scenario: The manager reads it — the reason's name as text, no control, no Save", async () => {
     open(maHninMe(), { editable: false });
     const row = within(await screen.findByTestId(`setting-${KEY}-row`));
