@@ -59,6 +59,7 @@ export {
   type SegmentedOption,
 } from './components/SegmentedControl/SegmentedControl';
 export { MultiSelect, type MultiSelectProps } from './components/MultiSelect/MultiSelect';
+export { SingleSelect, type SingleSelectProps } from './components/MultiSelect/SingleSelect';
 export { toast, Toaster, type ToastAction } from './components/Toaster/Toaster';
 
 export {

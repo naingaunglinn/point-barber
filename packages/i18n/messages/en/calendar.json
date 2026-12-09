@@ -19,5 +19,25 @@
   },
   "empty": {
     "day": "Nobody is working at {branch} on {date}."
+  },
+  "view": {
+    "day": "Day",
+    "week": "Week",
+    "list": "List"
+  },
+  "filter": {
+    "barbers": "Barbers",
+    "employee": "Barber",
+    "status": "Status"
+  },
+  "list": {
+    "column": {
+      "time": "Start time",
+      "customer": "Customer",
+      "services": "Services",
+      "barber": "Barber",
+      "branch": "Branch",
+      "status": "Status"
+    }
   }
 }

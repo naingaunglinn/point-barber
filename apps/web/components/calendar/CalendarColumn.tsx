@@ -10,6 +10,7 @@ import { AwayBlock } from './AwayBlock';
 import { BookingBlock } from './BookingBlock';
 import { LeaveBlock } from './LeaveBlock';
 import { OffShiftLayer } from './OffShiftLayer';
+import { ShiftLabels } from './ShiftLabels';
 
 // One employee's column of the Day view (AD-CAL-01 · design D5 · D7): the off-shift hatch, then the leave blocks,
 // booking blocks and "At branch" blocks side by side in lanes where they overlap (D-BKG-19). Everything comes in
@@ -41,10 +42,16 @@ export function CalendarColumn({
     <div
       data-slot="calendar-column"
       data-employee={model.column.employee_id}
+      {...(model.date === undefined ? {} : { 'data-date': model.date })}
       className="relative border-s border-border"
       style={{ height: `calc(var(--calendar-row) * ${axis.rows})` }}
     >
-      <OffShiftLayer axis={axis} shiftSpans={model.shiftSpans} />
+      {model.offShift === false ? null : (
+        <OffShiftLayer axis={axis} shiftSpans={model.shiftSpans} />
+      )}
+      {model.shiftLabels === undefined ? null : (
+        <ShiftLabels axis={axis} labels={model.shiftLabels} />
+      )}
       {children}
       {placed.map(({ item: entry, lane, lanes }) => {
         const { row, rows } = rowsOf(entry, axis);
@@ -66,6 +73,7 @@ export function CalendarColumn({
               <BookingBlock
                 item={entry.item}
                 locale={locale}
+                branchName={entry.branchName}
                 onOpen={
                   handlers.openBooking === undefined
                     ? undefined

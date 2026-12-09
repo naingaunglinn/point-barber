@@ -19,5 +19,25 @@
   },
   "empty": {
     "day": "{date} မှာ {branch} မှာ အလုပ်ဆင်းသူ မရှိပါ။"
+  },
+  "view": {
+    "day": "နေ့",
+    "week": "အပတ်",
+    "list": "စာရင်း"
+  },
+  "filter": {
+    "barbers": "Barber များ",
+    "employee": "Barber",
+    "status": "အခြေအနေ"
+  },
+  "list": {
+    "column": {
+      "time": "စတင်ချိန်",
+      "customer": "ဖောက်သည်",
+      "services": "ဝန်ဆောင်မှုများ",
+      "barber": "ဆံပင်ညှပ်ဆရာ",
+      "branch": "ဆိုင်ခွဲ",
+      "status": "အခြေအနေ"
+    }
   }
 }

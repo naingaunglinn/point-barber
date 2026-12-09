@@ -26,6 +26,8 @@ export function CalendarGrid({
   columns,
   locale,
   nowMinute,
+  nowColumn,
+  heading,
   actions,
   slotLayer,
 }: Readonly<{
@@ -34,6 +36,10 @@ export function CalendarGrid({
   locale: Locale;
   /** Minutes from midnight of the date on screen; null when the date is not today. */
   nowMinute: number | null;
+  /** The one column the line crosses (0 = the first shown); every column when absent — the Week view draws it on today's column only. */
+  nowColumn?: number;
+  /** The header of a column; the employee's chip when absent (the Week view heads its columns by date). */
+  heading?: (model: ColumnModel) => ReactNode;
   actions?: (entry: ColumnEntry) => ColumnActions;
   /** The slot layer of one column (part B3). */
   slotLayer?: (model: ColumnModel) => ReactNode;
@@ -48,13 +54,17 @@ export function CalendarGrid({
     >
       <div className="grid min-w-max sm:min-w-0" style={{ gridTemplateColumns: template }}>
         <div className="sticky top-0 start-0 z-30 border-b border-border bg-card" />
-        {columns.map(({ column }) => (
+        {columns.map((model) => {
+          const { column } = model;
+          return (
           <div
-            key={column.employee_id}
+            key={model.key ?? column.employee_id}
             data-slot="calendar-column-header"
             className="sticky top-0 z-20 border-b border-s border-border bg-card p-2"
           >
-            {column.display_name === null ? (
+            {heading !== undefined ? (
+              heading(model)
+            ) : column.display_name === null ? (
               <span className="text-sm font-semibold text-muted-foreground">
                 {t('column.unassigned')}
               </span>
@@ -65,13 +75,14 @@ export function CalendarGrid({
               />
             )}
           </div>
-        ))}
+          );
+        })}
         <div className="sticky start-0 z-10 border-e border-border bg-card">
           <TimeAxis axis={axis} locale={locale} />
         </div>
         {columns.map((model) => (
           <CalendarColumn
-            key={model.column.employee_id}
+            key={model.key ?? model.column.employee_id}
             model={model}
             axis={axis}
             locale={locale}
@@ -83,7 +94,11 @@ export function CalendarGrid({
         {nowMinute === null ? null : (
           <div
             className="pointer-events-none relative"
-            style={{ gridColumn: '2 / -1', gridRow: 2, height: 0 }}
+            style={{
+              gridColumn: nowColumn === undefined ? '2 / -1' : `${nowColumn + 2} / ${nowColumn + 3}`,
+              gridRow: 2,
+              height: 0,
+            }}
           >
             <NowLine axis={axis} minute={nowMinute} />
           </div>

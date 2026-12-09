@@ -21,8 +21,15 @@ const minutesBetween = (from: string, to: string): number =>
 export function BookingBlock({
   item,
   locale,
+  branchName,
   onOpen,
-}: Readonly<{ item: WholeItem; locale: Locale; onOpen?: (() => void) | undefined }>) {
+}: Readonly<{
+  item: WholeItem;
+  locale: Locale;
+  /** The Barber view labels the block with its branch (AD-CAL-03 · #86). */
+  branchName?: string | undefined;
+  onOpen?: (() => void) | undefined;
+}>) {
   const t = useTranslations('status');
   const total = minutesBetween(item.block_starts_at, item.block_ends_at);
   const before = (minutesBetween(item.block_starts_at, item.starts_at) / total) * 100;
@@ -30,13 +37,15 @@ export function BookingBlock({
   const time = `${formatTime(item.starts_at, { locale })} – ${formatTime(item.ends_at, { locale })}`;
   const services = (locale === 'en' ? item.services_label_en : item.services_label_mm) ?? '';
   const status = t(`bookings.${statusName(item.status)}`);
-  const name = [time, item.customer_name, services, status]
+  const name = [time, item.customer_name, services, branchName ?? '', status]
     .filter((part) => part !== '')
     .join(', ');
+  // A cancelled booking (the status filter's Cancelled — #86): muted text, the time struck through (AD-CMP-05).
+  const cancelled = item.status === BookingStatus.CANCELLED;
   const tone = TONE_BORDER_CLASS[toneOfStatus('bookings', item.status)];
   const core = (
     <>
-      <span className="flex items-center gap-1 text-xs font-semibold">
+      <span className={`flex items-center gap-1 text-xs font-semibold ${cancelled ? 'line-through' : ''}`}>
         {time}
         {item.location_type === LocationType.HOME ? (
           <span role="img" aria-label={t('flag.home_service')}>
@@ -52,6 +61,11 @@ export function BookingBlock({
       <span className="text-xs break-words">
         <DataText>{item.customer_name}</DataText>
       </span>
+      {branchName === undefined ? null : (
+        <span data-testid="block-branch" className="text-xs font-semibold break-words">
+          <DataText>{branchName}</DataText>
+        </span>
+      )}
       {services === '' ? null : (
         <span className="text-xs break-words text-muted-foreground">
           <DataText>{services}</DataText>
@@ -59,7 +73,7 @@ export function BookingBlock({
       )}
     </>
   );
-  const coreClass = `flex min-h-0 flex-1 flex-col gap-0.5 overflow-hidden rounded-sm border border-border border-l-4 bg-card p-1 text-start ${tone}`;
+  const coreClass = `flex min-h-0 flex-1 flex-col gap-0.5 overflow-hidden rounded-sm border border-border border-l-4 bg-card p-1 text-start ${tone} ${cancelled ? 'text-muted-foreground' : ''}`;
   return (
     <div data-testid="booking-block" data-booking={item.id} className="flex h-full flex-col">
       {before > 0 ? (
