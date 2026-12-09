@@ -103,9 +103,9 @@ describe('options form', () => {
       name_mm: 'x',
       values: [{ ...emptyValue(), name_mm: 'y' }],
     });
-    expect(issuesOf([named(emptyGroup()), named(emptyGroup()), named(emptyGroup())])).toStrictEqual([
-      { path: 'groups', code: 'option_groups_limit' },
-    ]);
+    expect(issuesOf([named(emptyGroup()), named(emptyGroup()), named(emptyGroup())])).toStrictEqual(
+      [{ path: 'groups', code: 'option_groups_limit' }],
+    );
   });
 
   it('a blank Myanmar name is required at its path; a group without values is too_small on its values', () => {

@@ -4,7 +4,12 @@ import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { CATALOGUE_CODE_PREFIX, type Problem, OptionLimits, type OptionsSetBody } from '@point/shared';
+import {
+  CATALOGUE_CODE_PREFIX,
+  type Problem,
+  OptionLimits,
+  type OptionsSetBody,
+} from '@point/shared';
 import {
   BilingualInput,
   Button,

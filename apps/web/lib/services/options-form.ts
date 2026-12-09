@@ -36,7 +36,8 @@ const textOf = (value: string | null): string => value ?? '';
 
 /** The drafts of the stored groups (`OptionsView`), in `sort_order`. */
 export function draftsOf(view: Pick<OptionsViewDto, 'groups'>): GroupDraft[] {
-  const byOrder = (a: { sort_order: number }, b: { sort_order: number }) => a.sort_order - b.sort_order;
+  const byOrder = (a: { sort_order: number }, b: { sort_order: number }) =>
+    a.sort_order - b.sort_order;
   return [...view.groups].sort(byOrder).map((group: OptionGroupDto) => ({
     key: group.id,
     id: group.id,
@@ -121,7 +122,10 @@ export function issuesOf(groups: readonly GroupDraft[]): OptionsIssue[] {
       return { path, code: issue.message.slice(CATALOGUE_CODE_PREFIX.length) };
     }
     // A blank Myanmar name is "required" (AD-FORM-01), not a too-short text.
-    return { path, code: issue.code === 'too_small' && path.endsWith('name_mm') ? 'required' : issue.code };
+    return {
+      path,
+      code: issue.code === 'too_small' && path.endsWith('name_mm') ? 'required' : issue.code,
+    };
   });
 }
 

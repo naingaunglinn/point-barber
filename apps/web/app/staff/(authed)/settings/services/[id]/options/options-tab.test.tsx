@@ -113,20 +113,23 @@ async function save() {
   });
 }
 const PUT = `PUT ${SERVICE}/options`;
-const saved = (extra: Record<string, unknown> = {}) => json(200, { ...OPTIONS, warnings: [], ...extra });
+const saved = (extra: Record<string, unknown> = {}) =>
+  json(200, { ...OPTIONS, warnings: [], ...extra });
 
 describe('add-option-services · the Options tab', () => {
   it('Scenario: the admin sees Colour (Black, Brown) and Length (Short, Medium, Long) with both names; add group is disabled', async () => {
     serve();
     await open();
     const first = await screen.findByTestId('options-group-0');
-    expect((within(first).getByTestId('options-group-mm-0') as HTMLInputElement).value).toBe('အရောင်');
-    expect((within(first).getByTestId('options-group-en-0') as HTMLInputElement).value).toBe('Colour');
+    expect((within(first).getByTestId('options-group-mm-0') as HTMLInputElement).value).toBe(
+      'အရောင်',
+    );
+    expect((within(first).getByTestId('options-group-en-0') as HTMLInputElement).value).toBe(
+      'Colour',
+    );
     expect((screen.getByTestId('options-value-mm-1-1') as HTMLInputElement).value).toBe('အလတ်');
     expect((screen.getByTestId('options-value-en-1-2') as HTMLInputElement).value).toBe('Long');
-    expect(
-      (screen.getByTestId('options-add-group') as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect((screen.getByTestId('options-add-group') as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByTestId('options-group-limit')).toBeTruthy();
   });
 
@@ -182,9 +185,9 @@ describe('add-option-services · the Options tab', () => {
     await open();
     await screen.findByTestId('options-group-0');
     fireEvent.click(screen.getByTestId('options-value-0-1-remove'));
-    expect(
-      (screen.getByTestId('options-value-0-0-remove') as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect((screen.getByTestId('options-value-0-0-remove') as HTMLButtonElement).disabled).toBe(
+      true,
+    );
     await save();
     await waitFor(() => expect(bodyOf('PUT')).toBeDefined());
     const body = bodyOf('PUT') as { groups: { values: unknown[] }[] };
@@ -199,7 +202,7 @@ describe('add-option-services · the Options tab', () => {
     await save();
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
     expect(
-      within(screen.getByTestId('options-value-0-0')).getByText('Enter a name or a value.', {
+      within(screen.getByTestId('options-value-0-0')).getByText('This field is required.', {
         exact: false,
       }),
     ).toBeTruthy();
@@ -245,7 +248,7 @@ describe('add-option-services · the Options tab', () => {
     type(screen.getByTestId('options-group-en-0'), 'Colours');
     await save();
     expect((await screen.findByTestId('options-groups-error')).textContent).toContain(
-      '1 or 2 option groups',
+      'needs 1 or 2 groups',
     );
   });
 
