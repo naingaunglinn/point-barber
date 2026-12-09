@@ -32,6 +32,8 @@ export interface ChangeWorld extends BookingWorld {
   getAs(person: FixturePerson, path: string): Promise<Response>;
   /** `POST /v1/bookings/:id/reschedule/preview` with the booking's current `expected_updated_at`. */
   preview(person: FixturePerson, id: string, change: Record<string, unknown>): Promise<Response>;
+  /** `POST /v1/bookings/:id/reschedule` with the booking's current `expected_updated_at` (a `change` member overrides it). */
+  reschedule(person: FixturePerson, id: string, change: Record<string, unknown>): Promise<Response>;
 }
 
 export async function changeWorld(): Promise<ChangeWorld> {
@@ -88,6 +90,12 @@ export async function changeWorld(): Promise<ChangeWorld> {
     getAs: async (person, path) => w.s.http.get(`/api${path}`).set('Cookie', await cookie(person)),
     preview: async (person, id, change) =>
       postAs(person, `/v1/bookings/${id}/reschedule/preview`, {
+        starts_at: '2026-10-05T15:00:00+06:30',
+        expected_updated_at: await stamp(id),
+        ...change,
+      }),
+    reschedule: async (person, id, change) =>
+      postAs(person, `/v1/bookings/${id}/reschedule`, {
         starts_at: '2026-10-05T15:00:00+06:30',
         expected_updated_at: await stamp(id),
         ...change,

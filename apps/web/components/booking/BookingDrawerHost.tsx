@@ -23,5 +23,14 @@ export function BookingDrawerHost() {
   if (prefill === null || (branchId === ALL_BRANCHES && startBranch === null)) return null;
   const close = () =>
     router.replace(withoutBookingDrawer({ pathname, search: `?${params.toString()}` }));
-  return <BookingDrawer key={JSON.stringify(prefill)} prefill={prefill} onClose={close} />;
+  // After a save the detail opens as its own page (`/bookings/<id>` — AD-BKG-03, the page of group 8).
+  const saved = (booking: { readonly id: string }) => router.push(`/bookings/${booking.id}`);
+  return (
+    <BookingDrawer
+      key={JSON.stringify(prefill)}
+      prefill={prefill}
+      onClose={close}
+      onSaved={saved}
+    />
+  );
 }

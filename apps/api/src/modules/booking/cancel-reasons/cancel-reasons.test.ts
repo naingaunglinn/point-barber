@@ -71,3 +71,37 @@ describe('CancelReasons.noShow', () => {
     await expect(reasonsOf([BUSY]).noShow(db)).rejects.toThrow(/system_code 1/);
   });
 });
+
+// add-booking-reschedule-cancel task 3.3 · design D8 — `CancelReasons.usable`: ACTIVE and not archived, and the no-show row
+// is refused for a CUSTOMER actor (used by #64) while STAFF and SYSTEM may use it (#39).
+describe('CancelReasons.usable', () => {
+  const INACTIVE: CancelReasonRef = {
+    ...BUSY,
+    id: '0199a3f2-0000-7000-8000-000000000015',
+    status: 0,
+  };
+  const reasons = reasonsOf([BUSY, ARCHIVED, NO_SHOW, INACTIVE]);
+  const refusal = { status: 422, code: 'reason_not_allowed' };
+  const STAFF = 2;
+  const CUSTOMER = 1;
+  const SYSTEM = 3;
+
+  it('answers an active reason for any actor', async () => {
+    expect((await reasons.usable(db, BUSY.id, { actor: STAFF })).id).toBe(BUSY.id);
+    expect((await reasons.usable(db, BUSY.id, { actor: CUSTOMER })).id).toBe(BUSY.id);
+  });
+
+  it('refuses an inactive, an archived and an unknown reason with 422 reason_not_allowed', async () => {
+    for (const id of [INACTIVE.id, ARCHIVED.id, '0199a3f2-0000-7000-8000-0000000000ff', 'x']) {
+      await expect(reasons.usable(db, id, { actor: STAFF })).rejects.toMatchObject(refusal);
+    }
+  });
+
+  it('refuses the no-show row for a CUSTOMER and answers it for STAFF and SYSTEM', async () => {
+    await expect(reasons.usable(db, NO_SHOW.id, { actor: CUSTOMER })).rejects.toMatchObject(
+      refusal,
+    );
+    expect((await reasons.usable(db, NO_SHOW.id, { actor: STAFF })).system_code).toBe(1);
+    expect((await reasons.usable(db, NO_SHOW.id, { actor: SYSTEM })).system_code).toBe(1);
+  });
+});

@@ -43,8 +43,9 @@ export {
 } from './availability/visit-busy-port.js';
 // add-availability-lookup (design D3 · D11 part A4): the function every booking path calls, and what it answers.
 export { Availability } from './availability/availability.js';
-// add-public-booking-modal (design D5): the request items of a lookup and the wire form of its answers.
-export { askedOf, itemsOf } from './availability/availability-dto.js';
+// add-public-booking-modal (design D5): the request items of a lookup and the wire form of its answers; the reschedule
+// reads (add-booking-reschedule-cancel) answer the same wire form.
+export { askedOf, itemsOf, toDatesDto, toSlotsDto } from './availability/availability-dto.js';
 export type {
   AvailabilityDay,
   AvailabilityDays,

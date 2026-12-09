@@ -169,29 +169,39 @@ test.describe('5.1 laptop at 1280 × 800', () => {
     await context.close();
   });
 
-  // Last of this block and a test of its own: once the new tab is open it is the visible one and the original
-  // page is hidden, so it gets no animation frames — an assertion that waits for one (`toHaveCount`,
-  // `toHaveValue`, `toHaveURL` on the original page) would time out. `page.bringToFront()` is not the way back:
-  // it hangs until the 60 s timeout now and then (#336 · #256, 7/Dec/2026; 8 hangs in 450 runs of the same
-  // steps on a plain page, also when it ran before the tab closed). So nothing waits on the original page
-  // after the click: it is read once, with `count()`, `url()` and `evaluate()`, which never wait for a frame.
+  // The requirement is that the guard lets a modified click through (Ctrl / Cmd opens the browser's own new tab). The tab
+  // is the browser's job and the unreliable part on CI: in headless Chromium a real background tab hung this test until
+  // the 60 s timeout, in `waitForEvent('page')` and in `waitForURL` (#336 · #256 · #381 · run 47992850774 on #347). So no
+  // tab is opened: a Ctrl-click is dispatched on the rail link and read once, in the page, where the guard has
+  // already run (React listens on the root; a `window` listener in the bubble phase comes after it). That listener
+  // then cancels the click, so the page itself goes nowhere either.
   test('a Ctrl-click opens a new tab without asking', async ({ browser }) => {
     setLanguage(KYAW_ZIN, 'en');
     const { context, page } = await pageAs(browser, kyawZin, DESKTOP);
     await page.goto(COMPANY);
     await typePhone(page);
 
-    const opened = context.waitForEvent('page');
-    await page.locator(RAIL_TODAY).click({ modifiers: ['Control'] });
-    const tab = await opened;
-    // The new tab is a background tab: it commits `/today` and loads it (CI trace of run 47981187815, attempt 1:
-    // every request of the tab answered 200 within 0.5 s), yet `waitForURL`'s default wait for the `load` state
-    // sometimes never returned and ate the whole 60 s of the test. The URL is all this step asserts, so it waits
-    // for the navigation to commit, with its own short timeout.
-    await tab.waitForURL(/\/today$/, { waitUntil: 'commit', timeout: 15_000 });
-    expect(tab.url()).toMatch(/\/today$/);
+    const click = await page.evaluate((selector) => {
+      const link = document.querySelector<HTMLAnchorElement>(selector);
+      if (link === null) return null;
+      let guardPrevented: boolean | null = null;
+      window.addEventListener(
+        'click',
+        (event) => {
+          guardPrevented = event.defaultPrevented;
+          event.preventDefault();
+        },
+        { once: true },
+      );
+      link.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true, metaKey: false }),
+      );
+      return { guardPrevented, href: link.getAttribute('href') };
+    }, RAIL_TODAY);
+    // The guard left the click alone, and the link is the one that opens `/today` in the new tab.
+    expect(click).toStrictEqual({ guardPrevented: false, href: '/today' });
 
-    // The original page, read once: no question, still on Settings › Company, the typed phone in place.
+    // The page, read once: no question, still on Settings › Company, the typed phone in place.
     expect(await question(page).count()).toBe(0);
     expect(page.url()).toMatch(/\/settings\/company$/);
     expect(
@@ -201,7 +211,6 @@ test.describe('5.1 laptop at 1280 × 800', () => {
       ),
     ).toBe(TYPED);
 
-    await tab.close();
     await context.close();
   });
 });

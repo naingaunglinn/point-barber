@@ -61,7 +61,9 @@ const meAs = (
   });
 };
 
-export const PEOPLE: Readonly<Record<'kyawZin' | 'hnin' | 'editor' | 'aung', MeResponse>> = {
+export const PEOPLE: Readonly<
+  Record<'kyawZin' | 'hnin' | 'editor' | 'aung' | 'documents' | 'viewerB3', MeResponse>
+> = {
   kyawZin: meAs(EMPLOYEE_IDS.E001, 'E001', 'ဦးကျော်ဇင်', 'U Kyaw Zin', ADMIN_CODES.map(company), [
     SUMMARIES.B1,
     SUMMARIES.B2,
@@ -92,6 +94,24 @@ export const PEOPLE: Readonly<Record<'kyawZin' | 'hnin' | 'editor' | 'aung', MeR
     [SUMMARIES.B3],
   ),
   aung: meOf({ grants: [atB3('sale.create')] }),
+  /** U Kyaw Zin with `employee.documents` at company scope (the Admin seed holds it: add-employee-documents). */
+  documents: meAs(
+    EMPLOYEE_IDS.E001,
+    'E001',
+    'ဦးကျော်ဇင်',
+    'U Kyaw Zin',
+    [...ADMIN_CODES, 'employee.documents'].map(company),
+    [SUMMARIES.B1, SUMMARIES.B2, SUMMARIES.B3],
+  ),
+  /** Ma Hnin with the test role "Document viewer" at B3 (spec-fixtures §12): the private code at branch scope. */
+  viewerB3: meAs(
+    EMPLOYEE_IDS.E002,
+    'E002',
+    'မနှင်း',
+    'Ma Hnin',
+    [atB3('employee.view'), atB3('employee.documents')],
+    [SUMMARIES.B3],
+  ),
 };
 
 const ROLES = {
