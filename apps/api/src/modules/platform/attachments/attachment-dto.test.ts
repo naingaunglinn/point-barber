@@ -22,6 +22,8 @@ const row = (overrides: Partial<AttachmentRow> = {}): AttachmentRow => ({
   uploaded_at: new Date('2026-10-05T10:05:00+06:30'),
   image_width: 600,
   image_height: 600,
+  deleted_at: null,
+  deleted_by_user_id: null,
   ...overrides,
 });
 
@@ -72,5 +74,14 @@ describe('toAttachment', () => {
 
   it('a kind outside 1 / 2 / 3 is a defect, not a case to map', () => {
     expect(() => toAttachment(row({ kind: 4 }), '')).toThrow('not a kind');
+  });
+
+  it('a row just removed carries its deleted_at (P8.ATT.05)', () => {
+    const removed = toAttachment(
+      row({ deleted_at: new Date('2026-10-05T10:30:00+06:30'), deleted_by_user_id: AUNG }),
+      'Ko Aung',
+    );
+    expect(removed.deleted_at).toBe('2026-10-05T10:30:00+06:30');
+    expect(Object.keys(removed)).not.toContain('deleted_by_user_id');
   });
 });

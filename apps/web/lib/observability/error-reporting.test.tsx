@@ -72,6 +72,21 @@ describe('the web beforeSend (task 4.1)', () => {
     expect(event?.message).toBe('failed for [redacted]');
   });
 
+  // add-public-booking-modal task 2.3 · FE-SEC-02 · CG-OBS-03 · design D10: the manage token of
+  // `/en/booking/<token>` is in no event, in the browser or the server runtime (both use this beforeSend).
+  it('replaces the manage token of the event URL, transaction name and message by `***`', () => {
+    const token = 'B'.repeat(43);
+    const event = beforeSend({
+      message: `render failed at /en/booking/${token}`,
+      transaction: `/en/booking/${token}`,
+      request: { url: `https://app.point.test/en/booking/${token}?new=1`, method: 'GET' },
+    });
+    expect(event?.request?.url).toBe('https://app.point.test/en/booking/***');
+    expect(event?.transaction).toBe('/en/booking/***');
+    expect(event?.message).toBe('render failed at /en/booking/***');
+    expect(JSON.stringify(event)).not.toContain(token);
+  });
+
   // platform-runtime spec: no event for an answer from 400 to 429 — e.g. `void api('/me', PATCH)` of
   // the language switch answering 429 over the session cap, which no code catches.
   it.each([400, 401, 403, 404, 409, 422, 429])('drops an API refusal %d', (status) => {

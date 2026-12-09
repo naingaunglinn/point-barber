@@ -77,6 +77,16 @@ export class PayrollRunsRepository {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`payroll:${companyId}`}, 0))`;
   }
 
+  /**
+   * The run-create lock: `pg_advisory_xact_lock(hashtextextended('payrollrun:' || company_id, 0))`, held to commit
+   * (CG-DB-08). Two creates of overlapping periods that both reach the EXCLUDE `payroll_runs_no_overlap` can
+   * deadlock (40P01) while each checks the other's tuple; taken first, it makes the second create wait for the
+   * first to commit and then read its run as an overlap (409). The exclusion stays the last line (API-IDEM-05).
+   */
+  async lockRunCreate(tx: Tx, companyId: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`payrollrun:${companyId}`}, 0))`;
+  }
+
   /** The frozen run with the latest period end: the frozen period of the company (P5-RULE-10). */
   async lastFrozenRun(db: Tx, companyId: string): Promise<FinalizedRun | null> {
     return db.payroll_runs.findFirst({

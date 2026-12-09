@@ -8,6 +8,8 @@ import type { MeResponse } from '@point/shared';
 import { UnsavedChangesProvider } from '@point/ui';
 
 import { InboxCountsProvider } from '../lib/inbox/counts';
+import type { RealtimeClient } from '../lib/realtime/client';
+import { RealtimeProvider } from '../lib/realtime/provider';
 import { BranchProvider, startBranchOf } from '../lib/session/branch';
 import { GrantsProvider } from '../lib/session/grants';
 import { ME_QUERY_KEY } from '../lib/session/use-me';
@@ -40,12 +42,15 @@ export function renderPos(
     branchId = IDS.B3,
     locale = 'en',
     now,
+    realtime,
   }: {
     readonly me?: MeResponse;
     readonly branchId?: string;
     readonly locale?: Locale;
     /** The fixed clock of the render; the fixture day 10:42 AM unless given. */
     readonly now?: string;
+    /** A fake realtime client: the page's one socket, mounted as `SessionLayer` mounts it. */
+    readonly realtime?: RealtimeClient;
   } = {},
 ): RenderResult & { readonly client: QueryClient } {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -58,7 +63,13 @@ export function renderPos(
         {/* The guard of the signed-in area (add-unsaved-changes-guard design D2), as SessionLayer mounts it. */}
         <UnsavedChangesProvider>
           {/* The counts of the approvals tabs, as SessionLayer mounts them (add-notifications-inbox D12). */}
-          <InboxCountsProvider>{ui}</InboxCountsProvider>
+          {realtime === undefined ? (
+            <InboxCountsProvider>{ui}</InboxCountsProvider>
+          ) : (
+            <RealtimeProvider createClient={() => realtime}>
+              <InboxCountsProvider>{ui}</InboxCountsProvider>
+            </RealtimeProvider>
+          )}
         </UnsavedChangesProvider>
       </BranchProvider>
     </GrantsProvider>,

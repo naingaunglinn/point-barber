@@ -21,6 +21,9 @@ import {
   OptionsRepository,
   type VariantRow,
 } from '../repositories/options.repository.js';
+import { BookingWarningReads } from '../bookings/booking-warning-reads.js';
+import { bookingItem } from '../bookings/booking-warnings.js';
+import type { CatalogueBooking } from '../bookings/catalogue-bookings.port.js';
 import { diffVariants, generateVariants } from './generate-variants.js';
 
 // The options of a service (add-option-services design D1 · D4 · D6 · P2.OPT.01 / 02 · P2-RULE-02): the
@@ -101,6 +104,7 @@ export class ServiceOptions {
   constructor(
     private readonly repository: OptionsRepository,
     private readonly clock: Clock,
+    private readonly bookingReads: BookingWarningReads,
   ) {}
 
   /** P2.OPT.01 — the current groups, values and variants; a SIMPLE service has none (P2-RULE-11). */
@@ -234,8 +238,14 @@ export class ServiceOptions {
     const closed = await repo.lockOpenPrices(tx, service.id, archivedIds, today);
     await repo.closeAsOfToday(tx, closed, today, now);
     await repo.archiveVariants(tx, archivedIds, now);
-    if (closed.length > 0) {
-      warnings.push(await this.archivedWarning(tx, variants, closed));
+    // The bookings that still hold an archived combination are listed with it (owner BW6 · reading 8): a combination
+    // with bookings and no price row is listed with `rows` = [].
+    const holding =
+      archivedIds.length === 0
+        ? []
+        : await this.bookingReads.holdingVariants(tx, { variant_ids: archivedIds, from: today });
+    if (closed.length > 0 || holding.length > 0) {
+      warnings.push(await this.archivedWarning(tx, variants, closed, holding));
     }
 
     // 7. SIMPLE → OPTIONS: the simple (variant-null) rows end today and the mode switches (OS-4).
@@ -374,6 +384,7 @@ export class ServiceOptions {
     tx: Tx,
     variants: readonly VariantRow[],
     closed: readonly OpenPriceRow[],
+    holding: readonly CatalogueBooking[],
   ): Promise<OptionsWarning> {
     const byVariant = new Map<string, OpenPriceRow[]>();
     for (const row of closed) {
@@ -383,27 +394,37 @@ export class ServiceOptions {
         row,
       ]);
     }
-    const valueIds = variants
-      .filter((variant) => byVariant.has(variant.id))
-      .flatMap((variant) => variant.value_ids);
+    const bookingsOf = new Map<string, CatalogueBooking[]>();
+    for (const booking of holding) {
+      for (const variantId of new Set(
+        booking.items.flatMap((item) =>
+          item.service_variant_id === null ? [] : [item.service_variant_id],
+        ),
+      )) {
+        bookingsOf.set(variantId, [...(bookingsOf.get(variantId) ?? []), booking]);
+      }
+    }
+    const listed = variants.filter(
+      (variant) => byVariant.has(variant.id) || bookingsOf.has(variant.id),
+    );
+    const valueIds = listed.flatMap((variant) => variant.value_ids);
     const names = new Map(
       (await this.repository.valuesById(tx, valueIds)).map((value) => [value.id, value]),
     );
-    const items = variants
-      .filter((variant) => byVariant.has(variant.id))
-      .map((variant) => {
-        const values = variant.value_ids.flatMap((id) => names.get(id) ?? []);
-        return {
-          service_variant_id: variant.id,
-          label_mm: optionLabel(values, 'my'),
-          label_en: optionLabel(values, 'en'),
-          rows: (byVariant.get(variant.id) ?? []).map((row) => ({
-            branch_id: row.branch_id,
-            location_type: row.location_type,
-            price_amount: moneyToWire(row.price_amount as Mmk),
-          })),
-        };
-      });
+    const items = listed.map((variant) => {
+      const values = variant.value_ids.flatMap((id) => names.get(id) ?? []);
+      return {
+        service_variant_id: variant.id,
+        label_mm: optionLabel(values, 'my'),
+        label_en: optionLabel(values, 'en'),
+        rows: (byVariant.get(variant.id) ?? []).map((row) => ({
+          branch_id: row.branch_id,
+          location_type: row.location_type,
+          price_amount: moneyToWire(row.price_amount as Mmk),
+        })),
+        bookings: (bookingsOf.get(variant.id) ?? []).map((row) => bookingItem(row)),
+      };
+    });
     return { code: VARIANTS_ARCHIVED_WITH_PRICES, params: { count: items.length }, items };
   }
 }

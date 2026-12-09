@@ -5,7 +5,9 @@ import { z } from 'zod';
 
 import { expect, test } from './fixtures.js';
 import { APP_HEADERS } from './helpers/sign-in.js';
+import { socketOpened } from './helpers/socket.js';
 import { restartApi, sql } from './helpers/stack.js';
+import { utcDateOf } from './helpers/utc-date.js';
 import {
   DESKTOP,
   MOBILE,
@@ -39,16 +41,6 @@ let laptopSession: Session;
 let phoneApi: APIRequestContext;
 
 const walkIn = z.object({ items: z.array(z.object({ id: z.string() })) });
-
-/** The page's socket: resolves when it opens a WebSocket to the gateway (set before the page is opened). */
-function socketOpened(page: Page, timeout = 30_000): Promise<void> {
-  return page
-    .waitForEvent('websocket', {
-      predicate: (socket) => new URL(socket.url()).pathname === '/rt/',
-      timeout,
-    })
-    .then(() => undefined);
-}
 
 /** The "in progress" list of Today: there once a visit is open (an empty Today shows the empty state). */
 const inProgress = (page: Page) => page.locator('section[aria-labelledby="today-in-progress"]');
@@ -186,6 +178,67 @@ test.describe('7.3 Signed out from another device', () => {
       await expect(min.page.getByTestId('login-reason')).toBeVisible();
     } finally {
       await min.context.close();
+      await adminApi.dispose();
+    }
+  });
+});
+
+test.describe('7.3 A role change reaches the open app', () => {
+  // The producer on `main` is P1.EMP.07 / 08 (branch assignment and its end), which publishes
+  // `session.updated { reason: 'scope_changed' }` to the person (add-employee-management PR 13). The assignment
+  // starts on a day far ahead (2028 and later), so it changes nothing Ko Aung can do today, and it ends the same day in the
+  // cleanup; the day moves on with the clock so a stack that has run before has no overlapping row.
+  test('Scenario: An admin changes Ko Aung’s branches — his open Today asks GET /v1/me once, with no reload', async ({
+    browser,
+    playwright,
+  }) => {
+    // One code request per address per 60 seconds: U Kyaw Zin signed in for the revoke case just before, so the
+    // limiter is emptied first (e2e/README.md).
+    await restartApi(playwright);
+    const adminApi = await apiAs(playwright, await sessionOf(playwright, EMAIL.kyawZin));
+    const aung = await pageAs(browser, laptopSession, DESKTOP);
+    const meCalls: string[] = [];
+    aung.page.on('request', (request) => {
+      if (request.method() === 'GET' && new URL(request.url()).pathname === '/api/v1/me') {
+        meCalls.push(request.url());
+      }
+    });
+    const day = utcDateOf(
+      new Date(Date.UTC(2028, 0, 1 + (Math.floor(Date.now() / 60_000) % 3_000))),
+    );
+    let assignmentId: string | undefined;
+    const employeeId = sql(`SELECT id FROM employees WHERE employee_code = 'E004';`).trim();
+    try {
+      const opened = socketOpened(aung.page);
+      await aung.page.goto('/today');
+      await expect(aung.page.getByTestId('today')).toBeVisible();
+      await opened;
+      // Marks this document: a reload or a navigation would lose it.
+      await aung.page.evaluate('window.__openDocument = true');
+      const before = meCalls.length;
+
+      const assigned = await adminApi.post(`/api/v1/employees/${employeeId}/branches`, {
+        headers: APP_HEADERS,
+        data: {
+          branch_id: sql(`SELECT id FROM branches WHERE code = 'B1';`).trim(),
+          effective_from: day,
+        },
+      });
+      expect(assigned.status()).toBe(201);
+      assignmentId = z.object({ id: z.string() }).parse(await assigned.json()).id;
+
+      await expect.poll(() => meCalls.length - before, { timeout: 10_000 }).toBeGreaterThan(0);
+      expect(meCalls.length - before).toBe(1);
+      expect(await aung.page.evaluate('window.__openDocument')).toBe(true);
+    } finally {
+      if (assignmentId !== undefined) {
+        const ended = await adminApi.post(
+          `/api/v1/employees/${employeeId}/branches/${assignmentId}/end`,
+          { headers: APP_HEADERS, data: { effective_to: day } },
+        );
+        expect(ended.status()).toBe(200);
+      }
+      await aung.context.close();
       await adminApi.dispose();
     }
   });

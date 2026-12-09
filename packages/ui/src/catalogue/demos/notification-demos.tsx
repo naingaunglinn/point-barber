@@ -101,6 +101,52 @@ export function BellBadgeDemo() {
   );
 }
 
+/** **Show older** (add-notifications-inbox design D12): a first page, then the older rows after the tap. */
+export function BellMoreDemo() {
+  const t = useTranslations('devui.log');
+  const all = useFixtureNotifications();
+  const [shown, setShown] = useState(1);
+  const [log, setLog] = useState('');
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex justify-end">
+        <NotificationBell
+          unreadCount={all.filter((item) => !item.read).length}
+          items={all.slice(0, shown)}
+          onOpenItem={(id) => setLog(t('opened', { id }))}
+          hasMore={shown < all.length}
+          onShowOlder={() => setShown(all.length)}
+        />
+      </div>
+      <HandlerLog label={t('label')} value={log} />
+    </div>
+  );
+}
+
+/** The error state (AD-STATE-03): the load failed, the badge keeps its count, **Retry** loads again. */
+export function BellErrorDemo() {
+  const t = useTranslations('devui.log');
+  const [failed, setFailed] = useState(true);
+  const [log, setLog] = useState('');
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex justify-end">
+        <NotificationBell
+          unreadCount={3}
+          items={[]}
+          onOpenItem={() => undefined}
+          error={failed}
+          onRetry={() => {
+            setFailed(false);
+            setLog(t('bellRetried'));
+          }}
+        />
+      </div>
+      <HandlerLog label={t('label')} value={log} />
+    </div>
+  );
+}
+
 function ApprovalDemo({ canDecide }: { readonly canDecide: boolean }) {
   const t = useTranslations('devui.approval');
   const log = useTranslations('devui.log');

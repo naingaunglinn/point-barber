@@ -89,6 +89,8 @@ export interface BookingSpec {
     readonly service: string;
     readonly price: Mmk;
     readonly minutes: number;
+    /** The option combination of an OPTIONS service (add-booking-config-warnings). */
+    readonly variant?: string;
   }[];
   /** A CANCELLED booking's reason and actor; the CHANGE reason by U Kyaw Zin unless given. */
   readonly cancel?: {
@@ -156,6 +158,7 @@ export async function bookingAt(prisma: PrismaService | Tx, spec: BookingSpec): 
           id: randomUUID(),
           sort_order: index + 1,
           service_id: item.service,
+          ...(item.variant === undefined ? {} : { service_variant_id: item.variant }),
           unit_price_amount: item.price,
           duration_minutes: item.minutes,
         })),
