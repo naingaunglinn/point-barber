@@ -5,7 +5,13 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import type { Locale } from '@point/i18n';
-import { type EligibilityMatrix, type Problem, localized, todayMmt } from '@point/shared';
+import {
+  type EligibilityMatrix,
+  type Problem,
+  type WarningDto,
+  localized,
+  todayMmt,
+} from '@point/shared';
 import {
   ChoiceGroup,
   DataText,
@@ -23,6 +29,7 @@ import {
   useUnsavedChanges,
 } from '@point/ui';
 
+import { BookingWarnings } from '../../../../../components/booking/BookingWarnings';
 import { useEligibilityAccess } from '../../../../../lib/eligibility/access';
 import {
   type DirtyMap,
@@ -79,6 +86,11 @@ export function EligibilityScreen() {
     dirty: EMPTY_DIRTY,
   });
   const [refusal, setRefusal] = useState<Pick<Problem, 'code' | 'request_id'> | null>(null);
+  // The bookings an un-tick leaves behind (D-BKG-19), kept until the next save; the branch and date they belong to.
+  const [kept, setKept] = useState<{
+    readonly identity: string;
+    readonly warnings: readonly WarningDto[];
+  }>({ identity, warnings: [] });
   const dirty = edit.identity === identity ? edit.dirty : EMPTY_DIRTY;
   useUnsavedChanges(dirty.size > 0);
 
@@ -106,7 +118,8 @@ export function EligibilityScreen() {
     const items = itemsOf(data, dirty);
     if (items.length === 0) return;
     try {
-      await save.mutateAsync({ effective_from: from, items });
+      const answer = await save.mutateAsync({ effective_from: from, items });
+      setKept({ identity, warnings: answer.warnings });
       setRefusal(null);
       setEdit({ identity, dirty: EMPTY_DIRTY });
       toast.success(t('toast.saved'));
@@ -213,6 +226,19 @@ export function EligibilityScreen() {
       ) : null}
       {refusal === null ? null : <FormAlert problem={refusal} data-testid="eligibility-alert" />}
       {body}
+      {kept.identity !== identity || data === undefined ? null : (
+        <BookingWarnings
+          warnings={kept.warnings}
+          names={{
+            employee: (id) =>
+              data.employees.find((employee) => employee.employee_id === id)?.display_name,
+            service: (id) => {
+              const found = data.services.find((service) => service.service_id === id);
+              return found === undefined ? undefined : localized(found, 'name', locale);
+            },
+          }}
+        />
+      )}
     </div>
   );
 }

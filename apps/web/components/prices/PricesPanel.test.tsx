@@ -471,3 +471,70 @@ describe('States (task 8.6 · AD-STATE-01 / 03)', () => {
     expect(await screen.findByRole('button', { name: 'Retry' })).toBeTruthy();
   });
 });
+
+// add-booking-config-warnings task 5.4 — the save and the copy show `price_raised_with_bookings` under the copy's own
+// warnings; a save without bookings shows only the toast (spec "A price save without bookings" · AD-SVC-04 · D-BKG-19).
+describe('Booking warnings after a price write (add-booking-config-warnings task 5.4)', () => {
+  const BOOKING = '0199a3f2-0000-7000-8e00-000000000004';
+  const raised = {
+    code: 'price_raised_with_bookings',
+    params: { count: 1 },
+    items: [
+      {
+        booking_id: BOOKING,
+        employee_id: employees.E005,
+        branch_id: branches.B3,
+        starts_at: '2026-10-05T16:00:00.000+06:30',
+        ends_at: '2026-10-05T16:45:00.000+06:30',
+      },
+    ],
+  };
+  const change = async (extra: Record<string, Route>) => {
+    show(PRICE_PEOPLE.kyawZin, extra);
+    await opened();
+    await waitFor(() => expect(shopField().value).toBe('9,000'));
+    fireEvent.change(shopField(), { target: { value: '9500' } });
+    fireEvent.click(screen.getByTestId('price-save'));
+    await waitFor(() => expect(sent('PUT', '/prices')).toHaveLength(1));
+  };
+
+  it('Scenario: a rise that reaches a booking — the alert names the booking with Open booking', async () => {
+    await change({ [PUT]: json(200, { ...GRID_B3_TODAY, warnings: [raised] }) });
+    const alert = await screen.findByTestId('booking-warning-price_raised_with_bookings');
+    expect(alert.textContent).toContain(
+      'The price went up. 1 booking keeps the price it was booked at.',
+    );
+    expect(within(alert).getByTestId('booking-warning-line').textContent).toBe(
+      '05/Oct/2026 4:00 PM · Open booking',
+    );
+    expect(within(alert).getByRole('link', { name: 'Open booking' }).getAttribute('href')).toBe(
+      `/bookings/${BOOKING}`,
+    );
+  });
+
+  it('Scenario: a save without bookings shows only the toast — no alert', async () => {
+    await change({ [PUT]: json(200, { ...GRID_B3_TODAY, warnings: [] }) });
+    await waitFor(() => expect(screen.queryByTestId('price-save')).toBeNull());
+    expect(screen.queryByTestId('booking-warnings')).toBeNull();
+    expect(screen.queryByTestId('price-warnings')).toBeNull();
+  });
+
+  it('a copy shows its own skip warning first and the booking warning under it', async () => {
+    show(PRICE_PEOPLE.kyawZin, {
+      [grid(branches.B2)]: json(200, { ...GRID_B2_TODAY, cells: GRID_B3_TODAY.cells }),
+      [COPY]: json(200, {
+        ...GRID_B3_TODAY,
+        warnings: [{ code: 'not_assigned_to_branch', items: [{ employee_id: KO_AUNG }] }, raised],
+      }),
+    });
+    await opened();
+    await waitFor(() => expect(shopField().value).toBe('9,000'));
+    openCopyMenu(await screen.findByRole('button', { name: 'Copy from branch…' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Point 2.0' }));
+    await waitFor(() => expect(sent('POST', '/prices/copy')).toHaveLength(1));
+    const own = await screen.findByTestId('price-warnings');
+    const booking = await screen.findByTestId('booking-warnings');
+    expect(own.textContent).not.toContain('The price went up');
+    expect(own.compareDocumentPosition(booking) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

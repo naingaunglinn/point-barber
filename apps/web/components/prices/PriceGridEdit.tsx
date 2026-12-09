@@ -208,14 +208,15 @@ export function PriceGridEdit(props: PriceGridEditProps) {
   const send = async (wire: { cells: PriceCellDto[]; origins: string[] }) => {
     setSending(true);
     try {
-      await save.mutateAsync({
+      const answer = await save.mutateAsync({
         branch_id: branch.id,
         location_type: LOCATION[place],
         effective_from: date,
         cells: wire.cells,
       });
       toast.success(t('toast.saved'));
-      props.onClose();
+      // A rise that reaches booked bookings is answered with their list (D-BKG-19); a save without any is not.
+      props.onClose({ warnings: answer.warnings ?? [] });
     } catch (error) {
       refuse(error, wire.origins);
     } finally {

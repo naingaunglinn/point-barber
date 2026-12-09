@@ -21,7 +21,11 @@ import {
 } from '../../../../../../../lib/services/form-values';
 import { useServiceCategories } from '../../../../../../../lib/services/queries';
 import { useServicePage } from '../../../../../../../lib/services/service-context';
-import { useUpdateService } from '../../../../../../../lib/services/service-queries';
+import {
+  type ServiceWriteAnswer,
+  serviceOf,
+  useUpdateService,
+} from '../../../../../../../lib/services/service-queries';
 import { useStoredService } from '../../../../../../../lib/services/use-stored-service';
 import { MainQueryState } from '../../../../../../../lib/session/main-query-state';
 
@@ -44,7 +48,7 @@ function DetailsForm({
   service: ServiceDto;
   categories: readonly ServiceCategoryDto[];
   stored: ServiceFormValues;
-  onSaved: (service: ServiceDto) => void;
+  onSaved: (answer: ServiceWriteAnswer) => void;
   onReload: () => Promise<unknown>;
   onDirtyChange: (dirty: boolean) => void;
 }>) {
@@ -78,6 +82,7 @@ function Editor({
   reload: () => Promise<ServiceDto>;
   categories: readonly ServiceCategoryDto[];
 }>) {
+  const { setWarnings } = useServicePage();
   const { base, version, setDirty, restart } = useStoredService(service, updatedAt);
   const stored = useMemo(() => serviceValues(base, []), [base]);
   return (
@@ -86,7 +91,10 @@ function Editor({
       service={base}
       categories={categories}
       stored={stored}
-      onSaved={restart}
+      onSaved={(answer) => {
+        setWarnings(answer.warnings ?? []);
+        restart(serviceOf(answer));
+      }}
       onReload={async () => restart(await reload())}
       onDirtyChange={setDirty}
     />

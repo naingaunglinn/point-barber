@@ -3,10 +3,11 @@
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect, useState } from 'react';
 
-import { ErrorCode, type Problem, type ServiceDto } from '@point/shared';
+import { ErrorCode, type Problem } from '@point/shared';
 import { Button, FormAlert, applyProblem, toast, useUnsavedChanges } from '@point/ui';
 
 import { ApiProblem } from '../../lib/api/client';
+import type { ServiceWriteAnswer } from '../../lib/services/service-queries';
 import type { ServiceBody, ServiceForm } from './ServiceFields';
 
 // The shell every service form shares — the create form and the Details, Branches and Website tabs
@@ -27,8 +28,8 @@ const NO_ANSWER: Refusal = { code: 'unknown', request_id: '' };
 export interface ServiceFormFrameProps<B extends ServiceBody> {
   readonly form: ServiceForm<B>;
   readonly testId: string;
-  readonly save: (body: B) => Promise<ServiceDto>;
-  readonly onSaved: (service: ServiceDto) => void;
+  readonly save: (body: B) => Promise<ServiceWriteAnswer>;
+  readonly onSaved: (answer: ServiceWriteAnswer) => void;
   /** Leaves the form; absent on a tab, which has no Cancel. */
   readonly onCancel?: () => void;
   /** Loads the service again after a 409 `conflict` (AD-RT-02); a failed load throws. */

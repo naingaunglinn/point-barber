@@ -7,6 +7,7 @@ import type {
   ServiceCreateBody,
   ServiceDto,
   ServiceUpdateBody,
+  WarningDto,
 } from '@point/shared';
 
 import { api } from '../api/client';
@@ -36,11 +37,23 @@ export function useService(id: string, enabled = true) {
   });
 }
 
-function useServiceWrite<Variables>(request: (variables: Variables) => Promise<ServiceDto>) {
+/** The answer of a service write: the service and, for P2.SVC.04 / 05 / 06, the booking warnings (D-BKG-19). */
+export type ServiceWriteAnswer = ServiceDto & { readonly warnings?: readonly WarningDto[] };
+
+/** The service of an answer, without its warnings: what the page and the lists keep. */
+export function serviceOf(answer: ServiceWriteAnswer): ServiceDto {
+  const { warnings: _warnings, ...service } = answer;
+  return service;
+}
+
+function useServiceWrite<Variables>(
+  request: (variables: Variables) => Promise<ServiceWriteAnswer>,
+) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: request,
-    onSuccess: async (service) => {
+    onSuccess: async (answer) => {
+      const service = serviceOf(answer);
       client.setQueryData(serviceDetailKeys.detail(service.id), service);
       await Promise.all([
         client.invalidateQueries({ queryKey: serviceDetailKeys.lists }),
@@ -60,18 +73,20 @@ export function useCreateService() {
 /** P2.SVC.04 — the changed members of a service and `expected_updated_at`. */
 export function useUpdateService(id: string) {
   return useServiceWrite((body: ServiceUpdateBody) =>
-    api<ServiceDto>(`/services/${id}`, { method: 'PATCH', body }),
+    api<ServiceWriteAnswer>(`/services/${id}`, { method: 'PATCH', body }),
   );
 }
 
 /** P2.SVC.06 — the changed branch rows. */
 export function useSetServiceBranches(id: string) {
   return useServiceWrite((body: BranchesSetBody) =>
-    api<ServiceDto>(`/services/${id}/branches`, { method: 'PUT', body }),
+    api<ServiceWriteAnswer>(`/services/${id}/branches`, { method: 'PUT', body }),
   );
 }
 
 /** P2.SVC.05 — archive (a repeat answers the same row). */
 export function useArchiveService(id: string) {
-  return useServiceWrite(() => api<ServiceDto>(`/services/${id}/archive`, { method: 'POST' }));
+  return useServiceWrite(() =>
+    api<ServiceWriteAnswer>(`/services/${id}/archive`, { method: 'POST' }),
+  );
 }

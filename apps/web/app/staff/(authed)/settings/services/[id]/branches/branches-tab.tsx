@@ -18,7 +18,11 @@ import {
   serviceValues,
 } from '../../../../../../../lib/services/form-values';
 import { useServicePage } from '../../../../../../../lib/services/service-context';
-import { useSetServiceBranches } from '../../../../../../../lib/services/service-queries';
+import {
+  type ServiceWriteAnswer,
+  serviceOf,
+  useSetServiceBranches,
+} from '../../../../../../../lib/services/service-queries';
 import { useStoredService } from '../../../../../../../lib/services/use-stored-service';
 import { MainQueryState } from '../../../../../../../lib/session/main-query-state';
 import { useCan } from '../../../../../../../lib/session/grants';
@@ -47,7 +51,7 @@ function BranchesForm({
   stored: ServiceFormValues;
   editable: (branchId: string) => boolean;
   inScope: (branchId: string) => boolean;
-  onSaved: (service: ServiceDto) => void;
+  onSaved: (answer: ServiceWriteAnswer) => void;
   onReload: () => Promise<unknown>;
   onDirtyChange: (dirty: boolean) => void;
 }>) {
@@ -90,6 +94,7 @@ function Editor({
   branches: readonly BranchSummary[];
 }>) {
   const can = useCan();
+  const { setWarnings } = useServicePage();
   const { base, version, setDirty, restart } = useStoredService(service, branchesOf);
   const stored = useMemo(() => serviceValues(base, branches), [base, branches]);
   const archived = base.archived_at !== null;
@@ -103,7 +108,10 @@ function Editor({
       stored={stored}
       editable={editable}
       inScope={inScope}
-      onSaved={restart}
+      onSaved={(answer) => {
+        setWarnings(answer.warnings ?? []);
+        restart(serviceOf(answer));
+      }}
       onReload={async () => restart(await reload())}
       onDirtyChange={setDirty}
     />

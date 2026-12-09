@@ -30,6 +30,7 @@ import {
   useNow,
 } from '@point/ui';
 
+import { isBookingWarning } from '../../lib/booking/warnings';
 import { screenProblem } from '../../lib/pos/problem';
 import { usePriceAccess } from '../../lib/prices/access';
 import { editorGroups, startingCells, variantMap } from '../../lib/prices/grid-model';
@@ -43,6 +44,7 @@ import {
 import { useBranch } from '../../lib/session/branch';
 import { MainQueryState } from '../../lib/session/main-query-state';
 import { useMe } from '../../lib/session/use-me';
+import { BookingWarnings } from '../booking/BookingWarnings';
 import { PriceGridEdit, type PriceEditResult } from './PriceGridEdit';
 import { PriceGridSchedule } from './PriceGridSchedule';
 import { type HistoryKey, PriceHistoryDrawer } from './PriceHistoryDrawer';
@@ -88,6 +90,8 @@ export function PricesPanel({ serviceId, initialBranchId }: PricesPanelProps) {
   const [withdrawing, setWithdrawing] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<readonly WarningDto[]>([]);
   const [refusal, setRefusal] = useState<{ code: string; request_id: string } | null>(null);
+  // The copy's own skip warnings are cells; the booking warnings have their own alert under them.
+  const copyWarnings = warnings.filter((warning) => !isBookingWarning(warning));
   const context = useBranch();
   const branch =
     branches.find((option) => option.id === chosen) ??
@@ -271,9 +275,9 @@ export function PricesPanel({ serviceId, initialBranchId }: PricesPanelProps) {
         </div>
       )}
       {refusal === null ? null : <FormAlert problem={refusal} data-testid="price-alert" />}
-      {warnings.length === 0 ? null : (
+      {copyWarnings.length === 0 ? null : (
         <div className="rounded-md border border-border p-3 text-sm" data-testid="price-warnings">
-          {warnings.map((warning) => (
+          {copyWarnings.map((warning) => (
             <div key={warning.code}>
               <p className="font-semibold">{all(errorMessageKey(warning.code))}</p>
               <ul className="list-disc ps-5">
@@ -287,6 +291,7 @@ export function PricesPanel({ serviceId, initialBranchId }: PricesPanelProps) {
           ))}
         </div>
       )}
+      <BookingWarnings warnings={warnings} />
       {body}
       <PriceHistoryDrawer
         serviceId={serviceId}

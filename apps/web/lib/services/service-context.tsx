@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from 'react';
 
-import type { ServiceDto } from '@point/shared';
+import type { ServiceDto, WarningDto } from '@point/shared';
 
 // The service the page frame loaded, for the tab under it (add-service-catalogue design D11): one request
 // for the header and the tab. `reload` loads it again and throws when that fails (the conflict alert's
@@ -11,6 +11,8 @@ import type { ServiceDto } from '@point/shared';
 export interface ServicePage {
   readonly service: ServiceDto;
   readonly reload: () => Promise<ServiceDto>;
+  /** The warnings the last save answered with, shown under the form until the next save (D-BKG-19). */
+  readonly setWarnings: (warnings: readonly WarningDto[]) => void;
 }
 
 const ServiceContext = createContext<ServicePage | null>(null);
