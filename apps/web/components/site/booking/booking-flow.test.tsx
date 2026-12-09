@@ -55,7 +55,7 @@ describe('BookingModalHost', () => {
     renderSite(
       <>
         <BookCta locale="en" branch="b3">
-          Book now
+          {'Book now'}
         </BookCta>
         <BookingModalHost locale="en" branches={branches} />
       </>,
@@ -97,7 +97,7 @@ describe('BookingModalHost', () => {
     renderSite(
       <>
         <BookCta locale="en" branch="B3" service={HAIRCUT}>
-          Book now
+          {'Book now'}
         </BookCta>
         <BookingModalHost locale="en" branches={branches} />
       </>,

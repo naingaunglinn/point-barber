@@ -176,18 +176,15 @@ export function SummaryBar(props: Readonly<BookingSummaryProps>) {
       data-slot="booking-summary-bar"
       className="flex shrink-0 items-start gap-3 border-t border-border bg-background px-4 py-3 md:hidden"
     >
-      <button
-        type="button"
-        className="min-h-12 min-w-0 flex-1 text-left text-base font-semibold underline-offset-4 hover:underline"
-        aria-label={t('show')}
-        onClick={() => setOpen(true)}
-      >
-        {t('bar', {
-          count: model.lines.length,
-          duration: formatDuration(model.durationMinutes, { locale }),
-          total: formatMoney(moneyFromWire(model.totalAmount), format),
-        })}
-      </button>
+      <div className="min-w-0 flex-1">
+        <Button variant="ghost" fullWidth aria-label={t('show')} onClick={() => setOpen(true)}>
+          {t('bar', {
+            count: model.lines.length,
+            duration: formatDuration(model.durationMinutes, { locale }),
+            total: formatMoney(moneyFromWire(model.totalAmount), format),
+          })}
+        </Button>
+      </div>
       <div className="w-40 shrink-0">
         <ContinueButton
           missing={missing}
