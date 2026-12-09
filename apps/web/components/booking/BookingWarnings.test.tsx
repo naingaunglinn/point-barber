@@ -28,7 +28,7 @@ const item = (n: number, at: string, service?: string) => ({
   ends_at: `2026-10-05T${at}:00.000+06:30`,
   ...(service === undefined ? {} : { service_id: service }),
 });
-const warn = (code: string, items: readonly object[]): WarningDto => ({
+const warn = (code: string, items: readonly Record<string, unknown>[]): WarningDto => ({
   code,
   params: { count: items.length },
   items: [...items],
