@@ -25,7 +25,8 @@
     "late": "Late {minutes} min",
     "early_leave": "Left {minutes} min early",
     "no_shift_today": "No shift matches this time — your time is recorded.",
-    "previous_record_closed": "{branch} closed at {time}"
+    "previous_record_closed": "{branch} closed at {time}",
+    "absent_voided": "The absence recorded for that day was voided."
   },
   "chip": {
     "in": "Clocked in {time} · {branch}",

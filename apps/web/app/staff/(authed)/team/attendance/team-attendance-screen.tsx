@@ -7,6 +7,7 @@ import { useState } from 'react';
 
 import { ChoiceGroup, PageHeader } from '@point/ui';
 
+import { AddAttendanceDrawer } from '../../../../../components/attendance/AddAttendanceDrawer';
 import { RecordDrawer } from '../../../../../components/attendance/RecordDrawer';
 import { RecordsView } from '../../../../../components/attendance/RecordsView';
 import { TodayView } from '../../../../../components/attendance/TodayView';
@@ -18,9 +19,9 @@ import { useBranch } from '../../../../../lib/session/branch';
 
 // /team/attendance — Team › Attendance (add-attendance-records spec "Team › Attendance has Today, Exceptions
 // and Records" · AD-ATT-02 / 03 / 04 · AD-NAV-02 · AD-PERM-02 · AD-STATE-04 · design D10): the sub-navigation of
-// the views — *Today* (the default) and *Records*; *Exceptions* and **Add attendance** follow with the next
-// parts — kept in the address as `view=`; the branch is the context chip's. Without an `attendance.*` code the
-// forbidden page, and no request is made.
+// the views — *Today* (the default) and *Records*; *Exceptions* follows with part B2 — kept in the address as
+// `view=`; the branch is the context chip's. **Add attendance** only for a holder of `attendance.create` for the
+// branch. Without an `attendance.*` code the forbidden page, and no request is made.
 
 type View = 'today' | 'records';
 const VIEWS: readonly View[] = ['today', 'records'];
@@ -41,6 +42,7 @@ function Attendance() {
     const id = recordInAddress(search);
     return id === null ? null : { id, fromAddress: true };
   });
+  const [adding, setAdding] = useState(false);
   const choose = (next: string) => {
     const chosen = viewOf(next);
     setView(chosen);
@@ -60,6 +62,12 @@ function Attendance() {
       <title>{tNav('attendance')}</title>
       <PageHeader
         title={tNav('attendance')}
+        primary={{
+          label: t('records.add'),
+          allowed: access.creates,
+          onPress: () => setAdding(true),
+          testId: 'attendance-add',
+        }}
         filterBar={
           <div className="flex flex-wrap items-center gap-4">
             <ChoiceGroup
@@ -102,6 +110,7 @@ function Attendance() {
           onClose={() => setDrawer(null)}
         />
       )}
+      {adding ? <AddAttendanceDrawer onClose={() => setAdding(false)} /> : null}
     </div>
   );
 }
