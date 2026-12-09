@@ -82,12 +82,12 @@ const routes = (...employees: ReturnType<typeof employeeOf>[]) =>
   );
 
 describe('The employee page — the header and the tabs', () => {
-  it('Scenario: The admin sees the tabs Profile, Branches and Access in that order, and "Ko Aung · E004" with the badge Active (success)', async () => {
+  it('Scenario: The admin sees the tabs Profile, Branches, Roles and Access in that order, and "Ko Aung · E004" with the badge Active (success)', async () => {
     routeFetch(fetchMock, routes(AUNG));
     renderPos(<EmployeeScreen id={AUNG.id} />, { me: PEOPLE.kyawZin });
     await screen.findByTestId('employee-header');
     // Ko Aung is of B3, so the tab registered for B3 employees is there too, between Branches and Access.
-    expect(tabNames()).toStrictEqual(['Profile', 'Branches', 'Branches', 'Access']);
+    expect(tabNames()).toStrictEqual(['Profile', 'Branches', 'Roles', 'Branches', 'Access']);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Ko Aung');
     expect(document.title).toBe('Ko Aung · E004');
     const header = within(screen.getByTestId('employee-header'));
@@ -119,12 +119,12 @@ describe('The employee page — the header and the tabs', () => {
     expect(tone('employee-login-badge', 'Disabled')).toBe('muted');
   });
 
-  it('Scenario: The seed Manager has no Access tab — Profile and Branches, and `?tab=access` shows the first tab', async () => {
+  it('Scenario: The seed Manager has no Access tab — Profile, Branches and Roles, and `?tab=access` shows the first tab', async () => {
     search.current = 'tab=access';
     routeFetch(fetchMock, routes(AUNG));
     renderPos(<EmployeeScreen id={AUNG.id} />, { me: PEOPLE.hnin });
     await screen.findByTestId('employee-header');
-    expect(tabNames()).toStrictEqual(['Profile', 'Branches', 'Branches']);
+    expect(tabNames()).toStrictEqual(['Profile', 'Branches', 'Roles', 'Branches']);
     expect(screen.queryByTestId('employee-tab-access')).toBeNull();
     expect(screen.getByTestId('employee-tab-profile').getAttribute('aria-selected')).toBe('true');
   });
@@ -156,7 +156,7 @@ describe('The employee page — the header and the tabs', () => {
     routeFetch(fetchMock, routes(HTET));
     renderPos(<EmployeeScreen id={HTET.id} />, { me: PEOPLE.kyawZin });
     await screen.findByTestId('employee-header');
-    expect(tabNames()).toStrictEqual(['Profile', 'Branches', 'Access']);
+    expect(tabNames()).toStrictEqual(['Profile', 'Branches', 'Roles', 'Access']);
     expect(() =>
       registerEmployeeTab({
         key: 'profile',

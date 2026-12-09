@@ -71,7 +71,7 @@ describe('add-employee-documents · organization · The Documents tab', () => {
     routeFetch(fetchMock, routes(AUNG));
     renderPos(<EmployeeScreen id={AUNG.id} />, { me: PEOPLE.documents });
     await screen.findByTestId('employee-header');
-    expect(tabNames()).toStrictEqual(['Profile', 'Branches', 'Documents', 'Access']);
+    expect(tabNames()).toStrictEqual(['Profile', 'Branches', 'Roles', 'Documents', 'Access']);
     expect(screen.getByTestId('employee-tab-documents').getAttribute('aria-selected')).toBe('true');
     await screen.findByTestId(`document-row-${DOCUMENT_IDS.NRC}`);
     expect(requests()).toContain(`GET /api/v1/employees/${AUNG.id}/documents`);

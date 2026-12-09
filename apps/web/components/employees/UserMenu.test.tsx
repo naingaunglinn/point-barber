@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PEOPLE } from '../../test/employee-fixtures';
+import { PEOPLE, employeeOf } from '../../test/employee-fixtures';
+import { PICKED, assignmentOf } from '../../test/fixtures/role-assignments';
 import { renderPos, routeFetch } from '../../test/pos-render';
 import { json } from '../../test/render';
 
@@ -99,5 +100,39 @@ describe('The user menu of the top bar', () => {
     renderPos(<MoreScreen />, { me: PEOPLE.aung });
     const name = screen.getByTestId('more-name');
     expect([name.textContent, name.getAttribute('href')]).toStrictEqual(['Ko Aung', '/profile']);
+  });
+});
+
+describe('add-role-permission-matrix · the primary role under the name (task 9.3 / 9.5 · owner RM7)', () => {
+  const own = `GET /api/v1/employees/${PEOPLE.aung.employee.id}`;
+
+  it('Scenario: Primary role of two — Barber (01/Sep) and Manager (05/Oct): the label is Barber', async () => {
+    routeFetch(fetchMock, {
+      [own]: json(
+        200,
+        employeeOf({
+          id: PEOPLE.aung.employee.id,
+          roles: [
+            assignmentOf(PICKED.manager, { assigned_at: '2026-10-05T09:00:00.000+06:30' }),
+            assignmentOf(PICKED.barber, { assigned_at: '2026-09-01T09:00:00.000+06:30' }),
+          ],
+        }),
+      ),
+    });
+    renderPos(<UserMenu me={PEOPLE.aung} onSignOut={vi.fn()} />, { me: PEOPLE.aung });
+    await waitFor(() => expect(screen.getByTestId('user-menu-role').textContent).toBe('Barber'));
+  });
+
+  it('Scenario: No role — no label', async () => {
+    routeFetch(fetchMock, {
+      [own]: json(200, employeeOf({ id: PEOPLE.aung.employee.id, roles: [] })),
+    });
+    renderPos(<UserMenu me={PEOPLE.aung} onSignOut={vi.fn()} />, { me: PEOPLE.aung });
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain(
+        `/api/v1/employees/${PEOPLE.aung.employee.id}`,
+      ),
+    );
+    expect(screen.queryByTestId('user-menu-role')).toBeNull();
   });
 });

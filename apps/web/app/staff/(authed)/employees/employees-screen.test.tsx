@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -9,6 +9,7 @@ import {
   PEOPLE,
   listItemOf,
 } from '../../../../test/employee-fixtures';
+import { PICKED, PICKER_ROLES } from '../../../../test/fixtures/role-assignments';
 import { renderPos, routeFetch } from '../../../../test/pos-render';
 import { json, problem } from '../../../../test/render';
 import { mockViewport } from '../../../../test/viewport';
@@ -281,5 +282,53 @@ describe('The employee list — cards, who sees New employee, empty, failed, pag
       "You don't have access to this page. Ask an admin if you need it.",
     );
     expect(requests()).toStrictEqual([]);
+  });
+});
+
+describe('add-role-permission-matrix · the role select of the list (task 9.3 / 9.4)', () => {
+  const ROLES_LIST = 'GET /api/v1/roles';
+
+  it('Scenario: Filter by Barber — ?role_id=<Barber> goes to the address and to the request, and Clear all removes it', async () => {
+    const barber = PICKED.barber.id;
+    routeFetch(fetchMock, {
+      [LIST]: page(ALL_EMPLOYEES),
+      [ROLES_LIST]: json(200, { items: PICKER_ROLES }),
+      [`GET /api/v1/employees?role_id=${barber}&limit=25`]: page([EMPLOYEES.E004, EMPLOYEES.E005]),
+    });
+    renderPos(<EmployeesScreen />, { me: PEOPLE.kyawZin });
+    await screen.findByTestId('employee-row-E001');
+    fireEvent.click(await screen.findByTestId(`employee-role-${barber}`));
+    await waitFor(() => expect(screen.queryByTestId('employee-row-E001')).toBeNull());
+    expect(screen.getByTestId('employee-row-E004')).toBeTruthy();
+    expect(screen.getByTestId('employee-row-E005')).toBeTruthy();
+    expect(window.location.search).toBe(`?role_id=${barber}`);
+    fireEvent.click(screen.getByTestId('employee-role-all'));
+    await screen.findByTestId('employee-row-E001');
+    expect(window.location.search).toBe('');
+  });
+
+  it('Scenario: the address ?role_id= starts with the role chosen', async () => {
+    const barber = PICKED.barber.id;
+    search.current = `role_id=${barber}`;
+    routeFetch(fetchMock, {
+      [ROLES_LIST]: json(200, { items: PICKER_ROLES }),
+      [`GET /api/v1/employees?role_id=${barber}&limit=25`]: page([EMPLOYEES.E004]),
+    });
+    renderPos(<EmployeesScreen />, { me: PEOPLE.kyawZin });
+    await screen.findByTestId('employee-row-E004');
+    expect(
+      (await screen.findByTestId(`employee-role-${barber}`)).getAttribute('aria-checked'),
+    ).toBe('true');
+  });
+
+  it('Scenario: a caller with neither role.view nor employee.view sees no role select', async () => {
+    const onlyDocuments = {
+      ...PEOPLE.documents,
+      grants: PEOPLE.documents.grants.filter((grant) => grant.code === 'employee.documents'),
+    };
+    routeFetch(fetchMock, { [LIST]: page([]), [ROLES_LIST]: json(200, { items: PICKER_ROLES }) });
+    renderPos(<EmployeesScreen />, { me: onlyDocuments });
+    await screen.findByTestId('employee-list');
+    expect(screen.queryByTestId('employee-role-filter')).toBeNull();
   });
 });

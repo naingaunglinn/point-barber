@@ -23,6 +23,7 @@ import {
   useGuardedRouter,
 } from '@point/ui';
 
+import { RoleFilter } from '../../../../components/roles/RoleFilter';
 import { useEmployeeAccess } from '../../../../lib/employees/access';
 import { useEmployees } from '../../../../lib/employees/queries';
 import { screenProblem } from '../../../../lib/pos/problem';
@@ -37,7 +38,7 @@ import { useMe } from '../../../../lib/session/use-me';
 // Branches · Roles · Login · Status — below it one card per person; 25 rows at a time. A row opens the
 // employee's page. *New employee* only with `employee.create`. There is no photo (AD-VIS-12): the name alone.
 // Without an employee code the forbidden page. A failed first load shows the error state with Retry. The
-// role filter arrives with add-role-permission-matrix (it needs the role list).
+// role select (`role_id`, from the role list) is add-role-permission-matrix's (components/roles/RoleFilter).
 
 const STATUS_CODES = [
   EmployeeStatus.ACTIVE,
@@ -82,6 +83,7 @@ function EmployeeList() {
   });
   const [branchId, setBranchId] = useState(search.get('branch_id') ?? '');
   const [loginStatus, setLoginStatus] = useState(() => loginStatusOf(search.get('login_status')));
+  const [roleId, setRoleId] = useState(search.get('role_id') ?? '');
   const [q, setQ] = useState(filter.q ?? '');
 
   // The request follows the box 300 ms after the last key.
@@ -95,20 +97,23 @@ function EmployeeList() {
     const params = new URLSearchParams(window.location.search);
     params.delete('branch_id');
     params.delete('login_status');
+    params.delete('role_id');
     if (branchId !== '') params.set('branch_id', branchId);
     if (loginStatus !== undefined) params.set('login_status', String(loginStatus));
+    if (roleId !== '') params.set('role_id', roleId);
     const next = params.toString();
     const address = `${window.location.pathname}${next === '' ? '' : `?${next}`}${window.location.hash}`;
     if (address !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
       window.history.replaceState(window.history.state, '', address);
     }
-  }, [branchId, loginStatus]);
+  }, [branchId, loginStatus, roleId]);
 
   const list = useEmployees({
     q,
     branchId: branchId === '' ? undefined : branchId,
     status: filter.status ?? [],
     loginStatus,
+    roleId: roleId === '' ? undefined : roleId,
   });
 
   // "Clear all" of the filter bar answers an empty value: it clears the two filters of this screen as well.
@@ -116,6 +121,7 @@ function EmployeeList() {
     if (Object.keys(next).length === 0) {
       setBranchId('');
       setLoginStatus(undefined);
+      setRoleId('');
     }
     setFilter(next);
   };
@@ -271,6 +277,7 @@ function EmployeeList() {
                   </Button>
                 ))}
               </div>
+              <RoleFilter value={roleId} onChange={setRoleId} />
             </div>
           </div>
         }

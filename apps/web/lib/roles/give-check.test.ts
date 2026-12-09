@@ -4,7 +4,7 @@ import { ScopeType } from '@point/shared';
 
 import { SUMMARIES } from '../../test/branch-fixtures';
 import { ASSIGN_PEOPLE, PICKED, PICKER_ROLES } from '../../test/fixtures/role-assignments';
-import { givableScope, isCompanyAdmin, isGivable } from './give-check';
+import { canRevokeAssignment, givableScope, isCompanyAdmin, isGivable } from './give-check';
 
 // add-role-permission-matrix task 9.6 / 9.7 — the client's copy of the no-escalation union check (spec "The
 // assignment dialog offers only what the caller may give" · AD-PERM-02 · AD-PERM-04 · P1-RULE-12 · D3): a table
@@ -84,5 +84,32 @@ describe('add-role-permission-matrix · the union check of the assignment dialog
     ];
     expect(givableScope(grants, ['employee.view'], ALL).company).toBe(true);
     expect(givableScope(grants, ['employee.view', 'branch.view'], ALL).company).toBe(false);
+  });
+});
+
+describe('add-role-permission-matrix · who may revoke an assignment (9.1)', () => {
+  const company = { scope_type: ScopeType.COMPANY, branch_ids: [] };
+  const atB3 = { scope_type: ScopeType.BRANCHES, branch_ids: [SUMMARIES.B3.id] };
+  const atB1B3 = {
+    scope_type: ScopeType.BRANCHES,
+    branch_ids: [SUMMARIES.B1.id, SUMMARIES.B3.id],
+  };
+
+  it('Scenario: Ma Hnin revokes a B3 assignment, not a company one nor one that also names B1', () => {
+    const { grants } = ASSIGN_PEOPLE.hnin;
+    expect(canRevokeAssignment(grants, atB3)).toBe(true);
+    expect(canRevokeAssignment(grants, company)).toBe(false);
+    expect(canRevokeAssignment(grants, atB1B3)).toBe(false);
+  });
+
+  it('Scenario: the admin revokes any of them', () => {
+    const { grants } = ASSIGN_PEOPLE.kyawZin;
+    for (const assignment of [atB3, company, atB1B3]) {
+      expect(canRevokeAssignment(grants, assignment)).toBe(true);
+    }
+  });
+
+  it('a caller without role.assign revokes nothing', () => {
+    expect(canRevokeAssignment(ASSIGN_PEOPLE.aung.grants, atB3)).toBe(false);
   });
 });
