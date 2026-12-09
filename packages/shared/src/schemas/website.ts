@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { ErrorCode, FieldIssueCode } from '../constants/error-codes.js';
 import { CATALOGUE_CODE_PREFIX } from './catalogue-code.js';
 import { listQuerySchema } from './list-query.js';
-import { textMmEnSchema } from '../settings/text-mm-en.js';
 import { warningSchema } from './sales.js';
 import { timeOfDaySchema } from './schedule.js';
 import { employeeRefSchema, userRefSchema, wireDate, wireDateTime } from './wire.js';
@@ -38,19 +37,32 @@ export const WebsiteWarning = {
 
 export type WebsiteWarning = (typeof WebsiteWarning)[keyof typeof WebsiteWarning];
 
-/** A site text: `mm` 0 … max after trimming (proposal reading 2), `en` null or ≤ max; an empty `en` is null. */
-const siteText = (max: number) => textMmEnSchema(max, 0);
-
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
+
+/**
+ * A `SiteContentWrite` text: `mm` 0 … max after trimming, and `en` present — a string ≤ max or null, an empty one
+ * stored as null (OpenAPI `required: [mm, en]`, point-sdd #109). `textMmEnSchema` is shared with the settings
+ * values, so its optional `en` stays as it is.
+ */
+const siteWriteText = (max: number) =>
+  z.object({
+    mm: z.string().trim().min(0).max(max),
+    en: z
+      .string()
+      .trim()
+      .max(max)
+      .nullable()
+      .transform((value) => (value === '' ? null : value)),
+  });
 
 /** P8.WEB.02 body — `SiteContentWrite`: the whole content in one PUT (P8-RULE-11). */
 export const siteContentWriteSchema = z.object({
-  hero_title: siteText(WebsiteLimits.HERO_TITLE),
-  hero_subtitle: siteText(WebsiteLimits.HERO_SUBTITLE),
+  hero_title: siteWriteText(WebsiteLimits.HERO_TITLE),
+  hero_subtitle: siteWriteText(WebsiteLimits.HERO_SUBTITLE),
   cover_attachment_id: z.uuid().nullable(),
   share_image_attachment_id: z.uuid().nullable(),
-  seo_title: siteText(WebsiteLimits.SEO_TITLE).nullable(),
-  seo_description: siteText(WebsiteLimits.SEO_DESCRIPTION).nullable(),
+  seo_title: siteWriteText(WebsiteLimits.SEO_TITLE).nullable(),
+  seo_description: siteWriteText(WebsiteLimits.SEO_DESCRIPTION).nullable(),
   announcement: z
     .object({
       text_mm: z.string().trim().min(1).max(WebsiteLimits.ANNOUNCEMENT_TEXT),
@@ -148,9 +160,12 @@ export const closureCreateSchema = z
   })
   .superRefine(endBeforeStart);
 
-/** P8.WEB.05 query — `from` / `to` select the closures that overlap `[from, to]` (reading 7). */
+/**
+ * P8.WEB.05 query — `from` / `to` select the closures that overlap `[from, to]` (reading 7); `branch_id` is
+ * repeatable (OpenAPI `style: form, explode: true`): one value reads as a list of one (point-sdd #109).
+ */
 export const closureListQuerySchema = listQuerySchema.extend({
-  branch_id: z.uuid().optional(),
+  branch_id: z.union([z.uuid().transform((id) => [id]), z.array(z.uuid()).min(1)]).optional(),
   from: wireDate.optional(),
   to: wireDate.optional(),
   include_archived: z.stringbool({ truthy: ['true'], falsy: ['false'] }).default(false),

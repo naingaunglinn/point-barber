@@ -55,7 +55,8 @@ export interface LockedClosure {
 export interface ClosureListFilter {
   /** The branches the caller may see; `all` for company scope. */
   readonly branches: { readonly all: boolean; readonly ids: readonly string[] };
-  readonly branch_id?: string;
+  /** The branches asked for (repeatable `branch_id`); only the ones the caller reaches are read. */
+  readonly branch_ids?: readonly string[];
   readonly from?: string;
   readonly to?: string;
   readonly include_archived: boolean;
@@ -94,12 +95,15 @@ const rowOf = (row: StoredClosure): ClosureRow => ({
   archived_at: row.archived_at,
 });
 
-/** The branches a list reads: the one asked for when the caller reaches it, else the caller's own. */
-function branchWhere(filter: ClosureListFilter): { branch_id?: string | { in: string[] } } {
-  if (filter.branch_id !== undefined) {
-    const reached = filter.branches.all || filter.branches.ids.includes(filter.branch_id);
-    // A branch outside the caller's grant reads as a list with nothing in it (API-PERM-03).
-    return { branch_id: reached ? filter.branch_id : { in: [] } };
+/** The branches a list reads: the ones asked for that the caller reaches, else the caller's own. */
+function branchWhere(filter: ClosureListFilter): { branch_id?: { in: string[] } } {
+  if (filter.branch_ids !== undefined) {
+    // A branch outside the caller's grant is dropped: asking only for such branches reads as a list with
+    // nothing in it (API-PERM-03 · owner W-1 = A), never 403.
+    const reached = filter.branch_ids.filter(
+      (id) => filter.branches.all || filter.branches.ids.includes(id),
+    );
+    return { branch_id: { in: reached } };
   }
   return filter.branches.all ? {} : { branch_id: { in: [...filter.branches.ids] } };
 }
