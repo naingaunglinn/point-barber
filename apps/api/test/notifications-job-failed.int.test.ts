@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { TransactionRunner } from '../src/common/database/transaction-runner.js';
 import { Jobs } from '../src/modules/platform/index.js';
+import { Notifications } from '../src/modules/platform/notifications/notifications.js';
 import { NotificationTriggers } from '../src/modules/platform/notifications/notification-triggers.js';
 import { ReceiptRenderHandler } from '../src/modules/sales/receipts/receipt-render.handler.js';
 import { type SeededApp, startSeededApp } from './helpers/seeded.js';
@@ -81,6 +82,60 @@ describe('add-notifications-inbox · job.failed', () => {
       attempts: 4,
     });
   });
+
+  it('with settings.update unticked on the Admin role the company admin still receives job.failed', async () => {
+    const role = await t.prisma.roles.findFirstOrThrow({ where: { name_en: 'Admin' } });
+    const permission = await t.prisma.permissions.findFirstOrThrow({
+      where: { code: 'settings.update' },
+    });
+    const link = await t.prisma.role_permissions.findFirstOrThrow({
+      where: { role_id: role.id, permission_id: permission.id },
+    });
+    const job = { queue: 'receipt.render', job_id: randomUUID(), retry_limit: 2 };
+    // hard-delete: CG-TEST-09 — untick the code, ticked back in the finally below
+    await t.prisma.role_permissions.delete({ where: { id: link.id } });
+    try {
+      await t.app.get(NotificationTriggers).jobFailed(job);
+    } finally {
+      await t.prisma.role_permissions.create({ data: link });
+    }
+    const rows = (await rowsOf(U.E001)).filter((row) =>
+      JSON.stringify(row.payload).includes(job.job_id),
+    );
+    expect(rows).toHaveLength(1);
+  });
+
+  it('an emit that throws does not hide the job error: the job still ends failed with the handler error', async () => {
+    const emit = vi
+      .spyOn(t.app.get(Notifications), 'emit')
+      .mockRejectedValue(new Error('emit down (test)'));
+    vi.spyOn(t.app.get(ReceiptRenderHandler), 'handle').mockImplementation(() =>
+      Promise.reject(new Error('render down (test)')),
+    );
+    try {
+      const jobId = await t.app
+        .get(TransactionRunner)
+        .run((tx) =>
+          t.app
+            .get(Jobs)
+            .send(tx, 'receipt.render', { entity_type: 'sales', entity_id: randomUUID() }),
+        );
+      const state = async () => {
+        const found = await t.prisma.$queryRaw<{ state: string; output: unknown }[]>`
+          SELECT state::text AS state, output FROM pgboss.job WHERE id = ${jobId}::uuid`;
+        return found[0];
+      };
+      const end = Date.now() + 55_000;
+      for (let job = await state(); job?.state !== 'failed'; job = await state()) {
+        if (Date.now() > end) throw new Error(`job still ${JSON.stringify(job)}`);
+        await sleep(250);
+      }
+      expect(emit).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify((await state())?.output)).toContain('render down (test)');
+    } finally {
+      emit.mockRestore();
+    }
+  }, 70_000);
 
   it('email.send, a "–" row of the ADR-002 table, raises nothing', async () => {
     const before = (await rowsOf(U.E001)).length;
