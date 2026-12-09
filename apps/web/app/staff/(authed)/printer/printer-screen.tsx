@@ -11,6 +11,7 @@ import { PrintWarning, canBluetoothPrint } from '../../../../components/pos/Prin
 import { targetOfAddress, usePrintReceipt } from '../../../../lib/receipts/use-print-receipt';
 import { getShell } from '../../../../lib/shell/get-shell';
 import { choosePrinter, usePrinter } from '../../../../lib/shell/printer';
+import { printerKeys } from '../../../../lib/shell/printer.keys';
 
 // Receipt printer (add-android-shell design D10 · sales-checkout spec "The Receipt printer page lists the
 // paired printers and remembers the choice" · owner AS5 / AS6 / AS7): the phone's paired Bluetooth devices by
@@ -30,7 +31,7 @@ export function PrinterScreen() {
   const { print, printing, failure, clear } = usePrintReceipt(waiting ?? { saleId: '' });
 
   const list = useQuery({
-    queryKey: ['printer', 'bonded'],
+    queryKey: printerKeys.bonded(),
     queryFn: async () => (await getShell()?.listPrinters?.()) ?? [],
     enabled: capable,
     staleTime: 0,

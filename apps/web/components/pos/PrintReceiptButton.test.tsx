@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type ShellBridge, ShellPrintError } from '@point/shared';
+import { HttpStatus, type ShellBridge, ShellPrintError } from '@point/shared';
 
 import { IDS } from '../../test/pos-fixtures';
 import { renderPos, routeFetch } from '../../test/pos-render';
@@ -27,7 +27,7 @@ const SALE = IDS.SALE;
 const PNG = `GET /api/v1/sales/${SALE}/receipt?format=png`;
 const fetchMock = vi.fn<typeof fetch>();
 const print = vi.fn<ShellBridge['print']>();
-const png = () => new Response(new Uint8Array([137, 80, 78, 71]), { status: 200 });
+const png = () => new Response(new Uint8Array([137, 80, 78, 71]), { status: HttpStatus.OK });
 const BT58 = { name: 'BT-58', address: '00:11:22:33:44:55' };
 
 const shellOf = (bluetooth: boolean): ShellBridge => ({
