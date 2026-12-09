@@ -51,16 +51,20 @@ export function BranchQrScreen() {
 
   const branches = (me?.branches_in_scope ?? []).filter((item) => access.viewsAt(item.id));
   const wanted = search.get('branch');
+  // A `?branch=` the caller cannot view is "not found" (the API answers 404 for a branch outside the scope),
+  // never the caller's own branch instead; only an address without `?branch=` falls back to the header branch.
   const branch =
-    branches.find((item) => item.code === wanted) ??
-    branches.find((item) => item.id === context.branchId) ??
-    branches[0];
+    wanted === null
+      ? (branches.find((item) => item.id === context.branchId) ?? branches[0])
+      : branches.find((item) => item.code === wanted);
   const qr = useBranchQr(branch?.id ?? null);
   const writes = useBranchQrWrite(branch?.id ?? '');
   const [dialog, setDialog] = useState<Dialog>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
-  if (!access.any || branch === undefined) return <RefusedPage code="forbidden" />;
+  if (!access.any) return <RefusedPage code="forbidden" />;
+  if (branch === undefined)
+    return <RefusedPage code={wanted === null ? 'forbidden' : 'not_found'} />;
   const name = localized(branch, 'name', locale);
   const problemText = (error: unknown) =>
     (tError as unknown as (key: string) => string)(errorMessageKey(screenProblem(error).code));

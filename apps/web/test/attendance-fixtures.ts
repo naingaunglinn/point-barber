@@ -176,7 +176,7 @@ const grant = (code: string, branches: readonly string[] | null): Grant =>
     : { code, scope_type: ScopeType.BRANCHES, branch_ids: [...branches] };
 
 /** The people of the Branch QR spec: the Admin (all three, company scope), the seed Manager (view, create — B3) and a Barber. */
-export const QR_PEOPLE: Readonly<Record<'kyawZin' | 'hnin' | 'aung', MeResponse>> = {
+export const QR_PEOPLE: Readonly<Record<'kyawZin' | 'hnin' | 'aung' | 'zaw', MeResponse>> = {
   kyawZin: meOf({
     grants: ['view', 'create', 'delete'].map((verb) => grant(`attendance_qr.${verb}`, null)),
     branches_in_scope: [BRANCHES.B1, BRANCHES.B2, BRANCHES.B3],
@@ -185,4 +185,9 @@ export const QR_PEOPLE: Readonly<Record<'kyawZin' | 'hnin' | 'aung', MeResponse>
     grants: ['view', 'create'].map((verb) => grant(`attendance_qr.${verb}`, [IDS.B3])),
   }),
   aung: meOf({ grants: [grant('sale.create', [IDS.B3])] }),
+  // Ko Zaw — Manager at B1 (the add-attendance-clock "Another branch's manager" scenario).
+  zaw: meOf({
+    grants: ['view', 'create'].map((verb) => grant(`attendance_qr.${verb}`, [IDS.B1])),
+    branches_in_scope: [BRANCHES.B1],
+  }),
 };

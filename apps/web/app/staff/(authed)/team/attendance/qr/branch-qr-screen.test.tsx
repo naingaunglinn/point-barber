@@ -180,6 +180,19 @@ describe('add-attendance-clock · Branch QR', () => {
     expect(await screen.findByTestId('refused-page')).toBeTruthy();
   });
 
+  it("Scenario: Another branch's manager opens B3's address — the not-found page, never his own branch's code", async () => {
+    search.query = 'branch=B3';
+    routeFetch(fetchMock, { [`GET /api/v1/branches/${B1}/attendance-qr`]: json(200, qrOf()) });
+    renderPos(<BranchQrScreen />, { me: QR_PEOPLE.zaw });
+    expect((await screen.findByTestId('refused-page')).textContent).toContain(
+      "This item doesn't exist or was archived.",
+    );
+    expect(screen.queryByTestId('qr-card')).toBeNull();
+    expect(
+      fetchMock.mock.calls.filter(([url]) => String(url).includes('attendance-qr')),
+    ).toHaveLength(0);
+  });
+
   it('Scenario: A refused regenerate shows its text and keeps the page', async () => {
     routeFetch(fetchMock, {
       [B3_QR]: json(200, qrOf()),
