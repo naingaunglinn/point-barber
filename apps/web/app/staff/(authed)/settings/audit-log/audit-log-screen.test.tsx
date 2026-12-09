@@ -10,6 +10,10 @@ import {
   HNIN_ROWS,
   KYAW_ZIN_ME,
   R1,
+  R1_EVENT,
+  R2,
+  R3,
+  R5,
   R6,
   R6T,
   auditFetch,
@@ -53,6 +57,7 @@ const lastList = (calls: ReturnType<typeof auditFetch>) => listCalls(calls).at(-
 function routes(items: readonly (typeof R1)[] = HNIN_ROWS, cursor: string | null = null) {
   return auditFetch(fetchMock, {
     'GET /audit-events': () => page(items, cursor),
+    [`GET /audit-events/${AUDIT_IDS.R1}`]: () => json(200, R1_EVENT),
   });
 }
 
@@ -289,6 +294,36 @@ describe('Audit log — the filters', () => {
   });
 });
 
+describe('Audit log — the drawer', () => {
+  it('a row opens its detail in a drawer addressed as ?drawer=audit:<id>', async () => {
+    routes();
+    renderPos(<AuditLogScreen />, { me: HNIN_ME });
+    const cell = await screen.findByTestId(`audit-row-${AUDIT_IDS.R1}`);
+    fireEvent.click(cell);
+    await screen.findByTestId('audit-drawer');
+    expect(window.location.search).toContain(`drawer=audit:${AUDIT_IDS.R1}`);
+  });
+
+  it('the address opens the drawer on load, also for a row not on the page', async () => {
+    search = new URLSearchParams(`drawer=audit:${AUDIT_IDS.R1}`);
+    routes([R6]);
+    renderPos(<AuditLogScreen />, { me: HNIN_ME });
+    await screen.findByTestId('audit-drawer');
+    expect(await screen.findByTestId('audit-change-phone')).toBeTruthy();
+  });
+
+  it('Enter on a focused row opens it (the keyboard)', async () => {
+    routes();
+    renderPos(<AuditLogScreen />, { me: HNIN_ME });
+    const row = (await screen.findByTestId(`audit-row-${AUDIT_IDS.R1}`)).closest(
+      'tr',
+    ) as HTMLElement;
+    row.focus();
+    fireEvent.keyDown(row, { key: 'Enter' });
+    await screen.findByTestId('audit-drawer');
+  });
+});
+
 describe('Audit log — below 768 px', () => {
   beforeEach(() => mockViewport(360));
 
@@ -328,3 +363,6 @@ describe('Audit log — without the code', () => {
     expect(listCalls(calls)).toHaveLength(0);
   });
 });
+
+// Keep the fixtures the file does not use today named, so a later test of this file reaches them.
+void [R2, R3, R5];
