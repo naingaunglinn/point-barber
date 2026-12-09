@@ -55,7 +55,9 @@ export function CancelBookingDialog({ booking, own, onClose }: CancelBookingDial
       keepLabel={t('keep')}
       confirmDisabled={() => reasons.data === undefined}
       alert={
-        shown === null ? undefined : <FormAlert problem={shown} data-testid="booking-cancel-alert" />
+        shown === null ? undefined : (
+          <FormAlert problem={shown} data-testid="booking-cancel-alert" />
+        )
       }
       onCancel={onClose}
       onConfirm={async ({ reason_id, note }) => {

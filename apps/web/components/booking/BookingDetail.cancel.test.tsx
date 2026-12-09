@@ -92,12 +92,10 @@ describe('add-booking-reschedule-cancel · Cancel booking', () => {
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog.textContent).toContain('Ko Aung will be notified.');
     expect(dialog.textContent).toContain("A cancelled booking can't be reactivated.");
-    expect(within(dialog).getAllByRole('radio').map((r) => r.textContent)).toEqual([
-      'Customer wants to change',
-      'Barber not available',
-      'Customer no-show',
-      'Other',
-    ]);
+    const names = ['Customer wants to change', 'Barber not available', 'Customer no-show', 'Other'];
+    const radios = [];
+    for (const name of names) radios.push(await within(dialog).findByRole('radio', { name }));
+    expect(within(dialog).getAllByRole('radio')).toStrictEqual(radios);
     fireEvent.click(within(dialog).getByRole('radio', { name: 'Other' }));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel booking' }));
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
@@ -126,7 +124,10 @@ describe('add-booking-reschedule-cancel · Cancel booking', () => {
   });
 
   it('Scenario: Keep closes the dialog and sends nothing', async () => {
-    routeFetch(fetchMock, { [GET]: json(200, bookingOf()), [REASONS_GET]: json(200, { items: SEEDED }) });
+    routeFetch(fetchMock, {
+      [GET]: json(200, bookingOf()),
+      [REASONS_GET]: json(200, { items: SEEDED }),
+    });
     renderPos(<BookingDetailView id={BOOKING_IDS.BK_SU} />, { me: BOOKING_PEOPLE.aung });
     fireEvent.click(await screen.findByTestId('booking-cancel-action'));
     fireEvent.click(await screen.findByRole('button', { name: 'Keep' }));

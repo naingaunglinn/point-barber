@@ -187,17 +187,15 @@ export function BookingDetail({ booking, onReload }: BookingDetailProps) {
         </section>
       )}
 
-      {mayEdit &&
-        editing &&
-        (
-          <DetailsForm
-            booking={booking}
-            onDone={() => setEditing(false)}
-            onReload={async () => {
-              await onReload();
-            }}
-          />
-        )}
+      {mayEdit && editing && (
+        <DetailsForm
+          booking={booking}
+          onDone={() => setEditing(false)}
+          onReload={async () => {
+            await onReload();
+          }}
+        />
+      )}
 
       {!editing && (mayEdit || mayCancel) && (
         <div className="flex flex-wrap gap-2" data-testid="booking-actions">
@@ -219,11 +217,7 @@ export function BookingDetail({ booking, onReload }: BookingDetailProps) {
       )}
 
       {cancelling && (
-        <CancelBookingDialog
-          booking={booking}
-          own={own}
-          onClose={() => setCancelling(false)}
-        />
+        <CancelBookingDialog booking={booking} own={own} onClose={() => setCancelling(false)} />
       )}
     </div>
   );
