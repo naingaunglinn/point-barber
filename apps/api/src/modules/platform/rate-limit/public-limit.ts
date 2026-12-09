@@ -39,6 +39,9 @@ export const PUBLIC_READ_WINDOW_SECONDS = 60;
 export const PUBLIC_AVAILABILITY_BUCKET = 'public:availability';
 export const PUBLIC_AVAILABILITY_LIMIT = 120;
 /** The two counters of a website create (design D7); the IP limit is the setting, so only the window is fixed here. */
+/** The counter of the public media path: 600 a minute per address, apart from the 60-class (add-attachments-upload design D10). */
+export const PUBLIC_MEDIA_BUCKET = 'public-media';
+export const PUBLIC_MEDIA_LIMIT = 600;
 export const BOOKING_CREATE_IP_BUCKET = 'booking:create:ip';
 export const BOOKING_CREATE_PHONE_BUCKET = 'booking:create:phone';
 export const BOOKING_CREATE_PHONE_LIMIT = 3;
@@ -52,6 +55,7 @@ const GUARDED_BUCKETS: Readonly<Record<string, { limit: number; windowSeconds: n
     limit: PUBLIC_AVAILABILITY_LIMIT,
     windowSeconds: PUBLIC_READ_WINDOW_SECONDS,
   },
+  [PUBLIC_MEDIA_BUCKET]: { limit: PUBLIC_MEDIA_LIMIT, windowSeconds: PUBLIC_READ_WINDOW_SECONDS },
 };
 
 export interface PublicLimitOptions {

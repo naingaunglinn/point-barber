@@ -6,6 +6,7 @@ import { EMPLOYEE_TARGET, TargetResolvers, routeKey } from '../../common/access/
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import {
   AttachmentPolicies,
+  PublicMediaRules,
   Audit,
   CodeTables,
   CompanyOfSettings,
@@ -234,6 +235,7 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly searchPorts: SearchPorts,
     private readonly employeeSearch: EmployeeSearch,
     private readonly attachmentPolicies: AttachmentPolicies,
+    private readonly publicMediaRules: PublicMediaRules,
   ) {}
 
   onModuleInit(): void {
@@ -248,6 +250,11 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     this.userNames.use((userIds) => this.names.namesOfUsers(userIds));
     // The policy of an employee's documents, `("employees", 1)` (add-employee-documents design D3 · P8-RULE-03).
     this.attachmentPolicies.register(employeeDocumentPolicy());
+    // The photo of an employee is public while the employee is ACTIVE with `public_profile` (P8-RULE-04).
+    this.publicMediaRules.register({
+      entity_type: 'employees',
+      isPublic: ({ entity_id }) => this.publicPeople.hasPublicProfile(entity_id),
+    });
     // `uploaded_by.display_name` of an attachment (P8.ATT.01): the employee's name in the caller's language.
     this.uploaderNames.use(async (userIds) =>
       this.displayNames.ofUsers(userIds, await this.displayNames.callerLocale()),

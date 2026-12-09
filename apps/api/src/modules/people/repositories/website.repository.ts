@@ -171,6 +171,15 @@ export class WebsiteRepository {
     }));
   }
 
+  /** Whether this employee is ACTIVE with `public_profile` — the rule of the public photo (P8-RULE-04). */
+  async hasPublicProfile(employeeId: string): Promise<boolean> {
+    return (
+      (await this.db.employees.count({
+        where: { id: employeeId, status: EmployeeStatus.ACTIVE, public_profile: true },
+      })) === 1
+    );
+  }
+
   countPublicProfiles(): Promise<number> {
     return this.db.employees.count({
       where: { status: EmployeeStatus.ACTIVE, public_profile: true },

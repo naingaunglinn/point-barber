@@ -14,6 +14,11 @@ export class PublicPeople {
     return this.repository.profiles();
   }
 
+  /** Whether the employee is ACTIVE with `public_profile` (the public rule of the employee photo). */
+  hasPublicProfile(employeeId: string): Promise<boolean> {
+    return this.repository.hasPublicProfile(employeeId);
+  }
+
   /** How many ACTIVE employees have `public_profile`. */
   countPublicProfiles(): Promise<number> {
     return this.repository.countPublicProfiles();
