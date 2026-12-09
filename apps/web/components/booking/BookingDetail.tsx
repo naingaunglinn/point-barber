@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 import type { Locale } from '@point/i18n';
 import {
@@ -47,8 +48,9 @@ import { CancelBookingDialog } from './CancelBookingDialog';
 // start – end, branch, the barber's chip, the channel ("Staff · <creator>" or "Online"), the items as a
 // timeline with price, duration and buffer, the Home block, the totals and — for a CANCELLED booking — the
 // cancel block. While the booking is BOOKED, its barber and a holder of `booking.update` for its branch can edit
-// the name for this booking and, for HOME, the address and note; a `conflict` shows Reload. Actions of later
-// changes (Start — #40, Reschedule / Cancel — #38) are absent.
+// the name for this booking and, for HOME, the address and note; a `conflict` shows Reload. Its barber and a
+// holder of `booking.delete` for its branch can also cancel it, and its barber and a holder of `booking.update`
+// reschedule it (the screen of part B2); Start (#40) is absent.
 
 type Refusal = Pick<Problem, 'code' | 'request_id'>;
 const NO_ANSWER: Refusal = { code: 'unknown', request_id: '' };
@@ -68,10 +70,12 @@ export interface BookingDetailProps {
 export function BookingDetail({ booking, onReload }: BookingDetailProps) {
   const t = useTranslations('booking.detail');
   const tCancel = useTranslations('booking.cancel');
+  const tReschedule = useTranslations('booking.reschedule');
   const locale = useLocale() as Locale;
   const format = useFormat('BookingDetail');
   const me = useMe().data;
   const can = useCan();
+  const router = useRouter();
   const customers = useCustomerAccess().any;
   const [editing, setEditing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -82,6 +86,7 @@ export function BookingDetail({ booking, onReload }: BookingDetailProps) {
   const mayEdit =
     booking.status === BookingStatus.BOOKED &&
     (can('booking.update', { branchId: booking.branch_id }) || own);
+  const mayReschedule = mayEdit;
   const mayCancel =
     booking.status === BookingStatus.BOOKED &&
     (can('booking.delete', { branchId: booking.branch_id }) || own);
@@ -202,6 +207,14 @@ export function BookingDetail({ booking, onReload }: BookingDetailProps) {
           {mayEdit && (
             <Button onClick={() => setEditing(true)} data-testid="booking-edit">
               {t('edit')}
+            </Button>
+          )}
+          {mayReschedule && (
+            <Button
+              onClick={() => router.push(`/bookings/${booking.id}/reschedule`)}
+              data-testid="booking-reschedule-action"
+            >
+              {tReschedule('confirm')}
             </Button>
           )}
           {mayCancel && (

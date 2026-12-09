@@ -100,5 +100,17 @@
     "willNotify": "{barber} ကို အကြောင်းကြားပါမယ်။",
     "final": "ပယ်ဖျက်ပြီးသား booking ကို ပြန်ဖွင့်လို့ မရပါ။",
     "keep": "မပယ်တော့ဘူး"
+  },
+  "reschedule": {
+    "title": "Booking ရွှေ့မယ်",
+    "now": "အခု",
+    "new": "အသစ်",
+    "review": "စစ်ကြည့်မယ်",
+    "confirm": "ရွှေ့မယ်",
+    "price": {
+      "timeOnly": "အချိန်ပဲ ပြောင်းတယ် — မူလဈေး ဆက်ထားတယ်",
+      "itemsChanged": "Service ပြောင်းတယ် — အဲ့ service ကိုပဲ ဈေးအသစ် တွက်တယ်",
+      "barberOrLocation": "Barber / နေရာ ပြောင်းတယ် — service အကုန် ဈေးအသစ် တွက်တယ်"
+    }
   }
 }

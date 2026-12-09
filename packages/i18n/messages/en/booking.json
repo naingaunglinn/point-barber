@@ -100,5 +100,17 @@
     "willNotify": "{barber} will be notified.",
     "final": "A cancelled booking can't be reactivated.",
     "keep": "Keep"
+  },
+  "reschedule": {
+    "title": "Reschedule booking",
+    "now": "Now",
+    "new": "New",
+    "review": "Review",
+    "confirm": "Reschedule",
+    "price": {
+      "timeOnly": "Time changed only — original price kept",
+      "itemsChanged": "Service changed — that item repriced",
+      "barberOrLocation": "Barber / location changed — all items repriced"
+    }
   }
 }
