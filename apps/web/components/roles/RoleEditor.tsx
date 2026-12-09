@@ -46,7 +46,9 @@ export function RoleEditor({ role, permissions, access }: RoleEditorProps) {
   const tCommon = useTranslations('common');
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
-  const stored = new Set(role.permission_codes);
+  // The set the server holds: the role's, then the one a save answered (the screen remounts the editor when the role
+  // reloads with a new `updated_at`).
+  const [stored, setStored] = useState<ReadonlySet<string>>(() => new Set(role.permission_codes));
   const [selected, setSelected] = useState<ReadonlySet<string>>(stored);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [archiving, setArchiving] = useState(false);
@@ -66,7 +68,9 @@ export function RoleEditor({ role, permissions, access }: RoleEditorProps) {
     setRefusal(null);
     try {
       const saved = await save.mutateAsync({ permission_codes: [...selected].sort() });
-      setSelected(new Set(saved.permission_codes));
+      const next = new Set(saved.permission_codes);
+      setStored(next);
+      setSelected(next);
       toast.success(t('toast.saved'));
     } catch (error) {
       setRefusal(error instanceof ApiProblem ? error.problem : NO_ANSWER);

@@ -7,6 +7,12 @@ import { json, problem } from '../../test/render';
 import { ROLES, ROLE_PEOPLE, roleOf } from '../../test/fixtures/roles';
 import { ArchiveRoleDialog } from './ArchiveRoleDialog';
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/roles',
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 // add-role-permission-matrix task 7.6 — "A new role and an archive are asked for in dialogs" (AD-CONF-02 · P1.RL.06 ·
 // design D9): the question first with `roles.archive.consequence`; Barber (5 holders) shows `roles.archive.inUse` with 5,
 // Admin the `roles.error.lastAdminArchive`, both inside the dialog with the role unchanged; Cashier (nobody holds it)

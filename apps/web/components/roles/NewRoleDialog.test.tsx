@@ -7,6 +7,12 @@ import { json, problem } from '../../test/render';
 import { ROLES, ROLE_PEOPLE, roleOf } from '../../test/fixtures/roles';
 import { NewRoleDialog } from './NewRoleDialog';
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/roles',
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 // add-role-permission-matrix task 7.4 — "A new role and an archive are asked for in dialogs" (AD-FORM-01 / 06 ·
 // P1.RL.02 · design D9): *Create* sends one `POST /v1/roles` with an empty set and hands the role to the screen, the taken
 // name stays in the dialog under *Name* as `role.field.nameTaken`, a Zawgyi name is converted with the shared note, and a

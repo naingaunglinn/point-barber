@@ -19,7 +19,14 @@ function RoleLoader({ id }: Readonly<{ id: string }>) {
   const permissions = usePermissions();
   const error = role.data === undefined ? role.error : permissions.error;
   if (role.data !== undefined && permissions.data !== undefined) {
-    return <RoleEditor role={role.data} permissions={permissions.data} access={access} />;
+    return (
+      <RoleEditor
+        key={role.data.updated_at}
+        role={role.data}
+        permissions={permissions.data}
+        access={access}
+      />
+    );
   }
   if (error !== null && (role.data === undefined || permissions.data === undefined)) {
     const { code, request_id } = screenProblem(error);
