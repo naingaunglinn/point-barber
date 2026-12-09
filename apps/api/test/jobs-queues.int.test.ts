@@ -53,3 +53,17 @@ describe('add-jobs-panel · the queues of exports.purge and integrity.check_week
     expect(schedules).toStrictEqual([{ cron: '0 2 * * *', timezone: 'Asia/Yangon' }]);
   });
 });
+
+describe('add-attachments-upload · the queue of uploads.purge (design D11 · P8-RULE-18 · ADR-002)', () => {
+  it('uploads.purge: 3 retries with backoff, 30 days kept, hourly in Asia/Yangon', async () => {
+    const queues = await prisma.$queryRaw<
+      { retry_limit: number; retry_backoff: boolean; deletion_seconds: number }[]
+    >`SELECT retry_limit, retry_backoff, deletion_seconds FROM pgboss.queue WHERE name = 'uploads.purge'`;
+    expect(queues).toStrictEqual([
+      { retry_limit: 3, retry_backoff: true, deletion_seconds: 30 * 86_400 },
+    ]);
+    const schedules = await prisma.$queryRaw<{ cron: string; timezone: string }[]>`
+      SELECT cron, timezone FROM pgboss.schedule WHERE name = 'uploads.purge'`;
+    expect(schedules).toStrictEqual([{ cron: '0 * * * *', timezone: 'Asia/Yangon' }]);
+  });
+});
