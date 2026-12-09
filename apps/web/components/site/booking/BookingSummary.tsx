@@ -112,6 +112,13 @@ function Rows({
           ) : null}
         </dd>
       </div>
+      {model.transportFeeAmount === null ? null : (
+        <div className="py-2" data-slot="summary-transport-note">
+          <dd className="text-sm text-muted-foreground">
+            {t('transportNote', { fee: money(model.transportFeeAmount) })}
+          </dd>
+        </div>
+      )}
     </dl>
   );
 }

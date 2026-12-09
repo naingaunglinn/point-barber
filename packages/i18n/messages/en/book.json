@@ -28,6 +28,7 @@
     "barber": "Barber",
     "when": "Date and time",
     "transport": "Transport fee",
+    "transportNote": "Includes {fee} transport fee for home service",
     "total": "Total",
     "change": "Change",
     "show": "Show summary",
