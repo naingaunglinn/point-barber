@@ -369,6 +369,20 @@ export class VisitsRepository {
   }
 
   /**
+   * How many visits the employee performed that were FINISHED on a business date (add-dashboards design D2 — *My
+   * day*'s "finished today"); the performer only, so a colleague's visit recorded by the employee is not counted.
+   */
+  finishedCount(db: Tx, employeeId: string, date: string): Promise<number> {
+    return db.visits.count({
+      where: {
+        performed_by_employee_id: employeeId,
+        status: VisitStatus.FINISHED,
+        business_date: day(date),
+      },
+    });
+  }
+
+  /**
    * P4.VIS.02 — the visits the caller performed or recorded. Without filters: the open ones (1, 2,
    * any date) and today's FINISHED / INCOMPLETE ones; oldest first.
    */

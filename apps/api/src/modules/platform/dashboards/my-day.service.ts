@@ -28,7 +28,9 @@ export class MyDayService {
     return this.runner.run(query.date, async ({ ctx, generatedAt }) => {
       let answer: MyDaySection = { ...EMPTY };
       for (const section of this.registry.sections()) {
-        answer = { ...answer, ...(await section.compute(ctx, ctx.date)) };
+        const part = await section.compute(ctx, ctx.date);
+        // `pending` holds the leave count of one supplier and the discount count of another: merged key by key.
+        answer = { ...answer, ...part, pending: { ...answer.pending, ...part.pending } };
       }
       return myDashboardSchema.parse({ date: ctx.date, ...answer, generated_at: generatedAt });
     });

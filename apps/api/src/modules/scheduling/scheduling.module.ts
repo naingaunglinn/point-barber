@@ -5,7 +5,13 @@ import { PrismaService } from '../../common/database/prisma.service.js';
 import { CatalogModule } from '../catalog/index.js';
 import { PayrollInputRegistry, PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
-import { Jobs, PlatformModule, TodayBranchRegistry, WebsiteShifts } from '../platform/index.js';
+import {
+  DashboardRegistry,
+  Jobs,
+  PlatformModule,
+  TodayBranchRegistry,
+  WebsiteShifts,
+} from '../platform/index.js';
 import { AttendanceAccess } from './attendance/attendance-access.js';
 import { AttendanceDetection } from './attendance/attendance-detection.js';
 import {
@@ -37,6 +43,7 @@ import { BranchAttendanceQrController } from './attendance/branch-attendance-qr.
 import { ClockService } from './attendance/clock-service.js';
 import { EvidenceVisitsRegistry } from './attendance/evidence-visits.js';
 import { AttendanceExceptionView } from './attendance/exception-view.js';
+import { SchedulingDashboard } from './dashboard/scheduling-dashboard.js';
 import { MyAttendance } from './attendance/my-attendance.js';
 import { MyAttendanceController } from './attendance/my-attendance.controller.js';
 import { QrTokens } from './attendance/qr-tokens.js';
@@ -155,6 +162,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     EvidenceVisitsRegistry,
     AttendanceRepository,
     AttendanceTodayBranch,
+    SchedulingDashboard,
     ClockService,
     AttendanceEvents,
     MyAttendance,
@@ -211,9 +219,13 @@ export class SchedulingModule implements OnModuleInit {
     private readonly payrollInputs: PayrollInputRegistry,
     private readonly schedulingPayrollInputs: SchedulingPayrollInputs,
     private readonly attendancePayrollInputs: AttendancePayrollInputs,
+    private readonly dashboards: DashboardRegistry,
+    private readonly schedulingDashboard: SchedulingDashboard,
   ) {}
 
   onModuleInit(): void {
+    // add-dashboards design D2: the leave and exception cards, the two approval types, the shifts and clock of *My day*.
+    this.schedulingDashboard.register(this.dashboards);
     // add-attendance-clock design D1 · AC1 ★: `/me.today_branch_id` follows the open record, then the shifts.
     this.todayBranch.use(this.attendanceTodayBranch);
     // add-website-management design D8: where the team works today (P8.WEB.09).
