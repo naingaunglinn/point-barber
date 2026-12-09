@@ -2,6 +2,7 @@
 
 import {
   CalendarClock,
+  CalendarDays,
   CalendarOff,
   ChartColumn,
   ChevronRight,
@@ -25,6 +26,7 @@ import { useStockScreens } from '../../../../components/stock/stock-nav';
 import { useHasReports } from '../../../../lib/reports/access';
 import { useWebsiteScreens } from '../../../../components/website/website-nav';
 import { useAttendanceQrAccess } from '../../../../lib/attendance/access';
+import { holdsAnyBooking } from '../../../../lib/calendar/access';
 import { useCustomerAccess } from '../../../../lib/customers/access';
 import { useHasEmployeeCode } from '../../../../lib/employees/access';
 import { useHasRoleCode } from '../../../../lib/roles/access';
@@ -46,7 +48,9 @@ import { useMe } from '../../../../lib/session/use-me';
 // design D10) is there for every holder of a `leave.*` code, and *My leave* for everyone. Team › Employees
 // (add-employee-management design D12 · AD-NAV-02) is there for every holder of an `employee.*` code.
 // The Money list (add-commission-plans design D9 · AD-NAV-02) holds Commission plans for a company-scope holder
-// of a `commission.*` code.
+// of a `commission.*` code. Calendar (add-booking-calendar design D7 · owner CAL-3 ★) is the first entry after
+// the user's name for every holder of a `booking.*` code — the way to it for those whose bottom navigation has
+// no Calendar item.
 /** Between a module and its screen: "Team › Schedule". */
 const BREADCRUMB = ' › ';
 
@@ -63,7 +67,9 @@ export function MoreScreen() {
   const tTeam = useTranslations('team.nav');
   const tMe = useTranslations('me.nav');
   const tNav = useTranslations('nav');
+  const tCalendar = useTranslations('calendar');
   const can = useCan();
+  const calendar = holdsAnyBooking(can);
   const tReceipts = useTranslations('receipts');
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
@@ -98,6 +104,16 @@ export function MoreScreen() {
           {localized(me.employee, 'name', locale)}
         </Link>
       </section>
+      {calendar ? (
+        <nav aria-label={tCalendar('title')} className="grid gap-1" data-testid="more-calendar-nav">
+          <MoreLink
+            href="/calendar"
+            testId="more-calendar"
+            label={tCalendar('title')}
+            icon={<CalendarDays aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+          />
+        </nav>
+      ) : null}
       <nav aria-labelledby={salesHeading} className="grid gap-1" data-testid="more-sales">
         <h2 id={salesHeading} className="text-sm text-muted-foreground">
           {tToday('sales')}

@@ -3,6 +3,7 @@
 import {
   Banknote,
   CalendarCheck,
+  CalendarDays,
   ChartColumn,
   Globe,
   Inbox,
@@ -18,6 +19,7 @@ import { useTranslations } from 'next-intl';
 import { BottomNav, type ShellModule, useGuardedRouter } from '@point/ui';
 
 import { useAttendanceQrAccess } from '../../lib/attendance/access';
+import { holdsAnyBooking } from '../../lib/calendar/access';
 import { useCustomerAccess } from '../../lib/customers/access';
 import { useHasEmployeeCode } from '../../lib/employees/access';
 import { useHasRoleCode } from '../../lib/roles/access';
@@ -26,6 +28,7 @@ import { useInboxTotal } from '../../lib/inbox/counts';
 import { useHasLeaveCode } from '../../lib/leave/access';
 import { useHasReports } from '../../lib/reports/access';
 import { useScheduleAccess } from '../../lib/schedule/access';
+import { useCan } from '../../lib/session/grants';
 import { useOpenVisits } from '../../lib/pos/queries';
 import { moneyScreenOf, useMoneyScreens } from '../commission/money-nav';
 import { settingsScreenOf, useSettingsScreens } from '../settings/settings-nav';
@@ -57,6 +60,11 @@ import { useWebsiteScreens, websiteScreenOf } from '../website/website-nav';
 // Money (add-commission-plans design D9 · AD-NAV-02 · "Shared pieces" — the first Money change to merge
 // creates it) sits before Website, shown when any of its items is: Commission plans needs a `commission.*`
 // code at company scope (P5-RULE-01).
+// Calendar (add-booking-calendar design D7 · AD-NAV-01 / 02 · owner CAL-3 ★) is the rail's first module, before
+// Today, for every holder of a `booking.*` code; on a phone it is bottom-navigation item 2 for a `booking.create`
+// holder (the AD-NAV-01 sets: Today · Calendar · ＋ · Approvals · More), and every other holder reaches it from
+// More. With the centre action the bar holds four items, so a Calendar user gets Approvals or, without any,
+// Customers in the fourth place; Customers stays in More.
 
 /** The rail of the signed-in area, its active module and the active screen of that module. */
 export function useStaffRail(): {
@@ -74,7 +82,9 @@ export function useStaffRail(): {
   const tStock = useTranslations('stock.nav');
   const tReports = useTranslations('reports.nav');
   const tInbox = useTranslations('inbox');
+  const tCalendar = useTranslations('calendar');
   const pathname = usePathname();
+  const calendar = holdsAnyBooking(useCan());
   const count = useOpenVisits().data?.length ?? 0;
   const customers = useCustomerAccess().any;
   const schedules = useScheduleAccess().any;
@@ -110,6 +120,17 @@ export function useStaffRail(): {
   const website = websiteScreenOf(websites, pathname);
   return {
     nav: [
+      ...(calendar
+        ? [
+            {
+              key: 'calendar',
+              label: tCalendar('title'),
+              icon: <CalendarDays />,
+              href: '/calendar',
+              testId: 'nav-calendar',
+            },
+          ]
+        : []),
       {
         key: 'today',
         label: t('nav.sales'),
@@ -199,8 +220,9 @@ export function useStaffRail(): {
             },
           ]),
     ],
-    activeKey:
-      pathname.startsWith('/today') || pathname.startsWith('/receipts')
+    activeKey: pathname.startsWith('/calendar')
+      ? 'calendar'
+      : pathname.startsWith('/today') || pathname.startsWith('/receipts')
         ? 'today'
         : pathname.startsWith('/approvals')
           ? 'approvals'
@@ -251,6 +273,17 @@ export function StaffBottomNav() {
   const approvals = useInboxTabs().length > 0;
   const approvalsTotal = useInboxTotal();
   const tInbox = useTranslations('inbox');
+  const tCalendar = useTranslations('calendar');
+  const can = useCan();
+  // Item 2 for a `booking.create` holder (owner CAL-3 ★).
+  const calendarItem = can('booking.create');
+  const calendar = {
+    key: 'calendar',
+    label: tCalendar('title'),
+    icon: <CalendarDays />,
+    href: '/calendar',
+    testId: 'nav-calendar',
+  };
   const today = {
     key: 'today',
     label: t('title'),
@@ -279,7 +312,9 @@ export function StaffBottomNav() {
       activeKey={
         pathname.startsWith('/today')
           ? 'today'
-          : pathname.startsWith('/customers')
+          : pathname.startsWith('/calendar')
+            ? 'calendar'
+            : pathname.startsWith('/customers')
             ? 'customers'
             : pathname.startsWith('/approvals')
               ? 'approvals'
@@ -288,7 +323,13 @@ export function StaffBottomNav() {
                 : undefined
       }
       items={
-        customers
+        calendarItem
+          ? approvals
+            ? [today, calendar, approval, more]
+            : customers
+              ? [today, calendar, customer, more]
+              : [today, calendar, more]
+          : customers
           ? approvals
             ? [today, customer, approval, more]
             : [today, customer, more]
