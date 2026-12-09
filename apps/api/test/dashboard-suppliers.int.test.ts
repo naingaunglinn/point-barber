@@ -215,9 +215,17 @@ describe('dashboard · My day shows the caller’s own day', () => {
 });
 
 describe('dashboard · A barber’s answers hold no figure of anyone else (task 2.6 · AD-PERM-05)', () => {
-  it('a barber gets tiles [], items [] and total 0 from the three team endpoints', async () => {
+  it('a barber gets tiles [] and approvals total 0, and only the stock cards counted at B3 (stock.view⁺ via stock.usage)', async () => {
     expect((await get(AUNG, '/v1/dashboard/overview')).body.tiles).toStrictEqual([]);
-    expect((await get(AUNG, '/v1/dashboard/attention')).body.items).toStrictEqual([]);
+    // Scenario: A barber sees only the stock cards (P8.DSH.02 · API-PERM-06 #4): no other card.
+    const attention = await get(AUNG, '/v1/dashboard/attention');
+    expect(
+      attention.body.items.map((item: { key: string; count: number }) => [item.key, item.count]),
+    ).toStrictEqual([
+      ['low_stock', 1],
+      ['negative_stock', 1],
+      ['stock_counts_in_progress', 1],
+    ]);
     expect((await get(AUNG, '/v1/approvals/counts')).body.total).toBe(0);
   });
 
