@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { LeaveStatus, type LeaveBlock, type Shift } from '@point/shared';
 
-import { BOOKINGS, B1, B3, BRANCHES, CAL_PEOPLE, PAID_LEAVE } from '../../test/fixtures/calendar';
+import {
+  BOOKINGS,
+  B1,
+  B3,
+  BRANCHES,
+  CAL_PEOPLE,
+  PAID_LEAVE,
+  variantOf,
+} from '../../test/fixtures/calendar';
 import { weekOf } from './week';
 import { rangeModelOf } from './range-model';
 
@@ -50,14 +58,13 @@ describe('add-booking-calendar-views · the Week view — Ko Aung, 05 – 11 Oct
   const shifts = dates.map((date, index) =>
     shift(CAL_PEOPLE.aung, B3, date, '09:00', index === 0 ? '18:00' : '21:00'),
   );
-  const tuesday = {
-    ...BOOKINGS.su,
-    id: 'tue',
+  const tuesday = variantOf(BOOKINGS.su, {
+    id: '0199a3f2-0000-7000-800c-0000000000d1',
     starts_at: at('09:00', '2026-10-06'),
     ends_at: at('09:30', '2026-10-06'),
     block_starts_at: at('09:00', '2026-10-06'),
     block_ends_at: at('09:30', '2026-10-06'),
-  };
+  });
   const leave: LeaveBlock = {
     leave_id: 'leave-1',
     employee_id: CAL_PEOPLE.aung,
