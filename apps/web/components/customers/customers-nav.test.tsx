@@ -60,8 +60,12 @@ describe('Customers in the rail (useStaffRail)', () => {
     ['Ma Hnin', PEOPLE.hnin],
   ])('Scenario: Who sees the menu — %s: Customers right after Today', (_name, me) => {
     const rail = railOf(me);
-    expect(rail.modules.map((module) => module.key)).toStrictEqual(['today', 'customers']);
-    expect(rail.modules[1]).toStrictEqual({
+    expect(rail.modules.map((module) => module.key)).toStrictEqual([
+      'today',
+      'bookings',
+      'customers',
+    ]);
+    expect(rail.modules[2]).toStrictEqual({
       key: 'customers',
       label: 'Customers',
       href: '/customers',
@@ -71,23 +75,27 @@ describe('Customers in the rail (useStaffRail)', () => {
   it('is named in Myanmar and active on /customers and below', () => {
     pathname.current = '/customers/new';
     const rail = railOf(PEOPLE.aung, 'my');
-    expect(rail.modules[1]?.label).toBe('ဧည့်သည်များ');
+    expect(rail.modules[2]?.label).toBe('ဧည့်သည်များ');
     expect(rail.activeKey).toBe('customers');
   });
 
   it('Scenario: A user without a customer code — no Customers module', () => {
-    expect(railOf(PEOPLE.nobody).modules.map((module) => module.key)).toStrictEqual(['today']);
+    expect(railOf(PEOPLE.nobody).modules.map((module) => module.key)).toStrictEqual([
+      'today',
+      'bookings',
+    ]);
   });
 });
 
 describe('Customers in the bottom navigation', () => {
-  it('sits between ＋ Start and More: Today, ＋ Start, Customers, More', async () => {
+  it('sits between ＋ Start and More: Today, Bookings, ＋ Start, Customers, More', async () => {
     renderPos(<StaffBottomNav />, { me: PEOPLE.aung });
     const nav = await screen.findByRole('navigation');
     const labelled = [...nav.querySelectorAll('li')].map((item) => item.textContent?.trim());
-    expect(labelled).toStrictEqual(['Today', 'Start', 'Customers', 'More']);
+    expect(labelled).toStrictEqual(['Today', 'Bookings', 'Start', 'Customers', 'More']);
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toStrictEqual([
       '/today',
+      '/bookings',
       '/customers',
       '/more',
     ]);

@@ -2,6 +2,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { BOOKING_PEOPLE } from '../../test/booking-fixtures';
 import { visitOf } from '../../test/pos-fixtures';
 import { renderPos, routeFetch } from '../../test/pos-render';
 import { json } from '../../test/render';
@@ -19,6 +20,7 @@ const { StaffBottomNav } = await import('./StaffBottomNav');
 const OPEN = 'GET /api/v1/me/visits?status=1&status=2';
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
+  push.mockReset();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -44,7 +46,32 @@ describe('StaffBottomNav', () => {
     routeFetch(fetchMock, { [OPEN]: json(200, { items: [] }) });
     renderPos(<StaffBottomNav />);
     const links = await screen.findAllByRole('link');
-    expect(links.map((link) => link.getAttribute('href'))).toStrictEqual(['/today', '/more']);
+    // Ko Aung holds no `booking.create`: *Bookings* is item 2 (add-staff-booking task 8.4 · AD-NAV-01).
+    expect(links.map((link) => link.getAttribute('href'))).toStrictEqual([
+      '/today',
+      '/bookings',
+      '/more',
+    ]);
     expect(screen.getByRole('link', { name: 'More' })).toBeTruthy();
+  });
+
+  it('Scenario: Ma Hnin holds booking.create — no Bookings item, and ＋ offers Start and New booking', async () => {
+    routeFetch(fetchMock, { [OPEN]: json(200, { items: [] }) });
+    renderPos(<StaffBottomNav />, { me: BOOKING_PEOPLE.hnin });
+    const links = await screen.findAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toStrictEqual(['/today', '/more']);
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(push).not.toHaveBeenCalledWith('/visits/new');
+    fireEvent.click(await screen.findByTestId('plus-new-booking'));
+    expect(push).toHaveBeenCalledWith('/?drawer=booking:new');
+  });
+
+  it('Scenario: Ma Hnin picks Start in the ＋ menu', async () => {
+    routeFetch(fetchMock, { [OPEN]: json(200, { items: [] }) });
+    renderPos(<StaffBottomNav />, { me: BOOKING_PEOPLE.hnin });
+    await screen.findAllByRole('link');
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    fireEvent.click(await screen.findByTestId('plus-start'));
+    expect(push).toHaveBeenCalledWith('/visits/new');
   });
 });
