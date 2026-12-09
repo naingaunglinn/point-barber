@@ -25,7 +25,9 @@ const BK_SU = {
 
 function setup(opts: { managers: string[]; barberUser?: string | null; eligible?: string[] }) {
   const branchManagers = vi.fn((..._args: unknown[]) => Promise.resolve(opts.managers));
-  const userIdOfEmployee = vi.fn(() => Promise.resolve(opts.barberUser ?? U.koAung));
+  const userIdOfEmployee = vi.fn(() =>
+    Promise.resolve(opts.barberUser === undefined ? U.koAung : opts.barberUser),
+  );
   const signInEligible = vi.fn((_tx: Tx, ids: readonly string[]) =>
     Promise.resolve(opts.eligible ?? [...ids]),
   );
