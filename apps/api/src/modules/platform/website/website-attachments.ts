@@ -2,7 +2,7 @@ import { Injectable, type OnModuleInit } from '@nestjs/common';
 import { AttachmentKind, type SettingKey } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
-import type {
+import {
   AttachmentPolicies,
   PublicMediaRules,
   SingleImageFields,

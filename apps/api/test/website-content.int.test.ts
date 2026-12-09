@@ -12,7 +12,7 @@ import { type FixturePerson, type SeededApp, seededApp } from './helpers/seeded.
 // design D4 / D12 / D13): the site content is saved in one transaction with its history, texts are
 // bounded and refuse Zawgyi, the announcement's dates are checked when it changes, a save queues the tags
 // of what changed, a stale save is refused, and the cover and share image are single-image fields.
-// The scenarios run in order on one database. Monday 05/Oct/2026 at 10:00 AM MMT; uploads at 9:50 AM.
+// The scenarios run in order on one database. Monday 05/Oct/2026 at 10:00 AM MMT; an upload is ten minutes old when it is saved.
 const { users } = FIXTURE_IDS;
 const mmt = (local: string) => new Date(`${local}+06:30`);
 const TEN_AM = '2026-10-05T10:00:00.000+06:30';
@@ -121,7 +121,7 @@ const staging = async (
       image_width: size[0],
       image_height: size[1],
       uploaded_by_user_id: userId,
-      uploaded_at: mmt('2026-10-05T09:50:00'),
+      uploaded_at: new Date((s.clock?.now() ?? mmt('2026-10-05T10:00:00')).getTime() - 10 * 60_000),
     },
   });
   return id;
