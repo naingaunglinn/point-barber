@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { branch, closure } from '../../../test/site-fixtures';
 import { options, CELL, SVC } from '../../../test/booking-options-fixture';
 import { renderSite } from '../../../test/render-site';
+import { mockViewport } from '../../../test/viewport';
 import { BookingModalHost } from './BookingModalHost';
 
 // add-public-booking-modal tasks 9.1 – 9.3 — the branch step, the services step and the option picker (FE-BK-02 ·
@@ -42,6 +43,7 @@ const open = (branches = [branch('B1'), branch('B2'), branch('B3')]) =>
   renderSite(<BookingModalHost locale="en" branches={branches} />);
 
 beforeEach(() => {
+  mockViewport(1280);
   window.sessionStorage.clear();
   router.replace.mockClear();
 });
