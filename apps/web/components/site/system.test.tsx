@@ -31,6 +31,11 @@ describe('the 404 page', () => {
     expect(screen.getByRole('link', { name: 'Book now' }).getAttribute('href')).toBe('/en/book');
   });
 
+  it('has a document title in the page language (axe document-title)', () => {
+    renderSite(<NotFoundView />);
+    expect(document.title).toBe("We can't find that page");
+  });
+
   it('in Myanmar the links keep the language', () => {
     renderSite(<NotFoundView />, { locale: 'my' });
     expect(screen.getByRole('heading', { name: 'ဒီစာမျက်နှာကို မတွေ့ပါ' })).not.toBeNull();
@@ -74,6 +79,11 @@ describe('the status page', () => {
     expect(screen.getByText('Backup restore')).not.toBeNull();
     expect(screen.getByText('Version 1.4.2')).not.toBeNull();
     expect(screen.getByText('Server time 05/Oct/2026 10:00 AM')).not.toBeNull();
+  });
+
+  it('has the document title Service status (axe document-title)', () => {
+    renderSite(<StatusView locale="en" status={STATUS} />);
+    expect(document.title).toBe('Service status');
   });
 
   it('shows the message of the page language, the other one when it is empty', () => {
