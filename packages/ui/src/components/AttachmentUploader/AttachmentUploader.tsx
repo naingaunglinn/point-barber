@@ -148,6 +148,14 @@ export function AttachmentUploader(props: AttachmentUploaderProps) {
     }
   };
 
+  // `error.attachment_in_use` names the field it is about: the server sends the member (`logo_attachment_id`,
+  // `site.cover_attachment_id`), the text takes its label `attachment.field.<member>` (a dot becomes `_`).
+  const refusalParams = ({ code, params }: Refusal) => {
+    if (code !== ErrorCode.ATTACHMENT_IN_USE || typeof params?.field !== 'string') return params;
+    const key = `attachment.field.${params.field.replaceAll('.', '_')}`;
+    return t.has(key) ? { ...params, field: t(key) } : params;
+  };
+
   const take = (files: readonly File[]) => {
     const chosen = multiple ? files : files.slice(0, 1);
     const refused: Refusal[] = [];
@@ -196,7 +204,7 @@ export function AttachmentUploader(props: AttachmentUploaderProps) {
               <span className="font-semibold">
                 <DataText>{refusal.name}</DataText>
               </span>
-              <span>{t(errorMessageKey(refusal.code), refusal.params)}</span>
+              <span>{t(errorMessageKey(refusal.code), refusalParams(refusal))}</span>
             </span>
           </p>
         ))}
