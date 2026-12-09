@@ -84,7 +84,12 @@ describe('The highlight of another person’s change', () => {
   it('Scenario: Ko Min changes a booking — the block is marked for 2,000 ms, then plain', async () => {
     const fake = await open();
     expect(marked(BOOKINGS.su.id as string)).toBe(false);
-    act(() => fake.emit('booking.updated', envelope('booking.updated', BOOKINGS.su.id as string, KO_MIN_USER)));
+    act(() =>
+      fake.emit(
+        'booking.updated',
+        envelope('booking.updated', BOOKINGS.su.id as string, KO_MIN_USER),
+      ),
+    );
     await waitFor(() => expect(marked(BOOKINGS.su.id as string)).toBe(true));
     await waitFor(() => expect(marked(BOOKINGS.su.id as string)).toBe(false), { timeout: 3500 });
   });
@@ -103,7 +108,9 @@ describe('The highlight of another person’s change', () => {
 
   it('Scenario: A website booking has no staff actor — it is marked like another person’s', async () => {
     const fake = await open();
-    act(() => fake.emit('booking.created', envelope('booking.created', BOOKINGS.su.id as string, null)));
+    act(() =>
+      fake.emit('booking.created', envelope('booking.created', BOOKINGS.su.id as string, null)),
+    );
     await waitFor(() => expect(marked(BOOKINGS.su.id as string)).toBe(true));
   });
 
@@ -111,7 +118,12 @@ describe('The highlight of another person’s change', () => {
     const fake = await open();
     const live = screen.getByTestId('calendar-live');
     expect(live.getAttribute('aria-live')).toBe('polite');
-    act(() => fake.emit('booking.updated', envelope('booking.updated', BOOKINGS.su.id as string, KO_MIN_USER)));
+    act(() =>
+      fake.emit(
+        'booking.updated',
+        envelope('booking.updated', BOOKINGS.su.id as string, KO_MIN_USER),
+      ),
+    );
     await waitFor(() => expect(live.textContent).toBe('Calendar updated: 10:00 AM, Ma Su'));
   });
 });

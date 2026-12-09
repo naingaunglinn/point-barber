@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BookingStatus } from '@point/shared';
 
 import { BOOKING_IDS, BOOKING_PEOPLE, bookingOf } from '../../test/booking-fixtures';
-import { announceChangedElsewhere, resetChangedElsewhere } from '../../lib/booking/changed-elsewhere';
+import {
+  announceChangedElsewhere,
+  resetChangedElsewhere,
+} from '../../lib/booking/changed-elsewhere';
 import { meOf } from '../../test/pos-fixtures';
 import { renderPos, routeFetch } from '../../test/pos-render';
 import { json, problem } from '../../test/render';
@@ -196,7 +199,12 @@ describe('add-booking-calendar-views · a change made elsewhere', () => {
         return json(
           200,
           bookingOf(
-            reads === 1 ? {} : { customer_name: 'Ma Su (U Kyaw Zin)', updated_at: '2026-10-05T11:06:00.000+06:30' },
+            reads === 1
+              ? {}
+              : {
+                  customer_name: 'Ma Su (U Kyaw Zin)',
+                  updated_at: '2026-10-05T11:06:00.000+06:30',
+                },
           ),
         );
       },
@@ -207,12 +215,16 @@ describe('add-booking-calendar-views · a change made elsewhere', () => {
     twoReads();
     renderPos(<BookingDetailView id={BOOKING_IDS.BK_SU} />, { me: BOOKING_PEOPLE.aung });
     fireEvent.click(await screen.findByTestId('booking-edit'));
-    fireEvent.change(screen.getByLabelText(/^Name for this booking/), { target: { value: 'Ma Su Lay' } });
+    fireEvent.change(screen.getByLabelText(/^Name for this booking/), {
+      target: { value: 'Ma Su Lay' },
+    });
     act(() => announceChangedElsewhere(BOOKING_IDS.BK_SU));
     expect((await screen.findByTestId('booking-updated-elsewhere')).textContent).toContain(
       'Updated just now — Reload',
     );
-    expect((screen.getByLabelText(/^Name for this booking/) as HTMLInputElement).value).toBe('Ma Su Lay');
+    expect((screen.getByLabelText(/^Name for this booking/) as HTMLInputElement).value).toBe(
+      'Ma Su Lay',
+    );
     fireEvent.click(screen.getByTestId('booking-updated-reload'));
     await waitFor(() =>
       expect((screen.getByLabelText(/^Name for this booking/) as HTMLInputElement).value).toBe(
@@ -250,6 +262,8 @@ describe('add-booking-calendar-views · a change made elsewhere', () => {
     renderPos(<BookingDetailView id={BOOKING_IDS.BK_SU} />, { me: BOOKING_PEOPLE.aung });
     await screen.findByTestId('booking-detail');
     act(() => announceChangedElsewhere('0199a3f2-0000-7000-8020-0000000000ff'));
-    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/bookings/'))).toHaveLength(1);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/bookings/'))).toHaveLength(
+      1,
+    );
   });
 });

@@ -12,7 +12,10 @@ describe('add-booking-calendar · bookingDetailAddress', () => {
   });
   it('Scenario: another drawer in the address is replaced, not doubled', () => {
     expect(
-      bookingDetailAddress({ pathname: '/calendar', search: '?date=2026-10-05&drawer=booking:new' }, 'bk-4'),
+      bookingDetailAddress(
+        { pathname: '/calendar', search: '?date=2026-10-05&drawer=booking:new' },
+        'bk-4',
+      ),
     ).toBe('/calendar?date=2026-10-05&drawer=booking:bk-4');
   });
 });

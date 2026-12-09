@@ -68,7 +68,13 @@ const shift = (code: string, from: string, to: string): string =>
    FROM employees e, branches b WHERE e.employee_code = '${code}' AND b.code = 'B3';`;
 
 /** A booking written straight into the table — no event, as a booking made while a page is offline. */
-function insertBooking(n: number, barber: string, from: string, to: string, online: boolean): string {
+function insertBooking(
+  n: number,
+  barber: string,
+  from: string,
+  to: string,
+  online: boolean,
+): string {
   const id = sql(
     `INSERT INTO bookings (id, branch_id, customer_id, customer_name, booked_employee_id, channel,
                            created_by_user_id, starts_at, ends_at, block_starts_at, block_ends_at,

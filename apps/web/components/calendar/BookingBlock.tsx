@@ -48,7 +48,9 @@ export function BookingBlock({
   const tone = TONE_BORDER_CLASS[toneOfStatus('bookings', item.status)];
   const core = (
     <>
-      <span className={`flex items-center gap-1 text-xs font-semibold ${cancelled ? 'line-through' : ''}`}>
+      <span
+        className={`flex items-center gap-1 text-xs font-semibold ${cancelled ? 'line-through' : ''}`}
+      >
         {time}
         {item.location_type === LocationType.HOME ? (
           <span role="img" aria-label={t('flag.home_service')}>
