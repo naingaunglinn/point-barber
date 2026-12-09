@@ -37,12 +37,15 @@
 	# The content-security policy (add-staging-deploy design D8 · ADR-009 action item 1 · CG-SEC-12):
 	# one value for both hosts. CADDY_CSP_CONNECT is the Sentry ingest origin of the web app's error
 	# reports, or empty ('self' only). 'unsafe-inline' for scripts and styles: Next.js writes its
-	# hydration data as inline scripts and React writes style attributes (D8).
+	# hydration data as inline scripts and React writes style attributes (D8). CSP_BUCKET_ORIGIN is the origin of the
+	# bucket that signed download links point at (S3_PUBLIC_ENDPOINT, else S3_ENDPOINT; add-attachments-upload
+	# ADR-014 action item 3): the staff app loads thumbnails from it and fetches files by it. The public host sets
+	# its own policy below without it — website images come through /api/v1/public/media.
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		Strict-Transport-Security "{$CADDY_HSTS:max-age=31536000}"
-		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' {$CADDY_CSP_CONNECT}; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {$CSP_BUCKET_ORIGIN}; font-src 'self'; connect-src 'self' {$CADDY_CSP_CONNECT} {$CSP_BUCKET_ORIGIN}; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		-Server
 	}
 	# JSON to stdout; the query string is cut from the logged URI (same reason as the API, D5). The URI's second and

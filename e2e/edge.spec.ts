@@ -7,7 +7,7 @@ import { expect, test } from './fixtures.js';
 import { looseObject, parseJsonText, readJson } from './helpers/json.js';
 import { rawRequest } from './helpers/raw-request.js';
 import { withServiceEnv } from './helpers/stack.js';
-import { APP_ORIGIN, COMPOSE, SITE_HOST, SITE_ORIGIN } from './hosts.js';
+import { APP_ORIGIN, BUCKET_ORIGIN, COMPOSE, SITE_HOST, SITE_ORIGIN } from './hosts.js';
 
 // The edge and the built stack (design D12 · D18): Playwright's request API through Caddy, and raw
 // request lines where an HTTP client would clean the path. Part 1 and the hardening and
@@ -410,8 +410,9 @@ test.describe('add-repo-scaffold · platform-runtime · The Host header selects 
 // design D10's test — e2e/README.md); the empty case recreates Caddy without it.
 
 const INGEST = 'https://o0.ingest.sentry.io';
+// The staff host's policy: the bucket origin (add-attachments-upload task 7.4) is in img-src and connect-src.
 const policy = (connect: string) =>
-  `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src ${connect}; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`;
+  `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${BUCKET_ORIGIN}; font-src 'self'; connect-src ${connect}; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`;
 
 /** The policy's directives: name → sources. */
 const directives = (header: string): Record<string, string[]> =>
@@ -427,7 +428,9 @@ test.describe('add-staging-deploy · platform-runtime · Both hosts send the con
   test('Scenario: Staff host with error reporting configured', async ({ app }) => {
     const res = await app.get('/login');
     expect(res.status()).toBe(200);
-    expect(res.headers()['content-security-policy']).toBe(policy(`'self' ${INGEST}`));
+    expect(res.headers()['content-security-policy']).toBe(
+      policy(`'self' ${INGEST} ${BUCKET_ORIGIN}`),
+    );
   });
 
   test('Scenario: Public host carries the same policy', async ({ site, app }) => {
@@ -435,14 +438,18 @@ test.describe('add-staging-deploy · platform-runtime · Both hosts send the con
     const res = await site.get('/');
     expect(res.status()).toBe(200);
     // The same policy, plus Cloudflare's Turnstile script and frame for the booking form (add-public-booking-modal
-    // design D12): only the site host carries them.
+    // design D12): only the site host carries them. And minus the bucket origin (add-attachments-upload task 7.4):
+    // website images come through /api/v1/public/media, so the public host never loads from the bucket.
     const turnstile = 'https://challenges.cloudflare.com';
     expect(res.headers()['content-security-policy']).toBe(
-      staff?.replace(
-        "script-src 'self' 'unsafe-inline';",
-        `script-src 'self' 'unsafe-inline' ${turnstile}; frame-src ${turnstile};`,
-      ),
+      staff
+        ?.replace(
+          "script-src 'self' 'unsafe-inline';",
+          `script-src 'self' 'unsafe-inline' ${turnstile}; frame-src ${turnstile};`,
+        )
+        .replaceAll(` ${BUCKET_ORIGIN}`, ''),
     );
+    expect(res.headers()['content-security-policy']).not.toContain(BUCKET_ORIGIN);
     // An API answer through the edge carries it too.
     expect((await app.get('/api/v1/health')).headers()['content-security-policy']).toBe(staff);
   });
@@ -461,7 +468,7 @@ test.describe('add-staging-deploy · platform-runtime · Both hosts send the con
         const header = (await fresh.get('/api/v1/health')).headers()['content-security-policy'];
         await fresh.dispose();
         expect(header).toBeDefined();
-        expect(directives(header ?? '')['connect-src']).toStrictEqual(["'self'"]);
+        expect(directives(header ?? '')['connect-src']).toStrictEqual(["'self'", BUCKET_ORIGIN]);
         expect(header).not.toContain('sentry');
       },
     );
