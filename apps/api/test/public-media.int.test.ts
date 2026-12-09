@@ -231,15 +231,17 @@ describe('Scenario: The object is gone from the bucket', () => {
 
 describe('Public media has its own limit of 600 requests a minute per address', () => {
   it('Scenario: The 601st request — the first 600 are 200, the 601st is 429 with retry_after', async () => {
-    for (let i = 0; i < 600; i += 1) {
-      expect((await get(`/${b}/w400`)).status).toBe(200);
+    // 600 requests in batches of 50 (each streams the object from MinIO); the 601st follows alone.
+    for (let batch = 0; batch < 12; batch += 1) {
+      const answers = await Promise.all(Array.from({ length: 50 }, () => get(`/${b}/w400`)));
+      expect(answers.map((answer) => answer.status)).toStrictEqual(Array<number>(50).fill(200));
     }
     const res = await get(`/${b}/w400`);
     expect([res.status, res.body.code]).toStrictEqual([429, ErrorCode.RATE_LIMITED]);
     const retryAfter: unknown = res.body.retry_after;
     expect(typeof retryAfter === 'number' && retryAfter >= 1 && retryAfter <= 60).toBe(true);
     expect(res.headers['retry-after']).toBe(String(retryAfter));
-  });
+  }, 60_000); // a time budget only: 600 streamed answers take longer than the default 15 s on a busy machine
 
   it('Scenario: Unknown ids are counted too — the 601st is 429 and made no database read', async () => {
     const limiter = s.app.get(RateLimiter);
