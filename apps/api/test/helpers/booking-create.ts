@@ -96,8 +96,11 @@ export interface BookingWorld {
   close(): Promise<void>;
 }
 
-export async function bookingWorld(now: Date = NOW): Promise<BookingWorld> {
-  const s = await seededApp(now);
+export async function bookingWorld(
+  now: Date = NOW,
+  options: Parameters<typeof seededApp>[1] = {},
+): Promise<BookingWorld> {
+  const s = await seededApp(now, options);
   const prisma = s.prisma;
   const changes = new Changes(s, prisma);
   const cookies = new Map<FixturePerson, string>();
