@@ -136,6 +136,16 @@ describe('add-android-shell · auth · Continue with Google uses the hand-off in
       Promise.resolve(json(429, problem(429, 'rate_limited', { retry_after: 900 }))),
     );
     await advance(2_000);
+    // The poll's request names its client first, which loads the shell code on demand (FE-PERF-01): real time.
+    for (
+      let turn = 0;
+      turn < 200 && screen.queryByTestId('login-handoff-refused') === null;
+      turn += 1
+    ) {
+      await act(async () => {
+        await new Promise((resolve) => setImmediate(resolve));
+      });
+    }
     expect(screen.getByTestId('login-handoff-refused').textContent).toBe(
       'Please wait 900 seconds and try again.',
     );

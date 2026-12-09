@@ -1,7 +1,6 @@
 import { HttpStatus, type Problem } from '@point/shared';
 
 import { PUBLIC_API_BASE } from '../../env';
-import { getShell } from '../shell/get-shell';
 
 // The staff app's API client (API-AUTH-02 · API-AUD-02 · AD-AUTH-01 · AD-PERM-03 · design D17): a
 // relative base on the app's own origin, the app header the CSRF guard needs and `X-Client` (`web`, or the app's own name when a shell bridge is present — API-AUD-02) on
@@ -86,18 +85,29 @@ export async function apiBlob(path: string, request: ApiRequest = {}): Promise<B
   return (await send<Blob>(path, request, 'blob')).data;
 }
 
+// A shell puts its object into the page before the page's scripts run (`window.Capacitor` in the Android app,
+// `window.__POINT_SHELL__` in the Windows app). Only then is the shell code loaded: a visitor of the public
+// site, which shares this client, never downloads it (FE-PERF-01 · add-android-shell design D5).
+const inShell = (): boolean => 'Capacitor' in globalThis || '__POINT_SHELL__' in globalThis;
+
+async function clientName(): Promise<string> {
+  const { getShell } = await import('../shell/get-shell');
+  return getShell()?.capabilities().client ?? 'web';
+}
+
 async function send<T>(
   path: string,
   request: ApiRequest,
   read: 'json' | 'blob' = 'json',
 ): Promise<{ readonly data: T; readonly response: Response }> {
   const { method = 'GET', body, signIn = false, headers = {} } = request;
+  const client = inShell() ? await clientName() : 'web';
   const response = await fetch(`${PUBLIC_API_BASE}${path}`, {
     method,
     credentials: 'same-origin',
     headers: {
       'X-Requested-With': 'point-app',
-      'X-Client': getShell()?.capabilities().client ?? 'web',
+      'X-Client': client,
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       ...headers,
     },

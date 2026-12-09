@@ -114,6 +114,14 @@ never imports `sales`. ⑦'s `PrivateScope`
 (`platform/reports`) resolves the company-scope-only read of a private code (P5-RULE-01); the exports of the four
 reports are `<module>/reports/<key>.export.ts` (part F).
 
+The dashboards of `add-dashboards` (design D1 · ADR-001 rule 1 · ADR-015): `platform/dashboards` owns P8.DSH.01 – 04
+(`GET /v1/dashboard/overview`, `/attention`, `/me` and `GET /v1/approvals/counts`) and writes no table, no audit row and
+no event. It reads no other module's tables: a `DashboardRegistry` (exported from `platform/index.ts`) is filled at module
+start by each supplier module with its tiles, cards, approval types and _My day_ sections, each calling that module's own
+service through `providers/<change>.ts`. A tile is computed by the report function behind its code (reading 2), so it
+equals the report. `commission` registers the _My day_ earnings section itself (add-dashboards D5), as `people` fills the
+platform ports — `platform` never imports `commission`. All four answers run in one `REPEATABLE READ READ ONLY` snapshot.
+
 The availability function of `add-availability-lookup` (design D1 · ADR-001 rule 1) is `scheduling/availability`. It
 reads `catalog`, `people` and `platform` through their public surfaces and reaches `booking` and `delivery`
 through two ports it declares: `BookedBlocksPort` (implemented by `booking`'s `BookedBlocks`; `busyBlocks` is added

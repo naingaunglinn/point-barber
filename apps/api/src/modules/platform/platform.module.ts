@@ -76,6 +76,16 @@ import { PrivateScope } from './reports/report-private-scope.js';
 import { ReportRegistry } from './reports/report-registry.js';
 import { ReportRunner } from './reports/report-runner.js';
 import { ReportScope } from './reports/report-scope.js';
+import { ApprovalCountsService } from './dashboards/approval-counts.service.js';
+import { AttentionService } from './dashboards/attention.service.js';
+import { DashboardRegistry } from './dashboards/dashboard-registry.js';
+import { DashboardRunner } from './dashboards/dashboard-runner.js';
+import {
+  ApprovalCountsController,
+  DashboardsController,
+} from './dashboards/dashboards.controller.js';
+import { MyDayService } from './dashboards/my-day.service.js';
+import { OverviewService } from './dashboards/overview.service.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { ReportsService } from './reports/reports.service.js';
 import { StaffSessions } from './rate-limit/staff-sessions.js';
@@ -185,6 +195,9 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     WebsiteController,
     // add-reports-sales — the report catalogue and the report routes P8.RPT.01 – .06 (part A: the shell).
     ReportsController,
+    // add-dashboards A1 — P8.DSH.01 – 04, served from the registry the suppliers fill at module start.
+    DashboardsController,
+    ApprovalCountsController,
     // add-public-website-pages A1 / A2 — the public site API, P8.PUB.01 – 04 (P8.PUB.05 is #17's).
     PublicSiteController,
     // add-global-search A1 — P1.SYS.04, the search box's endpoint.
@@ -285,6 +298,13 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     ReportRunner,
     ReportCatalog,
     ReportsService,
+    // add-dashboards A1 — the registry and the four read services (design D1); suppliers register entries.
+    DashboardRegistry,
+    DashboardRunner,
+    OverviewService,
+    AttentionService,
+    MyDayService,
+    ApprovalCountsService,
     PublicSummaries,
     PublicBranchReader,
     PublicBarbersReader,
@@ -338,6 +358,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SettingsWrites,
     BackupRuns,
     ReportRegistry,
+    DashboardRegistry,
     Attachments,
     AttachmentPolicies,
     SingleImageFields,
