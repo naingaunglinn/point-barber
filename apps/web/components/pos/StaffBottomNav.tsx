@@ -3,6 +3,7 @@
 import {
   Banknote,
   CalendarCheck,
+  CalendarPlus,
   ChartColumn,
   Globe,
   Inbox,
@@ -14,17 +15,21 @@ import {
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 
-import { BottomNav, type ShellModule, useGuardedRouter } from '@point/ui';
+import { BottomNav, Button, type ShellModule, Sheet, useGuardedRouter } from '@point/ui';
 
 import { useAttendanceQrAccess } from '../../lib/attendance/access';
+import { openBookingDrawer } from '../../lib/booking/open';
 import { useCustomerAccess } from '../../lib/customers/access';
 import { useHasEmployeeCode } from '../../lib/employees/access';
+import { useHasRoleCode } from '../../lib/roles/access';
 import { useInboxTabs } from '../../lib/inbox/registry';
 import { useInboxTotal } from '../../lib/inbox/counts';
 import { useHasLeaveCode } from '../../lib/leave/access';
 import { useHasReports } from '../../lib/reports/access';
 import { useScheduleAccess } from '../../lib/schedule/access';
+import { useCan } from '../../lib/session/grants';
 import { useOpenVisits } from '../../lib/pos/queries';
 import { moneyScreenOf, useMoneyScreens } from '../commission/money-nav';
 import { settingsScreenOf, useSettingsScreens } from '../settings/settings-nav';
@@ -51,6 +56,8 @@ import { useWebsiteScreens, websiteScreenOf } from '../website/website-nav';
 // leave code and no schedule code opens Team on Leave. *My leave* is in the user menu and More. Employees
 // (add-employee-management design D12 · AD-NAV-02) is its item for every holder of an `employee.*` code; its
 // screens live at `/employees`, outside `/team`, and keep the module highlighted.
+// Roles (add-role-permission-matrix design D9 · AD-NAV-02) is its item for every holder of a `role.*` code; its
+// screens live at `/roles`, outside `/team`, and keep the module highlighted.
 // Money (add-commission-plans design D9 · AD-NAV-02 · "Shared pieces" — the first Money change to merge
 // creates it) sits before Website, shown when any of its items is: Commission plans needs a `commission.*`
 // code at company scope (P5-RULE-01).
@@ -66,6 +73,7 @@ export function useStaffRail(): {
   const tSettings = useTranslations('settings.nav');
   const tCustomer = useTranslations('customer.nav');
   const tTeam = useTranslations('team.nav');
+  const tBooking = useTranslations('booking.nav');
   const tMoney = useTranslations('money.nav');
   const tWebsite = useTranslations('website.nav');
   const tStock = useTranslations('stock.nav');
@@ -78,6 +86,7 @@ export function useStaffRail(): {
   const attendanceQr = useAttendanceQrAccess().any;
   const leaves = useHasLeaveCode();
   const employees = useHasEmployeeCode();
+  const roles = useHasRoleCode();
   const reports = useHasReports();
   const approvals = useInboxTabs().length > 0;
   const approvalsTotal = useInboxTotal();
@@ -85,6 +94,7 @@ export function useStaffRail(): {
     ...(schedules ? [{ key: 'schedule', label: tTeam('schedule'), href: '/team/schedule' }] : []),
     ...(leaves ? [{ key: 'leave', label: tTeam('leave'), href: '/team/leave' }] : []),
     ...(employees ? [{ key: 'employees', label: tTeam('employees'), href: '/employees' }] : []),
+    ...(roles ? [{ key: 'roles', label: tTeam('roles'), href: '/roles' }] : []),
     // Team › Attendance › Branch QR (add-attendance-clock design D10 · AD-NAV-02): `attendance_qr.view⁺`.
     ...(attendanceQr
       ? [{ key: 'attendanceQr', label: tTeam('attendanceQr'), href: '/team/attendance/qr' }]
@@ -116,6 +126,8 @@ export function useStaffRail(): {
           { key: 'receipts', label: tReceipts('title'), href: '/receipts' },
         ],
       },
+      // Bookings (add-staff-booking design D12 · AD-NAV-02): every staff user's own bookings, after Today.
+      { key: 'bookings', label: tBooking('title'), icon: <CalendarPlus />, href: '/bookings' },
       // Approvals (add-notifications-inbox design D12 · AD-NAV-01 · AD-NTF-05): after Today, only for a user
       // with at least one visible tab; the badge is the sum of the visible tabs' counts.
       ...(approvals
@@ -197,36 +209,42 @@ export function useStaffRail(): {
     activeKey:
       pathname.startsWith('/today') || pathname.startsWith('/receipts')
         ? 'today'
-        : pathname.startsWith('/approvals')
-          ? 'approvals'
-          : pathname.startsWith('/customers')
-            ? 'customers'
-            : stock !== undefined
-              ? 'stock'
-              : pathname.startsWith('/team') || pathname.startsWith('/employees')
-                ? 'team'
-                : pathname.startsWith('/reports')
-                  ? 'reports'
-                  : money !== undefined
-                    ? 'money'
-                    : website !== undefined
-                      ? 'website'
-                      : setting !== undefined
-                        ? 'settings'
-                        : undefined,
+        : pathname.startsWith('/bookings')
+          ? 'bookings'
+          : pathname.startsWith('/approvals')
+            ? 'approvals'
+            : pathname.startsWith('/customers')
+              ? 'customers'
+              : stock !== undefined
+                ? 'stock'
+                : pathname.startsWith('/team') ||
+                    pathname.startsWith('/employees') ||
+                    pathname.startsWith('/roles')
+                  ? 'team'
+                  : pathname.startsWith('/reports')
+                    ? 'reports'
+                    : money !== undefined
+                      ? 'money'
+                      : website !== undefined
+                        ? 'website'
+                        : setting !== undefined
+                          ? 'settings'
+                          : undefined,
     activeItemKey: pathname.startsWith('/receipts')
       ? 'receipts'
       : pathname.startsWith('/today')
         ? 'today'
         : pathname.startsWith('/employees')
           ? 'employees'
-          : pathname.startsWith('/team/leave')
-            ? 'leave'
-            : pathname.startsWith('/team/attendance')
-              ? 'attendanceQr'
-              : pathname.startsWith('/team')
-                ? 'schedule'
-                : (stock?.key ?? money?.key ?? website?.key ?? setting?.key),
+          : pathname.startsWith('/roles')
+            ? 'roles'
+            : pathname.startsWith('/team/leave')
+              ? 'leave'
+              : pathname.startsWith('/team/attendance')
+                ? 'attendanceQr'
+                : pathname.startsWith('/team')
+                  ? 'schedule'
+                  : (stock?.key ?? money?.key ?? website?.key ?? setting?.key),
   };
 }
 
@@ -234,11 +252,17 @@ export function StaffBottomNav() {
   const t = useTranslations('today');
   const tAction = useTranslations('common.action');
   const tCustomer = useTranslations('customer.nav');
+  const tBooking = useTranslations('booking.nav');
   const router = useGuardedRouter();
   const pathname = usePathname();
   const open = useOpenVisits();
   const count = open.data?.length ?? 0;
   const customers = useCustomerAccess().any;
+  const can = useCan();
+  // `booking.create` at any scope: Calendar is item 2 (add-booking-calendar — owner CAL-3), so *Bookings* is in
+  // More and ＋ offers Start and New booking; everyone else has *Bookings* as item 2 and ＋ Start alone.
+  const creates = can('booking.create');
+  const [menu, setMenu] = useState(false);
   const approvals = useInboxTabs().length > 0;
   const approvalsTotal = useInboxTotal();
   const tInbox = useTranslations('inbox');
@@ -248,6 +272,12 @@ export function StaffBottomNav() {
     icon: <CalendarCheck />,
     href: '/today',
     ...(count > 0 ? { badge: count } : {}),
+  };
+  const bookings = {
+    key: 'bookings',
+    label: tBooking('title'),
+    icon: <CalendarPlus />,
+    href: '/bookings',
   };
   const customer = {
     key: 'customers',
@@ -265,29 +295,71 @@ export function StaffBottomNav() {
     ...(approvalsTotal > 0 ? { badge: approvalsTotal } : {}),
   };
   const more = { key: 'more', label: tAction('more'), icon: <Menu />, href: '/more' };
+  // After Today: *Bookings* for a user without `booking.create`, Customers, Approvals; More last. With ＋ the bar
+  // holds four items, so the third of the middle ones (Approvals, the last in the order) is left to the rail.
+  const middle = [
+    ...(creates ? [] : [bookings]),
+    ...(customers ? [customer] : []),
+    ...(approvals ? [approval] : []),
+  ];
+  const [first, second] = middle;
+  const items =
+    first === undefined
+      ? ([today, more] as const)
+      : second === undefined
+        ? ([today, first, more] as const)
+        : ([today, first, second, more] as const);
   return (
-    <BottomNav
-      activeKey={
-        pathname.startsWith('/today')
-          ? 'today'
-          : pathname.startsWith('/customers')
-            ? 'customers'
-            : pathname.startsWith('/approvals')
-              ? 'approvals'
-              : pathname.startsWith('/more')
-                ? 'more'
-                : undefined
-      }
-      items={
-        customers
-          ? approvals
-            ? [today, customer, approval, more]
-            : [today, customer, more]
-          : approvals
-            ? [today, approval, more]
-            : [today, more]
-      }
-      centre={{ label: t('nav.start'), icon: <Plus />, onPress: () => router.push('/visits/new') }}
-    />
+    <>
+      <BottomNav
+        activeKey={
+          pathname.startsWith('/today')
+            ? 'today'
+            : pathname.startsWith('/bookings')
+              ? 'bookings'
+              : pathname.startsWith('/customers')
+                ? 'customers'
+                : pathname.startsWith('/approvals')
+                  ? 'approvals'
+                  : pathname.startsWith('/more')
+                    ? 'more'
+                    : undefined
+        }
+        items={items}
+        centre={{
+          label: t('nav.start'),
+          icon: <Plus />,
+          onPress: creates ? () => setMenu(true) : () => router.push('/visits/new'),
+        }}
+      />
+      {/* ＋ for a holder of `booking.create`: Start and New booking (AD-NAV-01 · add-staff-booking task 8.4). */}
+      <Sheet open={menu} onOpenChange={setMenu} side="bottom" title={tBooking('plus')}>
+        <div className="grid gap-2" data-testid="plus-menu">
+          <Button
+            fullWidth
+            onClick={() => {
+              setMenu(false);
+              router.push('/visits/new');
+            }}
+            data-testid="plus-start"
+          >
+            {t('nav.start')}
+          </Button>
+          <Button
+            fullWidth
+            onClick={() => {
+              setMenu(false);
+              openBookingDrawer(router, {
+                pathname: window.location.pathname,
+                search: window.location.search,
+              });
+            }}
+            data-testid="plus-new-booking"
+          >
+            {tBooking('new')}
+          </Button>
+        </div>
+      </Sheet>
+    </>
   );
 }

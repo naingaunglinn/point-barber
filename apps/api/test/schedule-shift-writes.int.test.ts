@@ -132,6 +132,27 @@ describe('add-schedule-roster · scheduling · A shift’s branch or times are e
     expect(await onDate(E.E004, '2026-10-08')).toMatchObject({ hours: '09:00-17:00', source: 2 });
   });
 
+  it('Scenario: The roster grid echo — the updated_at read from the roster, with milliseconds, is accepted by the PATCH (workbook NG, Schedule Roster case 30)', async () => {
+    const before = await onDate(E.E004, '2026-10-10');
+    // A stored `updated_at` whose milliseconds are not zero, as any row written by the app has.
+    await s.prisma
+      .$executeRaw`UPDATE schedule_shifts SET updated_at = '2026-10-05T04:30:00.456Z' WHERE id = ${before.id}::uuid`;
+    const { cookie } = await s.signIn('E002');
+    const read = await s.http
+      .get('/api/v1/schedule/shifts?branch_id=' + B3 + '&from=2026-10-10&to=2026-10-10')
+      .set('Cookie', cookie);
+    expect(read.status).toBe(200);
+    const shown = (read.body.items as { id: string; updated_at: string }[]).find(
+      (shift) => shift.id === before.id,
+    );
+    expect(shown?.updated_at).toBe('2026-10-05T11:00:00.456+06:30');
+    const res = await api.update('E002', before.id, {
+      end_time: '17:00',
+      expected_updated_at: shown?.updated_at,
+    });
+    expect([res.status, res.body.ends_at]).toStrictEqual([200, '2026-10-10T17:00:00+06:30']);
+  });
+
   it('Scenario: Stale screen — U Kyaw Zin saved first, Ma Hnin’s old updated_at: 409 conflict, his change stays', async () => {
     const loaded = await onDate(E.E005, '2026-10-09');
     // The clock is fixed: move it, so U Kyaw Zin's save gets a later `updated_at` than the one Ma Hnin holds.

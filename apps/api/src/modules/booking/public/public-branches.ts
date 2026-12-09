@@ -3,7 +3,7 @@ import { BranchStatus, ErrorCode, type PublicBookingBranch } from '@point/shared
 
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { PeopleDirectory } from '../../people/index.js';
-import { WebsiteDirectory } from '../../platform/index.js';
+import { type WebsiteBranch, WebsiteDirectory } from '../../platform/index.js';
 
 /** An ACTIVE branch the public booking endpoints serve, with the members of `PublicBranch` (OpenAPI Part 3). */
 export interface ResolvedBranch {
@@ -28,6 +28,17 @@ export class PublicBranches {
       (branch) => branch.code.toUpperCase() === wanted,
     );
     if (found === undefined) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+    return this.describe(found);
+  }
+
+  /** The same fields of a branch by id — a stored booking's branch (P3.PUB.06 – 07); 404 when it is no longer ACTIVE. */
+  async of(id: string): Promise<ResolvedBranch> {
+    const [found] = await this.website.branchesForWebsite([id]);
+    if (found === undefined) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+    return this.describe(found);
+  }
+
+  private async describe(found: WebsiteBranch): Promise<ResolvedBranch> {
     const [summary] = await this.people.branchSummaries([found.id], {
       status: BranchStatus.ACTIVE,
     });

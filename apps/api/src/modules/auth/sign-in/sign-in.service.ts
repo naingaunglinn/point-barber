@@ -159,6 +159,11 @@ export class SignInService {
     return session;
   }
 
+  /** The request wrote no audit row (the Google callback handed on to the confirm step). */
+  noAudit(): void {
+    this.audit.skip();
+  }
+
   /** `login.locked` — the fifth failure in a row set the lock (P1-RULE-03 · design D12). */
   async locked(userId: string, until: Date, meta: SignInMeta): Promise<void> {
     await this.audit.emit({

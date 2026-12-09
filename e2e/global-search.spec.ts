@@ -188,6 +188,12 @@ test.describe('4.1 Ma Hnin at 1280 × 800 — Ctrl + K, Ma Su’s booking in the
         await barField(page).press('ArrowDown');
         await barField(page).press('Enter');
         await expect(page).toHaveURL(new RegExp(`/today\\?drawer=booking:${bookingId}$`));
+        // The detail opens as a drawer over Today (add-staff-booking B2); it holds the page, so Back closes it first
+        // (AD-NAV-06) and the search bar answers again.
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(page).toHaveURL(/\/today$/);
 
         // The sale: its receipt number finds it; choosing it opens the sale's page.
         await page.keyboard.press('Control+k');

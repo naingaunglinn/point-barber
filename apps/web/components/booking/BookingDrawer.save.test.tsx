@@ -19,9 +19,11 @@ import { renderPos, routeFetch } from '../../test/pos-render';
 import { json, problem } from '../../test/render';
 import { mockViewport } from '../../test/viewport';
 
-// add-staff-booking tasks 7.4 – 7.5 — the drawer's services, date and time and summary (AD-BKG-01 ·
-// AD-CAL-05 · P3.BKG.04 · owner SB1): the picker and the quote's price, duration and buffer per item, the date
-// strip with a full and a closed day, the start times. Save (task 7.6) is the next part.
+// add-staff-booking tasks 7.4 – 7.6 — the drawer's services, date and time, summary and Save (AD-BKG-01 ·
+// AD-CAL-05 · AD-FORM-04 · AD-NET-01 · AD-TOAST-01 · P3.BKG.04 · owner SB1): the picker and the quote's price,
+// duration and buffer per item, the date strip with a full and a closed day, the start times, one manage
+// token per submit kept across a lost reply, `slot_taken` with its next free times, `price_changed`, field
+// errors under their field, and the saved booking closing the drawer with "Booking saved".
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => '/bookings',
@@ -39,9 +41,11 @@ const SLOTS_2PM = [
 const QUOTE = quoteOf([quotedItem(ITEM, 10_000, 30)]);
 const fetchMock = vi.fn<typeof fetch>();
 const onClose = vi.fn<() => void>();
+const onSaved = vi.fn<(booking: { id: string }) => void>();
 beforeEach(() => {
   fetchMock.mockReset();
   onClose.mockReset();
+  onSaved.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   mockViewport(1280);
 });
@@ -70,7 +74,8 @@ const posts = (path: string) =>
   fetchMock.mock.calls.filter(([url, init]) => String(url) === path && init?.method === 'POST');
 const bodyOf = (call: Parameters<typeof fetch> | undefined) =>
   JSON.parse(String(call?.[1]?.body)) as Record<string, unknown>;
-const open = () => renderPos(<BookingDrawer onClose={onClose} />, { me: BOOKING_PEOPLE.aung });
+const open = () =>
+  renderPos(<BookingDrawer onClose={onClose} onSaved={onSaved} />, { me: BOOKING_PEOPLE.aung });
 const addHaircut = async () => {
   fireEvent.click(screen.getByTestId('booking-add-service'));
   fireEvent.click(await screen.findByTestId(`booking-pick-${ITEM}`));
@@ -183,6 +188,190 @@ describe('add-staff-booking · booking drawer · date and time', { timeout: 10_0
       expect(screen.getByTestId('booking-summary').textContent).toBe(
         '05/Oct/2026 · 2:00 – 2:30 PM · 10,000 Ks',
       ),
+    );
+  });
+});
+
+describe('add-staff-booking · booking drawer · Save', { timeout: 10_000 }, () => {
+  it('Scenario: Save sends the manage token and the total shown, shows "Booking saved" and opens the booking', async () => {
+    const success = vi.spyOn(toast, 'success').mockImplementation(() => undefined);
+    answers({ 'POST /api/v1/bookings': json(201, createdOf()) });
+    open();
+    await fillAll();
+    await waitFor(() =>
+      expect(screen.getByTestId('booking-summary').textContent).toContain('10,000 Ks'),
+    );
+    fireEvent.click(screen.getByTestId('booking-save'));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(onSaved.mock.calls[0]?.[0].id).toBe(BOOKING_IDS.BK_SU);
+    const body = bodyOf(posts('/api/v1/bookings')[0]);
+    expect(body).toMatchObject({
+      branch_id: IDS.B3,
+      location_type: 1,
+      booked_employee_id: AUNG,
+      starts_at: '2026-10-05T14:00:00+06:30',
+      items: [{ service_id: ITEM }],
+      phone: '09 7712 3456',
+      customer_name: 'Ma Su',
+      expected_total_amount: 10_000,
+    });
+    expect(String(body.manage_token)).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(body).not.toHaveProperty('home_address');
+    expect(success).toHaveBeenCalledWith('Booking saved');
+    // The link exists only in the answer: no element holds it (SB1).
+    expect(document.body.textContent).not.toContain('point.test/booking');
+  });
+
+  it('Scenario: nothing chosen — Save sends nothing and every missing section asks', async () => {
+    answers();
+    open();
+    fireEvent.click(screen.getByTestId('booking-save'));
+    await waitFor(() =>
+      expect(screen.getAllByText('This field is required.').length).toBeGreaterThan(1),
+    );
+    expect(posts('/api/v1/bookings')).toHaveLength(0);
+  });
+
+  it('Scenario: no reply — the second Save carries the same manage token and the 200 replay is the booking', async () => {
+    let attempt = 0;
+    // The price moved to 11,000: the quote read again after the refusal says so, as the server's does.
+    const NEW_QUOTE = quoteOf([quotedItem(ITEM, 11_000, 30)]);
+    answers({
+      'POST /api/v1/prices/quote': () => json(200, attempt === 0 ? QUOTE : NEW_QUOTE),
+      'POST /api/v1/bookings': () => {
+        attempt += 1;
+        if (attempt === 1) throw new TypeError('Failed to fetch');
+        return json(200, createdOf(), { 'Idempotent-Replayed': 'true' });
+      },
+    });
+    open();
+    await fillAll();
+    fireEvent.click(screen.getByTestId('booking-save'));
+    expect(await screen.findByTestId('booking-alert')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('booking-save'));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    const [first, second] = posts('/api/v1/bookings').map(bodyOf);
+    expect(second?.manage_token).toBe(first?.manage_token);
+  });
+
+  it('Scenario: the time was just taken — every choice kept, the three free times, 2:30 PM sets the time with no new lookup', async () => {
+    answers({
+      'POST /api/v1/bookings': json(
+        409,
+        problem(409, 'slot_taken', {
+          errors: [
+            {
+              field: 'starts_at',
+              code: 'slot_taken',
+              params: {
+                next_free: [
+                  '2026-10-05T13:30:00+06:30',
+                  '2026-10-05T14:30:00+06:30',
+                  '2026-10-05T14:45:00+06:30',
+                ],
+              },
+            },
+          ],
+        }),
+      ),
+    });
+    open();
+    await fillAll();
+    fireEvent.click(screen.getByTestId('booking-save'));
+    const alert = await screen.findByTestId('booking-slot-taken');
+    expect(within(alert).getByText('This time was just taken.')).toBeTruthy();
+    expect(
+      within(alert)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toStrictEqual(['1:30 PM', '2:30 PM', '2:45 PM', 'Pick another barber']);
+    expect((screen.getByLabelText(/^Customer phone/) as HTMLInputElement).value).toBe(
+      '09 7712 3456',
+    );
+    expect((screen.getByLabelText(/^Name for this booking/) as HTMLInputElement).value).toBe(
+      'Ma Su',
+    );
+    expect(screen.getByTestId('booking-item-0')).toBeTruthy();
+    const slotReads = fetchMock.mock.calls.filter(([url]) =>
+      String(url).includes('/availability/slots'),
+    ).length;
+    fireEvent.click(within(alert).getByRole('button', { name: '2:30 PM' }));
+    expect(screen.queryByTestId('booking-slot-taken')).toBeNull();
+    expect(screen.getByRole('radio', { name: '2:30 PM' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    expect(
+      fetchMock.mock.calls.filter(([url]) => String(url).includes('/availability/slots')),
+    ).toHaveLength(slotReads);
+    // The refusal freed the token: the next Save is a new submit.
+    fireEvent.click(screen.getByTestId('booking-save'));
+    await waitFor(() => expect(posts('/api/v1/bookings')).toHaveLength(2));
+    const [first, second] = posts('/api/v1/bookings').map(bodyOf);
+    expect(second?.manage_token).not.toBe(first?.manage_token);
+    expect(second?.starts_at).toBe('2026-10-05T14:30:00+06:30');
+  });
+
+  it('Scenario: the price changed — the new total shows and a second Save sends it', async () => {
+    let attempt = 0;
+    // The price moved to 11,000: the quote read again after the refusal says so, as the server's does.
+    const NEW_QUOTE = quoteOf([quotedItem(ITEM, 11_000, 30)]);
+    answers({
+      'POST /api/v1/prices/quote': () => json(200, attempt === 0 ? QUOTE : NEW_QUOTE),
+      'POST /api/v1/bookings': () => {
+        attempt += 1;
+        return attempt === 1
+          ? json(
+              409,
+              problem(409, 'price_changed', {
+                context: { quote: NEW_QUOTE },
+              }),
+            )
+          : json(201, createdOf());
+      },
+    });
+    open();
+    await fillAll();
+    await waitFor(() =>
+      expect(screen.getByTestId('booking-summary').textContent).toContain('10,000 Ks'),
+    );
+    fireEvent.click(screen.getByTestId('booking-save'));
+    expect((await screen.findByTestId('booking-alert')).textContent).toContain('The price changed');
+    await waitFor(() =>
+      expect(screen.getByTestId('booking-summary').textContent).toContain('11,000 Ks'),
+    );
+    expect(onSaved).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('booking-save'));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(bodyOf(posts('/api/v1/bookings')[1])).toMatchObject({ expected_total_amount: 11_000 });
+  });
+
+  it('Scenario: a field error lands under its section and the choices stay', async () => {
+    answers({
+      'POST /api/v1/bookings': json(
+        422,
+        problem(422, 'service_inactive', {
+          errors: [{ field: 'items[0].service_id', code: 'service_inactive' }],
+        }),
+      ),
+    });
+    open();
+    await fillAll();
+    fireEvent.click(screen.getByTestId('booking-save'));
+    const section = await screen.findByTestId('booking-section-services');
+    await waitFor(() =>
+      expect(within(section).getByText('This service is switched off.')).toBeTruthy(),
+    );
+    expect(screen.queryByTestId('booking-alert')).toBeNull();
+    expect(screen.getByTestId('booking-item-0')).toBeTruthy();
+  });
+
+  it('Scenario: another refusal is the alert at the top', async () => {
+    answers({ 'POST /api/v1/bookings': json(422, problem(422, 'outside_window')) });
+    open();
+    await fillAll();
+    fireEvent.click(screen.getByTestId('booking-save'));
+    expect((await screen.findByTestId('booking-alert')).textContent).toContain(
+      'outside the allowed dates',
     );
   });
 });

@@ -48,9 +48,9 @@ const railLinks = () =>
 describe('the Website rail module and the More list', () => {
   // The admin and the manager also hold `branch.view`, so Settings › Branches follows Website in the rail.
   it.each([
-    ['U Kyaw Zin', kyawZin, ['/today', '/website', '/settings/branches']],
-    ['Ma Hnin', maHnin, ['/today', '/website', '/settings/branches']],
-    ['a website reader', reader, ['/today', '/website']],
+    ['U Kyaw Zin', kyawZin, ['/today', '/bookings', '/website', '/settings/branches']],
+    ['Ma Hnin', maHnin, ['/today', '/bookings', '/website', '/settings/branches']],
+    ['a website reader', reader, ['/today', '/bookings', '/website']],
   ])(
     'Scenario: %s — Website is in the rail between Today and Settings, and in More',
     async (_who, me, rail) => {
@@ -86,7 +86,7 @@ describe('the Website rail module and the More list', () => {
     render(koAung(), <MoreScreen />);
     await screen.findByTestId('more-name');
     expect(screen.queryByTestId('more-website')).toBeNull();
-    expect(railLinks()).toStrictEqual(['/today']);
+    expect(railLinks()).toStrictEqual(['/today', '/bookings']);
   });
 
   it('a path below /website/branches marks the Branches section, not the Overview', async () => {
