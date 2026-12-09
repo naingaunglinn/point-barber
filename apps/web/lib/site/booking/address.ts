@@ -3,11 +3,9 @@
 import { ADDRESS_CHANGED } from './open-state';
 import { EMPTY_SELECTION, withSelection, type BookingSelection } from './url-state';
 
-// The address bar as the booking modal's state (FE-BK-00 · FE-BK-12 · design D12): the modal reads the path and the
-// query from `window.location`, and every change it makes goes through `pushState` (one per opening) or
-// `replaceState` (each step), then tells the listeners — `pushState` raises no event of its own. Back is the
-// browser's `popstate`. Next.js's history integration keeps `useSearchParams` of the page in step. The store the page
-// reads is `open-state.ts`; this module is part of the modal's lazy chunk.
+// The address bar as the booking modal's state (FE-BK-00 · FE-BK-12 · D12): changes go through `pushState` (one per
+// opening) or `replaceState` (each step), then tell the listeners; Back is `popstate`. The store the page reads is
+// `open-state.ts`; this module is part of the modal's lazy chunk.
 /** True while the modal's one history entry is the one `openBooking` pushed (closing it pops that entry). */
 let pushedEntry = false;
 

@@ -4,9 +4,8 @@ import { useSyncExternalStore } from 'react';
 
 import type { Locale } from '@point/i18n';
 
-// What the page needs to know before the booking modal's chunk has loaded (FE-BK-00 · FE-PERF-01 · design D12): the
-// address bar as a store and whether it asks for the modal. Everything that writes the address lives in `address.ts`,
-// in the lazy chunk, so the first load of the public site carries only this.
+// What the page needs before the modal's chunk loads (FE-BK-00 · FE-PERF-01 · D12): the address bar as a store and
+// whether it asks for the modal. Everything that writes the address is in `address.ts`, in the lazy chunk.
 export const ADDRESS_CHANGED = 'point:booking-address';
 
 export interface Address {

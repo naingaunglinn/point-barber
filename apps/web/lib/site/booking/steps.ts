@@ -1,7 +1,7 @@
 import type { BookingSelection } from './url-state';
 
-// The order of the steps and what each still needs (FE-BK-03 · FE-BK-13). The default order is Services → Barber →
-// Date and time → Your details → Confirm; the branch comes first only when the address names none (FE-BK-02).
+// The order of the steps and what each still needs (FE-BK-03 · FE-BK-13): Services → Barber → Date and time → Your
+// details → Confirm; the branch comes first only when the address names none (FE-BK-02).
 
 export const BOOKING_STEPS = ['services', 'barber', 'time', 'details', 'confirm'] as const;
 export type BookingStep = (typeof BOOKING_STEPS)[number];
