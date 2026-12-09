@@ -40,6 +40,7 @@ describe('The reports page', () => {
       'Barber performanceVisits, revenue and phone capture per barber',
       'Payments & KBZPayMoney by method and collector; KBZPay checked and not checked',
       'Discounts & refundsCode use, discount requests, refunds and corrections',
+      'Attendance & leaveLate, absent and early leave by employee; leave by type',
       'Bookings & customersOnline and staff bookings, cancellations, no-shows; new and returning customers',
       'StockLevels, low and negative stock, movements, purchases, transfers, write-offs',
     ]);
@@ -47,9 +48,25 @@ describe('The reports page', () => {
       '/reports/barber-performance',
       '/reports/payments',
       '/reports/discounts-refunds',
+      '/reports/attendance-leave',
       '/reports/bookings-customers',
       '/reports/stock',
     ]);
+  });
+
+  it('Scenario: Admin’s reports page also holds ⑦ Commission & payroll, after ④ and before ⑧', async () => {
+    routeFetch(fetchMock, { 'GET /api/v1/reports': json(200, catalogueOf(false, true)) });
+    renderPos(<ReportsCatalogue />, { me: REPORT_PEOPLE.kyawZin });
+    const page = await screen.findByTestId('reports-catalogue');
+    const hrefs = within(page)
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'));
+    expect(hrefs.indexOf('/reports/commission-payroll')).toBe(
+      hrefs.indexOf('/reports/discounts-refunds') + 1,
+    );
+    expect(hrefs.indexOf('/reports/attendance-leave')).toBe(
+      hrefs.indexOf('/reports/commission-payroll') + 1,
+    );
   });
 
   it('the names and descriptions follow the language', async () => {

@@ -38,7 +38,12 @@ import {
 } from '@point/ui';
 
 import { screenProblem } from '../../lib/pos/problem';
-import { REPORT_CONFIGS, REPORT_FLAG_CHIPS, type ReportConfig } from '../../lib/reports/config';
+import {
+  REPORT_CONFIGS,
+  REPORT_FLAG_CHIPS,
+  REPORT_FLAG_NOTES,
+  type ReportConfig,
+} from '../../lib/reports/config';
 import { useReport, useReportCatalog } from '../../lib/reports/queries';
 import {
   type ReportState,
@@ -52,6 +57,7 @@ import { useGrantsMe } from '../../lib/session/grants';
 import { useMe } from '../../lib/session/use-me';
 import { ChipToggle } from '../stock/ChipToggle';
 import { ReportFilters } from './ReportFilters';
+import { ReportMonthPivot } from './ReportMonthPivot';
 import { ReportTableView } from './ReportTableView';
 
 // The report screen (add-reports-sales spec "The report screen follows one layout" and "The report screen explains
@@ -64,7 +70,7 @@ import { ReportTableView } from './ReportTableView';
 // the address. A refusal of the period (`range_too_long`, `report_timeout`, `date_in_future`) is a message above the
 // last result, which stays. The Export menu is #68's and shows only when a report export key exists (part F).
 
-const NOTHING = '–';
+const NOTHING = '—';
 const PERIOD_REFUSALS = ['range_too_long', 'report_timeout', 'date_in_future'] as const;
 
 /** A metric's value, written by its unit. */
@@ -343,11 +349,16 @@ function ReportAnswer(
   const flags = answer.flags.filter(
     (flag) => flag.count > 0 && REPORT_FLAG_CHIPS[flag.code] !== undefined,
   );
+  const notes = answer.flags.filter(
+    (flag) => flag.count > 0 && REPORT_FLAG_NOTES[flag.code] !== undefined,
+  );
   const everyTableEmpty =
     answer.breakdowns.every((table) => table.rows.length === 0) &&
     (answer.detail === null || answer.detail.rows.length === 0);
   const sorts = state.detail === undefined ? undefined : config.detailSorts[state.detail];
   const detail = answer.detail;
+  // ⑦'s monthly table is one row per employee and one column per month, all pages at once, so it has no pager.
+  const pivoted = detail !== null && config.monthPivot === detail.key;
 
   return (
     <>
@@ -387,6 +398,15 @@ function ReportAnswer(
             })}
           </ul>
         )}
+        {notes.map((flag) => (
+          <p
+            key={flag.code}
+            className="text-sm text-muted-foreground"
+            data-testid={`report-note-${flag.code}`}
+          >
+            {t(REPORT_FLAG_NOTES[flag.code] ?? '')}
+          </p>
+        ))}
       </section>
 
       {everyTableEmpty ? <EmptyState title={t('empty')} /> : null}
@@ -426,36 +446,48 @@ function ReportAnswer(
             <EmptyState title={t('empty')} />
           ) : (
             <>
-              <ReportTableView
-                reportKey={reportKey}
-                table={detail}
-                config={config}
-                userId={userId}
-                loading={loading}
-                sort={{
-                  current: state.sort,
-                  fields: sorts ?? {},
-                  onChange: (sort) => change({ sort }),
-                }}
-              />
-              <div className="flex items-center justify-end gap-2" data-testid="report-pager">
-                <Button
-                  variant="secondary"
-                  disabled={cursors.length === 0}
-                  onClick={() => setCursors(cursors.slice(0, -1))}
-                >
-                  {tCommon('action.previous')}
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={detail.next_cursor === null}
-                  onClick={() => {
-                    if (detail.next_cursor !== null) setCursors([...cursors, detail.next_cursor]);
+              {pivoted ? (
+                <ReportMonthPivot
+                  reportKey={reportKey}
+                  config={config}
+                  answer={answer}
+                  table={detail}
+                  query={queryOf(state, null)}
+                />
+              ) : (
+                <ReportTableView
+                  reportKey={reportKey}
+                  table={detail}
+                  config={config}
+                  userId={userId}
+                  loading={loading}
+                  sort={{
+                    current: state.sort,
+                    fields: sorts ?? {},
+                    onChange: (sort) => change({ sort }),
                   }}
-                >
-                  {tCommon('action.next')}
-                </Button>
-              </div>
+                />
+              )}
+              {pivoted ? null : (
+                <div className="flex items-center justify-end gap-2" data-testid="report-pager">
+                  <Button
+                    variant="secondary"
+                    disabled={cursors.length === 0}
+                    onClick={() => setCursors(cursors.slice(0, -1))}
+                  >
+                    {tCommon('action.previous')}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={detail.next_cursor === null}
+                    onClick={() => {
+                      if (detail.next_cursor !== null) setCursors([...cursors, detail.next_cursor]);
+                    }}
+                  >
+                    {tCommon('action.next')}
+                  </Button>
+                </div>
+              )}
             </>
           )}
         </section>

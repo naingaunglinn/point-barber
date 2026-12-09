@@ -12,6 +12,12 @@
       "online": "Online",
       "staff": "ဆိုင်က"
     },
+    "exception_type": {
+      "ABSENT": "ပျက်",
+      "EARLY_LEAVE": "စောပြန်",
+      "INCOMPLETE": "Clock-out မလုပ်",
+      "LATE": "နောက်ကျ"
+    },
     "location_type": {
       "BRANCH": "ဆိုင်မှာ",
       "HOME": "အိမ်မှာ"
@@ -26,6 +32,10 @@
       "TRANSFER_OUT": "လွှဲပို့",
       "USAGE_OUT": "သုံး"
     },
+    "receivable_kind": {
+      "SALARY_ADVANCE": "လစာ ကြိုထုတ်",
+      "STAFF_LOAN": "ဝန်ထမ်း ချေးငွေ"
+    },
     "verified": {
       "false": "မစစ်ရသေး",
       "true": "စစ်ပြီး"
@@ -36,9 +46,11 @@
     "vs": "ယခင်ကာလ ({value}) နဲ့"
   },
   "desc": {
+    "attendance_leave": "ဝန်ထမ်း အလိုက် နောက်ကျ / ပျက် / စောပြန်၊ ခွင့် အမျိုးအစား အလိုက်",
     "barber_performance": "Barber တစ်ယောက်ချင်း visit၊ ဝင်ငွေ၊ ဖုန်းယူနှုန်း",
     "bookings_customers": "Online / ဆိုင်က ချိန်းဆိုမှု၊ ဖျက်သိမ်း၊ မလာ၊ ဧည့်သည် အသစ် / ပြန်လာ",
     "closing_cash": "နေ့တိုင်း ရေတွက်ငွေ နဲ့ ကွာချက်၊ ငွေထုတ်၊ ပြန်ထည့်ရန် ကျန်ငွေ",
+    "commission_payroll": "ဝန်ထမ်း တစ်ယောက်ချင်း လစဉ် ကော်မရှင်၊ လစာ၊ ကြိုထုတ်ငွေ",
     "discounts_refunds": "Code သုံးမှု၊ လျှော့ခွင့်တောင်းမှု၊ ပြန်အမ်းငွေ၊ ပြင်ဆင်ချက်",
     "expenses_pnl": "လစဉ် အရှုံးအမြတ်၊ စရိတ်၊ အခြား ဝင်ငွေ",
     "payments": "ငွေပေးနည်း / ငွေယူသူ အလိုက်၊ KBZPay စစ်ပြီး / မစစ်ရသေး",
@@ -53,6 +65,7 @@
     "channel": "ချိန်းဆိုတဲ့ နည်း",
     "collected_by_employee_id": "ငွေယူသူ",
     "discount_code_id": "Discount code",
+    "employee": "ဝန်ထမ်း",
     "employee_id": "Barber",
     "location_type": "နေရာ",
     "movement_type": "လှုပ်ရှားမှု",
@@ -64,9 +77,11 @@
   "generated": "ထုတ်ချိန် {date} {time}",
   "inTransit": "လမ်းမှာ",
   "name": {
+    "attendance_leave": "အလုပ်ဆင်း နဲ့ ခွင့်",
     "barber_performance": "Barber စွမ်းဆောင်ရည်",
     "bookings_customers": "ကြိုတင်ချိန်းဆိုမှု နဲ့ ဧည့်သည်",
     "closing_cash": "နေ့စဉ် စာရင်းပိတ် နဲ့ ငွေသား",
+    "commission_payroll": "ကော်မရှင် နဲ့ လစာ",
     "discounts_refunds": "လျှော့ငွေ နဲ့ ပြန်အမ်းငွေ",
     "expenses_pnl": "စရိတ် နဲ့ အရှုံးအမြတ်",
     "payments": "ငွေလက်ခံ နဲ့ KBZPay",
@@ -75,6 +90,10 @@
   },
   "nav": {
     "title": "Report များ"
+  },
+  "provisional": {
+    "label": "ခန့်မှန်း (မပိတ်ရသေး)",
+    "note": "ဒီလ payroll မပိတ်ရသေးပါ။ ဂဏန်း ပြောင်းနိုင်ပါတယ်။"
   },
   "summary": "အနှစ်ချုပ်",
   "totals": "စုစုပေါင်း"

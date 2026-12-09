@@ -5,6 +5,8 @@ import type { ReportKey } from '@point/shared';
 export const reportKeys = {
   catalog: ['reports', 'catalog'] as const,
   report: (key: ReportKey, query: string) => ['report', key, query] as const,
+  rest: (key: ReportKey, query: string, cursor: string) =>
+    ['report', key, query, 'rest', cursor] as const,
   employees: ['reports', 'employees'] as const,
   discountCodes: ['reports', 'discount-codes'] as const,
   paymentMethods: ['reports', 'payment-methods'] as const,

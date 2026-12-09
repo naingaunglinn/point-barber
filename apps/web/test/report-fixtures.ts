@@ -4,9 +4,11 @@ import {
   type ReportColumn,
   type ReportResult,
   type ReportTable,
+  AttendanceExceptionStatus,
   BookingStatus,
   DiscountRequestStatus,
   EmployeeStatus,
+  PayrollRunStatus,
   ScopeType,
   reportCatalogSchema,
   reportResultSchema,
@@ -26,6 +28,7 @@ export const REPORT_CODES = [
   'report_payments.view',
   'report_discounts_refunds.view',
   'report_closing_cash.view',
+  'report_attendance_leave.view',
   'report_bookings_customers.view',
   'report_stock.view',
 ] as const;
@@ -62,7 +65,8 @@ export const REPORT_PEOPLE = {
       photo_url: null,
       status: EmployeeStatus.ACTIVE,
     },
-    grants: REPORT_CODES.map(company),
+    // ⑦ is private: only a company-scope holder has it (U Kyaw Zin; Ma Hnin does not).
+    grants: [...REPORT_CODES, 'report_commission_payroll.view'].map(company),
     branches_in_scope: [SUMMARIES.B1, SUMMARIES.B2, SUMMARIES.B3],
     assigned_branch_ids: [BRANCH_IDS.B1, BRANCH_IDS.B2, BRANCH_IDS.B3],
   }),
@@ -83,8 +87,11 @@ const item = (
     ...over,
   }) satisfies ReportCatalogItem;
 
-/** P8.RPT.01 for Ma Hnin: ① – ⑤ (⑥ needs `pnl.view`), in AD-RPT-04 order. */
-export function catalogueOf(exportAllowed = false) {
+/**
+ * P8.RPT.01 for Ma Hnin: ① – ⑤ and ⑧ – ⑩ (⑥ needs `pnl.view`, ⑦ a company-scope grant), in AD-RPT-04 order; with `admin`
+ * U Kyaw Zin's list, which adds ⑦.
+ */
+export function catalogueOf(exportAllowed = false, admin = false) {
   return reportCatalogSchema.parse({
     items: [
       item({
@@ -126,6 +133,28 @@ export function catalogueOf(exportAllowed = false) {
         code: 'report_closing_cash.view',
         default_preset: 'this_month',
         details: ['days'],
+        export_allowed: exportAllowed,
+      }),
+      ...(admin
+        ? [
+            item({
+              key: 'commission_payroll',
+              number: 7,
+              code: 'report_commission_payroll.view',
+              level: 'private',
+              default_preset: 'this_month',
+              filters: ['employee_id'],
+              details: ['by_employee_month', 'receivables'],
+              export_allowed: exportAllowed,
+            }),
+          ]
+        : []),
+      item({
+        key: 'attendance_leave',
+        number: 8,
+        code: 'report_attendance_leave.view',
+        filters: ['employee_id'],
+        details: ['exceptions'],
         export_allowed: exportAllowed,
       }),
       item({
@@ -727,5 +756,263 @@ export function paymentsDetail(): ReportTable {
       },
     ],
     totals: { amount: 21_000 },
+  });
+}
+
+const PERIOD_OCT = { from: '2026-10-01', to: '2026-10-31' };
+
+/** ⑧ for B3 in October to date: Ko Min and Ko Aung's month rows, leave by type, with an optional exceptions detail. */
+export function attendanceAnswer(over: { detail?: ReportTable } = {}): ReportResult {
+  return reportResultSchema.parse({
+    report_key: 'attendance_leave',
+    period: PERIOD_OCT,
+    scope: { level: 'branches', branch_ids: [BRANCH_IDS.B3] },
+    filters: {},
+    summary: [
+      metric('late_count', 2, 'count'),
+      metric('late_minutes', 27, 'minutes'),
+      metric('absent_days', 1, 'days'),
+      metric('early_leave_count', 0, 'count'),
+      metric('incomplete_count', 1, 'count'),
+      metric('manual_entries_count', 1, 'count'),
+      metric('open_exceptions_count', 4, 'count'),
+      metric('leave_days', 1.5, 'days'),
+    ],
+    breakdowns: [
+      table({
+        key: 'by_employee_month',
+        columns: [
+          column('month', 'string', 'attendance'),
+          column('employee', 'employee', 'attendance'),
+          column('scheduled_days', 'count', 'attendance'),
+          column('present_days', 'count', 'attendance'),
+          column('late_count', 'count', 'attendance'),
+          column('late_minutes', 'minutes', 'attendance'),
+          column('absent_days', 'quantity', 'attendance'),
+          column('exceptions_open', 'count', 'attendance'),
+        ],
+        rows: [
+          {
+            month: '2026-10',
+            employee: KO_AUNG,
+            scheduled_days: 3,
+            present_days: 3,
+            late_count: 1,
+            late_minutes: 12,
+            absent_days: 0,
+            exceptions_open: 1,
+          },
+          {
+            month: '2026-10',
+            employee: KO_MIN,
+            scheduled_days: 4,
+            present_days: 2,
+            late_count: 1,
+            late_minutes: 15,
+            absent_days: 1,
+            exceptions_open: 3,
+          },
+        ],
+      }),
+      table({
+        key: 'leave_by_type',
+        columns: [
+          column('leave_type', 'string', 'attendance'),
+          column('approved_days', 'quantity', 'attendance'),
+          column('pending_days', 'quantity', 'attendance'),
+          column('half_days', 'count', 'attendance'),
+        ],
+        rows: [
+          {
+            leave_type: cell(FIXTURE_IDS.leaveTypes.PAID_LEAVE, 'ပုံမှန်ခွင့်', 'Paid leave'),
+            approved_days: 1.5,
+            pending_days: 0,
+            half_days: 1,
+          },
+          {
+            leave_type: cell(FIXTURE_IDS.leaveTypes.SICK_LEAVE, 'ဆေးခွင့်', 'Sick leave'),
+            approved_days: 0,
+            pending_days: 1,
+            half_days: 0,
+          },
+        ],
+      }),
+    ],
+    detail: over.detail ?? null,
+    flags: [],
+    notes: [],
+    generated_at: GENERATED_AT,
+  });
+}
+
+/** The `exceptions` detail of ⑧: Ko Min's LATE 15 minutes (OPEN) and ABSENT (EXCUSED). */
+export function exceptionsDetail(): ReportTable {
+  return table({
+    key: 'exceptions',
+    columns: [
+      column('business_date', 'date', 'attendance'),
+      column('branch', 'branch', 'attendance'),
+      column('employee', 'employee', 'attendance'),
+      column('exception_type', 'count', 'attendance'),
+      column('minutes', 'minutes', 'attendance'),
+      column('status', 'count', 'attendance'),
+      column('resolution_reason', 'string', 'attendance'),
+      column('resolved_by', 'employee', 'attendance'),
+    ],
+    rows: [
+      {
+        business_date: '2026-10-05',
+        branch: POINT_3,
+        employee: KO_MIN,
+        exception_type: 1,
+        minutes: 15,
+        status: AttendanceExceptionStatus.OPEN,
+        resolution_reason: null,
+        resolved_by: null,
+      },
+      {
+        business_date: '2026-10-01',
+        branch: POINT_3,
+        employee: KO_MIN,
+        exception_type: 3,
+        minutes: null,
+        status: AttendanceExceptionStatus.EXCUSED,
+        resolution_reason: 'Sick',
+        resolved_by: KO_AUNG,
+      },
+    ],
+  });
+}
+
+const PERIOD_SEP_OCT = { from: '2026-09-01', to: '2026-10-31' };
+
+/** ⑦ for September – October: Ko Aung's final September, his provisional October (no pay), with an optional detail. */
+export function commissionAnswer(
+  over: { detail?: ReportTable | null; provisional?: boolean } = {},
+) {
+  const provisional = over.provisional ?? true;
+  return reportResultSchema.parse({
+    report_key: 'commission_payroll',
+    period: PERIOD_SEP_OCT,
+    scope: { level: 'company', branch_ids: [] },
+    filters: {},
+    summary: [
+      metric('commissionable_amount', 400_000, 'money'),
+      metric('commission_amount', 60_000, 'money'),
+      metric('reversal_amount', 0, 'money'),
+      metric('gross_amount', 610_000, 'money'),
+      metric('deduction_amount', 20_000, 'money'),
+      metric('net_amount', 590_000, 'money'),
+    ],
+    breakdowns: [],
+    detail: over.detail === undefined ? monthsDetail(provisional) : over.detail,
+    flags: provisional ? [{ code: 'provisional_months', count: 1 }] : [],
+    notes: [],
+    generated_at: GENERATED_AT,
+  });
+}
+
+/** `by_employee_month` of ⑦: the rows of the spec's September (final) and October (provisional, no pay). */
+export function monthsDetail(provisional = true, next: string | null = null): ReportTable {
+  const columns = [
+    column('month', 'string', 'commission_payroll'),
+    column('employee', 'employee', 'commission_payroll'),
+    column('run_status', 'count', 'commission_payroll'),
+    column('provisional', 'boolean', 'commission_payroll'),
+    column('commissionable', 'money', 'commission_payroll'),
+    column('commission', 'money', 'commission_payroll'),
+    column('basic', 'money', 'commission_payroll'),
+    column('gross', 'money', 'commission_payroll'),
+    column('deduction', 'money', 'commission_payroll'),
+    column('net', 'money', 'commission_payroll'),
+    column('paid_at', 'datetime', 'commission_payroll'),
+  ];
+  const october = (employee: typeof KO_AUNG, commissionable: number, commission: number) => ({
+    month: '2026-10',
+    employee,
+    run_status: null,
+    provisional: true,
+    commissionable,
+    commission,
+    basic: null,
+    gross: null,
+    deduction: null,
+    net: null,
+    paid_at: null,
+  });
+  const september = (
+    employee: typeof KO_AUNG,
+    figures: {
+      commissionable: number;
+      commission: number;
+      basic: number;
+      gross: number;
+      deduction: number;
+      net: number;
+    },
+  ) => ({
+    month: '2026-09',
+    employee,
+    run_status: PayrollRunStatus.FINALIZED,
+    provisional: false,
+    paid_at: null,
+    ...figures,
+  });
+  return table({
+    key: 'by_employee_month',
+    columns,
+    rows: [
+      ...(provisional ? [october(KO_AUNG, 24_000, 3_600), october(KO_MIN, 11_000, 1_650)] : []),
+      september(KO_AUNG, {
+        commissionable: 400_000,
+        commission: 60_000,
+        basic: 300_000,
+        gross: 360_000,
+        deduction: 20_000,
+        net: 340_000,
+      }),
+      september(KO_MIN, {
+        commissionable: 0,
+        commission: 0,
+        basic: 250_000,
+        gross: 250_000,
+        deduction: 0,
+        net: 250_000,
+      }),
+    ],
+    next_cursor: next,
+  });
+}
+
+/** `receivables` of ⑦ at 05/Oct: R1 (advance, repaid 20,000) and R2 (loan). */
+export function receivablesDetail(): ReportTable {
+  return table({
+    key: 'receivables',
+    columns: [
+      column('employee', 'employee', 'commission_payroll'),
+      column('kind', 'count', 'commission_payroll'),
+      column('issued_at', 'date', 'commission_payroll'),
+      column('principal', 'money', 'commission_payroll'),
+      column('repaid', 'money', 'commission_payroll'),
+      column('balance', 'money', 'commission_payroll'),
+    ],
+    rows: [
+      {
+        employee: KO_AUNG,
+        kind: 1,
+        issued_at: '2026-09-10',
+        principal: 50_000,
+        repaid: 20_000,
+        balance: 30_000,
+      },
+      {
+        employee: KO_AUNG,
+        kind: 2,
+        issued_at: '2026-10-03',
+        principal: 20_000,
+        repaid: 0,
+        balance: 20_000,
+      },
+    ],
   });
 }

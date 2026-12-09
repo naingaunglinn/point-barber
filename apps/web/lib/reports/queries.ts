@@ -7,6 +7,7 @@ import {
   type ReportCatalogItem,
   type ReportKey,
   type ReportResult,
+  type ReportTable,
   reportCatalogSchema,
   reportResultSchema,
 } from '@point/shared';
@@ -39,6 +40,38 @@ export function useReport(key: ReportKey, query: string) {
     queryFn: async (): Promise<ReportResult> =>
       reportResultSchema.parse(await api<unknown>(`/reports/${REPORT_SLUG[key]}?${query}`)),
     placeholderData: keepPreviousData,
+    ...LIVE,
+  });
+}
+
+/** The most pages one pivot follows (100 rows each): 12 months of 8 employees is one page. */
+const MAX_REST_PAGES = 20;
+
+/**
+ * The rows after the first page of a detail table, followed by their cursors to the end — for a screen that needs
+ * every row at once (⑦'s month columns: a month's figure that sits on a later page is not "—"). Nothing is asked
+ * while the first page is also the last.
+ */
+export function useRestOfDetail(key: ReportKey, query: string, first: ReportTable) {
+  const cursor = first.next_cursor;
+  return useQuery({
+    queryKey: reportKeys.rest(key, query, cursor ?? ''),
+    enabled: cursor !== null,
+    queryFn: async (): Promise<readonly Record<string, unknown>[]> => {
+      const rows: Record<string, unknown>[] = [];
+      let next: string | null = cursor;
+      for (let page = 0; next !== null && page < MAX_REST_PAGES; page += 1) {
+        const params = new URLSearchParams(query);
+        params.set('limit', '100');
+        params.set('cursor', next);
+        const answer = reportResultSchema.parse(
+          await api<unknown>(`/reports/${REPORT_SLUG[key]}?${params.toString()}`),
+        );
+        rows.push(...(answer.detail?.rows ?? []));
+        next = answer.detail?.next_cursor ?? null;
+      }
+      return rows;
+    },
     ...LIVE,
   });
 }
