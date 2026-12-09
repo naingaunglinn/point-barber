@@ -193,6 +193,14 @@ describe('add-attendance-clock · Branch QR', () => {
     ).toHaveLength(0);
   });
 
+  it("Scenario: The header chip's ?branch=all names no branch — the header branch's screen, not the not-found page", async () => {
+    search.query = 'branch=all';
+    routeFetch(fetchMock, { [B3_QR]: json(200, qrOf()) });
+    renderPos(<BranchQrScreen />, { me: QR_PEOPLE.kyawZin });
+    expect(await screen.findByTestId('qr-card')).toBeTruthy();
+    expect(screen.queryByTestId('refused-page')).toBeNull();
+  });
+
   it('Scenario: A refused regenerate shows its text and keeps the page', async () => {
     routeFetch(fetchMock, {
       [B3_QR]: json(200, qrOf()),

@@ -7,6 +7,7 @@ import { useState } from 'react';
 import type { Locale } from '@point/i18n';
 import { QR_REVOKE_REASON_MAX, errorMessageKey, formatDate, localized } from '@point/shared';
 import {
+  ALL_BRANCHES,
   Button,
   CardList,
   ChoiceGroup,
@@ -50,7 +51,9 @@ export function BranchQrScreen() {
   const search = useSearchParams();
 
   const branches = (me?.branches_in_scope ?? []).filter((item) => access.viewsAt(item.id));
-  const wanted = search.get('branch');
+  const asked = search.get('branch');
+  // The header chip writes `?branch=all` for "All branches": that names no branch.
+  const wanted = asked === ALL_BRANCHES ? null : asked;
   // A `?branch=` the caller cannot view is "not found" (the API answers 404 for a branch outside the scope),
   // never the caller's own branch instead; only an address without `?branch=` falls back to the header branch.
   const branch =
