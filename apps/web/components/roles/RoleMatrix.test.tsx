@@ -60,7 +60,10 @@ describe('RoleMatrix on the matrix test catalogue', () => {
     const team = within(screen.getByTestId('matrix-group-team'));
     expect(team.getByText('Employees')).toBeTruthy();
     expect(team.getByText('Roles')).toBeTruthy();
-    expect(within(screen.getByTestId('matrix-group-settings')).getByText('Company')).toBeTruthy();
+    // The Company row: its language label and its data-level tag both read Company.
+    expect(within(screen.getByTestId('matrix-row-company')).getAllByText('Company')).toHaveLength(
+      2,
+    );
   });
 
   it('Scenario: Select all in row on Employees ticks the 7 not held — Manager 2 + 7 of 9 boxes, all 9 afterwards', () => {
