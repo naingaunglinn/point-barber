@@ -4,6 +4,7 @@
   "empty": "Nothing is waiting for your decision.",
   "loadError": "The list could not be loaded.",
   "tab": {
-    "count": "{label}, {count} waiting"
+    "count": "{label}, {count} waiting",
+    "purchases": "Purchases"
   }
 }

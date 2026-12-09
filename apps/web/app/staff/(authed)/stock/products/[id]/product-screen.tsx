@@ -18,6 +18,7 @@ import {
 import { useProductArchive } from '../../../../../../components/products/ProductArchive';
 import { ProductForm } from '../../../../../../components/products/ProductForm';
 import { ProductStock } from '../../../../../../components/products/ProductStock';
+import { LastPurchaseCost } from '../../../../../../components/purchases/LastPurchaseCost';
 import { screenProblem } from '../../../../../../lib/pos/problem';
 import { useProductAccess } from '../../../../../../lib/products/access';
 import {
@@ -40,7 +41,9 @@ import { useRealtime } from '../../../../../../lib/realtime/use-realtime';
 // the `updated_at` the form loaded (API-IDEM-04), otherwise every value is text — and "Stock by branch" shows
 // the rows of `branches[]`. Without a product code the forbidden page; an unknown id is the API's 404. A failed
 // first load shows the error state with Retry; a failed load in the background (window focus) keeps the
-// product already shown, so the form and what was typed into it stay.
+// product already shown, so the form and what was typed into it stay. "Last purchase cost" (add-purchases spec
+// "The product page and the count review show the cost when it is given" · PU8 ★) follows the values, in both
+// modes, when `last_unit_cost_amount` is not null.
 
 /** Loads the product again; a failed load throws, and the form's alert shows it. */
 type Reload = () => Promise<Product>;
@@ -155,6 +158,11 @@ function Detail({ product, reload }: Readonly<{ product: Product; reload: Reload
         <Editor product={product} reload={reload} />
       ) : (
         <Values product={product} />
+      )}
+      {product.last_unit_cost_amount === null ? null : (
+        <dl className="grid max-w-[720px] gap-3" data-testid="product-last-cost">
+          <LastPurchaseCost amount={product.last_unit_cost_amount} />
+        </dl>
       )}
       <ProductStock branches={product.branches} />
       {archive.dialog}
