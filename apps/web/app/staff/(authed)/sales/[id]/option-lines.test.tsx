@@ -2,7 +2,12 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { optionsViewSchema, serviceListItemSchema, variantCellSchema } from '@point/shared';
+import {
+  VisitStatus,
+  optionsViewSchema,
+  serviceListItemSchema,
+  variantCellSchema,
+} from '@point/shared';
 
 import {
   IDS,
@@ -205,7 +210,9 @@ describe('add-option-services · the service picker and the option picker (7.1 /
     expect(screen.getAllByText('1 h 30 min').length).toBeGreaterThan(0);
     press('Add');
     const lines = await screen.findByTestId('sale-lines');
-    await waitFor(() => expect(within(lines).getByText('Hair colour · Black · Short')).toBeTruthy());
+    await waitFor(() =>
+      expect(within(lines).getByText('Hair colour · Black · Short')).toBeTruthy(),
+    );
     expect(bodyOf('POST', `/sales/${IDS.SALE}/items`)).toStrictEqual({
       line_type: 1,
       service_id: COLOUR,
@@ -217,7 +224,10 @@ describe('add-option-services · the service picker and the option picker (7.1 /
     routeFetch(fetchMock, {
       ...BASE,
       [SALE]: json(200, saleOf({ items: [] })),
-      [VISIT]: json(200, visitOf({ status: 2, completed_at: '2026-10-05T10:40:00+06:30' })),
+      [VISIT]: json(
+        200,
+        visitOf({ status: VisitStatus.COMPLETED, completed_at: '2026-10-05T10:40:00+06:30' }),
+      ),
       [ITEMS]: json(200, saleWith(CELL.blackShort, 'Hair colour · Black · Short', 25_000)),
     });
     renderPos(<SaleScreen id={IDS.SALE} />);
@@ -253,7 +263,9 @@ describe('add-option-services · "Change option" (7.3)', () => {
     renderPos(<SaleScreen id={IDS.SALE} />);
     const lines = await screen.findByTestId('sale-lines');
     expect(within(lines).getByText('Hair colour · Black · Short')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Change option Hair colour · Black · Short' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Change option Hair colour · Black · Short' }),
+    );
     fireEvent.click(await screen.findByRole('button', { name: 'Black' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Long' }));
     expect(screen.getByText('35,000 Ks')).toBeTruthy();
@@ -299,7 +311,9 @@ describe('add-option-services · "Change option" (7.3)', () => {
     });
     renderPos(<SaleScreen id={IDS.SALE} />);
     const lines = await screen.findByTestId('sale-lines');
-    fireEvent.click(screen.getByRole('button', { name: 'Change option Hair colour · Black · Short' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Change option Hair colour · Black · Short' }),
+    );
     fireEvent.click(await screen.findByRole('button', { name: 'Black' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Long' }));
     press('Change');

@@ -32,7 +32,12 @@ import {
   shelfOfNegativeStock,
 } from '../../../../../components/pos/product-lines';
 import { api } from '../../../../../lib/api/client';
-import { useCategories, useOfferedServices, useQuote, useStore } from '../../../../../lib/pos/queries';
+import {
+  useCategories,
+  useOfferedServices,
+  useQuote,
+  useStore,
+} from '../../../../../lib/pos/queries';
 import { useAction } from '../../../../../lib/pos/use-action';
 import { useMe } from '../../../../../lib/session/use-me';
 
