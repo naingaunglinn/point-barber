@@ -4,10 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { ProblemException } from '../src/common/http/problem.exception.js';
 import { RateLimiter } from '../src/modules/platform/index.js';
-import {
-  CaptchaVerifier,
-  type CaptchaResult,
-} from '../src/modules/booking/public/captcha-verifier.js';
+import { CaptchaVerifier } from '../src/modules/booking/public/captcha-verifier.js';
 import {
   type PublicCreateAdmission,
   PublicBookingCreate,
@@ -15,6 +12,7 @@ import {
 import { Changes } from './builders/availability-changes.js';
 import { NOW } from './builders/availability.js';
 import { T2, T3, bookingBody, freshToken } from './helpers/booking-create.js';
+import { FakeCaptcha } from './helpers/captcha.js';
 import { type SeededApp, seededApp } from './helpers/seeded.js';
 import { storeSetting } from './helpers/settings.js';
 import { FixedClock } from './helpers/test-app.js';
@@ -30,16 +28,6 @@ const IP = '203.0.113.10';
 const OTHER_IP = '198.51.100.7';
 const clock = new FixedClock(NOW);
 const at = (time: string) => new Date(`2026-10-05T${time}+06:30`);
-
-class FakeCaptcha extends CaptchaVerifier {
-  readonly calls: string[] = [];
-  override verify(token: string): Promise<CaptchaResult> {
-    this.calls.push(token);
-    if (token.startsWith('cf-ok')) return Promise.resolve('ok');
-    if (token === 'cf-slow') return Promise.resolve('unavailable');
-    return Promise.resolve('failed');
-  }
-}
 
 const fake = new FakeCaptcha();
 let s: SeededApp;
