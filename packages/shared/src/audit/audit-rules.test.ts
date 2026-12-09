@@ -71,7 +71,13 @@ describe('add-audit-log-screen · audit · PRIVATE_AUDIT_RULES', () => {
     const codes = new Set<string>(PERMISSIONS.map((entry) => entry.code));
     const keys = Object.values(PRIVATE_AUDIT_RULES).flatMap((rule) => [...rule.anyOf]);
     expect(keys.filter((key) => codes.has(key)).sort()).toStrictEqual(
-      ['payroll.view', 'payroll.view', 'payroll.view', 'receivable.issue'].sort(),
+      [
+        'employee.documents',
+        'payroll.view',
+        'payroll.view',
+        'payroll.view',
+        'receivable.issue',
+      ].sort(),
     );
   });
 });
