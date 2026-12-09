@@ -79,7 +79,8 @@
     "label": "Service sections",
     "details": "Details",
     "branches": "Branches",
-    "website": "Website"
+    "website": "Website",
+    "options": "Options"
   },
   "page": {
     "archived": "Archived"
@@ -93,5 +94,23 @@
   },
   "toast": {
     "saved": "Service saved"
+  },
+  "options": {
+    "saved": "Options saved",
+    "none": "This service has no options.",
+    "group": "Group {n}",
+    "groupName": "Group {n} name",
+    "value": "Value {n}",
+    "valueName": "Value {n} name",
+    "values": "Values",
+    "addValue": "Add value",
+    "addGroup": "Add group",
+    "groupLimit": "A service can have at most 2 option groups.",
+    "groupsRequired": "A service priced by options needs 1 or 2 groups.",
+    "valuesRequired": "A group needs at least 1 value.",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "remove": "Remove {name}",
+    "warnings": "Saved with notes"
   }
 }

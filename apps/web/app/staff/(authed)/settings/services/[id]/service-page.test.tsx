@@ -101,7 +101,7 @@ async function open(
 }
 
 describe('The service page — frame and tabs', () => {
-  it('shows the name, the tab links Details · Branches · Website with aria-current, and no Options or Prices tab', async () => {
+  it('shows the name, the tab links Details · Branches · Options · Website with aria-current, and no Prices tab', async () => {
     serve([HAIRCUT]);
     await open(<DetailsTab />, 'details');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Haircut');
@@ -109,10 +109,12 @@ describe('The service page — frame and tabs', () => {
     expect(tabs.map((link) => [link.textContent, link.getAttribute('href')])).toStrictEqual([
       ['Details', `/settings/services/${ID}/details`],
       ['Branches', `/settings/services/${ID}/branches`],
+      ['Options', `/settings/services/${ID}/options`],
       ['Website', `/settings/services/${ID}/website`],
     ]);
     expect(tabs.map((link) => link.getAttribute('aria-current'))).toStrictEqual([
       'page',
+      null,
       null,
       null,
     ]);
