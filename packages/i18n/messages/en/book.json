@@ -31,7 +31,8 @@
     "total": "Total",
     "change": "Change",
     "show": "Show summary",
-    "bar": "{count, plural, one {# service} other {# services}} · {duration} · {total}"
+    "barOne": "1 service · {duration} · {total}",
+    "barMany": "{count} services · {duration} · {total}"
   },
   "continue": "Continue",
   "missing": {

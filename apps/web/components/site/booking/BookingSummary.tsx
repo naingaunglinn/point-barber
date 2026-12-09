@@ -178,7 +178,7 @@ export function SummaryBar(props: Readonly<BookingSummaryProps>) {
     >
       <div className="min-w-0 flex-1">
         <Button variant="ghost" fullWidth aria-label={t('show')} onClick={() => setOpen(true)}>
-          {t('bar', {
+          {t(model.lines.length === 1 ? 'barOne' : 'barMany', {
             count: model.lines.length,
             duration: formatDuration(model.durationMinutes, { locale }),
             total: formatMoney(moneyFromWire(model.totalAmount), format),

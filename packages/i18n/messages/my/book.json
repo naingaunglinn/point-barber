@@ -31,7 +31,8 @@
     "total": "စုစုပေါင်း",
     "change": "ပြောင်းမည်",
     "show": "အကျဉ်းချုပ် ကြည့်မည်",
-    "bar": "ဝန်ဆောင်မှု {count} ခု · {duration} · {total}"
+    "barOne": "ဝန်ဆောင်မှု {count} ခု · {duration} · {total}",
+    "barMany": "ဝန်ဆောင်မှု {count} ခု · {duration} · {total}"
   },
   "continue": "ရှေ့ဆက်မည်",
   "missing": {
