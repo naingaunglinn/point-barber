@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BookingStatus } from '@point/shared';
 
 import { BOOKING_IDS, BOOKING_PEOPLE, bookingOf } from '../../test/booking-fixtures';
+import { announceChangedElsewhere, resetChangedElsewhere } from '../../lib/booking/changed-elsewhere';
 import { meOf } from '../../test/pos-fixtures';
 import { renderPos, routeFetch } from '../../test/pos-render';
 import { json, problem } from '../../test/render';
@@ -29,6 +30,7 @@ beforeEach(() => {
   mockViewport(1280);
 });
 afterEach(() => {
+  resetChangedElsewhere();
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -179,5 +181,75 @@ describe('add-staff-booking · booking detail', () => {
     await waitFor(() => expect(screen.queryByTestId('booking-detail')).toBeNull());
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(screen.queryByTestId('booking-edit')).toBeNull();
+  });
+});
+
+// add-booking-calendar-views task 4.3 — spec "Calendar hands an outside change to the open booking drawer" (AD-RT-02 ·
+// AD-RT-01 · design D7): the calendar announces another person's change to the open booking; a form with input keeps
+// it and shows "Updated just now — Reload", a clean form or a closed one takes the new booking.
+describe('add-booking-calendar-views · a change made elsewhere', () => {
+  const twoReads = () => {
+    let reads = 0;
+    routeFetch(fetchMock, {
+      [GET]: () => {
+        reads += 1;
+        return json(
+          200,
+          bookingOf(
+            reads === 1 ? {} : { customer_name: 'Ma Su (U Kyaw Zin)', updated_at: '2026-10-05T11:06:00.000+06:30' },
+          ),
+        );
+      },
+    });
+  };
+
+  it('Scenario: Ma Hnin is editing when U Kyaw Zin saves — the banner shows, her input stays, Reload takes the new booking', async () => {
+    twoReads();
+    renderPos(<BookingDetailView id={BOOKING_IDS.BK_SU} />, { me: BOOKING_PEOPLE.aung });
+    fireEvent.click(await screen.findByTestId('booking-edit'));
+    fireEvent.change(screen.getByLabelText(/^Name for this booking/), { target: { value: 'Ma Su Lay' } });
+    act(() => announceChangedElsewhere(BOOKING_IDS.BK_SU));
+    expect((await screen.findByTestId('booking-updated-elsewhere')).textContent).toContain(
+      'Updated just now — Reload',
+    );
+    expect((screen.getByLabelText(/^Name for this booking/) as HTMLInputElement).value).toBe('Ma Su Lay');
+    fireEvent.click(screen.getByTestId('booking-updated-reload'));
+    await waitFor(() =>
+      expect((screen.getByLabelText(/^Name for this booking/) as HTMLInputElement).value).toBe(
+        'Ma Su (U Kyaw Zin)',
+      ),
+    );
+    expect(screen.queryByTestId('booking-updated-elsewhere')).toBeNull();
+  });
+
+  it('a form with no input takes the new booking without a banner', async () => {
+    twoReads();
+    renderPos(<BookingDetailView id={BOOKING_IDS.BK_SU} />, { me: BOOKING_PEOPLE.aung });
+    fireEvent.click(await screen.findByTestId('booking-edit'));
+    act(() => announceChangedElsewhere(BOOKING_IDS.BK_SU));
+    await waitFor(() =>
+      expect((screen.getByLabelText(/^Name for this booking/) as HTMLInputElement).value).toBe(
+        'Ma Su (U Kyaw Zin)',
+      ),
+    );
+    expect(screen.queryByTestId('booking-updated-elsewhere')).toBeNull();
+  });
+
+  it('a detail that is only being read loads the booking again', async () => {
+    twoReads();
+    renderPos(<BookingDetailView id={BOOKING_IDS.BK_SU} />, { me: BOOKING_PEOPLE.aung });
+    await screen.findByTestId('booking-detail');
+    act(() => announceChangedElsewhere(BOOKING_IDS.BK_SU));
+    await waitFor(() =>
+      expect(screen.getByTestId('booking-customer-name').textContent).toBe('Ma Su (U Kyaw Zin)'),
+    );
+  });
+
+  it('a change to another booking does nothing here', async () => {
+    twoReads();
+    renderPos(<BookingDetailView id={BOOKING_IDS.BK_SU} />, { me: BOOKING_PEOPLE.aung });
+    await screen.findByTestId('booking-detail');
+    act(() => announceChangedElsewhere('0199a3f2-0000-7000-8020-0000000000ff'));
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/bookings/'))).toHaveLength(1);
   });
 });
