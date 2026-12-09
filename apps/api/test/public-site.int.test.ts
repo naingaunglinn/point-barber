@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { publicBarberListSchema, publicBranchSchema, publicSiteSchema } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { RateLimiter } from '../src/modules/platform/index.js';
 import { type SeededApp, seededApp } from './helpers/seeded.js';
@@ -70,6 +70,96 @@ describe('add-public-website-pages · P8.PUB.01 · The site payload', () => {
       toggles: { show_prices: false, show_barbers: false },
       default_language: 'my',
       content: { share_image_url: null, share_image_width: null, share_image_height: null },
+    });
+  });
+
+  // change-home-page-design task 2.5 — spec "The site payload carries the About block and the gallery"
+  // (P8.PUB.01 v1.8 · design D6): the About texts, the image path with its pixels, the gallery in stored order
+  // with captions; an item whose row is not live is left out; the defaults without rows.
+  describe('the About block and the gallery', () => {
+    const about = {
+      title: { mm: 'ဥပမာ ခေါင်းစဉ်', en: 'Example title' },
+      text: { mm: 'ဥပမာ About စာ', en: 'Example About text' },
+    };
+    const photo = async (entity = 'site', entityId = companyId): Promise<string> => {
+      const id = randomUUID();
+      await s.prisma.attachments.create({
+        data: {
+          id,
+          company_id: companyId,
+          entity_type: entity,
+          entity_id: entityId,
+          kind: 2,
+          storage_key: `att/2026/10/${id}/original.jpg`,
+          file_name: 'photo.jpg',
+          mime_type: 'image/jpeg',
+          size_bytes: 1_000n,
+          uploaded_by_user_id: users.E001,
+          uploaded_at: mmt('2026-10-05T09:00:00'),
+          image_width: 1200,
+          image_height: 900,
+        },
+      });
+      return id;
+    };
+    const item = (id: string, mm = '', en: string | null = null) => ({
+      attachment_id: id,
+      caption_mm: mm,
+      caption_en: en,
+    });
+
+    afterEach(async () => {
+      // hard-delete: CG-TEST-09 — the settings and photos of one scenario must not reach the next
+      await s.prisma.settings.deleteMany({
+        where: { company_id: companyId, key: { in: ['site.about_title', 'site.about_text', 'site.about_attachment_id', 'site.gallery'] } },
+      });
+      // hard-delete: CG-TEST-09 — the site photos of one scenario
+      await s.prisma.attachments.deleteMany({ where: { entity_type: 'site', entity_id: companyId } });
+    });
+
+    it('Scenario: Defaults without rows — empty texts, no About image, no gallery', async () => {
+      expect((await site()).content).toMatchObject({
+        about_title: { mm: '', en: null },
+        about_text: { mm: '', en: null },
+        about_image_url: null,
+        about_image_width: null,
+        about_image_height: null,
+        gallery: [],
+      });
+    });
+
+    it('Scenario: The About block — texts, the stable path and the pixels 1200 × 900', async () => {
+      const a1 = await photo();
+      await setSetting('site.about_title', about.title);
+      await setSetting('site.about_text', about.text);
+      await setSetting('site.about_attachment_id', a1);
+      expect((await site()).content).toMatchObject({
+        about_title: about.title,
+        about_text: about.text,
+        about_image_url: `/api/v1/public/media/${a1}/original`,
+        about_image_width: 1200,
+        about_image_height: 900,
+      });
+    });
+
+    it('Scenario: The gallery in stored order with captions; a photo whose row is gone is left out', async () => {
+      const [g1, g2, g3] = [await photo(), await photo(), await photo()] as [string, string, string];
+      await setSetting('site.gallery', [item(g3), item(g1, 'ညှပ်ပြီး ပုံ ၁', 'Cut 1'), item(g2)]);
+      await s.prisma.attachments.update({
+        where: { id: g2 },
+        data: { deleted_at: mmt('2026-10-05T09:30:00'), deleted_by_user_id: null },
+      });
+      expect((await site()).content.gallery).toStrictEqual([
+        { image_url: `/api/v1/public/media/${g3}/original`, width: 1200, height: 900, caption_mm: '', caption_en: null },
+        { image_url: `/api/v1/public/media/${g1}/original`, width: 1200, height: 900, caption_mm: 'ညှပ်ပြီး ပုံ ၁', caption_en: 'Cut 1' },
+      ]);
+    });
+
+    it('Scenario: A photo that belongs to another entity is never shown through the site settings', async () => {
+      const elsewhere = await photo('products', randomUUID());
+      await setSetting('site.about_attachment_id', elsewhere);
+      await setSetting('site.gallery', [item(elsewhere)]);
+      expect((await site()).content).toMatchObject({ about_image_url: null, gallery: [] });
     });
   });
 

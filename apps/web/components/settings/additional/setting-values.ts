@@ -90,6 +90,8 @@ export function formatSettingValue(key: SettingKey, value: unknown, ctx: FormatC
       return locale === 'en' ? (text.en ?? text.mm) : text.mm;
     }
     case 'json': {
+      // The website's gallery (`site.gallery`): how many photos it holds, a dash for none.
+      if (Array.isArray(value)) return value.length === 0 ? t('settings.value.none') : String(value.length);
       // The website's announcement (`site.announcement`): its text in the UI language.
       const announcement = value as { readonly text_mm?: string; readonly text_en?: string | null };
       if (typeof announcement.text_mm === 'string') {

@@ -76,6 +76,12 @@ describe('controls per type (task 5.5)', () => {
     expect(formatSettingValue('receipt.thank_you_text', null, en)).toBe('—');
   });
 
+  it('the website gallery shows its photo count, and — for none (change-home-page-design task 1.2)', () => {
+    const photo = { attachment_id: '0190c3a0-0000-7000-8000-0000000000a1', caption_mm: '', caption_en: null };
+    expect(formatSettingValue('site.gallery', [], en)).toBe('—');
+    expect(formatSettingValue('site.gallery', [photo, photo], en)).toBe('2');
+  });
+
   it('a draft of each stored value', () => {
     expect(draftOf('home_service.transport_fee_amount', 2000)).toBe(moneyFromWire(2000));
     expect(draftOf('booking.advance_window_days', 14)).toBe('14');

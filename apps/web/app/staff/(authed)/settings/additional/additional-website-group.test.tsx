@@ -9,9 +9,9 @@ import { json } from '../../../../../test/render';
 import { kyawZinMe, listOf } from '../../../../../test/settings-fixtures';
 import { kyawZin } from '../../../../../test/website-fixtures';
 
-// add-website-management task 7.6 — spec "The nine `site.*` keys are settings written only through the
+// add-website-management task 7.6 · change-home-page-design task 1.2 — spec "The thirteen `site.*` keys are settings written only through the
 // website" · scenario "The Website group is read-only on Additional settings" (AD-SET-01 · AD-PERM-02 ·
-// D-PLT-16): nine rows without an edit control, and the link *Edit in Website › Site content* to
+// D-PLT-16): thirteen rows without an edit control, and the link *Edit in Website › Site content* to
 // `/website/content` for a user who may open it.
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), back: vi.fn() }),
@@ -36,10 +36,10 @@ function open(me: MeResponse, items: Partial<Record<SettingKey, Partial<SettingV
 }
 
 describe('the Website group of Additional settings', () => {
-  it('Scenario: nine keys, none with an edit control, and the link to Site content', async () => {
+  it('Scenario: thirteen keys, none with an edit control, and the link to Site content', async () => {
     open({ ...kyawZinMe(), grants: [...kyawZinMe().grants, ...kyawZin().grants] });
     const group = await screen.findByTestId('settings-group-website');
-    expect(SITE_KEYS).toHaveLength(9);
+    expect(SITE_KEYS).toHaveLength(13);
     for (const key of SITE_KEYS) {
       const row = within(group).getByTestId(`setting-${key}-row`);
       expect(row.getAttribute('data-editable')).toBe('false');

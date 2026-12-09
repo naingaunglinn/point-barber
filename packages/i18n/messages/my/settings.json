@@ -365,6 +365,15 @@
     "empty": "ပြင်ထားတာ မရှိသေးပါ။"
   },
   "site": {
+    "about_attachment_id": {
+      "label": "About ပုံ"
+    },
+    "about_text": {
+      "label": "About စာ"
+    },
+    "about_title": {
+      "label": "About ခေါင်းစဉ်"
+    },
     "announcement": {
       "label": "ကြေညာချက်"
     },
@@ -372,6 +381,9 @@
       "label": "Cover ပုံ"
     },
     "edit_link": "Website › Site content မှာ ပြင်ပါ",
+    "gallery": {
+      "label": "ပုံများ (Gallery)"
+    },
     "hero_subtitle": {
       "label": "Hero စာတို"
     },

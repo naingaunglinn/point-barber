@@ -426,10 +426,12 @@ describe('add-settings-store · settings · The settings of this change and thei
 // add-website-management task 1.3 — spec "The nine `site.*` keys are settings written only through the
 // website" (Part 8 §17 · P8-RULE-11 · D-PLT-16 · design D3 · proposal reading 2): module website,
 // company scope, not client-readable, read-only for P1.SET.03 / 04, the §17 defaults and bounds.
-describe('add-website-management · website · The nine site.* keys', () => {
+// change-home-page-design task 1.2 — spec "The thirteen `site.*` keys …" (Part 8 §17 v1.8 · design D1): the
+// four About and gallery entries join the nine, with the same scope, read-only rule and label keys.
+describe('add-website-management · website · The thirteen site.* keys', () => {
   const site = SETTINGS.filter((entry) => entry.module === 'website');
 
-  it('holds the nine keys after Stock and before Dashboard (AD-SET-01), by key', () => {
+  it('holds the thirteen keys after Stock and before Dashboard (AD-SET-01), by key', () => {
     // AD-SET-01: Payroll & attendance, Stock (add-product-lines), Website, Dashboard.
     const modules = SETTINGS.map((entry) => entry.module);
     expect(modules.indexOf('website')).toBe(modules.lastIndexOf('stock') + 1);
@@ -437,8 +439,12 @@ describe('add-website-management · website · The nine site.* keys', () => {
     expect(
       site.map((entry) => [entry.key, entry.type, entry.default, entry.validation]),
     ).toStrictEqual([
+      ['site.about_attachment_id', 'uuid', null, { nullable: true }],
+      ['site.about_text', 'text_mm_en', { mm: '', en: null }, { max_length: 1000, min_length: 0 }],
+      ['site.about_title', 'text_mm_en', { mm: '', en: null }, { max_length: 80, min_length: 0 }],
       ['site.announcement', 'json', null, {}],
       ['site.cover_attachment_id', 'uuid', null, { nullable: true }],
+      ['site.gallery', 'json', [], {}],
       [
         'site.hero_subtitle',
         'text_mm_en',
@@ -475,6 +481,8 @@ describe('add-website-management · website · The nine site.* keys', () => {
   it('a site default is handed out as a copy', () => {
     expect(settingDefault('site.hero_title')).toStrictEqual({ mm: '', en: null });
     expect(settingDefault('site.show_prices')).toBe(false);
+    expect(settingDefault('site.gallery')).toStrictEqual([]);
+    expect(settingDefault('site.about_title')).toStrictEqual({ mm: '', en: null });
   });
 });
 

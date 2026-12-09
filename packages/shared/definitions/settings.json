@@ -512,6 +512,45 @@
     "impact_key": null
   },
   {
+    "key": "site.about_attachment_id",
+    "module": "website",
+    "type": "uuid",
+    "default": null,
+    "scope": "company",
+    "client_readable": false,
+    "read_only": true,
+    "validation": { "nullable": true },
+    "label_key": "settings.site.about_attachment_id.label",
+    "help_key": null,
+    "impact_key": null
+  },
+  {
+    "key": "site.about_text",
+    "module": "website",
+    "type": "text_mm_en",
+    "default": { "mm": "", "en": null },
+    "scope": "company",
+    "client_readable": false,
+    "read_only": true,
+    "validation": { "max_length": 1000, "min_length": 0 },
+    "label_key": "settings.site.about_text.label",
+    "help_key": null,
+    "impact_key": null
+  },
+  {
+    "key": "site.about_title",
+    "module": "website",
+    "type": "text_mm_en",
+    "default": { "mm": "", "en": null },
+    "scope": "company",
+    "client_readable": false,
+    "read_only": true,
+    "validation": { "max_length": 80, "min_length": 0 },
+    "label_key": "settings.site.about_title.label",
+    "help_key": null,
+    "impact_key": null
+  },
+  {
     "key": "site.announcement",
     "module": "website",
     "type": "json",
@@ -536,6 +575,19 @@
       "nullable": true
     },
     "label_key": "settings.site.cover_attachment_id.label",
+    "help_key": null,
+    "impact_key": null
+  },
+  {
+    "key": "site.gallery",
+    "module": "website",
+    "type": "json",
+    "default": [],
+    "scope": "company",
+    "client_readable": false,
+    "read_only": true,
+    "validation": {},
+    "label_key": "settings.site.gallery.label",
     "help_key": null,
     "impact_key": null
   },

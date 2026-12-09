@@ -10,6 +10,7 @@ import {
   closureListQuerySchema,
   closureUpdateSchema,
   sharePreviewQuerySchema,
+  siteContentSchema,
   siteContentWriteSchema,
   teamProfileSchema,
 } from './website.js';
@@ -46,6 +47,10 @@ const DEFAULTS = {
   announcement: null,
   show_prices: false,
   show_barbers: false,
+  about_title: { mm: '', en: null },
+  about_text: { mm: '', en: null },
+  about_attachment_id: null,
+  gallery: [],
 };
 const content = (members: Record<string, unknown>) => ({ ...DEFAULTS, ...members });
 
@@ -84,6 +89,10 @@ describe('siteContentWriteSchema (P8.WEB.02 · Part 8 §17)', () => {
     { member: 'seo_title', language: 'en', max: 70 },
     { member: 'seo_description', language: 'mm', max: 160 },
     { member: 'seo_description', language: 'en', max: 160 },
+    { member: 'about_title', language: 'mm', max: 80 },
+    { member: 'about_title', language: 'en', max: 80 },
+    { member: 'about_text', language: 'mm', max: 1000 },
+    { member: 'about_text', language: 'en', max: 1000 },
   ];
   it.each(bounds)('$member.$language: $max characters pass, one more is too_big', (bound) => {
     const at = (length: number) =>
@@ -133,6 +142,103 @@ describe('siteContentWriteSchema (P8.WEB.02 · Part 8 §17)', () => {
     expect(
       issuesOf(siteContentWriteSchema, content({ cover_attachment_id: 'cover-a.jpg' })),
     ).toMatchObject([{ path: ['cover_attachment_id'] }]);
+  });
+});
+
+// change-home-page-design task 1.3 — design D2 · spec "The About block …" / "The gallery holds at most six photos …"
+// (Part 8 §17 / §18 v1.8 · API-SHAPE-05): the gallery's own bounds, the duplicate id at the second item, the
+// response shapes.
+describe('change-home-page-design · website · The gallery of the content save', () => {
+  const id = (n: number) => `0190c3a0-0000-7000-8000-0000000000a${String(n)}`;
+  const photo = (n: number, members: Record<string, unknown> = {}) => ({
+    attachment_id: id(n),
+    caption_mm: '',
+    caption_en: null,
+    ...members,
+  });
+  const gallery = (...photos: unknown[]) => content({ gallery: photos });
+
+  it('Scenario: Three photos added — order and captions are kept; captions are trimmed', () => {
+    const body = siteContentWriteSchema.parse(
+      gallery(photo(1, { caption_mm: ' ညှပ်ပြီး ပုံ ၁ ', caption_en: ' Cut 1 ' }), photo(2), photo(3)),
+    );
+    expect(body.gallery.map((item) => item.attachment_id)).toStrictEqual([id(1), id(2), id(3)]);
+    expect(body.gallery[0]).toMatchObject({ caption_mm: 'ညှပ်ပြီး ပုံ ၁', caption_en: 'Cut 1' });
+  });
+
+  it('Scenario: Seven photos — too_big with maximum 6 at gallery; six pass', () => {
+    const six = [1, 2, 3, 4, 5, 6].map((n) => photo(n));
+    expect(passes(siteContentWriteSchema, gallery(...six))).toBe(true);
+    expect(issuesOf(siteContentWriteSchema, gallery(...six, photo(7)))).toMatchObject([
+      { code: 'too_big', maximum: 6, path: ['gallery'] },
+    ]);
+  });
+
+  it('Scenario: A photo twice — the second item has the issue at gallery.1.attachment_id', () => {
+    expect(issuesOf(siteContentWriteSchema, gallery(photo(1), photo(1)))).toMatchObject([
+      { code: 'custom', path: ['gallery', 1, 'attachment_id'] },
+    ]);
+    expect(issuesOf(siteContentWriteSchema, gallery(photo(1), photo(2), photo(1), photo(2)))).toMatchObject([
+      { path: ['gallery', 2, 'attachment_id'] },
+      { path: ['gallery', 3, 'attachment_id'] },
+    ]);
+  });
+
+  it('Scenario: A caption past 80 — too_big at the caption; 80 pass; an id that is no UUID is refused', () => {
+    expect(passes(siteContentWriteSchema, gallery(photo(1, { caption_mm: text(80) })))).toBe(true);
+    expect(
+      issuesOf(siteContentWriteSchema, gallery(photo(1), photo(2, { caption_en: 'a'.repeat(81) }))),
+    ).toMatchObject([{ code: 'too_big', maximum: 80, path: ['gallery', 1, 'caption_en'] }]);
+    expect(
+      issuesOf(siteContentWriteSchema, gallery(photo(1, { caption_mm: text(81) }))),
+    ).toMatchObject([{ code: 'too_big', maximum: 80, path: ['gallery', 0, 'caption_mm'] }]);
+    expect(issuesOf(siteContentWriteSchema, gallery(photo(1, { attachment_id: 'g1.jpg' })))).toMatchObject([
+      { path: ['gallery', 0, 'attachment_id'] },
+    ]);
+  });
+
+  it('the new members are required, and the About image id is a UUID or null', () => {
+    for (const member of ['about_title', 'about_text', 'about_attachment_id', 'gallery']) {
+      expect(issuesOf(siteContentWriteSchema, without(DEFAULTS, member))).toMatchObject([
+        { code: 'invalid_type', path: [member] },
+      ]);
+    }
+    expect(
+      issuesOf(siteContentWriteSchema, content({ about_attachment_id: 'about-a.jpg' })),
+    ).toMatchObject([{ path: ['about_attachment_id'] }]);
+  });
+
+  it('SiteContent carries the About members and the gallery with urls, and refuses a seventh photo', () => {
+    const response = {
+      hero_title: { mm: '', en: null },
+      hero_subtitle: { mm: '', en: null },
+      cover_image: null,
+      share_image: null,
+      seo_title: null,
+      seo_description: null,
+      announcement: null,
+      show_prices: false,
+      show_barbers: false,
+      about_title: { mm: 'ဥပမာ ခေါင်းစဉ်', en: 'Example title' },
+      about_text: { mm: '', en: null },
+      about_image: { attachment_id: id(1), url: `/api/v1/public/media/${id(1)}/original` },
+      gallery: [{ ...photo(2), url: `/api/v1/public/media/${id(2)}/original` }],
+      site_origin: 'https://point.test',
+      updated_at: null,
+      updated_by: null,
+      live_within_seconds: 10,
+    };
+    expect(passes(siteContentSchema, response)).toBe(true);
+    expect(passes(siteContentSchema, without(response, 'about_image'))).toBe(false);
+    expect(
+      passes(siteContentSchema, {
+        ...response,
+        gallery: Array.from({ length: 7 }, (_, n) => ({
+          ...photo(n + 1),
+          url: `/api/v1/public/media/${id(n + 1)}/original`,
+        })),
+      }),
+    ).toBe(false);
   });
 });
 
@@ -331,7 +437,15 @@ describe('response members', () => {
   });
 
   it('the bounds are the numbers of Part 8 §17', () => {
-    expect(WebsiteLimits).toMatchObject({ HERO_TITLE: 80, SEO_TITLE: 70, ANNOUNCEMENT_TEXT: 200 });
+    expect(WebsiteLimits).toMatchObject({
+      HERO_TITLE: 80,
+      SEO_TITLE: 70,
+      ANNOUNCEMENT_TEXT: 200,
+      ABOUT_TITLE: 80,
+      ABOUT_TEXT: 1000,
+      GALLERY_MAX: 6,
+      GALLERY_CAPTION: 80,
+    });
   });
 });
 
