@@ -9,7 +9,11 @@ export const HttpStatus = {
   UNAUTHORIZED: 401,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
+  CONFLICT: 409,
   TOO_MANY_REQUESTS: 429, // RFC 6585
+  // add-public-booking-modal — the public client tells a server fault from a lost connection (tasks 8.5, 9.x).
+  INTERNAL_SERVER_ERROR: 500,
+  BAD_GATEWAY: 502,
   // add-settings-store — 503 `maintenance` while maintenance mode is on (API-AUTH-06).
   SERVICE_UNAVAILABLE: 503,
 } as const;

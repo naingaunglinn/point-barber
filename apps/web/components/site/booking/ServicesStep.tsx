@@ -15,6 +15,7 @@ import {
   Button,
   ChoiceGroup,
   OptionPicker,
+  SearchInput,
   Skeleton,
   useFormat,
   type OptionGroups,
@@ -223,13 +224,7 @@ export function ServicesStep() {
         />
       ) : null}
       {listed.length > SEARCH_FROM ? (
-        <input
-          type="search"
-          className="min-h-12 rounded-md border border-border px-3 text-base"
-          aria-label={t('search')}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
+        <SearchInput value={search} onChange={setSearch} placeholder={t('search')} />
       ) : null}
       <div role="group" aria-label={t('categories')} className="flex gap-2 overflow-x-auto">
         {[

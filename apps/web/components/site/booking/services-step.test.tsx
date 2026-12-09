@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { HttpStatus } from '@point/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { branch, closure } from '../../../test/site-fixtures';
@@ -153,9 +154,15 @@ describe('ServicesStep', () => {
         url.includes('/system/status')
           ? reply(status)
           : Promise.resolve(
-              new Response(JSON.stringify({ code: 'internal_error', status: 500 }), {
-                status: 500,
-              }),
+              new Response(
+                JSON.stringify({
+                  code: 'internal_error',
+                  status: HttpStatus.INTERNAL_SERVER_ERROR,
+                }),
+                {
+                  status: HttpStatus.INTERNAL_SERVER_ERROR,
+                },
+              ),
             ),
       ),
     );

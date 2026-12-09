@@ -1,5 +1,11 @@
 import type { Locale } from '@point/i18n';
-import { localized, type PublicBookingOptionsDto } from '@point/shared';
+import {
+  localized,
+  moneyFromWire,
+  moneyToWire,
+  sumMoney,
+  type PublicBookingOptionsDto,
+} from '@point/shared';
 
 import type {
   BookingSummaryModel,
@@ -48,7 +54,12 @@ export function summaryModel({
     barberName: barber === undefined ? null : localized(barber, 'name', locale),
     whenText: null,
     transportFeeAmount: transport,
-    totalAmount: lines.reduce((sum, line) => sum + line.priceAmount, 0) + (transport ?? 0),
+    totalAmount: moneyToWire(
+      sumMoney([
+        ...lines.map((line) => moneyFromWire(line.priceAmount)),
+        moneyFromWire(transport ?? 0),
+      ]),
+    ),
     durationMinutes: lines.reduce((sum, line) => sum + line.durationMinutes, 0),
   };
 }
