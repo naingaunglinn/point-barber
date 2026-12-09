@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  bookingDetailAddress,
   bookingInAddress,
   newBookingAddress,
   newBookingInAddress,
@@ -57,5 +58,27 @@ describe('add-staff-booking · booking drawer address', () => {
     expect(bookingInAddress(params('drawer=booking:new'))).toBeNull();
     expect(bookingInAddress(params('drawer=booking:'))).toBeNull();
     expect(bookingInAddress(params('drawer=leave:1'))).toBeNull();
+  });
+});
+
+describe('bookingDetailAddress', () => {
+  const ID = '0199b2a4-6c00-7000-8000-000000000001';
+
+  it('opens the detail of one booking over the page and keeps the page’s own filters', () => {
+    expect(
+      bookingDetailAddress({ pathname: '/bookings/list', search: '?status=1&branch=b3' }, ID),
+    ).toBe(`/bookings/list?status=1&branch=b3&drawer=booking:${ID}`);
+  });
+
+  it('replaces a drawer or a prefill already in the address, and works without a search', () => {
+    expect(
+      bookingDetailAddress(
+        { pathname: '/bookings/list', search: '?drawer=booking:new&employee=e1&starts_at=x&q=Su' },
+        ID,
+      ),
+    ).toBe(`/bookings/list?q=Su&drawer=booking:${ID}`);
+    expect(bookingDetailAddress({ pathname: '/bookings/list', search: '' }, ID)).toBe(
+      `/bookings/list?drawer=booking:${ID}`,
+    );
   });
 });

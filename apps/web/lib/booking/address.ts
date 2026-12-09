@@ -68,3 +68,18 @@ export function withoutBookingDrawer(page: {
   const rest = params.toString();
   return rest === '' ? page.pathname : `${page.pathname}?${rest}`;
 }
+
+/**
+ * The address of the page with the detail drawer of one booking open (`?drawer=booking:<id>` — AD-LIST-03 ·
+ * add-booking-list design D7): the page's other parameters stay and a prefill left over from the create drawer
+ * goes. Pushed, so Back closes the drawer first and leaves the list and its filters as they were (AD-NAV-06).
+ */
+export function bookingDetailAddress(
+  page: { readonly pathname: string; readonly search: string },
+  id: string,
+): string {
+  const params = new URLSearchParams(page.search);
+  for (const name of [DRAWER, EMPLOYEE, STARTS_AT]) params.delete(name);
+  const rest = params.toString();
+  return `${page.pathname}?${[rest, `${DRAWER}=${bookingDrawerKey(id)}`].filter((part) => part !== '').join('&')}`;
+}

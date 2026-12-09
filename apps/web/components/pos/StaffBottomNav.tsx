@@ -3,6 +3,7 @@
 import {
   Banknote,
   CalendarCheck,
+  CalendarDays,
   CalendarPlus,
   ChartColumn,
   Globe,
@@ -21,6 +22,7 @@ import { BottomNav, Button, type ShellModule, Sheet, useGuardedRouter } from '@p
 
 import { useAttendanceQrAccess } from '../../lib/attendance/access';
 import { openBookingDrawer } from '../../lib/booking/open';
+import { holdsAnyBooking } from '../../lib/calendar/access';
 import { useCustomerAccess } from '../../lib/customers/access';
 import { useHasEmployeeCode } from '../../lib/employees/access';
 import { useHasRoleCode } from '../../lib/roles/access';
@@ -61,6 +63,9 @@ import { useWebsiteScreens, websiteScreenOf } from '../website/website-nav';
 // Money (add-commission-plans design D9 · AD-NAV-02 · "Shared pieces" — the first Money change to merge
 // creates it) sits before Website, shown when any of its items is: Commission plans needs a `commission.*`
 // code at company scope (P5-RULE-01).
+// Calendar (add-booking-list design D7 · "Shared pieces" — the first of #37 / #39 / #87 to merge creates the module)
+// is the rail's first module, before Today, for every holder of a `booking.*` code, with *Bookings list* as its
+// item; the Calendar screen of #37 and the No-show alarms of #39 add theirs.
 
 /** The rail of the signed-in area, its active module and the active screen of that module. */
 export function useStaffRail(): {
@@ -79,7 +84,10 @@ export function useStaffRail(): {
   const tStock = useTranslations('stock.nav');
   const tReports = useTranslations('reports.nav');
   const tInbox = useTranslations('inbox');
+  const tCalendar = useTranslations('calendar');
+  const tBookingList = useTranslations('booking.list');
   const pathname = usePathname();
+  const calendar = holdsAnyBooking(useCan());
   const count = useOpenVisits().data?.length ?? 0;
   const customers = useCustomerAccess().any;
   const schedules = useScheduleAccess().any;
@@ -115,6 +123,20 @@ export function useStaffRail(): {
   const website = websiteScreenOf(websites, pathname);
   return {
     nav: [
+      ...(calendar
+        ? [
+            {
+              key: 'calendar',
+              label: tCalendar('title'),
+              icon: <CalendarDays />,
+              href: '/bookings/list',
+              testId: 'nav-calendar',
+              items: [
+                { key: 'bookings-list', label: tBookingList('title'), href: '/bookings/list' },
+              ],
+            },
+          ]
+        : []),
       {
         key: 'today',
         label: t('nav.sales'),
@@ -206,8 +228,9 @@ export function useStaffRail(): {
             },
           ]),
     ],
-    activeKey:
-      pathname.startsWith('/today') || pathname.startsWith('/receipts')
+    activeKey: pathname.startsWith('/bookings/list')
+      ? 'calendar'
+      : pathname.startsWith('/today') || pathname.startsWith('/receipts')
         ? 'today'
         : pathname.startsWith('/bookings')
           ? 'bookings'
@@ -230,21 +253,23 @@ export function useStaffRail(): {
                         : setting !== undefined
                           ? 'settings'
                           : undefined,
-    activeItemKey: pathname.startsWith('/receipts')
-      ? 'receipts'
-      : pathname.startsWith('/today')
-        ? 'today'
-        : pathname.startsWith('/employees')
-          ? 'employees'
-          : pathname.startsWith('/roles')
-            ? 'roles'
-            : pathname.startsWith('/team/leave')
-              ? 'leave'
-              : pathname.startsWith('/team/attendance')
-                ? 'attendanceQr'
-                : pathname.startsWith('/team')
-                  ? 'schedule'
-                  : (stock?.key ?? money?.key ?? website?.key ?? setting?.key),
+    activeItemKey: pathname.startsWith('/bookings/list')
+      ? 'bookings-list'
+      : pathname.startsWith('/receipts')
+        ? 'receipts'
+        : pathname.startsWith('/today')
+          ? 'today'
+          : pathname.startsWith('/employees')
+            ? 'employees'
+            : pathname.startsWith('/roles')
+              ? 'roles'
+              : pathname.startsWith('/team/leave')
+                ? 'leave'
+                : pathname.startsWith('/team/attendance')
+                  ? 'attendanceQr'
+                  : pathname.startsWith('/team')
+                    ? 'schedule'
+                    : (stock?.key ?? money?.key ?? website?.key ?? setting?.key),
   };
 }
 
@@ -313,17 +338,19 @@ export function StaffBottomNav() {
     <>
       <BottomNav
         activeKey={
-          pathname.startsWith('/today')
-            ? 'today'
-            : pathname.startsWith('/bookings')
-              ? 'bookings'
-              : pathname.startsWith('/customers')
-                ? 'customers'
-                : pathname.startsWith('/approvals')
-                  ? 'approvals'
-                  : pathname.startsWith('/more')
-                    ? 'more'
-                    : undefined
+          pathname.startsWith('/bookings/list')
+            ? 'more'
+            : pathname.startsWith('/today')
+              ? 'today'
+              : pathname.startsWith('/bookings')
+                ? 'bookings'
+                : pathname.startsWith('/customers')
+                  ? 'customers'
+                  : pathname.startsWith('/approvals')
+                    ? 'approvals'
+                    : pathname.startsWith('/more')
+                      ? 'more'
+                      : undefined
         }
         items={items}
         centre={{

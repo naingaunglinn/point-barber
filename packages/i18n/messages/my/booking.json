@@ -94,5 +94,31 @@
         "system": "စနစ်က"
       }
     }
+  },
+  "list": {
+    "title": "Booking စာရင်း",
+    "searchPlaceholder": "နာမည် သို့မဟုတ် ဖုန်း",
+    "column": {
+      "date": "ရက်",
+      "time": "အချိန်",
+      "customer": "ဧည့်သည်",
+      "services": "ဝန်ဆောင်မှု",
+      "barber": "Barber",
+      "channel": "ဘယ်ကလာ",
+      "status": "အခြေအနေ",
+      "total": "စုစုပေါင်း"
+    },
+    "filter": {
+      "barber": "Barber",
+      "anyBarber": "Barber မရွေး",
+      "channel": "ဘယ်ကလာ",
+      "home": "အိမ်ပဲ"
+    },
+    "channel": {
+      "1": "Online",
+      "2": "ဝန်ထမ်း"
+    },
+    "empty": "ဒီရက်တွေမှာ booking မရှိပါ။",
+    "emptySearch": "ရှာတာနဲ့ ကိုက်တဲ့ booking မရှိပါ။"
   }
 }

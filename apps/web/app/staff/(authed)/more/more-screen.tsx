@@ -24,6 +24,7 @@ import { useSettingsScreens } from '../../../../components/settings/settings-nav
 import { useStockScreens } from '../../../../components/stock/stock-nav';
 import { useHasReports } from '../../../../lib/reports/access';
 import { useWebsiteScreens } from '../../../../components/website/website-nav';
+import { holdsAnyBooking } from '../../../../lib/calendar/access';
 import { useAttendanceQrAccess } from '../../../../lib/attendance/access';
 import { useCustomerAccess } from '../../../../lib/customers/access';
 import { useHasEmployeeCode } from '../../../../lib/employees/access';
@@ -61,6 +62,8 @@ export function MoreScreen() {
   const tCustomer = useTranslations('customer.nav');
   const tToday = useTranslations('today.nav');
   const tBooking = useTranslations('booking.nav');
+  const tBookingList = useTranslations('booking.list');
+  const tCalendar = useTranslations('calendar');
   const tTeam = useTranslations('team.nav');
   const tMe = useTranslations('me.nav');
   const tNav = useTranslations('nav');
@@ -99,6 +102,15 @@ export function MoreScreen() {
           {localized(me.employee, 'name', locale)}
         </Link>
       </section>
+      <ScreenList
+        heading={tCalendar('title')}
+        screens={
+          holdsAnyBooking(can)
+            ? [{ key: 'bookings-list', label: tBookingList('title'), href: '/bookings/list' }]
+            : []
+        }
+        testId="more-calendar"
+      />
       <nav aria-labelledby={salesHeading} className="grid gap-1" data-testid="more-sales">
         <h2 id={salesHeading} className="text-sm text-muted-foreground">
           {tToday('sales')}
