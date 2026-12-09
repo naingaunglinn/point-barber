@@ -15,7 +15,9 @@ export interface CalendarFilters {
  * The feed's extra parameter: choosing CANCELLED asks for the cancelled bookings (`include_cancelled=true`);
  * without it the feed never returns them (P3.BKG.02 · D-BKG-18).
  */
-export function feedParams(statuses: readonly BookingStatus[]): { readonly include_cancelled: boolean } {
+export function feedParams(statuses: readonly BookingStatus[]): {
+  readonly include_cancelled: boolean;
+} {
   return { include_cancelled: statuses.includes(BookingStatus.CANCELLED) };
 }
 

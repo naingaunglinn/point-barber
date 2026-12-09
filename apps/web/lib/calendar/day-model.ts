@@ -181,7 +181,9 @@ export function entriesOf(input: {
 }): ColumnEntry[] {
   const { date, axis, branchId } = input;
   const entries: ColumnEntry[] = [];
-  for (const item of input.items.filter((candidate) => candidate.booked_employee_id === input.employeeId)) {
+  for (const item of input.items.filter(
+    (candidate) => candidate.booked_employee_id === input.employeeId,
+  )) {
     const span = clipToAxis(blockSpan(item, date), axis);
     if (span === null) continue;
     if (!item.redacted && (branchId === null || item.branch_id === branchId)) {
@@ -202,7 +204,9 @@ export function entriesOf(input: {
       });
     }
   }
-  for (const leave of input.leaves.filter((candidate) => candidate.employee_id === input.employeeId)) {
+  for (const leave of input.leaves.filter(
+    (candidate) => candidate.employee_id === input.employeeId,
+  )) {
     const start = minuteOf(leave.start_at, date);
     const end = minuteOf(leave.end_at, date);
     // A block belongs to the date it starts on (one block per covered date); a stray one is ignored.

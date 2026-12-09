@@ -15,7 +15,9 @@ const OPTIONS: readonly SegmentedOption[] = [
 
 describe('SegmentedControl', () => {
   it('Scenario: a named group of buttons, only the chosen one pressed', () => {
-    renderIntl(<SegmentedControl aria-label="View" options={OPTIONS} value="week" onChange={vi.fn()} />);
+    renderIntl(
+      <SegmentedControl aria-label="View" options={OPTIONS} value="week" onChange={vi.fn()} />,
+    );
     expect(screen.getByRole('group', { name: 'View' })).toBeTruthy();
     expect(screen.getByTestId('seg-week').getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByTestId('seg-day').getAttribute('aria-pressed')).toBe('false');
@@ -24,7 +26,9 @@ describe('SegmentedControl', () => {
 
   it('Scenario: choosing another option reports its value; the chosen one reports nothing', () => {
     const onChange = vi.fn();
-    renderIntl(<SegmentedControl aria-label="View" options={OPTIONS} value="day" onChange={onChange} />);
+    renderIntl(
+      <SegmentedControl aria-label="View" options={OPTIONS} value="day" onChange={onChange} />,
+    );
     fireEvent.click(screen.getByTestId('seg-day'));
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId('seg-list'));

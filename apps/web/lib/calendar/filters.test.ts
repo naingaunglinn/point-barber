@@ -50,9 +50,15 @@ describe('add-booking-calendar-views · listRows', () => {
   it('Scenario: the Barber view keeps every branch and drops what is redacted — U Kyaw Zin 2 rows, Ko Zaw 1 row', () => {
     const own = listRows([BOOKINGS.zinB1Whole, BOOKINGS.phyoZin], { branchId: null });
     expect(own.map((row) => row.id)).toStrictEqual([BOOKINGS.zinB1Whole.id, BOOKINGS.phyoZin.id]);
-    const zaw = listRows([BOOKINGS.zinB1Whole, { ...BOOKINGS.zinB1Redacted, block_starts_at: '2026-10-05T13:00:00+06:30' }], {
-      branchId: null,
-    });
+    const zaw = listRows(
+      [
+        BOOKINGS.zinB1Whole,
+        { ...BOOKINGS.zinB1Redacted, block_starts_at: '2026-10-05T13:00:00+06:30' },
+      ],
+      {
+        branchId: null,
+      },
+    );
     expect(zaw).toHaveLength(1);
   });
 
@@ -60,7 +66,11 @@ describe('add-booking-calendar-views · listRows', () => {
     const a = { ...BOOKINGS.su, id: 'b', booked_employee_id: 'x' };
     const b = { ...BOOKINGS.su, id: 'a', booked_employee_id: 'x' };
     const c = { ...BOOKINGS.su, id: 'c', booked_employee_id: 'a' };
-    expect(listRows([a, b, c], { branchId: B3 }).map((row) => row.id)).toStrictEqual(['c', 'a', 'b']);
+    expect(listRows([a, b, c], { branchId: B3 }).map((row) => row.id)).toStrictEqual([
+      'c',
+      'a',
+      'b',
+    ]);
   });
 });
 
@@ -99,7 +109,10 @@ describe('add-booking-calendar-views · applyFilters', () => {
     );
     expect(shown.items).toHaveLength(1);
     expect(
-      applyFilters({ shifts, items: [BOOKINGS.zinB1Redacted] }, { barbers: [CAL_PEOPLE.min], statuses: DEFAULT_STATUSES }).items,
+      applyFilters(
+        { shifts, items: [BOOKINGS.zinB1Redacted] },
+        { barbers: [CAL_PEOPLE.min], statuses: DEFAULT_STATUSES },
+      ).items,
     ).toHaveLength(0);
   });
 });
