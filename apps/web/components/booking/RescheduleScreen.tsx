@@ -137,7 +137,9 @@ function Reschedule({
     starts_at: startsAt as Instant,
     expected_updated_at: booking.updated_at as Instant,
     ...(employeeId === barber.id ? {} : { booked_employee_id: employeeId }),
-    ...(place === bookedPlace ? {} : { location_type: Number(place) }),
+    ...(place === bookedPlace
+      ? {}
+      : { location_type: home ? LocationType.HOME : LocationType.BRANCH }),
     ...(home
       ? { home_address: address.trim(), home_address_note: note.trim() === '' ? null : note.trim() }
       : {}),
