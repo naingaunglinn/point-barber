@@ -1,5 +1,3 @@
-import type { Locale } from '@point/i18n';
-
 // The URL contract of the booking modal (FE-BK-00 · FE-BK-12 · design D12): while the modal is open the address
 // carries `?book=1&branch=…&svc=…&opt=…&barber=…&loc=shop|home&date=…&time=…`. The selections live here so Back, a
 // refresh and a shared link all work; the name, phone and address never do (FE-BK-12). `svc` is a comma list of
@@ -88,13 +86,6 @@ export function withSelection(search: string, selection: BookingSelection | null
     for (const [key, value] of writeSelection(selection)) params.append(key, value);
   const text = params.toString();
   return text === '' ? '' : `?${text}`;
-}
-
-/** The modal is open on `?book=1` and on the `/<locale>/book` entry path (QR posters, shared links). */
-export function isBookingOpen(pathname: string, params: URLSearchParams, locale: Locale): boolean {
-  return (
-    params.get('book') === '1' || pathname === `/${locale}/book` || pathname === `/${locale}/book/`
-  );
 }
 
 /** Something was chosen: the leave question (FE-BK-00) and "Continue your booking?" (FE-BK-12) need it. */
