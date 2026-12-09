@@ -10,6 +10,7 @@ import cancelReasonEn from '../messages/en/cancelReason.json';
 import commissionEn from '../messages/en/commission.json';
 import commonEn from '../messages/en/common.json';
 import customerEn from '../messages/en/customer.json';
+import dashboardEn from '../messages/en/dashboard.json';
 import devicesEn from '../messages/en/devices.json';
 import devuiEn from '../messages/en/devui.json';
 import discountsEn from '../messages/en/discounts.json';
@@ -64,6 +65,7 @@ import cancelReasonMy from '../messages/my/cancelReason.json';
 import commissionMy from '../messages/my/commission.json';
 import commonMy from '../messages/my/common.json';
 import customerMy from '../messages/my/customer.json';
+import dashboardMy from '../messages/my/dashboard.json';
 import devicesMy from '../messages/my/devices.json';
 import devuiMy from '../messages/my/devui.json';
 import discountsMy from '../messages/my/discounts.json';
@@ -124,6 +126,7 @@ const MESSAGES = {
     commission: commissionEn,
     common: commonEn,
     customer: customerEn,
+    dashboard: dashboardEn,
     devices: devicesEn,
     devui: devuiEn,
     discounts: discountsEn,
@@ -180,6 +183,7 @@ const MESSAGES = {
     commission: commissionMy,
     common: commonMy,
     customer: customerMy,
+    dashboard: dashboardMy,
     devices: devicesMy,
     devui: devuiMy,
     discounts: discountsMy,

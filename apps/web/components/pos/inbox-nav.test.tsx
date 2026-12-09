@@ -12,7 +12,8 @@ import { resetInboxTabs } from '../../lib/inbox/registry';
 // add-notifications-inbox task 2.3 — the item **Approvals** of the rail and of the phone bottom navigation
 // (spec "The approvals inbox is a shell…" · AD-NAV-01 · AD-NTF-05 · NT-1 · design D12): the summed badge for
 // Ma Hnin (3), the one-tab badge for Ko Htet (2), absent for Ko Aung and while no tab is registered; after
-// Today in the rail and before More on a phone; `99+` above 99.
+// Today in the rail and before More on a phone; `99+` above 99. Since add-dashboards (owner DS9 ★) the badge is the `total`
+// of `GET /v1/approvals/counts`, one request, not the sum of the tabs.
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => '/today',
@@ -33,8 +34,11 @@ afterEach(() => {
   resetInboxTabs();
   vi.unstubAllGlobals();
 });
-const answer = (discount: number, leave: number) =>
+// The badge is `total` of `GET /v1/approvals/counts` (add-dashboards task 3.5 · owner DS9 ★), which the server computes: it
+// is the sum of the two counts unless the test gives another.
+const answer = (discount: number, leave: number, total = discount + leave) =>
   routeFetch(fetchMock, {
+    'GET /api/v1/approvals/counts': json(200, { total, items: [] }),
     'GET /api/v1/me/visits?status=1&status=2': json(200, { items: [] }),
     [`GET /api/v1${DISCOUNT}`]: json(200, { count: discount }),
     [`GET /api/v1${LEAVE}`]: json(200, { count: leave }),
@@ -84,8 +88,8 @@ describe('add-notifications-inbox · rail item Approvals', () => {
     );
   });
 
-  it('Scenario: Ko Htet — the badge counts the leave tab only (2)', async () => {
-    answer(1, 2);
+  it('Scenario: Ko Htet — the badge is the server total, the leave tab only (2)', async () => {
+    answer(1, 2, 2);
     tabs();
     renderPos(<RailProbe />, { me: INBOX_PEOPLE.htet });
     await waitFor(() =>
@@ -134,7 +138,7 @@ describe('add-notifications-inbox · bottom navigation item Approvals', () => {
   });
 
   it('Scenario: Ko Htet — badge 2', async () => {
-    answer(1, 2);
+    answer(1, 2, 2);
     tabs();
     renderPos(<StaffBottomNav />, { me: INBOX_PEOPLE.htet });
     const link = await screen.findByTestId('nav-approvals');

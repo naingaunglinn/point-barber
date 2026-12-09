@@ -1,0 +1,67 @@
+{
+  "title": "Home",
+  "updated": "Updated {time}",
+  "tile": {
+    "revenue_today": "Revenue today",
+    "revenue_month": "Revenue this month",
+    "service_visits_today": "Visits today",
+    "avg_per_visit_month": "Average per visit (month)",
+    "branch_comparison_month": "Branch comparison (month)",
+    "top_barbers_month": "Top barbers this month",
+    "bookings_today": "Bookings today",
+    "online_bookings_month": "Online bookings (month)",
+    "returning_rate_month": "Returning customers (month)",
+    "attendance_today": "Clocked in today",
+    "low_stock_count": "Low-stock items",
+    "expenses_month": "Expenses this month",
+    "net_profit_month": "Net profit this month"
+  },
+  "card": {
+    "open_visits": "Open visits",
+    "discount_requests_pending": "Discount requests",
+    "expenses_pending": "Expenses to approve",
+    "incomes_pending": "Incomes to approve",
+    "leave_pending": "Leave requests",
+    "attendance_exceptions_open": "Attendance exceptions",
+    "kbzpay_unverified_today": "KBZPay not verified",
+    "days_not_closed": "Days not closed",
+    "transfers_in_transit": "Transfers in transit",
+    "low_stock": "Low stock",
+    "negative_stock": "Negative stock",
+    "stock_counts_in_progress": "Stock counts in progress",
+    "must_return_outstanding": "Cash to be returned",
+    "payroll_unpaid": "Payroll not paid",
+    "purchases_to_post": "Purchases to post",
+    "jobs_failing": "Failing jobs",
+    "backups": "Failed backups"
+  },
+  "compare": {
+    "yesterday": "vs yesterday",
+    "lastMonth": "vs last month"
+  },
+  "attention": {
+    "title": "Needs attention",
+    "empty": "Nothing needs attention"
+  },
+  "branch": {
+    "label": "Branch"
+  },
+  "error": {
+    "load": "Home could not be loaded."
+  },
+  "myDay": {
+    "title": "My day",
+    "shift": "Today’s shift",
+    "noShift": "No shift today",
+    "clockedIn": "Clocked in {time}",
+    "notClockedIn": "Not clocked in",
+    "currentVisit": "Visit in progress",
+    "nextBooking": "Next booking",
+    "upcoming": "Coming up",
+    "noBookings": "No more bookings today",
+    "finished": "{count} finished today",
+    "unread": "Unread notifications",
+    "pendingLeave": "My leave requests waiting",
+    "earnings": "My earnings today"
+  }
+}

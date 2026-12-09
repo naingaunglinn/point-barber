@@ -61,11 +61,12 @@ describe('Customers in the rail (useStaffRail)', () => {
   ])('Scenario: Who sees the menu — %s: Customers right after Today', (_name, me) => {
     const rail = railOf(me);
     expect(rail.modules.map((module) => module.key)).toStrictEqual([
+      'home',
       'today',
       'bookings',
       'customers',
     ]);
-    expect(rail.modules[2]).toStrictEqual({
+    expect(rail.modules[3]).toStrictEqual({
       key: 'customers',
       label: 'Customers',
       href: '/customers',
@@ -75,12 +76,13 @@ describe('Customers in the rail (useStaffRail)', () => {
   it('is named in Myanmar and active on /customers and below', () => {
     pathname.current = '/customers/new';
     const rail = railOf(PEOPLE.aung, 'my');
-    expect(rail.modules[2]?.label).toBe('ဧည့်သည်များ');
+    expect(rail.modules[3]?.label).toBe('ဧည့်သည်များ');
     expect(rail.activeKey).toBe('customers');
   });
 
   it('Scenario: A user without a customer code — no Customers module', () => {
     expect(railOf(PEOPLE.nobody).modules.map((module) => module.key)).toStrictEqual([
+      'home',
       'today',
       'bookings',
     ]);

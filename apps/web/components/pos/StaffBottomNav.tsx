@@ -6,6 +6,7 @@ import {
   CalendarPlus,
   ChartColumn,
   Globe,
+  House,
   Inbox,
   Menu,
   Package,
@@ -25,7 +26,8 @@ import { useCustomerAccess } from '../../lib/customers/access';
 import { useHasEmployeeCode } from '../../lib/employees/access';
 import { useHasRoleCode } from '../../lib/roles/access';
 import { useInboxTabs } from '../../lib/inbox/registry';
-import { useInboxTotal } from '../../lib/inbox/counts';
+import { useApprovalsTotal } from '../../lib/dashboard/approvals-total';
+import { useHomeVariant } from '../../lib/dashboard/access';
 import { useHasLeaveCode } from '../../lib/leave/access';
 import { useHasReports } from '../../lib/reports/access';
 import { useScheduleAccess } from '../../lib/schedule/access';
@@ -89,7 +91,8 @@ export function useStaffRail(): {
   const roles = useHasRoleCode();
   const reports = useHasReports();
   const approvals = useInboxTabs().length > 0;
-  const approvalsTotal = useInboxTotal();
+  const approvalsTotal = useApprovalsTotal();
+  const tDashboard = useTranslations('dashboard');
   const teamItems = [
     ...(schedules ? [{ key: 'schedule', label: tTeam('schedule'), href: '/team/schedule' }] : []),
     ...(leaves ? [{ key: 'leave', label: tTeam('leave'), href: '/team/leave' }] : []),
@@ -115,6 +118,14 @@ export function useStaffRail(): {
   const website = websiteScreenOf(websites, pathname);
   return {
     nav: [
+      // Home (add-dashboards design D6 · AD-NAV-03): the first item for every user.
+      {
+        key: 'home',
+        label: tDashboard('title'),
+        icon: <House />,
+        href: '/home',
+        testId: 'nav-home',
+      },
       {
         key: 'today',
         label: t('nav.sales'),
@@ -206,8 +217,9 @@ export function useStaffRail(): {
             },
           ]),
     ],
-    activeKey:
-      pathname.startsWith('/today') || pathname.startsWith('/receipts')
+    activeKey: pathname.startsWith('/home')
+      ? 'home'
+      : pathname.startsWith('/today') || pathname.startsWith('/receipts')
         ? 'today'
         : pathname.startsWith('/bookings')
           ? 'bookings'
@@ -264,8 +276,10 @@ export function StaffBottomNav() {
   const creates = can('booking.create');
   const [menu, setMenu] = useState(false);
   const approvals = useInboxTabs().length > 0;
-  const approvalsTotal = useInboxTotal();
+  const approvalsTotal = useApprovalsTotal();
   const tInbox = useTranslations('inbox');
+  const tDashboard = useTranslations('dashboard');
+  const overview = useHomeVariant() === 'overview';
   const today = {
     key: 'today',
     label: t('title'),
@@ -273,6 +287,15 @@ export function StaffBottomNav() {
     href: '/today',
     ...(count > 0 ? { badge: count } : {}),
   };
+  // Item 1 is Home for a user who holds a tile code (add-dashboards owner DS1 ★), Today for everyone else.
+  const home = {
+    key: 'home',
+    label: tDashboard('title'),
+    icon: <House />,
+    href: '/home',
+    testId: 'nav-home',
+  };
+  const first1 = overview ? home : today;
   const bookings = {
     key: 'bookings',
     label: tBooking('title'),
@@ -305,25 +328,27 @@ export function StaffBottomNav() {
   const [first, second] = middle;
   const items =
     first === undefined
-      ? ([today, more] as const)
+      ? ([first1, more] as const)
       : second === undefined
-        ? ([today, first, more] as const)
-        : ([today, first, second, more] as const);
+        ? ([first1, first, more] as const)
+        : ([first1, first, second, more] as const);
   return (
     <>
       <BottomNav
         activeKey={
-          pathname.startsWith('/today')
-            ? 'today'
-            : pathname.startsWith('/bookings')
-              ? 'bookings'
-              : pathname.startsWith('/customers')
-                ? 'customers'
-                : pathname.startsWith('/approvals')
-                  ? 'approvals'
-                  : pathname.startsWith('/more')
-                    ? 'more'
-                    : undefined
+          pathname.startsWith('/home')
+            ? 'home'
+            : pathname.startsWith('/today')
+              ? 'today'
+              : pathname.startsWith('/bookings')
+                ? 'bookings'
+                : pathname.startsWith('/customers')
+                  ? 'customers'
+                  : pathname.startsWith('/approvals')
+                    ? 'approvals'
+                    : pathname.startsWith('/more')
+                      ? 'more'
+                      : undefined
         }
         items={items}
         centre={{
