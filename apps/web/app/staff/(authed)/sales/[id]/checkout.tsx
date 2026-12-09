@@ -16,6 +16,7 @@ import {
 import { FormAlert, toast } from '@point/ui';
 
 import { CancelSale } from '../../../../../components/pos/CancelSale';
+import { CommissionEstimateLine } from '../../../../../components/pos/CommissionEstimateLine';
 import { CheckoutSummary } from '../../../../../components/pos/CheckoutSummary';
 import { type CustomerLookupState, FinishStep } from '../../../../../components/pos/FinishStep';
 import { MoneyStatus } from '../../../../../components/pos/MoneyStatus';
@@ -185,6 +186,8 @@ export function Checkout({
         openProducts={openProducts}
         {...(visit === undefined ? {} : { visit })}
       />
+      {/* Section 5 of AD-POS-07 — the performer's estimate, after the total and before the payment. */}
+      <CommissionEstimateLine sale={sale} />
       {action.problem !== null && <FormAlert problem={action.problem} />}
       <PaymentList
         saleId={sale.id}
