@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BranchStatus, EmployeeStatus, UserStatus, type MeResponse } from '@point/shared';
 import { TextInput, useUnsavedChanges } from '@point/ui';
 
+import { employeeOf } from '../../test/employee-fixtures';
 import { json, problem, renderStaff } from '../../test/render';
 
 // add-unsaved-changes-guard groups 2 and 3 — the guard in the staff shell (ui-foundation "Navigation links ask
@@ -97,7 +98,10 @@ beforeEach(() => {
         ? json(200, meOf())
         : url === '/api/v1/auth/logout'
           ? json(204)
-          : json(200, { items: [] }),
+          : // The user menu reads the user's own employee record for the primary-role label.
+            String(url).startsWith('/api/v1/employees/')
+            ? json(200, employeeOf())
+            : json(200, { items: [] }),
     ),
   );
   vi.stubGlobal('fetch', fetchMock);
