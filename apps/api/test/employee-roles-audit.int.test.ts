@@ -8,7 +8,7 @@ import { type SeededApp, startSeededApp } from './helpers/seeded.js';
 // assignment as `entity_id`, the `after_data` shapes and the revoke `reason`; a refusal, an unknown id, an unchanged or
 // repeated revoke writes none. Rows are read by `request_id`, never deleted. Monday 05/Oct/2026, 9:30 AM MMT.
 const E = FIXTURE_IDS.employees;
-const { B1, B3 } = FIXTURE_IDS.branches;
+const { B3 } = FIXTURE_IDS.branches;
 type Caller = { readonly cookie: string };
 let t: SeededApp;
 let kyawZin: Caller;
@@ -44,7 +44,7 @@ const idOf = (res: { body: unknown }) => (res.body as { id: string }).id;
 
 describe('add-role-permission-matrix · audit · Each role write leaves one audit row', () => {
   it('Scenario: An assignment writes employee.role_assign on the primary branch; a revoke writes employee.role_revoke with the reason; a repeat writes none', async () => {
-    const assigned = await assign(E.E004, { role_id: teamViewer, scope_type: 2, branch_ids: [B1] });
+    const assigned = await assign(E.E004, { role_id: teamViewer, scope_type: 2, branch_ids: [B3] });
     expect(assigned.status).toBe(201);
     const [assignRow, ...otherAssign] = await auditOf(assigned);
     expect(otherAssign).toHaveLength(0);
@@ -58,7 +58,7 @@ describe('add-role-permission-matrix · audit · Each role write leaves one audi
         employee_id: E.E004,
         role_id: teamViewer,
         scope_type: 2,
-        branch_ids: [B1],
+        branch_ids: [B3],
       },
     });
 
@@ -76,7 +76,7 @@ describe('add-role-permission-matrix · audit · Each role write leaves one audi
         employee_id: E.E004,
         role_id: teamViewer,
         scope_type: 2,
-        branch_ids: [B1],
+        branch_ids: [B3],
         revoked_at: '2026-10-05T09:30:00+06:30',
         reason: 'Moved to the front desk',
       },
