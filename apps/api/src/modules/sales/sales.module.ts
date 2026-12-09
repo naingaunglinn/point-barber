@@ -12,6 +12,7 @@ import { PayrollInputRegistry, PayrollModule } from '../payroll/index.js';
 import { BranchUsage, PeopleModule } from '../people/index.js';
 import {
   CodeTables,
+  DashboardRegistry,
   Jobs,
   PlatformModule,
   ReportRegistry,
@@ -20,6 +21,7 @@ import {
 import { SchedulingModule } from '../scheduling/index.js';
 import { CollectorList } from './collectors/collector-list.js';
 import { SaleAccess } from './access/sale-access.js';
+import { SalesDashboard } from './dashboard/sales-dashboard.js';
 import { SaleEventCollector } from './events/sale-event-collector.js';
 import { AdjustmentsController } from './adjustments/adjustments.controller.js';
 import { Adjustments } from './adjustments/adjustments.js';
@@ -165,6 +167,7 @@ import { PayrollInputsRepository } from './repositories/payroll-inputs.repositor
     SalesReportRepository,
     SalesRevenueBreakdownRepository,
     SalesReport,
+    SalesDashboard,
     PaymentsReportRepository,
     PaymentsReport,
     DiscountsRefundsReportRepository,
@@ -232,9 +235,13 @@ export class SalesModule implements OnModuleInit {
     private readonly revenueRegistry: SalesRevenueRegistry,
     private readonly commission: CommissionRegistry,
     private readonly commissionable: SalesCommissionableSales,
+    private readonly dashboards: DashboardRegistry,
+    private readonly salesDashboard: SalesDashboard,
   ) {}
 
   onModuleInit(): void {
+    // add-dashboards design D2: the discount-requests card, approval type and *My day* count.
+    this.salesDashboard.register(this.dashboards);
     // booking declares the port of last_visit_at; sales owns the finished sales (design D1).
     this.customers.useActivity(this.customerActivity);
     // report ⑨'s customer members (add-reports-operations 3.3): booking declares the port, sales answers it.

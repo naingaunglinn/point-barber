@@ -4,7 +4,8 @@ import { TargetResolvers } from '../../common/access/resolvers.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { CashOutDatesRegistry, FinanceModule } from '../finance/index.js';
 import { PeopleModule } from '../people/index.js';
-import { CodeTables, Jobs, PlatformModule } from '../platform/index.js';
+import { CodeTables, DashboardRegistry, Jobs, PlatformModule } from '../platform/index.js';
+import { CashClosingDashboard } from './dashboard/cash-closing-dashboard.js';
 import { CashOutDatesAdapter } from './closings/cash-out-dates-adapter.js';
 import { DailyClosings } from './closings/daily-closings.js';
 import { CashOutNotifier } from './events/cash-out-notifier.js';
@@ -37,6 +38,7 @@ const MONTH_END_CRON = '0 1 * * *';
   imports: [PlatformModule, PeopleModule, FinanceModule],
   controllers: [CashOutsController],
   providers: [
+    CashClosingDashboard,
     CashMovements,
     CashOutAccess,
     CashOutDatesAdapter,
@@ -71,9 +73,13 @@ export class CashClosingModule implements OnModuleInit {
     private readonly notifier: CashOutNotifier,
     private readonly jobs: Jobs,
     private readonly monthEnd: MonthEndMustReturn,
+    private readonly dashboards: DashboardRegistry,
+    private readonly cashDashboard: CashClosingDashboard,
   ) {}
 
   onModuleInit(): void {
+    // add-dashboards design D2: the must-return and days-not-closed cards.
+    this.cashDashboard.register(this.dashboards);
     // The port `CashOutDates` that `finance` declares (design D1 · CG-ARCH-04).
     this.datesRegistry.use(this.dates);
     this.access.register(this.targets);

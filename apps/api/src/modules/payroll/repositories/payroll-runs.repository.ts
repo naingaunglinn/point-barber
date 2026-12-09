@@ -227,6 +227,13 @@ export class PayrollRunsRepository {
     });
   }
 
+  /** The runs of the company in one of `statuses` — what a list read with that `status` filter would total. */
+  countRuns(db: Tx, companyId: string, statuses: readonly number[]): Promise<number> {
+    return db.payroll_runs.count({
+      where: { company_id: companyId, status: { in: [...statuses] } },
+    });
+  }
+
   /** The totals of each run: two set-based statements however many runs (CG-DB-09). A run without entries is absent. */
   async totalsOf(db: Tx, runIds: readonly string[]): Promise<Map<string, RunTotals>> {
     if (runIds.length === 0) return new Map();

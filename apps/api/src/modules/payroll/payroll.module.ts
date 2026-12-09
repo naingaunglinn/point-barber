@@ -4,7 +4,8 @@ import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { CommissionModule, CommissionRegistry } from '../commission/index.js';
 import { PeopleModule } from '../people/index.js';
 import { PayrollInputRegistry } from './inputs/payroll-input-registry.js';
-import { CodeTables, PlatformModule } from '../platform/index.js';
+import { CodeTables, DashboardRegistry, PlatformModule } from '../platform/index.js';
+import { PayrollDashboard } from './dashboard/payroll-dashboard.js';
 import { PayrollAssignmentUsage } from './assignment-usage/payroll-assignment-usage.js';
 import { PayrollCategories } from './categories/payroll-categories.js';
 import { PayrollCategoriesController } from './categories/payroll-categories.controller.js';
@@ -44,6 +45,7 @@ import { PayrollCategorySeed } from './seed/payroll-category-seed.js';
     PayrollCategoriesController,
   ],
   providers: [
+    PayrollDashboard,
     PayrollRunsRepository,
     PayrollCalcRepository,
     PayrollCalcInputs,
@@ -85,9 +87,13 @@ export class PayrollModule implements OnModuleInit {
     private readonly codeTables: CodeTables,
     private readonly runner: TransactionRunner,
     private readonly categorySeed: PayrollCategorySeed,
+    private readonly dashboards: DashboardRegistry,
+    private readonly payrollDashboard: PayrollDashboard,
   ) {}
 
   onModuleInit(): void {
+    // add-dashboards design D2: the payroll-unpaid card.
+    this.payrollDashboard.register(this.dashboards);
     this.commission.useLock(this.lock);
     this.commission.useUsage(this.usage);
     this.commission.usePublished(this.published);
