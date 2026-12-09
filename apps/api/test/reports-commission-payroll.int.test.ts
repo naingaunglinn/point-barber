@@ -1,4 +1,4 @@
-import { ScopeType } from '@point/shared';
+import { ScopeType, reportResultSchema } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -206,6 +206,12 @@ describe('add-reports-operations · reports-dashboards · Report ⑦ paging and 
     const one = await statementsOf(() => get('E001', `?${SEPTEMBER}`));
     const two = await statementsOf(() => get('E001', `?${SEPTEMBER}&employee_id=${AUNG}`));
     expect(two.length).toBe(one.length);
+    // A provisional month costs the preview and the refund reads once, whatever the employees.
+    const oct = await statementsOf(() => get('E001', '?from=2026-10-01&to=2026-10-05'));
+    const octMin = await statementsOf(() =>
+      get('E001', `?from=2026-10-01&to=2026-10-05&employee_id=${MIN}`),
+    );
+    expect(octMin.length).toBe(oct.length);
   });
 });
 
@@ -257,12 +263,16 @@ describe('add-reports-operations · reports-dashboards · Report ⑦ flags month
     expect(months).toStrictEqual(['2026-10', '2026-10', '2026-09', '2026-09']);
   });
 
-  it('a provisional month under the branch and employee filters', async () => {
+  it('a provisional month under the employee filter, and under the branch filter', async () => {
+    const own = await get('E001', `?${OCTOBER}&employee_id=${AUNG}`);
+    expect(own.body.detail.rows).toHaveLength(1);
+    expect(own.body.detail.rows[0]).toMatchObject({ commission: 3_600, reversal: -1_500 });
+    // `branch_id` goes to the preview, which narrows by the branch of the plan assignment (P5.CMS.01): Ko Aung's
+    // assignment covers every branch, so it has no item at B3 — only the REVERSAL line of B3 remains (a question
+    // for the lead, see the PR). At B1 there is nothing at all.
     const at = await get('E001', `?${OCTOBER}&branch_id=${B3}&employee_id=${AUNG}`);
-    expect(at.status).toBe(200);
-    const rows: Row[] = at.body.detail.rows;
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ commission: 3_600, reversal: -1_500, gross: null });
+    expect(at.body.detail.rows).toHaveLength(1);
+    expect(at.body.detail.rows[0]).toMatchObject({ commission: 0, reversal: -1_500, gross: null });
     const other = await get('E001', `?${OCTOBER}&branch_id=${B1}&employee_id=${AUNG}`);
     expect(other.body.detail.rows).toStrictEqual([]);
   });
@@ -292,8 +302,52 @@ describe('add-reports-operations · reports-dashboards · Report ⑦ lists advan
   });
 
   it('the employee filter narrows the receivables too', async () => {
-    const res = await get('E001', `?from=2026-10-01&to=2026-10-05&detail=receivables&employee_id=${MIN}`);
+    const res = await get(
+      'E001',
+      `?from=2026-10-01&to=2026-10-05&detail=receivables&employee_id=${MIN}`,
+    );
     expect(res.body.detail.rows).toStrictEqual([]);
     expect(metric(res.body, 'receivables_balance_amount')).toBe(0);
+  });
+});
+
+describe('add-reports-operations · reports-dashboards · Report ⑦ — contract (P8.RPT.08)', () => {
+  it('both detail answers parse against the strict ReportResult of OpenAPI Part 8', async () => {
+    for (const detail of ['by_employee_month', 'receivables']) {
+      const res = await get('E001', `?from=2026-09-01&to=2026-10-05&detail=${detail}`);
+      expect(res.status).toBe(200);
+      expect(reportResultSchema.safeParse(res.body).success).toBe(true);
+      expect(res.body.detail.key).toBe(detail);
+    }
+  });
+
+  it('compare and sort are refused with 400 validation, a future `to` with 422 date_in_future', async () => {
+    const compare = await get('E001', `?${SEPTEMBER}&compare=true`);
+    expect([compare.status, compare.body.code]).toStrictEqual([400, 'validation']);
+    const sort = await get('E001', `?${SEPTEMBER}&sort=month`);
+    expect([sort.status, sort.body.code]).toStrictEqual([400, 'validation']);
+    const future = await get('E001', '?from=2026-10-01&to=2026-10-06');
+    expect([future.status, future.body.code]).toStrictEqual([422, 'date_in_future']);
+  });
+
+  it('the catalogue lists ⑦ as number 7 on This month to Admin, and not to Ma Hnin or a B3-scope holder', async () => {
+    const items = async (person: FixturePerson) => {
+      const { cookie } = await t.signIn(person);
+      const res = await t.http.get('/api/v1/reports').set('Cookie', cookie);
+      return res.body.items as { key: string }[];
+    };
+    expect((await items('E001')).find((item) => item.key === 'commission_payroll')).toStrictEqual({
+      key: 'commission_payroll',
+      number: 7,
+      path: '/reports/commission-payroll',
+      code: 'report_commission_payroll.view',
+      level: 'private',
+      default_preset: 'this_month',
+      filters: ['employee_id'],
+      details: ['by_employee_month', 'receivables'],
+      export_allowed: true, // Admin holds data.export (row 66); the ⑦ adapter itself is task 8.x
+    });
+    expect((await items('E002')).some((item) => item.key === 'commission_payroll')).toBe(false);
+    expect((await items('E003')).some((item) => item.key === 'commission_payroll')).toBe(false);
   });
 });

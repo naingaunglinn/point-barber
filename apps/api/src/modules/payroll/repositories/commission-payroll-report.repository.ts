@@ -155,4 +155,39 @@ export class CommissionPayrollReportRepository {
       WHERE a.payroll_entry_id = ANY(${[...entryIds]}::uuid[]) AND a.branch_id = ANY(${[...branchIds]}::uuid[])
       GROUP BY 1`;
   }
+
+  /** The months (`YYYY-MM` of `period_end`) that hold a run in status 3 – 5, even one without entries. */
+  async finalMonths(db: Tx, f: Pick<FinalFilter, 'from' | 'to'>): Promise<Set<string>> {
+    const rows = await db.$queryRaw<{ month: string }[]>`
+      SELECT DISTINCT to_char(r.period_end, 'YYYY-MM') AS month
+      FROM payroll_runs r
+      WHERE r.status = ANY(${[...FINAL]}::smallint[]) AND r.period_end BETWEEN ${f.from}::date AND ${f.to}::date`;
+    return new Set(rows.map((row) => row.month));
+  }
+
+  /** The name cells of `ids` (provisional rows; one statement). */
+  async employeeCells(db: Tx, ids: readonly string[]): Promise<Map<string, EmployeeCell>> {
+    if (ids.length === 0) return new Map();
+    const rows = await db.$queryRaw<EmployeeCell[]>`
+      SELECT e.id, e.name_mm, e.name_en FROM employees e WHERE e.id = ANY(${[...ids]}::uuid[])`;
+    return new Map(rows.map((row) => [row.id, row]));
+  }
+
+  /**
+   * The refund items among `refundItemIds` that a REVERSAL line of a run in status 3 – 5 already holds: a provisional
+   * month treats a refund held only by a DRAFT or CALCULATED run as still to be reversed (it shows what the next
+   * Calculate would book, add-reports-operations design D3 item 2).
+   */
+  async reversedByFinalRuns(db: Tx, refundItemIds: readonly string[]): Promise<Set<string>> {
+    if (refundItemIds.length === 0) return new Set();
+    const rows = await db.$queryRaw<{ refund_item_id: string }[]>`
+      SELECT l.refund_item_id
+      FROM commission_result_lines l
+      JOIN commission_results cr ON cr.id = l.commission_result_id
+      JOIN payroll_runs r ON r.id = cr.payroll_run_id
+      WHERE l.kind = ${CommissionResultLineKind.REVERSAL}::smallint
+        AND l.refund_item_id = ANY(${[...refundItemIds]}::uuid[])
+        AND r.status = ANY(${[...FINAL]}::smallint[])`;
+    return new Set(rows.map((row) => row.refund_item_id));
+  }
 }

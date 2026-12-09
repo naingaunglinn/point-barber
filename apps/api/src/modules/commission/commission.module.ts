@@ -58,6 +58,7 @@ import { EmployeeCommissionPlansRepository } from './repositories/employee-commi
     CommissionRegistry,
     AssignmentLock,
     CommissionPlanReads,
+    CommissionPreview,
     Commission,
     OwnEarningsGate,
     Earnings,
