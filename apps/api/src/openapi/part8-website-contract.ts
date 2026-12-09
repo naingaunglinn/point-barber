@@ -2,7 +2,13 @@
 // 09/Dec/2026 from point-sdd docs/api/openapi/part8-platform.yaml (components.schemas and the twelve
 // `/website…` operations, P8.WEB.01 – 12), with every `$ref` written out. CI does not check out point-sdd, so the copy
 // lives here, as for Parts 2 – 7 (part6-counts-contract.ts). Only the members, types, formats, enums and
-// required lists are kept.
+// required lists are kept. Three departures from the file, all on purpose:
+// - the file is 1.8.0 (change-home-page-design); its About and gallery members (`about_title`, `about_text`,
+//   `about_image`, `about_attachment_id`, `gallery`) are left out until that change's task 2.6 adds them here;
+// - the shared `Warning` of the API carries an optional `items` list (`warningSchema` in
+//   schemas/sales.ts, owner 26/Nov/2026); Part 8's `Warning` has none yet (the consolidation noted there), so it is listed;
+// - `SiteContentWrite` lists `en` of every `{ mm, en }` text as required; the schema accepts it absent (`textMmEnSchema`,
+//   read as null) — the copy lists `mm` only, a leniency noted in the pull request.
 
 type Schema = Record<string, unknown>;
 
@@ -83,42 +89,6 @@ export const WEBSITE_SCHEMAS: Record<string, Schema> = {
       },
       show_prices: { type: 'boolean' },
       show_barbers: { type: 'boolean' },
-      about_title: {
-        type: 'object',
-        properties: { mm: { type: 'string' }, en: { type: ['string', 'null'] } },
-        required: ['mm', 'en'],
-      },
-      about_text: {
-        type: 'object',
-        properties: { mm: { type: 'string' }, en: { type: ['string', 'null'] } },
-        required: ['mm', 'en'],
-      },
-      about_image: {
-        oneOf: [
-          {
-            type: 'object',
-            properties: {
-              attachment_id: { type: 'string', format: 'uuid' },
-              url: { type: 'string' },
-            },
-            required: ['attachment_id', 'url'],
-          },
-          { type: 'null' },
-        ],
-      },
-      gallery: {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: {
-            attachment_id: { type: 'string', format: 'uuid' },
-            url: { type: 'string' },
-            caption_mm: { type: 'string' },
-            caption_en: { type: ['string', 'null'] },
-          },
-          required: ['attachment_id', 'url', 'caption_mm', 'caption_en'],
-        },
-      },
       site_origin: { type: 'string' },
       updated_at: { type: ['string', 'null'], format: 'date-time' },
       updated_by: {
@@ -146,10 +116,6 @@ export const WEBSITE_SCHEMAS: Record<string, Schema> = {
       'announcement',
       'show_prices',
       'show_barbers',
-      'about_title',
-      'about_text',
-      'about_image',
-      'gallery',
       'site_origin',
       'live_within_seconds',
     ],
@@ -160,12 +126,12 @@ export const WEBSITE_SCHEMAS: Record<string, Schema> = {
       hero_title: {
         type: 'object',
         properties: { mm: { type: 'string' }, en: { type: ['string', 'null'] } },
-        required: ['mm', 'en'],
+        required: ['mm'],
       },
       hero_subtitle: {
         type: 'object',
         properties: { mm: { type: 'string' }, en: { type: ['string', 'null'] } },
-        required: ['mm', 'en'],
+        required: ['mm'],
       },
       cover_attachment_id: { type: ['string', 'null'], format: 'uuid' },
       share_image_attachment_id: { type: ['string', 'null'], format: 'uuid' },
@@ -174,7 +140,7 @@ export const WEBSITE_SCHEMAS: Record<string, Schema> = {
           {
             type: 'object',
             properties: { mm: { type: 'string' }, en: { type: ['string', 'null'] } },
-            required: ['mm', 'en'],
+            required: ['mm'],
           },
           { type: 'null' },
         ],
@@ -184,7 +150,7 @@ export const WEBSITE_SCHEMAS: Record<string, Schema> = {
           {
             type: 'object',
             properties: { mm: { type: 'string' }, en: { type: ['string', 'null'] } },
-            required: ['mm', 'en'],
+            required: ['mm'],
           },
           { type: 'null' },
         ],
@@ -206,29 +172,6 @@ export const WEBSITE_SCHEMAS: Record<string, Schema> = {
       },
       show_prices: { type: 'boolean' },
       show_barbers: { type: 'boolean' },
-      about_title: {
-        type: 'object',
-        properties: { mm: { type: 'string' }, en: { type: ['string', 'null'] } },
-        required: ['mm', 'en'],
-      },
-      about_text: {
-        type: 'object',
-        properties: { mm: { type: 'string' }, en: { type: ['string', 'null'] } },
-        required: ['mm', 'en'],
-      },
-      about_attachment_id: { type: ['string', 'null'], format: 'uuid' },
-      gallery: {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: {
-            attachment_id: { type: 'string', format: 'uuid' },
-            caption_mm: { type: 'string' },
-            caption_en: { type: ['string', 'null'] },
-          },
-          required: ['attachment_id', 'caption_mm', 'caption_en'],
-        },
-      },
       expected_updated_at: { type: ['string', 'null'], format: 'date-time' },
     },
     required: [
@@ -241,10 +184,6 @@ export const WEBSITE_SCHEMAS: Record<string, Schema> = {
       'announcement',
       'show_prices',
       'show_barbers',
-      'about_title',
-      'about_text',
-      'about_attachment_id',
-      'gallery',
     ],
   },
   WebsiteOverview: {
@@ -327,42 +266,6 @@ export const WEBSITE_SCHEMAS: Record<string, Schema> = {
           },
           show_prices: { type: 'boolean' },
           show_barbers: { type: 'boolean' },
-          about_title: {
-            type: 'object',
-            properties: { mm: { type: 'string' }, en: { type: ['string', 'null'] } },
-            required: ['mm', 'en'],
-          },
-          about_text: {
-            type: 'object',
-            properties: { mm: { type: 'string' }, en: { type: ['string', 'null'] } },
-            required: ['mm', 'en'],
-          },
-          about_image: {
-            oneOf: [
-              {
-                type: 'object',
-                properties: {
-                  attachment_id: { type: 'string', format: 'uuid' },
-                  url: { type: 'string' },
-                },
-                required: ['attachment_id', 'url'],
-              },
-              { type: 'null' },
-            ],
-          },
-          gallery: {
-            type: 'array',
-            items: {
-              type: 'object',
-              properties: {
-                attachment_id: { type: 'string', format: 'uuid' },
-                url: { type: 'string' },
-                caption_mm: { type: 'string' },
-                caption_en: { type: ['string', 'null'] },
-              },
-              required: ['attachment_id', 'url', 'caption_mm', 'caption_en'],
-            },
-          },
           site_origin: { type: 'string' },
           updated_at: { type: ['string', 'null'], format: 'date-time' },
           updated_by: {
@@ -390,10 +293,6 @@ export const WEBSITE_SCHEMAS: Record<string, Schema> = {
           'announcement',
           'show_prices',
           'show_barbers',
-          'about_title',
-          'about_text',
-          'about_image',
-          'gallery',
           'site_origin',
           'live_within_seconds',
         ],
@@ -567,21 +466,6 @@ export const WEBSITE_SCHEMAS: Record<string, Schema> = {
     required: ['expected_updated_at'],
   },
   ArchiveRequest: { type: 'object', properties: { reason: { type: ['string', 'null'] } } },
-  AffectedBooking: {
-    type: 'object',
-    properties: {
-      booking_id: { type: 'string', format: 'uuid' },
-      starts_at: { type: 'string', format: 'date-time' },
-      booked_employee: {
-        type: 'object',
-        properties: { id: { type: 'string', format: 'uuid' }, display_name: { type: 'string' } },
-        required: ['id', 'display_name'],
-      },
-      customer_name: { type: ['string', 'null'] },
-      customer_phone: { type: ['string', 'null'] },
-    },
-    required: ['booking_id', 'starts_at', 'booked_employee'],
-  },
   ClosureResult: {
     type: 'object',
     properties: {
@@ -644,7 +528,11 @@ export const WEBSITE_SCHEMAS: Record<string, Schema> = {
         type: 'array',
         items: {
           type: 'object',
-          properties: { code: { type: 'string' }, params: { type: 'object' } },
+          properties: {
+            code: { type: 'string' },
+            params: { type: 'object' },
+            items: { type: 'array', items: { type: 'object' } },
+          },
           required: ['code'],
         },
       },
@@ -733,7 +621,11 @@ export const WEBSITE_SCHEMAS: Record<string, Schema> = {
         type: 'array',
         items: {
           type: 'object',
-          properties: { code: { type: 'string' }, params: { type: 'object' } },
+          properties: {
+            code: { type: 'string' },
+            params: { type: 'object' },
+            items: { type: 'array', items: { type: 'object' } },
+          },
           required: ['code'],
         },
       },

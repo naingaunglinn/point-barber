@@ -31,10 +31,9 @@ describe('add-website-management task 6.6 — the website schemas = OpenAPI Part
   });
 
   it('a missing member is caught (the check bites)', () => {
-    const broken = {
-      ...(generated.SiteContent as Schema),
-      properties: { show_prices: { type: 'boolean' } },
-    };
+    const content = generated.SiteContent as { properties: Record<string, Schema> };
+    const { show_prices: _removed, ...rest } = content.properties;
+    const broken = { ...content, properties: rest };
     expect(() => {
       expectParity(WEBSITE_SCHEMAS.SiteContent as Schema, broken, 'SiteContent');
     }).toThrow(/SiteContent members/);
