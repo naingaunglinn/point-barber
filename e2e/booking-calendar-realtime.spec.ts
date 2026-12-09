@@ -162,7 +162,7 @@ test.describe('add-booking-calendar-views · booking · the calendar follows the
 
       const service = sql(`SELECT id FROM services WHERE name_en = 'Haircut' LIMIT 1;`).trim();
       const made = await minApi.post('/api/v1/bookings', {
-        headers: { ...APP_HEADERS, 'Idempotency-Key': randomBytes(16).toString('hex') },
+        headers: APP_HEADERS,
         data: {
           manage_token: randomBytes(32).toString('base64url'),
           branch_id: B3,
