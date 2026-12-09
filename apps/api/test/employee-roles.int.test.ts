@@ -203,7 +203,11 @@ describe('add-role-permission-matrix · access · A role is assigned', () => {
 
 describe('add-role-permission-matrix · access · One assignment is revoked and the others stay', () => {
   it('Scenario: A manager revokes in her branch (200); a reason of 500 passes, 501 is too_big; revoked twice keeps the first time', async () => {
-    const given = await assign(E.E005, { role_id: companyEditor, scope_type: 2, branch_ids: [B3] });
+    const given = await assign(
+      E.E005,
+      { role_id: companyEditor, scope_type: 2, branch_ids: [B3] },
+      hnin,
+    );
     expect(given.status).toBe(403);
     const mine = items(await list(E.E005)).find((item) => item.role.id === teamViewer);
     const id = (mine as unknown as { id: string }).id;
