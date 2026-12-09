@@ -1,0 +1,21 @@
+{
+  "title": "ကိုယ့်ဝင်ငွေ",
+  "final_at_month_end": "လကုန်မှ အတည်ဖြစ်မယ်",
+  "today_sales": "ဒီနေ့ အရောင်း",
+  "month_sales": "တစ်လစာ အရောင်း",
+  "commissionable": "ကော်မရှင် တွက်တဲ့ အရောင်း",
+  "commissionable_help": "ကိုယ့် ကော်မရှင် plan သက်ရောက်တဲ့ ရက်နဲ့ ဆိုင်ခွဲက အရောင်းပဲ ပါပါတယ်။",
+  "estimate": "ကော်မရှင် ခန့်မှန်း",
+  "current_tier": "လက်ရှိ အဆင့် — {rate_percent}%",
+  "next_tier": "နောက်အဆင့် — {from_amount} ကစပြီး {rate_percent}%",
+  "remaining_to_next": "နောက်အဆင့် ရောက်ဖို့ {remaining_amount} လိုပါသေးတယ်",
+  "no_plan": "ကော်မရှင် plan မရှိရင် ကော်မရှင် မရပါ",
+  "final": "အတည် ကော်မရှင်",
+  "month": {
+    "previous": "ယခင်လ",
+    "next": "နောက်လ"
+  },
+  "error": {
+    "load": "ကိုယ့်ဝင်ငွေကို မဖွင့်နိုင်ပါ။"
+  }
+}
