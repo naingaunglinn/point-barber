@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Locale } from '@point/i18n';
-import { localized, systemStatusSchema, type PublicBranchSummary } from '@point/shared';
+import { localized, type PublicBranchSummary } from '@point/shared';
 import { Button, Dialog } from '@point/ui';
 
 import {
@@ -15,7 +15,6 @@ import {
   writeAddress,
 } from '../../../lib/site/booking/address';
 import { draftHasContent, useBookingDraft } from '../../../lib/site/booking/draft';
-import { isUnavailable, publicApi } from '../../../lib/site/booking/public-api';
 import {
   firstStep,
   missingFor,
@@ -31,13 +30,12 @@ import {
 } from '../../../lib/site/booking/url-state';
 import { BookingModal } from './BookingModal';
 import type { BookingSummaryModel, SummaryRow } from './BookingSummary';
-import { UnavailablePanel } from './UnavailablePanel';
 
-// The booking modal with its state (FE-BK-00 · FE-BK-12 · FE-BK-16 · design D12): the choices live in the address
+// The booking modal with its state (FE-BK-00 · FE-BK-12 · design D12): the choices live in the address
 // (`parseSelection` / `writeAddress`) and are copied to the tab's draft; the step is the modal's own. It is the lazily
 // loaded chunk the host imports. Closing with something chosen or typed asks "Leave booking?"; so does Back. Reopening
 // an empty modal over a saved draft asks "Continue your booking?". The steps themselves (B2 – B3) render into the
-// frame's body; this file decides only the frame, the questions and the unavailable panel.
+// frame's body; this file decides only the frame, the questions.
 export function BookingFlow({
   locale,
   branches,
@@ -52,7 +50,6 @@ export function BookingFlow({
 
   const [step, setStep] = useState<ModalStep>(() => firstStep(selection));
   const [asking, setAsking] = useState<'leave' | 'resume' | null>(null);
-  const [unavailable, setUnavailable] = useState(false);
   const decided = useRef(false);
   const leaving = useRef(false);
 
@@ -81,21 +78,6 @@ export function BookingFlow({
     }
     if (asking === null) select(selection);
   }, [ready, selection, asking, select]);
-
-  // FE-BK-16: maintenance mode, or a booking service that cannot be reached, replaces the steps.
-  useEffect(() => {
-    const controller = new AbortController();
-    publicApi<unknown>('/system/status', { signal: controller.signal }).then(
-      (answer) => {
-        const status = systemStatusSchema.safeParse(answer);
-        if (status.success && status.data.maintenance) setUnavailable(true);
-      },
-      (error: unknown) => {
-        if (isUnavailable(error)) setUnavailable(true);
-      },
-    );
-    return () => controller.abort();
-  }, []);
 
   const close = useCallback(() => {
     leaving.current = true;
@@ -159,9 +141,7 @@ export function BookingFlow({
             if (next !== null) goTo(next);
           },
         }}
-      >
-        {unavailable ? <UnavailablePanel locale={locale} branches={branches} /> : null}
-      </BookingModal>
+      />
       <Dialog
         open={asking === 'leave'}
         onOpenChange={(next) => (next ? undefined : setAsking(null))}

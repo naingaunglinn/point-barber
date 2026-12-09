@@ -40,8 +40,5 @@
     "barber": "Choose a barber",
     "time": "Choose a time",
     "details": "Enter your name and phone"
-  },
-  "unavailable": {
-    "call": "Call {name}"
   }
 }

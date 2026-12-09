@@ -30,8 +30,8 @@ export interface BookingModalProps {
   /** ✕, Esc, the scrim. */
   readonly onRequestClose: () => void;
   readonly summary: BookingSummaryProps;
-  /** The step's content. */
-  readonly children: ReactNode;
+  /** The step's content (the steps arrive with B2 – B3). */
+  readonly children?: ReactNode;
 }
 
 const stepState = (index: number, current: number): Step['state'] =>

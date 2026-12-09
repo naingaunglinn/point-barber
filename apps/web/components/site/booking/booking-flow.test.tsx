@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderSite } from '../../../test/render-site';
 import { branch } from '../../../test/site-fixtures';
@@ -9,39 +9,22 @@ import { EMPTY_SELECTION } from '../../../lib/site/booking/url-state';
 import { BookCta } from '../BookCta';
 import { BookingModalHost } from './BookingModalHost';
 
-// add-public-booking-modal tasks 8.1 – 8.2 · 8.4 – 8.5 — the host, the frame and its questions (FE-BK-00 · FE-BK-12 ·
-// FE-BK-16): open on ?book=1 and on /<locale>/book, "Leave booking?" for ✕ / Esc / Back, "Continue your booking?",
-// the unavailable panel.
+// add-public-booking-modal tasks 8.1 – 8.2 · 8.4 — the host, the frame and its questions (FE-BK-00 · FE-BK-12): open on ?book=1
+// and on /<locale>/book, "Leave booking?" for ✕ / Esc / Back, "Continue your booking?".
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
 const branches = [branch('B1'), branch('B2'), branch('B3')];
 const HAIRCUT = '0199a3f2-0000-7000-8000-000000000001';
-const status = (maintenance: boolean) =>
-  new Response(
-    JSON.stringify({
-      maintenance,
-      until: null,
-      message_mm: null,
-      message_en: null,
-      version: '0.1.0',
-      server_time: '2026-10-05T10:00:00+06:30',
-    }),
-  );
 
 const go = (url: string) => act(() => window.history.replaceState(null, '', url));
 const host = () => renderSite(<BookingModalHost locale="en" branches={branches} />);
 
 beforeEach(() => {
   window.sessionStorage.clear();
-  vi.stubGlobal(
-    'fetch',
-    vi.fn().mockImplementation(() => Promise.resolve(status(false))),
-  );
   router.replace.mockClear();
   go('/en');
 });
-afterEach(() => vi.unstubAllGlobals());
 
 describe('BookingModalHost', () => {
   it('stays closed on a plain page', () => {
@@ -166,26 +149,5 @@ describe('BookingModalHost', () => {
     host();
     fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
     expect(router.replace).toHaveBeenLastCalledWith('/en');
-  });
-
-  it('Scenario: maintenance ON — the unavailable panel with the branch phones replaces the steps', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockImplementation(() => Promise.resolve(status(true))),
-    );
-    go('/en?book=1&branch=B3');
-    host();
-    const panel = await screen.findByRole('alert');
-    expect(panel.textContent).toContain(
-      'Online booking is temporarily unavailable. Please call the branch.',
-    );
-    expect(panel.querySelectorAll('a[href^="tel:"]')).toHaveLength(3);
-  });
-
-  it('a lost connection shows the same panel', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
-    go('/en?book=1&branch=B3');
-    host();
-    expect(await screen.findByRole('alert')).toBeTruthy();
   });
 });
