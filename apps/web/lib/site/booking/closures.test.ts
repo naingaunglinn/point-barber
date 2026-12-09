@@ -27,4 +27,9 @@ describe('allWindowClosed', () => {
   it('uses the branch own window when it is given', () => {
     expect(allWindowClosed([closure('2026-10-05', '2026-10-11')], now, 7)).toBe(true);
   });
+  it('counts the days in Myanmar Time: 23:30 UTC is already the next day in Yangon', () => {
+    const lateUtc = new Date('2026-10-05T23:30:00Z'); // 06/Oct 06:00 in Yangon
+    expect(allWindowClosed([closure('2026-10-06', '2026-10-19')], lateUtc)).toBe(true);
+    expect(allWindowClosed([closure('2026-10-05', '2026-10-18')], lateUtc)).toBe(false);
+  });
 });
