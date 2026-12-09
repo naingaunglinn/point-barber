@@ -101,9 +101,10 @@ test.describe('add-booking-config-warnings · the booking warnings on the screen
 
       const alert = page.getByTestId('booking-warning-service_inactive_with_bookings');
       await expect(alert).toBeVisible();
-      await expect(alert).toContainText(
-        'still hold this service. They are kept — move or cancel them if needed.',
-      );
+      // The count decides the verb (design D8: "1 booking still holds…" / "2 bookings still hold…"): assert the
+      // part that does not depend on it.
+      await expect(alert).toContainText(/bookings? still holds? this service\./);
+      await expect(alert).toContainText('They are kept — move or cancel them if needed.');
       // One line for every future BOOKED booking that holds Shave: this file's and any other the stack holds.
       const held = Number(
         sql(
