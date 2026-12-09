@@ -357,6 +357,26 @@ export const resolveSchema = z
         input: reason,
       });
     }
+    // A leave is named only by LEAVE: any other status with `leave_id` or `create_leave` is refused, so no leave is
+    // made for an exception that is not resolved as leave (400 `validation`, review of 08/Dec/2026).
+    if (status !== AttendanceExceptionStatus.LEAVE) {
+      if (leaveId !== undefined && leaveId !== null) {
+        ctx.issues.push({
+          code: 'custom',
+          message: 'leave_id belongs to status 4 only',
+          path: ['leave_id'],
+          input: leaveId,
+        });
+      }
+      if (create !== undefined && create !== null) {
+        ctx.issues.push({
+          code: 'custom',
+          message: 'create_leave belongs to status 4 only',
+          path: ['create_leave'],
+          input: create,
+        });
+      }
+    }
     if (status === AttendanceExceptionStatus.LEAVE) {
       const given =
         Number(leaveId !== undefined && leaveId !== null) +

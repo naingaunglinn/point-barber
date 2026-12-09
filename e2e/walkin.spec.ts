@@ -292,6 +292,11 @@ test.describe('14.7 One tap, one row — double taps and a lost reply', () => {
     const payments = countOf('payments', PEOPLE.aung);
     await page.getByTestId('pay-CASH').dblclick();
     await expect(page.getByTestId('finish-submit')).toBeVisible();
+    // The count is read from the database, once, right after `finish-submit` showed; CI run 47980984585 read 14 rows
+    // where 15 were expected, so the row was not there yet. Wait for the first new row, then count: still exactly one.
+    await expect
+      .poll(() => countOf('payments', PEOPLE.aung), { timeout: 10_000 })
+      .toBeGreaterThan(payments);
     expect(countOf('payments', PEOPLE.aung)).toBe(payments + 1);
     await finishSkip(page);
     await context.close();

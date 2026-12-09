@@ -15,11 +15,20 @@ const LEVELS: ReadonlyMap<PermissionCode, PermissionLevel> = new Map(
   PERMISSIONS.map((entry) => [entry.code, entry.level]),
 );
 
+const PRIVATE_CODES: ReadonlySet<string> = new Set(
+  PERMISSIONS.filter((entry) => entry.level === 'private').map((entry) => entry.code),
+);
+
 /** The data level of a code: how far a grant of it reaches (ADR-012 · API-PERM-07). */
 export function permissionLevel(code: PermissionCode): PermissionLevel {
   const level = LEVELS.get(code);
   if (level === undefined) throw new Error(`unknown permission code ${code}`);
   return level;
+}
+
+/** The code is in the catalogue at level `private` (a branch-scope grant of it reaches nothing); false for any other code. */
+export function isPrivateCode(code: string): boolean {
+  return PRIVATE_CODES.has(code);
 }
 
 type Entry = (typeof PERMISSION_ENTRIES)[number];

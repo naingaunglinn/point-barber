@@ -25,6 +25,32 @@
       "label": "Barber",
       "empty": "No barber is available for this choice.",
       "cleared": "The barber you chose is not available for this choice. Pick another barber."
+    },
+    "saved": "Booking saved",
+    "save": "Save",
+    "services": {
+      "label": "Services",
+      "add": "Add service",
+      "pickerTitle": "Add a service",
+      "search": "Search services",
+      "empty": "No service is sold here.",
+      "options": "Options",
+      "optionsFailed": "The options could not be loaded.",
+      "detail": "{price} · {duration} · {buffer} min buffer",
+      "remove": "Remove {name}"
+    },
+    "date": {
+      "label": "Date and time",
+      "time": "Start time",
+      "wait": "Choose a barber and a service to see the available times.",
+      "state": {
+        "available": "Available",
+        "full": "Full",
+        "closed": "Closed"
+      }
+    },
+    "slot": {
+      "pickAnotherBarber": "Pick another barber"
     }
   },
   "nav": {

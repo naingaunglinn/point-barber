@@ -11,7 +11,8 @@ import { requestMeta } from '../sign-in/sign-in.service.js';
 import { GoogleSignIn, STATE_COOKIE, STATE_COOKIE_PATH } from './google.service.js';
 
 // P1.AUTH.03 / 04 (design D7): two GET routes of the browser flow, so the CSRF rule does not apply.
-// The state cookie lives 10 minutes on the Google paths only and is cleared by every callback.
+// The state cookie lives 10 minutes on the Google paths only and is cleared by every callback. A
+// `shell` flow sets no session cookie: the session is parked for POST /v1/auth/handoff.
 
 const stateCookie = (value: string, maxAge: number, secure: boolean): string =>
   [
@@ -37,7 +38,7 @@ export class GoogleController {
     @ZQuery(googleStartQuerySchema) query: GoogleStartQuery,
     @Res() res: Response,
   ): Promise<void> {
-    const { location, state } = await this.google.start(query.return_to);
+    const { location, state } = await this.google.start(query);
     res.append('Set-Cookie', stateCookie(state, 600, this.config.env.SESSION_COOKIE_SECURE));
     res.redirect(302, location);
   }
@@ -55,7 +56,9 @@ export class GoogleController {
       requestMeta(replacesToken === undefined ? {} : { replacesToken }),
     );
     res.append('Set-Cookie', stateCookie('', 0, secure));
-    if (result.ok) res.append('Set-Cookie', sessionCookie(result.token, secure));
+    if (result.ok && result.token !== null) {
+      res.append('Set-Cookie', sessionCookie(result.token, secure));
+    }
     res.redirect(302, result.location);
   }
 }

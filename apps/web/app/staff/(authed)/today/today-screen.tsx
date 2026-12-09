@@ -6,6 +6,7 @@ import { todayMmt } from '@point/shared';
 import { DateText, PageHeader, useGuardedRouter, useNow } from '@point/ui';
 
 import { NextBookingsToday } from '../../../../components/booking/NextBookingsToday';
+import { EarningsTile } from '../../../../components/earnings/EarningsTile';
 import { ClockChip } from '../../../../components/attendance/ClockChip';
 import { StaffOfflineBanner } from '../../../../components/pos/OfflineHelp';
 import { TodayList } from '../../../../components/pos/TodayList';
@@ -20,7 +21,8 @@ import { useRealtime } from '../../../../lib/realtime/use-realtime';
 // the way in where the bottom navigation is not shown), and "In progress" — my open visits, oldest
 // first. A card's next action opens its sale; ＋ Start opens the arrival step. The page title is the
 // screen's name (WCAG 2.4.2 · AD-A11Y-01 — task 13.8). After "In progress" come the transfers to receive
-// (add-stock-transfers task 6.6 · AD-TODAY-02): one card for each SENT transfer the caller may receive.
+// (add-stock-transfers task 6.6 · AD-TODAY-02): one card for each SENT transfer the caller may receive. The earnings
+// tile (add-commission-estimate task 3.4 · AD-TODAY-01 item 6) comes last, only while the own-earnings flag is ON.
 export function TodayScreen() {
   const t = useTranslations('today');
   const router = useGuardedRouter();
@@ -49,6 +51,7 @@ export function TodayScreen() {
       />
       <NextBookingsToday />
       <TodayTransfers />
+      <EarningsTile />
     </div>
   );
 }

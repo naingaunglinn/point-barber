@@ -1,5 +1,10 @@
+import 'reflect-metadata';
+
+import { RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA, MODULE_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
 import { describe, expect, it } from 'vitest';
 
+import { AppModule } from '../app.module.js';
 import { buildOpenApiDocument } from './document.js';
 
 // Task 4.20 — the generated Problem and SystemStatus schemas have the required members and types of
@@ -59,147 +64,73 @@ function formatOf(schema: Schema): string | undefined {
   return (schema.anyOf as Schema[] | undefined)?.map(formatOf).find((f) => f !== undefined);
 }
 
+type Constructor = abstract new (...args: never[]) => unknown;
+const METHODS = new Set(['get', 'post', 'put', 'patch', 'delete']);
+const VERB: Record<number, string> = {
+  [RequestMethod.GET]: 'GET',
+  [RequestMethod.POST]: 'POST',
+  [RequestMethod.PUT]: 'PUT',
+  [RequestMethod.PATCH]: 'PATCH',
+  [RequestMethod.DELETE]: 'DELETE',
+};
+
+/** `"GET /branches/{id}"` of every handler reachable from a module: the route table in OpenAPI's spelling. */
+function routeTable(module: Constructor, seen = new Set<Constructor>()): Set<string> {
+  const table = new Set<string>();
+  if (seen.has(module)) return table;
+  seen.add(module);
+  const controllers = (Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, module) ??
+    []) as Constructor[];
+  for (const controller of controllers) {
+    const base = String(Reflect.getMetadata(PATH_METADATA, controller) ?? '');
+    const prototype = controller.prototype as Record<string, unknown>;
+    for (const name of Object.getOwnPropertyNames(prototype)) {
+      const handler = prototype[name];
+      if (typeof handler !== 'function' || !Reflect.hasMetadata(METHOD_METADATA, handler)) continue;
+      const verb = VERB[Number(Reflect.getMetadata(METHOD_METADATA, handler))];
+      const own = String(Reflect.getMetadata(PATH_METADATA, handler) ?? '');
+      const path = `/${base}/${own}`
+        .replace(/\/+/g, '/')
+        .replace(/\/$/, '')
+        .replace(/^\/v1/, '')
+        .replace(/:([A-Za-z_]+)/g, '{$1}');
+      if (verb !== undefined) table.add(`${verb} ${path}`);
+    }
+  }
+  const imports = (Reflect.getMetadata(MODULE_METADATA.IMPORTS, module) ?? []) as Constructor[];
+  for (const child of imports) for (const route of routeTable(child, seen)) table.add(route);
+  return table;
+}
+
+// Documented before its controller exists (add-discount-codes A2b: the sale link; the controller comes with the
+// checkout part). Delete the entry when the route is served; an entry that is served is harmless.
+const AHEAD_OF_ITS_CONTROLLER = new Set([
+  'POST /sales/{id}/discount-code',
+  'DELETE /sales/{id}/discount-code',
+]);
+
 const document = buildOpenApiDocument('0.1.0');
 const schemas = (document.components as { schemas: Record<string, Schema> }).schemas;
 
 describe('generated OpenAPI document (task 4.20 · design D5)', () => {
-  it('serves under /api/v1 with the two paths of this change and the company of add-company-profile', () => {
+  it('serves under /api/v1', () => {
     expect(document.servers).toStrictEqual([{ url: '/api/v1' }]);
-    expect(Object.keys(document.paths as object).sort()).toStrictEqual([
-      // add-attendance-records task 1.5 — P5.ATR.01 – 09 and P5.EXC.01 – 02.
-      '/attendance/evidence',
-      '/attendance/exceptions',
-      '/attendance/exceptions/{id}/resolve',
-      '/attendance/records',
-      '/attendance/records/{id}',
-      '/attendance/records/{id}/clock-out',
-      '/attendance/records/{id}/void',
-      '/attendance/summary',
-      '/attendance/today',
-      // add-booking-cancel-reasons A2 / A3 — P3.CRS.01 – 05.
-      '/booking-cancel-reasons',
-      '/booking-cancel-reasons/order',
-      '/booking-cancel-reasons/{id}',
-      '/booking-cancel-reasons/{id}/archive',
-      // add-branch-management task 3.12 — P1.BR.02 – 05.
-      '/branches',
-      '/branches/{id}',
-      // add-attendance-clock A2 — P5.QR.01 – 03.
-      '/branches/{id}/attendance-qr',
-      '/branches/{id}/attendance-qr/revoke',
-      '/branches/{id}/status',
-      // add-commission-plans A2 — P5.COM.01 and P5.COM.02.
-      '/commission-plans',
-      '/commission-plans/{id}',
-      '/commission-plans/{id}/archive',
-      '/commission-plans/{id}/new-version',
-      '/commission-plans/{id}/restore',
-      '/company',
-      // add-customer-management task 3.13 — P3.CUS.01 and P3.CUS.03 – 09.
-      '/customers',
-      '/customers/{id}',
-      '/customers/{id}/archive',
-      '/customers/{id}/restore',
-      '/customers/{id}/status',
-      '/customers/{id}/timeline',
-      // add-discount-codes A2b — discount code edit, archive, restore, checkout list, sale link.
-      '/discount-codes',
-      '/discount-codes/available',
-      '/discount-codes/{id}',
-      '/discount-codes/{id}/archive',
-      '/discount-codes/{id}/restore',
-      '/health',
-      // add-leave-types task 2.11 — P2.LVT.01 – 04.
-      '/leave-types',
-      '/leave-types/{id}',
-      '/leave-types/{id}/archive',
-      // add-leave-requests task 5.1 — P2.LV.01 – 09.
-      '/leaves',
-      '/leaves/{id}',
-      '/leaves/{id}/affected-bookings',
-      '/leaves/{id}/approve',
-      '/leaves/{id}/cancel',
-      '/leaves/{id}/reject',
-      // add-attendance-clock A3 / A4 — P5.ATT.01 – 04.
-      '/me/attendance',
-      '/me/attendance/clock-in',
-      '/me/attendance/clock-out',
-      '/me/attendance/status',
-      '/me/leaves',
-      // add-stock-transfers task 4.6 — P6.TRF.02.
-      '/me/stock-transfers',
-      // add-payroll-runs A2b — P5.RUN.01 – 03 and 15.
-      '/payroll-runs',
-      '/payroll-runs/{id}',
-      '/payroll-runs/{id}/cancel',
-      '/product-categories',
-      '/product-categories/order',
-      '/product-categories/{id}',
-      '/product-categories/{id}/archive',
-      '/product-categories/{id}/restore',
-      '/products',
-      '/products/{id}',
-      '/products/{id}/archive',
-      '/products/{id}/restore',
-      // add-purchases task 4.8 — P6.PUR.01 – 08.
-      '/purchases',
-      '/purchases/{id}',
-      '/purchases/{id}/cancel',
-      '/purchases/{id}/items',
-      '/purchases/{id}/post',
-      '/purchases/{id}/request-post',
-      // add-settings-store task 3.12 — P1.SET.01 – 05.
-      // add-reports-sales task 1.12 — P8.RPT.01 – .06.
-      '/reports',
-      '/reports/attendance-leave',
-      '/reports/barber-performance',
-      '/reports/bookings-customers',
-      '/reports/closing-cash',
-      '/reports/commission-payroll',
-      '/reports/discounts-refunds',
-      '/reports/payments',
-      '/reports/sales',
-      '/reports/stock',
-      '/sales/{id}/discount-code',
-      // add-price-override A — price override endpoint.
-      '/sales/{id}/items/{item_id}/price',
-      // add-global-search A1 — P1.SYS.04.
-      '/search',
-      '/settings',
-      '/settings/effective',
-      '/settings/{key}',
-      '/settings/{key}/history',
-      '/settings/{key}/reset',
-      '/stock-adjustment-reasons',
-      '/stock-adjustment-reasons/order',
-      '/stock-adjustment-reasons/{id}',
-      '/stock-adjustment-reasons/{id}/status',
-      // add-stock-counts task 4.5 — P6.CNT.01 – 08.
-      '/stock-counts',
-      '/stock-counts/{id}',
-      '/stock-counts/{id}/cancel',
-      '/stock-counts/{id}/items',
-      '/stock-counts/{id}/post',
-      '/stock-counts/{id}/review',
-      // add-stock-transfers task 4.6 — P6.TRF.01 and P6.TRF.03 – 09.
-      '/stock-transfers',
-      '/stock-transfers/{id}',
-      '/stock-transfers/{id}/cancel',
-      '/stock-transfers/{id}/items',
-      '/stock-transfers/{id}/receive',
-      '/stock-transfers/{id}/send',
-      '/suppliers',
-      // add-purchases task 4.8 — P6.SUP.02.
-      '/suppliers/picker',
-      '/suppliers/{id}',
-      '/suppliers/{id}/archive',
-      '/suppliers/{id}/restore',
-      // add-jobs-panel task 2.6 — P1.SYS.05.
-      '/system/jobs',
-      // add-settings-store task 4.1 — P1.SYS.03.
-      '/system/maintenance',
-      '/system/status',
-    ]);
+    const paths = Object.keys(document.paths as object);
+    expect(paths).toEqual(expect.arrayContaining(['/health', '/system/status', '/company']));
+  });
+
+  // Every documented operation is a route of AppModule, read from the controllers' decorators: a new endpoint adds
+  // nothing here (a hand-written list of every path broke each PR that added a route — #339, #354, #369).
+  it('documents no operation that no controller serves', () => {
+    const served = routeTable(AppModule);
+    const paths = document.paths as Record<string, Record<string, unknown>>;
+    const unserved = Object.entries(paths).flatMap(([path, operations]) =>
+      Object.keys(operations)
+        .filter((method) => METHODS.has(method))
+        .map((method) => `${method.toUpperCase()} ${path}`)
+        .filter((operation) => !served.has(operation) && !AHEAD_OF_ITS_CONTROLLER.has(operation)),
+    );
+    expect(unserved).toStrictEqual([]);
   });
 
   // add-customer-management task 3.13 — the eight operations with Part 3's operation ids.

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { ACCESS_METADATA } from '../../../common/access/public.decorator.js';
 import { RolesController } from './roles.controller.js';
 
-// add-role-permission-matrix task 2.5 — the three read routes of design D2, each with exactly one access
+// add-role-permission-matrix task 2.5 — the seven role routes of design D2, each with exactly one access
 // declaration (API-PERM-02), read from the decorators' metadata: no database, no application start.
 
 const VERBS: Record<number, string> = {
@@ -32,8 +32,8 @@ const ROUTES = Object.getOwnPropertyNames(prototype)
   });
 
 describe('add-role-permission-matrix · the role read routes (design D2)', () => {
-  it('has 3 routes, each with exactly one access declaration', () => {
-    expect(ROUTES).toHaveLength(3);
+  it('has 7 routes, each with exactly one access declaration', () => {
+    expect(ROUTES).toHaveLength(7);
     for (const { access } of ROUTES) expect(access).toBeTypeOf('object');
   });
 
@@ -42,6 +42,11 @@ describe('add-role-permission-matrix · the role read routes (design D2)', () =>
       'GET /v1/permissions': { kind: 'canView', module: 'role', or: ['employee.view'] },
       'GET /v1/roles': { kind: 'canView', module: 'role', or: ['employee.view'] },
       'GET /v1/roles/:id': { kind: 'canView', module: 'role' },
+      // The writes are company master (P1-RULE-13): the code at company scope.
+      'POST /v1/roles': { kind: 'can', code: 'role.create', level: 'company' },
+      'PATCH /v1/roles/:id': { kind: 'can', code: 'role.update', level: 'company' },
+      'PUT /v1/roles/:id/permissions': { kind: 'can', code: 'role.update', level: 'company' },
+      'POST /v1/roles/:id/archive': { kind: 'can', code: 'role.delete', level: 'company' },
     });
   });
 });
