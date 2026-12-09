@@ -1,4 +1,4 @@
-import { type Locale, formatDate, formatTime } from '@point/shared';
+import { DayPortion, LeaveStatus, type Locale, formatDate, formatTime } from '@point/shared';
 
 // The text of one notification, in the viewer's language, from its key (add-notifications-inbox spec
 // "Notification text is rendered in the viewer's language from the key" · design D12 · D-PLT-03 ·
@@ -48,11 +48,63 @@ function paramsOf(
   return params;
 }
 
+const LEAVE_PREFIX = 'notification.leave.';
+/** The company's half-day cut-off until `/me` says otherwise (`leave.half_day_cutoff_time`, D-LV-05). */
+export const DEFAULT_HALF_DAY_CUTOFF = '13:00';
+/** Between two dates of a range (AD-FMT-02). */
+const RANGE = ' – ';
+
+const textOf = (value: unknown): string | undefined =>
+  typeof value === 'string' && value !== '' ? value : undefined;
+
+/**
+ * The parameters of the three `notification.leave.*` sentences (add-leave-requests design D9 payload + the
+ * `employee_name` of lead decision L1 · D12 texts): `{employee}` is `employee_name` (empty for a row stored
+ * before it existed), `{dates}` is the date or the range as the screens write it, a half day followed by its
+ * portion label in parentheses, and `{status}` is the word of an approve or a reject.
+ */
+function leaveParamsOf(
+  payload: Readonly<Record<string, unknown>>,
+  t: Translator,
+  locale: Locale,
+  cutoff: string,
+): Record<string, string> {
+  const start = textOf(payload['start_date']);
+  const end = textOf(payload['end_date']) ?? start;
+  let dates = '';
+  if (start !== undefined && end !== undefined) {
+    dates =
+      start === end
+        ? formatDate(start, { locale })
+        : [start, end].map((day) => formatDate(day, { locale })).join(RANGE);
+    const time = formatTime(cutoff, { locale });
+    if (payload['day_portion'] === DayPortion.MORNING) {
+      dates += ` (${t('leave.portion.morningUntil', { time })})`;
+    } else if (payload['day_portion'] === DayPortion.AFTERNOON) {
+      dates += ` (${t('leave.portion.afternoonFrom', { time })})`;
+    }
+  }
+  const status =
+    payload['status'] === LeaveStatus.APPROVED
+      ? t(`${LEAVE_PREFIX}status.approved`)
+      : payload['status'] === LeaveStatus.REJECTED
+        ? t(`${LEAVE_PREFIX}status.rejected`)
+        : '';
+  return { employee: textOf(payload['employee_name']) ?? '', dates, status };
+}
+
 export function renderNotification(
   row: NotificationText,
   t: Translator,
-  { locale }: { readonly locale: Locale },
+  {
+    locale,
+    halfDayCutoff = DEFAULT_HALF_DAY_CUTOFF,
+  }: { readonly locale: Locale; readonly halfDayCutoff?: string },
 ): string {
   if (!t.has(row.template_key)) return t(UNKNOWN_KEY);
-  return t(row.template_key, paramsOf(row.payload, t, locale));
+  const params = paramsOf(row.payload, t, locale);
+  if (row.template_key.startsWith(LEAVE_PREFIX)) {
+    Object.assign(params, leaveParamsOf(row.payload, t, locale, halfDayCutoff));
+  }
+  return t(row.template_key, params);
 }

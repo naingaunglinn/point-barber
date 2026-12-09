@@ -8,7 +8,11 @@
   "leave": {
     "requested": "{employee} asked for leave on {dates}.",
     "decided": "Your leave on {dates} was {status}.",
-    "cancelled": "The leave of {employee} on {dates} was cancelled."
+    "cancelled": "The leave of {employee} on {dates} was cancelled.",
+    "status": {
+      "approved": "approved",
+      "rejected": "rejected"
+    }
   },
   "login": {
     "new_device": "New sign-in on {device_label} on {at_date} at {at_time}."

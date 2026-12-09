@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { Locale, Notification, NotificationItem } from '@point/shared';
 import { NotificationBell, useGuardedRouter } from '@point/ui';
 
+import { cutoffOf } from '../leave/format';
+import { useMe } from '../session/use-me';
 import { useNotificationEvents } from './events';
 import { useNotificationWrites } from './mutations';
 import { useNotificationList, useUnreadCount } from './queries';
@@ -21,6 +23,7 @@ export function NotificationBellContainer() {
   const t = useTranslations() as unknown as Translator;
   const locale: Locale = useLocale() === 'my' ? 'my' : 'en';
   const router = useGuardedRouter();
+  const halfDayCutoff = cutoffOf(useMe().data);
   const list = useNotificationList();
   const count = useUnreadCount();
   useNotificationEvents(locale);
@@ -29,7 +32,7 @@ export function NotificationBellContainer() {
   const items: NotificationItem[] = rows.map((row) => ({
     id: row.id,
     category: row.category,
-    text: renderNotification(row, t, { locale }),
+    text: renderNotification(row, t, { locale, halfDayCutoff }),
     created_at: row.created_at,
     read: row.read_at !== null,
     href: row.link_path,

@@ -3,12 +3,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 
-import { type Locale, type NotificationList } from '@point/shared';
+import { type Locale, type MeResponse, type NotificationList } from '@point/shared';
 import { toast } from '@point/ui';
 
 import { api } from '../api/client';
+import { cutoffOf } from '../leave/format';
 import type { RealtimeMap } from '../realtime/hub';
 import { useRealtime } from '../realtime/use-realtime';
+import { ME_QUERY_KEY } from '../session/use-me';
 import { type Translator, renderNotification } from './render';
 import { notificationKeys } from './notifications.keys';
 import { notificationPagePath } from './queries';
@@ -46,7 +48,11 @@ export function useNotificationEvents(locale: Locale): void {
             })
             .then((page) => {
               const row = page.items.find((item) => item.id === id);
-              if (row !== undefined) toast.success(renderNotification(row, t, { locale }));
+              // The cut-off is read from the `/me` the session layer already holds (no request of its own).
+              const halfDayCutoff = cutoffOf(client.getQueryData<MeResponse>(ME_QUERY_KEY));
+              if (row !== undefined) {
+                toast.success(renderNotification(row, t, { locale, halfDayCutoff }));
+              }
             })
             // The refetch of the bell shows the row anyway; a failed fetch just shows no toast.
             .catch(() => undefined);

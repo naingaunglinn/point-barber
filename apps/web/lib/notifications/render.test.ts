@@ -2,6 +2,7 @@ import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 
 import { type Locale, loadMessages } from '@point/i18n';
+import { DayPortion, LeaveStatus } from '@point/shared';
 
 import { type Translator, renderNotification } from './render';
 
@@ -15,6 +16,16 @@ function translator(locale: Locale): Translator {
 const render = (locale: Locale, template_key: string, payload: Record<string, unknown>) =>
   renderNotification({ template_key, payload }, translator(locale), { locale });
 
+// What `LeaveNotifier` stores (`leave.requested` of Ko Aung's 08/Oct/2026 full-day request; design D9 + employee_name).
+const STORED = {
+  leave_id: '0199a3f2-0000-7000-8001-0000000000e1',
+  employee_id: '0199a3f2-0000-7000-8001-0000000000e4',
+  start_date: '2026-10-08',
+  end_date: '2026-10-08',
+  day_portion: DayPortion.FULL,
+  status: LeaveStatus.PENDING,
+  employee_name: 'ကိုအောင်',
+};
 const DEVICE = { device_label: 'Windows · Chrome', at: '2026-10-04T17:30:00+06:30' };
 
 describe('add-notifications-inbox · renderNotification', () => {
@@ -42,11 +53,56 @@ describe('add-notifications-inbox · renderNotification', () => {
     expect(render('my', 'notification.future.type', {})).toBe('အသိပေးချက် အသစ် ရှိပါတယ်။');
   });
 
-  it('Scenario: A Myanmar customer name shows as stored, in both languages', () => {
-    // `leave.requested` is the nearest installed template with a name parameter.
-    const payload = { employee: 'မသီရိ', dates: '08/Oct/2026' };
-    expect(render('en', 'notification.leave.requested', payload)).toContain('မသီရိ');
-    expect(render('my', 'notification.leave.requested', payload)).toContain('မသီရိ');
+  it('Scenario: A Myanmar employee name shows as stored, in both languages', () => {
+    expect(render('en', 'notification.leave.requested', STORED)).toBe(
+      'ကိုအောင် asked for leave on 08/Oct/2026.',
+    );
+    expect(render('my', 'notification.leave.requested', STORED)).toBe(
+      'ကိုအောင် က 08/Oct/2026 ခွင့် တင်ထားပါတယ်။',
+    );
+  });
+
+  it('Scenario: The leave sentences are rendered from the payload the leave notifier stores (not the key)', () => {
+    const range = { ...STORED, end_date: '2026-10-10' };
+    expect(render('en', 'notification.leave.requested', range)).toBe(
+      'ကိုအောင် asked for leave on 08/Oct/2026 – 10/Oct/2026.',
+    );
+    expect(render('en', 'notification.leave.cancelled', range)).toBe(
+      'The leave of ကိုအောင် on 08/Oct/2026 – 10/Oct/2026 was cancelled.',
+    );
+    expect(
+      render('en', 'notification.leave.decided', { ...STORED, status: LeaveStatus.APPROVED }),
+    ).toBe('Your leave on 08/Oct/2026 was approved.');
+    expect(
+      render('en', 'notification.leave.decided', { ...STORED, status: LeaveStatus.REJECTED }),
+    ).toBe('Your leave on 08/Oct/2026 was rejected.');
+    expect(
+      render('my', 'notification.leave.decided', { ...STORED, status: LeaveStatus.REJECTED }),
+    ).toBe('သင့်ရဲ့ 08/Oct/2026 ခွင့်ကို ငြင်းလိုက်ပါပြီ။');
+  });
+
+  it('Scenario: A half day names its portion with the cut-off of the company', () => {
+    const half = { ...STORED, day_portion: DayPortion.MORNING };
+    expect(render('en', 'notification.leave.requested', half)).toBe(
+      'ကိုအောင် asked for leave on 08/Oct/2026 (Morning (until 1:00 PM)).',
+    );
+    expect(
+      renderNotification(
+        {
+          template_key: 'notification.leave.requested',
+          payload: { ...STORED, day_portion: DayPortion.AFTERNOON },
+        },
+        translator('en'),
+        { locale: 'en', halfDayCutoff: '12:30' },
+      ),
+    ).toBe('ကိုအောင် asked for leave on 08/Oct/2026 (Afternoon (from 12:30 PM)).');
+  });
+
+  it('A row stored before `employee_name` existed renders with an empty name, never the key', () => {
+    const { employee_name: _name, ...before } = STORED;
+    const text = render('en', 'notification.leave.requested', before);
+    expect(text).not.toContain('notification.');
+    expect(text.trim()).toBe('asked for leave on 08/Oct/2026.');
   });
 
   it('a timestamp at +00:00 shows in Asia/Yangon (shifted by 6 h 30 min)', () => {
