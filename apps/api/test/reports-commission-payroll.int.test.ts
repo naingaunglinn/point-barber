@@ -267,14 +267,24 @@ describe('add-reports-operations · reports-dashboards · Report ⑦ flags month
     const own = await get('E001', `?${OCTOBER}&employee_id=${AUNG}`);
     expect(own.body.detail.rows).toHaveLength(1);
     expect(own.body.detail.rows[0]).toMatchObject({ commission: 3_600, reversal: -1_500 });
-    // `branch_id` goes to the preview, which narrows by the branch of the plan assignment (P5.CMS.01): Ko Aung's
-    // assignment covers every branch, so it has no item at B3 — only the REVERSAL line of B3 remains (a question
-    // for the lead, see the PR). At B1 there is nothing at all.
+    // Owner OP-M3 = A, "split by the branch of the sale" (#40 comment 7547233701): the preview is read without
+    // `branch_id` and each item is split into its sale lines; Ko Aung's all-branches plan has every October line at B3.
     const at = await get('E001', `?${OCTOBER}&branch_id=${B3}&employee_id=${AUNG}`);
     expect(at.body.detail.rows).toHaveLength(1);
-    expect(at.body.detail.rows[0]).toMatchObject({ commission: 0, reversal: -1_500, gross: null });
+    expect(at.body.detail.rows[0]).toMatchObject({
+      commissionable: 24_000,
+      tier_reached: 1,
+      commission: 3_600,
+      reversal: -1_500,
+      gross: null,
+    });
     const other = await get('E001', `?${OCTOBER}&branch_id=${B1}&employee_id=${AUNG}`);
-    expect(other.body.detail.rows).toStrictEqual([]);
+    expect(other.body.detail.rows).toHaveLength(1);
+    expect(other.body.detail.rows[0]).toMatchObject({
+      commissionable: 0,
+      commission: 0,
+      reversal: 0,
+    });
   });
 });
 
