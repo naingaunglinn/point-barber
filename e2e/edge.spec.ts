@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { expect, test } from './fixtures.js';
+import { gotoAfterNetworkChange } from './helpers/goto.js';
 import { looseObject, parseJsonText, readJson } from './helpers/json.js';
 import { rawRequest } from './helpers/raw-request.js';
 import { withServiceEnv } from './helpers/stack.js';
@@ -373,21 +374,21 @@ test.describe('edge: configuration whose requirement arrives with a later change
 // nothing from the web app either (design D11).
 test.describe('add-repo-scaffold · platform-runtime · The Host header selects the route tree', () => {
   test('Scenario: The staff tree cannot be opened through the public host', async ({ page }) => {
-    const res = await page.goto(`${SITE_ORIGIN}/staff`);
+    const res = await gotoAfterNetworkChange(page, `${SITE_ORIGIN}/staff`);
     expect(res?.status()).toBe(404);
     await expect(page.locator('[data-testid="login-email"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="today"]')).toHaveCount(0);
   });
 
   test('Scenario: The site tree cannot be opened through the staff host', async ({ page }) => {
-    const res = await page.goto(`${APP_ORIGIN}/site`);
+    const res = await gotoAfterNetworkChange(page, `${APP_ORIGIN}/site`);
     expect(res?.status()).toBe(404);
     await expect(page.locator('[data-testid="site-home"]')).toHaveCount(0);
   });
 
   test("Scenario: A tree's own folder name is not a public path", async ({ page }) => {
     for (const url of [`${SITE_ORIGIN}/site`, `${APP_ORIGIN}/staff/today`]) {
-      const res = await page.goto(url);
+      const res = await gotoAfterNetworkChange(page, url);
       expect(res?.status(), url).toBe(404);
     }
   });
