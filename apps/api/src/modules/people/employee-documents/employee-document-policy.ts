@@ -48,5 +48,14 @@ export const employeeDocumentPolicy = (): AttachmentPolicy => ({
         download: request.download,
       },
     }),
+    // P8-RULE-20 · owner OC3 = B: a removal also writes this row, beside the default `attachment.remove` row
+    // (P8.ATT.05 declares both actions). `branch_id` stays NULL; the reason is the one the caller gave.
+    remove: (_caller, row, reason) => ({
+      action: EMPLOYEE_DOCUMENT_ACTION.REMOVE,
+      entity_type: 'employees',
+      entity_id: row.entity_id,
+      after: { attachment_id: row.id, file_name: row.file_name },
+      reason,
+    }),
   },
 });

@@ -40,9 +40,20 @@ const withGrants = <T>(assignments: AssignmentRow[], fn: () => T): T =>
 const policy = employeeDocumentPolicy();
 
 describe('the ("employees", 1) policy', () => {
-  it('is the pair of the employee documents, with a view audit and no other', () => {
+  it('is the pair of the employee documents, with a view audit and a remove audit', () => {
     expect([policy.entity_type, policy.kind]).toStrictEqual(['employees', 1]);
-    expect(Object.keys(policy.audit ?? {})).toStrictEqual(['url']);
+    expect(Object.keys(policy.audit ?? {})).toStrictEqual(['url', 'remove']);
+  });
+
+  it('audit.remove is employee.document_remove of the employee, with the file and the reason (task 5.2)', () => {
+    const file = { id: 'a1', entity_id: 'e4', file_name: 'nrc-front.pdf' } as AttachmentRow;
+    expect(policy.audit?.remove?.(ZIN, file, 'Wrong scan')).toStrictEqual({
+      action: 'employee.document_remove',
+      entity_type: 'employees',
+      entity_id: 'e4',
+      after: { attachment_id: 'a1', file_name: 'nrc-front.pdf' },
+      reason: 'Wrong scan',
+    });
   });
 
   it('a company-scope holder reads and removes', async () => {
