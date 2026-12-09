@@ -5,7 +5,8 @@
     "button": "ထည့်မည်",
     "step1": "ဒီ app ကို Chrome မှာ ဖွင့်ပါ။",
     "step2": "ညာဘက် အပေါ်က ⋮ ကို နှိပ်ပါ။",
-    "step3": "\"Install app\" ဒါမှမဟုတ် \"Add to Home screen\" ကို နှိပ်ပါ။"
+    "step3": "\"Install app\" ဒါမှမဟုတ် \"Add to Home screen\" ကို နှိပ်ပါ။",
+    "apk": "Receipt print ထုတ်နိုင်တဲ့ Android app ကို admin က ဖုန်းမှာ ထည့်ပေးပါတယ်။"
   },
   "ios": {
     "title": "iPhone",
