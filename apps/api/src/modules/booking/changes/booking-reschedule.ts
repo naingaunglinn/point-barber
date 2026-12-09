@@ -39,6 +39,26 @@ import { SlotRelease } from './slot-release.js';
 export const BOOKING_RESCHEDULE = 'booking.reschedule';
 
 /** The answer of the confirm: the booking and the (always empty) warnings — no warning code is defined (P3.BKG.08). */
+/** The staff `RescheduleRequest`, or the manage link's mapped one, whose `expected_updated_at` is optional (P3.PUB.11). */
+export type RescheduleInput = Omit<RescheduleRequest, 'expected_updated_at'> & {
+  readonly expected_updated_at?: string | undefined;
+};
+
+/**
+ * How the caller differs from the staff route (add-public-booking-manage design D3 · proposal readings 3 / 5 / 6): the
+ * manage link's actor is CUSTOMER with no user — no signed-in caller is needed, the audit row and the event carry a null
+ * actor — and it checks the cutoff under the row lock, before the stale check, and shows the public preview shape.
+ */
+export interface RescheduleVia {
+  readonly customer: boolean;
+  /** Runs once the booking is locked (BOOKED) and loaded; a throw rolls the reschedule back. */
+  readonly check?: (booking: ChangeBooking) => void;
+  /** The shape of `context.preview` of a 409 `price_changed`; the staff preview when absent. */
+  readonly preview?: (plan: ReschedulePlan) => unknown;
+}
+
+const STAFF: RescheduleVia = { customer: false };
+
 export interface Rescheduled {
   readonly booking: BookingDto;
   readonly warnings: readonly never[];
@@ -59,22 +79,31 @@ export class BookingReschedule {
     private readonly directory: PeopleDirectory,
   ) {}
 
-  async apply(id: string, body: RescheduleRequest): Promise<Rescheduled> {
+  async apply(id: string, body: RescheduleInput, via: RescheduleVia = STAFF): Promise<Rescheduled> {
     try {
-      return await this.runner.run((tx) => this.run(tx, id, body));
+      return await this.runner.run((tx) => this.run(tx, id, body, via));
     } catch (error) {
       if (!isBookingOverlap(error)) throw error;
       throw await this.slotTaken(id, body);
     }
   }
 
-  private async run(tx: Tx, id: string, body: RescheduleRequest): Promise<Rescheduled> {
-    const actorUserId = RequestContext.current()?.user_id;
+  private async run(
+    tx: Tx,
+    id: string,
+    body: RescheduleInput,
+    via: RescheduleVia,
+  ): Promise<Rescheduled> {
+    const actorUserId = via.customer ? null : (RequestContext.current()?.user_id ?? undefined);
     if (actorUserId === undefined) throw new Error('BookingReschedule: no signed-in caller');
     await this.bookings.lockBooked(tx, id);
     const booking = await this.changes.load(tx, id);
     if (booking === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
-    if (toDate(body.expected_updated_at).getTime() !== booking.updated_at.getTime()) {
+    via.check?.(booking);
+    if (
+      body.expected_updated_at !== undefined &&
+      toDate(body.expected_updated_at).getTime() !== booking.updated_at.getTime()
+    ) {
       throw new ProblemException(ErrorCode.CONFLICT, 409);
     }
     const plan = await this.planner.plan(tx, booking, body);
@@ -85,7 +114,7 @@ export class BookingReschedule {
       moneyFromWire(body.expected_total_amount) !== plan.new_total
     ) {
       throw new ProblemException(ErrorCode.PRICE_CHANGED, 409, {
-        context: { preview: toPreviewDto(plan) },
+        context: { preview: (via.preview ?? toPreviewDto)(plan) },
       });
     }
     if (plan.noop) {
@@ -144,7 +173,7 @@ export class BookingReschedule {
     tx: Tx,
     booking: ChangeBooking,
     plan: ReschedulePlan,
-    actorUserId: string,
+    actorUserId: string | null,
   ): Promise<void> {
     const oldUser = await this.directory.userIdOfEmployee(tx, booking.booked_employee_id);
     const newUser =
@@ -171,7 +200,7 @@ export class BookingReschedule {
   }
 
   /** The exclusion refused a write the plan had allowed: say so with the nearest free times of a fresh read. */
-  private async slotTaken(id: string, body: RescheduleRequest): Promise<ProblemException> {
+  private async slotTaken(id: string, body: RescheduleInput): Promise<ProblemException> {
     const fresh = await this.runner.snapshot(async (db) => {
       const booking = await this.changes.load(db, id);
       if (booking === null) return null;

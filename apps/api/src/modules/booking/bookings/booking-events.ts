@@ -55,7 +55,7 @@ export function bookingEvent(
 export function bookingRescheduledEvent(
   booking: BookingEventSource,
   previous: { readonly employee_id: string; readonly starts_at: Date },
-  actorUserId: string,
+  actorUserId: string | null,
   barberUserIds: readonly (string | null)[],
 ): DomainEvent {
   const rooms: Room[] = [branchRoom(booking.branch_id)];
