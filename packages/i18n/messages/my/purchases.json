@@ -31,6 +31,9 @@
     "total": "စုစုပေါင်း",
     "unitCost": "တစ်ခုဈေး"
   },
+  "inbox": {
+    "line": "{branches} · {lines} line · {amount} · {time} ပို့"
+  },
   "lastCost": "နောက်ဆုံး ဝယ်ဈေး",
   "list": {
     "allSuppliers": "Supplier အားလုံး",

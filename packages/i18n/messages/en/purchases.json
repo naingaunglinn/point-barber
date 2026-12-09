@@ -31,6 +31,9 @@
     "total": "Total",
     "unitCost": "Unit cost"
   },
+  "inbox": {
+    "line": "{branches} · {lines} line(s) · {amount} · sent {time}"
+  },
   "lastCost": "Last purchase cost",
   "list": {
     "allSuppliers": "All suppliers",

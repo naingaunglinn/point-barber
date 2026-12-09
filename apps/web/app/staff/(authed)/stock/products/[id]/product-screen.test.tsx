@@ -341,3 +341,29 @@ describe('the product page — Archive and Restore', () => {
     );
   });
 });
+
+// add-purchases task 7.5 — spec "The product page and the count review show the cost when it is given" (P6.PRD.04 ·
+// PU8 ★): "Last purchase cost" with the amount when `last_unit_cost_amount` is not null, nothing when it is null.
+describe('the product page — Last purchase cost (add-purchases 7.5)', () => {
+  it('Scenario: Ma Hnin sees the last cost — "Last purchase cost 9,000 Ks"', async () => {
+    route({}, { ...POMADE, last_unit_cost_amount: 9000 });
+    renderPos(<ProductScreen id={ID} />, { me: PEOPLE.hnin });
+    const row = await screen.findByTestId('last-purchase-cost');
+    expect(row.textContent).toBe('Last purchase cost9,000 Ks');
+  });
+
+  it('the Admin sees it under the form too', async () => {
+    route({}, { ...POMADE, last_unit_cost_amount: 9000 });
+    renderPos(<ProductScreen id={ID} />, { me: PEOPLE.kyawZin });
+    await ready();
+    expect(within(screen.getByTestId('product-last-cost')).getByText('9,000 Ks')).toBeTruthy();
+  });
+
+  it('Scenario: Ko Zaw sees none — no row when the cost is null (viewer-independent)', async () => {
+    route();
+    renderPos(<ProductScreen id={ID} />, { me: PEOPLE.kyawZin });
+    await ready();
+    expect(screen.queryByTestId('last-purchase-cost')).toBeNull();
+    expect(screen.queryByText('Last purchase cost')).toBeNull();
+  });
+});
