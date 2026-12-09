@@ -121,6 +121,7 @@ export * from './settings/definitions.js';
 export * from './settings/entry.js';
 export * from './settings/values.js';
 export * from './shapes.js';
+export * from './shell/index.js';
 export * from './text/digits.js';
 export * from './text/guard-formula.js';
 export * from './text/localized.js';

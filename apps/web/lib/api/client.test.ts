@@ -36,6 +36,23 @@ afterEach(() => {
 });
 
 describe('api() (task 7.1)', () => {
+  it('sends the bridge’s client name as X-Client inside the app (API-AUD-02)', async () => {
+    vi.stubGlobal('Capacitor', { isNativePlatform: () => true });
+    fetchMock.mockResolvedValue(answer(200, { ok: true }));
+    await api('/me');
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      headers: { 'X-Requested-With': 'point-app', 'X-Client': 'android-shell' },
+    });
+  });
+
+  it('in a browser the request goes out at once, without loading any shell code (FE-PERF-01)', async () => {
+    fetchMock.mockResolvedValue(answer(200, { ok: true }));
+    const pending = api('/me');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ headers: { 'X-Client': 'web' } });
+    await pending;
+  });
+
   it('calls /api/v1 on the same origin with the app header and X-Client: web', async () => {
     fetchMock.mockResolvedValue(answer(200, { ok: true }));
     expect(await api('/me')).toStrictEqual({ ok: true });
