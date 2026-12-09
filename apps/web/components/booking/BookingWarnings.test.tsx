@@ -1,11 +1,17 @@
 // @vitest-environment jsdom
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { WarningDto } from '@point/shared';
 
 import { renderPos } from '../../test/pos-render';
 import { BookingWarnings } from './BookingWarnings';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/settings/services/x/details',
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 // add-booking-config-warnings task 5.1 — spec "The screen that saved lists the booking warnings under its form":
 // nothing without a booking warning; the text by `params.count`; the lines `05/Oct/2026 4:00 PM · Open booking`
