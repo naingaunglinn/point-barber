@@ -41,7 +41,8 @@ export function paramsOf(input: {
   const cancelled = input.includeCancelled ? { include_cancelled: true } : {};
   if (input.barberView) {
     if (input.employeeId === null) return null;
-    const { from, to } = input.view === 'week' ? weekRange(input.date) : { from: input.date, to: input.date };
+    const { from, to } =
+      input.view === 'week' ? weekRange(input.date) : { from: input.date, to: input.date };
     return { employee_id: input.employeeId, from, to, ...cancelled };
   }
   if (input.view === 'week') {

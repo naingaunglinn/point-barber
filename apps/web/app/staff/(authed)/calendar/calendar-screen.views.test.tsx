@@ -27,6 +27,7 @@ import {
   PAID_LEAVE,
   PICKER,
   urls,
+  variantOf,
 } from '../../../../test/fixtures/calendar';
 import { meOf } from '../../../../test/pos-fixtures';
 import { renderPos, routeFetch } from '../../../../test/pos-render';
@@ -77,7 +78,9 @@ const ZAW_ME: MeResponse = meOf({
 });
 
 const shift = (employee: string, branch: string, date: string, from: string, to: string) => ({
-  id: `0199a3f2-0000-7000-8004-${employee.slice(-6)}${date.slice(-2)}${branch.slice(-2)}`.padEnd(36, '0').slice(0, 36),
+  id: `0199a3f2-0000-7000-8004-${employee.slice(-6)}${date.slice(-2)}${branch.slice(-2)}`
+    .padEnd(36, '0')
+    .slice(0, 36),
   employee_id: employee,
   branch_id: branch,
   shift_date: date,
@@ -103,14 +106,13 @@ const AUNG_WEEK_ROSTER = {
   ],
   closures: [],
 };
-const AUNG_TUESDAY: CalendarBookingDto = {
-  ...BOOKINGS.su,
+const AUNG_TUESDAY: CalendarBookingDto = variantOf(BOOKINGS.su, {
   id: '0199a3f2-0000-7000-800c-0000000000a9',
   starts_at: at('09:00', '2026-10-06'),
   ends_at: at('09:30', '2026-10-06'),
   block_starts_at: at('09:00', '2026-10-06'),
   block_ends_at: at('09:30', '2026-10-06'),
-};
+});
 const AUNG_WEEK_FEED = [BOOKINGS.su, BOOKINGS.phyoHome, AUNG_TUESDAY];
 
 const routes = (date: string, feed: unknown, roster: unknown) => {
@@ -129,7 +131,9 @@ const weekRoutes = (
   roster: unknown = AUNG_WEEK_ROSTER,
   namesDate = '2026-10-05',
 ) => ({
-  [`GET /api/v1/calendar/bookings?branch_id=${B3}&employee_id=${AUNG}&${WEEK}`]: json(200, { items: feed }),
+  [`GET /api/v1/calendar/bookings?branch_id=${B3}&employee_id=${AUNG}&${WEEK}`]: json(200, {
+    items: feed,
+  }),
   [`GET /api/v1/schedule/shifts?branch_id=${B3}&employee_id=${AUNG}&${WEEK}`]: json(200, roster),
   [urls(namesDate).names]: json(200, { items: PICKER }),
   [LEAVE_TYPES_URL]: json(200, { items: [PAID_LEAVE] }),
@@ -183,7 +187,9 @@ describe('The Week view — Ko Aung, 05 – 11 Oct 2026', () => {
   it('Scenario: seven columns Mon 05 … Sun 11, the blocks and the Paid leave, one feed and one roster request', async () => {
     renderPos(<CalendarScreen />, { me: HNIN_ME, now: NOW });
     await screen.findByTestId('week-view');
-    const dates = screen.getAllByTestId('range-heading').map((cell) => cell.getAttribute('data-date'));
+    const dates = screen
+      .getAllByTestId('range-heading')
+      .map((cell) => cell.getAttribute('data-date'));
     expect(dates).toStrictEqual(DAYS);
     const column = (date: string) =>
       document.querySelector(`[data-slot="calendar-column"][data-date="${date}"]`) as HTMLElement;
@@ -220,12 +226,16 @@ describe('The Week view — Ko Aung, 05 – 11 Oct 2026', () => {
     search.current = `branch=${B3}&date=2026-10-12&view=week&employee=${AUNG}`;
     routeFetch(fetchMock, {
       ...weekRoutes(AUNG_WEEK_FEED, AUNG_WEEK_ROSTER, '2026-10-12'),
-      [`GET /api/v1/calendar/bookings?branch_id=${B3}&employee_id=${AUNG}&${next('2026-10-12')}`]: json(200, { items: [] }),
-      [`GET /api/v1/schedule/shifts?branch_id=${B3}&employee_id=${AUNG}&${next('2026-10-12')}`]: json(200, {
-        items: ['12', '13', '14', '15', '16', '17', '18'].map((d) => shift(AUNG, B3, `2026-10-${d}`, '09:00', '21:00')),
-        leaves: [],
-        closures: [],
-      }),
+      [`GET /api/v1/calendar/bookings?branch_id=${B3}&employee_id=${AUNG}&${next('2026-10-12')}`]:
+        json(200, { items: [] }),
+      [`GET /api/v1/schedule/shifts?branch_id=${B3}&employee_id=${AUNG}&${next('2026-10-12')}`]:
+        json(200, {
+          items: ['12', '13', '14', '15', '16', '17', '18'].map((d) =>
+            shift(AUNG, B3, `2026-10-${d}`, '09:00', '21:00'),
+          ),
+          leaves: [],
+          closures: [],
+        }),
     });
     renderPos(<CalendarScreen />, { me: HNIN_ME, now: NOW });
     await screen.findByTestId('week-view');
@@ -237,7 +247,10 @@ describe('The Week view — Ko Aung, 05 – 11 Oct 2026', () => {
   it('Scenario: a failed week shows the error with Retry and keeps the view and the employee', async () => {
     routeFetch(fetchMock, {
       ...weekRoutes(),
-      [`GET /api/v1/calendar/bookings?branch_id=${B3}&employee_id=${AUNG}&${WEEK}`]: json(500, problem(500, 'internal_error')),
+      [`GET /api/v1/calendar/bookings?branch_id=${B3}&employee_id=${AUNG}&${WEEK}`]: json(
+        500,
+        problem(500, 'internal_error'),
+      ),
     });
     renderPos(<CalendarScreen />, { me: HNIN_ME, now: NOW });
     expect(await screen.findByRole('button', { name: /try again|retry/i })).toBeTruthy();
@@ -249,13 +262,21 @@ describe('The Week view — Ko Aung, 05 – 11 Oct 2026', () => {
 
 describe('The Barber view — U Kyaw Zin across Point 1.0 and Point 3.0', () => {
   const ZIN_SHIFTS = {
-    items: [shift(ZIN, B1, '2026-10-05', '09:00', '11:00'), shift(ZIN, B3, '2026-10-05', '12:00', '18:00')],
+    items: [
+      shift(ZIN, B1, '2026-10-05', '09:00', '11:00'),
+      shift(ZIN, B3, '2026-10-05', '12:00', '18:00'),
+    ],
     leaves: [],
     closures: [],
   };
   const barberRoutes = (feed: unknown) => ({
-    [`GET /api/v1/calendar/bookings?employee_id=${ZIN}&from=2026-10-05&to=2026-10-05`]: json(200, { items: feed }),
-    [`GET /api/v1/schedule/shifts?employee_id=${ZIN}&from=2026-10-05&to=2026-10-05`]: json(200, ZIN_SHIFTS),
+    [`GET /api/v1/calendar/bookings?employee_id=${ZIN}&from=2026-10-05&to=2026-10-05`]: json(200, {
+      items: feed,
+    }),
+    [`GET /api/v1/schedule/shifts?employee_id=${ZIN}&from=2026-10-05&to=2026-10-05`]: json(
+      200,
+      ZIN_SHIFTS,
+    ),
     'GET /api/v1/employees/pickable?date=2026-10-05': json(200, { items: PICKER }),
     [LEAVE_TYPES_URL]: json(200, { items: [PAID_LEAVE] }),
     [BRANCHES_URL]: json(200, { items: [BRANCHES.B1, BRANCHES.B3] }),
@@ -273,17 +294,21 @@ describe('The Barber view — U Kyaw Zin across Point 1.0 and Point 3.0', () => 
       'Point 3.0',
     ]);
     const blocks = screen.getAllByTestId('booking-block');
-    expect(blocks.map((block) => within(block).getByTestId('block-branch').textContent)).toStrictEqual([
-      'Point 1.0',
-      'Point 3.0',
-    ]);
+    expect(
+      blocks.map((block) => within(block).getByTestId('block-branch').textContent),
+    ).toStrictEqual(['Point 1.0', 'Point 3.0']);
     for (const block of blocks) expect(within(block).getByRole('button')).toBeTruthy();
     expect(requests().every((request) => !request.includes('branch_id'))).toBe(true);
     expect(screen.queryByTestId('off-shift')).toBeNull();
   });
 
   it('Scenario: Ko Zaw reads the same day — Ma Su’s block whole, the Point 3.0 booking a hatched "At Point 3.0" that is not a control', async () => {
-    const redacted = { ...BOOKINGS.zinB1Redacted, branch_id: B3, block_starts_at: at('13:00'), block_ends_at: at('13:15') };
+    const redacted = {
+      ...BOOKINGS.zinB1Redacted,
+      branch_id: B3,
+      block_starts_at: at('13:00'),
+      block_ends_at: at('13:15'),
+    };
     routeFetch(fetchMock, barberRoutes([BOOKINGS.zinB1Whole, redacted]));
     renderPos(<CalendarScreen />, { me: ZAW_ME, now: NOW });
     await screen.findByTestId('barber-view');
@@ -296,7 +321,9 @@ describe('The Barber view — U Kyaw Zin across Point 1.0 and Point 3.0', () => 
   it('Scenario: his week — seven columns, Monday has the blocks, Tuesday – Sunday are empty', async () => {
     search.current = `branch=${B3}&date=2026-10-05&view=week&employee=${ZIN}&scope=all`;
     routeFetch(fetchMock, {
-      [`GET /api/v1/calendar/bookings?employee_id=${ZIN}&${WEEK}`]: json(200, { items: [BOOKINGS.zinB1Whole, BOOKINGS.phyoZin] }),
+      [`GET /api/v1/calendar/bookings?employee_id=${ZIN}&${WEEK}`]: json(200, {
+        items: [BOOKINGS.zinB1Whole, BOOKINGS.phyoZin],
+      }),
       [`GET /api/v1/schedule/shifts?employee_id=${ZIN}&${WEEK}`]: json(200, ZIN_SHIFTS),
       'GET /api/v1/employees/pickable?date=2026-10-05': json(200, { items: PICKER }),
       [LEAVE_TYPES_URL]: json(200, { items: [PAID_LEAVE] }),
@@ -306,7 +333,9 @@ describe('The Barber view — U Kyaw Zin across Point 1.0 and Point 3.0', () => 
     await screen.findByTestId('barber-view');
     expect(screen.getAllByTestId('range-heading')).toHaveLength(7);
     expect(screen.getAllByTestId('booking-block')).toHaveLength(2);
-    const tuesday = document.querySelector('[data-slot="calendar-column"][data-date="2026-10-06"]') as HTMLElement;
+    const tuesday = document.querySelector(
+      '[data-slot="calendar-column"][data-date="2026-10-06"]',
+    ) as HTMLElement;
     expect(within(tuesday).queryAllByTestId('column-entry')).toHaveLength(0);
   });
 
@@ -320,7 +349,12 @@ describe('The Barber view — U Kyaw Zin across Point 1.0 and Point 3.0', () => 
     expect(rows()[0]?.textContent).toContain('Point 1.0');
     expect(rows()[1]?.textContent).toContain('Point 3.0');
     own.unmount();
-    const redacted = { ...BOOKINGS.zinB1Redacted, branch_id: B3, block_starts_at: at('13:00'), block_ends_at: at('13:15') };
+    const redacted = {
+      ...BOOKINGS.zinB1Redacted,
+      branch_id: B3,
+      block_starts_at: at('13:00'),
+      block_ends_at: at('13:15'),
+    };
     routeFetch(fetchMock, barberRoutes([BOOKINGS.zinB1Whole, redacted]));
     renderPos(<CalendarScreen />, { me: ZAW_ME, now: NOW });
     await screen.findByTestId('calendar-list');
@@ -372,8 +406,7 @@ describe('The List view — Point 3.0 on Monday 05/Oct/2026', () => {
 });
 
 describe('The barber and status filters', () => {
-  const cancelled: CalendarBookingDto = {
-    ...BOOKINGS.phyoZin,
+  const cancelled: CalendarBookingDto = variantOf(BOOKINGS.phyoZin, {
     id: '0199a3f2-0000-7000-800c-0000000000c4',
     booked_employee_id: MIN,
     status: BookingStatus.CANCELLED,
@@ -381,12 +414,14 @@ describe('The barber and status filters', () => {
     ends_at: at('16:40'),
     block_starts_at: at('16:00'),
     block_ends_at: at('16:40'),
-  };
+  });
   const withCancelled = (date = '2026-10-05') => {
     const u = urls(date);
     return {
       ...routes(date, [...MONDAY_FEED_FOR_HNIN, cancelled], MONDAY_ROSTER),
-      [`${u.feed}&include_cancelled=true`]: json(200, { items: [...MONDAY_FEED_FOR_HNIN, cancelled] }),
+      [`${u.feed}&include_cancelled=true`]: json(200, {
+        items: [...MONDAY_FEED_FOR_HNIN, cancelled],
+      }),
     };
   };
 
@@ -425,7 +460,9 @@ describe('The barber and status filters', () => {
     routeFetch(fetchMock, withCancelled());
     renderPos(<CalendarScreen />, { me: HNIN_ME, now: NOW });
     await screen.findByTestId('calendar-grid');
-    const chips = screen.getAllByTestId('filter-chip').map((chip) => chip.getAttribute('data-filter'));
+    const chips = screen
+      .getAllByTestId('filter-chip')
+      .map((chip) => chip.getAttribute('data-filter'));
     expect(chips).toContain(`barber-${MIN}`);
     fireEvent.click(screen.getByTestId('filter-clear'));
     expect(replace).toHaveBeenCalledWith(`/calendar?branch=${B3}&date=2026-10-05`);
@@ -438,7 +475,9 @@ describe('The barber and status filters', () => {
     await screen.findByTestId('calendar-grid');
     fireEvent.click(screen.getByTestId('filter-status'));
     fireEvent.click(await screen.findByTestId('status-1'));
-    await waitFor(() => expect(screen.getByTestId('status-1').getAttribute('aria-checked')).toBe('true'));
+    await waitFor(() =>
+      expect(screen.getByTestId('status-1').getAttribute('aria-checked')).toBe('true'),
+    );
     expect(replace).not.toHaveBeenCalled();
   });
 });

@@ -225,8 +225,9 @@ export function useStaffRail(): {
             },
           ]),
     ],
-    activeKey: pathname.startsWith('/calendar') ? 'calendar' :
-      pathname.startsWith('/today') || pathname.startsWith('/receipts')
+    activeKey: pathname.startsWith('/calendar')
+      ? 'calendar'
+      : pathname.startsWith('/today') || pathname.startsWith('/receipts')
         ? 'today'
         : pathname.startsWith('/bookings')
           ? 'bookings'
@@ -346,13 +347,13 @@ export function StaffBottomNav() {
               ? 'calendar'
               : pathname.startsWith('/bookings')
                 ? 'bookings'
-              : pathname.startsWith('/customers')
-                ? 'customers'
-                : pathname.startsWith('/approvals')
-                  ? 'approvals'
-                  : pathname.startsWith('/more')
-                    ? 'more'
-                    : undefined
+                : pathname.startsWith('/customers')
+                  ? 'customers'
+                  : pathname.startsWith('/approvals')
+                    ? 'approvals'
+                    : pathname.startsWith('/more')
+                      ? 'more'
+                      : undefined
         }
         items={items}
         centre={{

@@ -40,12 +40,7 @@ export function MultiSelect({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button
-          variant="secondary"
-          icon={<ChevronDown aria-hidden />}
-          data-testid={testId}
-         
-        >
+        <Button variant="secondary" icon={<ChevronDown aria-hidden />} data-testid={testId}>
           {values.length === 0 ? label : `${label} · ${values.length}`}
         </Button>
       </PopoverTrigger>

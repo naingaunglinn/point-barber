@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { LeaveStatus, type LeaveBlock, type Shift } from '@point/shared';
 
-import { BOOKINGS, B1, B3, BRANCHES, CAL_PEOPLE, PAID_LEAVE } from '../../test/fixtures/calendar';
+import {
+  BOOKINGS,
+  B1,
+  B3,
+  BRANCHES,
+  CAL_PEOPLE,
+  PAID_LEAVE,
+  variantOf,
+} from '../../test/fixtures/calendar';
 import { weekOf } from './week';
 import { rangeModelOf } from './range-model';
 
@@ -50,14 +58,13 @@ describe('add-booking-calendar-views · the Week view — Ko Aung, 05 – 11 Oct
   const shifts = dates.map((date, index) =>
     shift(CAL_PEOPLE.aung, B3, date, '09:00', index === 0 ? '18:00' : '21:00'),
   );
-  const tuesday = {
-    ...BOOKINGS.su,
-    id: 'tue',
+  const tuesday = variantOf(BOOKINGS.su, {
+    id: '0199a3f2-0000-7000-800c-0000000000d1',
     starts_at: at('09:00', '2026-10-06'),
     ends_at: at('09:30', '2026-10-06'),
     block_starts_at: at('09:00', '2026-10-06'),
     block_ends_at: at('09:30', '2026-10-06'),
-  };
+  });
   const leave: LeaveBlock = {
     leave_id: 'leave-1',
     employee_id: CAL_PEOPLE.aung,
@@ -86,7 +93,10 @@ describe('add-booking-calendar-views · the Week view — Ko Aung, 05 – 11 Oct
   it('Scenario: Monday has the 10:00 AM and 2:00 PM blocks, Tuesday the 9:00 AM block, Wednesday the leave', () => {
     const kinds = (index: number) =>
       model.columns[index]?.entries.map((entry) => `${entry.kind}:${entry.key}`);
-    expect(kinds(0)).toStrictEqual([`booking:${BOOKINGS.su.id}`, `booking:${BOOKINGS.phyoHome.id}`]);
+    expect(kinds(0)).toStrictEqual([
+      `booking:${BOOKINGS.su.id}`,
+      `booking:${BOOKINGS.phyoHome.id}`,
+    ]);
     expect(kinds(1)).toStrictEqual(['booking:tue']);
     expect(kinds(2)).toStrictEqual(['leave:leave-1']);
     expect(model.columns[2]?.entries[0]).toMatchObject({ label: 'Paid leave', pending: false });
@@ -138,19 +148,34 @@ describe('add-booking-calendar-views · the Barber view — U Kyaw Zin on 05/Oct
     const model = view([BOOKINGS.zinB1Whole, BOOKINGS.phyoZin]);
     expect(model.columns).toHaveLength(1);
     const column = model.columns[0];
-    expect(column?.entries.map((entry) => [entry.kind, 'branchName' in entry && entry.branchName])).toStrictEqual([
+    expect(
+      column?.entries.map((entry) => [entry.kind, 'branchName' in entry && entry.branchName]),
+    ).toStrictEqual([
       ['booking', 'Point 1.0'],
       ['booking', 'Point 3.0'],
     ]);
-    expect(column?.shiftLabels?.map((entry) => entry.label)).toStrictEqual(['Point 1.0', 'Point 3.0']);
+    expect(column?.shiftLabels?.map((entry) => entry.label)).toStrictEqual([
+      'Point 1.0',
+      'Point 3.0',
+    ]);
     expect(column?.offShift).toBe(false);
     expect(model.axis).toMatchObject({ start: 540, end: 1080 });
   });
 
   it('Scenario: Ko Zaw reads Point 3.0 redacted — an "At Point 3.0" away block; Point 1.0 stays whole', () => {
-    const redactedB3 = { ...BOOKINGS.zinB1Redacted, branch_id: B3, block_starts_at: at('13:00', '2026-10-05'), block_ends_at: at('13:15', '2026-10-05') };
+    const redactedB3 = {
+      ...BOOKINGS.zinB1Redacted,
+      branch_id: B3,
+      block_starts_at: at('13:00', '2026-10-05'),
+      block_ends_at: at('13:15', '2026-10-05'),
+    };
     const model = view([BOOKINGS.zinB1Whole, redactedB3]);
-    expect(model.columns[0]?.entries.map((entry) => [entry.kind, 'branchName' in entry && entry.branchName])).toStrictEqual([
+    expect(
+      model.columns[0]?.entries.map((entry) => [
+        entry.kind,
+        'branchName' in entry && entry.branchName,
+      ]),
+    ).toStrictEqual([
       ['booking', 'Point 1.0'],
       ['away', 'Point 3.0'],
     ]);
@@ -159,7 +184,11 @@ describe('add-booking-calendar-views · the Barber view — U Kyaw Zin on 05/Oct
   it('Scenario: his week has Monday only — seven columns, Tuesday – Sunday without a shift or a block', () => {
     const model = view([BOOKINGS.zinB1Whole, BOOKINGS.phyoZin], weekOf('2026-10-05'));
     expect(model.columns).toHaveLength(7);
-    expect(model.columns.map((column) => column.entries.length)).toStrictEqual([2, 0, 0, 0, 0, 0, 0]);
-    expect(model.columns.map((column) => column.shiftSpans.length)).toStrictEqual([2, 0, 0, 0, 0, 0, 0]);
+    expect(model.columns.map((column) => column.entries.length)).toStrictEqual([
+      2, 0, 0, 0, 0, 0, 0,
+    ]);
+    expect(model.columns.map((column) => column.shiftSpans.length)).toStrictEqual([
+      2, 0, 0, 0, 0, 0, 0,
+    ]);
   });
 });

@@ -57,24 +57,24 @@ export function CalendarGrid({
         {columns.map((model) => {
           const { column } = model;
           return (
-          <div
-            key={model.key ?? column.employee_id}
-            data-slot="calendar-column-header"
-            className="sticky top-0 z-20 border-b border-s border-border bg-card p-2"
-          >
-            {heading !== undefined ? (
-              heading(model)
-            ) : column.display_name === null ? (
-              <span className="text-sm font-semibold text-muted-foreground">
-                {t('column.unassigned')}
-              </span>
-            ) : (
-              <EmployeeChip
-                name={column.display_name}
-                {...(column.photo_url === null ? {} : { photoUrl: column.photo_url })}
-              />
-            )}
-          </div>
+            <div
+              key={model.key ?? column.employee_id}
+              data-slot="calendar-column-header"
+              className="sticky top-0 z-20 border-b border-s border-border bg-card p-2"
+            >
+              {heading !== undefined ? (
+                heading(model)
+              ) : column.display_name === null ? (
+                <span className="text-sm font-semibold text-muted-foreground">
+                  {t('column.unassigned')}
+                </span>
+              ) : (
+                <EmployeeChip
+                  name={column.display_name}
+                  {...(column.photo_url === null ? {} : { photoUrl: column.photo_url })}
+                />
+              )}
+            </div>
           );
         })}
         <div className="sticky start-0 z-10 border-e border-border bg-card">
@@ -95,7 +95,8 @@ export function CalendarGrid({
           <div
             className="pointer-events-none relative"
             style={{
-              gridColumn: nowColumn === undefined ? '2 / -1' : `${nowColumn + 2} / ${nowColumn + 3}`,
+              gridColumn:
+                nowColumn === undefined ? '2 / -1' : `${nowColumn + 2} / ${nowColumn + 3}`,
               gridRow: 2,
               height: 0,
             }}

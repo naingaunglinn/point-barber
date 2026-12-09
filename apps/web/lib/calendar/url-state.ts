@@ -47,9 +47,7 @@ function validDate(text: string | null): BusinessDate | null {
 }
 
 const list = (text: string | null): string[] =>
-  text === null
-    ? []
-    : [...new Set(text.split(',').filter((part) => part !== ''))];
+  text === null ? [] : [...new Set(text.split(',').filter((part) => part !== ''))];
 
 /** The status codes of the address that are statuses, once each, in code order; the default when none is. */
 function statuses(text: string | null): readonly BookingStatus[] {
@@ -93,7 +91,8 @@ export function calendarUrl(state: {
   query.set('branch', state.branch);
   query.set('date', state.date);
   if (state.view !== undefined && state.view !== 'day') query.set('view', state.view);
-  if (state.employee !== undefined && state.employee !== null) query.set('employee', state.employee);
+  if (state.employee !== undefined && state.employee !== null)
+    query.set('employee', state.employee);
   if (state.barberView === true) query.set('scope', 'all');
   if (state.barbers !== undefined && state.barbers.length > 0) {
     query.set('barbers', state.barbers.join(','));
