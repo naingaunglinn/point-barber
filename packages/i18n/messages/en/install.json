@@ -5,7 +5,8 @@
     "button": "Install",
     "step1": "Open this app in Chrome.",
     "step2": "Tap ⋮ at the top right.",
-    "step3": "Tap \"Install app\" or \"Add to Home screen\"."
+    "step3": "Tap \"Install app\" or \"Add to Home screen\".",
+    "apk": "The Android app with receipt printing is installed on your phone by the admin."
   },
   "ios": {
     "title": "iPhone",

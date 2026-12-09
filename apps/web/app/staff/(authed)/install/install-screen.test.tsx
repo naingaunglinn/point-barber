@@ -64,6 +64,7 @@ describe('the Android section (PW9)', () => {
       EN.android.step1,
       EN.android.step2,
       EN.android.step3,
+      EN.android.apk,
     ]);
   });
 
@@ -78,6 +79,35 @@ describe('the Android section (PW9)', () => {
     expect(prompt).toHaveBeenCalledOnce();
     await waitFor(() => expect(screen.queryByTestId('install-button')).toBeNull());
     expect(screen.getByTestId('install-android-steps')).toBeTruthy();
+  });
+});
+
+describe('the Android app step (add-android-shell task 2.5 · AS4)', () => {
+  it.each([
+    ['en', EN],
+    ['my', MY],
+  ] as const)(
+    'Scenario: The APK step — last in the menu steps, %s, with no link',
+    (locale, text) => {
+      renderStaff(<InstallScreen />, { locale });
+      const section = screen.getByTestId('install-android');
+      const steps = within(section).getAllByRole('listitem');
+      expect(steps.at(-1)?.textContent).toBe(text.android.apk);
+      expect(steps.at(-1)?.getAttribute('data-testid')).toBe('install-android-apk');
+      expect(within(section).queryAllByRole('link')).toHaveLength(0);
+    },
+  );
+
+  it('is the last thing of the section while the Install button is offered, with no link', async () => {
+    renderStaff(<InstallScreen />);
+    act(() => void window.dispatchEvent(promptEvent().event));
+    const button = await screen.findByTestId('install-button');
+    const section = screen.getByTestId('install-android');
+    const apk = within(section).getByTestId('install-android-apk');
+    expect(apk.textContent).toBe(EN.android.apk);
+    expect(button.compareDocumentPosition(apk) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(section.lastElementChild).toBe(apk);
+    expect(within(section).queryAllByRole('link')).toHaveLength(0);
   });
 });
 
