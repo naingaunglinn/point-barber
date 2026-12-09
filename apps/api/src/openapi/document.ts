@@ -559,6 +559,182 @@ const X_REQUESTED_WITH = {
   description: 'CSRF guard for cookie-authenticated mutations (API-AUTH-02)',
 };
 
+// add-role-permission-matrix task 6.4 — the 10 operations of P1.PERM.01 · P1.RL.01 – 06 · P1.EMP.10 / 11 / 11b as
+// Part 1 v1.13 writes them (seven paths). Errors are the Problem default, as in BRANCH_PATHS; the 409 contexts are named.
+const ASSIGNMENT_ID_PARAMETER = { ...ID_PARAMETER, name: 'assignment_id' };
+const ITEMS_OF = (name: string) => ({
+  content: {
+    'application/json': {
+      schema: {
+        type: 'object',
+        required: ['items'],
+        properties: { items: { type: 'array', items: { $ref: `#/components/schemas/${name}` } } },
+      },
+    },
+  },
+});
+const PROBLEM_409 = (description: string) => ({
+  description,
+  content: { 'application/problem+json': { schema: { $ref: '#/components/schemas/Problem' } } },
+});
+const ROLE_PATHS = {
+  '/employees/{id}/roles': {
+    parameters: [ID_PARAMETER],
+    get: {
+      tags: ['employees'],
+      operationId: 'listEmployeeRoles',
+      summary: 'Role assignments (active + revoked) (P1.EMP.10)',
+      'x-permission': 'employee.view+ | self',
+      responses: {
+        '200': { description: 'OK', ...ITEMS_OF('RoleAssignment') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+    post: {
+      tags: ['employees'],
+      operationId: 'assignEmployeeRole',
+      summary: 'Assign a role with branch scope — role.assign (P1.EMP.11)',
+      'x-permission': 'role.assign',
+      description:
+        'scope_type 2 requires branch_ids. A branch-scoped caller may only assign branches in their own scope and may not grant permissions they do not hold (no escalation). Emits session.updated.',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('RoleAssignRequest') },
+      responses: {
+        '201': {
+          description: 'Created',
+          headers: { Location: { schema: { type: 'string' } } },
+          ...json('RoleAssignment'),
+        },
+        '409': PROBLEM_409(
+          'already_exists (context.field = role_id — an active assignment of this role exists)',
+        ),
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/employees/{id}/roles/{assignment_id}/revoke': {
+    post: {
+      tags: ['employees'],
+      operationId: 'revokeEmployeeRole',
+      summary: 'Revoke one role assignment — role.assign (P1.EMP.11b)',
+      'x-permission': 'role.assign',
+      parameters: [ID_PARAMETER, ASSIGNMENT_ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: json('RoleRevokeRequest'),
+      responses: {
+        '200': {
+          description: 'Revoked (only this assignment — D-ROLE-06)',
+          ...json('RoleAssignment'),
+        },
+        '409': PROBLEM_409(
+          'last_admin — cannot revoke the qualifying assignment of the last company admin (P1-RULE-12)',
+        ),
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/roles': {
+    get: {
+      tags: ['roles'],
+      operationId: 'listRoles',
+      summary: 'Roles — role.view+ or employee.view (P1.RL.01)',
+      'x-permission': 'role.view+ | employee.view',
+      parameters: [
+        { name: 'include_archived', in: 'query', schema: { type: 'boolean', default: false } },
+      ],
+      responses: { '200': { description: 'OK', ...ITEMS_OF('Role') }, default: PROBLEM_RESPONSE },
+    },
+    post: {
+      tags: ['roles'],
+      operationId: 'createRole',
+      summary: 'Create a role — role.create (P1.RL.02)',
+      'x-permission': 'role.create (company master: company scope)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('RoleCreate') },
+      responses: {
+        '201': {
+          description: 'Created',
+          headers: { Location: { schema: { type: 'string' } } },
+          ...json('Role'),
+        },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/roles/{id}': {
+    parameters: [ID_PARAMETER],
+    get: {
+      tags: ['roles'],
+      operationId: 'getRole',
+      summary: 'Role detail — role.view+ (P1.RL.03)',
+      'x-permission': 'role.view+',
+      responses: { '200': { description: 'OK', ...json('Role') }, default: PROBLEM_RESPONSE },
+    },
+    patch: {
+      tags: ['roles'],
+      operationId: 'patchRole',
+      summary: 'Rename / describe — role.update (P1.RL.04)',
+      'x-permission': 'role.update (company master: company scope)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('RoleUpdate') },
+      responses: {
+        '200': { description: 'Updated', ...json('Role') },
+        '409': PROBLEM_409(
+          'already_exists (context.field = name_mm) · invalid_transition { status: 0 } (an archived role)',
+        ),
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/roles/{id}/permissions': {
+    put: {
+      tags: ['roles'],
+      operationId: 'setRolePermissions',
+      summary: 'Replace the permission set — role.update (P1.RL.05)',
+      'x-permission': 'role.update (company master: company scope)',
+      description:
+        'Takes effect immediately for all holders (D-ROLE-06) — emits session.updated to affected users. A caller who is not a company admin may not grant codes they do not hold (company admins are exempt — P1-RULE-12).',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('RolePermissionsRequest') },
+      responses: {
+        '200': { description: 'Updated', ...json('Role') },
+        '409': PROBLEM_409(
+          "last_admin — removing any of the five role codes from the last company admin's role (P1-RULE-12) · invalid_transition { status: 0 } (an archived role)",
+        ),
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/roles/{id}/archive': {
+    post: {
+      tags: ['roles'],
+      operationId: 'archiveRole',
+      summary: 'Archive a role (no active assignments) — role.delete (P1.RL.06)',
+      'x-permission': 'role.delete (company master: company scope)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      responses: {
+        '200': { description: 'Archived', ...json('Role') },
+        '409': PROBLEM_409(
+          "last_admin (the last company admin's role — P1-RULE-12; checked first) · role_in_use (active assignments; context.active_assignments)",
+        ),
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/permissions': {
+    get: {
+      tags: ['roles'],
+      operationId: 'listPermissions',
+      summary:
+        'Permission catalogue (from permissions.json sync) — role.view+ or employee.view (P1.PERM.01)',
+      'x-permission': 'role.view+ | employee.view',
+      responses: {
+        '200': { description: 'OK', ...ITEMS_OF('Permission') },
+        default: PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 // add-stock-transfers task 4.6 — P6.TRF.01 – 09 as API Part 6 v1.2 and OpenAPI Part 6 1.2.0 write them. Send and
 // cancel carry their small bodies inline, as the contract does; every other body and answer is a component.
 const TRANSFER_STATUS_QUERY = {
@@ -3377,6 +3553,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         },
       },
       ...BRANCH_PATHS,
+      ...ROLE_PATHS,
       ...ATTENDANCE_OWN_PATHS,
       ...ATTENDANCE_QR_PATHS,
       ...ATTENDANCE_MANAGER_PATHS,
@@ -3572,7 +3749,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         EmployeeUpdate: schema(employeeUpdateSchema, 'input'),
         RoleAssignment: schema(roleAssignmentSchema),
         // add-role-permission-matrix task 1.3 — P1.PERM.01 · P1.RL.01 – 06 · P1.EMP.11 / 11b (Part 1 v1.13);
-        // their paths are added with the endpoints (task 6.4).
+        // their paths are ROLE_PATHS (task 6.4).
         Permission: schema(permissionSchema),
         Role: schema(roleSchema),
         RoleAssignRequest: schema(roleAssignSchema, 'input'),
