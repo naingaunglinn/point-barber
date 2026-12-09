@@ -15,7 +15,6 @@ import { describe, expect, it } from 'vitest';
 import type { Scope } from '../../../common/access/grant-set.js';
 import type { Clock } from '../../../common/clock/clock.js';
 import type { Tx } from '../../../common/database/transaction-runner.js';
-import { Prisma } from '../../../generated/prisma/client.js';
 import type { SettingsReader } from '../settings/settings-reader.js';
 import { type ReportExportDetail, ReportExports } from './report-export.js';
 import {
@@ -76,7 +75,7 @@ const table = (extra: Partial<ReportExportDetail<ReportCommonQuery>> = {}) =>
     spec: () => ({
       key: 'movements',
       columns: COLUMNS,
-      source: Prisma.sql`SELECT 1`,
+      source: 'SELECT 1' as never, // the fake database never reads it
       sorts: { occurred_at: { column: 'occurred_at', type: 'timestamptz' } },
       allowed: ['-occurred_at', 'occurred_at'],
     }),
