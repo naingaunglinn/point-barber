@@ -53,6 +53,7 @@ describe('add-staff-booking · the booking.new notification row', () => {
     const en = text('en');
     const my = text('my');
     expect(placeholders(my)).toStrictEqual(placeholders(en));
-    expect(placeholders(en)).toStrictEqual(['customer', 'date', 'time']);
+    // payload { customer_name, starts_at }: `starts_at` gives {starts_at_date} and {starts_at_time} (renderNotification).
+    expect(placeholders(en)).toStrictEqual(['customer_name', 'starts_at_date', 'starts_at_time']);
   });
 });
