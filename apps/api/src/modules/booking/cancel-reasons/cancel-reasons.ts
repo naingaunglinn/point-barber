@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
+import {
+  BookingCancelActor,
+  CancelReasonStatus,
+  CancelReasonSystemCode,
+  ErrorCode,
+} from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
+import { ProblemException } from '../../../common/http/problem.exception.js';
 import { isUuid } from '../../../common/http/uuid-v7.js';
 import { CurrentCompany } from '../../people/index.js';
 import {
@@ -33,5 +40,21 @@ export class CancelReasons {
     if (row === null)
       throw new Error('cancel reasons: no system_code 1 row — the base seed adds it');
     return row;
+  }
+
+  /**
+   * The reason a cancel may use (add-booking-reschedule-cancel design D8 · P3-RULE-07): ACTIVE and not archived, else 422
+   * `reason_not_allowed`; the no-show row (`system_code` 1) only for a STAFF or SYSTEM actor — a CUSTOMER gets the same 422.
+   */
+  async usable(db: Tx, id: string, options: { readonly actor: number }): Promise<CancelReasonRef> {
+    const reason = await this.find(db, id);
+    const refused =
+      reason === null ||
+      reason.archived_at !== null ||
+      reason.status !== CancelReasonStatus.ACTIVE ||
+      (reason.system_code === CancelReasonSystemCode.NO_SHOW &&
+        options.actor === BookingCancelActor.CUSTOMER);
+    if (refused) throw new ProblemException(ErrorCode.REASON_NOT_ALLOWED, 422);
+    return reason;
   }
 }

@@ -1,0 +1,21 @@
+{
+  "title": "My earnings",
+  "final_at_month_end": "final at month end",
+  "today_sales": "Today's sales",
+  "month_sales": "Sales for the month",
+  "commissionable": "Commissionable sales",
+  "commissionable_help": "Only sales on the days and at the branches your commission plan covers.",
+  "estimate": "Commission estimate",
+  "current_tier": "Current tier: {rate_percent}%",
+  "next_tier": "Next tier: {rate_percent}% from {from_amount}",
+  "remaining_to_next": "{remaining_amount} to go",
+  "no_plan": "No plan = no commission",
+  "final": "Final commission",
+  "month": {
+    "previous": "Previous month",
+    "next": "Next month"
+  },
+  "error": {
+    "load": "Your earnings could not be loaded."
+  }
+}

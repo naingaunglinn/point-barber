@@ -246,6 +246,15 @@ describe('tools/eslint/web.mjs (AD-IMPL-05 · design D16 · D19)', () => {
     );
   });
 
+  it('allows onMutate in the bell writes of add-notifications-inbox and nowhere else in apps/web', async () => {
+    const code =
+      "import { useMutation } from '@tanstack/react-query';\nexport const x = () => useMutation({ mutationFn: () => Promise.resolve(1), onMutate: () => 1 });\n";
+    const allowed = await lint(code, 'apps/web/lib/notifications/mutations.ts');
+    expect(allowed.filter((m) => m.message.includes('onMutate'))).toEqual([]);
+    const other = await lint(code, 'apps/web/lib/leave/mutations.ts');
+    expect(other.filter((m) => m.message.includes('onMutate'))).toHaveLength(1);
+  });
+
   it.each(['redux', 'jotai', 'swr', 'formik', 'yup', 'joi', '@reduxjs/toolkit'])(
     'fails on importing %s',
     async (name) => {

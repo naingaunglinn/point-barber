@@ -13,6 +13,8 @@ export const CALLBACK = '/api/v1/auth/google/callback';
 export const HANDOFF = '/api/v1/auth/handoff';
 export const CONFIRM = '/api/v1/auth/handoff/confirm';
 export const IP = '203.0.113.60';
+/** The installed iPhone app's browser: its label is `iOS · Safari`. */
+export const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/605.1.15';
 
 /** A 32-byte verifier as the app makes it: base64url, 43 characters. */
 export const newVerifier = (): string => randomBytes(32).toString('base64url');
@@ -25,7 +27,7 @@ export async function startFlow(
 ): Promise<{ state: string; nonce: string; status: number; location: string }> {
   const res = await t.http
     .get(`${START}?client=${client}&challenge=${challengeOf(verifier)}${query}`)
-    .set('User-Agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/605.1.15');
+    .set('User-Agent', IPHONE_UA);
   const location = new URL((res.headers.location as string | undefined) ?? 'http://none.test/');
   return {
     status: res.status,
@@ -45,7 +47,8 @@ export function finishFlow(
   const code = stub.issue({ ...identity, nonce: flow.nonce });
   return t.http
     .get(`${CALLBACK}?state=${flow.state}&code=${code}`)
-    .set('Cookie', `point_oauth_state=${flow.state}`);
+    .set('Cookie', `point_oauth_state=${flow.state}`)
+    .set('User-Agent', IPHONE_UA);
 }
 
 /** A query member of the callback's `Location` (`code` of the shell's deep link, `device` of the confirm page). */

@@ -1,44 +1,61 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { type Locale } from '@point/i18n';
 import {
+  type BookingCreate,
+  type BookingCreatedDto,
   type E164,
   type Instant,
+  type Mmk,
+  type Problem,
   formatDate,
   formatMoney,
   formatTime,
   formatTimeRange,
   localized,
   moneyFromWire,
+  moneyToWire,
   todayMmt,
+  businessDateOf,
+  quoteSchema,
+  type QuoteDto,
 } from '@point/shared';
 import {
   ALL_BRANCHES,
+  Button,
   Drawer,
   type FieldError,
+  FormAlert,
   type PhoneValue,
+  applyProblem,
   fieldErrorOf,
+  toast,
   useAppForm,
   useFormat,
   useNow,
   useTextField,
 } from '@point/ui';
 
+import { ApiProblem, api } from '../../lib/api/client';
 import { BOOKING_NEW_KEY, type BookingPrefill } from '../../lib/booking/address';
 import {
   itemKey,
   useAvailabilityDates,
   useAvailabilitySlots,
 } from '../../lib/booking/availability.queries';
+import { bookingKeys } from '../../lib/booking/booking.keys';
 import {
   type BookingFormValues,
   PLACE,
   bookingFormSchema,
   emptyBookingValues,
+  formFieldOf,
 } from '../../lib/booking/form-values';
+import { newManageToken } from '../../lib/booking/manage-token';
 import {
   quoteRequestOf,
   quoteTotal,
@@ -47,6 +64,7 @@ import {
   useBookingServices,
   usePhoneLookup,
 } from '../../lib/booking/queries';
+import { calendarKeys } from '../../lib/calendar/calendar.keys';
 import { useCategories } from '../../lib/pos/queries';
 import { useBranch } from '../../lib/session/branch';
 import { useCan } from '../../lib/session/grants';
@@ -56,22 +74,47 @@ import { CustomerSection } from './CustomerSection';
 import { DateTimeSection } from './DateTimeSection';
 import { PlaceSection } from './PlaceSection';
 import { ServicesSection } from './ServicesSection';
+import { SlotTakenAlert } from './SlotTakenAlert';
 
 // The New booking drawer (AD-BKG-01 · AD-FORM-04 / 07 / 08 · AD-NAV-06 · add-staff-booking spec "The booking
 // drawer creates a staff booking in the order of AD-BKG-01" · design D12): one scrollable `Drawer` — a
 // full-screen sheet below 768 px — at `?drawer=booking:new`, with react-hook-form and the shared schema. The
 // sections are in the order of AD-BKG-01: phone, name, branch and Shop / Home, barber, services, date and
-// time; the summary — date, start – end, total — is the sticky footer. The branch is the page's
+// time; the summary — date, start – end, total — and Save are the sticky footer. The branch is the page's
 // context; with "All branches" chosen it is the user's default branch (AD-NAV-04).
+//
+// Save sends one `manage_token`, made at the first Save and kept for every retry of a request that got no
+// answer (API-IDEM-03); an answered refusal frees it, so the next Save is a new submit. A refusal keeps every
+// choice (AD-FORM-04): `slot_taken` shows the nearest free times, `price_changed` the new total.
+
 export interface BookingDrawerProps {
   readonly prefill?: BookingPrefill;
   readonly onClose: () => void;
+  /** The booking was saved (201) or was already saved (200 replay): the screen opens its detail. */
+  readonly onSaved: (booking: BookingCreatedDto) => void;
 }
 
-export function BookingDrawer({ prefill = {}, onClose }: BookingDrawerProps) {
+type Refusal = Pick<Problem, 'code' | 'request_id'>;
+const NO_ANSWER: Refusal = { code: 'unknown', request_id: '' };
+
+/** `errors[0].params.next_free` of a 409 `slot_taken` (SB2 · AD-CAL-05). */
+function nextFreeOf(problem: Problem): string[] {
+  const free = problem.errors?.[0]?.params?.next_free;
+  return Array.isArray(free) ? free.filter((item): item is string => typeof item === 'string') : [];
+}
+
+/** `context.quote` of a 409 `price_changed`: the quote the server computed now. */
+function quoteOf(problem: Problem): QuoteDto | null {
+  const parsed = quoteSchema.safeParse(problem.context?.quote);
+  return parsed.success ? parsed.data : null;
+}
+
+export function BookingDrawer({ prefill = {}, onClose, onSaved }: BookingDrawerProps) {
   const t = useTranslations('booking.drawer');
   const locale = useLocale() as Locale;
   const format = useFormat('BookingDrawer');
+  const client = useQueryClient();
+  const formId = useId();
   const now = useNow();
   const today = todayMmt(now);
   const me = useMe().data;
@@ -83,7 +126,7 @@ export function BookingDrawer({ prefill = {}, onClose }: BookingDrawerProps) {
   const selfOnly = branchId === undefined || !can('booking.create', { branchId });
   const self = me?.employee;
 
-  const form = useAppForm<BookingFormValues, unknown>(bookingFormSchema(branchId ?? ''), {
+  const form = useAppForm<BookingFormValues, BookingCreate>(bookingFormSchema(branchId ?? ''), {
     defaultValues: emptyBookingValues(
       today,
       selfOnly ? (self?.id ?? '') : (prefill.employeeId ?? ''),
@@ -139,6 +182,7 @@ export function BookingDrawer({ prefill = {}, onClose }: BookingDrawerProps) {
       setCleared(true);
     }
   }, [selfOnly, barberOptions, values.employee_id, setValue]);
+  const barberSection = useRef<HTMLDivElement>(null);
 
   // 7.4 — the services of the branch and the quote of the chosen items: prices, buffers, the transport fee.
   const services = useBookingServices(branchId);
@@ -152,7 +196,10 @@ export function BookingDrawer({ prefill = {}, onClose }: BookingDrawerProps) {
       items: values.items,
     }),
   );
-  const total = quote.data === undefined ? null : quoteTotal(quote.data);
+  const [changed, setChanged] = useState<Mmk | null>(null);
+  const quoted = quote.data === undefined ? null : quoteTotal(quote.data);
+  // After `price_changed` the new total shows until the quote is read again.
+  const total = changed ?? quoted;
   const fee =
     home && quote.data !== undefined ? moneyFromWire(quote.data.transport_fee_amount) : null;
 
@@ -166,6 +213,62 @@ export function BookingDrawer({ prefill = {}, onClose }: BookingDrawerProps) {
   const dates = useAvailabilityDates(ask);
   const slots = useAvailabilitySlots(ask, values.date);
   const chosen = slots.data?.slots.find((slot) => slot.starts_at === values.starts_at);
+
+  // 7.6 — Save.
+  const token = useRef<string | null>(null);
+  const [alert, setAlert] = useState<Refusal | null>(null);
+  const [nextFree, setNextFree] = useState<string[] | null>(null);
+  const save = form.handleSubmit(async (body) => {
+    setAlert(null);
+    setNextFree(null);
+    token.current ??= newManageToken();
+    try {
+      const created = await api<BookingCreatedDto>('/bookings', {
+        method: 'POST',
+        body: {
+          ...body,
+          manage_token: token.current,
+          ...(total === null ? {} : { expected_total_amount: moneyToWire(total) }),
+        },
+      });
+      token.current = null;
+      void client.invalidateQueries({ queryKey: calendarKeys.all });
+      void client.invalidateQueries({ queryKey: bookingKeys.all });
+      void client.invalidateQueries({ queryKey: bookingKeys.mine });
+      toast.success(t('saved'));
+      onSaved(created);
+    } catch (error) {
+      if (!(error instanceof ApiProblem)) {
+        // No answer: the token stays, so Save again is a retry of the same booking (AD-NET-01).
+        setAlert(NO_ANSWER);
+        return;
+      }
+      token.current = null;
+      const { problem } = error;
+      if (problem.code === 'slot_taken') {
+        setNextFree(nextFreeOf(problem));
+        setAlert(null);
+      } else if (problem.code === 'price_changed') {
+        const fresh = quoteOf(problem);
+        if (fresh !== null) setChanged(quoteTotal(fresh));
+        void quote.refetch().then(() => setChanged(null));
+        setAlert(problem);
+      } else {
+        const named = {
+          ...problem,
+          ...(problem.errors === undefined
+            ? {}
+            : {
+                errors: problem.errors.map((item) => ({
+                  ...item,
+                  field: formFieldOf(item.field),
+                })),
+              }),
+        };
+        setAlert(applyProblem(form, named));
+      }
+    }
+  });
 
   const time =
     values.starts_at === ''
@@ -189,17 +292,43 @@ export function BookingDrawer({ prefill = {}, onClose }: BookingDrawerProps) {
       urlKey={BOOKING_NEW_KEY}
       dirty={form.formState.isDirty}
       footer={
-        <p className="font-numeric font-semibold" data-testid="booking-summary">
-          {summary}
-        </p>
+        <div className="flex w-full flex-col gap-2 md:flex-row md:items-center md:justify-between">
+          <p className="font-numeric font-semibold" data-testid="booking-summary">
+            {summary}
+          </p>
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            loading={form.formState.isSubmitting}
+            data-testid="booking-save"
+          >
+            {t('save')}
+          </Button>
+        </div>
       }
     >
       <form
+        id={formId}
         noValidate
         className="grid gap-6"
         data-testid="booking-drawer"
-        onSubmit={(event) => event.preventDefault()}
+        onSubmit={(event) => void save(event)}
       >
+        {alert === null ? null : <FormAlert problem={alert} data-testid="booking-alert" />}
+        {nextFree === null ? null : (
+          <SlotTakenAlert
+            nextFree={nextFree}
+            onPick={(startsAt) => {
+              setNextFree(null);
+              setValue('date', businessDateOf(startsAt), { shouldDirty: true });
+              setValue('starts_at', startsAt, { shouldDirty: true });
+            }}
+            onPickBarber={() =>
+              barberSection.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }
+          />
+        )}
         <CustomerSection
           phone={phone.value}
           onPhone={(next: PhoneValue) => {
@@ -229,17 +358,19 @@ export function BookingDrawer({ prefill = {}, onClose }: BookingDrawerProps) {
           noteError={errorOf('home_address_note', note.value)}
           transportFee={fee}
         />
-        <BarberSection
-          options={barberOptions}
-          value={values.employee_id}
-          onChange={(id) => {
-            setCleared(false);
-            setValue('employee_id', id, { shouldDirty: true });
-          }}
-          error={errorOf('employee_id', values.employee_id)}
-          selfOnly={selfOnly}
-          cleared={cleared}
-        />
+        <div ref={barberSection}>
+          <BarberSection
+            options={barberOptions}
+            value={values.employee_id}
+            onChange={(id) => {
+              setCleared(false);
+              setValue('employee_id', id, { shouldDirty: true });
+            }}
+            error={errorOf('employee_id', values.employee_id)}
+            selfOnly={selfOnly}
+            cleared={cleared}
+          />
+        </div>
         <ServicesSection
           items={values.items}
           onChange={(items) => setValue('items', items, { shouldDirty: true })}
