@@ -242,7 +242,9 @@ test.describe('5.2 phone at 360 × 800', () => {
     await page.getByTestId('unsaved-keep-editing').click();
     await expect(phoneOf(page)).toHaveValue(TYPED);
 
+    // U Kyaw Zin holds `booking.create`, so the centre ＋ offers Start and New booking (add-staff-booking B2).
     await page.locator('[data-slot="nav-centre"]').click();
+    await page.getByTestId('plus-start').click();
     await expect(question(page)).toBeVisible();
     await page.getByTestId('unsaved-discard').click();
     await expect(page).toHaveURL(/\/visits\/new$/);
