@@ -60,6 +60,9 @@ const WCAG_VIOLATIONS = async (page: Page): Promise<string[]> => {
 async function openHaircutAtB3(page: Page): Promise<void> {
   await page.goto('/settings/prices');
   await page.getByRole('radio', { name: 'Point 3.0' }).click();
+  // The branch lives in the address and the service links are built from it: follow a link only once the page has
+  // moved to Point 3.0, or the click lands on the previous branch's grid (CI run 48212182748: the copy ran into B1).
+  await expect(page.getByRole('radio', { name: 'Point 3.0' })).toBeChecked();
   await page.getByRole('link', { name: 'Haircut' }).click();
   await expect(page.getByTestId('price-grid-current')).toBeVisible();
 }
