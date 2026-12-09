@@ -1,17 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import {
-  APPROVAL_TYPE_GATES,
-  DASHBOARD_CARD_GATES,
-  LeaveStatus,
-  toMmtIso,
-} from '@point/shared';
+import { APPROVAL_TYPE_GATES, DASHBOARD_CARD_GATES, LeaveStatus, toMmtIso } from '@point/shared';
 
 import { PeopleDirectory } from '../../people/index.js';
-import {
-  type DashboardContext,
-  type DashboardRegistry,
-  branchesOf,
-} from '../../platform/index.js';
+import { type DashboardContext, type DashboardRegistry, branchesOf } from '../../platform/index.js';
 import { AttendanceTodayBranch } from '../attendance/attendance-today-branch.js';
 import { MyAttendance } from '../attendance/my-attendance.js';
 import { blocksOf } from '../attendance/work-blocks.js';
@@ -96,9 +87,7 @@ export class SchedulingDashboard {
             ends_at: toMmtIso(block.ends_at),
           })),
           // AD-NAV-04's default branch for today; another day shows the branch of its first block.
-          branch_id: today
-            ? await this.todayBranch.of(employeeId)
-            : (blocks[0]?.branch_id ?? null),
+          branch_id: today ? await this.todayBranch.of(employeeId) : (blocks[0]?.branch_id ?? null),
           // The clock is a "now" value (reading 8).
           clock: today ? { ...(await this.myAttendance.status()) } : null,
           pending: {

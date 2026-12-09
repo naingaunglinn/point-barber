@@ -52,12 +52,35 @@ beforeAll(async () => {
   await leaveRow(prisma, { employee: 'E006', start: '2026-10-09' });
   // OPEN attendance exceptions: Ko Aung at B3, Ma Hnin's own at B3, Ko Htet at B1.
   const absent = AttendanceExceptionType.ABSENT;
-  await exceptionRow(prisma, { who: 'E004', branch: B3, date: '2026-10-05', type: absent, shiftId: aungShift });
-  await exceptionRow(prisma, { who: 'E002', branch: B3, date: '2026-10-05', type: absent, shiftId: hninShift });
-  await exceptionRow(prisma, { who: 'E006', branch: B1, date: '2026-10-05', type: absent, shiftId: htetShift });
+  await exceptionRow(prisma, {
+    who: 'E004',
+    branch: B3,
+    date: '2026-10-05',
+    type: absent,
+    shiftId: aungShift,
+  });
+  await exceptionRow(prisma, {
+    who: 'E002',
+    branch: B3,
+    date: '2026-10-05',
+    type: absent,
+    shiftId: hninShift,
+  });
+  await exceptionRow(prisma, {
+    who: 'E006',
+    branch: B1,
+    date: '2026-10-05',
+    type: absent,
+    shiftId: htetShift,
+  });
   // Stock: B3 Pomade 5 against threshold 5 (low), B3 Shampoo -1 (negative), B1 Pomade 2 against 5 (low).
   await stockLevel(prisma, { branch: B3, product: products.POMADE, quantity: 5, threshold: 5 });
-  await stockLevel(prisma, { branch: B3, product: products.SHAMPOO, quantity: -1, threshold: null });
+  await stockLevel(prisma, {
+    branch: B3,
+    product: products.SHAMPOO,
+    quantity: -1,
+    threshold: null,
+  });
   await stockLevel(prisma, { branch: B1, product: products.POMADE, quantity: 2, threshold: 5 });
   // One count in progress at B3, one transfer in transit B1 → B3.
   await countInProgress(prisma, { branch: B3, products: [products.POMADE] });
@@ -106,24 +129,40 @@ describe('dashboard · Needs attention counts the unfinished work of the Dev 1 s
   });
 
   it('counts the OPEN attendance exceptions of the branches, the caller’s own included', async () => {
-    expect(cardOf(await get(HNIN, '/v1/dashboard/attention'), 'attendance_exceptions_open')?.count).toBe(2);
-    expect(cardOf(await get(ZIN, '/v1/dashboard/attention'), 'attendance_exceptions_open')?.count).toBe(3);
+    expect(
+      cardOf(await get(HNIN, '/v1/dashboard/attention'), 'attendance_exceptions_open')?.count,
+    ).toBe(2);
+    expect(
+      cardOf(await get(ZIN, '/v1/dashboard/attention'), 'attendance_exceptions_open')?.count,
+    ).toBe(3);
   });
 
   it('counts the stock cards per branch reach: low 1 and negative 1 at B3, low 1 at B1, 2 low for the admin', async () => {
     const hnin = await get(HNIN, '/v1/dashboard/attention');
-    expect([cardOf(hnin, 'low_stock')?.count, cardOf(hnin, 'negative_stock')?.count]).toStrictEqual([1, 1]);
+    expect([cardOf(hnin, 'low_stock')?.count, cardOf(hnin, 'negative_stock')?.count]).toStrictEqual(
+      [1, 1],
+    );
     const zaw = await get(ZAW, '/v1/dashboard/attention');
-    expect([cardOf(zaw, 'low_stock')?.count, cardOf(zaw, 'negative_stock')?.count]).toStrictEqual([1, 0]);
+    expect([cardOf(zaw, 'low_stock')?.count, cardOf(zaw, 'negative_stock')?.count]).toStrictEqual([
+      1, 0,
+    ]);
     expect(cardOf(await get(ZIN, '/v1/dashboard/attention'), 'low_stock')?.count).toBe(2);
   });
 
   it('counts the counts in progress (B3 only) and the transfers in transit seen from either side', async () => {
-    expect(cardOf(await get(HNIN, '/v1/dashboard/attention'), 'stock_counts_in_progress')?.count).toBe(1);
-    expect(cardOf(await get(ZAW, '/v1/dashboard/attention'), 'stock_counts_in_progress')?.count).toBe(0);
+    expect(
+      cardOf(await get(HNIN, '/v1/dashboard/attention'), 'stock_counts_in_progress')?.count,
+    ).toBe(1);
+    expect(
+      cardOf(await get(ZAW, '/v1/dashboard/attention'), 'stock_counts_in_progress')?.count,
+    ).toBe(0);
     // Scenario: a B1 → B3 transfer is seen by Ma Hnin (receiver) and Ko Zaw (sender).
-    expect(cardOf(await get(HNIN, '/v1/dashboard/attention'), 'transfers_in_transit')?.count).toBe(1);
-    expect(cardOf(await get(ZAW, '/v1/dashboard/attention'), 'transfers_in_transit')?.count).toBe(1);
+    expect(cardOf(await get(HNIN, '/v1/dashboard/attention'), 'transfers_in_transit')?.count).toBe(
+      1,
+    );
+    expect(cardOf(await get(ZAW, '/v1/dashboard/attention'), 'transfers_in_transit')?.count).toBe(
+      1,
+    );
   });
 });
 
