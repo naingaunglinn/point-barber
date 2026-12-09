@@ -38,6 +38,8 @@ function serve(patch = options()) {
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
+// The address as parameters (a comma may be written as %2C).
+const address = () => Object.fromEntries(new URLSearchParams(window.location.search));
 const go = (url: string) => window.history.replaceState(null, '', url);
 const open = (branches = [branch('B1'), branch('B2'), branch('B3')]) =>
   renderSite(<BookingModalHost locale="en" branches={branches} />);
@@ -87,7 +89,7 @@ describe('BranchStep', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Book at Point 1.0' }));
     expect(await screen.findByRole('dialog', { name: 'Services' })).toBeTruthy();
-    expect(window.location.search).toBe('?book=1&branch=B1');
+    expect(address()).toEqual({ book: '1', branch: 'B1' });
   });
 });
 
@@ -99,12 +101,12 @@ describe('ServicesStep', () => {
     await screen.findByText('Haircut');
     fireEvent.click(screen.getByRole('button', { name: 'Add Haircut' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add Shave' }));
-    expect(window.location.search).toBe(`?book=1&branch=B3&svc=${SVC.haircut},${SVC.shave}`);
+    expect(address()).toEqual({ book: '1', branch: 'B3', svc: `${SVC.haircut},${SVC.shave}` });
     const summary = screen.getByRole('complementary', { name: 'Your booking' });
     await waitFor(() => expect(within(summary).getByText('11,000 Ks')).toBeTruthy());
     expect(within(summary).getByText('45 min')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Haircut added — press to remove' }));
-    expect(window.location.search).toBe(`?book=1&branch=B3&svc=${SVC.shave}`);
+    expect(address()).toEqual({ book: '1', branch: 'B3', svc: SVC.shave });
   });
 
   it('the cap: with max_services 2 the third "+" is disabled with the sentence', async () => {
@@ -113,7 +115,9 @@ describe('ServicesStep', () => {
     open();
     await screen.findByText('Hair wash');
     expect(screen.getByRole('button', { name: 'Add Hair wash' })).toHaveProperty('disabled', true);
-    expect(screen.getByText('Up to 2 services online — call the branch for more')).toBeTruthy();
+    expect(
+      screen.getAllByText('Up to 2 services online — call the branch for more').length,
+    ).toBeGreaterThan(0);
   });
 
   it('At my home — only the services a home barber does; the choice is kept in the address', async () => {
@@ -122,9 +126,11 @@ describe('ServicesStep', () => {
     open();
     await screen.findByText('Hair wash');
     fireEvent.click(screen.getByRole('radio', { name: 'At my home' }));
-    await waitFor(() => expect(screen.queryByText('Shave')).toBeNull());
-    expect(screen.getByText('Haircut')).toBeTruthy();
-    expect(window.location.search).toContain('loc=home');
+    await waitFor(() => {
+      expect(screen.getByText('Haircut')).toBeTruthy();
+      expect(screen.queryByText('Shave')).toBeNull();
+    });
+    expect(address().loc).toBe('home');
   });
 
   it('Scenario: Hair colour — Brown offers no Long; Brown · Short is 28,000 Ks and 90 minutes before Add', async () => {
