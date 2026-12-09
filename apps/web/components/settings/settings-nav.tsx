@@ -9,6 +9,7 @@ import { ADJUSTMENT_REASON_CODES } from '../../lib/adjustment-reasons/access';
 import { CANCEL_REASON_CODES } from '../../lib/cancel-reasons/access';
 import { ELIGIBILITY_CODES } from '../../lib/eligibility/access';
 import { LEAVE_TYPE_CODES } from '../../lib/leave-types/access';
+import { NOTIFICATION_TYPE_CODES } from '../../lib/notification-types/access';
 import { PRICE_CODES } from '../../lib/prices/access';
 import { SERVICE_CODES } from '../../lib/services/access';
 import { useCan } from '../../lib/session/grants';
@@ -92,6 +93,13 @@ const SCREENS: readonly SettingsScreenEntry[] = [
     key: 'stock_adjustment_reasons',
     href: '/settings/stock-adjustment-reasons',
     visible: (can) => ADJUSTMENT_REASON_CODES.some((code) => can(code)),
+  },
+  // add-notifications-inbox — Settings › Notification types for a holder of any notification.* code at any scope
+  // (notification.view⁺ — AD-NAV-02 · AD-PERM-03 · design D12), before Maintenance mode.
+  {
+    key: 'notificationTypes',
+    href: '/settings/notification-types',
+    visible: (can) => NOTIFICATION_TYPE_CODES.some((code) => can(code)),
   },
   {
     key: 'maintenance',
