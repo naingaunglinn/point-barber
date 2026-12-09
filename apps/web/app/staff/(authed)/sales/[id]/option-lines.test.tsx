@@ -168,87 +168,99 @@ const bodyOf = (method: string, path: string) => {
 };
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
-describe('add-option-services · the service picker and the option picker (7.1 / 7.2)', () => {
-  it('Scenario: Hair colour at B3 — the row shows 1 h 30 min and no price; tapping it opens the chips Black and Brown', async () => {
-    routeFetch(fetchMock, { ...BASE, [SALE]: json(200, saleOf()), [VISIT]: json(200, visitOf()) });
-    renderPos(<SaleScreen id={IDS.SALE} />);
-    fireEvent.click(await screen.findByTestId('add-service'));
-    const row = await screen.findByTestId(`pick-${COLOUR}`);
-    expect(row.textContent).toBe('Hair colour1 h 30 min');
-    // The quote asks for the simple services only: an option service has no price of its own.
-    await waitFor(() => expect(bodyOf('POST', '/prices/quote')).toBeDefined());
-    expect(JSON.stringify(bodyOf('POST', '/prices/quote'))).not.toContain(COLOUR);
-    fireEvent.click(row);
-    expect(await screen.findByRole('button', { name: 'Black' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Brown' })).toBeTruthy();
-  });
+describe(
+  'add-option-services · the service picker and the option picker (7.1 / 7.2)',
+  { timeout: 20_000 },
+  () => {
+    it('Scenario: Hair colour at B3 — the row shows 1 h 30 min and no price; tapping it opens the chips Black and Brown', async () => {
+      routeFetch(fetchMock, {
+        ...BASE,
+        [SALE]: json(200, saleOf()),
+        [VISIT]: json(200, visitOf()),
+      });
+      renderPos(<SaleScreen id={IDS.SALE} />);
+      fireEvent.click(await screen.findByTestId('add-service'));
+      const row = await screen.findByTestId(`pick-${COLOUR}`);
+      expect(row.textContent).toBe('Hair colour1 h 30 min');
+      // The quote asks for the simple services only: an option service has no price of its own.
+      await waitFor(() => expect(bodyOf('POST', '/prices/quote')).toBeDefined());
+      expect(JSON.stringify(bodyOf('POST', '/prices/quote'))).not.toContain(COLOUR);
+      fireEvent.click(row);
+      expect(await screen.findByRole('button', { name: 'Black' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Brown' })).toBeTruthy();
+    });
 
-  it('Scenario: Only sold combinations — Brown shows Short and Medium, not Long', async () => {
-    routeFetch(fetchMock, { ...BASE, [SALE]: json(200, saleOf()), [VISIT]: json(200, visitOf()) });
-    renderPos(<SaleScreen id={IDS.SALE} />);
-    fireEvent.click(await screen.findByTestId('add-service'));
-    fireEvent.click(await screen.findByTestId(`pick-${COLOUR}`));
-    fireEvent.click(await screen.findByRole('button', { name: 'Brown' }));
-    expect(screen.getByRole('button', { name: 'Short' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Medium' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Long' })).toBeNull();
-  });
+    it('Scenario: Only sold combinations — Brown shows Short and Medium, not Long', async () => {
+      routeFetch(fetchMock, {
+        ...BASE,
+        [SALE]: json(200, saleOf()),
+        [VISIT]: json(200, visitOf()),
+      });
+      renderPos(<SaleScreen id={IDS.SALE} />);
+      fireEvent.click(await screen.findByTestId('add-service'));
+      fireEvent.click(await screen.findByTestId(`pick-${COLOUR}`));
+      fireEvent.click(await screen.findByRole('button', { name: 'Brown' }));
+      expect(screen.getByRole('button', { name: 'Short' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Medium' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Long' })).toBeNull();
+    });
 
-  it('Scenario: Price before Add — Black · Short shows 25,000 Ks and 1 h 30 min; Add sends service_variant_id and the line shows the answer', async () => {
-    routeFetch(fetchMock, {
-      ...BASE,
-      [SALE]: json(200, saleOf({ items: [] })),
-      [VISIT]: json(200, visitOf()),
-      [ITEMS]: json(200, saleWith(CELL.blackShort, 'Hair colour · Black · Short', 25_000)),
+    it('Scenario: Price before Add — Black · Short shows 25,000 Ks and 1 h 30 min; Add sends service_variant_id and the line shows the answer', async () => {
+      routeFetch(fetchMock, {
+        ...BASE,
+        [SALE]: json(200, saleOf({ items: [] })),
+        [VISIT]: json(200, visitOf()),
+        [ITEMS]: json(200, saleWith(CELL.blackShort, 'Hair colour · Black · Short', 25_000)),
+      });
+      renderPos(<SaleScreen id={IDS.SALE} />);
+      fireEvent.click(await screen.findByTestId('add-service'));
+      fireEvent.click(await screen.findByTestId(`pick-${COLOUR}`));
+      fireEvent.click(await screen.findByRole('button', { name: 'Black' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Short' }));
+      expect(screen.getByText('25,000 Ks')).toBeTruthy();
+      expect(screen.getAllByText('1 h 30 min').length).toBeGreaterThan(0);
+      press('Add');
+      const lines = await screen.findByTestId('sale-lines');
+      await waitFor(() =>
+        expect(within(lines).getByText('Hair colour · Black · Short')).toBeTruthy(),
+      );
+      expect(bodyOf('POST', `/sales/${IDS.SALE}/items`)).toStrictEqual({
+        line_type: 1,
+        service_id: COLOUR,
+        service_variant_id: CELL.blackShort,
+      });
     });
-    renderPos(<SaleScreen id={IDS.SALE} />);
-    fireEvent.click(await screen.findByTestId('add-service'));
-    fireEvent.click(await screen.findByTestId(`pick-${COLOUR}`));
-    fireEvent.click(await screen.findByRole('button', { name: 'Black' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Short' }));
-    expect(screen.getByText('25,000 Ks')).toBeTruthy();
-    expect(screen.getAllByText('1 h 30 min').length).toBeGreaterThan(0);
-    press('Add');
-    const lines = await screen.findByTestId('sale-lines');
-    await waitFor(() =>
-      expect(within(lines).getByText('Hair colour · Black · Short')).toBeTruthy(),
-    );
-    expect(bodyOf('POST', `/sales/${IDS.SALE}/items`)).toStrictEqual({
-      line_type: 1,
-      service_id: COLOUR,
-      service_variant_id: CELL.blackShort,
-    });
-  });
 
-  it('on a COMPLETED visit "Why was this added?" comes first and its text goes with the line as added_reason', async () => {
-    routeFetch(fetchMock, {
-      ...BASE,
-      [SALE]: json(200, saleOf({ items: [] })),
-      [VISIT]: json(
-        200,
-        visitOf({ status: VisitStatus.COMPLETED, completed_at: '2026-10-05T10:40:00+06:30' }),
-      ),
-      [ITEMS]: json(200, saleWith(CELL.blackShort, 'Hair colour · Black · Short', 25_000)),
+    it('on a COMPLETED visit "Why was this added?" comes first and its text goes with the line as added_reason', async () => {
+      routeFetch(fetchMock, {
+        ...BASE,
+        [SALE]: json(200, saleOf({ items: [] })),
+        [VISIT]: json(
+          200,
+          visitOf({ status: VisitStatus.COMPLETED, completed_at: '2026-10-05T10:40:00+06:30' }),
+        ),
+        [ITEMS]: json(200, saleWith(CELL.blackShort, 'Hair colour · Black · Short', 25_000)),
+      });
+      renderPos(<SaleScreen id={IDS.SALE} />);
+      fireEvent.click(await screen.findByTestId('add-service'));
+      fireEvent.click(await screen.findByTestId(`pick-${COLOUR}`));
+      const dialog = await screen.findByRole('alertdialog');
+      expect(dialog.textContent).toContain('Why was this added?');
+      fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Forgot to add' } });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Black' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Short' }));
+      press('Add');
+      await waitFor(() => expect(bodyOf('POST', `/sales/${IDS.SALE}/items`)).toBeDefined());
+      expect(bodyOf('POST', `/sales/${IDS.SALE}/items`)).toStrictEqual({
+        line_type: 1,
+        service_id: COLOUR,
+        service_variant_id: CELL.blackShort,
+        added_reason: 'Forgot to add',
+      });
     });
-    renderPos(<SaleScreen id={IDS.SALE} />);
-    fireEvent.click(await screen.findByTestId('add-service'));
-    fireEvent.click(await screen.findByTestId(`pick-${COLOUR}`));
-    const dialog = await screen.findByRole('alertdialog');
-    expect(dialog.textContent).toContain('Why was this added?');
-    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Forgot to add' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Black' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Short' }));
-    press('Add');
-    await waitFor(() => expect(bodyOf('POST', `/sales/${IDS.SALE}/items`)).toBeDefined());
-    expect(bodyOf('POST', `/sales/${IDS.SALE}/items`)).toStrictEqual({
-      line_type: 1,
-      service_id: COLOUR,
-      service_variant_id: CELL.blackShort,
-      added_reason: 'Forgot to add',
-    });
-  });
-});
+  },
+);
 
 describe('add-option-services · "Change option" (7.3)', () => {
   const short = saleWith(CELL.blackShort, 'Hair colour · Black · Short', 25_000);

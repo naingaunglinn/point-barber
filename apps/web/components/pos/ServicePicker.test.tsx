@@ -95,6 +95,7 @@ describe('ServicePicker (task 11.4)', () => {
       'Haircut30 min · 8,000 Ks',
       'Shave15 min · 3,000 Ks',
       'Hair wash10 min · 2,000 Ks',
+      'Colour1 h',
     ]);
     expect(screen.queryByText(/Frequent/)).toBeNull();
   });
