@@ -68,16 +68,16 @@ import {
 import { BOOKING_CHANGE_EVENTS, calendarRealtimeMap } from '../../../../lib/calendar/realtime';
 import { rangeModelOf } from '../../../../lib/calendar/range-model';
 import { slotCellsOf } from '../../../../lib/calendar/slot-cells';
-<<<<<<< HEAD
-import { type CalendarView, calendarUrl, parseCalendarUrl } from '../../../../lib/calendar/url-state';
-import { HighlightProvider, isOtherActor, useHighlight } from '../../../../lib/calendar/use-highlight';
-=======
 import {
   type CalendarView,
   calendarUrl,
   parseCalendarUrl,
 } from '../../../../lib/calendar/url-state';
->>>>>>> feature/add-booking-calendar-views/b3
+import {
+  HighlightProvider,
+  isOtherActor,
+  useHighlight,
+} from '../../../../lib/calendar/use-highlight';
 import { employeeOf, paramsOf } from '../../../../lib/calendar/view-state';
 import { stepOf, weekOf as weekDates } from '../../../../lib/calendar/week';
 import { useLeaveTypes } from '../../../../lib/leave-types/queries';
