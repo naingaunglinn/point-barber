@@ -15,6 +15,7 @@ import { AttachmentReads } from './attachments/attachment-reads.js';
 import { AttachmentUploads } from './attachments/attachment-uploads.js';
 import { AttachmentsController } from './attachments/attachments.controller.js';
 import { EXPORTS_PURGE, ExportsPurge } from './attachments/exports-purge.job.js';
+import { UPLOADS_PURGE, UploadsPurge } from './attachments/uploads-purge.job.js';
 import { Attachments } from './attachments/attachments.service.js';
 import { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
 import { UploaderNames } from './attachments/uploader-names.js';
@@ -75,6 +76,16 @@ import { PrivateScope } from './reports/report-private-scope.js';
 import { ReportRegistry } from './reports/report-registry.js';
 import { ReportRunner } from './reports/report-runner.js';
 import { ReportScope } from './reports/report-scope.js';
+import { ApprovalCountsService } from './dashboards/approval-counts.service.js';
+import { AttentionService } from './dashboards/attention.service.js';
+import { DashboardRegistry } from './dashboards/dashboard-registry.js';
+import { DashboardRunner } from './dashboards/dashboard-runner.js';
+import {
+  ApprovalCountsController,
+  DashboardsController,
+} from './dashboards/dashboards.controller.js';
+import { MyDayService } from './dashboards/my-day.service.js';
+import { OverviewService } from './dashboards/overview.service.js';
 import { ReportsController } from './reports/reports.controller.js';
 import { ReportsService } from './reports/reports.service.js';
 import { StaffSessions } from './rate-limit/staff-sessions.js';
@@ -184,6 +195,9 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     WebsiteController,
     // add-reports-sales — the report catalogue and the report routes P8.RPT.01 – .06 (part A: the shell).
     ReportsController,
+    // add-dashboards A1 — P8.DSH.01 – 04, served from the registry the suppliers fill at module start.
+    DashboardsController,
+    ApprovalCountsController,
     // add-public-website-pages A1 / A2 — the public site API, P8.PUB.01 – 04 (P8.PUB.05 is #17's).
     PublicSiteController,
     // add-global-search A1 — P1.SYS.04, the search box's endpoint.
@@ -201,6 +215,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     RestoreLock,
     // add-jobs-panel — the two jobs of this change: exports.purge (D5) and integrity.check_weekly (D7).
     ExportsPurge,
+    UploadsPurge,
     ReferenceCheckRepository,
     ReferenceCheck,
     BucketCheck,
@@ -283,6 +298,13 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     ReportRunner,
     ReportCatalog,
     ReportsService,
+    // add-dashboards A1 — the registry and the four read services (design D1); suppliers register entries.
+    DashboardRegistry,
+    DashboardRunner,
+    OverviewService,
+    AttentionService,
+    MyDayService,
+    ApprovalCountsService,
     PublicSummaries,
     PublicBranchReader,
     PublicBarbersReader,
@@ -336,6 +358,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SettingsWrites,
     BackupRuns,
     ReportRegistry,
+    DashboardRegistry,
     Attachments,
     AttachmentPolicies,
     SingleImageFields,
@@ -391,6 +414,7 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly jobs: Jobs,
     private readonly clock: Clock,
     private readonly exportsPurge: ExportsPurge,
+    private readonly uploadsPurge: UploadsPurge,
     private readonly integrityCheck: IntegrityCheck,
     private readonly exportSources: ExportSources,
     private readonly exportRun: ExportRunJob,
@@ -400,6 +424,9 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
   onModuleInit(): void {
     this.jobs.register(EXPORTS_PURGE, () => this.exportsPurge.run(this.clock.now()));
     this.jobs.schedule(EXPORTS_PURGE, '0 * * * *');
+    // add-attachments-upload design D11: the staging rule and the objects of deleted files, hourly on the hour.
+    this.jobs.register(UPLOADS_PURGE, () => this.uploadsPurge.run(this.clock.now()));
+    this.jobs.schedule(UPLOADS_PURGE, '0 * * * *');
     // One export at a time in a process: a 50,000-row file is built in memory (design D3 / D4).
     this.jobs.register(
       EXPORT_RUN,

@@ -64,7 +64,11 @@ export const handoffBodySchema = z.object({
   device_label: z.string().max(100).optional(),
 });
 
+/** P1.AUTH.07 `POST /v1/auth/handoff/confirm` — Continue makes the session, Cancel ends the sign-in. */
+export const handoffConfirmBodySchema = z.object({ decision: z.enum(['continue', 'cancel']) });
+
 export type OtpRequest = z.infer<typeof otpRequestSchema>;
 export type OtpVerify = z.infer<typeof otpVerifySchema>;
 export type GoogleStartQuery = z.infer<typeof googleStartQuerySchema>;
 export type HandoffBody = z.infer<typeof handoffBodySchema>;
+export type HandoffConfirmBody = z.infer<typeof handoffConfirmBodySchema>;

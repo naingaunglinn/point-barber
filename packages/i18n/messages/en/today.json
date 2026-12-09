@@ -13,5 +13,9 @@
   "nav": {
     "start": "Start",
     "sales": "Sales"
+  },
+  "nextBookings": {
+    "title": "Next bookings today",
+    "cancelledByCustomer": "Cancelled by customer"
   }
 }
