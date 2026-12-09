@@ -307,7 +307,7 @@ describe('add-reports-operations · reports-dashboards · Reports ⑦ – ⑩ ex
     expect(own.status).toBe(200);
     const rows = dataRows(own.text);
     expect(rows).toHaveLength(10);
-    expect(new Set(rows.map((row) => row[1]))).toStrictEqual(new Set(['B3']));
+    expect(new Set(rows.map((row) => row[1]))).toStrictEqual(new Set(['Point 3.0']));
     const out = await exportOf('E002', 'stock', {
       branch_id: [B1],
       from: '2026-10-01',
@@ -328,7 +328,7 @@ describe('add-reports-operations · reports-dashboards · Reports ⑦ – ⑩ ex
       ),
     );
     expect(zaw).toHaveLength(screen.total_rows);
-    expect(zaw.some((row) => row[1] === 'B3')).toBe(false);
+    expect(zaw.some((row) => row[1] === 'Point 3.0')).toBe(false);
   });
 
   it('a caller without the report code is 403 forbidden for that code, after data.export', async () => {
