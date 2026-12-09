@@ -1,5 +1,12 @@
 import { Controller, Header, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
-import { ErrorCode, type HandoffBody, type MeResponse, handoffBodySchema } from '@point/shared';
+import {
+  ErrorCode,
+  type HandoffBody,
+  type HandoffConfirmBody,
+  type MeResponse,
+  handoffBodySchema,
+  handoffConfirmBodySchema,
+} from '@point/shared';
 import type { Request, Response } from 'express';
 
 import { Public } from '../../../common/access/public.decorator.js';
@@ -11,6 +18,7 @@ import { MeService } from '../me/me.service.js';
 import { SESSION_COOKIE, readCookie, sessionCookie } from '../session/session-cookie.js';
 import { rateLimited } from '../sign-in/outcome.js';
 import { requestMeta } from '../sign-in/sign-in.service.js';
+import { CONFIRM_COOKIE, clearedConfirmCookie } from './confirm-cookie.js';
 import { HandoffService } from './handoff.service.js';
 
 // P1.AUTH.06 (design D6): validates, calls one service method and maps its outcome; no business
@@ -56,5 +64,28 @@ export class HandoffController {
         );
         return this.me.build(outcome.userId, outcome.sessionId);
     }
+  }
+
+  /** P1.AUTH.07: Continue creates and parks the session, Cancel drops the flow; the cookie works once. */
+  @Post('confirm')
+  @HttpCode(HttpStatus.OK)
+  @Header('Cache-Control', 'no-store')
+  @Public()
+  @Audited({ actions: ['login.failed'] })
+  async confirm(
+    @ZBody(handoffConfirmBodySchema) body: HandoffConfirmBody,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ status: 'confirmed' | 'cancelled' }> {
+    const outcome = await this.handoff.decide(
+      readCookie(req.header('cookie'), CONFIRM_COOKIE),
+      body.decision,
+      requestMeta(),
+    );
+    if (outcome.kind === 'invalid') {
+      throw new ProblemException(ErrorCode.HANDOFF_INVALID, HttpStatus.UNAUTHORIZED);
+    }
+    res.append('Set-Cookie', clearedConfirmCookie(this.config.env.SESSION_COOKIE_SECURE));
+    return { status: outcome.kind };
   }
 }

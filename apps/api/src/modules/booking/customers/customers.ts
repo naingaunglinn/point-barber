@@ -239,7 +239,8 @@ export class Customers {
     input: {
       readonly phone: string;
       readonly name?: string | null;
-      readonly actor_user_id: string;
+      /** Null for a website booking: the customer is found or created as `system` (P3-RULE-01). */
+      readonly actor_user_id: string | null;
     },
   ): Promise<MatchResult> {
     const normalized = normalizePhone(input.phone);

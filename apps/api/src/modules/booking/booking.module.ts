@@ -66,7 +66,10 @@ import { CalendarRepository } from './repositories/calendar.repository.js';
 import { CancelReasonsRepository } from './repositories/cancel-reasons.repository.js';
 import { CatalogueBookingsRepository } from './repositories/catalogue-bookings.repository.js';
 import { CaptchaVerifier, TurnstileVerifier } from './public/captcha-verifier.js';
+import { OneActiveBooking } from './public/one-active-booking.js';
+import { PublicBookingController } from './public/public-booking.controller.js';
 import { PublicBookingCreate } from './public/public-booking-create.js';
+import { PublicBookingView } from './public/public-booking-view.js';
 import { PublicBookingReadController } from './public/public-booking-read.controller.js';
 import { PublicBookingOptions } from './public/public-options.js';
 import { PublicBranches } from './public/public-branches.js';
@@ -99,6 +102,7 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     BookingChangesController,
     MyBookingsController,
     PublicBookingReadController,
+    PublicBookingController,
     CalendarFeedController,
   ],
   providers: [
@@ -157,6 +161,8 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     // add-public-booking-modal design D8: the bot check; an integration test replaces the binding with a fake.
     { provide: CaptchaVerifier, useClass: TurnstileVerifier },
     PublicBookingCreate,
+    PublicBookingView,
+    OneActiveBooking,
   ],
   exports: [
     Customers,
