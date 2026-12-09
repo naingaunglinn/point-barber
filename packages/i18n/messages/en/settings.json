@@ -11,7 +11,8 @@
     "leaveTypes": "Leave types",
     "cancelReasons": "Cancel reasons",
     "discountCodes": "Discount codes",
-    "stock_adjustment_reasons": "Stock adjustment reasons"
+    "stock_adjustment_reasons": "Stock adjustment reasons",
+    "audit": "Audit log"
   },
   "company": {
     "title": "Company",

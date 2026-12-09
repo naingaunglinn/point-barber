@@ -93,6 +93,9 @@ const SCREENS: readonly SettingsScreenEntry[] = [
     href: '/settings/stock-adjustment-reasons',
     visible: (can) => ADJUSTMENT_REASON_CODES.some((code) => can(code)),
   },
+  // add-audit-log-screen — Settings › Audit log for a holder of `audit.view` at any scope (AD-NAV-02 ·
+  // AD-PERM-02 · design D8), before Maintenance mode.
+  { key: 'audit', href: '/settings/audit-log', visible: (can) => can('audit.view') },
   {
     key: 'maintenance',
     href: '/settings/maintenance',
