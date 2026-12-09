@@ -482,6 +482,22 @@ describe('add-website-management · website · Closures are listed by branch sco
     expect((await list('E001')).body.items).toHaveLength(1);
   });
 
+  it('branch_id is repeatable (point-sdd #109 · owner W-1 = A): [B1] gives [] for Ma Hnin, [B1, B3] only the rows of B3', async () => {
+    await closureRow(B1, '2026-10-12', '2026-10-13');
+    const own = await closureRow(B3, '2026-10-14', '2026-10-15');
+    const only = await list('E002', `?branch_id=${B1}`);
+    expect([only.status, only.body.items]).toStrictEqual([200, []]);
+    const both = await list('E002', `?branch_id=${B1}&branch_id=${B3}`);
+    expect(both.status).toBe(200);
+    expect(ids(both)).toStrictEqual([own]);
+    expect(both.body.items.map((item: { branch_id: string }) => item.branch_id)).toStrictEqual([
+      B3,
+    ]);
+    // The Admin reaches both: the repeated filter keeps exactly the branches asked for.
+    expect(ids(await list('E001', `?branch_id=${B1}&branch_id=${B3}`))).toHaveLength(2);
+    expect(ids(await list('E001', `?branch_id=${B3}`))).toStrictEqual([own]);
+  });
+
   it('from and to select the closures that overlap [from, to]', async () => {
     const { current } = await seedThree();
     const res = await list('E002', '?from=2026-10-02&to=2026-10-04');

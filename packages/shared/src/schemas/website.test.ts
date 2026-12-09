@@ -75,6 +75,22 @@ describe('siteContentWriteSchema (P8.WEB.02 · Part 8 §17)', () => {
     expect(body.seo_description).toStrictEqual({ mm: '', en: 'Haircuts in Yangon' });
   });
 
+  // OpenAPI `SiteContentWrite`: `mm` and `en` are both required, `en` may be null (point-sdd #109).
+  it.each(['hero_title', 'hero_subtitle', 'seo_title', 'seo_description'])(
+    '%s: an absent en is refused, null and a string pass',
+    (member) => {
+      expect(issuesOf(siteContentWriteSchema, content({ [member]: { mm: '' } }))).toMatchObject([
+        { code: 'invalid_type', path: [member, 'en'] },
+      ]);
+      expect(passes(siteContentWriteSchema, content({ [member]: { mm: '', en: null } }))).toBe(
+        true,
+      );
+      expect(passes(siteContentWriteSchema, content({ [member]: { mm: '', en: 'Hello' } }))).toBe(
+        true,
+      );
+    },
+  );
+
   const bounds = [
     { member: 'hero_title', language: 'mm', max: 80 },
     { member: 'hero_title', language: 'en', max: 80 },
@@ -336,6 +352,17 @@ describe('response members', () => {
 });
 
 describe('closureListQuerySchema (P8.WEB.05)', () => {
+  const B1 = '0190c3a0-0000-7000-8000-000000000001';
+  const B3 = '0190c3a0-0000-7000-8000-000000000003';
+
+  it('branch_id is repeatable: one value is a list of one, two keep their order, a bad one is refused', () => {
+    expect(closureListQuerySchema.parse({ branch_id: [B1, B3] }).branch_id).toStrictEqual([B1, B3]);
+    expect(closureListQuerySchema.parse({ branch_id: B1 }).branch_id).toStrictEqual([B1]);
+    expect(closureListQuerySchema.parse({}).branch_id).toBeUndefined();
+    expect(passes(closureListQuerySchema, { branch_id: [B1, 'b3'] })).toBe(false);
+    expect(passes(closureListQuerySchema, { branch_id: 'b3' })).toBe(false);
+  });
+
   it('Scenario: the default list — 25 rows, archived ones left out, no filter', () => {
     expect(closureListQuerySchema.parse({})).toStrictEqual({ limit: 25, include_archived: false });
   });
@@ -355,6 +382,7 @@ describe('closureListQuerySchema (P8.WEB.05)', () => {
       to: '2026-10-31',
       include_archived: 'true',
     });
+    expect(query.branch_id).toStrictEqual(['0190c3a0-0000-7000-8000-000000000003']);
     expect(query).toMatchObject({
       from: '2026-10-01',
       to: '2026-10-31',
