@@ -30,7 +30,7 @@ let hookStatus = 200;
 let hook: Server;
 const cleared: string[][] = [];
 let seeded: SeededApp;
-let worker: TestApp;
+let worker: TestApp | undefined;
 let runner: TransactionRunner;
 let site: SiteContent;
 
@@ -61,7 +61,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  await worker.close();
+  await worker?.close();
   await seeded.close();
   await new Promise((done) => hook.close(done));
 });
