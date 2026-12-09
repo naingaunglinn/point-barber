@@ -20,7 +20,7 @@ import {
 } from './helpers/walkin.js';
 
 // add-android-shell group 6.1 (AD-POS-13 · design D5/D10) — in a browser nothing can print: Ko Aung's finished
-// sale (Haircut, KBZPay 12,000) shows the hint "To print, open this sale on an Android phone" and no Print
+// sale (Haircut, KBZPay) shows the hint "To print, open this sale on an Android phone" and no Print
 // receipt button, and the printer page says it needs the Android app. Chrome at 360 × 800, Myanmar and English.
 // The return page of the hand-off (`/auth/handoff?done=1`) and the /install APK step are not in this change's
 // web part yet (A2 has neither page), so they are not checked here. Elements by test id (CG-TEST-06).
@@ -41,7 +41,7 @@ const visit = z.object({
 });
 const finished = z.object({ id: z.string() });
 
-/** Ko Aung's walk-in, finished through the API: Haircut, KBZPay 12,000. */
+/** Ko Aung's walk-in, finished through the API: Haircut, KBZPay (its own reference — receipts.spec.ts holds KBZ0001234598). */
 async function finishWalkIn(): Promise<string> {
   await clearOpenVisits(aungApi);
   const branch =
@@ -68,7 +68,7 @@ async function finishWalkIn(): Promise<string> {
   await aungApi.post(`/api/v1/visits/${started.id}/complete`, { headers: APP_HEADERS, data: {} });
   await aungApi.post(`/api/v1/sales/${started.sale.id}/payments`, {
     headers: { ...APP_HEADERS, 'Idempotency-Key': randomUUID() },
-    data: { payment_method_id: kbzpay, amount: total + 2_000, external_reference: 'KBZ0001234598' },
+    data: { payment_method_id: kbzpay, amount: total, external_reference: 'KBZ0001234588' },
   });
   const done = await readJson(
     finished,
