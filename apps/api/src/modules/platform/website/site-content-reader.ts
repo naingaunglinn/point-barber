@@ -11,6 +11,7 @@ import type { Logger } from 'pino';
 
 import { AppConfig } from '../../../common/config/config.js';
 import { LOGGER } from '../../../common/logging/logger.js';
+import { publicMediaPath } from '../attachments/public-media-path.js';
 import { SettingsRepository } from '../repositories/settings.repository.js';
 import { CompanyOfSettings } from '../settings/ports.js';
 import { type StoredSetting, resolveSetting } from '../settings/resolve.js';
@@ -19,8 +20,8 @@ import { WebsitePeople } from './website-people.js';
 
 // The nine `site.*` keys as one `SiteContent` (P8.WEB.01 / 02 · P8-RULE-11 · add-website-management
 // design D4): each key's row or its Part 8 §17 default, the newest row's `updated_at` / `updated_by`,
-// `site_origin` and `live_within_seconds`. The two image members stay null until part A6 maps the
-// attachments through `publicMediaPath` — no image setting can exist before then.
+// `site_origin` and `live_within_seconds`. The two image members are `{ attachment_id, url }` with the stable
+// public path of the attachment the setting names (`publicMediaPath` — P8-RULE-04), or null.
 
 /** "Live on the website within a few seconds" (P8-RULE-11): the number the form shows. */
 export const LIVE_WITHIN_SECONDS = 10;
@@ -41,6 +42,11 @@ export function siteContentUserIds(rows: readonly StoredSetting[]): string[] {
   return newest === undefined ? [] : [newest.updated_by_user_id];
 }
 
+/** `{ attachment_id, url }` of an image setting's value; null when unset (or not an id). */
+function imageOf(value: unknown) {
+  return typeof value === 'string' ? { attachment_id: value, url: publicMediaPath(value) } : null;
+}
+
 /** Pure: the content of `rows` (the stored `site.*` rows, any order) — the unit under test of task 5.1. */
 export function siteContentOf(
   rows: readonly StoredSetting[],
@@ -51,8 +57,8 @@ export function siteContentOf(
   return siteContentSchema.parse({
     hero_title: value('site.hero_title'),
     hero_subtitle: value('site.hero_subtitle'),
-    cover_image: null,
-    share_image: null,
+    cover_image: imageOf(value('site.cover_attachment_id')),
+    share_image: imageOf(value('site.share_image_attachment_id')),
     seo_title: value('site.seo_title'),
     seo_description: value('site.seo_description'),
     announcement: value('site.announcement'),

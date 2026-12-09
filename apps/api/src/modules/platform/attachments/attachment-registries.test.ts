@@ -6,6 +6,7 @@ import {
   PublicMediaRules,
   SingleImageFields,
 } from './attachment-registries.js';
+import { registerWebsiteAttachments } from '../website/website-attachments.js';
 import { registerUploadPolicies } from './upload-policies.js';
 
 // add-attachments-upload task 3.2 — "Policies, single-image fields and public rules are registered once, at
@@ -85,6 +86,12 @@ describe('the optional audit member of a policy (add-employee-documents design D
 describe('the policies of this change', () => {
   const policies = new AttachmentPolicies();
   registerUploadPolicies(policies, () => Promise.resolve(COMPANY));
+  // The website registers `site` kind 2 (add-website-management task 6.1 removes its mark).
+  registerWebsiteAttachments(policies, new SingleImageFields(), new PublicMediaRules(), {
+    companyId: () => Promise.resolve(COMPANY),
+    imageOf: () => Promise.resolve(null),
+    publicImages: () => Promise.resolve([]),
+  });
 
   // Every pair Part 8 names (DB Part 8 `attachments` · P8-RULE-03 policy table): registered by this change,
   // or marked for the change that creates its rows. A later change's first task removes its mark.
@@ -100,7 +107,7 @@ describe('the policies of this change', () => {
     ['manual_incomes', 1, 'later change'],
     ['manual_incomes', 2, 'later change'],
     ['services', 2, 'later change'],
-    ['site', 2, 'later change'],
+    ['site', 2, 'registered'],
     ['import_jobs', 3, 'later change'],
     ['exports', 1, 'later change'],
   ];
