@@ -97,7 +97,7 @@ describe('add-booking-calendar-views · the Week view — Ko Aung, 05 – 11 Oct
       `booking:${BOOKINGS.su.id}`,
       `booking:${BOOKINGS.phyoHome.id}`,
     ]);
-    expect(kinds(1)).toStrictEqual(['booking:tue']);
+    expect(kinds(1)).toStrictEqual([`booking:${tuesday.id}`]);
     expect(kinds(2)).toStrictEqual(['leave:leave-1']);
     expect(model.columns[2]?.entries[0]).toMatchObject({ label: 'Paid leave', pending: false });
     expect(kinds(3)).toStrictEqual([]);
