@@ -11,7 +11,7 @@ const env = (name: string, fallback: string): string => {
 export const SITE_ORIGIN = env('E2E_SITE_ORIGIN', 'https://point.test');
 /** Staff host: the staff app. */
 export const APP_ORIGIN = env('E2E_APP_ORIGIN', 'https://app.point.test');
-/** The bucket origin the browser reaches (CSP_BUCKET_ORIGIN of the stack: S3_PUBLIC_ENDPOINT, else S3_ENDPOINT of .env.example). */
+/** The bucket origin the browser reaches (the Caddy container's S3_PUBLIC_ENDPOINT: S3_PUBLIC_ENDPOINT, else S3_ENDPOINT of .env.example). */
 export const BUCKET_ORIGIN = env('E2E_BUCKET_ORIGIN', 'http://localhost:9000');
 /** Where the edge listens, for raw requests that bypass name resolution. */
 export const EDGE_ADDRESS = env('E2E_EDGE_ADDRESS', '127.0.0.1');
