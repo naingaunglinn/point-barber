@@ -4,11 +4,12 @@ import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import { CommissionModule, CommissionRegistry } from '../commission/index.js';
 import { PeopleModule } from '../people/index.js';
 import { PayrollInputRegistry } from './inputs/payroll-input-registry.js';
-import { CodeTables, PlatformModule } from '../platform/index.js';
+import { CodeTables, PlatformModule, ReportRegistry } from '../platform/index.js';
 import { PayrollAssignmentUsage } from './assignment-usage/payroll-assignment-usage.js';
 import { PayrollCategories } from './categories/payroll-categories.js';
 import { PayrollCategoriesController } from './categories/payroll-categories.controller.js';
 import { PayrollLock } from './payroll-lock/payroll-lock.js';
+import { CommissionPayrollReport } from './reports/commission-payroll.report.js';
 import { PayrollPublishedCommission } from './published-commission/payroll-published-commission.js';
 import { ReceivablePresenter } from './receivables/receivable.presenter.js';
 import { ReceivableQueries } from './receivables/receivable-queries.js';
@@ -17,6 +18,7 @@ import { ReceivableRecipients } from './receivables/receivable-recipients.js';
 import { ReceivablesController } from './receivables/receivables.controller.js';
 import { ReceivablesRepository } from './receivables/receivables.repository.js';
 import { Receivables } from './receivables/receivables.service.js';
+import { CommissionPayrollReportRepository } from './repositories/commission-payroll-report.repository.js';
 import { PayrollCategoriesRepository } from './repositories/payroll-categories.repository.js';
 import { PayrollRunsRepository } from './repositories/payroll-runs.repository.js';
 import { PayrollCalcRepository } from './repositories/payroll-calc.repository.js';
@@ -60,6 +62,8 @@ import { PayrollCategorySeed } from './seed/payroll-category-seed.js';
     PayrollAssignmentUsage,
     PayrollPublishedCommission,
     PayrollInputRegistry,
+    CommissionPayrollReportRepository,
+    CommissionPayrollReport,
     ReceivablesRepository,
     ReceivablePresenter,
     ReceivableQueries,
@@ -85,12 +89,16 @@ export class PayrollModule implements OnModuleInit {
     private readonly codeTables: CodeTables,
     private readonly runner: TransactionRunner,
     private readonly categorySeed: PayrollCategorySeed,
+    private readonly reportRegistry: ReportRegistry,
+    private readonly commissionPayrollReport: CommissionPayrollReport,
   ) {}
 
   onModuleInit(): void {
     this.commission.useLock(this.lock);
     this.commission.useUsage(this.usage);
     this.commission.usePublished(this.published);
+    // add-reports-operations design D3: report ⑦ (private) on the shell of `platform/reports`.
+    this.commissionPayrollReport.register(this.reportRegistry);
     // add-salaries-pay-tab design D8: after the payment methods (30), before the stock adjustment reasons (35).
     this.codeTables.contribute('payroll categories', 31, () =>
       this.runner.run((tx) => this.categorySeed.ensure(tx)),
