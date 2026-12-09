@@ -40,5 +40,27 @@
     "barber": "Choose a barber",
     "time": "Choose a time",
     "details": "Enter your name and phone"
+  },
+  "branch": {
+    "unknown": "We couldn't find that branch — please choose one",
+    "choose": "Book at {name}",
+    "select": "Choose this branch"
+  },
+  "services": {
+    "where": "Where",
+    "shop": "At the shop",
+    "home": "At my home",
+    "add": "Add {name}",
+    "added": "{name} added — press to remove",
+    "chooseOptions": "Choose options",
+    "limit": "Up to {max} services online — call the branch for more",
+    "optionsHint": "Not sure about your length? Pick the closest one — your barber will confirm at the shop.",
+    "search": "Search services",
+    "categories": "Categories",
+    "all": "All",
+    "empty": "No services to show here."
+  },
+  "unavailable": {
+    "call": "Call {name}"
   }
 }

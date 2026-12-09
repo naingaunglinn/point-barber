@@ -14,8 +14,9 @@ export const isBookingStep = (value: string): value is BookingStep =>
 
 export type Missing = 'branch' | 'services' | 'barber' | 'time' | 'details';
 
-export const firstStep = (selection: BookingSelection): ModalStep =>
-  selection.branch === null ? 'branch' : 'services';
+/** The branch step opens when the address names no branch or one the site does not list (FE-BK-02). */
+export const firstStep = (selection: BookingSelection, known: readonly string[]): ModalStep =>
+  selection.branch === null || !known.includes(selection.branch) ? 'branch' : 'services';
 
 /** The step after `step`; `null` after the last, where *Confirm booking* takes over. */
 export function nextStep(step: ModalStep): BookingStep | null {

@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Locale } from '@point/i18n';
-import { localized, type PublicBranchSummary } from '@point/shared';
-import { Button, Dialog } from '@point/ui';
+import { localized, systemStatusSchema, type PublicBranchSummary } from '@point/shared';
+import { Button, Dialog, QueryProvider } from '@point/ui';
 
 import {
   closeAddress,
@@ -15,6 +15,9 @@ import {
   writeAddress,
 } from '../../../lib/site/booking/address';
 import { draftHasContent, useBookingDraft } from '../../../lib/site/booking/draft';
+import { usePublicOptions } from '../../../lib/site/booking/options';
+import { summaryModel } from '../../../lib/site/booking/summary-model';
+import { isUnavailable, publicApi } from '../../../lib/site/booking/public-api';
 import {
   firstStep,
   missingFor,
@@ -29,6 +32,10 @@ import {
   type BookingSelection,
 } from '../../../lib/site/booking/url-state';
 import { BookingModal } from './BookingModal';
+import { BranchStep } from './BranchStep';
+import { BookingFlowContext } from './flow-context';
+import { ServicesStep } from './ServicesStep';
+import { UnavailablePanel } from './UnavailablePanel';
 import type { BookingSummaryModel, SummaryRow } from './BookingSummary';
 
 // The booking modal with its state (FE-BK-00 · FE-BK-12 · design D12): the choices live in the address
@@ -36,7 +43,17 @@ import type { BookingSummaryModel, SummaryRow } from './BookingSummary';
 // loaded chunk the host imports. Closing with something chosen or typed asks "Leave booking?"; so does Back. Reopening
 // an empty modal over a saved draft asks "Continue your booking?". The steps themselves (B2 – B3) render into the
 // frame's body; this file decides only the frame, the questions.
-export function BookingFlow({
+export function BookingFlow(
+  props: Readonly<{ locale: Locale; branches: readonly PublicBranchSummary[] }>,
+) {
+  return (
+    <QueryProvider>
+      <BookingFlowInner {...props} />
+    </QueryProvider>
+  );
+}
+
+function BookingFlowInner({
   locale,
   branches,
 }: Readonly<{ locale: Locale; branches: readonly PublicBranchSummary[] }>) {
@@ -46,10 +63,12 @@ export function BookingFlow({
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const selection = useMemo(() => parseSelection(params), [params]);
   const open = isBookingOpen(pathname, params, locale);
+  const known = useMemo(() => branches.map((branch) => branch.code), [branches]);
   const { draft, update, select, clear } = useBookingDraft();
 
-  const [step, setStep] = useState<ModalStep>(() => firstStep(selection));
+  const [step, setStep] = useState<ModalStep>(() => firstStep(selection, known));
   const [asking, setAsking] = useState<'leave' | 'resume' | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   const decided = useRef(false);
   const leaving = useRef(false);
 
@@ -79,12 +98,30 @@ export function BookingFlow({
     if (asking === null) select(selection);
   }, [ready, selection, asking, select]);
 
+  // FE-BK-16: maintenance mode, or a booking service that cannot be reached, replaces the steps.
+  useEffect(() => {
+    const controller = new AbortController();
+    publicApi<unknown>('/system/status', { signal: controller.signal }).then(
+      (answer) => {
+        const status = systemStatusSchema.safeParse(answer);
+        if (status.success && status.data.maintenance) setUnavailable(true);
+      },
+      (error: unknown) => {
+        if (isUnavailable(error)) setUnavailable(true);
+      },
+    );
+    return () => controller.abort();
+  }, []);
+  const reportError = useCallback((error: unknown) => {
+    if (isUnavailable(error)) setUnavailable(true);
+  }, []);
+
   const close = useCallback(() => {
     leaving.current = true;
     if (pathname === `/${locale}/book`) {
       const code = selection.branch;
-      const known = branches.some((branch) => branch.code === code);
-      router.replace(known ? `/${locale}/branches/${code}` : `/${locale}`);
+      const listed = branches.some((branch) => branch.code === code);
+      router.replace(listed ? `/${locale}/branches/${code}` : `/${locale}`);
       return;
     }
     closeAddress();
@@ -110,18 +147,19 @@ export function BookingFlow({
   const choose = (next: BookingSelection) => writeAddress(next);
   const goTo = (to: ModalStep) => setStep(to);
   const missing = missingFor(step, selection);
-  const model: BookingSummaryModel = {
+  const optionsQuery = usePublicOptions(
+    selection.branch !== null && known.includes(selection.branch) ? selection.branch : null,
+    selection.location,
+  );
+  const model = summaryModel({
+    locale,
+    selection,
+    options: optionsQuery.data,
     branchName: (() => {
       const branch = branches.find((candidate) => candidate.code === selection.branch);
       return branch === undefined ? null : localized(branch, 'name', locale);
     })(),
-    lines: [],
-    barberName: null,
-    whenText: null,
-    transportFeeAmount: null,
-    totalAmount: 0,
-    durationMinutes: 0,
-  };
+  });
   const onChange = (row: SummaryRow) => goTo(row);
 
   return (
@@ -141,7 +179,19 @@ export function BookingFlow({
             if (next !== null) goTo(next);
           },
         }}
-      />
+      >
+        <BookingFlowContext.Provider
+          value={{ locale, branches, selection, choose, goTo, unavailable: reportError }}
+        >
+          {unavailable ? (
+            <UnavailablePanel locale={locale} branches={branches} />
+          ) : step === 'branch' ? (
+            <BranchStep />
+          ) : step === 'services' ? (
+            <ServicesStep />
+          ) : null}
+        </BookingFlowContext.Provider>
+      </BookingModal>
       <Dialog
         open={asking === 'leave'}
         onOpenChange={(next) => (next ? undefined : setAsking(null))}
@@ -184,7 +234,7 @@ export function BookingFlow({
               onClick={() => {
                 if (draft !== null) {
                   choose(draft.selection);
-                  setStep(firstStep(draft.selection));
+                  setStep(firstStep(draft.selection, known));
                 }
                 setAsking(null);
               }}
