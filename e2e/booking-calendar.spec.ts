@@ -163,7 +163,11 @@ const slotOf = (column: Locator, day: string, time: string): Locator =>
   column.locator(`[data-testid="slot"][data-starts-at="${at(day, time)}"]`);
 
 /** The create drawer's address: `?drawer=booking:new&employee=<id>&starts_at=<iso>`. */
-function drawerOf(page: Page): { drawer: string | null; employee: string | null; startsAt: string | null } {
+function drawerOf(page: Page): {
+  drawer: string | null;
+  employee: string | null;
+  startsAt: string | null;
+} {
   const params = new URL(page.url()).searchParams;
   return {
     drawer: params.get('drawer'),
@@ -289,7 +293,9 @@ test.describe('add-booking-calendar · booking · the Day view end to end', () =
     const outside = slotOf(columns(page).first(), far, '10:00');
     await expect(outside).toHaveAttribute('data-state', 'outsideWindow');
     await longPress(page, outside);
-    await expect(page.getByTestId('slot-reason')).toHaveText('This date is outside the allowed dates.');
+    await expect(page.getByTestId('slot-reason')).toHaveText(
+      'This date is outside the allowed dates.',
+    );
     await own.context.close();
 
     // Ma Thida holds no booking code: no entry, and the address answers with the 403 page.
