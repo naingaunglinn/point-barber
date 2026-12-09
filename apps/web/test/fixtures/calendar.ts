@@ -14,8 +14,8 @@ import {
   rosterSchema,
 } from '@point/shared';
 
-import { meOf } from './pos-fixtures';
-import { B1, B3, BRANCHES, EMPLOYEES } from './schedule-fixtures';
+import { meOf } from '../pos-fixtures';
+import { B1, B3, BRANCHES, EMPLOYEES } from '../schedule-fixtures';
 
 // add-booking-calendar — the calendar scenario of Monday 05/Oct/2026 at Point 3.0 for the web tests (design
 // "Scenario rows" · spec-fixtures §10.2 / §10.6): the shifts of the Monday variant, the booking rows the feed

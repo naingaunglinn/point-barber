@@ -20,7 +20,7 @@ import {
   THIDA_ME,
   TUESDAY_ROSTER,
   urls,
-} from '../../../../test/calendar-fixtures';
+} from '../../../../test/fixtures/calendar';
 import { renderPos, routeFetch } from '../../../../test/pos-render';
 import { json, problem } from '../../../../test/render';
 import { mockViewport } from '../../../../test/viewport';
