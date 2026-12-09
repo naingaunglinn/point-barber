@@ -7,6 +7,7 @@ import {
   type LateEntry,
   LateEntryReason,
   LocationType,
+  type Mmk,
   ProxyReason,
   type RequestLookupDto,
   type StartVisitRequest,
@@ -14,6 +15,7 @@ import {
   type VisitDto,
   type WarningDto,
   businessDateOf,
+  moneyToWire,
   todayMmt,
 } from '@point/shared';
 
@@ -24,6 +26,7 @@ import { PrismaService } from '../../../common/database/prisma.service.js';
 import { type Tx, TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { uuidV7 } from '../../../common/http/uuid-v7.js';
+import { PriceQuote } from '../../catalog/index.js';
 import {
   type BookingPeek,
   type BookingRow,
@@ -67,6 +70,16 @@ export const VISIT_INCOMPLETE = 'visit.incomplete';
 
 const blank = (text: string | null | undefined): boolean => (text ?? '').trim() === '';
 
+/**
+ * The trimmed address of a HOME walk-in START, or null for a shop START and for a blank address (the caller tells the two
+ * apart by `location_type`). The request schema has trimmed it already; a service caller may not have.
+ */
+const homeAddressOf = (body: StartVisitInput): string | null => {
+  if (body.location_type !== LocationType.HOME) return null;
+  const text = (body.home_address ?? '').trim();
+  return text === '' ? null : text;
+};
+
 /** `performer_change_reason` is 1 – 1,000 characters after trimming (API-DATA-11 · P4-RULE-02 #6). */
 const REASON_MAX = 1000;
 
@@ -101,6 +114,7 @@ export class Visits {
     private readonly visitEvents: VisitEventCollector,
     private readonly saleEvents: SaleEventCollector,
     private readonly clock: Clock,
+    private readonly quotes: PriceQuote,
   ) {}
 
   /**
@@ -210,6 +224,11 @@ export class Visits {
             throw new ProblemException(ErrorCode.UNPAID_VISIT_OPEN, 422, {
               context: { visit_id: unpaid.id },
             });
+          // A HOME walk-in (design D2 step 4 · P4-RULE-02 #7): the address is checked after the unpaid block and before
+          // any row is written, so a refusal leaves nothing.
+          const address = peek === null ? homeAddressOf(body) : null;
+          if (peek === null && body.location_type === LocationType.HOME && address === null)
+            throw new ProblemException(ErrorCode.HOME_ADDRESS_REQUIRED, 422);
           const booking =
             peek === null
               ? null
@@ -226,8 +245,13 @@ export class Visits {
                 : (body.performer_change_reason ?? '').trim(),
             started_by_user_id: actor.user_id,
             proxy_reason: reason,
-            location_type: booking === null ? LocationType.BRANCH : booking.location_type,
-            home_address: booking === null ? null : booking.home_address,
+            location_type:
+              booking === null
+                ? address === null
+                  ? LocationType.BRANCH
+                  : LocationType.HOME
+                : booking.location_type,
+            home_address: booking === null ? address : booking.home_address,
             started_at: startedAt,
             recorded_at: now,
             business_date: date,
@@ -240,6 +264,20 @@ export class Visits {
             key,
             booking === null ? null : booking.customer_id,
           );
+          // The fee line first (it takes sort_order 1), at the setting of this moment — the quote is the one source
+          // (P2-RULE-05 · D3); a late entry takes the fee at the entry (owner HV-1 = A).
+          let transportFee: Mmk | null = null;
+          if (address !== null) {
+            const quote = await this.quotes.quote(tx, {
+              branch_id: body.branch_id,
+              location_type: LocationType.HOME,
+              date,
+              employee_id: performer,
+              items: [],
+            });
+            transportFee = quote.transport_fee;
+            await this.sales.addTransportLine(tx, sale, { fee_amount: transportFee });
+          }
           if (booking === null)
             warnings = await this.sales.addServiceLines(
               tx,
@@ -260,6 +298,13 @@ export class Visits {
                     sale_id: sale.id,
                     business_date: date,
                     service_ids: (body.items ?? []).map((item) => item.service_id),
+                    // Never the address itself (design D8 · D-AUD-01).
+                    ...(transportFee === null
+                      ? {}
+                      : {
+                          location_type: LocationType.HOME,
+                          transport_fee_amount: moneyToWire(transportFee),
+                        }),
                   }
                 : {
                     sale_id: sale.id,

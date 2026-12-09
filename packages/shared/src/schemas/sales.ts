@@ -477,20 +477,42 @@ export const lateEntrySchema = z.object({
 });
 
 /**
+ * The longest home address of a START, after trimming: 1,000 characters (owner SB3 — the limit Part 3 gives the same text
+ * of a booking; OpenAPI Part 4 `StartVisitRequest.home_address` `maxLength`).
+ */
+export const HOME_ADDRESS_MAX_LENGTH = 1000;
+
+/**
  * P4.VIS.03 START (walk-in or late entry): the location is the branch; the performer is the caller
  * unless `performed_by_employee_id` names a colleague, who then needs `proxy_reason` 1 or 2
  * (add-proxy-recording design D1). Whether the reason fits the performer needs the caller, so the
  * service checks that (400 `reason_required` / `validation`); a value other than 1, 2 or null fails here.
  */
-export const startVisitRequestSchema = z.object({
-  branch_id: z.uuid(),
-  items: z.array(z.object({ service_id: z.uuid() })).optional(),
-  late_entry: lateEntrySchema.nullish(),
-  performed_by_employee_id: z.uuid().nullish(),
-  proxy_reason: z
-    .union([z.literal(ProxyReason.PHONE_UNAVAILABLE), z.literal(ProxyReason.OTHER)])
-    .nullish(),
-});
+export const startVisitRequestSchema = z
+  .object({
+    branch_id: z.uuid(),
+    items: z.array(z.object({ service_id: z.uuid() })).optional(),
+    late_entry: lateEntrySchema.nullish(),
+    performed_by_employee_id: z.uuid().nullish(),
+    proxy_reason: z
+      .union([z.literal(ProxyReason.PHONE_UNAVAILABLE), z.literal(ProxyReason.OTHER)])
+      .nullish(),
+    // add-home-service-visits (design D7): a walk-in at the customer's home is `location_type` 2 with its address.
+    location_type: z
+      .union([z.literal(LocationType.BRANCH), z.literal(LocationType.HOME)])
+      .optional(),
+    home_address: z.string().trim().max(HOME_ADDRESS_MAX_LENGTH).nullish(),
+  })
+  .superRefine((body, ctx) => {
+    // A shop START (1 or omitted) carries no address; an empty address at `location_type` 2 is the service's 422
+    // `home_address_required`, not a schema error (P4-RULE-02 #7).
+    if (
+      body.location_type !== LocationType.HOME &&
+      body.home_address !== undefined &&
+      body.home_address !== null
+    )
+      ctx.addIssue({ code: 'custom', input: body.home_address, path: ['home_address'] });
+  });
 
 /** P4.VIS.05 COMPLETE: the completed time of a late entry; ignored on any other visit. */
 export const completeRequestSchema = z.object({ completed_at: enteredTime.nullish() });
