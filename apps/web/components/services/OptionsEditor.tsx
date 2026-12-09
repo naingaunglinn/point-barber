@@ -1,39 +1,21 @@
 'use client';
 
-import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import {
-  CATALOGUE_CODE_PREFIX,
-  type Problem,
-  OptionLimits,
-  type OptionsSetBody,
-} from '@point/shared';
-import {
-  BilingualInput,
-  Button,
-  type FieldError,
-  FormAlert,
-  FormField,
-  toast,
-  useUnsavedChanges,
-} from '@point/ui';
+import { CATALOGUE_CODE_PREFIX, type Problem, type OptionsSetBody } from '@point/shared';
+import { Button, type FieldError, FormAlert, toast, useUnsavedChanges } from '@point/ui';
 
 import { ApiProblem } from '../../lib/api/client';
 import {
   type GroupDraft,
   type OptionsIssue,
-  type ValueDraft,
   bodyOf,
-  emptyGroup,
-  emptyValue,
   isDirty,
   issuesOf,
-  mayAddGroup,
-  move,
 } from '../../lib/services/options-form';
-import type { OptionsSaved, OptionsWarning } from '../../lib/services/options-queries';
+import type { OptionsSaved } from '../../lib/services/options-queries';
+import { OptionGroupsFields } from './OptionGroupsFields';
 
 // The Options tab of the service page (add-option-services spec "The Options tab of the service form edits the
 // groups and values" · AD-SVC-02 · AD-CMP-13 · AD-FORM-09 · AD-FORM-12 · design D9): the groups in order, each
@@ -79,14 +61,6 @@ export function OptionsEditor({ stored, save, onSaved, onDirtyChange }: OptionsE
     const found = issues.find((issue) => issue.path === path);
     return found === undefined ? undefined : { code: found.code };
   };
-  const setGroup = (index: number, next: GroupDraft) =>
-    change(groups.map((group, at) => (at === index ? next : group)));
-  const setValue = (gi: number, vi: number, next: ValueDraft) => {
-    const group = groups[gi];
-    if (group !== undefined) {
-      setGroup(gi, { ...group, values: group.values.map((v, at) => (at === vi ? next : v)) });
-    }
-  };
 
   const submit = async () => {
     setAlert(null);
@@ -114,7 +88,6 @@ export function OptionsEditor({ stored, save, onSaved, onDirtyChange }: OptionsE
     }
   };
 
-  const groupsError = errorAt('groups');
   return (
     <form
       noValidate
@@ -130,129 +103,7 @@ export function OptionsEditor({ stored, save, onSaved, onDirtyChange }: OptionsE
           <FormAlert problem={alert} />
         </div>
       )}
-      <ol className="grid gap-6">
-        {groups.map((group, gi) => (
-          <li
-            key={group.key}
-            className="grid gap-4 rounded-md border border-border p-4"
-            data-testid={`options-group-${gi}`}
-          >
-            <div className="flex items-start gap-2">
-              <div className="min-w-0 flex-1">
-                <FormField
-                  label={t('groupName', { n: gi + 1 })}
-                  error={errorAt(`groups.${gi}.name_mm`)}
-                >
-                  {(control) => (
-                    <BilingualInput
-                      {...control}
-                      maxLength={OptionLimits.NAME_MAX}
-                      value={{ mm: group.name_mm, en: group.name_en === '' ? null : group.name_en }}
-                      onChange={(next) =>
-                        setGroup(gi, { ...group, name_mm: next.mm, name_en: next.en ?? '' })
-                      }
-                      testIds={{ mm: `options-group-mm-${gi}`, en: `options-group-en-${gi}` }}
-                    />
-                  )}
-                </FormField>
-              </div>
-              <Rowtools
-                label={t('group', { n: gi + 1 })}
-                first={gi === 0}
-                last={gi === groups.length - 1}
-                onUp={() => change(move(groups, gi, -1))}
-                onDown={() => change(move(groups, gi, 1))}
-                onRemove={() => change(groups.filter((_, at) => at !== gi))}
-                removable={groups.length > 1}
-                testId={`options-group-${gi}`}
-              />
-            </div>
-            <ul className="grid gap-3" aria-label={t('values')}>
-              {group.values.map((value, vi) => (
-                <li
-                  key={value.key}
-                  className="flex items-start gap-2"
-                  data-testid={`options-value-${gi}-${vi}`}
-                >
-                  <div className="min-w-0 flex-1">
-                    <FormField
-                      label={t('valueName', { n: vi + 1 })}
-                      error={errorAt(`groups.${gi}.values.${vi}.name_mm`)}
-                    >
-                      {(control) => (
-                        <BilingualInput
-                          {...control}
-                          maxLength={OptionLimits.NAME_MAX}
-                          value={{
-                            mm: value.name_mm,
-                            en: value.name_en === '' ? null : value.name_en,
-                          }}
-                          onChange={(next) =>
-                            setValue(gi, vi, { ...value, name_mm: next.mm, name_en: next.en ?? '' })
-                          }
-                          testIds={{
-                            mm: `options-value-mm-${gi}-${vi}`,
-                            en: `options-value-en-${gi}-${vi}`,
-                          }}
-                        />
-                      )}
-                    </FormField>
-                  </div>
-                  <Rowtools
-                    label={t('value', { n: vi + 1 })}
-                    first={vi === 0}
-                    last={vi === group.values.length - 1}
-                    onUp={() => setGroup(gi, { ...group, values: move(group.values, vi, -1) })}
-                    onDown={() => setGroup(gi, { ...group, values: move(group.values, vi, 1) })}
-                    onRemove={() =>
-                      setGroup(gi, { ...group, values: group.values.filter((_, at) => at !== vi) })
-                    }
-                    removable={group.values.length > 1}
-                    testId={`options-value-${gi}-${vi}`}
-                  />
-                </li>
-              ))}
-            </ul>
-            {errorAt(`groups.${gi}.values`) === undefined ? null : (
-              <p role="alert" className="text-sm text-destructive">
-                {t('valuesRequired')}
-              </p>
-            )}
-            <div>
-              <Button
-                icon={<Plus />}
-                onClick={() => setGroup(gi, { ...group, values: [...group.values, emptyValue()] })}
-                disabled={group.values.length >= OptionLimits.VALUES_MAX}
-                data-testid={`options-add-value-${gi}`}
-              >
-                {t('addValue')}
-              </Button>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <div className="grid gap-2">
-        <div>
-          <Button
-            icon={<Plus />}
-            onClick={() => change([...groups, emptyGroup()])}
-            disabled={!mayAddGroup(groups)}
-            data-testid="options-add-group"
-          >
-            {t('addGroup')}
-          </Button>
-        </div>
-        {mayAddGroup(groups) ? null : (
-          <p className="text-sm text-muted-foreground" data-testid="options-group-limit">
-            {t('groupLimit')}
-          </p>
-        )}
-        {groupsError === undefined ? null : (
-          <p role="alert" className="text-sm text-destructive" data-testid="options-groups-error">
-            {t('groupsRequired')}
-          </p>
-        )}
-      </div>
+      <OptionGroupsFields groups={groups} onChange={change} errorAt={errorAt} />
       <div className="sticky bottom-[calc(--spacing(14)+1px+env(safe-area-inset-bottom))] z-10 flex items-center gap-2 border-t border-border bg-background py-3 md:bottom-0 md:justify-end">
         <Button type="submit" variant="primary" loading={saving} data-testid="service-save">
           {tAction('save')}
@@ -261,59 +112,3 @@ export function OptionsEditor({ stored, save, onSaved, onDirtyChange }: OptionsE
     </form>
   );
 }
-
-/** Move up / down and remove of one row — icon buttons named after the row (AD-A11Y). */
-function Rowtools({
-  label,
-  first,
-  last,
-  onUp,
-  onDown,
-  onRemove,
-  removable,
-  testId,
-}: Readonly<{
-  label: string;
-  first: boolean;
-  last: boolean;
-  onUp: () => void;
-  onDown: () => void;
-  onRemove: () => void;
-  removable: boolean;
-  testId: string;
-}>) {
-  const t = useTranslations('services.options');
-  return (
-    <div className="flex gap-1 pt-7">
-      <Button
-        variant="ghost"
-        iconOnly
-        icon={<ArrowUp />}
-        disabled={first}
-        aria-label={t('moveUp', { name: label })}
-        data-testid={`${testId}-up`}
-        onClick={onUp}
-      />
-      <Button
-        variant="ghost"
-        iconOnly
-        icon={<ArrowDown />}
-        disabled={last}
-        aria-label={t('moveDown', { name: label })}
-        data-testid={`${testId}-down`}
-        onClick={onDown}
-      />
-      <Button
-        variant="ghost"
-        iconOnly
-        icon={<X />}
-        disabled={!removable}
-        aria-label={t('remove', { name: label })}
-        data-testid={`${testId}-remove`}
-        onClick={onRemove}
-      />
-    </div>
-  );
-}
-
-export type { OptionsWarning };

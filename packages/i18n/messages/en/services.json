@@ -52,7 +52,8 @@
   "form": {
     "section": {
       "details": "Details",
-      "branches": "Branches"
+      "branches": "Branches",
+      "options": "Options"
     },
     "category": "Category",
     "name": "Name",
@@ -73,7 +74,10 @@
     "notSold": "Not sold",
     "none": "—",
     "reload": "Reload",
-    "loading": "Loading"
+    "loading": "Loading",
+    "pricingSimple": "Simple",
+    "pricingOptions": "Options",
+    "pricingOptionsHint": "To sell this service with options, add its groups and values on the Options tab."
   },
   "tab": {
     "label": "Service sections",

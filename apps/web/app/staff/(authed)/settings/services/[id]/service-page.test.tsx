@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type ServiceDto, ServiceStatus } from '@point/shared';
+import { type ServiceDto, ServicePricingMode, ServiceStatus } from '@point/shared';
 import { toast } from '@point/ui';
 import { FIXTURE_IDS } from '@point/shared/testing';
 
@@ -206,6 +206,42 @@ describe('The Details tab', () => {
       status: ServiceStatus.INACTIVE,
       expected_updated_at: T1,
     });
+  });
+
+  it('on a Simple service Options is not a choice here: it is set up on the Options tab', async () => {
+    serve([HAIRCUT]);
+    await open(<DetailsTab />, 'details');
+    await screen.findByTestId('service-details-form');
+    expect(screen.getByTestId('service-pricing-simple').getAttribute('aria-checked')).toBe('true');
+    expect((screen.getByTestId('service-pricing-options') as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    expect(screen.getByTestId('service-pricing-hint').textContent).toContain('Options tab');
+  });
+
+  it('Scenario: Back to simple pricing — choosing Simple on Hair colour sends pricing_mode 1; a refusal stays an inline alert', async () => {
+    const colour = serviceDetail({ updated_at: T1, pricing_mode: ServicePricingMode.OPTIONS });
+    serve([colour], { [`PATCH ${SERVICE}`]: json(422, problem(422, 'has_variant_prices')) });
+    await open(<DetailsTab />, 'details');
+    await screen.findByTestId('service-details-form');
+    expect(screen.getByTestId('service-pricing-options').getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByTestId('service-pricing-hint')).toBeNull();
+    fireEvent.click(screen.getByTestId('service-pricing-simple'));
+    await save();
+    expect(bodyOf('PATCH')).toStrictEqual({ pricing_mode: 1, expected_updated_at: T1 });
+    const alert = screen.getByTestId('service-alert');
+    expect(alert.textContent).toContain('Close those prices first.');
+    expect(screen.getByTestId('service-pricing-simple').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('an untouched pricing mode is not sent', async () => {
+    const colour = serviceDetail({ updated_at: T1, pricing_mode: ServicePricingMode.OPTIONS });
+    serve([colour], { [`PATCH ${SERVICE}`]: json(200, colour) });
+    await open(<DetailsTab />, 'details');
+    await screen.findByTestId('service-details-form');
+    type(screen.getByTestId('service-buffer'), '5');
+    await save();
+    expect(bodyOf('PATCH')).toStrictEqual({ buffer_minutes: 5, expected_updated_at: T1 });
   });
 
   it('Scenario: A stale save — the alert shows error.conflict with Reload, the typed values stay; Reload shows the stored service', async () => {

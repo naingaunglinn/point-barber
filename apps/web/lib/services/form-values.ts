@@ -13,6 +13,8 @@ import {
   serviceUpdateSchema,
 } from '@point/shared';
 
+import { type GroupDraft, bodyOf, emptyGroup } from './options-form';
+
 // add-service-catalogue — the service form's values and the bodies they become (P2.SVC.02 · P2.SVC.04 ·
 // P2.SVC.06 · AD-FORM-03 / 04 · design D11). Every value is the text of its input; the body is checked by
 // the API's own schema, so the form shows the messages the API would send, on the same member paths
@@ -22,6 +24,10 @@ import {
 /** The Active / Inactive choice of a service (P2.SVC.04 `status`). */
 export const STATE = { ACTIVE: 'active', INACTIVE: 'inactive' } as const;
 type State = (typeof STATE)[keyof typeof STATE];
+
+/** The Simple / Options choice of a service (P2.SVC.02 · P2.SVC.04 `pricing_mode`, add-option-services D5). */
+export const PRICING = { SIMPLE: 'simple', OPTIONS: 'options' } as const;
+export type Pricing = (typeof PRICING)[keyof typeof PRICING];
 
 /** One branch of the Branches section: the Sold box and the duration as typed. */
 export interface BranchRowValues {
@@ -44,6 +50,10 @@ export interface ServiceFormValues {
   public_description_en: string;
   /** In the order of `GET /v1/branches`. */
   branches: BranchRowValues[];
+  /** The pricing mode as chosen; a stored service shows its own mode. */
+  pricing: Pricing;
+  /** The groups of the create form when Options is chosen; a stored service keeps them on its Options tab. */
+  groups: GroupDraft[];
 }
 
 /** The optional text members: blank → null (design D4 of the branch form, as here). */
@@ -96,6 +106,8 @@ export function emptyServiceValues(
     public_description_mm: '',
     public_description_en: '',
     branches: branchRows(branches),
+    pricing: PRICING.SIMPLE,
+    groups: [],
   };
 }
 
@@ -116,16 +128,33 @@ export function serviceValues(
     public_description_mm: textOf(service.public_description_mm),
     public_description_en: textOf(service.public_description_en),
     branches: branchRows(branches, service.branches),
+    pricing: service.pricing_mode === ServicePricingMode.OPTIONS ? PRICING.OPTIONS : PRICING.SIMPLE,
+    groups: [],
   };
 }
 
-/** P2.SVC.02: the category, the name, the filled members, and a row for every ticked branch. */
+/** Choosing Options on the create form starts with one empty group; going back to Simple keeps what was typed. */
+export function withPricing(
+  values: ServiceFormValues,
+  pricing: Pricing,
+): Partial<ServiceFormValues> {
+  return pricing === PRICING.OPTIONS && values.groups.length === 0
+    ? { pricing, groups: [emptyGroup()] }
+    : { pricing };
+}
+
+/**
+ * P2.SVC.02: the category, the name, the filled members, and a row for every ticked branch. With Options
+ * the groups go in the same request as `options`; without any the API answers 422 `options_required`.
+ */
 export function createBody(values: ServiceFormValues): Record<string, unknown> {
+  const options = values.pricing === PRICING.OPTIONS;
   const body: Record<string, unknown> = {
     category_id: values.category_id,
     name_mm: values.name_mm,
-    pricing_mode: ServicePricingMode.SIMPLE,
+    pricing_mode: options ? ServicePricingMode.OPTIONS : ServicePricingMode.SIMPLE,
   };
+  if (options && values.groups.length > 0) body.options = bodyOf(values.groups);
   for (const key of TEXT_MEMBERS) if (!blank(values[key])) body[key] = values[key];
   const buffer = numberOf(values.buffer_minutes);
   if (buffer !== undefined) body.buffer_minutes = buffer;
@@ -171,6 +200,10 @@ export function detailsBody(
   }
   if (values.status !== stored.status) {
     body.status = values.status === STATE.ACTIVE ? ServiceStatus.ACTIVE : ServiceStatus.INACTIVE;
+  }
+  // Only Options → Simple goes through here; Simple → Options is the save of the Options tab (D5).
+  if (values.pricing !== stored.pricing && values.pricing === PRICING.SIMPLE) {
+    body.pricing_mode = ServicePricingMode.SIMPLE;
   }
   body.expected_updated_at = expectedUpdatedAt;
   return body;

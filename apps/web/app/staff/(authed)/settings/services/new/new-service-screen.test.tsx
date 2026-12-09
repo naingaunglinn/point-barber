@@ -90,7 +90,7 @@ async function fillKids() {
 }
 
 describe('New service — the form', () => {
-  it('has the Details and Branches sections, the pricing mode as "Simple" and an asterisk on category and name only', async () => {
+  it('has the Details and Branches sections, Simple pricing chosen and an asterisk on category and name only', async () => {
     serve();
     await openForm();
     const form = screen.getByTestId('service-form');
@@ -99,7 +99,8 @@ describe('New service — the form', () => {
         .getAllByRole('heading', { level: 2 })
         .map((h) => h.textContent),
     ).toStrictEqual(['Details', 'Branches']);
-    expect(field('pricing_mode').textContent).toBe('PricingSimple');
+    expect(screen.getByTestId('service-pricing-simple').getAttribute('aria-checked')).toBe('true');
+    expect(screen.queryByTestId('options-group-0')).toBeNull();
     const marks = [...form.querySelectorAll('span')].filter(
       (span) => span.textContent === '*' && span.className.includes('text-destructive'),
     );
@@ -182,6 +183,79 @@ describe('New service — the form', () => {
     serve({ [CREATE]: json(422, problem(422, 'options_required')) });
     await openForm();
     await fillKids();
+    await save();
+    expect(screen.getByTestId('service-alert').textContent).toContain(
+      'A service priced by options needs its options.',
+    );
+  });
+
+  it('choosing Options shows the groups section with one empty group; Simple hides it again', async () => {
+    serve();
+    await openForm();
+    fireEvent.click(screen.getByTestId('service-pricing-options'));
+    const form = screen.getByTestId('service-form');
+    expect(
+      within(form)
+        .getAllByRole('heading', { level: 2 })
+        .map((h) => h.textContent),
+    ).toStrictEqual(['Details', 'Options', 'Branches']);
+    expect(screen.getByTestId('options-group-0')).toBeTruthy();
+    expect(screen.getByTestId('options-value-0-0')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('service-pricing-simple'));
+    expect(screen.queryByTestId('options-group-0')).toBeNull();
+  });
+
+  it('Scenario: Create with options — Hair colour with Colour: Black, Red is sent with `options` and pricing_mode 2', async () => {
+    serve({ [CREATE]: json(201, KIDS) });
+    await openForm();
+    await fillKids();
+    fireEvent.click(screen.getByTestId('service-pricing-options'));
+    type(screen.getByTestId('options-group-mm-0'), 'အရောင်');
+    type(screen.getByTestId('options-group-en-0'), 'Colour');
+    type(screen.getByTestId('options-value-mm-0-0'), 'အနက်');
+    type(screen.getByTestId('options-value-en-0-0'), 'Black');
+    fireEvent.click(screen.getByTestId('options-add-value-0'));
+    type(screen.getByTestId('options-value-mm-0-1'), 'အနီ');
+    await save();
+    expect(sentBody()).toStrictEqual({
+      category_id: CATEGORY.id,
+      name_mm: 'ကလေးဆံပင်ညှပ်',
+      name_en: 'Kids haircut',
+      pricing_mode: 2,
+      buffer_minutes: 0,
+      show_on_website: true,
+      branches: [{ branch_id: B3, sold: true, duration_minutes: 20 }],
+      options: {
+        groups: [
+          {
+            name_mm: 'အရောင်',
+            name_en: 'Colour',
+            values: [{ name_mm: 'အနက်', name_en: 'Black' }, { name_mm: 'အနီ' }],
+          },
+        ],
+      },
+    });
+  });
+
+  it('Options with a blank group name is refused under the field before anything is sent', async () => {
+    serve({ [CREATE]: json(201, KIDS) });
+    await openForm();
+    await fillKids();
+    fireEvent.click(screen.getByTestId('service-pricing-options'));
+    await save();
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(0);
+    expect(
+      within(screen.getByTestId('options-group-0')).getAllByText('This field is required.').length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('422 options_required with Options chosen → the inline alert at the top', async () => {
+    serve({ [CREATE]: json(422, problem(422, 'options_required')) });
+    await openForm();
+    await fillKids();
+    fireEvent.click(screen.getByTestId('service-pricing-options'));
+    type(screen.getByTestId('options-group-mm-0'), 'အရောင်');
+    type(screen.getByTestId('options-value-mm-0-0'), 'အနက်');
     await save();
     expect(screen.getByTestId('service-alert').textContent).toContain(
       'A service priced by options needs its options.',
