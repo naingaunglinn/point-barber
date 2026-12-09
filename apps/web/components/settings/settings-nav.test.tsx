@@ -70,6 +70,7 @@ describe('the Settings entry "Company"', () => {
     expect(entry.textContent).toBe('Company');
     // `company.view` also opens Website › Company info, so the Website module precedes Settings.
     expect(railLinks()).toStrictEqual([
+      '/home',
       '/today',
       '/bookings',
       '/website/company',
@@ -85,12 +86,12 @@ describe('the Settings entry "Company"', () => {
   });
 
   it.each(['Ma Hnin (Manager B3)', 'Ko Aung (Barber B3)'] as const)(
-    'Scenario: Manager and barber — %s: no Settings in More and none in the rail',
+    'Scenario: Manager and barber — %s: no Settings in More and none in the rail (Home first — DS1)',
     async (who) => {
       renderMore(PEOPLE[who]);
       await screen.findByTestId('more-name');
       expect(screen.queryByTestId('more-settings')).toBeNull();
-      expect(railLinks()).toStrictEqual(['/today', '/bookings']);
+      expect(railLinks()).toStrictEqual(['/home', '/today', '/bookings']);
     },
   );
 
