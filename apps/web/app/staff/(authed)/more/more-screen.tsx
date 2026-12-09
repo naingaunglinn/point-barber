@@ -25,6 +25,7 @@ import { useStockScreens } from '../../../../components/stock/stock-nav';
 import { useHasReports } from '../../../../lib/reports/access';
 import { useWebsiteScreens } from '../../../../components/website/website-nav';
 import { useAttendanceQrAccess } from '../../../../lib/attendance/access';
+import { useHasAttendanceCode } from '../../../../lib/attendance/records-access';
 import { useCustomerAccess } from '../../../../lib/customers/access';
 import { useHasEmployeeCode } from '../../../../lib/employees/access';
 import { useHasRoleCode } from '../../../../lib/roles/access';
@@ -74,6 +75,7 @@ export function MoreScreen() {
   const customers = useCustomerAccess().any;
   const team = useScheduleAccess().any;
   const attendanceQr = useAttendanceQrAccess().any;
+  const teamAttendance = useHasAttendanceCode();
   const teamLeave = useHasLeaveCode();
   const teamEmployees = useHasEmployeeCode();
   const teamRoles = useHasRoleCode();
@@ -134,7 +136,7 @@ export function MoreScreen() {
           </Link>
         </nav>
       ) : null}
-      {team || teamLeave || teamEmployees || teamRoles || attendanceQr ? (
+      {team || teamLeave || teamEmployees || teamRoles || attendanceQr || teamAttendance ? (
         <nav aria-label={tTeam('title')} className="grid gap-1" data-testid="more-team-nav">
           {team ? (
             <MoreLink
@@ -148,6 +150,13 @@ export function MoreScreen() {
               href="/team/leave"
               testId="nav-team-leave"
               label={[tTeam('title'), tTeam('leave')].join(BREADCRUMB)}
+            />
+          ) : null}
+          {teamAttendance ? (
+            <MoreLink
+              href="/team/attendance"
+              testId="more-team-attendance"
+              label={[tTeam('title'), tTeam('attendance')].join(BREADCRUMB)}
             />
           ) : null}
           {attendanceQr ? (

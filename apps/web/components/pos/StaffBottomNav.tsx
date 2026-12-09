@@ -18,6 +18,7 @@ import { useTranslations } from 'next-intl';
 import { BottomNav, type ShellModule, useGuardedRouter } from '@point/ui';
 
 import { useAttendanceQrAccess } from '../../lib/attendance/access';
+import { useHasAttendanceCode } from '../../lib/attendance/records-access';
 import { useCustomerAccess } from '../../lib/customers/access';
 import { useHasEmployeeCode } from '../../lib/employees/access';
 import { useHasRoleCode } from '../../lib/roles/access';
@@ -79,6 +80,7 @@ export function useStaffRail(): {
   const customers = useCustomerAccess().any;
   const schedules = useScheduleAccess().any;
   const attendanceQr = useAttendanceQrAccess().any;
+  const attendance = useHasAttendanceCode();
   const leaves = useHasLeaveCode();
   const employees = useHasEmployeeCode();
   const roles = useHasRoleCode();
@@ -90,6 +92,10 @@ export function useStaffRail(): {
     ...(leaves ? [{ key: 'leave', label: tTeam('leave'), href: '/team/leave' }] : []),
     ...(employees ? [{ key: 'employees', label: tTeam('employees'), href: '/employees' }] : []),
     ...(roles ? [{ key: 'roles', label: tTeam('roles'), href: '/roles' }] : []),
+    // Team › Attendance (add-attendance-records design D10 · AD-NAV-02): any `attendance.*` code.
+    ...(attendance
+      ? [{ key: 'attendance', label: tTeam('attendance'), href: '/team/attendance' }]
+      : []),
     // Team › Attendance › Branch QR (add-attendance-clock design D10 · AD-NAV-02): `attendance_qr.view⁺`.
     ...(attendanceQr
       ? [{ key: 'attendanceQr', label: tTeam('attendanceQr'), href: '/team/attendance/qr' }]
@@ -231,11 +237,13 @@ export function useStaffRail(): {
             ? 'roles'
             : pathname.startsWith('/team/leave')
               ? 'leave'
-              : pathname.startsWith('/team/attendance')
+              : pathname.startsWith('/team/attendance/qr')
                 ? 'attendanceQr'
-                : pathname.startsWith('/team')
-                  ? 'schedule'
-                  : (stock?.key ?? money?.key ?? website?.key ?? setting?.key),
+                : pathname.startsWith('/team/attendance')
+                  ? 'attendance'
+                  : pathname.startsWith('/team')
+                    ? 'schedule'
+                    : (stock?.key ?? money?.key ?? website?.key ?? setting?.key),
   };
 }
 

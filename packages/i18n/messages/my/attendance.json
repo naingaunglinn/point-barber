@@ -70,7 +70,9 @@
     "unscheduled_in": "ရောက်နေ (shift မရှိ)"
   },
   "records": {
-    "add": "Attendance ထည့်မယ်"
+    "add": "Attendance ထည့်မယ်",
+    "empty": "ဒီရက်တွေအတွက် အလုပ်ဝင်ချိန် မှတ်တမ်း မရှိပါ။",
+    "emptyFiltered": "ဒီ filter နဲ့ ကိုက်တဲ့ မှတ်တမ်း မရှိပါ။"
   },
   "form": {
     "reason": {
@@ -78,14 +80,23 @@
       "other": "အခြား"
     },
     "evidence": "အဲ့နေ့က သူ့ visit များ",
-    "evidenceEmpty": "အဲ့နေ့ visit မရှိပါ။"
+    "evidenceEmpty": "အဲ့နေ့ visit မရှိပါ။",
+    "saved": "Attendance သိမ်းပြီးပါပြီ။",
+    "evidenceRole": {
+      "performer": "ဝန်ဆောင်မှုပေးခဲ့",
+      "recorder": "မှတ်တမ်းတင်ခဲ့"
+    },
+    "evidenceShifts": "Shift များ",
+    "evidenceRecords": "မှတ်တမ်းများ"
   },
   "record": {
     "clockOut": "Clock out လုပ်ပေးမယ်",
     "correct": "ပြင်မယ်",
     "void": "ပယ်ဖျက်မယ်",
     "voidConfirm": "ဒီမှတ်တမ်းကို ပယ်ဖျက်မလား? မှတ်တမ်းထဲ ကျန်ပေမဲ့ မရေတွက်တော့ပါ။",
-    "manualCount": "Manual ထည့်တာ: {count} ကြိမ်"
+    "manualCount": "Manual ထည့်တာ: {count} ကြိမ်",
+    "clockOutConsequence": "{name} ရဲ့ ဖွင့်ထားတဲ့ မှတ်တမ်းကို ရွေးတဲ့အချိန်နဲ့ ပိတ်မယ်။ အကြောင်းပြချက်က မှတ်တမ်းထဲမှာ ကျန်ပါမယ်။",
+    "correctConsequence": "{name} ရဲ့ မှတ်တမ်းအချိန်တွေကို ပြင်မယ်။ အရင်တန်ဖိုးတွေက မှတ်တမ်းထဲမှာ ကျန်ပါမယ်။"
   },
   "exceptions": {
     "tabToday": "ဒီနေ့",
@@ -97,9 +108,71 @@
     "void": "ပယ်ဖျက်",
     "undo": "ပြန်ဖွင့်",
     "changed": "ဖြေရှင်းပြီးမှ ပြောင်းသွား",
-    "newLeave": "ခွင့်အသစ်"
+    "newLeave": "ခွင့်အသစ်",
+    "open": "ဖွင့်ထား",
+    "type": {
+      "late": "နောက်ကျ",
+      "early_leave": "စောထွက်",
+      "absent": "ပျက်",
+      "incomplete": "Clock out မလုပ်ခဲ့"
+    },
+    "typeHeader": "အမျိုးအစား",
+    "statusHeader": "အခြေအနေ",
+    "empty": "ဒီ filter အတွက် exception မရှိပါ။",
+    "resolved": "Exception ဖြေရှင်းပြီးပါပြီ။",
+    "locked": "ပိတ်ထား",
+    "reason": "အကြောင်းပြချက်",
+    "excusedConsequence": "{name} ရဲ့ exception ကို ခွင့်လွှတ်မယ်။ လစာမှာ မဖြတ်တော့ပါ။",
+    "voidConsequence": "{name} ရဲ့ exception ကို ပယ်ဖျက်မယ်။ မှတ်တမ်းထဲ ကျန်ပေမဲ့ မရေတွက်တော့ပါ။",
+    "leaveTitle": "{name} အတွက် ခွင့်",
+    "leaveCovering": "ဒီရက်ကို ဖုံးတဲ့ ခွင့်များ",
+    "leaveNone": "ဒီရက်ကို ဖုံးတဲ့ စောင့်ဆိုင်း / အတည်ပြုပြီး ခွင့် မရှိပါ။",
+    "leaveLink": "ချိတ်မယ်",
+    "leaveCreate": "ခွင့် ဖန်တီးမယ်",
+    "counts": {
+      "line": "နောက်ကျ {late} · စောထွက် {early} · ပျက် {absent} · ဖွင့်ထား {open}"
+    }
   },
   "inbox": {
     "tab": "Attendance"
+  },
+  "today": {
+    "chooseBranch": "ဘယ်သူရောက်နေလဲ ကြည့်ဖို့ ဆိုင်ခွဲ ရွေးပါ။",
+    "empty": "ဒီနေ့ ဒီဆိုင်ခွဲမှာ shift ဒါမှမဟုတ် မှတ်တမ်း ရှိတဲ့သူ မရှိပါ။",
+    "openRecord": "မှတ်တမ်း ဖွင့်မယ်"
+  },
+  "filter": {
+    "allEmployees": "ဝန်ထမ်းအားလုံး",
+    "anyMethod": "နည်းလမ်း အားလုံး",
+    "openOnly": "Clock out မလုပ်ရသေး",
+    "showVoided": "ပယ်ဖျက်ပြီးတာ ပြမယ်"
+  },
+  "method": {
+    "qr": "QR နဲ့ GPS",
+    "manual": "Manual"
+  },
+  "field": {
+    "employee": "ဝန်ထမ်း",
+    "branch": "ဆိုင်ခွဲ",
+    "date": "ရက်စွဲ",
+    "times": "အချိန်",
+    "method": "နည်းလမ်း",
+    "distance": "အကွာအဝေး",
+    "clockIn": "Clock in",
+    "clockOut": "Clock out",
+    "reason": "အကြောင်းပြချက်",
+    "note": "မှတ်ချက်",
+    "late": "နောက်ကျ",
+    "earlyLeave": "စောထွက်",
+    "worked": "အလုပ်လုပ်ချိန်",
+    "minutes": "{count} မိနစ်",
+    "enteredBy": "ထည့်သူ",
+    "closedBy": "ပိတ်သူ",
+    "correctedBy": "ပြင်သူ",
+    "voidedBy": "ပယ်ဖျက်သူ"
+  },
+  "lock": {
+    "finalized": "ဒီကာလရဲ့ လစာ အတည်ပြုပြီးပါပြီ — ဒီမှတ်တမ်းကို ပြင်လို့ မရတော့ပါ။",
+    "finalizedPeriod": "{start} – {end} လစာ အတည်ပြုပြီးပါပြီ — ဒီမှတ်တမ်းကို ပြင်လို့ မရတော့ပါ။"
   }
 }
