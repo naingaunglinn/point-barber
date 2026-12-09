@@ -22,7 +22,10 @@ export default async function SiteLocaleLayout({
   const messages = loadMessages(locale);
   return (
     <RootLayout tree="site" locale={locale}>
-      <SiteProviders locale={locale} messages={{ site: messages.site, common: messages.common, book: messages.book }}>
+      <SiteProviders
+        locale={locale}
+        messages={{ site: messages.site, common: messages.common, book: messages.book }}
+      >
         <Suspense fallback={null}>
           <SiteChrome locale={locale}>{children}</SiteChrome>
         </Suspense>
