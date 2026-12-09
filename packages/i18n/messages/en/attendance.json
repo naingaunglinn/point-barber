@@ -70,7 +70,9 @@
     "unscheduled_in": "In (no shift)"
   },
   "records": {
-    "add": "Add attendance"
+    "add": "Add attendance",
+    "empty": "No attendance records for these dates.",
+    "emptyFiltered": "No attendance record matches this filter."
   },
   "form": {
     "reason": {
@@ -78,14 +80,23 @@
       "other": "Other"
     },
     "evidence": "Their visits that day",
-    "evidenceEmpty": "No visits recorded that day."
+    "evidenceEmpty": "No visits recorded that day.",
+    "saved": "Attendance saved.",
+    "evidenceRole": {
+      "performer": "Did the service",
+      "recorder": "Recorded it"
+    },
+    "evidenceShifts": "Shifts",
+    "evidenceRecords": "Records"
   },
   "record": {
     "clockOut": "Clock out",
     "correct": "Correct",
     "void": "Void",
     "voidConfirm": "Void this record? It stays in the history and no longer counts.",
-    "manualCount": "Manual entries: {count}"
+    "manualCount": "Manual entries: {count}",
+    "clockOutConsequence": "Close {name}'s open record at the time you choose. The reason stays in its history.",
+    "correctConsequence": "Change the times of {name}'s record. The old values stay in its history."
   },
   "exceptions": {
     "tabToday": "Today",
@@ -97,9 +108,71 @@
     "void": "Void",
     "undo": "Undo",
     "changed": "Changed after it was resolved",
-    "newLeave": "New leave"
+    "newLeave": "New leave",
+    "open": "Open",
+    "type": {
+      "late": "Late",
+      "early_leave": "Left early",
+      "absent": "Absent",
+      "incomplete": "No clock-out"
+    },
+    "typeHeader": "Type",
+    "statusHeader": "Status",
+    "empty": "No exceptions for this filter.",
+    "resolved": "Exception resolved.",
+    "locked": "Locked",
+    "reason": "Reason",
+    "excusedConsequence": "Excuse {name}'s exception. It is no longer deducted in payroll.",
+    "voidConsequence": "Void {name}'s exception. It stays in the history and no longer counts.",
+    "leaveTitle": "Leave for {name}",
+    "leaveCovering": "Leaves that cover this date",
+    "leaveNone": "No pending or approved leave covers this date.",
+    "leaveLink": "Link",
+    "leaveCreate": "Create leave",
+    "counts": {
+      "line": "Late {late} · Left early {early} · Absent {absent} · Open {open}"
+    }
   },
   "inbox": {
     "tab": "Attendance"
+  },
+  "today": {
+    "chooseBranch": "Choose a branch to see who is in.",
+    "empty": "Nobody has a shift or a record at this branch today.",
+    "openRecord": "Open record"
+  },
+  "filter": {
+    "allEmployees": "All employees",
+    "anyMethod": "Any method",
+    "openOnly": "Not clocked out",
+    "showVoided": "Show voided"
+  },
+  "method": {
+    "qr": "QR and GPS",
+    "manual": "Manual"
+  },
+  "field": {
+    "employee": "Employee",
+    "branch": "Branch",
+    "date": "Date",
+    "times": "Times",
+    "method": "Method",
+    "distance": "Distance",
+    "clockIn": "Clock in",
+    "clockOut": "Clock out",
+    "reason": "Reason",
+    "note": "Note",
+    "late": "Late",
+    "earlyLeave": "Left early",
+    "worked": "Worked",
+    "minutes": "{count} min",
+    "enteredBy": "Entered by",
+    "closedBy": "Closed by",
+    "correctedBy": "Corrected by",
+    "voidedBy": "Voided by"
+  },
+  "lock": {
+    "finalized": "Payroll for this period is finalized — this record is read-only.",
+    "finalizedPeriod": "Payroll for {start} – {end} is finalized — this record is read-only."
   }
 }

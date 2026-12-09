@@ -9,4 +9,12 @@ export const attendanceKeys = {
   meAll: ['attendance', 'me'] as const,
   me: (from: string, to: string) => ['attendance', 'me', from, to] as const,
   qr: (branchId: string) => ['attendance', 'qr', branchId] as const,
+  /** The managers' reads (add-attendance-records design D10): "who is in", the records list and one record. */
+  today: (branchId: string) => ['attendance', 'today', branchId] as const,
+  records: ['attendance', 'records'] as const,
+  recordsPage: (filters: object) => ['attendance', 'records', filters] as const,
+  record: (id: string) => ['attendance', 'record', id] as const,
+  /** The form's employee pick list: no attendance read ever depends on it. */
+  employees: (branchId: string, date: string) =>
+    ['attendance-form', 'employees', branchId, date] as const,
 };
