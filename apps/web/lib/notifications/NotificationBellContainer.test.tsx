@@ -137,6 +137,10 @@ describe('add-notifications-inbox · the bell', () => {
     routeFetch(fetchMock, {
       [LIST]: json(200, pageOf(AUNG_ROWS, { unread: 3 })),
       [COUNT]: json(200, { count: 3 }),
+      // Opening an item marks it read (task 8.2); the answer is not what this test looks at.
+      ...Object.fromEntries(
+        AUNG_ROWS.map((row) => [`POST /api/v1/notifications/${row.id}/read`, json(200, row)]),
+      ),
     });
     renderPos(<NotificationBellContainer />);
     await open();

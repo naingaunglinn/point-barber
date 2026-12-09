@@ -13,6 +13,7 @@ import {
   employeeOf,
 } from '../../../../../test/employee-fixtures';
 import { renderPos, routeFetch } from '../../../../../test/pos-render';
+import { meOf } from '../../../../../test/pos-fixtures';
 import { json } from '../../../../../test/render';
 import { mockViewport } from '../../../../../test/viewport';
 
@@ -57,6 +58,7 @@ const requests = () =>
   fetchMock.mock.calls.map(([url, init]) => `${init?.method ?? 'GET'} ${String(url)}`);
 const tabNames = () => screen.getAllByRole('tab').map((tab) => tab.textContent);
 const routes = (employee: ReturnType<typeof employeeOf>) => ({
+  'GET /api/v1/me': json(200, meOf()),
   [`GET /api/v1/employees/${employee.id}`]: json(200, employee),
   [`GET /api/v1/employees/${employee.id}/branches`]: json(200, { items: employee.branches }),
   [`GET /api/v1/employees/${employee.id}/documents`]: json(200, {

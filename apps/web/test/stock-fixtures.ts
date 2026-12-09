@@ -17,6 +17,7 @@ import { vi } from 'vitest';
 
 import { IDS, meOf } from './pos-fixtures';
 import { json } from './render';
+import { isLenient, unroutedError } from './unrouted';
 
 // add-stock-levels-usage part B1 — whole DTOs of the stock screens' tests (spec-fixtures: B3 holds Pomade 5,
 // Hair colour black 3 and Shampoo 3, thresholds 3 / 2 / 2). Each builder parses its result with the strict
@@ -195,7 +196,7 @@ export const VIEWER: MeResponse = meOf({ grants: [grant('product.view', STOCK_ID
 
 type Handler = (url: URL, init: RequestInit | undefined) => Response | Promise<Response>;
 
-/** Answers `fetch` by method and path (the query is read by the handler); an unrouted call answers 404. */
+/** Answers `fetch` by method and path (the query is read by the handler); an unrouted call throws, naming the URL, and fails the test (test/unrouted.ts). */
 export function stockFetch(
   fetchMock: ReturnType<typeof vi.fn<typeof fetch>>,
   routes: Record<string, Handler>,
@@ -206,9 +207,11 @@ export function stockFetch(
     const method = init?.method ?? 'GET';
     calls.push({ method, url, init });
     const route = routes[`${method} ${url.pathname.replace(/^\/api\/v1/, '')}`];
-    return route === undefined
-      ? json(404, { code: 'not_found', request_id: '' })
-      : route(url, init);
+    if (route === undefined) {
+      if (isLenient()) return json(404, { code: 'not_found', request_id: '' });
+      throw unroutedError(method, `${url.pathname}${url.search}`);
+    }
+    return route(url, init);
   });
   return calls;
 }

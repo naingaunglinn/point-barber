@@ -1,6 +1,7 @@
 import { afterEach, vi } from 'vitest';
 
 import { staffColours } from '../lib/pwa/token-file';
+import { takeUnrouted } from './unrouted';
 
 // What next.config.ts inlines when Next.js builds (add-pwa-install design D2): the staff `--background` from the
 // token file, for the manifest and the page head.
@@ -11,6 +12,12 @@ vi.stubEnv('POINT_PWA_BACKGROUND', staffColours().background);
 vi.mock('../lib/realtime/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/realtime/client')>();
   return { ...actual, createRealtimeClient: () => new actual.FakeRealtimeClient() };
+});
+
+// A request that no route of the test's fetch mock names fails the test, even when the page caught the rejection.
+afterEach(() => {
+  const missed = takeUnrouted();
+  if (missed.length > 0) throw new Error(`Unrouted fetch calls: ${missed.join(', ')}`);
 });
 
 // Component tests of the web app run in jsdom (`// @vitest-environment jsdom` at the top of the file); the

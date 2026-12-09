@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DOCUMENT_IDS, documentOf } from '../../test/document-fixtures';
 import { EMPLOYEE_IDS, PEOPLE, employeeOf } from '../../test/employee-fixtures';
+import { meOf } from '../../test/pos-fixtures';
 import { renderPos, routeFetch } from '../../test/pos-render';
 import { json, problem } from '../../test/render';
 import { mockViewport } from '../../test/viewport';
@@ -23,6 +24,9 @@ const AUNG = employeeOf();
 const LIST = `GET /api/v1/employees/${AUNG.id}/documents`;
 
 const fetchMock = vi.fn<typeof fetch>();
+// The session query refetches `GET /api/v1/me` on mount; every test of this file answers it.
+const routeDocs = (routes: Parameters<typeof routeFetch>[1]) =>
+  routeFetch(fetchMock, { 'GET /api/v1/me': json(200, meOf()), ...routes });
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
@@ -40,7 +44,7 @@ const renderTab = () => renderPos(<DocumentsTab employee={AUNG} />, { me: PEOPLE
 describe('add-employee-documents · organization · The Documents tab lists the files', () => {
   it('Scenario: The table on a laptop — nrc-front.pdf · PDF · 150.0 KB · U Kyaw Zin · 05/Oct/2026 10:05 AM, and 1 of 20', async () => {
     mockViewport(1280);
-    routeFetch(fetchMock, { [LIST]: json(200, { items: [documentOf()] }) });
+    routeDocs({ [LIST]: json(200, { items: [documentOf()] }) });
     renderTab();
     const row = (await screen.findByTestId(`document-row-${DOCUMENT_IDS.NRC}`)).closest('tr');
     expect(row).not.toBeNull();
@@ -66,7 +70,7 @@ describe('add-employee-documents · organization · The Documents tab lists the 
 
   it('Scenario: Cards on a phone — the same five facts, no table', async () => {
     mockViewport(360);
-    routeFetch(fetchMock, { [LIST]: json(200, { items: [documentOf()] }) });
+    routeDocs({ [LIST]: json(200, { items: [documentOf()] }) });
     renderTab();
     const name = await screen.findByTestId(`document-row-${DOCUMENT_IDS.NRC}`);
     expect(screen.queryByRole('table')).toBeNull();
@@ -79,7 +83,7 @@ describe('add-employee-documents · organization · The Documents tab lists the 
 
   it('Scenario: Sizes — KB below a megabyte, MB from 1,048,576 bytes, and the name of each format', async () => {
     mockViewport(1280);
-    routeFetch(fetchMock, {
+    routeDocs({
       [LIST]: json(200, {
         items: [
           documentOf({
@@ -108,7 +112,7 @@ describe('add-employee-documents · organization · The Documents tab lists the 
 
   it('Scenario: Empty — the empty text and 0 of 20 documents', async () => {
     mockViewport(1280);
-    routeFetch(fetchMock, { [LIST]: json(200, { items: [] }) });
+    routeDocs({ [LIST]: json(200, { items: [] }) });
     renderTab();
     expect(
       await screen.findByText('No documents yet. Add an ID card scan or a contract.'),
@@ -119,7 +123,7 @@ describe('add-employee-documents · organization · The Documents tab lists the 
   it('Scenario: Loading and failing — a skeleton after 400 ms, then the error with a Retry and an error id', async () => {
     mockViewport(1280);
     let answered = false;
-    routeFetch(fetchMock, {
+    routeDocs({
       [LIST]: async () => {
         await new Promise((resolve) => setTimeout(resolve, 600));
         answered = true;
@@ -136,7 +140,7 @@ describe('add-employee-documents · organization · The Documents tab lists the 
 
   it('Scenario: Opening the tab asks for no link — an image document makes no request to a URL endpoint', async () => {
     mockViewport(1280);
-    routeFetch(fetchMock, {
+    routeDocs({
       [LIST]: json(200, {
         items: [
           documentOf({
