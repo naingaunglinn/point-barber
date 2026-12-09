@@ -1,5 +1,4 @@
 import { UiLanguage } from '@point/shared';
-import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
@@ -17,8 +16,8 @@ import { FixedClock } from './helpers/test-app.js';
 // add-audit-log-screen task 2.2 (private rows) and 2.3 — spec "Private rows need their own code at company scope" and
 // "Hidden rows leak nothing" (P8-RULE-06 · API-PERM-07 · owner F10 / C1 / F11 / OC3 · AL-A = A). One table: every row
 // of spec-fixtures §10.9 against every user. Monday 05/Oct/2026 10:00 AM MMT. The Admin holds `payroll.view` and
-// `receivable.issue` through the catalogue sync; `employee.documents` is not in the catalogue yet, so the builders insert
-// it into the test database's `permissions` table for the Docs auditor, and nobody else holds it.
+// `receivable.issue` and, since add-employee-documents (#370), `employee.documents` through the catalogue sync; the builders
+// give the Docs auditor the same key at company scope.
 const NOW = new Date('2026-10-05T10:00:00+06:30');
 const DAY = 'from=2026-10-05&to=2026-10-05';
 let t: SeededApp;
@@ -54,8 +53,8 @@ const PUBLIC_ROWS = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R6t'] as const;
 
 // Who sees what, by the reach of the user and the keys of each private class.
 const VISIBLE: Record<Who, readonly AuditRowName[]> = {
-  // Admin: company scope, payroll.view and receivable.issue by the sync; no employee.documents.
-  ZIN: [...PUBLIC_ROWS, 'R7', 'P1', 'P2', 'P5', 'P6', 'P7', 'P8'],
+  // Admin: company scope, payroll.view, receivable.issue and employee.documents by the sync.
+  ZIN: [...PUBLIC_ROWS, 'R7', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8'],
   // Manager at B3: her branch and her own rows; never a private row — P8 is her own and stays hidden.
   HNIN: ['R1', 'R3', 'R5', 'R6', 'R6t', 'P6'],
   // Manager at B1.
@@ -175,12 +174,22 @@ describe('audit · Fail closed until the key exists', () => {
     }
   });
 
-  it('employee.documents is held by nobody while it is not a permission row', async () => {
-    expect(FIXTURE_IDS.employees.E001).toBeDefined();
+  it('Scenario: Before the key exists — employee.documents out of the catalogue hides P3 and P4 from the Admin', async () => {
     const row = await t.prisma.permissions.findUnique({ where: { code: 'employee.documents' } });
     expect(row).not.toBeNull();
-    const ids = idsOf(await get('ZIN', `?${DAY}`));
-    expect(ids).not.toContain(A.P3);
-    expect(ids).not.toContain(A.P4);
+    await t.prisma.permissions.update({
+      where: { code: 'employee.documents' },
+      data: { archived_at: new Date() },
+    });
+    try {
+      const ids = idsOf(await get('ZIN', `?${DAY}`));
+      expect(ids).not.toContain(A.P3);
+      expect(ids).not.toContain(A.P4);
+    } finally {
+      await t.prisma.permissions.update({
+        where: { code: 'employee.documents' },
+        data: { archived_at: null },
+      });
+    }
   });
 });
