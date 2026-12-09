@@ -14,14 +14,23 @@ describe('leaveDay', () => {
 
   it('keeps each worker and spec file in its own band, so two lanes never meet', () => {
     const bands = new Map<string, number[]>();
-    for (const [lane, worker] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+    for (const [lane, worker] of [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+      [1, 1],
+    ] as const) {
       bands.set(
         `${String(lane)}/${String(worker)}`,
         Array.from({ length: 20 }, () => daysAhead(leaveDay(lane, worker + 10, today))),
       );
     }
-    const first = [...bands.values()].map((days) => Math.floor((Math.min(...days) - 60) / LEAVE_DAY_SPAN));
-    const last = [...bands.values()].map((days) => Math.floor((Math.max(...days) - 60) / LEAVE_DAY_SPAN));
+    const first = [...bands.values()].map((days) =>
+      Math.floor((Math.min(...days) - 60) / LEAVE_DAY_SPAN),
+    );
+    const last = [...bands.values()].map((days) =>
+      Math.floor((Math.max(...days) - 60) / LEAVE_DAY_SPAN),
+    );
     expect(first).toStrictEqual(last);
     expect(new Set(first).size).toBe(LEAVE_LANES * 2);
   });
