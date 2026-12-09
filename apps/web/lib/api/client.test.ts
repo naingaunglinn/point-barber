@@ -45,6 +45,19 @@ describe('api() (task 7.1)', () => {
     });
   });
 
+  it('sends X-Client: windows-shell inside the Windows app (API-AUD-02 · add-windows-shell)', async () => {
+    vi.stubGlobal('__POINT_SHELL__', {
+      capabilities: () => ({ print: { bluetooth: false }, client: 'windows-shell' }),
+      openExternal: () => Promise.resolve(),
+      onDeepLink: () => () => undefined,
+    });
+    fetchMock.mockResolvedValue(answer(200, { ok: true }));
+    await api('/me');
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      headers: { 'X-Requested-With': 'point-app', 'X-Client': 'windows-shell' },
+    });
+  });
+
   it('in a browser the request goes out at once, without loading any shell code (FE-PERF-01)', async () => {
     fetchMock.mockResolvedValue(answer(200, { ok: true }));
     const pending = api('/me');
