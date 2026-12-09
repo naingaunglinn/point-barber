@@ -1,6 +1,7 @@
 {
   "booking": {
-    "new": "Booking အသစ် — {customer} · {date} {time}"
+    "new": "Booking အသစ် — {customer} · {date} {time}",
+    "noshow_alarm": "{customer} ရဲ့ {time} booking မစရသေးပါ။"
   },
   "job": {
     "failed": "နောက်ကွယ်အလုပ် {job_name} ကို {attempts} ကြိမ် ကြိုးစားပေမယ့် မအောင်မြင်ပါ။"

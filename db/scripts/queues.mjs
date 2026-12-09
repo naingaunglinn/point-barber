@@ -19,6 +19,9 @@ export const QUEUE_OPTIONS = { retryLimit: 3, retryBackoff: true, deleteAfterSec
 // run share one queue (retry 3); its JOB_CATALOGUE row is there already, its handler and crons come with part A4.
 // add-backup-restore D3 · ADR-002: the morning watchdog of the backups (retry 3, 06:00); its handler and its cron come
 // with the notification part of that change (D).
+// add-booking-noshow design D2 · ADR-002: the no-show alarm and the auto-cancel of a BOOKED booking (retry 3, delayed
+// jobs sent with `startAfter` in the create transaction); their handlers come with part A2 and nothing sends to them
+// before it (the NS-3 ★ release rule).
 export const QUEUES = {
   'email.send': QUEUE_OPTIONS,
   'auth.cleanup': QUEUE_OPTIONS,
@@ -39,4 +42,6 @@ export const QUEUES = {
   'stock.reconcile_levels': QUEUE_OPTIONS,
   'attendance.detect_exceptions': QUEUE_OPTIONS,
   'backup.watchdog': QUEUE_OPTIONS,
+  'booking.noshow_alarm': QUEUE_OPTIONS,
+  'booking.noshow_autocancel': QUEUE_OPTIONS,
 };

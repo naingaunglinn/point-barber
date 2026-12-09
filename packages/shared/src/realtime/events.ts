@@ -466,6 +466,40 @@ export const bookingUpdated = defineRealtimeEvent({
   entity: { type: 'bookings', id_member: 'booking_id' },
 });
 
+/**
+ * add-booking-noshow task 1.5 · design D4 — the no-show alarm of a BOOKED booking is due (P3-RULE-08 · D-BKG-17): to the
+ * `user:` rooms of the recipients only (the top-level `rooms` of the domain event, never in `data` — API-RT-02).
+ * `data` is ids, instants and a count; no `customer_name` (RT-11 = B — a payload with it is not sent) and no amount.
+ * `branch_id` is the member the envelope lifts; `actor_user_id` is null (a job).
+ */
+export const bookingNoshowAlarm = defineRealtimeEvent({
+  name: 'booking.noshow_alarm',
+  payload: z.strictObject({
+    booking_id: z.uuid(),
+    starts_at: wireDateTime,
+    auto_cancel_at: wireDateTime,
+    snoozes_left: z.int().min(0).max(4),
+    ...lifted,
+  }),
+  entity: { type: 'bookings', id_member: 'booking_id' },
+});
+
+/**
+ * add-booking-noshow task 1.5 · design D6 — an alarm was snoozed (P3.BKG.10): the same rooms as the alarm. `next_alarm_at`
+ * is an instant, or null when no re-alarm fits before the auto-cancel (NS-1 ★); `by_user_id` is who snoozed.
+ */
+export const bookingNoshowSnoozed = defineRealtimeEvent({
+  name: 'booking.noshow_snoozed',
+  payload: z.strictObject({
+    booking_id: z.uuid(),
+    snoozes_left: z.int().min(0).max(3),
+    next_alarm_at: wireDateTime.nullable(),
+    by_user_id: z.uuid(),
+    ...lifted,
+  }),
+  entity: { type: 'bookings', id_member: 'booking_id' },
+});
+
 /** add-leave-requests design D9 · task 4.5 — the data of the three leave events (ids, status and dates only; the
  * decision note and the reason stay out — RT-11 = B). */
 const leavePayload = z.strictObject({
@@ -593,6 +627,8 @@ export const stockTransferReceived = defineRealtimeEvent({
 export const REALTIME_EVENTS = [
   attendanceClocked,
   bookingCreated,
+  bookingNoshowAlarm,
+  bookingNoshowSnoozed,
   bookingUpdated,
   cashOutCreated,
   cashOutUpdated,

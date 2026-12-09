@@ -202,6 +202,8 @@ export const ErrorCode = {
   METHOD_INACTIVE: 'method_inactive',
   // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
   NET_NEGATIVE: 'net_negative',
+  // add-booking-noshow — Part 3 §9 · P3.BKG.10 · D-BKG-17 (task 2.1; 422, texts of design D9 proposed in the pull request, S18)
+  NOSHOW_TOO_EARLY: 'noshow_too_early',
   // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
   NOTHING_TO_COUNT: 'nothing_to_count',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
@@ -341,6 +343,8 @@ export const ErrorCode = {
   SHIFT_OVERLAP: 'shift_overlap',
   // add-staff-booking — API-ERR-02 · Part 3 §9 · P3-RULE-04 #6 · AD-CAL-05 (task 2.2; AD wording "This time was just taken", the rest proposed in the pull request, S18)
   SLOT_TAKEN: 'slot_taken',
+  // add-booking-noshow — Part 3 §9 · P3.BKG.10 · D-BKG-17 (task 2.1; 422, texts of design D9 proposed in the pull request, S18)
+  SNOOZE_LIMIT: 'snooze_limit',
   // add-purchases — Part 6 §12 · P6-RULE-08 · P6.SUP.06 (task 1.3; an INACTIVE or archived supplier on a purchase; texts proposed for the owner, PU11)
   SUPPLIER_INACTIVE: 'supplier_inactive',
   // add-finance-master-lists — API-ERR-02
