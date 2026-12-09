@@ -4,12 +4,7 @@ import { AllocationBasis, PayrollSystemCode, ReceivableKind } from '@point/share
 import { FIXTURE_IDS } from '@point/shared/testing';
 
 import type { PrismaService } from '../../src/common/database/prisma.service.js';
-import {
-  POINT_TIERS,
-  buildAssignment,
-  buildCommissionPlan,
-  buildSaleLine,
-} from './commission.js';
+import { POINT_TIERS, buildAssignment, buildCommissionPlan, buildSaleLine } from './commission.js';
 import { buildEarnLine, buildPayrollRun, buildRefundItem } from './payroll-calc.js';
 import { buildCashRepayment, buildReceivable } from './receivables.js';
 import { buildSalary } from './salaries.js';
@@ -42,7 +37,7 @@ async function category(prisma: PrismaService, code: number): Promise<string> {
       id,
       company_id: company.id,
       name_mm: `Category ${code}`,
-      kind: code === PayrollSystemCode.ADVANCE ? 2 : 1,
+      kind: code === PayrollSystemCode.ADVANCE_REPAYMENT ? 2 : 1,
       system_code: code,
     },
   });
@@ -133,10 +128,31 @@ export async function seedPayrollScenario(prisma: PrismaService): Promise<Payrol
     amount: 390_000,
     finishedAt: new Date('2026-09-22T12:00:00+06:30'),
   });
-  const earn = { run: runSep, employee: 'E004', assignment: aungPlan, branch: branches.B3 } as const;
-  await buildEarnLine(prisma, { ...earn, saleItem: haircut.itemId, base: 10_000, commission: 1_500 });
-  await buildEarnLine(prisma, { ...earn, saleItem: rest.itemId, base: 390_000, commission: 58_500 });
-  const tier = (order: number, from: number, to: number | null, base: number, commission: number) => ({
+  const earn = {
+    run: runSep,
+    employee: 'E004',
+    assignment: aungPlan,
+    branch: branches.B3,
+  } as const;
+  await buildEarnLine(prisma, {
+    ...earn,
+    saleItem: haircut.itemId,
+    base: 10_000,
+    commission: 1_500,
+  });
+  await buildEarnLine(prisma, {
+    ...earn,
+    saleItem: rest.itemId,
+    base: 390_000,
+    commission: 58_500,
+  });
+  const tier = (
+    order: number,
+    from: number,
+    to: number | null,
+    base: number,
+    commission: number,
+  ) => ({
     tier_order: order,
     from_amount: from,
     to_amount: to,
@@ -164,7 +180,7 @@ export async function seedPayrollScenario(prisma: PrismaService): Promise<Payrol
     data: {
       id: randomUUID(),
       payroll_entry_id: aung,
-      category_id: await category(prisma, PayrollSystemCode.ADVANCE),
+      category_id: await category(prisma, PayrollSystemCode.ADVANCE_REPAYMENT),
       kind: 2,
       source: 1,
       description_mm: 'Advance repayment',

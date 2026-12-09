@@ -7,6 +7,7 @@ import { seedPayrollScenario } from './builders/report-ops-payroll.js';
 import { seedSalesScenario } from './builders/report-scenario.js';
 import { type FixturePerson, type SeededApp, seededApp } from './helpers/seeded.js';
 import { assignRole } from './helpers/roles.js';
+import { statementsOf } from './helpers/statements.js';
 
 // add-reports-operations tasks 5.1 and 5.3 (group 5 — report ⑦ final months · P8.RPT.08 · P8-RULE-15 ⑦ · D-COM-01 – 04 ·
 // D-PAYR-06 / 08 · P5-RULE-05 / 09 · OP3 ★ · owner OP-M2 = A, OP-M3 = A · risk R2): money and permission rules, so the
@@ -87,7 +88,7 @@ describe('add-reports-operations · reports-dashboards · Report ⑦ shows each 
     expect(res.body.flags).toStrictEqual([]);
   });
 
-  it('the summary holds the seven members, final months only', async () => {
+  it('the summary holds the six members of the final months, final months only', async () => {
     const res = await get('E001', `?${SEPTEMBER}`);
     expect(res.status).toBe(200);
     expect(res.body.summary.map((entry: { key: string }) => entry.key)).toStrictEqual([
@@ -97,7 +98,6 @@ describe('add-reports-operations · reports-dashboards · Report ⑦ shows each 
       'gross_amount',
       'deduction_amount',
       'net_amount',
-      'receivables_balance_amount',
     ]);
     expect(metric(res.body, 'commissionable_amount')).toBe(400_000);
     expect(metric(res.body, 'commission_amount')).toBe(60_000);
@@ -116,7 +116,7 @@ describe('add-reports-operations · reports-dashboards · Report ⑦ shows each 
   });
 
   it('a CANCELLED run is ignored and a CALCULATED run is not final (risk R2)', async () => {
-    const res = await get('E001', 'from=2026-08-01&to=2026-09-30&detail=by_employee_month');
+    const res = await get('E001', '?from=2026-08-01&to=2026-09-30&detail=by_employee_month');
     expect(res.status).toBe(200);
     const rows: Row[] = res.body.detail.rows;
     expect(rows.every((row) => row.month === '2026-09')).toBe(true);
@@ -171,5 +171,30 @@ describe('add-reports-operations · reports-dashboards · Report ⑦ answers onl
     const res = await get('E001', `?${SEPTEMBER}`);
     expect(res.status).toBe(200);
     expect(res.body.scope.level).toBe('company');
+  });
+});
+
+describe('add-reports-operations · reports-dashboards · Report ⑦ paging and statements (CG-DB-09)', () => {
+  it('the detail pages by a cursor over (month, employee, run), two rows in two pages', async () => {
+    const first = await get('E001', `?${SEPTEMBER}&limit=1`);
+    expect(first.body.detail.rows).toHaveLength(1);
+    expect(first.body.detail.total_rows).toBe(2);
+    expect(first.body.detail.next_cursor).not.toBeNull();
+    const second = await get(
+      'E001',
+      `?${SEPTEMBER}&limit=1&cursor=${first.body.detail.next_cursor}`,
+    );
+    expect(second.body.detail.rows).toHaveLength(1);
+    expect(second.body.detail.next_cursor).toBeNull();
+    expect(second.body.detail.rows[0].employee.id).not.toBe(first.body.detail.rows[0].employee.id);
+    const bad = await get('E001', `?${SEPTEMBER}&cursor=not-a-cursor`);
+    expect(bad.status).toBe(400);
+  });
+
+  it('the number of statements does not grow with the months or the rows', async () => {
+    await get('E001', `?${SEPTEMBER}`); // warms the session and the settings
+    const one = await statementsOf(() => get('E001', `?${SEPTEMBER}`));
+    const many = await statementsOf(() => get('E001', '?from=2026-01-01&to=2026-09-30'));
+    expect(many.length).toBe(one.length);
   });
 });
