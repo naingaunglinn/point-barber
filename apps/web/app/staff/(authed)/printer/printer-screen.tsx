@@ -22,6 +22,7 @@ import { printerKeys } from '../../../../lib/shell/printer.keys';
 
 export function PrinterScreen() {
   const t = useTranslations('printer');
+  const tAction = useTranslations('common.action');
   const router = useGuardedRouter();
   const search = useSearchParams();
   const capable = canBluetoothPrint();
@@ -94,7 +95,7 @@ export function PrinterScreen() {
         <EmptyState
           title={t('listFailed')}
           action={{
-            label: t('retry'),
+            label: tAction('retry'),
             onPress: () => void list.refetch(),
             testId: 'printer-reload',
           }}

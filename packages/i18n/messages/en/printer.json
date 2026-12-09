@@ -5,7 +5,6 @@
   "print": "Print receipt",
   "printed": "Receipt sent to the printer",
   "failed": "The receipt could not be printed. The sale is not changed.",
-  "retry": "Retry",
   "later": "Print later",
   "permissionDenied": "Allow Nearby devices for this app to see the paired printers.",
   "openSettings": "Open settings",

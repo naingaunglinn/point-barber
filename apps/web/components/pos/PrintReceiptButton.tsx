@@ -71,6 +71,7 @@ export function PrintWarning({
   onLater,
 }: Readonly<{ onRetry: () => void; onLater: () => void }>) {
   const t = useTranslations('printer');
+  const tAction = useTranslations('common.action');
   return (
     <div
       role="alert"
@@ -79,7 +80,7 @@ export function PrintWarning({
     >
       <p className="min-w-0 flex-1 text-sm font-semibold">{t('failed')}</p>
       <Button onClick={onRetry} data-testid="print-retry">
-        {t('retry')}
+        {tAction('retry')}
       </Button>
       <Button variant="secondary" onClick={onLater} data-testid="print-later">
         {t('later')}
