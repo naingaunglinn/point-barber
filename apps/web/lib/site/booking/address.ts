@@ -24,6 +24,16 @@ export function openBooking(preselect: Partial<BookingSelection> = {}): void {
   navigate('push', withSelection(window.location.search, { ...EMPTY_SELECTION, ...preselect }));
 }
 
+/** The CTA's `data-branch`, `data-barber` and `data-svc` as the preselections of `openBooking`. */
+export function openBookingFrom(data: DOMStringMap): void {
+  openBooking({
+    branch: data['branch'] === undefined ? null : data['branch'].toUpperCase(),
+    barber: data['barber'] ?? null,
+    services: data['svc'] === undefined ? [] : [data['svc']],
+    options: data['svc'] === undefined ? [] : [null],
+  });
+}
+
 /** One step's choices: `replaceState`, never a new history entry. */
 export function writeAddress(selection: BookingSelection): void {
   navigate('replace', withSelection(window.location.search, selection));

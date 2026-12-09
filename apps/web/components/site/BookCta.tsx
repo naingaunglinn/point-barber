@@ -1,18 +1,15 @@
-'use client';
-
-import type { MouseEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { buttonClassName, type ButtonVariant } from '@point/ui';
 
-import { loadBookingFlow, openBookingModal } from '../../lib/site/booking/prefetch';
 import { bookingHref, type BookingTarget } from '../../lib/site/booking-href';
 
 // Every Book button of the site (FE-GLB-04 · FE-IA-07 · FE-BK-00 · design D12): one component, a real link to
 // `/<locale>/book` — with `branch`, `barber` and `svc` when the context has them — so it works without
-// JavaScript and for crawlers. A plain click opens the booking modal in place on top of the page the visitor is
-// reading (one history entry, `?book=1&…`); a click with a modifier key, a middle click and a browser without
-// scripts follow the link. The first hover or focus fetches the modal's chunk. Styled as the shared button: black
-// with white text (D-UX-02).
+// JavaScript and for crawlers. A server component, so the first load carries none of its code: it names its
+// preselections in `data-` members, and the booking host (`BookingModalHost`, one listener for the whole page) opens
+// the modal in place on a plain click and fetches its chunk on the first hover or focus (FE-PERF-01). Styled as the
+// shared button: black with white text (D-UX-02).
 export function BookCta({
   variant = 'primary',
   fullWidth = false,
@@ -32,20 +29,10 @@ export function BookCta({
   return (
     <a
       href={bookingHref(target)}
-      onClick={(event: MouseEvent<HTMLAnchorElement>) => {
-        if (event.defaultPrevented || event.button !== 0) return;
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        openBookingModal({
-          branch: target.branch === undefined ? null : target.branch.toUpperCase(),
-          barber: target.barber ?? null,
-          services: target.service === undefined ? [] : [target.service],
-          options: target.service === undefined ? [] : [null],
-        });
-      }}
-      onMouseEnter={() => void loadBookingFlow()}
-      onFocus={() => void loadBookingFlow()}
       data-slot="book-cta"
+      data-branch={target.branch}
+      data-barber={target.barber}
+      data-svc={target.service}
       aria-label={ariaLabel}
       className={buttonClassName({ variant, fullWidth }, className)}
     >
