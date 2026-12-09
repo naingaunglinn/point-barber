@@ -87,8 +87,8 @@ const booking = (
 function removeRun(): void {
   // hard-delete: CG-TEST-09 — e2e set-up: the rows this spec wrote for itself; nothing else points at them
   sql(`DELETE FROM bookings WHERE manage_token_hash LIKE '${RUN}-%';`);
-  // hard-delete: CG-TEST-09 — e2e set-up: the manual shifts this spec wrote (starts_at on the three run days, source 2)
   sql(
+    // hard-delete: CG-TEST-09 — e2e set-up: the manual shifts this spec wrote (starts_at on the three run days, source 2)
     `DELETE FROM schedule_shifts WHERE source = 2 AND branch_id = '${B3}' AND shift_date IN ('${today}', '${tomorrow}', '${far}')
        AND employee_id IN (SELECT id FROM employees WHERE employee_code IN ('E001', 'E004', 'E005'));`,
   );
