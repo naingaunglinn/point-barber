@@ -26,6 +26,9 @@ export interface AttachmentRow {
   /** The stored original's pixels; both NULL for every file that is not a measured image (AT8). */
   readonly image_width: number | null;
   readonly image_height: number | null;
+  /** Set on a removed row (P8.ATT.05); a purge or a replacement leaves `deleted_by_user_id` NULL. */
+  readonly deleted_at: Date | null;
+  readonly deleted_by_user_id: string | null;
 }
 
 export interface NewAttachment {
@@ -60,6 +63,8 @@ const SELECT = {
   uploaded_at: true,
   image_width: true,
   image_height: true,
+  deleted_at: true,
+  deleted_by_user_id: true,
 } as const;
 
 const toRow = <T extends { size_bytes: bigint }>(row: T) => ({
@@ -208,6 +213,68 @@ export class AttachmentsRepository {
       take,
       select: { id: true, storage_key: true },
     });
+  }
+
+  /**
+   * `att:<entity_type>:<entity_id>` — exclusive, held to commit (add-attachments-upload design D7 · CG-DB-08 ·
+   * API-IDEM-06): the files of one entity change one writer at a time, so a count against a limit is never stale.
+   */
+  async lockEntity(tx: Tx, entityType: string, entityId: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`att:${entityType}:${entityId}`}, 0))`;
+  }
+
+  /**
+   * Locks the rows of the ids that belong to the company, in id order (`ORDER BY id` orders the row locks: the
+   * order of the parameter array does not), and returns them with deleted rows included, by id (design D7).
+   */
+  async lockByIds(tx: Tx, ids: readonly string[], companyId: string): Promise<AttachmentRow[]> {
+    if (ids.length === 0) return [];
+    await tx.$queryRaw`SELECT id FROM attachments WHERE id = ANY(${[...ids]}::uuid[]) AND company_id = ${companyId}::uuid ORDER BY id FOR UPDATE`;
+    const rows = await tx.attachments.findMany({
+      where: { id: { in: [...ids] }, company_id: companyId },
+      select: SELECT,
+    });
+    return rows.map(toRow);
+  }
+
+  /** The live rows of the entity of one of the kinds — what `max` of `link` is counted against. */
+  liveCount(
+    tx: Tx,
+    entityType: string,
+    entityId: string,
+    kinds: readonly number[],
+  ): Promise<number> {
+    return tx.attachments.count({
+      where: {
+        entity_type: entityType,
+        entity_id: entityId,
+        deleted_at: null,
+        kind: { in: [...kinds] },
+      },
+    });
+  }
+
+  /** Points the rows at their entity: `staging` is false from now on, `expires_at` is computed and so null. */
+  async repoint(
+    tx: Tx,
+    ids: readonly string[],
+    entityType: string,
+    entityId: string,
+  ): Promise<void> {
+    await tx.attachments.updateMany({
+      where: { id: { in: [...ids] } },
+      data: { entity_type: entityType, entity_id: entityId },
+    });
+  }
+
+  /** The id of the one live kind-2 row of the entity — the current file of a `companies` / `employees` image. */
+  async currentImage(tx: Tx, entityType: string, entityId: string): Promise<string | null> {
+    const row = await tx.attachments.findFirst({
+      where: { entity_type: entityType, entity_id: entityId, kind: 2, deleted_at: null },
+      orderBy: [{ uploaded_at: 'desc' }, { id: 'desc' }],
+      select: { id: true },
+    });
+    return row?.id ?? null;
   }
 
   /** `receipt:<entity_id>` — exclusive, held to commit (CG-DB-08 · design D10). */
