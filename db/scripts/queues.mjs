@@ -29,6 +29,8 @@ export const QUEUES = {
   'shifts.generate': QUEUE_OPTIONS,
   // add-jobs-panel design D5: the hourly purge of export files; 3 retries, 30 days kept.
   'exports.purge': QUEUE_OPTIONS,
+  // add-attachments-upload design D11: the hourly purge of staging files and of the objects of deleted files.
+  'uploads.purge': QUEUE_OPTIONS,
   // design D7: several thousand HEAD calls outlast pg-boss's 15-minute default expiry; one hour is the
   // implementer's bound, not a business rule.
   'integrity.check_weekly': { ...QUEUE_OPTIONS, expireInSeconds: 3600 },

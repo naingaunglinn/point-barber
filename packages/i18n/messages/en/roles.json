@@ -3,6 +3,7 @@
   "list": {
     "new": "New role",
     "showArchived": "Show archived",
+    "empty": "No roles yet.",
     "column": {
       "name": "Name",
       "codes": "Codes",

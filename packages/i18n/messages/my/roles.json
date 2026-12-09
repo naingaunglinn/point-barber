@@ -3,6 +3,7 @@
   "list": {
     "new": "Role အသစ်",
     "showArchived": "Archive လုပ်ပြီးသားများ ပြမယ်",
+    "empty": "Role မရှိသေးပါ။",
     "column": {
       "name": "အမည်",
       "codes": "Code အရေအတွက်",
