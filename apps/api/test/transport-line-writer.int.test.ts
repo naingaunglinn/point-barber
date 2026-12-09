@@ -123,6 +123,7 @@ describe('Eligibility.isHomeAllowed (task 2.12 · NV-1 = A)', () => {
   });
 
   it('Scenario: an archived row, a row without home_allowed and a row of another branch do not count', async () => {
+    // hard-delete: CG-TEST-09 — the home_allowed rows the previous scenarios of this file inserted
     await s.prisma.employee_service_eligibilities.deleteMany({
       where: { employee_id: employees.E005, service_id: services.HAIRCUT, home_allowed: true },
     });
