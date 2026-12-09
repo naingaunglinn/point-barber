@@ -137,7 +137,8 @@ import { PublicSiteReader } from './website/public/public-site-reader.js';
 import { PublicSummaries } from './website/public/public-summaries.js';
 import { OpeningHoursWrites } from './website/opening-hours-writes.js';
 import { SharePreviewReader } from './website/share-preview.js';
-import { SiteContent } from './website/site-content.js';
+import { RevalidateHandler } from './website/revalidate-handler.js';
+import { SITE_REVALIDATE, SiteContent } from './website/site-content.js';
 import { SiteContentReader } from './website/site-content-reader.js';
 import { TeamOverviewReader } from './website/team-overview.js';
 import { WebsiteController } from './website/website.controller.js';
@@ -280,6 +281,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SharePreviewReader,
     BookingQrReader,
     WebsiteRevalidate,
+    RevalidateHandler,
     // add-notifications-inbox A1 — the emit port, the catalogue and its sync, the bell's reads (design D1).
     NotificationCatalogue,
     NotificationTypesRepository,
@@ -419,6 +421,7 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly exportSources: ExportSources,
     private readonly exportRun: ExportRunJob,
     private readonly attachmentRows: AttachmentsRepository,
+    private readonly revalidate: RevalidateHandler,
   ) {}
 
   onModuleInit(): void {
@@ -435,6 +438,8 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
         localConcurrency: 1,
       },
     );
+    // add-public-website-pages design D5 · task 3.4: the web hook and the booking-options cache (queue retries 3).
+    this.jobs.register<unknown>(SITE_REVALIDATE, (data) => this.revalidate.handle(data));
     this.jobs.register(INTEGRITY_CHECK_WEEKLY, () => this.integrityCheck.run());
     this.jobs.schedule(INTEGRITY_CHECK_WEEKLY, '0 5 * * 1');
     this.closureAccess.register(this.targets);
