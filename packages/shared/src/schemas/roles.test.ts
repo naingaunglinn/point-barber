@@ -201,9 +201,10 @@ describe('roleAssignSchema (P1.EMP.11 · F-P1-02 · RM4 · RM11)', () => {
   });
 
   it('Scenario: The same branch twice, and the 20 / 21 limit', () => {
+    // The same id twice is accepted here and stored once by the service (spec access RM4).
     expect(
-      issuesOf(roleAssignSchema, { role_id: ROLE, scope_type: 2, branch_ids: [B1, B1] }),
-    ).toMatchObject([{ code: 'invalid_value', path: ['branch_ids'] }]);
+      roleAssignSchema.safeParse({ role_id: ROLE, scope_type: 2, branch_ids: [B1, B1] }).success,
+    ).toBe(true);
     expect(
       roleAssignSchema.safeParse({ role_id: ROLE, scope_type: 2, branch_ids: uuids(20) }).success,
     ).toBe(true);
