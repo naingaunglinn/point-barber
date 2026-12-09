@@ -68,7 +68,8 @@ async function requestPost(purchaseId: string, branch: string): Promise<void> {
   await t.prisma.audit_events.create({
     data: {
       id: randomUUID(),
-      occurred_at: NOW,
+      // A request stands while no edit has moved `updated_at` past it (P6-RULE-08): the row was written just now.
+      occurred_at: new Date(Date.now() + 1_000),
       actor_user_id: users.E002,
       source: AuditSource.APP,
       action: 'purchase.request_post',
@@ -119,7 +120,7 @@ beforeAll(async () => {
     name: 'Branch pay viewer',
     employeeId: FIXTURE_IDS.employees.E005,
     codes: ['payroll.view'],
-    scope: ScopeType.BRANCH,
+    scope: ScopeType.BRANCHES,
     branchIds: [B3],
   });
 
