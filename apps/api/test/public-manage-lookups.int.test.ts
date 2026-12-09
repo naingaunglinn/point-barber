@@ -1,8 +1,5 @@
-import { createHash } from 'node:crypto';
-
 import {
   BookingStatus,
-  moneyFromWire,
   publicAvailabilityDatesSchema,
   publicAvailabilitySlotsSchema,
   toMmtIsoMillis,
@@ -10,13 +7,8 @@ import {
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
-import { CaptchaVerifier } from '../src/modules/booking/public/captcha-verifier.js';
-import { RateLimiter } from '../src/modules/platform/index.js';
-import { NOW } from './builders/availability.js';
-import { type BookingSpec, bookingAt } from './builders/bookings.js';
-import { T2, T3, type BookingWorld, bookingWorld } from './helpers/booking-create.js';
-import { FakeCaptcha } from './helpers/captcha.js';
-import { storeSetting } from './helpers/settings.js';
+import { T2, T3 } from './helpers/booking-create.js';
+import { SSR_KEY, type ManageWorld, at, manageWorld } from './helpers/public-manage.js';
 
 // add-public-booking-manage tasks 2.1 · 2.3 (tests first — the cutoff is a date-boundary rule, CG-TEST-03) — P3.PUB.08 /
 // 09: the link offers the reschedule dates and times of its booking with the booking left out, and refuses with 422
@@ -24,74 +16,20 @@ import { storeSetting } from './helpers/settings.js';
 // before the items cap (P3-RULE-06 · P3-RULE-09 · P3-RULE-10 · D-BKG-12 · owner #1 · API-PUB-02 · API-LIM-01). BK-HLA = Ma
 // Hla · B3 · Ko Min · Shop · 05/Oct/2026 3:00 – 3:30 PM · Haircut 8,000 · token T2; BK-SU = Ma Su · Ko Aung · 2:00 – 2:30 PM.
 // Monday 05/Oct/2026, 10:00 AM MMT unless a scenario moves the clock.
-const { branches, employees, services } = FIXTURE_IDS;
-const SSR_KEY = 's'.repeat(16);
-const fake = new FakeCaptcha();
-let w: BookingWorld;
+const { employees, services } = FIXTURE_IDS;
+let w: ManageWorld;
 
 beforeAll(async () => {
-  w = await bookingWorld(undefined, { overrides: [{ provide: CaptchaVerifier, useValue: fake }] });
+  w = await manageWorld();
 }, 120_000);
-afterEach(async () => {
-  w.s.app.get(RateLimiter).reset();
-  await storeSetting(w.s, 'booking.customer_change_cutoff_minutes', 120);
-  await w.reset();
-});
+afterEach(() => w.reset());
 afterAll(() => w.close());
 
-const at = (time: string) => new Date(`2026-10-05T${time}+06:30`);
-const slots = (token: string, query = 'date=2026-10-05') =>
-  w.s.http.get(`/api/v1/public/bookings/${token}/availability/slots?${query}`);
-const dates = (token: string, query = '') =>
-  w.s.http.get(`/api/v1/public/bookings/${token}/availability/dates?${query}`);
-const sha = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
-
-/** BK-HLA through the website create, with the clock at `now`. */
-async function bkHla(now = NOW) {
-  w.s.clock?.set(now);
-  const res = await w.s.http.post('/api/v1/public/bookings').send({
-    captcha_token: 'cf-ok',
-    manage_token: T2,
-    branch: 'B3',
-    location_type: 1,
-    employee_id: employees.E005,
-    starts_at: '2026-10-05T15:00:00+06:30',
-    items: [{ service_id: services.HAIRCUT }],
-    name: 'Ma Hla',
-    phone: '09 4600 3344',
-    expected_total_amount: 8_000,
-  });
-  expect(res.status).toBe(201);
-  w.s.clock?.set(NOW);
-}
-
-/** BK-SU: Ma Su with Ko Aung, Haircut 10,000, 2:00 – 2:30 PM. */
-function bkSu(): Promise<string> {
-  return bookingAt(w.prisma, {
-    branch: branches.B3,
-    startsAt: at('14:00:00'),
-    employee: 'E004',
-    status: BookingStatus.BOOKED,
-    items: [{ service: services.HAIRCUT, price: moneyFromWire(10_000), minutes: 30 }],
-  });
-}
-
-/** A stored booking of another status read by `token` (the builder's own hash is replaced). */
-async function stored(
-  token: string,
-  spec: Partial<BookingSpec> & { readonly status: BookingStatus },
-): Promise<string> {
-  const id = await bookingAt(w.prisma, {
-    branch: branches.B3,
-    startsAt: at('15:00:00'),
-    employee: 'E005',
-    channel: 1,
-    items: [{ service: services.HAIRCUT, price: moneyFromWire(8_000), minutes: 30 }],
-    ...spec,
-  });
-  await w.prisma.bookings.update({ where: { id }, data: { manage_token_hash: sha(token) } });
-  return id;
-}
+const slots = (token: string, query = 'date=2026-10-05') => w.slots(token, query);
+const dates = (token: string, query = '') => w.dates(token, query);
+const bkHla = () => w.bkHla();
+const bkSu = () => w.bkSu();
+const stored: ManageWorld['stored'] = (token, spec) => w.stored(token, spec);
 
 const startsOf = (body: { slots: { starts_at: string }[] }) => body.slots.map((s) => s.starts_at);
 
@@ -214,7 +152,7 @@ describe('add-public-booking-manage · booking · Changes through the link stop 
 
   it('Scenario: Another cutoff — 30 minutes: 2:29 PM answers 200 and 2:30 PM 422', async () => {
     await bkHla();
-    await storeSetting(w.s, 'booking.customer_change_cutoff_minutes', 30);
+    await w.setCutoff(30);
     w.s.clock?.set(at('14:29:00'));
     expect((await slots(T2)).status).toBe(200);
     w.s.clock?.set(at('14:30:00'));

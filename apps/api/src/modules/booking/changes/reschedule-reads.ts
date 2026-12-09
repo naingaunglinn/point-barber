@@ -29,7 +29,7 @@ import {
 // item kept. A different barber or location prices and times every item by the quote. One `REPEATABLE READ READ ONLY`
 // snapshot, nothing locked or written.
 
-export type Members = Pick<RescheduleDatesQuery, 'keep' | 'item' | 'employee_id' | 'location_type'>;
+type Members = Pick<RescheduleDatesQuery, 'keep' | 'item' | 'employee_id' | 'location_type'>;
 
 @Injectable()
 export class RescheduleReads {
