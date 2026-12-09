@@ -36,7 +36,9 @@ import type { BookingSummaryModel, SummaryRow } from './BookingSummary';
 // loaded chunk the host imports. Closing with something chosen or typed asks "Leave booking?"; so does Back. Reopening
 // an empty modal over a saved draft asks "Continue your booking?". The steps themselves (B2 – B3) render into the
 // frame's body; this file decides only the frame, the questions.
-export function BookingFlow(props: Readonly<{ locale: Locale; branches: readonly PublicBranchSummary[] }>) {
+export function BookingFlow(
+  props: Readonly<{ locale: Locale; branches: readonly PublicBranchSummary[] }>,
+) {
   // The `book` texts come with this chunk, not with the page (FE-PERF-01): read here, merged over the page's.
   const book = use(loadBookMessages(props.locale));
   const page = useMessages();
