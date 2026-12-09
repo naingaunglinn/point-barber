@@ -243,7 +243,7 @@ it, on `hashtextextended(<key>, 0)` (CG-DB-08). A new key gets a row here in the
 | `schedule:<employee_id>`          | `ScheduleLock.acquire`              | `scheduling`   | exclusive — every writer of one employee's patterns and shifts                                            | `add-schedule-patterns`      |
 | `attendance:<employee_id>`        | `AttendanceLock.acquire`            | `scheduling`   | exclusive — every writer of one employee's attendance records: own clock-in / clock-out, the job's closes | `add-attendance-clock`       |
 | `empcode:<company_id>`            | `EmployeeCodes.lock`                | `people`       | exclusive — every create that reads the highest employee number                                           | `add-employee-management`    |
-| `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin                                     | `add-employee-management`    |
+| `coadmin:<company_id>`            | `CompanyAdmin.lock`                 | `people`       | exclusive — every write that can remove the last active company admin; role revoke, set, archive too      | `add-employee-management`    |
 | `allocshares:<company_id>`        | `AllocationLock.take`               | `payroll`      | exclusive — every write of the manual allocation shares                                                   | `add-salaries-pay-tab`       |
 | `eligibility:<branch_id>`         | `EligibilityLock.acquire`           | `catalog`      | exclusive — every P2.ELG.02 of one branch                                                                 | `add-service-eligibility`    |
 | `commission:<employee_id>`        | `AssignmentLock.acquire`            | `commission`   | exclusive — every write of one employee's assignments (after the payroll lock, before the row locks)      | `add-commission-plans`       |
@@ -265,6 +265,16 @@ shared first, then the `payroll_runs` row `FOR UPDATE`, then the receivable rows
 
 Locks are taken in one order per transaction; the order of each write is in its change's design (for
 walk-in checkout: design D4 and D5).
+
+Role writes of `people` (`add-role-permission-matrix` design D5 · API-IDEM-06): a write that can remove an admin (revoke,
+set replacement, archive) takes `coadmin:<company_id>` first. Then:
+
+- edit: the `roles` row (`FOR UPDATE`); create takes no row lock (the unique name index is the wall);
+- set replacement and archive: `coadmin`, then the `roles` row (`FOR UPDATE`), then the child rows;
+- assign: the `roles` row `FOR SHARE`, then the `employees` row `FOR UPDATE`, then the new assignment rows;
+- revoke: `coadmin`, then the `employees` row, then the assignment row. It takes no `roles` lock (design D5 step 6 puts
+  the assignment row before a `roles` `FOR SHARE` and the employee row; the shipped order is a recorded departure, and no
+  cycle exists because revoke never waits for a `roles` row).
 
 **Row locks of the `catalog` module** (`add-option-services` design D4 · task 2.9 — API-IDEM-06 · CG-DB-08): a write
 that touches options or prices takes the `services` row `FOR UPDATE` first, then the option groups and values it
