@@ -183,7 +183,8 @@ async function longPress(page: Page, slot: Locator): Promise<void> {
   if (box === null) throw new Error('the slot has no box');
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(700);
+  // The reason shows once the press has lasted 500 ms; the button is let go after that.
+  await expect(page.getByTestId('slot-reason')).toBeVisible();
   await page.mouse.up();
 }
 
