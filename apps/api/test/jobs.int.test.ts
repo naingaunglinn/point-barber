@@ -10,7 +10,8 @@ import { type TestApp, startTestApp } from './helpers/test-app.js';
 // add-foundation-auth-access task 2.8 — ADR-002 · design D3 · D9: a job is sent inside the caller's
 // transaction (pg-boss's `db` executor bound to the Prisma tx), so a committed transaction's job runs
 // once and a rolled-back transaction leaves no job. Through a real pg-boss on the migrated database.
-const QUEUE = 'fixture.jobs-test';
+// A catalogue queue nothing registers a handler for yet (`Jobs.register` refuses any other name, design D9).
+const QUEUE = 'site.revalidate';
 let t: TestApp;
 let runner: TransactionRunner;
 let jobs: Jobs;
@@ -24,9 +25,6 @@ beforeAll(async () => {
   runner = t.app.get(TransactionRunner);
   jobs = t.app.get(Jobs);
   prisma = t.app.get(PrismaService);
-  // A test queue: a normal (not partitioned) queue is a row in pgboss.queue, added through pg-boss's
-  // own function, which point_app may execute (queue creation is DDL only for partitioned queues).
-  await prisma.$executeRaw`SELECT pgboss.create_queue(${QUEUE}, '{"policy":"standard"}'::jsonb)`;
   jobs.register<{ marker: string }>(
     QUEUE,
     async (data) => {

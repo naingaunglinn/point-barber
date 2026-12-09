@@ -54,6 +54,7 @@ import { Jobs } from './jobs/jobs.service.js';
 import { MailModule } from './mail/mail.module.js';
 import { NotificationCatalogue } from './notifications/notification-catalogue.js';
 import { NotificationInbox } from './notifications/notification-inbox.js';
+import { NotificationTriggers } from './notifications/notification-triggers.js';
 import { NotificationOnceLock } from './notifications/notification-once-lock.js';
 import {
   NOTIFICATIONS_PURGE,
@@ -298,6 +299,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     RecipientRules,
     Notifications,
     NotificationInbox,
+    NotificationTriggers,
     // add-reports-sales — the report shell (design D1): reports register themselves at module start.
     ReportBranchesRepository,
     ReportRegistry,
@@ -428,6 +430,7 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly exportSources: ExportSources,
     private readonly exportRun: ExportRunJob,
     private readonly attachmentRows: AttachmentsRepository,
+    private readonly triggers: NotificationTriggers,
   ) {}
 
   onModuleInit(): void {
@@ -454,6 +457,8 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     registerSingleImageFields(this.fields, (tx, type, id) =>
       this.attachmentRows.currentImage(tx, type, id),
     );
+    // `job.failed` and `login.new_device` (add-notifications-inbox design D9 · D10).
+    this.triggers.register();
     // The catalogue file into notification_types (add-notifications-inbox design D3).
     this.codeTables.contribute('notification types', 40, () =>
       this.runner.run((tx) => this.typesSync.run(tx)),

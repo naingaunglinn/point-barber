@@ -12,7 +12,7 @@ import { ReceiptViews } from './receipt-views.js';
 // failed attempt is thrown back to pg-boss, which retries it (3 attempts in all, backoff — the queue's
 // options in db/scripts/migrate.mjs); the last one is logged as an error. The sale is never touched: it
 // stays FINISHED with its number, and its receipt still opens because a GET renders it on the fly.
-// `job.failed` reaches the admins with add-notifications-inbox.
+// The last failed attempt raises `job.failed` for the admins (`Jobs.onDeadLetter` → `NotificationTriggers`, add-notifications-inbox D9).
 @Injectable()
 export class ReceiptRenderHandler {
   constructor(
