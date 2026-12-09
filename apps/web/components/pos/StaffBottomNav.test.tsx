@@ -55,11 +55,15 @@ describe('StaffBottomNav', () => {
     expect(screen.getByRole('link', { name: 'More' })).toBeTruthy();
   });
 
-  it('Scenario: Ma Hnin holds booking.create — no Bookings item, and ＋ offers Start and New booking', async () => {
+  it('Scenario: Ma Hnin holds booking.create — Calendar is item 2 (add-booking-calendar “Who has the entry on a phone”, owner CAL-3), no Bookings item, and ＋ offers Start and New booking', async () => {
     routeFetch(fetchMock, { [OPEN]: json(200, { items: [] }) });
     renderPos(<StaffBottomNav />, { me: BOOKING_PEOPLE.hnin });
     const links = await screen.findAllByRole('link');
-    expect(links.map((link) => link.getAttribute('href'))).toStrictEqual(['/today', '/more']);
+    expect(links.map((link) => link.getAttribute('href'))).toStrictEqual([
+      '/today',
+      '/calendar',
+      '/more',
+    ]);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     expect(push).not.toHaveBeenCalledWith('/visits/new');
     fireEvent.click(await screen.findByTestId('plus-new-booking'));

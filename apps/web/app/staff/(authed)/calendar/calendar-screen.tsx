@@ -3,12 +3,13 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { Locale } from '@point/i18n';
 import {
   type BusinessDate,
   formatDate,
+  formatTime,
   localized,
   plusDays,
   toMmtIso,
@@ -22,21 +23,36 @@ import {
   ErrorState,
   PageHeader,
   Skeleton,
+  TABLET,
   useGuardedRouter,
+  useMinWidth,
   useNow,
 } from '@point/ui';
 
 import { CalendarGrid } from '../../../../components/calendar/CalendarGrid';
+import { ClosureBanner } from '../../../../components/calendar/ClosureBanner';
+import { EmployeeChips } from '../../../../components/calendar/EmployeeChips';
+import { SlotLayer } from '../../../../components/calendar/SlotLayer';
+import { openBookingDrawer } from '../../../../lib/booking/open';
 import { useBranches } from '../../../../lib/branches/queries';
-import { holdsAnyBooking, holdsBookingAt } from '../../../../lib/calendar/access';
-import { dayModelOf } from '../../../../lib/calendar/day-model';
+import {
+  canCreate,
+  canOpen,
+  holdsAnyBooking,
+  holdsBookingAt,
+} from '../../../../lib/calendar/access';
+import { type ColumnEntry, dayModelOf } from '../../../../lib/calendar/day-model';
+import type { ColumnActions } from '../../../../components/calendar/CalendarColumn';
 import { minuteOf } from '../../../../lib/calendar/layout';
+import { bookingDetailAddress } from '../../../../lib/calendar/open';
+import { phoneColumnId, swipeStep } from '../../../../lib/calendar/phone';
 import {
   useCalendarFeed,
   useCalendarNames,
   useCalendarRoster,
   usePrefetchAdjacentDays,
 } from '../../../../lib/calendar/queries';
+import { slotCellsOf } from '../../../../lib/calendar/slot-cells';
 import { calendarUrl, parseCalendarUrl } from '../../../../lib/calendar/url-state';
 import { useLeaveTypes } from '../../../../lib/leave-types/queries';
 import { screenProblem } from '../../../../lib/pos/problem';
@@ -53,10 +69,12 @@ import { useMe } from '../../../../lib/session/use-me';
 // (queries.ts); the previous grid stays on screen during a refetch, so nothing jumps.
 
 const DEFAULT_INTERVAL = 15;
+const DEFAULT_WINDOW_DAYS = 14;
 
 export function CalendarScreen() {
   const t = useTranslations('calendar');
   const tCommon = useTranslations('common');
+  const tError = useTranslations('error');
   const locale = useLocale() as Locale;
   const can = useCan();
   const me = useMe().data;
@@ -80,6 +98,12 @@ export function CalendarScreen() {
   const date = url.date ?? today;
   const configured = me?.settings['booking.slot_interval_minutes'];
   const interval = typeof configured === 'number' ? configured : DEFAULT_INTERVAL;
+  const advance = me?.settings['booking.advance_window_days'];
+  const windowDays = typeof advance === 'number' ? advance : DEFAULT_WINDOW_DAYS;
+  const wide = useMinWidth(TABLET);
+  // The phone shows one column; the chip the user pressed, until the column is gone (AD-CAL-07 · owner CAL-2).
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [swipeFrom, setSwipeFrom] = useState<{ x: number; y: number } | null>(null);
 
   // The address always carries the branch and the date (AD-STATE-04).
   useEffect(() => {
@@ -149,18 +173,126 @@ export function CalendarScreen() {
       leaveTypes: leaveTypes.data ?? [],
       branches: allBranches.data ?? me?.branches_in_scope ?? [],
     });
+    const own = me?.employee.id ?? null;
+    const who = { employeeId: own, can };
+    const phoneColumn = phoneColumnId(
+      model.columns.map((entry) => entry.column),
+      chosen,
+      own,
+    );
+    const shown = wide
+      ? model.columns
+      : model.columns.filter((column) => column.column.employee_id === phoneColumn);
+    const closure = roster.data.closures.find(
+      (entry) => entry.branch_id === branchId && entry.date === date,
+    );
+    const notice =
+      closure === undefined
+        ? null
+        : locale === 'my'
+          ? (closure.notice_mm ?? closure.notice_en ?? null)
+          : (closure.notice_en ?? closure.notice_mm ?? null);
+    const book = (employeeId: string, startsAt: string) =>
+      openBookingDrawer(
+        router,
+        { pathname, search: `?${search.toString()}` },
+        { employeeId, startsAt },
+      );
+    const page = { pathname, search: `?${search.toString()}` };
+    // A block opens the detail drawer where the caller may read the booking (P3.BKG.05); else it is not a control.
+    const actionsOf = (entry: ColumnEntry): ColumnActions => {
+      if (entry.kind === 'booking') {
+        return canOpen(entry.item, who)
+          ? { openBooking: () => router.push(bookingDetailAddress(page, entry.item.id)) }
+          : {};
+      }
+      if (entry.kind === 'away' && !entry.item.redacted && canOpen(entry.item, who)) {
+        const { id } = entry.item;
+        return { openAway: () => router.push(bookingDetailAddress(page, id)) };
+      }
+      return {};
+    };
+    const reasonOf = (state: string): string =>
+      state === 'closed'
+        ? (notice ?? t('closed.title', { branch: branchName, date: formatDate(date, { locale }) }))
+        : state === 'outsideWindow'
+          ? tError('outside_window')
+          : state === 'past'
+            ? t('slot.past')
+            : state === 'onLeave'
+              ? t('slot.onLeave')
+              : t('slot.offShift');
     body =
       model.axis === null ? (
         <EmptyState
           title={t('empty.day', { branch: branchName, date: formatDate(date, { locale }) })}
         />
       ) : (
-        <CalendarGrid
-          axis={model.axis}
-          columns={model.columns}
-          locale={locale}
-          nowMinute={date === today ? minuteOf(toMmtIso(now), date) : null}
-        />
+        <>
+          {closure === undefined ? null : (
+            <ClosureBanner
+              title={t('closed.title', { branch: branchName, date: formatDate(date, { locale }) })}
+              notice={notice}
+            />
+          )}
+          {wide ? null : (
+            <EmployeeChips
+              chips={model.columns.map((column) => ({
+                id: column.column.employee_id,
+                name: column.column.display_name ?? t('column.unassigned'),
+              }))}
+              selected={phoneColumn}
+              onSelect={setChosen}
+            />
+          )}
+          <div
+            data-testid="calendar-swipe"
+            style={{ touchAction: 'pan-y' }}
+            onPointerDown={(event) => setSwipeFrom({ x: event.clientX, y: event.clientY })}
+            onPointerUp={(event) => {
+              if (swipeFrom === null || wide) return;
+              const step = swipeStep(event.clientX - swipeFrom.x, event.clientY - swipeFrom.y);
+              setSwipeFrom(null);
+              if (step !== 0) move(plusDays(date, step));
+            }}
+            onPointerCancel={() => setSwipeFrom(null)}
+          >
+            <CalendarGrid
+              axis={model.axis}
+              columns={shown}
+              locale={locale}
+              nowMinute={date === today ? minuteOf(toMmtIso(now), date) : null}
+              actions={actionsOf}
+              slotLayer={(column) => {
+                const { axis } = model;
+                if (axis === null || !canCreate(column.column, branchId, who)) return null;
+                const employeeId = column.column.employee_id;
+                return (
+                  <SlotLayer
+                    cells={slotCellsOf({
+                      employeeId,
+                      branchId,
+                      date,
+                      axis,
+                      now,
+                      today,
+                      windowDays,
+                      closures: roster.data.closures,
+                      shifts: roster.data.items,
+                      leaves: roster.data.leaves,
+                      items: feed.data,
+                    })}
+                    label={(cell) =>
+                      `${formatTime(cell.startsAt.slice(11, 16), { locale })} · ${column.column.display_name ?? ''}`
+                    }
+                    reasonOf={(cell) => reasonOf(cell.state)}
+                    onBook={(cell) => book(employeeId, cell.startsAt)}
+                  />
+                );
+              }}
+            />
+          </div>
+        </>
       );
   }
 

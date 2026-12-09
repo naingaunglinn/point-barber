@@ -3,6 +3,7 @@
 import {
   Banknote,
   CalendarCheck,
+  CalendarDays,
   CalendarPlus,
   ChartColumn,
   Globe,
@@ -20,6 +21,7 @@ import { useState } from 'react';
 import { BottomNav, Button, type ShellModule, Sheet, useGuardedRouter } from '@point/ui';
 
 import { useAttendanceQrAccess } from '../../lib/attendance/access';
+import { holdsAnyBooking } from '../../lib/calendar/access';
 import { openBookingDrawer } from '../../lib/booking/open';
 import { useCustomerAccess } from '../../lib/customers/access';
 import { useHasEmployeeCode } from '../../lib/employees/access';
@@ -61,6 +63,10 @@ import { useWebsiteScreens, websiteScreenOf } from '../website/website-nav';
 // Money (add-commission-plans design D9 · AD-NAV-02 · "Shared pieces" — the first Money change to merge
 // creates it) sits before Website, shown when any of its items is: Commission plans needs a `commission.*`
 // code at company scope (P5-RULE-01).
+// Calendar (add-booking-calendar design D7 · AD-NAV-01 / 02 · owner CAL-3 ★) is the rail's first module, before
+// Today, for every holder of a `booking.*` code; on a phone it is bottom-navigation item 2 for a `booking.create`
+// holder (the AD-NAV-01 sets: Today · Calendar · ＋ · Approvals · More), and every other holder reaches it from
+// More, their item 2 staying Bookings.
 
 /** The rail of the signed-in area, its active module and the active screen of that module. */
 export function useStaffRail(): {
@@ -79,7 +85,9 @@ export function useStaffRail(): {
   const tStock = useTranslations('stock.nav');
   const tReports = useTranslations('reports.nav');
   const tInbox = useTranslations('inbox');
+  const tCalendar = useTranslations('calendar');
   const pathname = usePathname();
+  const calendar = holdsAnyBooking(useCan());
   const count = useOpenVisits().data?.length ?? 0;
   const customers = useCustomerAccess().any;
   const schedules = useScheduleAccess().any;
@@ -115,6 +123,17 @@ export function useStaffRail(): {
   const website = websiteScreenOf(websites, pathname);
   return {
     nav: [
+      ...(calendar
+        ? [
+            {
+              key: 'calendar',
+              label: tCalendar('title'),
+              icon: <CalendarDays />,
+              href: '/calendar',
+              testId: 'nav-calendar',
+            },
+          ]
+        : []),
       {
         key: 'today',
         label: t('nav.sales'),
@@ -206,8 +225,9 @@ export function useStaffRail(): {
             },
           ]),
     ],
-    activeKey:
-      pathname.startsWith('/today') || pathname.startsWith('/receipts')
+    activeKey: pathname.startsWith('/calendar')
+      ? 'calendar'
+      : pathname.startsWith('/today') || pathname.startsWith('/receipts')
         ? 'today'
         : pathname.startsWith('/bookings')
           ? 'bookings'
@@ -266,6 +286,14 @@ export function StaffBottomNav() {
   const approvals = useInboxTabs().length > 0;
   const approvalsTotal = useInboxTotal();
   const tInbox = useTranslations('inbox');
+  const tCalendar = useTranslations('calendar');
+  const calendar = {
+    key: 'calendar',
+    label: tCalendar('title'),
+    icon: <CalendarDays />,
+    href: '/calendar',
+    testId: 'nav-calendar',
+  };
   const today = {
     key: 'today',
     label: t('title'),
@@ -298,7 +326,7 @@ export function StaffBottomNav() {
   // After Today: *Bookings* for a user without `booking.create`, Customers, Approvals; More last. With ＋ the bar
   // holds four items, so the third of the middle ones (Approvals, the last in the order) is left to the rail.
   const middle = [
-    ...(creates ? [] : [bookings]),
+    ...(creates ? [calendar] : [bookings]),
     ...(customers ? [customer] : []),
     ...(approvals ? [approval] : []),
   ];
@@ -315,15 +343,17 @@ export function StaffBottomNav() {
         activeKey={
           pathname.startsWith('/today')
             ? 'today'
-            : pathname.startsWith('/bookings')
-              ? 'bookings'
-              : pathname.startsWith('/customers')
-                ? 'customers'
-                : pathname.startsWith('/approvals')
-                  ? 'approvals'
-                  : pathname.startsWith('/more')
-                    ? 'more'
-                    : undefined
+            : pathname.startsWith('/calendar')
+              ? 'calendar'
+              : pathname.startsWith('/bookings')
+                ? 'bookings'
+                : pathname.startsWith('/customers')
+                  ? 'customers'
+                  : pathname.startsWith('/approvals')
+                    ? 'approvals'
+                    : pathname.startsWith('/more')
+                      ? 'more'
+                      : undefined
         }
         items={items}
         centre={{
