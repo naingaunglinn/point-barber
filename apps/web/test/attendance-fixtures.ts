@@ -187,7 +187,7 @@ export const QR_PEOPLE: Readonly<Record<'kyawZin' | 'hnin' | 'aung' | 'zaw', MeR
   aung: meOf({ grants: [grant('sale.create', [IDS.B3])] }),
   // Ko Zaw — Manager at B1 (the add-attendance-clock "Another branch's manager" scenario).
   zaw: meOf({
-    grants: ['view', 'create'].map((verb) => grant(`attendance_qr.${verb}`, [IDS.B1])),
+    grants: ['view', 'create'].map((verb) => grant(`attendance_qr.${verb}`, [B1])),
     branches_in_scope: [BRANCHES.B1],
   }),
 };
