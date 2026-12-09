@@ -40,7 +40,8 @@ import { runRowOf, totalsRowOf, userIdsOf } from './payroll-run-row.js';
 import { EMPTY_TOTALS, runDto, runListItemDto } from './payroll-run.mappers.js';
 
 // The runs of P5.RUN.01 – 03 and 15 (add-payroll-runs design D1 · D3 · D4 · D8). Create relies on the exclusion
-// `payroll_runs_no_overlap` (API-IDEM-05), cancel locks the run row first and checks after it (CG-DB-06); neither
+// `payroll_runs_no_overlap` (API-IDEM-05) behind the run-create lock (two racing creates deadlocked in the
+// exclusion check — 500 on CI, 08/Dec/2026), cancel locks the run row first and checks after it (CG-DB-06); neither
 // takes the payroll lock (it is Calculate's). The review writes come with later parts.
 
 /** The audit actions of the endpoints (their @Audited lists name the same constants). */
@@ -82,6 +83,7 @@ export class PayrollRuns {
     try {
       const { row, warnings } = await this.runner.run(async (tx) => {
         const companyId = await this.company.id(tx);
+        await this.repository.lockRunCreate(tx, companyId);
         const range = { start: body.period_start, end: body.period_end };
         const overlap = await this.repository.overlappingRun(tx, companyId, range);
         if (overlap !== null) this.overlapping(overlap.id);
