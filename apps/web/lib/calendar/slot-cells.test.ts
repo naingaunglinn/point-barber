@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { type CalendarBookingDto, type LeaveBlock, type Roster, type Shift } from '@point/shared';
+import {
+  type CalendarBookingDto,
+  type LeaveBlock,
+  type Roster,
+  type Shift,
+  BookingStatus,
+} from '@point/shared';
 
 import { axisOf, shiftSpan } from './layout';
 import { slotCellsOf } from './slot-cells';
@@ -25,7 +31,7 @@ const BOOKING = {
   id: 'bk1',
   branch_id: B3,
   booked_employee_id: AUNG,
-  status: 0,
+  status: BookingStatus.CANCELLED,
   redacted: false,
   block_starts_at: at('10:00'),
   block_ends_at: at('10:45'),
