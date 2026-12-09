@@ -35,9 +35,11 @@ import { EmployeeChips } from '../../../../components/calendar/EmployeeChips';
 import { SlotLayer } from '../../../../components/calendar/SlotLayer';
 import { openBookingDrawer } from '../../../../lib/booking/open';
 import { useBranches } from '../../../../lib/branches/queries';
-import { canCreate, holdsAnyBooking, holdsBookingAt } from '../../../../lib/calendar/access';
-import { dayModelOf } from '../../../../lib/calendar/day-model';
+import { canCreate, canOpen, holdsAnyBooking, holdsBookingAt } from '../../../../lib/calendar/access';
+import { type ColumnEntry, dayModelOf } from '../../../../lib/calendar/day-model';
+import type { ColumnActions } from '../../../../components/calendar/CalendarColumn';
 import { minuteOf } from '../../../../lib/calendar/layout';
+import { bookingDetailAddress } from '../../../../lib/calendar/open';
 import { phoneColumnId, swipeStep } from '../../../../lib/calendar/phone';
 import {
   useCalendarFeed,
@@ -189,6 +191,20 @@ export function CalendarScreen() {
         { pathname, search: `?${search.toString()}` },
         { employeeId, startsAt },
       );
+    const page = { pathname, search: `?${search.toString()}` };
+    // A block opens the detail drawer where the caller may read the booking (P3.BKG.05); else it is not a control.
+    const actionsOf = (entry: ColumnEntry): ColumnActions => {
+      if (entry.kind === 'booking') {
+        return canOpen(entry.item, who)
+          ? { openBooking: () => router.push(bookingDetailAddress(page, entry.item.id)) }
+          : {};
+      }
+      if (entry.kind === 'away' && !entry.item.redacted && canOpen(entry.item, who)) {
+        const { id } = entry.item;
+        return { openAway: () => router.push(bookingDetailAddress(page, id)) };
+      }
+      return {};
+    };
     const reasonOf = (state: string): string =>
       state === 'closed'
         ? (notice ?? t('closed.title', { branch: branchName, date: formatDate(date, { locale }) }))
@@ -239,6 +255,7 @@ export function CalendarScreen() {
               columns={shown}
               locale={locale}
               nowMinute={date === today ? minuteOf(toMmtIso(now), date) : null}
+              actions={actionsOf}
               slotLayer={(column) => {
                 const { axis } = model;
                 if (axis === null || !canCreate(column.column, branchId, who)) return null;

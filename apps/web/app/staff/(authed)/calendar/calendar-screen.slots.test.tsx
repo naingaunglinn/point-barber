@@ -16,6 +16,7 @@ import {
   PICKER,
   urls,
 } from '../../../../test/fixtures/calendar';
+import { BOOKINGS } from '../../../../test/fixtures/calendar';
 import { renderPos, routeFetch } from '../../../../test/pos-render';
 import { json } from '../../../../test/render';
 import { mockViewport } from '../../../../test/viewport';
@@ -95,6 +96,28 @@ describe('The create drawer from a free slot', () => {
     expect(column.querySelector('[data-starts-at="2026-10-05T14:00:00+06:30"]')).toBeNull();
     expect(column.querySelector('[data-starts-at="2026-10-05T13:30:00+06:30"]')).toBeNull();
     expect(column.querySelector('[data-starts-at="2026-10-05T15:00:00+06:30"]')).not.toBeNull();
+  });
+});
+
+describe('The booking detail from a block', () => {
+  it('Scenario: Ko Aung taps Ko Phyo’s 1:00 PM block in U Kyaw Zin’s column — the address carries the drawer', async () => {
+    renderPos(<CalendarScreen />, { me: AUNG_ME, now: NOW });
+    await screen.findByTestId('calendar-grid');
+    const column = document.querySelector(`[data-employee="${CAL_PEOPLE.zin}"]`) as HTMLElement;
+    const block = within(column).getByTestId('booking-block');
+    expect(block.getAttribute('data-booking')).toBe(BOOKINGS.phyoZin.id);
+    fireEvent.click(within(block).getByRole('button'));
+    expect(push).toHaveBeenCalledWith(
+      `/calendar?branch=${B3}&date=2026-10-05&drawer=booking:${BOOKINGS.phyoZin.id}`,
+    );
+  });
+
+  it('Scenario: the redacted "At Point 1.0" block opens nothing', async () => {
+    renderPos(<CalendarScreen />, { me: HNIN_ME, now: NOW });
+    await screen.findByTestId('calendar-grid');
+    const away = screen.getByTestId('away-block');
+    fireEvent.click(away);
+    expect(push).not.toHaveBeenCalled();
   });
 });
 
