@@ -16,6 +16,12 @@ export const attendanceKeys = {
   record: (id: string) => ['attendance', 'record', id] as const,
   evidence: (employeeId: string, date: string) =>
     ['attendance', 'evidence', employeeId, date] as const,
+  /** The exceptions board (P5.EXC.01), the month's counts (P5.ATR.08) and the leaves a resolve may link (P2.LV.01). */
+  exceptions: ['attendance', 'exceptions'] as const,
+  exceptionsPage: (filters: object) => ['attendance', 'exceptions', filters] as const,
+  summary: (branchId: string, month: string) => ['attendance', 'summary', branchId, month] as const,
+  coveringLeaves: (employeeId: string, date: string) =>
+    ['attendance-form', 'leaves', employeeId, date] as const,
   /** The form's employee pick list: no attendance read ever depends on it. */
   employees: (branchId: string, date: string) =>
     ['attendance-form', 'employees', branchId, date] as const,
@@ -27,4 +33,15 @@ export const RECORD_INVALIDATIONS = [
   ['attendance', 'records'],
   ['attendance', 'record'],
   ['attendance', 'evidence'],
+] as const;
+
+/** What an exception resolution invalidates: the board and its counts, "who is in" and the records, and the leave lists. */
+export const RESOLVE_INVALIDATIONS = [
+  ['attendance', 'exceptions'],
+  ['attendance', 'summary'],
+  ['attendance', 'today'],
+  ['attendance', 'records'],
+  ['attendance', 'record'],
+  ['leaves'],
+  ['me', 'leaves'],
 ] as const;

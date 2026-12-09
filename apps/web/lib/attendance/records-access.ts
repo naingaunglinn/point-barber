@@ -1,7 +1,11 @@
 'use client';
 
 import { ALL_BRANCHES } from '@point/ui';
-import type { AttendanceRecord, AttendanceRecordListItem } from '@point/shared';
+import type {
+  AttendanceException,
+  AttendanceRecord,
+  AttendanceRecordListItem,
+} from '@point/shared';
 
 import { useBranch } from '../session/branch';
 import { useCan } from '../session/grants';
@@ -49,6 +53,13 @@ export interface RecordsAccess {
       readonly voided_at?: string | null;
     },
   ) => RecordActions;
+  /**
+   * P5.EXC.02 — what the caller may do to one exception (D10): `attendance.resolve` over its branch, never on
+   * one's own exception (owner C11) and none on a `locked` one.
+   */
+  readonly mayResolve: (
+    exception: Pick<AttendanceException, 'branch_id' | 'employee' | 'locked'>,
+  ) => boolean;
   /** The row of a list as `actions` needs it. */
   readonly rowActions: (
     row: Pick<AttendanceRecordListItem, 'branch_id' | 'clock_out_at' | 'employee' | 'voided'>,
@@ -86,5 +97,9 @@ export function useRecordsAccess(): RecordsAccess {
     actions: (record) =>
       decide(record, record.voided_at !== null && record.voided_at !== undefined),
     rowActions: (row) => decide(row, row.voided),
+    mayResolve: (exception) =>
+      !exception.locked &&
+      exception.employee.id !== me?.employee.id &&
+      at('attendance.resolve', exception.branch_id),
   };
 }
