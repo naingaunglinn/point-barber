@@ -83,6 +83,7 @@ export {
   SearchPorts,
 } from './search/search-ports.js';
 export { RateLimiter, type RateLimitResult } from './rate-limit/rate-limiter.js';
+export { type ExportLanguage, type ExportSource, ExportSources } from './exports/export-source.js';
 export { Comparison, type PreviousPeriod } from './reports/comparison.js';
 export {
   type PreparedReport,
@@ -94,6 +95,11 @@ export {
   type ReportScopeValue,
 } from './reports/report-definition.js';
 export { PrivateScope } from './reports/report-private-scope.js';
+export {
+  ReportExports,
+  type ReportExportDetail,
+  type ReportExportInput,
+} from './reports/report-export.js';
 export { ReportRegistry } from './reports/report-registry.js';
 export { ReportRunner } from './reports/report-runner.js';
 export { ReportScope } from './reports/report-scope.js';

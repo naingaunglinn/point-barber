@@ -1,16 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import {
-  ErrorCode,
-  type ReportKey,
-  type ReportResult,
-  resolveReportPeriod,
-  todayMmt,
-} from '@point/shared';
+import { ErrorCode, type ReportKey, type ReportResult, todayMmt } from '@point/shared';
 
 import type { GrantSet } from '../../../common/access/grant-set.js';
 import { Clock } from '../../../common/clock/clock.js';
 import { ProblemException } from '../../../common/http/problem.exception.js';
 import { SettingsReader } from '../settings/settings-reader.js';
+import { periodOfReport } from './report-period.js';
 import { PrivateScope } from './report-private-scope.js';
 import { ReportRegistry } from './report-registry.js';
 import { ReportRunner } from './report-runner.js';
@@ -40,33 +35,17 @@ export class ReportsService {
         ? await this.privateScopes.resolve(grants, report.meta.code)
         : await this.scopes.resolve(grants, report.meta.code, prepared.query.branch_id);
     const today = todayMmt(this.clock.now());
-    const resolved = resolveReportPeriod(
+    const { period, months } = await periodOfReport(
+      report.meta,
       prepared.query,
-      {
-        monthly: report.meta.monthly,
-        preset: report.meta.defaultPreset,
-        futureDays: (await report.meta.futureDays?.(this.settings)) ?? 0,
-      },
+      this.settings,
       today,
     );
-    if (!resolved.ok) {
-      if (resolved.code === 'range_too_long') {
-        throw new ProblemException(ErrorCode.RANGE_TOO_LONG, 422, {
-          context: { max_days: resolved.maxDays },
-        });
-      }
-      if (resolved.code === 'date_in_future') {
-        throw new ProblemException(ErrorCode.DATE_IN_FUTURE, 422);
-      }
-      throw new ProblemException(ErrorCode.VALIDATION, 400, {
-        errors: [{ field: 'from', code: 'invalid_value' }],
-      });
-    }
     return this.runner.run({
       key,
       prepared,
-      period: resolved.period,
-      months: resolved.months,
+      period,
+      months,
       scope,
       today,
       compare: report.meta.compare && prepared.query.compare === true,

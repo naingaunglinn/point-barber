@@ -15,11 +15,13 @@ import {
   type ReportContext,
   type ReportDefinition,
   type ReportRegistry,
+  type ReportExportDetail,
   ReportTables,
   type ReportScopeValue,
 } from '../../platform/index.js';
 import { SalesStockRegistry } from '../ports/sales-stock-port.js';
 import {
+  MOVEMENT_COLUMNS,
   type CountRow,
   type LevelRow,
   type MovementTypeRow,
@@ -235,30 +237,43 @@ export class StockReport {
       cursor: ctx.query.cursor,
       limit: ctx.query.limit,
     });
+    return { ...table, rows: await this.withReferences(ctx.db, table.rows) };
+  }
+
+  /** The rows with `sale_item_id` / `refund_item_id` replaced by the receipt or RF number (one port call). */
+  private async withReferences(db: Tx, rows: Record<string, unknown>[]) {
     const idOf = (row: Record<string, unknown>, key: string): string | null => {
       const value = row[key];
       return typeof value === 'string' ? value : null;
     };
-    const saleItems = table.rows.flatMap((row) => idOf(row, 'sale_item_id') ?? []);
-    const refundItems = table.rows.flatMap((row) => idOf(row, 'refund_item_id') ?? []);
+    const saleItems = rows.flatMap((row) => idOf(row, 'sale_item_id') ?? []);
+    const refundItems = rows.flatMap((row) => idOf(row, 'refund_item_id') ?? []);
     const labels =
       saleItems.length === 0 && refundItems.length === 0
         ? new Map<string, { id: string; label: string | null }>()
-        : await this.sales.sales.referenceLabels(ctx.db, {
+        : await this.sales.sales.referenceLabels(db, {
             sale_item_ids: saleItems,
             refund_item_ids: refundItems,
           });
+    return rows.map(({ sale_item_id: saleItem, refund_item_id: refundItem, ...row }) => {
+      const item =
+        typeof saleItem === 'string'
+          ? saleItem
+          : typeof refundItem === 'string'
+            ? refundItem
+            : null;
+      return item === null ? row : { ...row, reference: labels.get(item)?.label ?? null };
+    });
+  }
+
+  /** `detail=movements` as the export of ⑩ serves it (design D8): the screen's statement and its references. */
+  movementsExport(): ReportExportDetail<StockReportQuery> {
     return {
-      ...table,
-      rows: table.rows.map(({ sale_item_id: saleItem, refund_item_id: refundItem, ...row }) => {
-        const item =
-          typeof saleItem === 'string'
-            ? saleItem
-            : typeof refundItem === 'string'
-              ? refundItem
-              : null;
-        return item === null ? row : { ...row, reference: labels.get(item)?.label ?? null };
-      }),
+      detail: 'movements',
+      columns: MOVEMENT_COLUMNS,
+      codes: { movement_type: 'movement_type' },
+      spec: (ctx) => this.repository.movementsSpec(filterOf(ctx)),
+      complete: (db, rows) => this.withReferences(db, rows),
     };
   }
 }

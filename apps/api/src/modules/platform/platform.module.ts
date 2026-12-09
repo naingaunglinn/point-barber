@@ -73,6 +73,7 @@ import { RoomPlanner } from './realtime/room-plan.js';
 import { SocketIoPublisher } from './realtime/socket-io-publisher.js';
 import { ReportCatalog } from './reports/report-catalog.js';
 import { PrivateScope } from './reports/report-private-scope.js';
+import { ReportExports } from './reports/report-export.js';
 import { ReportRegistry } from './reports/report-registry.js';
 import { ReportRunner } from './reports/report-runner.js';
 import { ReportScope } from './reports/report-scope.js';
@@ -294,6 +295,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     ReportBranchesRepository,
     ReportRegistry,
     ReportScope,
+    ReportExports,
     PrivateScope,
     ReportRunner,
     ReportCatalog,
@@ -358,6 +360,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SettingsWrites,
     BackupRuns,
     ReportRegistry,
+    ReportExports,
     DashboardRegistry,
     Attachments,
     AttachmentPolicies,
