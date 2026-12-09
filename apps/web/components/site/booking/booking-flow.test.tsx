@@ -26,6 +26,8 @@ beforeEach(() => {
   go('/en');
 });
 
+const CTA = 'Book now';
+
 describe('BookingModalHost', () => {
   it('stays closed on a plain page', () => {
     host();
@@ -55,14 +57,14 @@ describe('BookingModalHost', () => {
     renderSite(
       <>
         <BookCta locale="en" branch="b3">
-          {'Book now'}
+          {CTA}
         </BookCta>
         <BookingModalHost locale="en" branches={branches} />
       </>,
     );
-    fireEvent.click(screen.getByRole('link', { name: 'Book now' }), { ctrlKey: true });
+    fireEvent.click(screen.getByRole('link', { name: CTA }), { ctrlKey: true });
     expect(window.location.search).toBe('');
-    fireEvent.click(screen.getByRole('link', { name: 'Book now' }));
+    fireEvent.click(screen.getByRole('link', { name: CTA }));
     expect(await screen.findByRole('dialog', { name: 'Services' })).toBeTruthy();
     expect(window.location.search).toBe('?book=1&branch=B3');
     expect(window.history.length).toBe(length + 1);
@@ -97,12 +99,12 @@ describe('BookingModalHost', () => {
     renderSite(
       <>
         <BookCta locale="en" branch="B3" service={HAIRCUT}>
-          {'Book now'}
+          {CTA}
         </BookCta>
         <BookingModalHost locale="en" branches={branches} />
       </>,
     );
-    fireEvent.click(screen.getByRole('link', { name: 'Book now' }));
+    fireEvent.click(screen.getByRole('link', { name: CTA }));
     await screen.findByRole('dialog', { name: 'Services' });
     act(() => {
       window.history.replaceState(null, '', '/en');
