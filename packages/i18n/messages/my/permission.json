@@ -97,6 +97,9 @@
     "view": "Website ကြည့်ခွင့်",
     "update": "Website ပြင်ခွင့်"
   },
+  "audit": {
+    "view": "Audit log ကြည့်ခွင့်"
+  },
   "booking_cancel_reason": {
     "view": "Cancel အကြောင်းပြချက် ကြည့်ခွင့်",
     "create": "Cancel အကြောင်းပြချက် ထည့်ခွင့်",

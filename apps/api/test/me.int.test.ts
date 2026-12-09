@@ -42,6 +42,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'attendance.view',
         'attendance_qr.create',
         'attendance_qr.view',
+        'audit.view',
         'booking.create',
         'booking.delete',
         'booking.update',
@@ -204,6 +205,8 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
         'attendance.create',
         'attendance.update',
         'attendance.resolve',
+        // add-audit-log-screen "The audit.view code opens the audit log …" (Part 8 §14 · D-AUD-01 · D-ROLE-09).
+        'audit.view',
         // add-purchases "Purchases have five permission codes" (Part 6 §10 · D-ROLE-09).
         'purchase.view',
         'purchase.create',
@@ -300,6 +303,7 @@ describe('add-foundation-auth-access · access · GET /v1/me returns everything 
             'transfer.',
             'leave.',
             'attendance.',
+            'audit.',
           ].some((prefix) => g.code.startsWith(prefix)),
         ),
       ).toStrictEqual([]);

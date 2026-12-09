@@ -25,6 +25,11 @@ import {
   seed as seedAttendanceRecordsGrants,
 } from './340-attendance-grants.mjs';
 import {
+  FIRST_ROW as AUDIT_GRANT_ROW,
+  GRANTS as AUDIT_GRANTS,
+  seed as seedAuditGrants,
+} from './350-audit-grants.mjs';
+import {
   FIRST_ROW as COMMISSION_FIRST_ROW,
   GRANTS as COMMISSION_GRANTS,
   seed as seedCommissionRoles,
@@ -789,5 +794,34 @@ describe('fixture 340-attendance-grants (add-attendance-records task 1.2)', () =
     await seedAttendanceRecordsGrants(db, { companyId: 'company' });
     expect(ids).toHaveLength(4);
     expect(new Set(ids).size).toBe(4);
+  });
+});
+
+// add-audit-log-screen task 1.1 — module 350: `audit.view` on the Manager role (Part 8 §14 · D-AUD-01 · D-ROLE-09);
+// dev-seed.int.test.ts runs it on a database.
+describe('fixture 350-audit-grants (add-audit-log-screen task 1.1)', () => {
+  it('gives the Manager audit.view and the Barber nothing', () => {
+    expect(AUDIT_GRANTS.map(({ role, codes }) => [role, [...codes]])).toStrictEqual([
+      ['Manager', ['audit.view']],
+    ]);
+  });
+
+  it('numbers its role_permissions rows in a block of its own (35001 …), clear of module 340', () => {
+    expect(AUDIT_GRANT_ROW).toBe(35001);
+    expect(AUDIT_GRANT_ROW).toBeGreaterThan(
+      ATTENDANCE_RECORDS_GRANT_ROW + ATTENDANCE_RECORDS_GRANTS[0].codes.length,
+    );
+  });
+
+  it('writes one link, once, with a row id of its own', async () => {
+    const ids = [];
+    const db = {
+      query: async (sql, values) => {
+        expect(sql).toContain('INSERT INTO role_permissions');
+        ids.push(values[0]);
+      },
+    };
+    await seedAuditGrants(db, { companyId: 'company' });
+    expect(ids).toHaveLength(1);
   });
 });

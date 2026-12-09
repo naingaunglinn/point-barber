@@ -720,6 +720,15 @@
     "description": "website · update (company scope: site content, revalidate, every branch's hours / closures · branch scope: own branches' hours / closures — owner F7) — P8.WEB.02/04/06/07/08/12"
   },
   {
+    "code": "audit.view",
+    "module": "audit",
+    "action": "view",
+    "kind": "crud",
+    "level": "branch",
+    "label_key": "permission.audit.view",
+    "description": "audit · view (the audit log — branch rows; branch-less rows company scope; pay / document rows also need their private key at company scope — owner F10, AL-A = A) — P8.AUD.01 / 02, P8.EXP.01 (audit_events)"
+  },
+  {
     "code": "payroll.view",
     "module": "payroll",
     "action": "view",

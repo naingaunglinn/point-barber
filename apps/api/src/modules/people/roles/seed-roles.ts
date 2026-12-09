@@ -5,6 +5,7 @@ import {
   BARBER_PART4_CODES,
   MANAGER_CLOSING_CODES,
   MANAGER_ATTENDANCE_CODES,
+  MANAGER_AUDIT_CODES,
   MANAGER_ATTENDANCE_QR_CODES,
   MANAGER_BOOKING_CODES,
   MANAGER_ELIGIBILITY_CODES,
@@ -59,6 +60,8 @@ export const MANAGER_SEED_CODES = [
   'settings.update',
 ] as const;
 
+/** Part 8 §14 — `audit.view` of the Manager (D-AUD-01); the Barber holds none (packages/shared — fixture module 350). */
+export const MANAGER_AUDIT_SEED_CODES = MANAGER_AUDIT_CODES;
 /** Part 5 §14 — the four `attendance.*` codes of the Manager; the Barber holds none (packages/shared — fixture module 340). */
 export const MANAGER_ATTENDANCE_SEED_CODES = MANAGER_ATTENDANCE_CODES;
 /** Part 5 §14 — `attendance_qr.view`, `attendance_qr.create` (packages/shared — the fixture module 330 reads it). */
@@ -138,6 +141,7 @@ export const SEED_ROLES = [
       ...MANAGER_ELIGIBILITY_SEED_CODES,
       ...MANAGER_LEAVE_SEED_CODES,
       ...MANAGER_ATTENDANCE_SEED_CODES,
+      ...MANAGER_AUDIT_SEED_CODES,
     ],
   },
   {

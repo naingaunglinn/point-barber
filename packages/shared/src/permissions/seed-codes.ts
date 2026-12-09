@@ -231,3 +231,10 @@ export const MANAGER_ATTENDANCE_CODES = [
   'attendance.update',
   'attendance.resolve',
 ] as const;
+
+/**
+ * Part 8 §14 (add-audit-log-screen task 1.1 · D-AUD-01 "manager = assigned branches"): the Manager reads the audit
+ * log of its branches; the Barber holds none and the company admin gets it by the auto-grant (P1-RULE-12). Fixture
+ * module 350 adds it to a Manager role created before this change.
+ */
+export const MANAGER_AUDIT_CODES = ['audit.view'] as const;
