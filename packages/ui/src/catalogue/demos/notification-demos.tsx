@@ -138,7 +138,7 @@ export function BellErrorDemo() {
           error={failed}
           onRetry={() => {
             setFailed(false);
-            setLog(t('retried'));
+            setLog(t('bellRetried'));
           }}
         />
       </div>

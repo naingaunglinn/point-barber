@@ -204,8 +204,8 @@ const ROUTES = (): Route[] => [
         reason: 'Bus broke down',
       })(caller),
     expected: [
-      ['hnin', NOT_BUILT],
-      ['kyawZin', NOT_BUILT],
+      ['hnin', 200],
+      ['kyawZin', 200],
       ['zaw', 403, 'attendance.resolve'],
       ['viewer', 403, 'attendance.resolve'],
       ['aung', 403, 'attendance.resolve'],

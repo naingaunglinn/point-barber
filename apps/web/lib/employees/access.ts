@@ -4,12 +4,12 @@ import { useCan } from '../session/grants';
 
 // add-employee-management — who reaches what on Team › Employees (AD-NAV-02 · AD-PERM-02 · AD-PERM-03 ·
 // API-PERM-07 · design D2 / D12): the eight `employee.*` codes. "Any code of the module" opens the menu and the
-// screens (ADR-011 #4). The module has no private code yet; `employee.documents` (add-employee-documents)
-// will be the one, and that change writes the rule "a branch-scope grant of a private code does not count"
-// into `anyOf` (its tasks 1.4 / 1.5). The screens never show a control the API refuses; the API checks every
-// request.
+// screens (ADR-011 #4). `employee.documents` (add-employee-documents) is the module's one private code: `can()`
+// counts it at company scope only (a branch-scope grant of a private code reaches nothing — ADR-012 A1-1), so
+// a company-scope holder of that code alone opens Team › Employees and a branch-scope holder does not. The
+// screens never show a control the API refuses; the API checks every request.
 
-/** The eight codes of module `employee` (permissions.json): any of them opens the list and a page. */
+/** The nine codes of module `employee` (permissions.json): any of them opens the list and a page. */
 export const EMPLOYEE_CODES = [
   'employee.view',
   'employee.create',
@@ -19,6 +19,7 @@ export const EMPLOYEE_CODES = [
   'employee.earnings_update',
   'employee.access_update',
   'employee.branch_assign',
+  'employee.documents',
 ] as const;
 
 /** The grants' `can` of the signed-in area. */

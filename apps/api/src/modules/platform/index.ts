@@ -4,9 +4,14 @@ export {
   type AttachmentRow,
   Attachments,
   type GeneratedFile,
+  type LinkTarget,
 } from './attachments/attachments.service.js';
+export { type AttachmentDto, toAttachment } from './attachments/attachment-dto.js';
 export {
   type AttachmentPolicy,
+  type AttachmentPolicyAudit,
+  type AuditEntry,
+  type UrlRequest,
   AttachmentPolicies,
   type PolicyCaller,
   type PolicyDecision,

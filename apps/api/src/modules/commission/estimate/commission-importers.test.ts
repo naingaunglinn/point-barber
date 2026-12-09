@@ -49,6 +49,14 @@ describe('add-commission-estimate · who may import Commission.estimate', () => 
     ]);
   });
 
+  it('Earnings (mine and forDashboard) has no importer yet; the My day service of add-dashboards (#55) adds itself', () => {
+    expect(importersOf('Earnings')).toStrictEqual([]);
+  });
+
+  it('Earnings (mine and forDashboard) has no importer yet; the My day service of add-dashboards (#55) adds itself', () => {
+    expect(importersOf('Earnings')).toStrictEqual([]);
+  });
+
   it('the check sees the module: the commission index exports the name', () => {
     expect(readFileSync(join(root, 'commission/index.ts'), 'utf8')).toMatch(/\bCommission\b/);
   });
