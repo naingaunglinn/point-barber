@@ -5,9 +5,10 @@
 import '../../../lib/zod-jitless';
 
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { NextIntlClientProvider, useMessages, useTranslations } from 'next-intl';
+import { use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { loadBookMessages } from '@point/i18n/book';
 import type { Locale } from '@point/i18n';
 import { localized, type PublicBranchSummary } from '@point/shared';
 import { Button, Dialog } from '@point/ui';
@@ -35,7 +36,19 @@ import type { BookingSummaryModel, SummaryRow } from './BookingSummary';
 // loaded chunk the host imports. Closing with something chosen or typed asks "Leave booking?"; so does Back. Reopening
 // an empty modal over a saved draft asks "Continue your booking?". The steps themselves (B2 – B3) render into the
 // frame's body; this file decides only the frame, the questions.
-export function BookingFlow({
+export function BookingFlow(props: Readonly<{ locale: Locale; branches: readonly PublicBranchSummary[] }>) {
+  // The `book` texts come with this chunk, not with the page (FE-PERF-01): read here, merged over the page's.
+  const book = use(loadBookMessages(props.locale));
+  const page = useMessages();
+  const messages = useMemo(() => ({ ...page, book }), [page, book]);
+  return (
+    <NextIntlClientProvider locale={props.locale} messages={messages} timeZone="Asia/Yangon">
+      <BookingFlowBody {...props} />
+    </NextIntlClientProvider>
+  );
+}
+
+function BookingFlowBody({
   locale,
   branches,
 }: Readonly<{ locale: Locale; branches: readonly PublicBranchSummary[] }>) {

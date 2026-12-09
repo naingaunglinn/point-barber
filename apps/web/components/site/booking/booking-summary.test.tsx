@@ -38,6 +38,22 @@ describe('SummaryPanel', () => {
     expect(within(panel).getByText('11,000 Ks')).toBeTruthy();
   });
 
+  it('at home it adds the transport fee and says so (FE-BK-15)', () => {
+    const base = props();
+    renderSite(
+      <SummaryPanel
+        {...props({ model: { ...base.model, transportFeeAmount: 6000, totalAmount: 17000 } })}
+      />,
+    );
+    expect(screen.getByText('Includes 6,000 Ks transport fee for home service')).toBeTruthy();
+    expect(screen.getByText('17,000 Ks')).toBeTruthy();
+  });
+
+  it('shows no transport sentence away from home', () => {
+    renderSite(<SummaryPanel {...props()} />);
+    expect(screen.queryByText(/transport fee for home service/)).toBeNull();
+  });
+
   it('Change on a row jumps to its step', () => {
     const onChange = vi.fn();
     renderSite(<SummaryPanel {...props({ onChange })} />);

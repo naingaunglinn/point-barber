@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./request": "./src/request.ts",
+    "./book": "./src/book-messages.ts",
     "./messages/*": "./messages/*"
   },
   "scripts": {
