@@ -58,3 +58,16 @@ export function givableScope(
 /** A role is offered when at least one scope may be given. */
 export const isGivable = (scope: GivableScope): boolean =>
   scope.company || scope.branchIds.length > 0;
+
+/**
+ * The caller may revoke this assignment (spec "The employee page has a Roles tab with one row per assignment" ·
+ * AD-PERM-02 · P1-RULE-13): `role.assign` over the assignment's own scope — company scope for a company
+ * assignment, every branch of it for a branch one. Revoking asks no "hold the codes" check (RM1 = A).
+ */
+export function canRevokeAssignment(
+  grants: Grants,
+  assignment: { readonly scope_type: number; readonly branch_ids: readonly string[] },
+): boolean {
+  if (assignment.scope_type === ScopeType.COMPANY) return isCompany(grants, ASSIGN);
+  return assignment.branch_ids.every((id) => covers(grants, ASSIGN, id));
+}

@@ -82,5 +82,8 @@
   "filter": {
     "label": "Role",
     "all": "Role အားလုံး"
+  },
+  "tab": {
+    "empty": "ဒီလူမှာ role မရှိပါ။"
   }
 }

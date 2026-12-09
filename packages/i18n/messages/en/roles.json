@@ -82,5 +82,8 @@
   "filter": {
     "label": "Role",
     "all": "All roles"
+  },
+  "tab": {
+    "empty": "This person holds no role."
   }
 }

@@ -69,7 +69,7 @@ describe('add-schedule-patterns · scheduling · The Schedule tab on the employe
       me: manager(grant('schedule.view', B3), grant('schedule.update', B3)),
     });
     await screen.findByTestId('employee-header');
-    expect(tabNames()).toStrictEqual(['Profile', 'Branches', 'Schedule']);
+    expect(tabNames()).toStrictEqual(['Profile', 'Branches', 'Roles', 'Schedule']);
     fireEvent.click(screen.getByTestId('employee-tab-schedule'));
     expect(await screen.findByTestId('employee-schedule-tab')).toBeTruthy();
     expect(await screen.findByTestId('pattern-editor')).toBeTruthy();
@@ -78,7 +78,7 @@ describe('add-schedule-patterns · scheduling · The Schedule tab on the employe
   it('Scenario: A caller with only employee codes has no Schedule tab', async () => {
     renderPos(<EmployeeScreen id={AUNG.id} />, { me: manager() });
     await screen.findByTestId('employee-header');
-    expect(tabNames()).toStrictEqual(['Profile', 'Branches']);
+    expect(tabNames()).toStrictEqual(['Profile', 'Branches', 'Roles']);
     expect(screen.queryByTestId('employee-tab-schedule')).toBeNull();
   });
 
@@ -87,7 +87,7 @@ describe('add-schedule-patterns · scheduling · The Schedule tab on the employe
       me: manager(grant('schedule.view', B1)),
     });
     await screen.findByTestId('employee-header');
-    expect(tabNames()).toStrictEqual(['Profile', 'Branches']);
+    expect(tabNames()).toStrictEqual(['Profile', 'Branches', 'Roles']);
   });
 
   it('Scenario: An employee with no active branch shows the tab to nobody (a pattern needs a branch)', async () => {

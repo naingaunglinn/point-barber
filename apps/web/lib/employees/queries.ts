@@ -33,6 +33,8 @@ export interface EmployeeListFilter {
   readonly status: readonly number[];
   /** `login_status` takes one value: a second choice replaces the first. */
   readonly loginStatus: number | undefined;
+  /** One role (add-role-permission-matrix: the role select of the list, `role_id` of P1.EMP.01). */
+  readonly roleId?: string | undefined;
 }
 
 function listPath(filter: EmployeeListFilter, limit: PageSize, cursor: string | null): string {
@@ -41,6 +43,7 @@ function listPath(filter: EmployeeListFilter, limit: PageSize, cursor: string | 
   if (filter.branchId !== undefined) query.set('branch_id', filter.branchId);
   for (const code of filter.status) query.append('status', String(code));
   if (filter.loginStatus !== undefined) query.set('login_status', String(filter.loginStatus));
+  if (filter.roleId !== undefined) query.set('role_id', filter.roleId);
   query.set('limit', String(limit));
   if (cursor !== null) query.set('cursor', cursor);
   return `/employees?${query.toString()}`;
@@ -56,6 +59,7 @@ export function useEmployees(filter: EmployeeListFilter): PagedList<EmployeeList
     filter.branchId,
     filter.status,
     filter.loginStatus,
+    filter.roleId,
     attempt,
   ]);
   const list = usePagedList<EmployeeListItem>({
