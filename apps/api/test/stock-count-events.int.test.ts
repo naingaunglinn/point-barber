@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { DomainEvents } from '../src/common/events/domain-events.js';
 import { TransactionRunner } from '../src/common/database/transaction-runner.js';
+import { BackgroundTasks } from '../src/common/http/background-tasks.js';
 import { NotificationTypesSync } from '../src/modules/platform/notifications/notification-types-sync.js';
 import {
   type CountClient,
@@ -59,7 +60,9 @@ async function waitFor(done: () => boolean): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
 }
-const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
+// The handlers of the events (the notification of a post) are background tasks: wait for them to finish, not for a
+// fixed time (a loaded CI runner took longer than 150 ms, so the row was not there yet — the flake of #289 / #421).
+const settle = () => s.app.get(BackgroundTasks).drain();
 const notificationsOf = (userId: string) =>
   s.prisma.notifications.findMany({
     where: { user_id: userId, notification_types: { code: 'stock.count_posted' } },
