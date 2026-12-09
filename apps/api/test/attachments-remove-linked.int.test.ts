@@ -61,13 +61,20 @@ afterAll(() => s.close());
 afterEach(async () => {
   // hard-delete: CG-TEST-09 — the rows of one scenario must not reach the next
   await s.prisma.attachments.deleteMany({
-    where: { entity_type: ENTITY.entity_type, entity_id: { in: [ENTITY.entity_id, OTHER.entity_id] } },
+    where: {
+      entity_type: ENTITY.entity_type,
+      entity_id: { in: [ENTITY.entity_id, OTHER.entity_id] },
+    },
   });
 });
 
 describe('Attachments.removeLinked — the system removal', () => {
   it('Scenario: the given rows are soft-deleted by the system, the others stay live', async () => {
-    const [g1, g2, g3] = [await insert(), await insert(), await insert()] as [string, string, string];
+    const [g1, g2, g3] = [await insert(), await insert(), await insert()] as [
+      string,
+      string,
+      string,
+    ];
     expect(await remove([g2])).toStrictEqual([g2]);
     expect(await row(g2)).toMatchObject({ deleted_at: NOW, deleted_by_user_id: null });
     expect((await row(g1)).deleted_at).toBeNull();
@@ -110,9 +117,7 @@ describe('Attachments.removeLinked — the system removal', () => {
     const [a, b] = [await insert(), await insert()] as [string, string];
     await remove([a]);
     await RequestContext.run({ request_id: 'req-removal', user_id: ZIN }, () => remove([b]));
-    expect(
-      await s.prisma.audit_events.count({ where: { entity_id: { in: [a, b] } } }),
-    ).toBe(0);
+    expect(await s.prisma.audit_events.count({ where: { entity_id: { in: [a, b] } } })).toBe(0);
   });
 
   it('Scenario: the caller’s transaction decides — a rollback leaves the row live', async () => {

@@ -224,7 +224,11 @@ export class Attachments {
    */
   async removeLinked(
     tx: Tx,
-    target: { readonly entity_type: string; readonly entity_id: string; readonly ids: readonly string[] },
+    target: {
+      readonly entity_type: string;
+      readonly entity_id: string;
+      readonly ids: readonly string[];
+    },
   ): Promise<string[]> {
     if (target.ids.length === 0) return [];
     await this.repository.lockEntity(tx, target.entity_type, target.entity_id);
