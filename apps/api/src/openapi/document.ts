@@ -4,6 +4,7 @@ import {
   adjustmentReasonSchema,
   alreadyExistsContextSchema,
   allocationSharesSchema,
+  approvalCountsSchema,
   attachmentSchema,
   attachmentUploadSchema,
   documentAttachSchema,
@@ -19,6 +20,7 @@ import {
   attendanceSummaryItemSchema,
   attendanceSummarySchema,
   attendanceTodaySchema,
+  attentionItemSchema,
   branchAssignSchema,
   branchAssignmentSchema,
   branchCreateSchema,
@@ -44,8 +46,10 @@ import {
   clockInSchema,
   correctionSchema,
   clockOutSchema,
+  dashboardOverviewSchema,
   manualAttendanceSchema,
   manualClockOutSchema,
+  myDashboardSchema,
   resolveSchema,
   todayAttendanceItemSchema,
   voidSchema,
@@ -340,6 +344,105 @@ const reportPath = (
     },
   },
 });
+// add-dashboards task 1.6 — P8.DSH.01 – 04 as OpenAPI Part 8 1.7.0 lists them (`dashboardOverview`,
+// `dashboardAttention`, `dashboardMe`, `approvalCounts`): four reads open to every staff member; each tile, card and
+// approval type is gated by its own code inside the answer (P8-RULE-16), so a caller with none gets empty lists.
+const DASHBOARD_PATHS = {
+  '/dashboard/overview': {
+    get: {
+      tags: ['dashboards'],
+      operationId: 'dashboardOverview',
+      summary: 'Dashboard tiles (P8.DSH.01) — D-DSH-01 / 02',
+      'x-permission': 'any staff (read scope) — each tile gated by its report code (contract 13)',
+      description: 'Tiles the caller can’t see are absent; live values with as_of.',
+      parameters: [
+        {
+          name: 'branch_id',
+          in: 'query',
+          schema: { type: 'string', format: 'uuid' },
+          description: 'Optional; none = every branch the tile’s code reaches',
+        },
+        {
+          name: 'date',
+          in: 'query',
+          schema: { type: 'string', format: 'date' },
+          description: 'Default today (MMT); a later date answers 422 date_in_future',
+        },
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('DashboardOverview') },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '422': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/dashboard/attention': {
+    get: {
+      tags: ['dashboards'],
+      operationId: 'dashboardAttention',
+      summary: 'Needs attention (P8.DSH.02) — AD-DSH-04',
+      'x-permission': 'any staff (read scope) — each card gated by its action code',
+      parameters: [{ name: 'branch_id', in: 'query', schema: { type: 'string', format: 'uuid' } }],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['items', 'generated_at'],
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/AttentionItem' } },
+                  generated_at: { type: 'string', format: 'date-time' },
+                },
+              },
+            },
+          },
+        },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/dashboard/me': {
+    get: {
+      tags: ['dashboards'],
+      operationId: 'dashboardMe',
+      summary: 'My day — barber home (P8.DSH.03) — D-DSH-03',
+      'x-permission': 'any staff — the caller’s own day (self)',
+      description:
+        'Earnings only when the effective own-earnings flag is ON (COALESCE(employees.show_own_earnings, dashboard.show_own_earnings_all)); never colleagues’ figures.',
+      parameters: [
+        {
+          name: 'date',
+          in: 'query',
+          schema: { type: 'string', format: 'date' },
+          description: 'Default today (MMT)',
+        },
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('MyDashboard') },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '422': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/approvals/counts': {
+    get: {
+      tags: ['dashboards'],
+      operationId: 'approvalCounts',
+      summary: 'Approval counts (P8.DSH.04) — AD-NTF-04 / 05',
+      'x-permission': 'any staff (read scope) — per type the items the caller may decide',
+      description: 'Own requests are never counted (no self-approval).',
+      responses: {
+        '200': { description: 'OK', ...json('ApprovalCounts') },
+        '401': PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
 const REPORT_PATHS = {
   '/reports': {
     get: {
@@ -3423,6 +3526,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...PURCHASE_PATHS,
       ...CATALOGUE_PATHS,
       ...REPORT_PATHS,
+      ...DASHBOARD_PATHS,
       ...DISCOUNT_CODE_PATHS,
       ...PRICE_OVERRIDE_PATHS,
       ...EXPORT_PATHS,
@@ -3664,6 +3768,11 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         VoidRequest: schema(voidSchema, 'input'),
         // add-reports-sales task 1.3 / 1.12 — P8.RPT.01 – .07 (Part 8 §12): the result shapes.
         Metric: schema(metricSchema),
+        // add-dashboards task 1.6 — the four dashboard DTOs (Part 8 §18).
+        DashboardOverview: schema(dashboardOverviewSchema),
+        AttentionItem: schema(attentionItemSchema),
+        MyDashboard: schema(myDashboardSchema),
+        ApprovalCounts: schema(approvalCountsSchema),
         ReportCatalogItem: schema(reportCatalogItemSchema),
         ReportResult: schema(reportResultSchema),
         ReportTable: schema(reportTableSchema),
