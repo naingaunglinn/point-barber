@@ -19,6 +19,7 @@ import {
 } from '@point/ui';
 
 import { UserMenu } from '../../components/employees/UserMenu';
+import { canBluetoothPrint } from '../../components/pos/PrintReceiptButton';
 import { WithOfflineHelp } from '../../components/pos/OfflineHelp';
 import { StaffBottomNav, useStaffRail } from '../../components/pos/StaffBottomNav';
 import { BookingDrawerHost } from '../../components/booking/BookingDrawerHost';
@@ -220,6 +221,7 @@ function StaffShell({
 }: Readonly<{ me: MeResponse; locale: Locale; children: ReactNode }>) {
   const tMe = useTranslations('me.nav');
   const tNav = useTranslations('nav');
+  const tPrinter = useTranslations('printer');
   const can = useCan();
   const company = me.grants.some((grant) => grant.scope_type === ScopeType.COMPANY);
   const [branch, setBranch] = useState<string>(() => initialBranchId(me));
@@ -275,6 +277,10 @@ function StaffShell({
                       testId: 'user-menu-my-earnings',
                     },
                   ]
+                : []),
+              // Receipt printer (add-android-shell design D10 · AS5): only where the shell can print.
+              ...(canBluetoothPrint()
+                ? [{ label: tPrinter('title'), href: '/printer', testId: 'user-menu-printer' }]
                 : []),
             ]}
           />

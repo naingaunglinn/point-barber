@@ -4,12 +4,13 @@ import { type SaleDto, localized, moneyFromWire } from '@point/shared';
 import { Button, EmployeeChip, FlagChip, MoneyText } from '@point/ui';
 import { CircleCheck } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 // The success screen of a finished sale (AD-POS-12 · AD-POS-13 · AD-CMP-06 · D-PAY-06 · add-walkin-visit-
 // checkout task 13.5): the big check, the receipt number, the total, the payments and the performer; the
 // flag "Change returned" with its RF number after an over-transfer; "View / share PDF" on every device and
-// the primary "Next customer". It never moves on by itself. No "Print receipt" — no shell reports
-// `canBluetoothPrint` in this change (design D12).
+// the primary "Next customer". It never moves on by itself. "Print receipt" (or the hint) comes in `print`
+// where the Android app can print (add-android-shell design D10).
 
 export interface SuccessPanelProps {
   readonly sale: SaleDto;
@@ -17,9 +18,11 @@ export interface SuccessPanelProps {
   readonly sharing: boolean;
   readonly onShare: () => void | Promise<unknown>;
   readonly onNext: () => void;
+  /** "Print receipt" and the hint, under "View / share PDF". */
+  readonly print?: ReactNode;
 }
 
-export function SuccessPanel({ sale, sharing, onShare, onNext }: SuccessPanelProps) {
+export function SuccessPanel({ sale, sharing, onShare, onNext, print }: SuccessPanelProps) {
   const t = useTranslations('pos.success');
   const locale = useLocale() as 'my' | 'en';
   const performers = [
@@ -69,6 +72,7 @@ export function SuccessPanel({ sale, sharing, onShare, onNext }: SuccessPanelPro
         <Button fullWidth loading={sharing} onClick={() => onShare()} data-testid="success-share">
           {t('share')}
         </Button>
+        {print}
         <Button variant="primary" fullWidth onClick={onNext} data-testid="success-next">
           {t('next')}
         </Button>

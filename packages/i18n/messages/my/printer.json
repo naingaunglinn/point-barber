@@ -1,0 +1,15 @@
+{
+  "title": "ဘောက်ချာ printer",
+  "choose": "ရွေးမည်",
+  "current": "printer - {name}",
+  "print": "ဘောက်ချာ print ထုတ်မည်",
+  "printed": "ဘောက်ချာကို printer ဆီ ပို့လိုက်ပါပြီ။",
+  "failed": "ဘောက်ချာ print ထုတ်လို့ မရပါ။ ရောင်းချမှု မပြောင်းပါ။",
+  "later": "နောက်မှ print ထုတ်မည်",
+  "permissionDenied": "ချိတ်ထားတဲ့ printer တွေကို မြင်ဖို့ ဒီ app အတွက် Nearby devices ကို ခွင့်ပြုပါ။",
+  "openSettings": "ဆက်တင်ဖွင့်မည်",
+  "unavailable": "ဘောက်ချာ print ကို Android app မှာပဲ ထုတ်လို့ ရပါတယ်။",
+  "empty": "ချိတ်ထားတဲ့ printer မတွေ့ပါ။ Android ရဲ့ Bluetooth setting မှာ printer ကို အရင် ချိတ်ပါ။",
+  "listFailed": "ချိတ်ထားတဲ့ printer တွေကို ဖတ်လို့ မရပါ။",
+  "printHint": "print ထုတ်ဖို့ ဒီ ရောင်းချမှုကို Android ဖုန်းမှာ ဖွင့်ပါ။"
+}

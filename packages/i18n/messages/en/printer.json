@@ -1,0 +1,15 @@
+{
+  "title": "Receipt printer",
+  "choose": "Choose",
+  "current": "Printer: {name}",
+  "print": "Print receipt",
+  "printed": "Receipt sent to the printer",
+  "failed": "The receipt could not be printed. The sale is not changed.",
+  "later": "Print later",
+  "permissionDenied": "Allow Nearby devices for this app to see the paired printers.",
+  "openSettings": "Open settings",
+  "unavailable": "Receipt printing is only available in the Android app.",
+  "empty": "No paired printer found. Pair the printer in Android's Bluetooth settings first.",
+  "listFailed": "The paired printers could not be read.",
+  "printHint": "To print, open this sale on an Android phone"
+}

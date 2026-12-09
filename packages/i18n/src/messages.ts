@@ -28,6 +28,7 @@ import notificationEn from '../messages/en/notification.json';
 import permissionEn from '../messages/en/permission.json';
 import posEn from '../messages/en/pos.json';
 import pricesEn from '../messages/en/prices.json';
+import printerEn from '../messages/en/printer.json';
 import productCategoriesEn from '../messages/en/product_categories.json';
 import productsEn from '../messages/en/products.json';
 import profileEn from '../messages/en/profile.json';
@@ -82,6 +83,7 @@ import notificationMy from '../messages/my/notification.json';
 import permissionMy from '../messages/my/permission.json';
 import posMy from '../messages/my/pos.json';
 import pricesMy from '../messages/my/prices.json';
+import printerMy from '../messages/my/printer.json';
 import productCategoriesMy from '../messages/my/product_categories.json';
 import productsMy from '../messages/my/products.json';
 import profileMy from '../messages/my/profile.json';
@@ -142,6 +144,7 @@ const MESSAGES = {
     permission: permissionEn,
     pos: posEn,
     prices: pricesEn,
+    printer: printerEn,
     product_categories: productCategoriesEn,
     products: productsEn,
     profile: profileEn,
@@ -198,6 +201,7 @@ const MESSAGES = {
     permission: permissionMy,
     pos: posMy,
     prices: pricesMy,
+    printer: printerMy,
     product_categories: productCategoriesMy,
     products: productsMy,
     profile: profileMy,

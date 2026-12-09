@@ -7,6 +7,16 @@ export interface CapacitorHandle {
 }
 
 export interface CapacitorPlugins {
+  /** `@capacitor/filesystem` — only `writeFile` into the cache directory is used (receipt PDF to share). */
+  readonly Filesystem?: {
+    writeFile(options: {
+      path: string;
+      data: string;
+      directory: 'CACHE';
+    }): Promise<{ uri: string }>;
+  };
+  /** `@capacitor/share` — the system share sheet. */
+  readonly Share?: { share(options: { title: string; files: string[] }): Promise<unknown> };
   readonly Browser?: { open(options: { url: string }): Promise<void> };
   readonly App?: {
     addListener(

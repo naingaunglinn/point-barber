@@ -5,6 +5,8 @@ import { useTranslations } from 'next-intl';
 import { Button, ErrorState, FormAlert, ReceiptRenderer, Skeleton } from '@point/ui';
 
 import { StaffOfflineBanner } from '../../../../components/pos/OfflineHelp';
+import { PrintHint } from '../../../../components/pos/PrintHint';
+import { PrintReceiptButton } from '../../../../components/pos/PrintReceiptButton';
 import { toReceiptView } from '../../../../components/pos/receipt-view';
 import { screenProblem } from '../../../../lib/pos/problem';
 import { useReceiptPage, useReceiptPagePdf } from '../../../../lib/receipts/queries';
@@ -49,6 +51,8 @@ export function ReceiptPage({ kind, id }: { readonly kind: ReceiptKind; readonly
       <Button fullWidth loading={sharing} onClick={share} data-testid="receipt-share">
         {t('pos.success.share')}
       </Button>
+      <PrintReceiptButton target={kind === 'sale' ? { saleId: id } : { refundId: id }} />
+      <PrintHint />
     </div>
   );
 }

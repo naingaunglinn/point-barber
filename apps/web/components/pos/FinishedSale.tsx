@@ -3,6 +3,7 @@
 import { type ReceiptViewDto, type SaleDto, formatDateTime } from '@point/shared';
 import { Button, LockBanner, ReceiptRenderer, useFormat } from '@point/ui';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 
 import { toReceiptView } from './receipt-view';
 
@@ -17,9 +18,11 @@ export interface FinishedSaleProps {
   readonly receipt: ReceiptViewDto | undefined;
   readonly sharing: boolean;
   readonly onShare: () => void | Promise<unknown>;
+  /** "Print receipt" and the hint, under "View / share PDF" (add-android-shell design D10). */
+  readonly print?: ReactNode;
 }
 
-export function FinishedSale({ sale, receipt, sharing, onShare }: FinishedSaleProps) {
+export function FinishedSale({ sale, receipt, sharing, onShare, print }: FinishedSaleProps) {
   const t = useTranslations('pos');
   const format = useFormat('FinishedSale');
   return (
@@ -35,6 +38,7 @@ export function FinishedSale({ sale, receipt, sharing, onShare }: FinishedSalePr
       <Button fullWidth loading={sharing} onClick={() => onShare()} data-testid="finished-share">
         {t('success.share')}
       </Button>
+      {print}
     </section>
   );
 }
