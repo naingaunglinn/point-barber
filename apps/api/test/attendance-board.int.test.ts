@@ -72,7 +72,7 @@ const itemOf = (page: Summary, employee: string) =>
 const stateOf = (page: Today) =>
   Object.fromEntries(page.items.map((item) => [item.employee.id, item.state]));
 
-/** A real QR clock-in or clock-out at the door of the branch, at the given Myanmar time. */
+/** A real QR clock-in or clock-out at the door of the branch; `iso` is a full ISO time with its +06:30 (see `T`). */
 async function clockAt(
   caller: Caller,
   branch: string,
@@ -80,7 +80,8 @@ async function clockAt(
   iso: string,
   direction: 'in' | 'out',
 ): Promise<void> {
-  at(t, iso);
+  // `at` appends the +06:30 itself; `iso` already has it, so set the clock from the Date directly.
+  t.clock?.set(new Date(iso));
   if (direction === 'in') {
     const read = await get(kyawZin, `/branches/${branch}/attendance-qr`);
     expect([read.status, read.body.code]).toStrictEqual([200, undefined]);
