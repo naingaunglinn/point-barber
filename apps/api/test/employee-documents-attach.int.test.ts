@@ -42,6 +42,14 @@ const addRows = () =>
     orderBy: { id: 'asc' },
   });
 
+/** The `employee.document_add` rows of these files, in the order of `ids`. */
+async function addRowsOf(ids: string[]) {
+  const rows = await addRows();
+  return ids.flatMap((id) =>
+    rows.filter((r) => (r.after_data as { attachment_id?: string } | null)?.attachment_id === id),
+  );
+}
+
 type Spec = {
   by?: string;
   at?: string;
@@ -362,13 +370,13 @@ describe('add-employee-documents · organization · An employee has at most 20 l
 
 describe('add-employee-documents · organization · Every attached document leaves one employee.document_add row without a branch', () => {
   it('Scenario: two files, two rows — branch NULL (Ko Aung works at B3), after_data exactly the id and the name', async () => {
-    const before = (await addRows()).length;
+    await clear(E[AUNG]);
     const d1 = await file({ name: 'nrc-front.pdf', at: '2026-10-05T10:05:00' });
-    await clear(E.E003);
     const d2 = await file({ name: 'contract-aung.pdf', at: '2026-10-05T10:06:00' });
-    const res = await attach(ZIN, E.E003, [d1, d2]);
+    const res = await attach(ZIN, E[AUNG], [d1, d2]);
     expect(res.status).toBe(200);
-    const rows = (await addRows()).slice(before);
+    // Rows of one clock instant tie on `occurred_at` and their uuidv7 breaks the tie at random: look them up by file.
+    const rows = await addRowsOf([d1, d2]);
     expect(rows).toHaveLength(2);
     expect(rows.map((r) => r.after_data)).toStrictEqual([
       { attachment_id: d1, file_name: 'nrc-front.pdf' },
@@ -379,7 +387,7 @@ describe('add-employee-documents · organization · Every attached document leav
         source: 1,
         actor_user_id: U[ZIN],
         entity_type: 'employees',
-        entity_id: E.E003,
+        entity_id: E[AUNG],
         branch_id: null,
         reason: null,
         before_data: null,
@@ -398,9 +406,9 @@ describe('add-employee-documents · organization · Every attached document leav
     await attach(ZIN, employee, [d1]);
     expect(await addRows()).toHaveLength(afterFirst);
     await attach(ZIN, employee, [d1, d2]);
-    const rows = await addRows();
-    expect(rows).toHaveLength(afterFirst + 1);
-    expect(rows.at(-1)?.after_data).toMatchObject({ attachment_id: d2 });
+    expect(await addRows()).toHaveLength(afterFirst + 1);
+    expect(await addRowsOf([d2])).toHaveLength(1);
+    expect(await addRowsOf([d1])).toHaveLength(1);
   });
 
   it('Scenario: a refusal (too_many, 403, 422) writes nothing', async () => {
