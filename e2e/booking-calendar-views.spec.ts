@@ -95,7 +95,7 @@ function booking(row: BookingRow): string {
           ${home ? 2 : 1}, ${home ? "'Fixture home address'" : 'NULL'}, ${home ? 1000 : 'NULL'},
           '${at(row.day, row.from)}', '${at(row.day, row.to)}', '${at(row.day, blockFrom)}', '${at(row.day, blockTo)}',
           '${row.day}', ${row.cancelled === true ? 0 : 1},
-          ${row.cancelled === true ? 'now(), (SELECT id FROM cancel_reasons ORDER BY id LIMIT 1), 2, u.id' : 'NULL, NULL, NULL, NULL'},
+          ${row.cancelled === true ? 'now(), (SELECT id FROM booking_cancel_reasons ORDER BY id LIMIT 1), 2, u.id' : 'NULL, NULL, NULL, NULL'},
           '${RUN}-${row.n}'
    FROM branches b, customers c, employees e, users u
    WHERE b.code = '${row.branch}' AND c.phone_normalized = '${row.phone}' AND e.employee_code = '${row.barber}'
@@ -246,8 +246,9 @@ test.describe('add-booking-calendar-views · booking · Week, Barber view, List 
     expect(new URL(own.page.url()).searchParams.get('drawer')).toMatch(/^booking:/);
     await own.context.close();
 
+    // Ko Zaw manages Point 1.0: his context is that branch, and he holds no booking code at Point 3.0.
     const other = await pageAs(browser, zaw, DESKTOP);
-    await other.page.goto(query);
+    await other.page.goto(address({ branch: sql(`SELECT id FROM branches WHERE code = 'B1';`).trim(), date: monday, view: 'day', employee: ZIN, scope: 'all' }));
     await expect(other.page.getByTestId('barber-view')).toBeVisible();
     await expect(other.page.getByTestId('booking-block')).toHaveCount(1);
     const away = other.page.getByTestId('away-block');
