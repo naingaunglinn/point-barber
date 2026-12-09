@@ -57,6 +57,7 @@ import { useGrantsMe } from '../../lib/session/grants';
 import { useMe } from '../../lib/session/use-me';
 import { ChipToggle } from '../stock/ChipToggle';
 import { ReportFilters } from './ReportFilters';
+import { ReportMonthPivot } from './ReportMonthPivot';
 import { ReportTableView } from './ReportTableView';
 
 // The report screen (add-reports-sales spec "The report screen follows one layout" and "The report screen explains
@@ -356,6 +357,8 @@ function ReportAnswer(
     (answer.detail === null || answer.detail.rows.length === 0);
   const sorts = state.detail === undefined ? undefined : config.detailSorts[state.detail];
   const detail = answer.detail;
+  // ⑦'s monthly table is one row per employee and one column per month, all pages at once, so it has no pager.
+  const pivoted = detail !== null && config.monthPivot === detail.key;
 
   return (
     <>
@@ -443,36 +446,48 @@ function ReportAnswer(
             <EmptyState title={t('empty')} />
           ) : (
             <>
-              <ReportTableView
-                reportKey={reportKey}
-                table={detail}
-                config={config}
-                userId={userId}
-                loading={loading}
-                sort={{
-                  current: state.sort,
-                  fields: sorts ?? {},
-                  onChange: (sort) => change({ sort }),
-                }}
-              />
-              <div className="flex items-center justify-end gap-2" data-testid="report-pager">
-                <Button
-                  variant="secondary"
-                  disabled={cursors.length === 0}
-                  onClick={() => setCursors(cursors.slice(0, -1))}
-                >
-                  {tCommon('action.previous')}
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={detail.next_cursor === null}
-                  onClick={() => {
-                    if (detail.next_cursor !== null) setCursors([...cursors, detail.next_cursor]);
+              {pivoted ? (
+                <ReportMonthPivot
+                  reportKey={reportKey}
+                  config={config}
+                  answer={answer}
+                  table={detail}
+                  query={queryOf(state, null)}
+                />
+              ) : (
+                <ReportTableView
+                  reportKey={reportKey}
+                  table={detail}
+                  config={config}
+                  userId={userId}
+                  loading={loading}
+                  sort={{
+                    current: state.sort,
+                    fields: sorts ?? {},
+                    onChange: (sort) => change({ sort }),
                   }}
-                >
-                  {tCommon('action.next')}
-                </Button>
-              </div>
+                />
+              )}
+              {pivoted ? null : (
+                <div className="flex items-center justify-end gap-2" data-testid="report-pager">
+                  <Button
+                    variant="secondary"
+                    disabled={cursors.length === 0}
+                    onClick={() => setCursors(cursors.slice(0, -1))}
+                  >
+                    {tCommon('action.previous')}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={detail.next_cursor === null}
+                    onClick={() => {
+                      if (detail.next_cursor !== null) setCursors([...cursors, detail.next_cursor]);
+                    }}
+                  >
+                    {tCommon('action.next')}
+                  </Button>
+                </div>
+              )}
             </>
           )}
         </section>

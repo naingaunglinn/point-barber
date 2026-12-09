@@ -23,7 +23,12 @@ import {
   MoneyText,
 } from '@point/ui';
 
-import { type CellContext, type ReportConfig, codePath } from '../../lib/reports/config';
+import {
+  type CellContext,
+  type CellFormatter,
+  type ReportConfig,
+  codePath,
+} from '../../lib/reports/config';
 
 // A table of a report answer, drawn from its own columns (add-reports-sales spec "The report screen follows one
 // layout" · AD-RPT-01 · AD-LIST-02 / 06 · AD-FMT-01 · design D5 / D14): a column's `type` says how a value is
@@ -63,6 +68,38 @@ function plainText(value: unknown, locale: 'my' | 'en'): string | null {
   return null;
 }
 
+/** One value of a table, written by its column's `type` or by the report's own formatter; a missing one is "—". */
+export function renderCell(
+  column: ReportColumn,
+  value: unknown,
+  formatter: CellFormatter | undefined,
+  ctx: CellContext,
+  locale: 'my' | 'en',
+): ReactNode {
+  if (formatter !== undefined) return formatter(value, ctx) ?? NOTHING;
+  if (value === null || value === undefined) return NOTHING;
+  switch (column.type) {
+    case 'money':
+      return typeof value === 'number' ? <MoneyText amount={moneyFromWire(value)} /> : NOTHING;
+    case 'percent':
+      return typeof value === 'number' ? formatPercent(value) : NOTHING;
+    case 'date':
+      return typeof value === 'string' ? <DateText value={value} /> : NOTHING;
+    case 'datetime':
+      return typeof value === 'string' ? <DateText value={value} mode="datetime" /> : NOTHING;
+    case 'boolean':
+      return value === true ? <Check aria-hidden className="size-4" /> : NOTHING;
+    case 'count':
+    case 'quantity':
+    case 'minutes':
+      return typeof value === 'number' ? String(value) : NOTHING;
+    default: {
+      const text = plainText(value, locale);
+      return text === null ? NOTHING : <DataText>{text}</DataText>;
+    }
+  }
+}
+
 export interface ReportTableViewProps {
   readonly reportKey: ReportKey;
   readonly table: ReportTable;
@@ -82,8 +119,8 @@ interface Row {
   readonly values: Readonly<Record<string, unknown>>;
 }
 
-export function ReportTableView(props: ReportTableViewProps) {
-  const { reportKey, table, config, sort, userId, loading = false } = props;
+/** The words a report table needs: the language, the label of a column and the writer of a code. */
+export function useReportText(reportKey: ReportKey) {
   const raw = useLocale();
   const locale = isLocale(raw) ? raw : 'my';
   const t = useTranslations('report');
@@ -105,38 +142,26 @@ export function ReportTableView(props: ReportTableViewProps) {
     inTransit: tReports('inTransit'),
     provisional: tReports('provisional.label'),
   };
+  return { locale, label, ctx };
+}
+
+export function ReportTableView(props: ReportTableViewProps) {
+  const { reportKey, table, config, sort, userId, loading = false } = props;
+  const { locale, label, ctx } = useReportText(reportKey);
 
   const rows: readonly Row[] = useMemo(
     () => table.rows.map((values, index) => ({ index, values })),
     [table.rows],
   );
 
-  const cell = (column: ReportColumn, row: Row): ReactNode => {
-    const value = row.values[column.key];
-    const formatter = config.cells[`${table.key}.${column.key}`];
-    if (formatter !== undefined) return formatter(value, ctx) ?? NOTHING;
-    if (value === null || value === undefined) return NOTHING;
-    switch (column.type) {
-      case 'money':
-        return typeof value === 'number' ? <MoneyText amount={moneyFromWire(value)} /> : NOTHING;
-      case 'percent':
-        return typeof value === 'number' ? formatPercent(value) : NOTHING;
-      case 'date':
-        return typeof value === 'string' ? <DateText value={value} /> : NOTHING;
-      case 'datetime':
-        return typeof value === 'string' ? <DateText value={value} mode="datetime" /> : NOTHING;
-      case 'boolean':
-        return value === true ? <Check aria-hidden className="size-4" /> : NOTHING;
-      case 'count':
-      case 'quantity':
-      case 'minutes':
-        return typeof value === 'number' ? String(value) : NOTHING;
-      default: {
-        const text = plainText(value, locale);
-        return text === null ? NOTHING : <DataText>{text}</DataText>;
-      }
-    }
-  };
+  const cell = (column: ReportColumn, row: Row): ReactNode =>
+    renderCell(
+      column,
+      row.values[column.key],
+      config.cells[`${table.key}.${column.key}`],
+      ctx,
+      locale,
+    );
 
   const columns: readonly DataTableColumn<Row>[] = table.columns.map((column) => {
     const header = label(column);

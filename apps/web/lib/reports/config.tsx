@@ -124,6 +124,8 @@ export interface ReportConfig {
   readonly filters: readonly FilterDef[];
   /** detail → column key → the API sort field (`-key` descending first). */
   readonly detailSorts: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** The detail table that is drawn as one row per employee and one column per month (⑦). */
+  readonly monthPivot?: string;
   /** `<table>.<column>` → how its value is written. */
   readonly cells: Readonly<Record<string, CellFormatter>>;
 }
@@ -189,16 +191,23 @@ export const REPORT_FLAG_CHIPS: Readonly<Record<string, FlagChipProps['flag']>> 
   negative_stock: 'negative_stock',
 };
 
-/** ⑦'s months that are not final: "Provisional" next to the month's figures (`reports.provisional`, design D9). */
-const provisional: CellFormatter = (value, ctx) =>
-  value === true ? (
+/**
+ * ⑦'s months that are not final: "Provisional" next to the month's figures (`reports.provisional.label`, design
+ * D9). A neutral outline: `StatusBadge` has no provisional state, and no colour is chosen here.
+ */
+export function ProvisionalBadge({ text }: Readonly<{ text: string }>) {
+  return (
     <span
       data-testid="provisional-badge"
       className="inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold"
     >
-      {ctx.provisional}
+      {text}
     </span>
-  ) : null;
+  );
+}
+
+const provisional: CellFormatter = (value, ctx) =>
+  value === true ? <ProvisionalBadge text={ctx.provisional} /> : null;
 
 /** A flag that is explained in a sentence instead of a chip: the code → its key under `reports.` (⑦'s open months). */
 export const REPORT_FLAG_NOTES: Readonly<Record<string, string>> = {
@@ -267,6 +276,7 @@ export const REPORT_CONFIGS: Readonly<Partial<Record<ReportKey, ReportConfig>>> 
     filters: [{ param: 'employee_id', source: 'employees', label: 'employee' }],
     // ⑦ takes no `sort` (§12): both tables come in the API's own order.
     detailSorts: {},
+    monthPivot: 'by_employee_month',
     cells: {
       'by_employee_month.run_status': codeCell('run_status'),
       'by_employee_month.provisional': provisional,

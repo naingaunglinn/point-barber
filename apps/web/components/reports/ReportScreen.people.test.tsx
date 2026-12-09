@@ -59,7 +59,14 @@ const rowOf = (container: HTMLElement, text: string) =>
     .find((row) => row.textContent?.includes(text));
 
 describe('add-reports-operations · The ⑦ screen', () => {
-  it('Scenario: U Kyaw Zin opens ⑦ for September – October — September shows net 340,000, October the Provisional badge and "—" for gross and net', async () => {
+  const figure = (cell: HTMLElement, key: string) =>
+    within(cell).getByTestId(`pivot-figure-${key}`).textContent ?? '';
+  const person = (name: string) =>
+    screen
+      .getAllByTestId('pivot-row')
+      .find((row) => row.textContent?.includes(name)) as HTMLElement;
+
+  it('Scenario: U Kyaw Zin opens ⑦ for September – October — Ko Aung is one row, September net 340,000, October the Provisional badge and "—" for gross and net', async () => {
     search.current = 'from=2026-09-01&to=2026-10-05';
     routeFetch(fetchMock, {
       [CATALOGUE]: json(200, catalogueOf(false, true)),
@@ -70,24 +77,44 @@ describe('add-reports-operations · The ⑦ screen', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Commission & payroll');
     expect(tiles()[0]).toContain('Commissionable sales');
     expect(tiles()[0]).toContain('400,000');
-    const table = screen.getByTestId('report-details');
-    const september = rowOf(table, '2026-09');
-    expect(september?.textContent).toContain('Ko Aung');
-    expect(september?.textContent).toContain('Finalized');
-    expect(september?.textContent).toContain('340,000');
-    expect(within(september as HTMLElement).queryByTestId('provisional-badge')).toBeNull();
-    const october = rowOf(table, '2026-10') as HTMLElement;
-    expect(within(october).getByTestId('provisional-badge').textContent).toBe('Provisional');
-    expect(october.textContent).toContain('3,600');
-    // Gross, net, the run status and the payment time are not known yet: "—", never 0.
-    expect(october.textContent?.match(/—/g)?.length).toBe(4);
-    expect(october.textContent).not.toContain('Finalized');
+    // One column per month of the range, newest first; only October is provisional.
+    const headers = within(screen.getByTestId('report-pivot')).getAllByRole('columnheader');
+    expect(headers.map((header) => header.textContent)).toStrictEqual([
+      'Employee',
+      'Oct/2026Provisional',
+      'Sep/2026',
+    ]);
+    expect(within(headers[1] as HTMLElement).getByTestId('provisional-badge')).toBeTruthy();
+    expect(screen.getAllByTestId('provisional-badge')).toHaveLength(1);
+    // Ko Aung's September and October are two cells of one row.
+    expect(screen.getAllByTestId('pivot-row')).toHaveLength(2);
+    const aung = person('Ko Aung');
+    const sep = within(aung).getByTestId('pivot-cell-2026-09');
+    expect(figure(sep, 'run_status')).toContain('Finalized');
+    expect(figure(sep, 'commissionable')).toContain('400,000');
+    expect(figure(sep, 'commission')).toContain('60,000');
+    expect(figure(sep, 'basic')).toContain('300,000');
+    expect(figure(sep, 'gross')).toContain('360,000');
+    expect(figure(sep, 'deduction')).toContain('20,000');
+    expect(figure(sep, 'net')).toContain('340,000');
+    const oct = within(aung).getByTestId('pivot-cell-2026-10');
+    expect(figure(oct, 'commissionable')).toContain('24,000');
+    expect(figure(oct, 'commission')).toContain('3,600');
+    // Pay a provisional month does not have yet is "—", never 0.
+    for (const key of ['run_status', 'basic', 'gross', 'deduction', 'net', 'paid_at']) {
+      expect(figure(oct, key)).toContain('—');
+      expect(figure(oct, key)).not.toContain('0');
+    }
+    const min = person('Ko Min');
+    expect(figure(within(min).getByTestId('pivot-cell-2026-09'), 'net')).toContain('250,000');
+    expect(figure(within(min).getByTestId('pivot-cell-2026-10'), 'commission')).toContain('1,650');
     expect(screen.getByTestId('report-note-provisional_months').textContent).toBe(
       'Payroll for this month is not finalized yet. Figures may change.',
     );
+    expect(screen.queryByTestId('report-pager')).toBeNull();
   });
 
-  it('shows no badge and no note when every month is final', async () => {
+  it('shows no badge and no note when every month is final, and "—" for a month without a row', async () => {
     search.current = 'from=2026-09-01&to=2026-10-05';
     routeFetch(fetchMock, {
       [CATALOGUE]: json(200, catalogueOf(false, true)),
@@ -97,9 +124,32 @@ describe('add-reports-operations · The ⑦ screen', () => {
     await screen.findByTestId('report-generated');
     expect(screen.queryByTestId('provisional-badge')).toBeNull();
     expect(screen.queryByTestId('report-note-provisional_months')).toBeNull();
+    expect(within(person('Ko Aung')).getByTestId('pivot-cell-2026-10').textContent).toBe('—');
   });
 
-  it('has no compare switch and no sortable column; the employee filter sends employee_id and is called Employee', async () => {
+  it('follows every page before it draws, so a figure on a later page is not shown as missing', async () => {
+    search.current = 'from=2026-09-01&to=2026-10-05';
+    const all = monthsDetail();
+    const first = { ...all, rows: all.rows.slice(0, 3), next_cursor: 'c2' };
+    const second = { ...all, rows: all.rows.slice(3), next_cursor: null };
+    routeFetch(fetchMock, {
+      [CATALOGUE]: json(200, catalogueOf(false, true)),
+      [`${PAYROLL}?${SEP_OCT}`]: json(200, commissionAnswer({ detail: first })),
+      [`${PAYROLL}?${SEP_OCT}&limit=100&cursor=c2`]: json(
+        200,
+        commissionAnswer({ detail: second }),
+      ),
+    });
+    renderPos(<ReportScreen reportKey="commission_payroll" />, { me: REPORT_PEOPLE.kyawZin });
+    await screen.findByTestId('report-generated');
+    await vi.waitFor(() => expect(screen.getAllByTestId('pivot-row')).toHaveLength(2));
+    expect(figure(within(person('Ko Min')).getByTestId('pivot-cell-2026-09'), 'net')).toContain(
+      '250,000',
+    );
+    expect(screen.queryByTestId('report-pager')).toBeNull();
+  });
+
+  it('has no compare switch; the employee filter sends employee_id and is called Employee', async () => {
     const aung = FIXTURE_IDS.employees.E004;
     routeFetch(fetchMock, {
       [CATALOGUE]: json(200, catalogueOf(false, true)),
@@ -175,10 +225,13 @@ describe('add-reports-operations · The ⑦ screen', () => {
       locale: 'my',
     });
     await screen.findByTestId('report-generated');
-    expect(document.querySelector('[data-slot="card-list"]')).not.toBeNull();
+    // Below 768 px an employee is a card with one block per month, not a table.
     expect(document.querySelector('table')).toBeNull();
+    expect(screen.getAllByTestId('pivot-row')).toHaveLength(2);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('ကော်မရှင် နဲ့ လစာ');
-    expect(screen.getByTestId('provisional-badge').textContent).toBe('ခန့်မှန်း (မပိတ်ရသေး)');
+    expect(screen.getAllByTestId('provisional-badge')[0]?.textContent).toBe(
+      'ခန့်မှန်း (မပိတ်ရသေး)',
+    );
   });
 });
 

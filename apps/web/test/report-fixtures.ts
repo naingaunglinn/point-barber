@@ -912,49 +912,75 @@ export function commissionAnswer(
   });
 }
 
-/** `by_employee_month` of ⑦. */
-export function monthsDetail(provisional = true): ReportTable {
+/** `by_employee_month` of ⑦: the rows of the spec's September (final) and October (provisional, no pay). */
+export function monthsDetail(provisional = true, next: string | null = null): ReportTable {
+  const columns = [
+    column('month', 'string', 'commission_payroll'),
+    column('employee', 'employee', 'commission_payroll'),
+    column('run_status', 'count', 'commission_payroll'),
+    column('provisional', 'boolean', 'commission_payroll'),
+    column('commissionable', 'money', 'commission_payroll'),
+    column('commission', 'money', 'commission_payroll'),
+    column('basic', 'money', 'commission_payroll'),
+    column('gross', 'money', 'commission_payroll'),
+    column('deduction', 'money', 'commission_payroll'),
+    column('net', 'money', 'commission_payroll'),
+    column('paid_at', 'datetime', 'commission_payroll'),
+  ];
+  const october = (employee: typeof KO_AUNG, commissionable: number, commission: number) => ({
+    month: '2026-10',
+    employee,
+    run_status: null,
+    provisional: true,
+    commissionable,
+    commission,
+    basic: null,
+    gross: null,
+    deduction: null,
+    net: null,
+    paid_at: null,
+  });
+  const september = (
+    employee: typeof KO_AUNG,
+    figures: {
+      commissionable: number;
+      commission: number;
+      basic: number;
+      gross: number;
+      deduction: number;
+      net: number;
+    },
+  ) => ({
+    month: '2026-09',
+    employee,
+    run_status: PayrollRunStatus.FINALIZED,
+    provisional: false,
+    paid_at: null,
+    ...figures,
+  });
   return table({
     key: 'by_employee_month',
-    columns: [
-      column('month', 'string', 'commission_payroll'),
-      column('employee', 'employee', 'commission_payroll'),
-      column('run_status', 'count', 'commission_payroll'),
-      column('provisional', 'boolean', 'commission_payroll'),
-      column('commissionable', 'money', 'commission_payroll'),
-      column('commission', 'money', 'commission_payroll'),
-      column('gross', 'money', 'commission_payroll'),
-      column('net', 'money', 'commission_payroll'),
-      column('paid_at', 'datetime', 'commission_payroll'),
-    ],
+    columns,
     rows: [
-      ...(provisional
-        ? [
-            {
-              month: '2026-10',
-              employee: KO_AUNG,
-              run_status: null,
-              provisional: true,
-              commissionable: 24_000,
-              commission: 3_600,
-              gross: null,
-              net: null,
-              paid_at: null,
-            },
-          ]
-        : []),
-      {
-        month: '2026-09',
-        employee: KO_AUNG,
-        run_status: PayrollRunStatus.FINALIZED,
-        provisional: false,
+      ...(provisional ? [october(KO_AUNG, 24_000, 3_600), october(KO_MIN, 11_000, 1_650)] : []),
+      september(KO_AUNG, {
         commissionable: 400_000,
         commission: 60_000,
+        basic: 300_000,
         gross: 360_000,
+        deduction: 20_000,
         net: 340_000,
-        paid_at: null,
-      },
+      }),
+      september(KO_MIN, {
+        commissionable: 0,
+        commission: 0,
+        basic: 250_000,
+        gross: 250_000,
+        deduction: 0,
+        net: 250_000,
+      }),
     ],
+    next_cursor: next,
   });
 }
 
