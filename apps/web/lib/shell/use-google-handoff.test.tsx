@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { json, problem } from '../../test/render';
+import { ME_QUERY_KEY } from '../session/use-me';
 
 // add-android-shell task 2.3 — auth spec "The web hand-off keeps the verifier in memory and polls until
 // it ends" (ADR-005 decision 4 · P1.AUTH.06 · design D7), with a fake clock, the fake bridge Capacitor
@@ -188,7 +189,7 @@ describe('add-android-shell · auth · The web hand-off keeps the verifier in me
     const invalidate = vi.spyOn(client, 'invalidateQueries');
     fetchMock.mockImplementationOnce(() => Promise.resolve(json(200, { user: { id: 'u' } })));
     await advance(2_000);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['me'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ME_QUERY_KEY });
     expect(replace).toHaveBeenCalledWith('/');
     expect(hook.result.current.state).toStrictEqual({ kind: 'idle' });
     await advance(10_000);
