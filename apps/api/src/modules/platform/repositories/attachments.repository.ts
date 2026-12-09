@@ -184,6 +184,38 @@ export class AttachmentsRepository {
   }
 
   /**
+   * uploads.purge step 1 (design D11): every live staging row uploaded before `cutoff` is soft-deleted as the
+   * system (`deleted_by_user_id` NULL); returns how many.
+   */
+  async softDeleteStagingBefore(cutoff: Date, at: Date): Promise<number> {
+    const rows = await this.db.$queryRaw<{ id: string }[]>`
+      UPDATE attachments SET deleted_at = ${at}, deleted_by_user_id = NULL
+      WHERE entity_type = ${STAGING_ENTITY} AND deleted_at IS NULL AND uploaded_at < ${cutoff}
+      RETURNING id`;
+    return rows.length;
+  }
+
+  /**
+   * uploads.purge step 2: the rows soft-deleted since `since` (a recovered row has no `deleted_at` and is not
+   * here), a page after `afterId` in id order.
+   */
+  deletedSince(
+    since: Date,
+    afterId: string | null,
+    take: number,
+  ): Promise<{ id: string; storage_key: string }[]> {
+    return this.db.attachments.findMany({
+      where: {
+        deleted_at: { gte: since },
+        ...(afterId === null ? {} : { id: { gt: afterId } }),
+      },
+      orderBy: { id: 'asc' },
+      take,
+      select: { id: true, storage_key: true },
+    });
+  }
+
+  /**
    * `att:<entity_type>:<entity_id>` — exclusive, held to commit (add-attachments-upload design D7 · CG-DB-08 ·
    * API-IDEM-06): the files of one entity change one writer at a time, so a count against a limit is never stale.
    */

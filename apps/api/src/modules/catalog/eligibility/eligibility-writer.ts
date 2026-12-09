@@ -3,6 +3,8 @@ import {
   type EligibilitySetRequest,
   type EligibilitySetResponse,
   ErrorCode,
+  LocationType,
+  type WarningDto,
   branchRoom,
   todayMmt,
 } from '@point/shared';
@@ -14,6 +16,8 @@ import { ProblemException } from '../../../common/http/problem.exception.js';
 import { uuidV7 } from '../../../common/http/uuid-v7.js';
 import { Assignments, DisplayNames } from '../../people/index.js';
 import { Audit } from '../../platform/index.js';
+import { BookingWarningReads } from '../bookings/booking-warning-reads.js';
+import { bookingItem, cut, notEligibleWarning } from '../bookings/booking-warnings.js';
 import { EligibilityRepository } from '../repositories/eligibility.repository.js';
 import { EligibilityLock } from './eligibility-lock.js';
 import { EligibilityMatrixReader } from './eligibility-matrix.js';
@@ -45,7 +49,9 @@ const auditItem = (pair: ChangedPair, side: 'before' | 'after') => ({
 // checked (assigned on the date, sold there — all failures collected, nothing written yet), each item is
 // planned against the locked rows of its pair, and a request that changed a row leaves one audit row and
 // one event. A request that changed nothing leaves neither (reading 12). The answer is the matrix as of
-// `effective_from`, `warnings` always [] (reading 4 — the BOOKED-bookings warning comes with #88).
+// `effective_from`; its `warnings` hold `not_eligible_with_bookings` when a pair that ended (or a HOME pair that lost
+// `home_allowed`) still has BOOKED bookings from that date on at this branch (add-booking-config-warnings
+// design D5 · owner BW3), none of them touched.
 @Injectable()
 export class EligibilityWriter {
   constructor(
@@ -58,6 +64,7 @@ export class EligibilityWriter {
     private readonly audit: Audit,
     private readonly events: DomainEvents,
     private readonly clock: Clock,
+    private readonly bookingReads: BookingWarningReads,
   ) {}
 
   async set(branchId: string, body: EligibilitySetRequest): Promise<EligibilitySetResponse> {
@@ -93,8 +100,57 @@ export class EligibilityWriter {
         });
       }
       const matrix = await this.matrix.read(tx, { branch_id: branchId, as_of: date }, locale);
-      return { ...matrix, warnings: [] };
+      return { ...matrix, warnings: await this.warningsOf(tx, branchId, date, changed) };
     });
+  }
+
+  /**
+   * `not_eligible_with_bookings` (design D5): per service, the BOOKED bookings of this branch from `date` on whose
+   * employee's pair ended, or that are HOME bookings whose pair lost `home_allowed`; a booking holding two such
+   * services is listed once for each (the item names the service). Order: `starts_at`, booking id, service id.
+   */
+  private async warningsOf(
+    tx: Tx,
+    branchId: string,
+    date: string,
+    changed: readonly ChangedPair[],
+  ): Promise<WarningDto[]> {
+    const lost = new Map<string, { ended: Set<string>; home: Set<string> }>();
+    for (const pair of changed) {
+      const ended = pair.before.eligible && !pair.after.eligible;
+      const home = pair.before.home_allowed && !pair.after.home_allowed;
+      if (!ended && !home) continue;
+      const entry = lost.get(pair.service_id) ?? {
+        ended: new Set<string>(),
+        home: new Set<string>(),
+      };
+      if (ended) entry.ended.add(pair.employee_id);
+      if (home) entry.home.add(pair.employee_id);
+      lost.set(pair.service_id, entry);
+    }
+    const items: ReturnType<typeof bookingItem>[] = [];
+    for (const [serviceId, entry] of lost) {
+      const rows = await this.bookingReads.holdingService(tx, {
+        service_id: serviceId,
+        from: date,
+        branch_ids: [branchId],
+        employee_ids: [...new Set([...entry.ended, ...entry.home])],
+      });
+      for (const row of rows) {
+        const kept =
+          entry.ended.has(row.employee_id) ||
+          (row.location_type === LocationType.HOME && entry.home.has(row.employee_id));
+        if (kept) items.push(bookingItem(row, serviceId));
+      }
+    }
+    items.sort(
+      (a, b) =>
+        a.starts_at.localeCompare(b.starts_at) ||
+        a.booking_id.localeCompare(b.booking_id) ||
+        (a.service_id ?? '').localeCompare(b.service_id ?? ''),
+    );
+    const warning = notEligibleWarning(cut(items).kept);
+    return warning === null ? [] : [warning];
   }
 
   /** Step 4: a tick needs an employee assigned on the date and a service sold there; all failures at once. */
