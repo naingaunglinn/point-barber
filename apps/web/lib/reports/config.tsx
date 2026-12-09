@@ -1,10 +1,14 @@
 import { type ReactNode } from 'react';
 
 import {
+  AttendanceExceptionStatus,
+  AttendanceExceptionType,
   BookingStatus,
   DiscountRequestStatus,
   LocationType,
   MovementType,
+  PayrollRunStatus,
+  ReceivableKind,
   type ReportKey,
   SaleAdjustmentType,
 } from '@point/shared';
@@ -35,6 +39,8 @@ export interface FilterDef {
   readonly choices?: readonly FilterChoice[];
   /** The query takes one value (`channel`, `location_type`): a new choice replaces the old. */
   readonly single?: boolean;
+  /** The label under `reports.filter.` when it is not the parameter's own name (⑦ and ⑧ filter employees, not barbers). */
+  readonly label?: string;
 }
 
 /** The booking channel (DB Part 3 `bookings.channel`): 1 online, 2 entered by staff. */
@@ -50,7 +56,11 @@ export type CodeGroup =
   | 'channel'
   | 'location_type'
   | 'cancel_actor'
-  | 'movement_type';
+  | 'movement_type'
+  | 'exception_type'
+  | 'exception_status'
+  | 'run_status'
+  | 'receivable_kind';
 
 const CODE_NAMES: Readonly<
   Record<
@@ -74,6 +84,19 @@ const CODE_NAMES: Readonly<
   },
   cancel_actor: { values: CANCEL_ACTOR, path: (name) => `reports.choice.cancel_actor.${name}` },
   movement_type: { values: MovementType, path: (name) => `reports.choice.movement_type.${name}` },
+  exception_type: {
+    values: AttendanceExceptionType,
+    path: (name) => `reports.choice.exception_type.${name}`,
+  },
+  exception_status: {
+    values: AttendanceExceptionStatus,
+    path: (name) => `status.attendance_exceptions.${name}`,
+  },
+  run_status: { values: PayrollRunStatus, path: (name) => `status.payroll_runs.${name}` },
+  receivable_kind: {
+    values: ReceivableKind,
+    path: (name) => `reports.choice.receivable_kind.${name}`,
+  },
 };
 
 /** The language key of a code, or undefined for a code the group does not know. */
@@ -88,6 +111,8 @@ export interface CellContext {
   readonly code: (group: CodeGroup, code: number) => string;
   /** `reports.inTransit`. */
   readonly inTransit: string;
+  /** `reports.provisional`. */
+  readonly provisional: string;
 }
 
 export type CellFormatter = (value: unknown, ctx: CellContext) => ReactNode;
@@ -164,6 +189,22 @@ export const REPORT_FLAG_CHIPS: Readonly<Record<string, FlagChipProps['flag']>> 
   negative_stock: 'negative_stock',
 };
 
+/** ⑦'s months that are not final: "Provisional" next to the month's figures (`reports.provisional`, design D9). */
+const provisional: CellFormatter = (value, ctx) =>
+  value === true ? (
+    <span
+      data-testid="provisional-badge"
+      className="inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold"
+    >
+      {ctx.provisional}
+    </span>
+  ) : null;
+
+/** A flag that is explained in a sentence instead of a chip: the code → its key under `reports.` (⑦'s open months). */
+export const REPORT_FLAG_NOTES: Readonly<Record<string, string>> = {
+  provisional_months: 'provisional.note',
+};
+
 export const REPORT_CONFIGS: Readonly<Partial<Record<ReportKey, ReportConfig>>> = {
   barber_performance: {
     key: 'barber_performance',
@@ -218,6 +259,29 @@ export const REPORT_CONFIGS: Readonly<Partial<Record<ReportKey, ReportConfig>>> 
       'bookings.status': codeCell('booking_status'),
       'bookings.cancelled_by_actor': codeCell('cancel_actor'),
       'cancellations_by_reason.actor': codeCell('cancel_actor'),
+    },
+  },
+  commission_payroll: {
+    key: 'commission_payroll',
+    compare: false,
+    filters: [{ param: 'employee_id', source: 'employees', label: 'employee' }],
+    // ⑦ takes no `sort` (§12): both tables come in the API's own order.
+    detailSorts: {},
+    cells: {
+      'by_employee_month.run_status': codeCell('run_status'),
+      'by_employee_month.provisional': provisional,
+      'receivables.kind': codeCell('receivable_kind'),
+    },
+  },
+  attendance_leave: {
+    key: 'attendance_leave',
+    compare: false,
+    filters: [{ param: 'employee_id', source: 'employees', label: 'employee' }],
+    // ⑧ takes no `sort` and no `compare` (§12).
+    detailSorts: {},
+    cells: {
+      'exceptions.exception_type': codeCell('exception_type'),
+      'exceptions.status': codeCell('exception_status'),
     },
   },
   stock: {

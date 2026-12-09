@@ -38,7 +38,12 @@ import {
 } from '@point/ui';
 
 import { screenProblem } from '../../lib/pos/problem';
-import { REPORT_CONFIGS, REPORT_FLAG_CHIPS, type ReportConfig } from '../../lib/reports/config';
+import {
+  REPORT_CONFIGS,
+  REPORT_FLAG_CHIPS,
+  REPORT_FLAG_NOTES,
+  type ReportConfig,
+} from '../../lib/reports/config';
 import { useReport, useReportCatalog } from '../../lib/reports/queries';
 import {
   type ReportState,
@@ -64,7 +69,7 @@ import { ReportTableView } from './ReportTableView';
 // the address. A refusal of the period (`range_too_long`, `report_timeout`, `date_in_future`) is a message above the
 // last result, which stays. The Export menu is #68's and shows only when a report export key exists (part F).
 
-const NOTHING = '–';
+const NOTHING = '—';
 const PERIOD_REFUSALS = ['range_too_long', 'report_timeout', 'date_in_future'] as const;
 
 /** A metric's value, written by its unit. */
@@ -343,6 +348,9 @@ function ReportAnswer(
   const flags = answer.flags.filter(
     (flag) => flag.count > 0 && REPORT_FLAG_CHIPS[flag.code] !== undefined,
   );
+  const notes = answer.flags.filter(
+    (flag) => flag.count > 0 && REPORT_FLAG_NOTES[flag.code] !== undefined,
+  );
   const everyTableEmpty =
     answer.breakdowns.every((table) => table.rows.length === 0) &&
     (answer.detail === null || answer.detail.rows.length === 0);
@@ -387,6 +395,15 @@ function ReportAnswer(
             })}
           </ul>
         )}
+        {notes.map((flag) => (
+          <p
+            key={flag.code}
+            className="text-sm text-muted-foreground"
+            data-testid={`report-note-${flag.code}`}
+          >
+            {t(REPORT_FLAG_NOTES[flag.code] ?? '')}
+          </p>
+        ))}
       </section>
 
       {everyTableEmpty ? <EmptyState title={t('empty')} /> : null}

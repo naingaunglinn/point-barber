@@ -32,7 +32,7 @@ import { type CellContext, type ReportConfig, codePath } from '../../lib/reports
 // table with the totals row the server sent (money columns), below it one card per row. The label of a column is
 // `report.<report>.<column>`; a column the language files do not name is shown by its key.
 
-const NOTHING = '–';
+const NOTHING = '—';
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -103,6 +103,7 @@ export function ReportTableView(props: ReportTableViewProps) {
       return path === undefined ? String(code) : (tAll as unknown as (key: string) => string)(path);
     },
     inTransit: tReports('inTransit'),
+    provisional: tReports('provisional.label'),
   };
 
   const rows: readonly Row[] = useMemo(

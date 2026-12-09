@@ -277,7 +277,7 @@ describe('The report screen — details, paging and sort', () => {
     );
   });
 
-  it('a detail table shows its totals row and a true flag as a tick, a false one as "–"', async () => {
+  it('a detail table shows its totals row and a true flag as a tick, a false one as "—"', async () => {
     search.current = 'detail=visits';
     routeFetch(fetchMock, {
       [CATALOGUE]: json(200, catalogueOf()),
@@ -306,7 +306,7 @@ describe('The report screen — ④ and the cases of the whole screen', () => {
     expect(screen.getByText('Customer asked for a copy')).toBeTruthy();
   });
 
-  it('④ requests detail writes the status of the request in words and a percent request as "–"', async () => {
+  it('④ requests detail writes the status of the request in words and a percent request as "—"', async () => {
     search.current = 'detail=requests';
     routeFetch(fetchMock, {
       [CATALOGUE]: json(200, catalogueOf()),
@@ -317,7 +317,7 @@ describe('The report screen — ④ and the cases of the whole screen', () => {
     const row = screen.getByText('B3-2026-OCT-00004').closest('tr');
     expect(row?.textContent).toContain('Rejected');
     expect(row?.textContent).toContain('Ko Min');
-    expect(row?.textContent).toContain('–');
+    expect(row?.textContent).toContain('—');
   });
 
   it('flags show only above 0 and only the ones with a chip', async () => {

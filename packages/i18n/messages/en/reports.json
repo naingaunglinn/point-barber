@@ -12,6 +12,12 @@
       "online": "Online",
       "staff": "By staff"
     },
+    "exception_type": {
+      "ABSENT": "Absent",
+      "EARLY_LEAVE": "Early leave",
+      "INCOMPLETE": "Not clocked out",
+      "LATE": "Late"
+    },
     "location_type": {
       "BRANCH": "At the shop",
       "HOME": "At home"
@@ -26,6 +32,10 @@
       "TRANSFER_OUT": "Transfer out",
       "USAGE_OUT": "Used"
     },
+    "receivable_kind": {
+      "SALARY_ADVANCE": "Salary advance",
+      "STAFF_LOAN": "Staff loan"
+    },
     "verified": {
       "false": "Not checked",
       "true": "Checked"
@@ -36,9 +46,11 @@
     "vs": "vs previous period ({value})"
   },
   "desc": {
+    "attendance_leave": "Late, absent and early leave by employee; leave by type",
     "barber_performance": "Visits, revenue and phone capture per barber",
     "bookings_customers": "Online and staff bookings, cancellations, no-shows; new and returning customers",
     "closing_cash": "Each day's count and difference; cash outs and money still to return",
+    "commission_payroll": "Commission, pay and advances per employee and month",
     "discounts_refunds": "Code use, discount requests, refunds and corrections",
     "expenses_pnl": "Monthly profit and loss, expenses and other income",
     "payments": "Money by method and collector; KBZPay checked and not checked",
@@ -53,6 +65,7 @@
     "channel": "Booked through",
     "collected_by_employee_id": "Collected by",
     "discount_code_id": "Discount code",
+    "employee": "Employee",
     "employee_id": "Barber",
     "location_type": "Where",
     "movement_type": "Movement",
@@ -64,9 +77,11 @@
   "generated": "Generated {date} {time}",
   "inTransit": "In transit",
   "name": {
+    "attendance_leave": "Attendance & leave",
     "barber_performance": "Barber performance",
     "bookings_customers": "Bookings & customers",
     "closing_cash": "Daily closing & cash",
+    "commission_payroll": "Commission & payroll",
     "discounts_refunds": "Discounts & refunds",
     "expenses_pnl": "Expenses & P&L",
     "payments": "Payments & KBZPay",
@@ -75,6 +90,10 @@
   },
   "nav": {
     "title": "Reports"
+  },
+  "provisional": {
+    "label": "Provisional",
+    "note": "Payroll for this month is not finalized yet. Figures may change."
   },
   "summary": "Summary",
   "totals": "Total"

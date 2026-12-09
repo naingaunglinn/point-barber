@@ -37,7 +37,7 @@ function Group({
   const locale = isLocale(raw) ? raw : 'my';
   return (
     <fieldset className="grid gap-2" data-testid={`report-filter-${def.param}`}>
-      <legend className="text-sm font-semibold">{t(def.param)}</legend>
+      <legend className="text-sm font-semibold">{t(def.label ?? def.param)}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((option) => (
           <ChipToggle
