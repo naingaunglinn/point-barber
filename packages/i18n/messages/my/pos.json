@@ -125,7 +125,13 @@
     "title": "ဝန်ဆောင်မှု ထည့်မယ်",
     "search": "ဝန်ဆောင်မှု ရှာမယ်",
     "empty": "ဝန်ဆောင်မှု မတွေ့ပါ",
-    "detail": "{duration} · {price}"
+    "detail": "{duration} · {price}",
+    "range": "{from} – {to}"
+  },
+  "option": {
+    "change": "ရွေးစရာ ပြောင်းမယ်",
+    "changeHint": "{line} အတွက် ရွေးစရာအသစ် ရွေးပါ။",
+    "changeAction": "ပြောင်းမယ်"
   },
   "product": {
     "add": "＋ ပစ္စည်း ထည့်မယ်",

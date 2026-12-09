@@ -31,7 +31,12 @@ const CELLS: readonly SoldCell[] = HAIR_COLOUR_GRID.cells.flatMap((c) =>
 );
 const SERVICE = { mm: SERVICES.hairColour.name_mm, en: SERVICES.hairColour.name_en };
 
-function picker(locale: 'my' | 'en', profile: 'app' | 'site', onAdd = vi.fn()) {
+function picker(
+  locale: 'my' | 'en',
+  profile: 'app' | 'site',
+  onAdd = vi.fn(),
+  actionLabel?: string,
+) {
   return renderIntl(
     <FormatProvider locale={locale} profile={profile}>
       <OptionPicker
@@ -41,6 +46,7 @@ function picker(locale: 'my' | 'en', profile: 'app' | 'site', onAdd = vi.fn()) {
         groups={GROUPS}
         cells={CELLS}
         onAdd={onAdd}
+        {...(actionLabel === undefined ? {} : { actionLabel })}
       />
     </FormatProvider>,
     { locale },
@@ -95,5 +101,12 @@ describe('OptionPicker', () => {
     picker('en', 'app');
     choose('Brown');
     expect(screen.getByRole('button', { name: 'Add' })).toHaveProperty('disabled', true);
+  });
+
+  it('actionLabel replaces "Add" on the button (a screen that changes a choice)', () => {
+    mockViewport(1280);
+    picker('en', 'app', vi.fn(), 'Change');
+    expect(screen.queryByRole('button', { name: 'Add' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Change' })).toHaveProperty('disabled', true);
   });
 });

@@ -8,6 +8,7 @@ import {
   type SaleDto,
   type SaleItemDto,
   SaleItemLineType,
+  ServicePricingMode,
   type VisitDto,
   VisitStatus,
   type WarningDto,
@@ -17,6 +18,10 @@ import { Button, FormAlert, toast } from '@point/ui';
 
 import { useLateEntryStep } from '../../../../../components/pos/LateEntryStep';
 import type { PriceChange } from '../../../../../components/pos/PriceOverrideDialog';
+import {
+  type OptionChoice,
+  OptionServiceSheet,
+} from '../../../../../components/pos/OptionServiceSheet';
 import { ProductSheet } from '../../../../../components/pos/ProductSheet';
 import { SaleLines } from '../../../../../components/pos/SaleLines';
 import { ServicePicker } from '../../../../../components/pos/ServicePicker';
@@ -27,7 +32,12 @@ import {
   shelfOfNegativeStock,
 } from '../../../../../components/pos/product-lines';
 import { api } from '../../../../../lib/api/client';
-import { useCategories, useQuote, useServices, useStore } from '../../../../../lib/pos/queries';
+import {
+  useCategories,
+  useOfferedServices,
+  useQuote,
+  useStore,
+} from '../../../../../lib/pos/queries';
 import { useAction } from '../../../../../lib/pos/use-action';
 import { useMe } from '../../../../../lib/session/use-me';
 
@@ -38,7 +48,7 @@ import { useMe } from '../../../../../lib/session/use-me';
 // done · Take payment" and the kebab's "Mark incomplete". Controls follow `Sale.actions`.
 
 export function useDurations(branchId: string | undefined) {
-  const services = useServices(branchId);
+  const services = useOfferedServices(branchId);
   return new Map((services.data ?? []).map((service) => [service.id, service.duration_range.min]));
 }
 
@@ -63,10 +73,11 @@ export function SaleLinesEditor({
   const me = useMe().data;
   const store = useStore();
   const withVisit = visit !== undefined;
-  const services = useServices(withVisit ? sale.branch_id : undefined);
+  const services = useOfferedServices(withVisit ? sale.branch_id : undefined);
   const categories = useCategories(withVisit);
   const [picking, setPicking] = useState(false);
   const [pickingProduct, setPickingProduct] = useState(openProducts);
+  const [optionChoice, setOptionChoice] = useState<OptionChoice | null>(null);
   const [warnings, setWarnings] = useState<readonly WarningDto[]>([]);
   const action = useAction(() => store.reloadSale(sale.id));
   const quote = useQuote({
@@ -74,7 +85,12 @@ export function SaleLinesEditor({
     employeeId: visit?.performed_by.id,
     date: visit?.business_date,
     location: visit?.location_type,
-    serviceIds: picking ? services.data?.map((service) => service.id) : undefined,
+    // An option service has no price of its own: its combinations are priced in the option picker.
+    serviceIds: picking
+      ? services.data
+          ?.filter((service) => service.pricing_mode === ServicePricingMode.SIMPLE)
+          .map((service) => service.id)
+      : undefined,
   });
   const durations = useDurations(withVisit ? sale.branch_id : undefined);
   const completed = visit?.status === VisitStatus.COMPLETED;
@@ -113,6 +129,49 @@ export function SaleLinesEditor({
       store.sale,
     );
 
+  // add-option-services 7.2 / 7.3: the chosen combination is sent (POST a new line, PATCH the line's option) and
+  // the line shows the answer. The sheet closes on any answer; a refusal reads in the alert above the lines.
+  const chooseOption = async (variantId: string): Promise<boolean> => {
+    const choice = optionChoice;
+    if (choice === null) return false;
+    const ok = await action.run(
+      () =>
+        choice.kind === 'add'
+          ? api<SaleDto>(`/sales/${sale.id}/items`, {
+              method: 'POST',
+              body: {
+                line_type: SaleItemLineType.SERVICE,
+                service_id: choice.service.id,
+                service_variant_id: variantId,
+                ...(choice.addedReason === undefined ? {} : { added_reason: choice.addedReason }),
+              },
+            })
+          : api<SaleDto>(`/sales/${sale.id}/items/${choice.item.id}`, {
+              method: 'PATCH',
+              body: { service_variant_id: variantId },
+            }),
+      (next) => {
+        stored(next);
+        setPicking(false);
+      },
+    );
+    setOptionChoice(null);
+    return ok;
+  };
+  const changeOption = (item: SaleItemDto) => {
+    const service = services.data?.find((candidate) => candidate.id === item.service_id);
+    if (item.service_id === null) return;
+    setOptionChoice({
+      kind: 'change',
+      service: service ?? {
+        id: item.service_id,
+        name_mm: item.description_mm,
+        name_en: item.description_en,
+      },
+      item,
+    });
+  };
+
   return (
     <section className="grid gap-3">
       {action.problem !== null && <FormAlert problem={action.problem} />}
@@ -125,6 +184,7 @@ export function SaleLinesEditor({
         canChangePrice={sale.actions.override_price}
         onChangePrice={changePrice}
         priceProblem={action.problem}
+        {...(withVisit ? { onChangeOption: changeOption } : {})}
         onQuantity={(item, quantity) => setQuantity(item.id, quantity)}
         onRemove={(itemId, reason) =>
           action.run(
@@ -161,6 +221,13 @@ export function SaleLinesEditor({
           pending={action.pending}
           branchId={sale.branch_id}
           askReason={completed}
+          onPickOption={(service, addedReason) =>
+            setOptionChoice({
+              kind: 'add',
+              service,
+              ...(addedReason === undefined ? {} : { addedReason }),
+            })
+          }
           onPick={(serviceId, addedReason) =>
             action.run(
               () =>
@@ -179,6 +246,15 @@ export function SaleLinesEditor({
               },
             )
           }
+        />
+      )}
+      {withVisit && (
+        <OptionServiceSheet
+          choice={optionChoice}
+          branchId={sale.branch_id}
+          date={visit.business_date}
+          onClose={() => setOptionChoice(null)}
+          onChoose={chooseOption}
         />
       )}
       <ProductSheet

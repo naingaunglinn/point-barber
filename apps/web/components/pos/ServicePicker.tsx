@@ -20,9 +20,11 @@ import { isUnpricedAt } from './start-chips';
 // sold at a branch" · add-walkin-visit-checkout task 11.4): a bottom sheet with a search field and the
 // categories in their order — no "Frequent here" section (no usage ranking in V1). Only services sold at
 // the branch appear; each row shows the name, the duration and the price the line will record, from the
-// quote for this performer on the visit's business date (P4-RULE-05). Only simple services are offered in
-// this change: a line takes no variant yet (the option picker comes with variants). A service added after
-// COMPLETE asks "Why was this added?" first and sends it as `added_reason` (task 11.5).
+// quote for this performer on the visit's business date (P4-RULE-05). An option service
+// (add-option-services task 7.1 · AD-POS-05) shows its name and the duration of `duration_range` and no price;
+// tapping it hands the service to `onPickOption`, which opens the option picker (the price of each combination
+// is shown there). A service added after COMPLETE asks "Why was this added?" first and sends it as
+// `added_reason` (task 11.5) — an option service too, before its option picker opens.
 
 export interface ServicePickerProps {
   readonly open: boolean;
@@ -40,6 +42,8 @@ export interface ServicePickerProps {
   /** The visit is COMPLETED: an added service needs `added_reason` (P4.SAL.04). */
   readonly askReason?: boolean;
   readonly onPick: (serviceId: string, addedReason?: string) => void | Promise<unknown>;
+  /** An option service was tapped (after its reason, on a COMPLETED visit): the screen opens its option picker. */
+  readonly onPickOption?: (service: ServiceListItemDto, addedReason?: string) => void;
 }
 
 const matches = (service: ServiceListItemDto, text: string) => {
@@ -61,6 +65,7 @@ export function ServicePicker({
   branchId,
   askReason = false,
   onPick,
+  onPickOption,
 }: ServicePickerProps) {
   const t = useTranslations('pos.picker');
   const tLines = useTranslations('pos.lines');
@@ -68,16 +73,17 @@ export function ServicePicker({
   const format = useFormat('ServicePicker');
   const [search, setSearch] = useState('');
   const [asking, setAsking] = useState<ServiceListItemDto | null>(null);
-  const simple = (services ?? []).filter(
+  const offered = (services ?? []).filter(
     (service) =>
-      service.pricing_mode === ServicePricingMode.SIMPLE &&
+      (service.pricing_mode === ServicePricingMode.SIMPLE ||
+        (service.pricing_mode === ServicePricingMode.OPTIONS && onPickOption !== undefined)) &&
       !isUnpricedAt(service, branchId) &&
       matches(service, search),
   );
   const groups = (categories ?? [])
     .map((category) => ({
       category,
-      rows: simple.filter((service) => service.category_id === category.id),
+      rows: offered.filter((service) => service.category_id === category.id),
     }))
     .filter((group) => group.rows.length > 0);
   const priced = new Map((quote ?? []).map((item) => [item.service_id, item]));
@@ -99,21 +105,37 @@ export function ServicePicker({
               {localized(category, 'name', locale)}
             </h3>
             {rows.map((service) => {
-              const item = priced.get(service.id);
-              const minutes = item?.duration_minutes ?? service.duration_range.min;
+              const withOptions = service.pricing_mode === ServicePricingMode.OPTIONS;
+              const item = withOptions ? undefined : priced.get(service.id);
+              const { min, max } = service.duration_range;
+              const minutes = item?.duration_minutes ?? min;
+              // An option service's combinations differ in length: its row shows the range.
+              const length =
+                withOptions && max > min
+                  ? t('range', {
+                      from: formatDuration(min, { locale }),
+                      to: formatDuration(max, { locale }),
+                    })
+                  : formatDuration(minutes, { locale });
               return (
                 <Button
                   key={service.id}
                   fullWidth
                   loading={pending}
-                  onClick={() => (askReason ? setAsking(service) : onPick(service.id))}
+                  onClick={() =>
+                    askReason
+                      ? setAsking(service)
+                      : withOptions
+                        ? onPickOption?.(service)
+                        : onPick(service.id)
+                  }
                   data-testid={`pick-${service.id}`}
                 >
                   <span className="flex w-full items-center justify-between gap-2">
                     <span>{localized(service, 'name', locale)}</span>
                     <span className="text-sm text-muted-foreground">
                       {item?.unit_price_amount == null
-                        ? formatDuration(minutes, { locale })
+                        ? length
                         : t('detail', {
                             duration: formatDuration(minutes, { locale }),
                             price: formatMoney(moneyFromWire(item.unit_price_amount), format),
@@ -135,7 +157,11 @@ export function ServicePicker({
           confirmLabel={tLines('addedConfirm')}
           onCancel={() => setAsking(null)}
           onConfirm={async (result) => {
-            await onPick(asking.id, result.note ?? '');
+            if (asking.pricing_mode === ServicePricingMode.OPTIONS) {
+              onPickOption?.(asking, result.note ?? '');
+            } else {
+              await onPick(asking.id, result.note ?? '');
+            }
             setAsking(null);
           }}
         />

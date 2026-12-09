@@ -28,13 +28,20 @@ export interface ChosenVariant {
   readonly label: string;
 }
 
-export interface OptionsSheetProps {
-  readonly service: ServiceListItemDto | null;
+/** What the sheet needs of a service: its id and its names. */
+export type SheetService = Pick<ServiceListItemDto, 'id' | 'name_mm' | 'name_en'>;
+
+export interface OptionsSheetProps<S extends SheetService = ServiceListItemDto> {
+  readonly service: S | null;
   readonly branchId: string | undefined;
   readonly home: boolean;
   readonly date: string;
   readonly onClose: () => void;
-  readonly onAdd: (service: ServiceListItemDto, variant: ChosenVariant) => void;
+  readonly onAdd: (service: S, variant: ChosenVariant) => void;
+  /** A line under the title (the POS says which line is being changed). */
+  readonly hint?: string;
+  /** The button's text when it is not "Add" (the POS: "Change"). */
+  readonly actionLabel?: string;
 }
 
 const bilingual = (named: { name_mm: string; name_en: string | null }) => ({
@@ -48,7 +55,16 @@ const toGroup = (group: OptionGroupDto): OptionGroup => ({
   values: group.values.map((value) => ({ id: value.id, name: bilingual(value) })),
 });
 
-export function OptionsSheet({ service, branchId, home, date, onClose, onAdd }: OptionsSheetProps) {
+export function OptionsSheet<S extends SheetService = ServiceListItemDto>({
+  service,
+  branchId,
+  home,
+  date,
+  onClose,
+  onAdd,
+  hint,
+  actionLabel,
+}: OptionsSheetProps<S>) {
   const t = useTranslations('booking.drawer.services');
   const locale = useLocale() as 'my' | 'en';
   const options = useServiceOptions(service?.id ?? null);
@@ -88,6 +104,8 @@ export function OptionsSheet({ service, branchId, home, date, onClose, onAdd }: 
       serviceName={{ mm: service.name_mm, en: service.name_en }}
       groups={pickerGroups}
       cells={soldCells}
+      {...(hint === undefined ? {} : { hint })}
+      {...(actionLabel === undefined ? {} : { actionLabel })}
       onAdd={(chosen) => {
         const cell = sold.find(
           (item) =>

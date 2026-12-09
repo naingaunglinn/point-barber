@@ -51,6 +51,8 @@ export interface OptionPickerProps {
   /** Translated hint under the title. */
   readonly hint?: string;
   readonly onAdd: (cell: SoldCell) => void;
+  /** Translated text of the button when it is not "Add" (a screen that changes a choice: "Change"). */
+  readonly actionLabel?: string;
   /** The control the popover opens next to (from 768 px). */
   readonly children?: ReactNode;
 }
@@ -70,6 +72,7 @@ export function OptionPicker({
   cells,
   hint,
   onAdd,
+  actionLabel,
   children,
 }: OptionPickerProps) {
   const t = useTranslations('common');
@@ -139,7 +142,7 @@ export function OptionPicker({
         disabled={cell === undefined}
         onClick={() => cell && onAdd(cell)}
       >
-        {t('action.add')}
+        {actionLabel ?? t('action.add')}
       </Button>
     </div>
   );

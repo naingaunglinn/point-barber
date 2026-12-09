@@ -125,7 +125,13 @@
     "title": "Add service",
     "search": "Search services",
     "empty": "No service found",
-    "detail": "{duration} · {price}"
+    "detail": "{duration} · {price}",
+    "range": "{from} – {to}"
+  },
+  "option": {
+    "change": "Change option",
+    "changeHint": "Choose the new option for {line}.",
+    "changeAction": "Change"
   },
   "product": {
     "add": "＋ Add product",

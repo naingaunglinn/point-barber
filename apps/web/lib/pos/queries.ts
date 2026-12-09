@@ -94,6 +94,22 @@ export function useServices(branchId: string | undefined) {
   });
 }
 
+/**
+ * P2.SVC.01 — every service sold at the branch, simple and option, catalogue order: the picker of a sale's
+ * lines (add-option-services task 7.1 — an option service is a row without a price) and the durations of its
+ * lines. The START chips keep `useServices`.
+ */
+export function useOfferedServices(branchId: string | undefined) {
+  return useQuery({
+    queryKey: posKeys.offered(branchId),
+    queryFn: async () =>
+      (await api<CursorPage<ServiceListItemDto>>(`/services?branch_id=${branchId}&limit=100`))
+        .items,
+    enabled: branchId !== undefined,
+    ...CATALOGUE,
+  });
+}
+
 /** P2.CAT.01 — the ACTIVE categories in `sort_order`; `enabled` false for a sale that offers no service. */
 export function useCategories(enabled = true) {
   return useQuery({

@@ -36,7 +36,7 @@ const { SaleScreen } = await import('./sale-screen');
 const SALE = `GET /api/v1/sales/${IDS.SALE}`;
 const VISIT = `GET /api/v1/visits/${IDS.VISIT}`;
 const BASE: Record<string, Route> = {
-  [`GET /api/v1/services?branch_id=${IDS.B3}&pricing_mode=1&limit=100`]: json(200, {
+  [`GET /api/v1/services?branch_id=${IDS.B3}&limit=100`]: json(200, {
     items: [serviceOf(IDS.HAIRCUT, 'Haircut', 1)],
     next_cursor: null,
     total: null,
