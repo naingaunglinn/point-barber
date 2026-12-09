@@ -15,11 +15,7 @@ export function EmployeeChips({
   onSelect: (id: string) => void;
 }>) {
   return (
-    <div
-      role="group"
-      data-testid="employee-chips"
-      className="flex gap-2 overflow-x-auto pb-1"
-    >
+    <div role="group" data-testid="employee-chips" className="flex gap-2 overflow-x-auto pb-1">
       {chips.map((chip) => (
         <Button
           key={chip.id}

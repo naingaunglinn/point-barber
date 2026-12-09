@@ -376,7 +376,11 @@ export function CalendarScreen() {
         name: column.column.display_name ?? t('column.unassigned'),
       }));
       const model = dayModelOf({ ...common, branchId, shifts: filtered.shifts, items: filtered.items });
-      const columnOf = phoneColumnId(model.columns, chosen, own);
+      const columnOf = phoneColumnId(
+        model.columns.map((entry) => entry.column),
+        chosen,
+        own,
+      );
       const shown = wide
         ? model.columns
         : model.columns.filter((column) => column.column.employee_id === columnOf);
