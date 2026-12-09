@@ -33,6 +33,20 @@ import type { ChangeBooking, ChangeItem } from '../repositories/booking-changes.
 // preview turns into `available` = false); what is wrong with the request itself (an item of another booking, a home
 // booking without an address) is thrown at once.
 
+/**
+ * What the planner reads of a request: the staff `RescheduleRequest` and the manage link's mapped one both fit. The
+ * stale check (`expected_updated_at`) and the price check (`expected_total_amount`) belong to the callers.
+ */
+export type PlanRequest = Pick<
+  RescheduleRequest,
+  | 'starts_at'
+  | 'booked_employee_id'
+  | 'location_type'
+  | 'home_address'
+  | 'home_address_note'
+  | 'items'
+>;
+
 export type PlannedKind = 'kept' | 'changed' | 'added';
 export type PriceReason = 'time_only' | 'items_changed' | 'barber_or_location_changed';
 
@@ -88,7 +102,7 @@ export class ReschedulePlanner {
     private readonly settings: SettingsReader,
   ) {}
 
-  async plan(db: Tx, booking: ChangeBooking, request: RescheduleRequest): Promise<ReschedulePlan> {
+  async plan(db: Tx, booking: ChangeBooking, request: PlanRequest): Promise<ReschedulePlan> {
     const startsAt = toDate(request.starts_at);
     const businessDate = businessDateOf(startsAt);
     const employeeId = request.booked_employee_id ?? booking.booked_employee_id;
@@ -219,7 +233,7 @@ export class ReschedulePlanner {
   }
 
   /** Design D3: each sent item against the booking's items — a foreign id is 404, an omitted `items` keeps everything. */
-  private classify(booking: ChangeBooking, request: RescheduleRequest): SentItem[] {
+  private classify(booking: ChangeBooking, request: PlanRequest): SentItem[] {
     if (request.items === undefined) {
       return booking.items.map((item) => ({
         booking_item_id: item.id,
@@ -264,7 +278,7 @@ export class ReschedulePlanner {
   /** Design D5 and the location rules: a HOME booking needs an address (422), a shop booking carries none (400). */
   private address(
     booking: ChangeBooking,
-    request: RescheduleRequest,
+    request: PlanRequest,
     location: number,
   ): { home_address: string | null; home_address_note: string | null } {
     if (location !== LocationType.HOME) {
