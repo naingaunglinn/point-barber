@@ -30,7 +30,10 @@ const draftSchema = z.object({
   token: z.string().nullable(),
 });
 
-export type BookingDraft = z.infer<typeof draftSchema>;
+// The selection is read-only in the app (url-state), the parsed one has plain arrays: both fit this type.
+export type BookingDraft = Omit<z.infer<typeof draftSchema>, 'selection'> & {
+  readonly selection: BookingSelection;
+};
 
 export const EMPTY_DRAFT: BookingDraft = {
   selection: EMPTY_SELECTION,

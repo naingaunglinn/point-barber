@@ -43,8 +43,11 @@ describe('BookingModalHost', () => {
     go('/en?book=1');
     host();
     expect(await screen.findByRole('dialog', { name: 'Branch' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Continue' })).toHaveProperty('disabled', true);
-    expect(screen.getByText('Choose a branch')).toBeTruthy();
+    // The summary column and the sticky bar both carry a Continue (CSS shows one of them); both are disabled.
+    const continues = screen.getAllByRole('button', { name: 'Continue' });
+    expect(continues.length).toBeGreaterThan(0);
+    for (const button of continues) expect(button).toHaveProperty('disabled', true);
+    expect(screen.getAllByText('Choose a branch').length).toBeGreaterThan(0);
   });
 
   it('a Book CTA opens it in place — one pushed entry — and a ctrl-click does not', async () => {
