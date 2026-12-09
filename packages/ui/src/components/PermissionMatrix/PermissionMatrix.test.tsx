@@ -105,4 +105,21 @@ describe('PermissionMatrix', () => {
       'true',
     );
   });
+
+  it('Scenario: a row badge shows beside the row label, on that row only', () => {
+    const [first, second] = TEAM.rows;
+    if (first === undefined || second === undefined) throw new Error('fixture');
+    matrix({
+      groups: [
+        {
+          ...TEAM,
+          rows: [first, { ...second, badge: { label: 'Company admin', testId: 'row-badge' } }],
+        },
+      ],
+    });
+    expect(within(screen.getByTestId('matrix-row-role')).getByTestId('row-badge').textContent).toBe(
+      'Company admin',
+    );
+    expect(within(screen.getByTestId('matrix-row-employee')).queryByTestId('row-badge')).toBeNull();
+  });
 });

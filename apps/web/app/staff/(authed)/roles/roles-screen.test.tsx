@@ -158,3 +158,34 @@ describe('The role list — the states (AD-STATE-01 … 04)', () => {
     await screen.findByTestId('role-row-Admin');
   });
 });
+
+// add-role-permission-matrix task 7.5 — *New role* (company-scope `role.create`): the button for U Kyaw Zin only, the
+// dialog opens from it, and the created role's editor opens.
+describe('The role list — New role', () => {
+  it('Scenario: U Kyaw Zin sees New role; Ma Hnin and Ko Htet (branch scope) do not', async () => {
+    routeFetch(fetchMock, { [LIST]: three });
+    const view = renderPos(<RolesScreen />, { me: ROLE_PEOPLE.kyawZin });
+    await screen.findByTestId('role-row-Admin');
+    expect(screen.getByTestId('role-new')).toBeTruthy();
+    view.unmount();
+    for (const me of [ROLE_PEOPLE.hnin, ROLE_PEOPLE.htet]) {
+      const next = renderPos(<RolesScreen />, { me });
+      await screen.findByTestId('role-row-Admin');
+      expect(screen.queryByTestId('role-new')).toBeNull();
+      next.unmount();
+    }
+  });
+
+  it('Scenario: Create opens the new role editor', async () => {
+    routeFetch(fetchMock, {
+      [LIST]: three,
+      'POST /api/v1/roles': json(201, ROLES.cashier),
+    });
+    renderPos(<RolesScreen />, { me: ROLE_PEOPLE.kyawZin });
+    await screen.findByTestId('role-row-Admin');
+    fireEvent.click(screen.getByTestId('role-new'));
+    fireEvent.change(screen.getByTestId('role-name_mm'), { target: { value: 'ငွေကိုင်' } });
+    fireEvent.click(screen.getByTestId('role-new-create'));
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith(`/roles/${ROLES.cashier.id}`));
+  });
+});

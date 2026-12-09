@@ -40,6 +40,8 @@ export interface PermissionMatrixRow {
   readonly module: string;
   readonly label: string;
   readonly level: MatrixLevel;
+  /** A badge beside the label (the *Company admin* badge of the Roles row); `testId` is set on it. */
+  readonly badge?: { readonly label: string; readonly testId: string };
   readonly cells: Partial<Record<MatrixColumn, PermissionMatrixBox>>;
   readonly special: readonly PermissionMatrixBox[];
 }
@@ -160,6 +162,14 @@ export function PermissionMatrix({
                     <span className="rounded-sm border border-border px-1 text-xs font-normal text-muted-foreground">
                       {t(`level.${row.level}`)}
                     </span>
+                    {row.badge === undefined ? null : (
+                      <span
+                        className="rounded-sm border border-border px-1 text-xs font-normal text-muted-foreground"
+                        data-testid={row.badge.testId}
+                      >
+                        {row.badge.label}
+                      </span>
+                    )}
                     {editable ? (
                       <Button
                         variant="ghost"

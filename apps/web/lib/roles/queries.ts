@@ -1,8 +1,8 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { PermissionDto, RoleDto } from '@point/shared';
+import type { PermissionDto, RoleCreateBody, RoleDto, RolePermissionsBody } from '@point/shared';
 
 import { api } from '../api/client';
 import { roleKeys } from './roles.keys';
@@ -44,4 +44,32 @@ export function usePermissions() {
     queryFn: () => api<{ items: PermissionDto[] }>('/permissions').then((page) => page.items),
     retry: false,
   });
+}
+
+// The role writes (P1.RL.02 / 05 / 06). Each one invalidates every role key, so the list, the editor and the counts
+// read again (design D9: "a role write invalidates ['roles']"); none is optimistic.
+
+function useRoleWrite<Body, Result>(request: (body: Body) => Promise<Result>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: request,
+    onSettled: () => client.invalidateQueries({ queryKey: roleKeys.all }),
+  });
+}
+
+/** P1.RL.02 — a new role; the dialog sends an empty permission set (the editor sets it). */
+export function useCreateRole() {
+  return useRoleWrite((body: RoleCreateBody) => api<RoleDto>('/roles', { method: 'POST', body }));
+}
+
+/** P1.RL.05 — the whole permission set replaces the stored one. */
+export function useSetRolePermissions(id: string) {
+  return useRoleWrite((body: RolePermissionsBody) =>
+    api<RoleDto>(`/roles/${id}/permissions`, { method: 'PUT', body }),
+  );
+}
+
+/** P1.RL.06 — archive; 409 `role_in_use` with the holders' count, 409 `last_admin`. */
+export function useArchiveRole(id: string) {
+  return useRoleWrite(() => api<RoleDto>(`/roles/${id}/archive`, { method: 'POST' }));
 }

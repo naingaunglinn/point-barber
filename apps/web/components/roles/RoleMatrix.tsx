@@ -33,6 +33,8 @@ export interface RoleMatrixProps {
   readonly onChange: (next: ReadonlySet<string>) => void;
   /** The name of the table for assistive technology. */
   readonly caption: string;
+  /** A badge on one row (the *Company admin* badge of the Roles row — spec "The badge follows the ticks"). */
+  readonly badge?: { readonly module: string; readonly label: string; readonly testId: string };
 }
 
 /** Ticks `codes` when any is missing, else clears them. */
@@ -52,6 +54,7 @@ export function RoleMatrix({
   editable,
   onChange,
   caption,
+  badge,
 }: RoleMatrixProps) {
   const t = useTranslations();
   const model = useMemo(() => buildMatrix(permissions), [permissions]);
@@ -67,6 +70,9 @@ export function RoleMatrix({
     module: row.module,
     label: label(`permission.module.${row.module}`, row.module),
     level: row.level,
+    ...(badge?.module === row.module
+      ? { badge: { label: badge.label, testId: badge.testId } }
+      : {}),
     cells: Object.fromEntries(
       Object.entries(row.cells).map(([action, box]) => [action, boxOf(row, box)]),
     ),
