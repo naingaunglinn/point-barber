@@ -139,6 +139,8 @@ import { OpeningHoursWrites } from './website/opening-hours-writes.js';
 import { SharePreviewReader } from './website/share-preview.js';
 import { SiteContent } from './website/site-content.js';
 import { SiteContentReader } from './website/site-content-reader.js';
+import { SiteContentWrites } from './website/site-content-writes.js';
+import { WebsiteAttachments } from './website/website-attachments.js';
 import { TeamOverviewReader } from './website/team-overview.js';
 import { WebsiteController } from './website/website.controller.js';
 import { WebsiteOverviewReader } from './website/website-overview.js';
@@ -186,12 +188,11 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     ExportsController,
     // add-notifications-inbox A2 — the bell's reads (P8.NTF.01 / 02).
     NotificationsController,
-    // add-website-management — mounted part by part (website/not-built.ts): A2 the hours, A3 the
+    // add-website-management — mounted part by part: A2 the hours, A3 the
     // closures' list and create, A4 the edit and the archive.
     WebsiteHoursController,
     ClosuresController,
-    // A5 — the overview, the team, the share preview, the booking QR and the refresh (the content save
-    // answers 501 until A6).
+    // A5 — the overview, the team, the share preview, the booking QR and the refresh; A6 — the content save.
     WebsiteController,
     // add-reports-sales — the report catalogue and the report routes P8.RPT.01 – .06 (part A: the shell).
     ReportsController,
@@ -280,6 +281,9 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     SharePreviewReader,
     BookingQrReader,
     WebsiteRevalidate,
+    // A6 — the content save and the registrations of the site images (design D4 / D13).
+    SiteContentWrites,
+    WebsiteAttachments,
     // add-notifications-inbox A1 — the emit port, the catalogue and its sync, the bell's reads (design D1).
     NotificationCatalogue,
     NotificationTypesRepository,

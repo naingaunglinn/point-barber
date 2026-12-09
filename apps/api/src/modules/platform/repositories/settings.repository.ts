@@ -17,6 +17,14 @@ const NO_BRANCH = Prisma.sql`'00000000-0000-0000-0000-000000000000'::uuid`;
 const writtenRowSchema = z.object({ id: z.uuid(), inserted: z.boolean() });
 const idRowSchema = z.object({ id: z.uuid() });
 const lockedRowSchema = z.object({ id: z.uuid(), value: z.unknown() });
+const storedRowSchema = z.object({
+  id: z.uuid(),
+  key: z.string(),
+  branch_id: z.uuid().nullable(),
+  value: z.unknown(),
+  updated_at: z.date(),
+  updated_by_user_id: z.uuid(),
+});
 const historyRowSchema = z.object({
   id: z.uuid(),
   branch_id: z.uuid().nullable(),
@@ -109,6 +117,30 @@ export class SettingsRepository {
         AND branch_id IS NOT DISTINCT FROM ${branchId}::uuid
       FOR UPDATE`;
     return rows[0] === undefined ? null : lockedRowSchema.parse(rows[0]);
+  }
+
+  /**
+   * The company's `site.*` rows, held until the transaction ends (add-website-management design D4 step 2): a
+   * transaction-level lock `site:<company>` first, so two first saves — when no row exists to lock — run one after
+   * the other, then the rows `FOR UPDATE`. Company rows only (a site key has no branch value).
+   */
+  async lockSiteRows(tx: Tx, companyId: string): Promise<StoredSetting[]> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`site:${companyId}`}, 0))`;
+    const rows = await tx.$queryRaw<unknown[]>`
+      SELECT id, key, branch_id, value, updated_at, updated_by_user_id FROM settings
+      WHERE company_id = ${companyId}::uuid AND key LIKE 'site.%' AND branch_id IS NULL
+      ORDER BY key
+      FOR UPDATE`;
+    return rows.map((row) => storedRowSchema.parse(row));
+  }
+
+  /** The value a company row of `key` holds, read through `tx`; null when there is no row or it holds null. */
+  async companyValue(tx: Tx, companyId: string, key: string): Promise<unknown> {
+    const row = await tx.settings.findFirst({
+      where: { company_id: companyId, key, branch_id: null },
+      select: { value: true },
+    });
+    return row?.value ?? null;
   }
 
   /**
