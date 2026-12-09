@@ -88,6 +88,11 @@ function RecordDetail({ record }: Readonly<{ record: AttendanceRecord }>) {
   const me = useMe().data;
   const branch = me?.branches_in_scope.find((item) => item.id === record.branch_id);
   const voided = record.voided_at !== null;
+  // The position is for `attendance.update` holders only: the API leaves it out for everyone else.
+  const position =
+    record.clock_in_latitude == null || record.clock_in_longitude == null
+      ? null
+      : [record.clock_in_latitude, record.clock_in_longitude].join(', ');
 
   return (
     <section className="grid gap-2" data-testid="record-summary">
@@ -137,12 +142,9 @@ function RecordDetail({ record }: Readonly<{ record: AttendanceRecord }>) {
           {t('my.distance', { meters: record.clock_in_distance_meters })}
         </Detail>
       )}
-      {record.clock_in_latitude === null ||
-      record.clock_in_latitude === undefined ||
-      record.clock_in_longitude === null ||
-      record.clock_in_longitude === undefined ? null : (
+      {position === null ? null : (
         <Detail label={t('my.position')} testId="record-position">
-          {`${record.clock_in_latitude}, ${record.clock_in_longitude}`}
+          {position}
         </Detail>
       )}
       {record.manual_reason === null ? null : (
