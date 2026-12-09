@@ -20,6 +20,8 @@ import {
   REALTIME_EVENTS,
   attendanceClocked,
   bookingCreated,
+  bookingNoshowAlarm,
+  bookingNoshowSnoozed,
   bookingUpdated,
   cashOutCreated,
   cashOutUpdated,
@@ -72,6 +74,8 @@ describe('realtime catalogue — finance entries', () => {
     expect(REALTIME_EVENT_NAMES).toStrictEqual([
       'attendance.clocked',
       'booking.created',
+      'booking.noshow_alarm',
+      'booking.noshow_snoozed',
       'booking.updated',
       'cash_out.created',
       'cash_out.updated',
@@ -578,6 +582,72 @@ describe('realtime catalogue — booking entries', () => {
       expect(moneyMembersOf(entry.payload)).toStrictEqual([]);
       expect(openStringMembers(entry.payload)).toStrictEqual([]);
     }
+  });
+});
+
+// add-booking-noshow task 1.5 (tests first) — "The alarm and the snooze reach the recipients only" (D-BKG-17 ·
+// P3-RULE-08 · API-RT-02 / 03 · RT-11 = B · design D4 / D6): the payloads of the alarm handler (4.3) and the snooze (5.4)
+// pass; the alarm declares no `customer_name`; neither entry has a money member or a free text.
+describe('realtime catalogue — no-show entries', () => {
+  const alarm = {
+    booking_id: ID,
+    branch_id: B3,
+    starts_at: '2026-10-05T14:00:00+06:30',
+    auto_cancel_at: '2026-10-05T14:40:00+06:30',
+    snoozes_left: 4,
+    actor_user_id: null,
+  };
+  const snoozed = {
+    booking_id: ID,
+    branch_id: B3,
+    snoozes_left: 3,
+    next_alarm_at: '2026-10-05T14:10:00+06:30',
+    by_user_id: ID,
+    actor_user_id: ID,
+  };
+
+  it('names the entity bookings / booking_id and is one entry each', () => {
+    for (const entry of [bookingNoshowAlarm, bookingNoshowSnoozed]) {
+      expect(entry.entity).toStrictEqual({ type: 'bookings', id_member: 'booking_id' });
+      expect(REALTIME_EVENTS.filter((row) => row.name === entry.name)).toHaveLength(1);
+    }
+  });
+
+  it('accepts the alarm of BK-SU at 2:00 PM (4 left) and the re-alarm at 2:10 PM (3 left)', () => {
+    expect(bookingNoshowAlarm.payload.safeParse(alarm).success).toBe(true);
+    expect(bookingNoshowAlarm.payload.safeParse({ ...alarm, snoozes_left: 3 }).success).toBe(true);
+    expect(bookingNoshowAlarm.payload.safeParse({ ...alarm, snoozes_left: 5 }).success).toBe(false);
+  });
+
+  it('declares no customer_name on the alarm (RT-11 = B) — a payload with it is not sent', () => {
+    expect(Object.keys(bookingNoshowAlarm.payload.shape)).not.toContain('customer_name');
+    expect(bookingNoshowAlarm.payload.safeParse({ ...alarm, customer_name: 'Ma Su' }).success).toBe(
+      false,
+    );
+  });
+
+  it('accepts the snooze answer: 3 left with the next alarm, 0 left with none; refuses 4 left', () => {
+    expect(bookingNoshowSnoozed.payload.safeParse(snoozed).success).toBe(true);
+    expect(
+      bookingNoshowSnoozed.payload.safeParse({ ...snoozed, snoozes_left: 0, next_alarm_at: null })
+        .success,
+    ).toBe(true);
+    expect(bookingNoshowSnoozed.payload.safeParse({ ...snoozed, snoozes_left: 4 }).success).toBe(
+      false,
+    );
+    expect(
+      bookingNoshowSnoozed.payload.safeParse({ ...snoozed, by_user_id: undefined }).success,
+    ).toBe(false);
+  });
+
+  it('has no money member and no open text on either entry', () => {
+    for (const entry of [bookingNoshowAlarm, bookingNoshowSnoozed]) {
+      expect(moneyMembersOf(entry.payload)).toStrictEqual([]);
+      expect(openStringMembers(entry.payload)).toStrictEqual([]);
+    }
+    expect(bookingNoshowAlarm.payload.safeParse({ ...alarm, total_amount: 10_000 }).success).toBe(
+      false,
+    );
   });
 });
 

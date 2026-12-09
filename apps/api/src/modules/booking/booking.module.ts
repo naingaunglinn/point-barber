@@ -52,6 +52,8 @@ import { CustomerTimeline } from './customers/customer-timeline.js';
 import { CustomersController } from './customers/customers.controller.js';
 import { Customers } from './customers/customers.js';
 import { BookingNotifier } from './notifications/booking-notifier.js';
+import { AlarmRecipients } from './noshow/alarm-recipients.js';
+import { NoshowTimer } from './noshow/noshow-timer.js';
 import { BookingReads } from './reads/booking-reads.js';
 import { FutureBookingWarnings } from './reads/future-booking-warnings.js';
 import { BookingsCustomersReport } from './reports/bookings-customers.report.js';
@@ -107,6 +109,8 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     CalendarFeedController,
   ],
   providers: [
+    NoshowTimer,
+    AlarmRecipients,
     CustomersRepository,
     BookingsRepository,
     CustomerBookingsRepository,
