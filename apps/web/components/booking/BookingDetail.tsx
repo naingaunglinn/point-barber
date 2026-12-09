@@ -1,7 +1,8 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
 import type { Locale } from '@point/i18n';
@@ -37,6 +38,8 @@ import {
 
 import { ApiProblem } from '../../lib/api/client';
 import { useCustomerAccess } from '../../lib/customers/access';
+import { bookingKeys } from '../../lib/booking/booking.keys';
+import { useChangedElsewhere } from '../../lib/booking/changed-elsewhere';
 import { useUpdateBooking } from '../../lib/booking/read.queries';
 import { useCan } from '../../lib/session/grants';
 import { useMe } from '../../lib/session/use-me';
@@ -72,6 +75,16 @@ export function BookingDetail({ booking, onReload }: BookingDetailProps) {
   const can = useCan();
   const customers = useCustomerAccess().any;
   const [editing, setEditing] = useState(false);
+  // An outside change to this booking (AD-RT-02 · AD-RT-01): the calendar heard the event and announced it; the
+  // booking is read again, and a form with input shows the banner instead of taking the new values.
+  const changedElsewhere = useChangedElsewhere(booking.id);
+  const queryClient = useQueryClient();
+  const bookingId = booking.id;
+  useEffect(() => {
+    if (changedElsewhere > 0) {
+      void queryClient.invalidateQueries({ queryKey: bookingKeys.detail(bookingId) });
+    }
+  }, [changedElsewhere, queryClient, bookingId]);
   const branch = me?.branches_in_scope.find((item) => item.id === booking.branch_id);
   const home = booking.location_type === LocationType.HOME;
   // Only a BOOKED booking changes, for its own barber or a holder of the code at its branch (P3.BKG.06).
@@ -213,11 +226,16 @@ interface DetailsFormProps {
 }
 
 /** The inline edit of P3.BKG.06: only what changed is sent, with the `updated_at` the booking was read with. */
-function DetailsForm({ booking, onDone, onReload }: DetailsFormProps) {
+function DetailsForm({ booking: latest, onDone, onReload }: DetailsFormProps) {
   const t = useTranslations('booking.detail');
+  const tBanner = useTranslations('booking.drawer');
   const tAction = useTranslations('common.action');
   const tReload = useTranslations('settings.company');
-  const update = useUpdateBooking(booking.id);
+  const update = useUpdateBooking(latest.id);
+  // `booking` is the one the form was opened on (or last reloaded to); `latest` is what the cache holds now. They
+  // differ after an outside change (AD-RT-02): a clean form takes the new booking at once, a form with input keeps
+  // it and shows the banner with Reload, and a save still carries the `updated_at` the input was written on.
+  const [booking, setBooking] = useState(latest);
   const home = booking.location_type === LocationType.HOME;
   const [name, setName] = useState(booking.customer_name);
   const [address, setAddress] = useState(booking.home_address ?? '');
@@ -225,6 +243,21 @@ function DetailsForm({ booking, onDone, onReload }: DetailsFormProps) {
   const [errors, setErrors] = useState<Readonly<Record<string, FieldError>>>({});
   const [alert, setAlert] = useState<Refusal | null>(null);
   const [conflict, setConflict] = useState(false);
+
+  const dirty =
+    name !== booking.customer_name ||
+    (home && address !== (booking.home_address ?? '')) ||
+    (home && note !== (booking.home_address_note ?? ''));
+  const outside = latest.updated_at !== booking.updated_at;
+  const adopt = () => {
+    setBooking(latest);
+    setName(latest.customer_name);
+    setAddress(latest.home_address ?? '');
+    setNote(latest.home_address_note ?? '');
+    setErrors({});
+    setConflict(false);
+  };
+  if (outside && !dirty) adopt();
 
   const save = async () => {
     setAlert(null);
@@ -276,6 +309,24 @@ function DetailsForm({ booking, onDone, onReload }: DetailsFormProps) {
         void save();
       }}
     >
+      {outside && dirty && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-3"
+          data-testid="booking-updated-elsewhere"
+        >
+          <span>{tBanner('updatedElsewhere')}</span>
+          <Button
+            onClick={async () => {
+              await onReload();
+              adopt();
+            }}
+            data-testid="booking-updated-reload"
+          >
+            {tReload('reload')}
+          </Button>
+        </div>
+      )}
       {conflict && (
         <div className="flex flex-wrap items-center gap-3" data-testid="booking-conflict">
           <FormAlert problem={{ code: ErrorCode.CONFLICT, request_id: '' }} />

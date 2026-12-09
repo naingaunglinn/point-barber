@@ -8,6 +8,7 @@ import { BookingChannel, BookingStatus, LocationType, formatTime } from '@point/
 import { DataTable, type DataTableColumn, DataText, StatusBadge } from '@point/ui';
 
 import type { WholeItem } from '../../lib/calendar/day-model';
+import { useHighlighted } from '../../lib/calendar/use-highlight';
 
 // The List view (add-booking-calendar-views design D5 · AD-CAL-06 · AD-CAL-07 · AD-CMP-07 · AD-LIST-02): the
 // non-redacted bookings of the view in time order — start – end time, customer, services label of the language,
@@ -42,14 +43,7 @@ export function CalendarList({
 
   const timeOf = (row: WholeItem): string =>
     `${formatTime(row.starts_at, { locale })} – ${formatTime(row.ends_at, { locale })}`;
-  const timeCell = (row: WholeItem) => (
-    <span
-      data-testid="list-time"
-      className={row.status === BookingStatus.CANCELLED ? 'line-through' : undefined}
-    >
-      {timeOf(row)}
-    </span>
-  );
+  const timeCell = (row: WholeItem) => <TimeCell row={row} text={timeOf(row)} />;
   const services = (row: WholeItem): string =>
     (locale === 'en' ? row.services_label_en : row.services_label_mm) ?? '';
   const flags = (row: WholeItem) => (
@@ -135,5 +129,22 @@ export function CalendarList({
         }}
       />
     </div>
+  );
+}
+
+/** The time of a row: struck through when cancelled, `bg-accent` for 2,000 ms after another person's change (AD-RT-02). */
+function TimeCell({ row, text }: Readonly<{ row: WholeItem; text: string }>) {
+  const highlighted = useHighlighted(row.id);
+  const classes = [
+    row.status === BookingStatus.CANCELLED ? 'line-through' : '',
+    highlighted ? 'bg-accent' : '',
+    'transition-colors duration-150 motion-reduce:transition-none',
+  ]
+    .filter((name) => name !== '')
+    .join(' ');
+  return (
+    <span data-testid="list-time" className={classes}>
+      {text}
+    </span>
   );
 }

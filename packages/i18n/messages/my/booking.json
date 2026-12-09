@@ -51,7 +51,8 @@
     },
     "slot": {
       "pickAnotherBarber": "တခြား barber ရွေးမယ်"
-    }
+    },
+    "updatedElsewhere": "ခုနက ပြင်လိုက်ပါတယ် — ပြန်ဖွင့်ပါ"
   },
   "nav": {
     "title": "Booking များ",

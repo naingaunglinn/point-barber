@@ -65,12 +65,17 @@ import {
   useCalendarRoster,
   usePrefetchAdjacentDays,
 } from '../../../../lib/calendar/queries';
+import { BOOKING_CHANGE_EVENTS, calendarRealtimeMap } from '../../../../lib/calendar/realtime';
 import { rangeModelOf } from '../../../../lib/calendar/range-model';
 import { slotCellsOf } from '../../../../lib/calendar/slot-cells';
 import { type CalendarView, calendarUrl, parseCalendarUrl } from '../../../../lib/calendar/url-state';
+import { HighlightProvider, isOtherActor, useHighlight } from '../../../../lib/calendar/use-highlight';
 import { employeeOf, paramsOf } from '../../../../lib/calendar/view-state';
 import { stepOf, weekOf as weekDates } from '../../../../lib/calendar/week';
 import { useLeaveTypes } from '../../../../lib/leave-types/queries';
+import { bookingInAddress } from '../../../../lib/booking/address';
+import { announceChangedElsewhere } from '../../../../lib/booking/changed-elsewhere';
+import { useRealtime } from '../../../../lib/realtime/use-realtime';
 import { screenProblem } from '../../../../lib/pos/problem';
 import { defaultBranchId, useBranch } from '../../../../lib/session/branch';
 import { useCan } from '../../../../lib/session/grants';
@@ -159,6 +164,38 @@ export function CalendarScreen() {
       feed.data !== undefined &&
       roster.data !== undefined,
   );
+
+  // Realtime (AD-RT-01 · AD-RT-02 · design D6 / D7): the events refetch through the map; another person's booking
+  // change is marked for 2,000 ms and announced after the refetch, and a change to the booking whose drawer is open
+  // is handed to the drawer. The viewer's own change is neither marked nor announced.
+  const highlight = useHighlight();
+  const [announced, setAnnounced] = useState<string | null>(null);
+  const meUserId = me?.user.id;
+  const drawerBooking = bookingInAddress(search);
+  useRealtime(
+    calendarRealtimeMap({
+      onBooking: (envelope) => {
+        const id = envelope.entity_id;
+        if (id === null || !isOtherActor(envelope.actor_user_id, meUserId)) return;
+        highlight.mark(id);
+        setAnnounced(id);
+        if (id === drawerBooking && BOOKING_CHANGE_EVENTS.includes(envelope.event)) {
+          announceChangedElsewhere(id);
+        }
+      },
+    }),
+  );
+  const announcedItem =
+    announced === null
+      ? undefined
+      : feed.data?.find((item) => !item.redacted && item.id === announced);
+  const live =
+    announcedItem === undefined || announcedItem.redacted
+      ? ''
+      : t('live.updated', {
+          time: formatTime(announcedItem.starts_at, { locale }),
+          name: announcedItem.customer_name,
+        });
 
   // What the address says now; a change writes the whole of it, so nothing the user chose is lost.
   const state = {
@@ -484,7 +521,11 @@ export function CalendarScreen() {
           {tCommon('date.today')}
         </Button>
       </div>
-      {body}
+      {/* The polite live region (AD-A11Y-04): what changed, after the refetch. */}
+      <div role="status" aria-live="polite" className="sr-only" data-testid="calendar-live">
+        {live}
+      </div>
+      <HighlightProvider value={highlight.marked}>{body}</HighlightProvider>
     </div>
   );
 }

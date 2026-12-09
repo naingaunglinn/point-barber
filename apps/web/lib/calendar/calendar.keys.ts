@@ -33,6 +33,10 @@ function normalised(params: CalendarParams) {
 export const calendarKeys = {
   /** The root: invalidating it reloads the feed and the roster of every view. */
   all: ['calendar'] as const,
+  /** The feed of every parameter set — what a booking event invalidates (add-booking-calendar-views design D6). */
+  bookingsRoot: ['calendar', 'bookings'] as const,
+  /** The roster of every parameter set — what a schedule or leave event invalidates. */
+  rosterRoot: ['calendar', 'roster'] as const,
   /** P3.BKG.02 — the feed. */
   bookings: (params: CalendarParams) => ['calendar', 'bookings', normalised(params)] as const,
   /** P2.SHF.01 — the shifts, closures and leave blocks beside the feed (same parameters). */

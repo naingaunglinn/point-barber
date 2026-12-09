@@ -8,6 +8,7 @@ import { BookingChannel, BookingStatus, LocationType, formatTime } from '@point/
 import { Button, DataText, TONE_BORDER_CLASS, toneOfStatus } from '@point/ui';
 
 import type { WholeItem } from '../../lib/calendar/day-model';
+import { useHighlighted } from '../../lib/calendar/use-highlight';
 
 // A booking at the viewed branch (AD-CAL-02 · AD-CMP-05 · AD-CMP-06 · D-BKG-22 · D-SCH-03 · D-SVC-07 ·
 // AD-A11Y-03): the core from `starts_at` to `ends_at` with its time, the customer's name and the services label of
@@ -42,6 +43,8 @@ export function BookingBlock({
     .join(', ');
   // A cancelled booking (the status filter's Cancelled — #86): muted text, the time struck through (AD-CMP-05).
   const cancelled = item.status === BookingStatus.CANCELLED;
+  // Another person's change shows `bg-accent` for 2,000 ms (AD-RT-02); a 150 ms fade, none under reduced motion.
+  const highlighted = useHighlighted(item.id);
   const tone = TONE_BORDER_CLASS[toneOfStatus('bookings', item.status)];
   const core = (
     <>
@@ -73,7 +76,7 @@ export function BookingBlock({
       )}
     </>
   );
-  const coreClass = `flex min-h-0 flex-1 flex-col gap-0.5 overflow-hidden rounded-sm border border-border border-l-4 bg-card p-1 text-start ${tone} ${cancelled ? 'text-muted-foreground' : ''}`;
+  const coreClass = `flex min-h-0 flex-1 flex-col gap-0.5 overflow-hidden rounded-sm border border-border border-l-4 ${highlighted ? 'bg-accent' : 'bg-card'} p-1 text-start transition-colors duration-150 motion-reduce:transition-none ${tone} ${cancelled ? 'text-muted-foreground' : ''}`;
   return (
     <div data-testid="booking-block" data-booking={item.id} className="flex h-full flex-col">
       {before > 0 ? (

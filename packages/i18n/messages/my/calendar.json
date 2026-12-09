@@ -39,5 +39,8 @@
       "branch": "ဆိုင်ခွဲ",
       "status": "အခြေအနေ"
     }
+  },
+  "live": {
+    "updated": "Calendar ပြောင်းသွားပါပြီ — {time} {name}"
   }
 }

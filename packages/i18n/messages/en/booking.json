@@ -51,7 +51,8 @@
     },
     "slot": {
       "pickAnotherBarber": "Pick another barber"
-    }
+    },
+    "updatedElsewhere": "Updated just now — Reload"
   },
   "nav": {
     "title": "Bookings",
