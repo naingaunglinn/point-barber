@@ -250,6 +250,11 @@ import {
   visitListItemSchema,
   visitSchema,
   warningSchema,
+  notificationListSchema,
+  notificationSchema,
+  readAllBodySchema,
+  readAllResultSchema,
+  unreadCountSchema,
 } from '@point/shared';
 import { z } from 'zod';
 
@@ -2583,6 +2588,88 @@ const LIMIT_PARAMETER = {
   in: 'query',
   schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
 };
+// add-notifications-inbox task 6.11 — P8.NTF.01 – 05 as OpenAPI Part 8 writes them: the bell of the signed-in
+// user. All five are `x-permission: self`; the three writes carry the CSRF header.
+const NOTIFICATION_ID = { ...ID_PARAMETER };
+const NOTIFICATION_PATHS = {
+  '/notifications': {
+    get: {
+      tags: ['notifications'],
+      operationId: 'notificationList',
+      summary: 'Bell — my notifications (P8.NTF.01) — D-NTF-01, AD-NTF-01',
+      'x-permission': 'self',
+      parameters: [
+        { name: 'unread', in: 'query', schema: { type: 'boolean' } },
+        {
+          name: 'category',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'integer', enum: [1, 2, 3, 4, 5, 6] } },
+          style: 'form',
+          explode: true,
+        },
+        CURSOR_PARAMETER,
+        LIMIT_PARAMETER,
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('NotificationPage') },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/notifications/unread-count': {
+    get: {
+      tags: ['notifications'],
+      operationId: 'notificationUnreadCount',
+      summary: 'Unread count (P8.NTF.02)',
+      'x-permission': 'self',
+      responses: { '200': { description: 'OK', ...json('UnreadCount') }, '401': PROBLEM_RESPONSE },
+    },
+  },
+  '/notifications/read-all': {
+    post: {
+      tags: ['notifications'],
+      operationId: 'notificationReadAll',
+      summary: 'Mark all read (P8.NTF.04)',
+      'x-permission': 'self',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: false, ...json('ReadAllRequest') },
+      responses: {
+        '200': { description: 'OK', ...json('ReadAllResult') },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/notifications/{id}/read': {
+    post: {
+      tags: ['notifications'],
+      operationId: 'notificationRead',
+      summary: 'Mark one read (P8.NTF.03)',
+      'x-permission': 'self',
+      parameters: [NOTIFICATION_ID, X_REQUESTED_WITH],
+      responses: {
+        '200': { description: 'OK', ...json('Notification') },
+        '401': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/notifications/{id}': {
+    delete: {
+      tags: ['notifications'],
+      operationId: 'notificationDelete',
+      summary: 'Delete my notification (P8.NTF.05) — D-NTF-02',
+      'x-permission': 'self',
+      parameters: [NOTIFICATION_ID, X_REQUESTED_WITH],
+      responses: {
+        '204': { description: 'Deleted (soft — deleted_at); repeat → 204' },
+        '401': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
 const customerOk = { '200': { description: 'OK', ...json('Customer') } };
 const CUSTOMER_PATHS = {
   '/customers': {
@@ -3520,6 +3607,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...SEARCH_PATHS,
       ...LEAVE_TYPE_PATHS,
       ...LEAVE_PATHS,
+      ...NOTIFICATION_PATHS,
       ...TRANSFER_PATHS,
       ...PAYROLL_RUN_PATHS,
       ...COUNT_PATHS,
@@ -3533,6 +3621,12 @@ export function buildOpenApiDocument(version: string): JsonSchema {
     },
     components: {
       schemas: {
+        // add-notifications-inbox task 6.11 — P8.NTF.01 – 05.
+        Notification: schema(notificationSchema),
+        NotificationPage: schema(notificationListSchema),
+        ReadAllRequest: schema(readAllBodySchema, 'input'),
+        ReadAllResult: schema(readAllResultSchema),
+        UnreadCount: schema(unreadCountSchema),
         BranchAssignment: schema(branchAssignmentSchema),
         BranchSummary: schema(branchSummarySchema),
         Grant: schema(grantSchema),

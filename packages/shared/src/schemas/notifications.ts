@@ -5,8 +5,8 @@ import { listQuerySchema } from './list-query.js';
 import { wireDateTime } from './wire.js';
 
 // add-notifications-inbox design D8 · P8.NTF.01 / 02 · OpenAPI Part 8 `Notification`: the schemas of the
-// bell's reads. Request objects are plain z.object (CG-API-03); responses are strict. The write bodies
-// and the type schemas come with the later parts of the change.
+// bell's reads and the body of read-all. Request objects are plain z.object (CG-API-03); responses are strict.
+// The type schemas come with the notification-types part of the change.
 
 const CATEGORIES = Object.values(NotificationCategory);
 
@@ -57,3 +57,14 @@ export type NotificationList = z.infer<typeof notificationListSchema>;
 /** P8.NTF.02 — never capped by the server. */
 export const unreadCountSchema = z.strictObject({ count: z.int().min(0) });
 export type UnreadCount = z.infer<typeof unreadCountSchema>;
+
+/** P8.NTF.04 body: `up_to` (ISO 8601 with offset, default now). No body is `{}`. */
+export const readAllBodySchema = z.object({ up_to: wireDateTime.optional() }).default({});
+export type ReadAllBody = z.infer<typeof readAllBodySchema>;
+
+/** P8.NTF.04 answer: the rows changed and the caller's exact unread count afterwards. */
+export const readAllResultSchema = z.strictObject({
+  updated_count: z.int().min(0),
+  unread_count: z.int().min(0),
+});
+export type ReadAllResult = z.infer<typeof readAllResultSchema>;

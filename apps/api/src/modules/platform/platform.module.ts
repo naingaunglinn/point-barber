@@ -55,6 +55,11 @@ import { MailModule } from './mail/mail.module.js';
 import { NotificationCatalogue } from './notifications/notification-catalogue.js';
 import { NotificationInbox } from './notifications/notification-inbox.js';
 import { NotificationOnceLock } from './notifications/notification-once-lock.js';
+import {
+  NOTIFICATIONS_PURGE,
+  NOTIFICATIONS_PURGE_CRON,
+  NotificationsPurge,
+} from './notifications/notifications-purge.job.js';
 import { NotificationTypesSync } from './notifications/notification-types-sync.js';
 import { Notifications } from './notifications/notifications.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
@@ -288,6 +293,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     NotificationsRepository,
     NotificationTypesSync,
     NotificationOnceLock,
+    NotificationsPurge,
     RecipientDirectory,
     RecipientRules,
     Notifications,
@@ -416,6 +422,7 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly jobs: Jobs,
     private readonly clock: Clock,
     private readonly exportsPurge: ExportsPurge,
+    private readonly notificationsPurge: NotificationsPurge,
     private readonly uploadsPurge: UploadsPurge,
     private readonly integrityCheck: IntegrityCheck,
     private readonly exportSources: ExportSources,
@@ -426,6 +433,9 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
   onModuleInit(): void {
     this.jobs.register(EXPORTS_PURGE, () => this.exportsPurge.run(this.clock.now()));
     this.jobs.schedule(EXPORTS_PURGE, '0 * * * *');
+    // add-notifications-inbox design D7: the nightly purge of notifications older than 90 days.
+    this.jobs.register(NOTIFICATIONS_PURGE, () => this.notificationsPurge.run(this.clock.now()));
+    this.jobs.schedule(NOTIFICATIONS_PURGE, NOTIFICATIONS_PURGE_CRON);
     // add-attachments-upload design D11: the staging rule and the objects of deleted files, hourly on the hour.
     this.jobs.register(UPLOADS_PURGE, () => this.uploadsPurge.run(this.clock.now()));
     this.jobs.schedule(UPLOADS_PURGE, '0 * * * *');

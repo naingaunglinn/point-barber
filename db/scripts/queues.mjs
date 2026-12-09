@@ -19,6 +19,7 @@ export const QUEUE_OPTIONS = { retryLimit: 3, retryBackoff: true, deleteAfterSec
 // run share one queue (retry 3); its JOB_CATALOGUE row is there already, its handler and crons come with part A4.
 // add-backup-restore D3 · ADR-002: the morning watchdog of the backups (retry 3, 06:00); its handler and its cron come
 // with the notification part of that change (D).
+// add-notifications-inbox design D7: the nightly purge of notifications older than 90 days (retry 3, 02:00).
 export const QUEUES = {
   'email.send': QUEUE_OPTIONS,
   'auth.cleanup': QUEUE_OPTIONS,
@@ -39,4 +40,5 @@ export const QUEUES = {
   'stock.reconcile_levels': QUEUE_OPTIONS,
   'attendance.detect_exceptions': QUEUE_OPTIONS,
   'backup.watchdog': QUEUE_OPTIONS,
+  'notifications.purge': QUEUE_OPTIONS,
 };
