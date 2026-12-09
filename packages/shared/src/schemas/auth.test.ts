@@ -5,6 +5,7 @@ import { branchesQuerySchema } from './branches.js';
 import {
   googleStartQuerySchema,
   handoffBodySchema,
+  handoffConfirmBodySchema,
   otpRequestSchema,
   otpVerifySchema,
 } from './auth.js';
@@ -167,13 +168,23 @@ describe('handoffBodySchema (P1.AUTH.06 · add-android-shell task 1.1)', () => {
   );
 });
 
-describe('the one-time code (owner A, 08/Dec/2026 · task 1.1)', () => {
+describe('the one-time code and the confirm schemas (owner A+B, 08/Dec/2026 · task 1.1)', () => {
   it('the hand-off body takes an optional 43-character code', () => {
     expect(handoffBodySchema.parse({ verifier: VERIFIER, code: CHALLENGE }).code).toBe(CHALLENGE);
     expect(handoffBodySchema.parse({ verifier: VERIFIER }).code).toBeUndefined();
     for (const code of ['', 'short', `${CHALLENGE}A`, `${CHALLENGE.slice(1)}!`]) {
       expect(fieldErrors(handoffBodySchema, { verifier: VERIFIER, code })[0]?.field).toBe('code');
     }
+  });
+
+  it('the confirm body takes the decision continue or cancel, and nothing else', () => {
+    for (const decision of ['continue', 'cancel'] as const) {
+      expect(handoffConfirmBodySchema.parse({ decision })).toStrictEqual({ decision });
+    }
+    expect(fieldErrors(handoffConfirmBodySchema, { decision: 'maybe' })[0]).toMatchObject({
+      field: 'decision',
+    });
+    expect(fieldErrors(handoffConfirmBodySchema, {})[0]?.field).toBe('decision');
   });
 });
 

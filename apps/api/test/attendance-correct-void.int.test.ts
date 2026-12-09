@@ -115,6 +115,30 @@ describe('add-attendance-records · attendance · a correction changes times onl
     ]);
   });
 
+  it('the updated_at read from the record, with its milliseconds, is accepted as expected_updated_at (as the roster grid fix of Schedule Roster case 30)', async () => {
+    const id = await attendanceRecord(t.prisma, {
+      who: 'E004',
+      branch: B.B3,
+      in: T('09:00'),
+      out: T('10:00'),
+    });
+    await t.prisma.attendance_records.update({
+      where: { id },
+      data: { updated_at: new Date('2026-10-05T04:30:00.456Z') },
+    });
+    const read = await t.http.get(`/api/v1/attendance/records/${id}`).set('Cookie', hnin.cookie);
+    expect([read.status, read.body.updated_at]).toStrictEqual([
+      200,
+      '2026-10-05T11:00:00.456+06:30',
+    ]);
+    const res = await fix(id, {
+      clock_in_at: T('09:10'),
+      correction_reason: 'Door log',
+      expected_updated_at: read.body.updated_at,
+    });
+    expect(res.status).toBe(200);
+  });
+
   it('Scenario: Someone else saved first — a stale expected_updated_at is 409 conflict and nothing changes', async () => {
     const id = await attendanceRecord(t.prisma, {
       who: 'E004',
