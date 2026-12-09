@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
-import androidx.activity.EdgeToEdge
 import androidx.activity.OnBackPressedCallback
 import androidx.browser.customtabs.CustomTabsIntent
 import com.getcapacitor.Bridge
@@ -20,7 +19,6 @@ import com.getcapacitor.BridgeWebViewClient
 class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        EdgeToEdge.enable(this)
         val bridge = bridge ?: return
         val serverUrl = bridge.serverUrl ?: return
         bridge.webViewClient = PolicyWebViewClient(bridge, NavigationPolicy(serverUrl))
