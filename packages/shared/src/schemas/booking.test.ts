@@ -10,8 +10,11 @@ import {
   bookingDetailsUpdateSchema as details,
   bookingItemSchema,
   bookingSchema,
+  cancelRequestSchema as cancel,
   myBookingsQuerySchema as myQuery,
+  rescheduleDatesQuerySchema as datesQuery,
   rescheduleRequestSchema as reschedule,
+  rescheduleSlotsQuerySchema as slotsQuery,
 } from './booking.js';
 
 // add-staff-booking task 2.1 — the P3.BKG.03 – 06 schemas at each bound (API Part 3 v1.4 · OpenAPI `BookingCreate` ·
@@ -322,7 +325,7 @@ describe('the Booking answer (OpenAPI `Booking`, `BookingCreated`)', () => {
   });
 });
 
-// add-booking-reschedule-cancel task 1.2 — the P3.BKG.07 / 08 schemas (OpenAPI `RescheduleRequest` · design D3 · D5 · RC-1 ★ · API-ERR-03).
+// add-booking-reschedule-cancel task 1.2 — the P3.BKG.07 / 08 / 11 / 12 schemas (OpenAPI `RescheduleRequest` · design D3 · D5 · RC-1 ★ · API-ERR-03).
 const ID2 = '0199b2a4-6c00-7000-8000-000000000002';
 const UPDATED = '2026-10-05T09:30:00.123+06:30';
 const move = (change: Record<string, unknown> = {}) => ({
@@ -391,6 +394,69 @@ describe('rescheduleRequestSchema — the body (P3.BKG.07 / 08)', () => {
     ]);
     expect(fails(reschedule, move({ expected_total_amount: -1 }))).toStrictEqual([
       'expected_total_amount:too_small',
+    ]);
+  });
+});
+
+describe('cancelRequestSchema — the body (P3.BKG.09 · API-DATA-11)', () => {
+  it('Scenario: No reason names reason_id', () => {
+    expect(fails(cancel, {})).toStrictEqual(['reason_id:invalid_type']);
+  });
+
+  it('Scenario: A note of 1,000 passes, 1,001 is too_big with the maximum', () => {
+    expect(cancel.safeParse({ reason_id: ID, note: 'x'.repeat(1_000) }).success).toBe(true);
+    const long = cancel.safeParse({ reason_id: ID, note: 'x'.repeat(1_001) });
+    expect(long.success).toBe(false);
+    expect(long.error?.issues[0]).toMatchObject({
+      code: 'too_big',
+      maximum: 1_000,
+      path: ['note'],
+    });
+  });
+
+  it('Scenario: A null or missing note is allowed (the domain checks requires_note)', () => {
+    expect(cancel.safeParse({ reason_id: ID, note: null }).success).toBe(true);
+    expect(cancel.safeParse({ reason_id: ID }).success).toBe(true);
+  });
+});
+
+describe('rescheduleDatesQuerySchema / rescheduleSlotsQuerySchema — P3.BKG.11 / 12', () => {
+  it('Scenario: neither keep nor item is allowed — every item is kept (RC-1 ★)', () => {
+    const parsed = slotsQuery.parse({ date: '2026-10-05' });
+    expect([parsed.keep, parsed.item]).toStrictEqual([[], []]);
+    expect(parsed.employee_id).toBeUndefined();
+    expect(parsed.location_type).toBeUndefined();
+  });
+
+  it('Scenario: keep and item repeat; one value is a list of one', () => {
+    const parsed = slotsQuery.parse({
+      date: '2026-10-05',
+      keep: [ID, ID2],
+      item: `${ID}:${ID2}`,
+    });
+    expect(parsed.keep).toStrictEqual([ID, ID2]);
+    expect(parsed.item).toStrictEqual([`${ID}:${ID2}`]);
+  });
+
+  it('Scenario: a keep that is no uuid, an item off the pattern and a missing date are refused', () => {
+    expect(fails(slotsQuery, { date: '2026-10-05', keep: 'x' })).toStrictEqual([
+      'keep.0:invalid_format',
+    ]);
+    expect(fails(slotsQuery, { date: '2026-10-05', item: 'x' })).toStrictEqual([
+      'item.0:invalid_format',
+    ]);
+    expect(fails(slotsQuery, {})).toStrictEqual(['date:invalid_type']);
+  });
+
+  it('Scenario: location_type reads digits and takes 1 or 2 only', () => {
+    expect(slotsQuery.parse({ date: '2026-10-05', location_type: '2' }).location_type).toBe(HOME);
+    expect(slotsQuery.safeParse({ date: '2026-10-05', location_type: '3' }).success).toBe(false);
+  });
+
+  it('Scenario: the date strip refuses to before from', () => {
+    expect(datesQuery.safeParse({ from: '2026-10-05', to: '2026-10-19' }).success).toBe(true);
+    expect(fails(datesQuery, { from: '2026-10-06', to: '2026-10-05' })).toStrictEqual([
+      'to:custom',
     ]);
   });
 });
