@@ -107,6 +107,14 @@ export {
 } from './components/DataTable/DataTable';
 export { DateInput, type DateInputProps } from './components/DateInput/DateInput';
 export {
+  PermissionMatrix,
+  type MatrixLevel,
+  type PermissionMatrixBox,
+  type PermissionMatrixGroup,
+  type PermissionMatrixProps,
+  type PermissionMatrixRow,
+} from './components/PermissionMatrix/PermissionMatrix';
+export {
   EligibilityGrid,
   type EligibilityGridCell,
   type EligibilityGridProps,

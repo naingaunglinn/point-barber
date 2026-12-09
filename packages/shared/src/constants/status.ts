@@ -163,6 +163,10 @@ export const AdjustmentReasonStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type AdjustmentReasonStatus =
   (typeof AdjustmentReasonStatus)[keyof typeof AdjustmentReasonStatus];
 
+/** part1 — roles.status. */
+export const RoleStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
+export type RoleStatus = (typeof RoleStatus)[keyof typeof RoleStatus];
+
 /** The constants by table name — the key the status map and the language keys use. */
 export const STATUS_BY_TABLE = {
   bookings: BookingStatus,
@@ -201,6 +205,8 @@ export const STATUS_BY_TABLE = {
   commission_plans: CommissionPlanStatus,
   // add-product-catalogue — the stock adjustment reasons' INACTIVE (disabled) badge (design D11 · D-STK-05).
   stock_adjustment_reasons: AdjustmentReasonStatus,
+  // add-role-permission-matrix — the role list's INACTIVE (archived) badge (design D9 · AD-CMP-05).
+  roles: RoleStatus,
 } as const;
 
 export type StatusTable = keyof typeof STATUS_BY_TABLE;
@@ -215,10 +221,6 @@ export type StatusCode<T extends StatusTable> =
 /** part1 — companies.status (add-company-profile — `Company.status`, P1.CO.01). */
 export const CompanyStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
 export type CompanyStatus = (typeof CompanyStatus)[keyof typeof CompanyStatus];
-
-/** part1 — roles.status. */
-export const RoleStatus = { INACTIVE: 0, ACTIVE: 1 } as const;
-export type RoleStatus = (typeof RoleStatus)[keyof typeof RoleStatus];
 
 /** part1 — employee_roles.scope_type; COMPANY reaches every branch, also later ones. */
 export const ScopeType = { COMPANY: 1, BRANCHES: 2 } as const;

@@ -136,9 +136,13 @@ const QUERY_KEY_RULES = [
 
 /**
  * Files that may update optimistically (CG-UI-08: trivial, reversible UI state — notification read, panel
- * collapsed, column settings). None yet; the change that adds one lists it here.
+ * collapsed, column settings). The change that adds one lists it here.
  */
-const ON_MUTATE_ALLOWED = [];
+const ON_MUTATE_ALLOWED = [
+  // add-notifications-inbox design D12 · AD-PERF-04: read, read all and delete of the bell update the cache at
+  // once, put it back when the request fails and load it again when it settles.
+  'apps/web/lib/notifications/mutations.ts',
+];
 
 /** One `no-restricted-syntax` list for a set of files — a later object replaces the whole rule. */
 function syntax({ functions = true, radix = false, queryKey = true, onMutate = false } = {}) {

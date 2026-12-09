@@ -15,6 +15,7 @@ import { AttachmentReads } from './attachments/attachment-reads.js';
 import { AttachmentUploads } from './attachments/attachment-uploads.js';
 import { AttachmentsController } from './attachments/attachments.controller.js';
 import { EXPORTS_PURGE, ExportsPurge } from './attachments/exports-purge.job.js';
+import { UPLOADS_PURGE, UploadsPurge } from './attachments/uploads-purge.job.js';
 import { Attachments } from './attachments/attachments.service.js';
 import { ReceiptFilesLock } from './attachments/receipt-files-lock.js';
 import { UploaderNames } from './attachments/uploader-names.js';
@@ -206,6 +207,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     RestoreLock,
     // add-jobs-panel — the two jobs of this change: exports.purge (D5) and integrity.check_weekly (D7).
     ExportsPurge,
+    UploadsPurge,
     ReferenceCheckRepository,
     ReferenceCheck,
     BucketCheck,
@@ -398,6 +400,7 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly jobs: Jobs,
     private readonly clock: Clock,
     private readonly exportsPurge: ExportsPurge,
+    private readonly uploadsPurge: UploadsPurge,
     private readonly integrityCheck: IntegrityCheck,
     private readonly exportSources: ExportSources,
     private readonly exportRun: ExportRunJob,
@@ -407,6 +410,9 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
   onModuleInit(): void {
     this.jobs.register(EXPORTS_PURGE, () => this.exportsPurge.run(this.clock.now()));
     this.jobs.schedule(EXPORTS_PURGE, '0 * * * *');
+    // add-attachments-upload design D11: the staging rule and the objects of deleted files, hourly on the hour.
+    this.jobs.register(UPLOADS_PURGE, () => this.uploadsPurge.run(this.clock.now()));
+    this.jobs.schedule(UPLOADS_PURGE, '0 * * * *');
     // One export at a time in a process: a 50,000-row file is built in memory (design D3 / D4).
     this.jobs.register(
       EXPORT_RUN,
