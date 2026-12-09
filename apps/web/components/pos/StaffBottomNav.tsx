@@ -23,6 +23,7 @@ import { useAttendanceQrAccess } from '../../lib/attendance/access';
 import { openBookingDrawer } from '../../lib/booking/open';
 import { useCustomerAccess } from '../../lib/customers/access';
 import { useHasEmployeeCode } from '../../lib/employees/access';
+import { useHasRoleCode } from '../../lib/roles/access';
 import { useInboxTabs } from '../../lib/inbox/registry';
 import { useInboxTotal } from '../../lib/inbox/counts';
 import { useHasLeaveCode } from '../../lib/leave/access';
@@ -55,6 +56,8 @@ import { useWebsiteScreens, websiteScreenOf } from '../website/website-nav';
 // leave code and no schedule code opens Team on Leave. *My leave* is in the user menu and More. Employees
 // (add-employee-management design D12 · AD-NAV-02) is its item for every holder of an `employee.*` code; its
 // screens live at `/employees`, outside `/team`, and keep the module highlighted.
+// Roles (add-role-permission-matrix design D9 · AD-NAV-02) is its item for every holder of a `role.*` code; its
+// screens live at `/roles`, outside `/team`, and keep the module highlighted.
 // Money (add-commission-plans design D9 · AD-NAV-02 · "Shared pieces" — the first Money change to merge
 // creates it) sits before Website, shown when any of its items is: Commission plans needs a `commission.*`
 // code at company scope (P5-RULE-01).
@@ -83,6 +86,7 @@ export function useStaffRail(): {
   const attendanceQr = useAttendanceQrAccess().any;
   const leaves = useHasLeaveCode();
   const employees = useHasEmployeeCode();
+  const roles = useHasRoleCode();
   const reports = useHasReports();
   const approvals = useInboxTabs().length > 0;
   const approvalsTotal = useInboxTotal();
@@ -90,6 +94,7 @@ export function useStaffRail(): {
     ...(schedules ? [{ key: 'schedule', label: tTeam('schedule'), href: '/team/schedule' }] : []),
     ...(leaves ? [{ key: 'leave', label: tTeam('leave'), href: '/team/leave' }] : []),
     ...(employees ? [{ key: 'employees', label: tTeam('employees'), href: '/employees' }] : []),
+    ...(roles ? [{ key: 'roles', label: tTeam('roles'), href: '/roles' }] : []),
     // Team › Attendance › Branch QR (add-attendance-clock design D10 · AD-NAV-02): `attendance_qr.view⁺`.
     ...(attendanceQr
       ? [{ key: 'attendanceQr', label: tTeam('attendanceQr'), href: '/team/attendance/qr' }]
@@ -212,7 +217,9 @@ export function useStaffRail(): {
               ? 'customers'
               : stock !== undefined
                 ? 'stock'
-                : pathname.startsWith('/team') || pathname.startsWith('/employees')
+                : pathname.startsWith('/team') ||
+                    pathname.startsWith('/employees') ||
+                    pathname.startsWith('/roles')
                   ? 'team'
                   : pathname.startsWith('/reports')
                     ? 'reports'
@@ -229,13 +236,15 @@ export function useStaffRail(): {
         ? 'today'
         : pathname.startsWith('/employees')
           ? 'employees'
-          : pathname.startsWith('/team/leave')
-            ? 'leave'
-            : pathname.startsWith('/team/attendance')
-              ? 'attendanceQr'
-              : pathname.startsWith('/team')
-                ? 'schedule'
-                : (stock?.key ?? money?.key ?? website?.key ?? setting?.key),
+          : pathname.startsWith('/roles')
+            ? 'roles'
+            : pathname.startsWith('/team/leave')
+              ? 'leave'
+              : pathname.startsWith('/team/attendance')
+                ? 'attendanceQr'
+                : pathname.startsWith('/team')
+                  ? 'schedule'
+                  : (stock?.key ?? money?.key ?? website?.key ?? setting?.key),
   };
 }
 

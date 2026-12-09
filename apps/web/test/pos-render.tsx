@@ -41,11 +41,14 @@ export function renderPos(
     me = meOf(),
     branchId = IDS.B3,
     locale = 'en',
+    now,
     realtime,
   }: {
     readonly me?: MeResponse;
     readonly branchId?: string;
     readonly locale?: Locale;
+    /** The fixed clock of the render; the fixture day 10:42 AM unless given. */
+    readonly now?: string;
     /** A fake realtime client: the page's one socket, mounted as `SessionLayer` mounts it. */
     readonly realtime?: RealtimeClient;
   } = {},
@@ -70,6 +73,6 @@ export function renderPos(
         </UnsavedChangesProvider>
       </BranchProvider>
     </GrantsProvider>,
-    { client, locale },
+    { client, locale, ...(now === undefined ? {} : { now }) },
   );
 }

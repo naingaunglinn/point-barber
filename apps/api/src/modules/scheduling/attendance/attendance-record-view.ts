@@ -7,6 +7,7 @@ import {
   ClockOutSource,
   ManualReason,
   toMmtIso,
+  toMmtIsoMillis,
 } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
@@ -133,7 +134,8 @@ export class AttendanceRecordView {
           })),
         warnings: warnings.map((warning) => ({ ...warning })),
         created_at: toMmtIso(row.created_at),
-        updated_at: toMmtIso(row.updated_at),
+        // Echoed by the client as `expected_updated_at`, which the write compares to the millisecond (API-IDEM-04).
+        updated_at: toMmtIsoMillis(row.updated_at),
       };
     });
   }
