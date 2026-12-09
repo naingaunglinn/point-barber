@@ -109,15 +109,12 @@ describe('add-public-website-pages · P8.PUB.01 · The site payload', () => {
     });
 
     afterEach(async () => {
-      // hard-delete: CG-TEST-09 — the settings and photos of one scenario must not reach the next
-      await s.prisma.settings.deleteMany({
-        where: {
-          company_id: companyId,
-          key: {
-            in: ['site.about_title', 'site.about_text', 'site.about_attachment_id', 'site.gallery'],
-          },
-        },
-      });
+      // A setting row is never deleted (D-DAT-05 — settings_history keeps a foreign key to it and is append-only):
+      // the keys go back to their defaults, which read as "not set".
+      await setSetting('site.about_title', { mm: '', en: null });
+      await setSetting('site.about_text', { mm: '', en: null });
+      await setSetting('site.about_attachment_id', null);
+      await setSetting('site.gallery', []);
       // hard-delete: CG-TEST-09 — the site photos of one scenario
       await s.prisma.attachments.deleteMany({
         where: { entity_type: 'site', entity_id: companyId },
