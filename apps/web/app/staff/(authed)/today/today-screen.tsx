@@ -10,6 +10,7 @@ import { EarningsTile } from '../../../../components/earnings/EarningsTile';
 import { ClockChip } from '../../../../components/attendance/ClockChip';
 import { StaffOfflineBanner } from '../../../../components/pos/OfflineHelp';
 import { TodayList } from '../../../../components/pos/TodayList';
+import { InstallTip } from '../../../../components/pwa/InstallTip';
 import { TodayTransfers } from '../../../../components/transfers/TodayTransfers';
 import { screenProblem } from '../../../../lib/pos/problem';
 import { useOpenVisits } from '../../../../lib/pos/queries';
@@ -42,6 +43,8 @@ export function TodayScreen() {
         />
       </div>
       <ClockChip />
+      {/* The first-login install tip (add-pwa-install PW10 · AD-LOGIN-05): a card in the content, above the visits list. */}
+      <InstallTip />
       <TodayList
         visits={visits.data}
         error={visits.isError ? screenProblem(visits.error) : null}

@@ -8,14 +8,15 @@ fails.
 describes the nightly stopgap of the pilot server. The rest describe the pilot server as it runs
 (`add-staging-deploy`).
 
-| Runbook                                      | Use it to                                                            |
-| -------------------------------------------- | -------------------------------------------------------------------- |
-| [`install.md`](install.md)                   | Set up a new server and start the stack for the first time           |
-| [`deploy.md`](deploy.md)                     | Put a new release on the server                                      |
-| [`rollback.md`](rollback.md)                 | Go back to a release the server ran before                           |
-| [`uptime-alert.md`](uptime-alert.md)         | Act on a down alert or a Sentry e-mail; set the monitors up          |
-| [`backup-restore.md`](backup-restore.md)     | The nightly pilot dump; take a backup by hand; restore one           |
-| [`secrets-rotation.md`](secrets-rotation.md) | Change a password, an internal key, a provider key or the deploy key |
+| Runbook                                        | Use it to                                                            |
+| ---------------------------------------------- | -------------------------------------------------------------------- |
+| [`install.md`](install.md)                     | Set up a new server and start the stack for the first time           |
+| [`deploy.md`](deploy.md)                       | Put a new release on the server                                      |
+| [`rollback.md`](rollback.md)                   | Go back to a release the server ran before                           |
+| [`uptime-alert.md`](uptime-alert.md)           | Act on a down alert or a Sentry e-mail; set the monitors up          |
+| [`backup-restore.md`](backup-restore.md)       | The nightly pilot dump; take a backup by hand; restore one           |
+| [`secrets-rotation.md`](secrets-rotation.md)   | Change a password, an internal key, a provider key or the deploy key |
+| [`install-staff-app.md`](install-staff-app.md) | Put the staff app on a phone's Home Screen; replace the app icons    |
 
 ## The stack
 
