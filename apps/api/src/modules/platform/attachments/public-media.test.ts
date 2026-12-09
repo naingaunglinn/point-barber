@@ -49,7 +49,7 @@ function setup(rows: AttachmentRow[], options: { staff?: boolean; objects?: stri
       findLive: (id: string) => Promise.resolve(rows.find((r) => r.id === id) ?? null),
     } as Attachments,
     rules,
-    { hasValidSession: () => Promise.resolve(options.staff === true) } as StaffSessions,
+    { hasValidSession: () => Promise.resolve(options.staff === true) } as unknown as StaffSessions,
     storage as unknown as StorageService,
     { warn } as unknown as Logger,
   );

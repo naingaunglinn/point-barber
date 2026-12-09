@@ -19,7 +19,8 @@ const AUNG: FixturePerson = 'E004';
 const MIN: FixturePerson = 'E005';
 const NAING: FixturePerson = 'E006';
 const UNKNOWN = '0199a3f2-7c1e-7b3a-9d4e-2f6a8c1b5e70';
-const IP = '::ffff:127.0.0.1';
+// The address the limiter keys on: the socket peer without the `::ffff:` prefix of an IPv4-mapped address.
+const IP = '127.0.0.1';
 const MEDIA = '/api/v1/public/media';
 
 let s: SeededApp;
