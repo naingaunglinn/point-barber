@@ -10,6 +10,8 @@ export const posKeys = {
   visit: (id: string) => ['visit', id] as const,
   collectors: (saleId: string) => ['sale', saleId, 'collectors'] as const,
   services: (branchId: string | undefined) => ['services', branchId, 'simple'] as const,
+  /** Every service sold at the branch, option services included (the picker of a sale's lines). */
+  offered: (branchId: string | undefined) => ['services', branchId, 'offered'] as const,
   categories: ['service-categories'] as const,
   paymentMethods: ['payment-methods'] as const,
   quote: (

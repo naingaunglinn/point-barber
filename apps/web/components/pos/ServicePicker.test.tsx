@@ -64,8 +64,10 @@ const quoted = (s: ServiceListItemDto, price: number): QuoteItemDto =>
   }) as QuoteItemDto;
 const QUOTE = [quoted(SERVICES[0]!, 8000), quoted(SERVICES[1]!, 3000), quoted(SERVICES[2]!, 2000)];
 
+const onPickOption = vi.fn();
 function picker(extra: Partial<Parameters<typeof ServicePicker>[0]> = {}) {
   const onPick = vi.fn();
+  onPickOption.mockReset();
   renderStaff(
     <ServicePicker
       open
@@ -75,6 +77,7 @@ function picker(extra: Partial<Parameters<typeof ServicePicker>[0]> = {}) {
       quote={QUOTE}
       pending={false}
       onPick={onPick}
+      onPickOption={onPickOption}
       {...extra}
     />,
   );
@@ -104,9 +107,38 @@ describe('ServicePicker (task 11.4)', () => {
     expect(screen.getByText('Haircut')).toBeTruthy();
   });
 
-  it('an option service is not offered in this change', () => {
+  it('Scenario: Hair colour — an option service shows its name and its duration, no price, and a tap opens its option picker', () => {
     picker();
+    const row = screen.getByTestId(`pick-${SERVICES[3]?.id}`);
+    expect(row.textContent).toBe('Colour1 h');
+    fireEvent.click(row);
+    expect(onPickOption).toHaveBeenCalledWith(SERVICES[3]);
+  });
+
+  it('an option service whose combinations differ in length shows the range', () => {
+    const ranged = { ...SERVICES[3]!, duration_range: { min: 90, max: 120 } };
+    picker({ services: [ranged] });
+    expect(screen.getByTestId(`pick-${ranged.id}`).textContent).toBe('Colour1 h 30 min – 2 h');
+  });
+
+  it('Scenario: Not offered where it is not sold — an option service unpriced at the branch is not a row', () => {
+    const B1 = '0199a3f2-0000-7000-8001-0000000000b1';
+    picker({
+      services: [{ ...SERVICES[3]!, unpriced_branch_ids: [B1] }, SERVICES[0]!],
+      branchId: B1,
+    });
     expect(screen.queryByText('Colour')).toBeNull();
+    expect(screen.getByText('Haircut')).toBeTruthy();
+  });
+
+  it('after COMPLETE an option service asks "Why was this added?" first, then hands its reason on', async () => {
+    picker({ askReason: true });
+    fireEvent.click(screen.getByTestId(`pick-${SERVICES[3]?.id}`));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(onPickOption).not.toHaveBeenCalled();
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'Forgot' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add' }));
+    await vi.waitFor(() => expect(onPickOption).toHaveBeenCalledWith(SERVICES[3], 'Forgot'));
   });
 
   it('search narrows the list, in Myanmar too', () => {

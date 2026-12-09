@@ -30,6 +30,7 @@ import { type PriceChange, PriceOverrideDialog } from './PriceOverrideDialog';
 // of a `price_overridden` item shows the list price struck through before the charged price, the flag "Price
 // changed" and the reason, to every reader; "Change price" (named with its line, like Remove) shows only where
 // `Sale.actions.override_price` allows it (`canChangePrice`) and opens the price dialog.
+// An option line (add-option-services task 7.3 · AD-POS-04) also has "Change option" while `canEdit`, named with its line.
 
 export interface SaleLinesProps {
   readonly items: readonly SaleItemDto[];
@@ -47,6 +48,11 @@ export interface SaleLinesProps {
   readonly onChangePrice?: (item: SaleItemDto, change: PriceChange) => Promise<boolean>;
   /** The refusal of the last price request, shown inside the dialog. */
   readonly priceProblem?: ScreenProblem | null;
+  /**
+   * "Change option" (add-option-services task 7.3 · AD-POS-04): shown on an active option line (one with a
+   * `service_variant_id`) while `canEdit`; the screen opens the option picker for it.
+   */
+  readonly onChangeOption?: (item: SaleItemDto) => void;
 }
 
 export function SaleLines({
@@ -59,9 +65,11 @@ export function SaleLines({
   canChangePrice = false,
   onChangePrice,
   priceProblem = null,
+  onChangeOption,
 }: SaleLinesProps) {
   const t = useTranslations('pos.lines');
   const tPrice = useTranslations('pos.price');
+  const tOption = useTranslations('pos.option');
   const tProduct = useTranslations('pos.product');
   const format = useFormat('SaleLines');
   const locale = useLocale() as 'my' | 'en';
@@ -180,6 +188,16 @@ export function SaleLines({
                       }}
                     >
                       {tPrice('change')}
+                    </Button>
+                  )}
+                  {canEdit && onChangeOption !== undefined && item.service_variant_id !== null && (
+                    <Button
+                      variant="ghost"
+                      aria-label={[tOption('change'), service].join(' ')}
+                      data-testid="option-change"
+                      onClick={() => onChangeOption(item)}
+                    >
+                      {tOption('change')}
                     </Button>
                   )}
                   {canEdit && (
