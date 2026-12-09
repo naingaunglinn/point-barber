@@ -1,0 +1,46 @@
+{
+  "title": "Book a haircut",
+  "steps": {
+    "branch": "Branch",
+    "services": "Services",
+    "barber": "Barber",
+    "time": "Time",
+    "details": "Details",
+    "confirm": "Confirm"
+  },
+  "leave": {
+    "title": "Leave booking?",
+    "body": "Your selections are kept for this visit.",
+    "keep": "Keep booking",
+    "leave": "Leave"
+  },
+  "resume": {
+    "title": "Continue your booking?",
+    "body": "You started a booking earlier in this visit.",
+    "continue": "Continue",
+    "fresh": "Start again"
+  },
+  "summary": {
+    "title": "Your booking",
+    "empty": "Nothing chosen yet.",
+    "branch": "Branch",
+    "services": "Services",
+    "barber": "Barber",
+    "when": "Date and time",
+    "transport": "Transport fee",
+    "transportNote": "Includes {fee} transport fee for home service",
+    "total": "Total",
+    "change": "Change",
+    "show": "Show summary",
+    "barOne": "1 service · {duration} · {total}",
+    "barMany": "{count} services · {duration} · {total}"
+  },
+  "continue": "Continue",
+  "missing": {
+    "branch": "Choose a branch",
+    "services": "Choose a service",
+    "barber": "Choose a barber",
+    "time": "Choose a time",
+    "details": "Enter your name and phone"
+  }
+}

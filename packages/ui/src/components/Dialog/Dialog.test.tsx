@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react';
-import { useState, type ReactElement } from 'react';
+import { createRef, useState, type ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { FormatProvider } from '../../providers/format';
@@ -164,5 +164,34 @@ describe('Dialog', () => {
   it('can be an alertdialog for a question', () => {
     renderIntl(<Dialog open onOpenChange={() => {}} title={TITLE} role="alertdialog" />);
     expect(screen.getByRole('alertdialog', { name: TITLE })).toBeDefined();
+  });
+
+  it('size="wide" fills the screen below 768 px and is up to 1,040 px wide from 768 px; the title can take the focus', () => {
+    const ref = createRef<HTMLHeadingElement>();
+    renderIntl(
+      <Dialog
+        open
+        onOpenChange={() => {}}
+        title={TITLE}
+        size="wide"
+        headingRef={ref}
+        footer={<span>{SEND}</span>}
+      >
+        {BODY}
+      </Dialog>,
+    );
+    const classes = screen.getByRole('dialog').className.split(' ');
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        'max-md:inset-0',
+        'max-md:h-dvh',
+        'md:max-w-[1040px]',
+        'md:max-h-[90vh]',
+      ]),
+    );
+    expect(classes).not.toContain('md:max-w-lg');
+    act(() => ref.current?.focus());
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: TITLE }));
+    expect(screen.getByText(SEND).parentElement?.className).toBe('shrink-0');
   });
 });

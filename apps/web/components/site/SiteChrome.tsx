@@ -6,6 +6,7 @@ import type { Locale } from '@point/i18n';
 import { getSite } from '../../lib/site/loaders';
 import { AnnouncementBar } from './AnnouncementBar';
 import { SiteContactsProvider } from './SiteContacts';
+import { BookingModalHost } from './booking/BookingModalHost';
 import { SiteFooter } from './SiteFooter';
 import { SiteHeader } from './SiteHeader';
 
@@ -30,6 +31,7 @@ export async function SiteChrome({
         <SiteContactsProvider branches={site.branches}>{children}</SiteContactsProvider>
       </main>
       <SiteFooter locale={locale} site={site} />
+      <BookingModalHost locale={locale} branches={site.branches} />
     </>
   );
 }
