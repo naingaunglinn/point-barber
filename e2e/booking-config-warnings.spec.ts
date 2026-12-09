@@ -149,7 +149,10 @@ test.describe('add-booking-config-warnings · the booking warnings on the screen
       .trim()
       .split('\n')
       .filter((row) => row !== '')
-      .map((row) => row.split('|') as [string, string, string]);
+      .map((row) => {
+        const [id = '', to = '', home = ''] = row.split('|');
+        return { id, to, home };
+      });
     const { context, page } = await pageAs(browser, hnin, DESKTOP);
     try {
       await page.goto('/settings/eligibility');
@@ -166,14 +169,14 @@ test.describe('add-booking-config-warnings · the booking warnings on the screen
       await expect(line).toContainText('Ko Min · Haircut · Open booking');
     } finally {
       // Ko Min's Haircut rows go back to what they were: the rows the save added are removed, the others reopened.
-      const before = rows.map(([id]) => `'${id}'`).join(', ');
+      const before = rows.map(({ id }) => `'${id}'`).join(', ');
       sql(
         (before === ''
           ? ''
           : `DELETE FROM employee_service_eligibilities WHERE employee_id = '${KO_MIN}' AND service_id = ${SERVICE('Haircut')} AND id NOT IN (${before});`) + // hard-delete: CG-TEST-09 — test set-up: the row the un-tick added
           rows
             .map(
-              ([id, to, home]) =>
+              ({ id, to, home }) =>
                 `UPDATE employee_service_eligibilities SET effective_to = ${to === '' ? 'NULL' : `'${to}'`}, home_allowed = ${home === 't' ? 'true' : 'false'} WHERE id = '${id}';`,
             )
             .join(''),
