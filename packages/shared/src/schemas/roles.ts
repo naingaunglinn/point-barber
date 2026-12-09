@@ -68,8 +68,9 @@ export const roleUpdateSchema = z.object({
 export const rolePermissionsSchema = z.object({ permission_codes: permissionCodes });
 
 /**
- * P1.EMP.11 body (F-P1-02 · RM11): `scope_type` 2 needs 1 – 20 distinct branch ids (`too_small` when
- * none), 1 needs none (`invalid_value` on `branch_ids` when a list is sent).
+ * P1.EMP.11 body (F-P1-02 · RM11): `scope_type` 2 needs 1 – 20 branch ids (`too_small` when none;
+ * the same id twice is stored once, the service de-duplicates), 1 needs none (`invalid_value` on
+ * `branch_ids` when a list is sent).
  */
 export const roleAssignSchema = z
   .object({
@@ -88,8 +89,6 @@ export const roleAssignSchema = z
           input: ids,
           path: ['branch_ids'],
         });
-      } else if (new Set(ids).size !== ids.length) {
-        ctx.addIssue({ code: 'invalid_value', values: [], input: ids, path: ['branch_ids'] });
       }
     } else if (ids !== undefined) {
       ctx.addIssue({ code: 'invalid_value', values: [], input: ids, path: ['branch_ids'] });
