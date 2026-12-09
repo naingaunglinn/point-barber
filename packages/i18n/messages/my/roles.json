@@ -11,6 +11,10 @@
       "status": "အခြေအနေ"
     }
   },
+  "action": {
+    "create": "ဖန်တီးမယ်",
+    "archive": "Archive လုပ်မယ်"
+  },
   "badge": {
     "companyAdmin": "Company admin"
   },
@@ -45,6 +49,7 @@
   },
   "archivedNote": "ဒီ role ကို archive လုပ်ပြီးပါပြီ။ ကြည့်လို့ရပါတယ်၊ မပြင်နိုင်တော့ပါ။",
   "archive": {
+    "title": "Role Archive လုပ်မယ်",
     "consequence": "{name} ကို archive လုပ်ရင် မှတ်တမ်းကျန်မယ်။ တစ်ယောက်ယောက်ကို ထပ်မပေးနိုင်တော့ပါ။",
     "inUse": "ဒီ role ကို ဝန်ထမ်း {count} ယောက် ကိုင်ထားဆဲပါ။ သူတို့ဆီက အရင်ရုပ်သိမ်းပါ။"
   },

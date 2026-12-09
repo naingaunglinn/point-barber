@@ -11,6 +11,10 @@
       "status": "Status"
     }
   },
+  "action": {
+    "create": "Create",
+    "archive": "Archive"
+  },
   "badge": {
     "companyAdmin": "Company admin"
   },
@@ -45,6 +49,7 @@
   },
   "archivedNote": "This role is archived. It can be read but not changed.",
   "archive": {
+    "title": "Archive role",
     "consequence": "Archiving {name} keeps its history. It can no longer be given to anyone.",
     "inUse": "{count} people still hold this role. Take it away from them first."
   },

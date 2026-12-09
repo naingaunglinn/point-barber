@@ -19,6 +19,7 @@ import {
   useGuardedRouter,
 } from '@point/ui';
 
+import { NewRoleDialog } from '../../../../components/roles/NewRoleDialog';
 import { screenProblem } from '../../../../lib/pos/problem';
 import { ROLE_CODES, useRoleAccess } from '../../../../lib/roles/access';
 import { useRoles } from '../../../../lib/roles/queries';
@@ -30,8 +31,8 @@ import { useMe } from '../../../../lib/session/use-me';
 // card per role on a phone — Name · Codes · People · Status. The status column follows AD-CMP-05: no badge for an
 // ACTIVE role, a muted *Archived* badge for an archived one. `?archived=1` (the *Show archived* switch) adds the archived
 // roles and stays in the address. A row opens the role's page. Without a `role.*` code the forbidden page, and no
-// request is made. A failed first load shows the error state with Retry and the error id. *New role* arrives with its
-// dialog (task 7.4 / 7.5).
+// request is made. A failed first load shows the error state with Retry and the error id. *New role* (company-scope
+// `role.create`) opens its dialog (task 7.4 / 7.5); the created role's editor opens.
 
 const SKELETON_ROWS = 3;
 
@@ -43,7 +44,9 @@ function RoleList() {
   const router = useGuardedRouter();
   const search = useSearchParams();
   const me = useMe().data;
+  const access = useRoleAccess();
   const [archived, setArchived] = useState(search.get('archived') === '1');
+  const [creating, setCreating] = useState(false);
   const roles = useRoles(archived);
 
   // `archived=1` in the address (AD-LIST-05); Back restores the switch.
@@ -152,6 +155,12 @@ function RoleList() {
       <title>{tNav('roles')}</title>
       <PageHeader
         title={tNav('roles')}
+        primary={{
+          label: t('list.new'),
+          onPress: () => setCreating(true),
+          allowed: access.create,
+          testId: 'role-new',
+        }}
         filterBar={
           <label className="flex min-h-11 w-fit items-center gap-3">
             <Switch
@@ -165,6 +174,15 @@ function RoleList() {
         }
       />
       {content}
+      {creating ? (
+        <NewRoleDialog
+          onClose={() => setCreating(false)}
+          onCreated={(role) => {
+            setCreating(false);
+            router.push(`/roles/${role.id}`);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
