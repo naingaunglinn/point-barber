@@ -3,6 +3,7 @@ import { PERMISSIONS } from '@point/shared';
 
 import { GrantSource } from '../../common/access/grant-set.js';
 import { EMPLOYEE_TARGET, TargetResolvers, routeKey } from '../../common/access/resolvers.js';
+import { isUuid } from '../../common/http/uuid-v7.js';
 import { TransactionRunner } from '../../common/database/transaction-runner.js';
 import {
   AttachmentPolicies,
@@ -80,6 +81,9 @@ import { RoleRepository } from './repositories/role.repository.js';
 import { WebsiteRepository } from './repositories/website.repository.js';
 import { CompanyAdmin } from './roles/company-admin.js';
 import { FirstAdmin } from './roles/first-admin.js';
+import { EmployeeRoles } from './roles/employee-roles.js';
+import { EmployeeRolesController } from './roles/employee-roles.controller.js';
+import { RoleAssignmentRepository } from './repositories/role-assignment.repository.js';
 import { RoleAssignments } from './roles/role-assignments.js';
 import { RoleAssignRepository } from './repositories/role-assign.repository.js';
 import { RoleDirectory } from './roles/role-directory.js';
@@ -108,6 +112,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     EmployeeDocumentsController,
     // add-role-permission-matrix: the roles and the catalogue (no route of `/v1/employees/:id`).
     RolesController,
+    EmployeeRolesController,
   ],
   providers: [
     PeopleRepository,
@@ -178,6 +183,9 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     // add-role-permission-matrix (design D1 / D5): the role writes.
     RoleWriteRepository,
     Roles,
+    // add-role-permission-matrix design D1 / D5 (steps 5 – 6): the role routes of one employee.
+    RoleAssignmentRepository,
+    EmployeeRoles,
   ],
   exports: [
     GrantSource,
@@ -234,6 +242,7 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly searchPorts: SearchPorts,
     private readonly employeeSearch: EmployeeSearch,
     private readonly attachmentPolicies: AttachmentPolicies,
+    private readonly roleAssignments: RoleAssignmentRepository,
   ) {}
 
   onModuleInit(): void {
@@ -241,6 +250,12 @@ export class PeopleModule implements OnModuleInit, OnApplicationBootstrap {
     this.targets.register(EMPLOYEE_TARGET, (id) => this.directory.employeeTarget(id));
     this.targets.register(routeKey('POST', '/v1/employees/:id/branches/:assignment_id/end'), (id) =>
       this.directory.assignmentTarget(id),
+    );
+    // The branches of a role assignment for the revoke route: a company-scope assignment has none, so only company
+    // scope reaches it (add-role-permission-matrix design D2 · P1-RULE-13).
+    this.targets.register(
+      routeKey('POST', '/v1/employees/:id/roles/:assignment_id/revoke'),
+      async (id) => (isUuid(id) ? this.roleAssignments.targetOf(id) : null),
     );
     // The settings store: the one company (null before the base seed), the names behind a value
     // or a history line, and whether a branch exists (add-settings-store design D1).

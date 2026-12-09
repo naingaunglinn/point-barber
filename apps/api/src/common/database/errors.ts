@@ -303,3 +303,8 @@ export function isAssignmentOverlap(error: unknown): boolean {
     typeof error === 'object' && error !== null ? (error as PrismaLikeError).message : null;
   return typeof message === 'string' && message.includes('employee_commission_plans_no_overlap');
 }
+
+/** add-role-permission-matrix design D5 step 5: a second unrevoked assignment of one role to one employee (F-P1-03). */
+export function isRoleAssignmentTaken(error: unknown): boolean {
+  return uniqueViolationIndex(error) === 'employee_roles_one_active';
+}
