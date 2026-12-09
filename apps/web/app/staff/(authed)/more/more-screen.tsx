@@ -7,6 +7,7 @@ import {
   ChevronRight,
   ClipboardCheck,
   Clock,
+  Printer,
   QrCode,
   Users,
   Wallet,
@@ -19,6 +20,7 @@ import { isLocale } from '@point/i18n';
 import { localized } from '@point/shared';
 import { Button, LanguageSwitch, PageHeader } from '@point/ui';
 
+import { canBluetoothPrint } from '../../../../components/pos/PrintReceiptButton';
 import { useMoneyScreens } from '../../../../components/commission/money-nav';
 import { useSettingsScreens } from '../../../../components/settings/settings-nav';
 import { useStockScreens } from '../../../../components/stock/stock-nav';
@@ -58,6 +60,7 @@ export function MoreScreen() {
   const tStock = useTranslations('stock.nav');
   const tMoney = useTranslations('money.nav');
   const tReports = useTranslations('reports.nav');
+  const tPrinter = useTranslations('printer');
   const tCustomer = useTranslations('customer.nav');
   const tToday = useTranslations('today.nav');
   const tTeam = useTranslations('team.nav');
@@ -208,6 +211,14 @@ export function MoreScreen() {
             testId="more-my-earnings"
             label={tNav('my_earnings')}
             icon={<Wallet aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+          />
+        ) : null}
+        {canBluetoothPrint() ? (
+          <MoreLink
+            href="/printer"
+            testId="more-printer"
+            label={tPrinter('title')}
+            icon={<Printer aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
           />
         ) : null}
       </nav>

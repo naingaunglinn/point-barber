@@ -76,3 +76,54 @@ describe('the functions of later parts', () => {
     ).rejects.toBeInstanceOf(ShellPrintError);
   });
 });
+
+describe('androidShell.shareFile (task 4.6 · owner AS-B = A)', () => {
+  const writeFile =
+    vi.fn<
+      (options: { path: string; data: string; directory: 'CACHE' }) => Promise<{ uri: string }>
+    >();
+  const share = vi.fn<(options: { title: string; files: string[] }) => Promise<unknown>>();
+  const pdf = {
+    type: 'application/pdf',
+    arrayBuffer: () => Promise.resolve(new Uint8Array([37, 80, 68, 70]).buffer),
+  };
+  beforeEach(() => {
+    writeFile.mockReset();
+    writeFile.mockResolvedValue({ uri: 'file:///cache/B3-2026-OCT-00001.pdf' });
+    share.mockReset();
+    share.mockResolvedValue({});
+    vi.stubGlobal('Capacitor', {
+      isNativePlatform: () => true,
+      Plugins: { Filesystem: { writeFile }, Share: { share } },
+    });
+  });
+
+  it('writes the PDF into the cache directory and hands the file to the share sheet', async () => {
+    await androidShell.shareFile?.({
+      name: 'B3-2026-OCT-00001.pdf',
+      mime: 'application/pdf',
+      data: pdf,
+    });
+    expect(writeFile).toHaveBeenCalledWith({
+      path: 'B3-2026-OCT-00001.pdf',
+      data: btoa('%PDF'),
+      directory: 'CACHE',
+    });
+    expect(share).toHaveBeenCalledWith({
+      title: 'B3-2026-OCT-00001.pdf',
+      files: ['file:///cache/B3-2026-OCT-00001.pdf'],
+    });
+  });
+
+  it('keeps the file name to safe characters', async () => {
+    await androidShell.shareFile?.({ name: '../a b/c.pdf', mime: 'application/pdf', data: pdf });
+    expect(writeFile.mock.calls[0]?.[0].path).toBe('.._a_b_c.pdf');
+  });
+
+  it('fails when the share plug-ins are not there', async () => {
+    vi.stubGlobal('Capacitor', { isNativePlatform: () => true, Plugins: {} });
+    await expect(
+      androidShell.shareFile?.({ name: 'a.pdf', mime: 'application/pdf', data: pdf }),
+    ).rejects.toThrow();
+  });
+});

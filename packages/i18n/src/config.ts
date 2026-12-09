@@ -38,6 +38,7 @@ export const NAMESPACES = [
   'permission',
   'pos',
   'prices',
+  'printer',
   'product_categories',
   'products',
   'profile',

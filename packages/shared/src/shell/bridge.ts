@@ -31,6 +31,12 @@ export class ShellPrintError extends Error {
   }
 }
 
+/** A Bluetooth device the phone has paired, as the receipt printer page lists it. */
+export interface BondedPrinter {
+  readonly name: string;
+  readonly address: string;
+}
+
 export interface ShellBridge {
   capabilities(): ShellCapabilities;
   /** `image` is the stored 1-bit PNG of the receipt as base64; the printer is a paired device's address. */
@@ -42,6 +48,13 @@ export interface ShellBridge {
   openExternal(url: string): Promise<void>;
   /** Calls `handler` with the address of every `point://` link the app is opened by; returns the remover. */
   onDeepLink(handler: (url: string) => void): () => void;
+  /**
+   * The paired Bluetooth devices, for the *Receipt printer* page (design D10). Asks Android's Nearby-devices
+   * permission the first time; rejects with `ShellPrintError('permission')` when it is refused.
+   */
+  listPrinters?(): Promise<readonly BondedPrinter[]>;
+  /** Opens the app's own settings page, where a refused permission can be allowed (`printer.openSettings`). */
+  openSettings?(): Promise<void>;
   /** Hands a file (the receipt PDF) to the system's share sheet. */
   shareFile?(input: {
     readonly name: string;
