@@ -1,5 +1,9 @@
 'use client';
 
+// First: Zod 4 probes for `eval` when a schema is built (the draft's, the options answer's), and the site's content-security
+// policy reports that probe as a violation on every page, since this chunk loads at idle (lib/zod-jitless.ts).
+import '../../../lib/zod-jitless';
+
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
