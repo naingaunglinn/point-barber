@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { RoleStatus } from '@point/shared';
+import { ROLE_HOLDERS_MAX, RoleStatus } from '@point/shared';
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
 
@@ -131,6 +131,20 @@ export class RoleWriteRepository {
   /** The unrevoked assignments of the role, whatever the employee's status (P1-RULE-09 · reading 13). */
   async activeAssignments(tx: Tx, roleId: string): Promise<number> {
     return tx.employee_roles.count({ where: { role_id: roleId, revoked_at: null } });
+  }
+
+  /**
+   * The users of the employees who hold an unrevoked assignment of the role — the sessions a set replacement reaches
+   * (RM12), at most `ROLE_HOLDERS_MAX` (RM4). One employee holds a role once, so each user appears once.
+   */
+  async holderUserIds(tx: Tx, roleId: string): Promise<string[]> {
+    const rows = await tx.employee_roles.findMany({
+      where: { role_id: roleId, revoked_at: null },
+      select: { employees: { select: { user_id: true } } },
+      orderBy: { id: 'asc' },
+      take: ROLE_HOLDERS_MAX,
+    });
+    return rows.map((row) => row.employees.user_id);
   }
 
   /** `status = 0` and `archived_at` (the row stays: assignments keep their history, RM6). */

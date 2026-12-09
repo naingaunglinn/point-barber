@@ -16,6 +16,7 @@ import { Audit } from '../../platform/index.js';
 import { CurrentCompany } from '../company/current-company.js';
 import { RoleAssignmentRepository } from '../repositories/role-assignment.repository.js';
 import { CompanyAdmin } from './company-admin.js';
+import { RoleEvents } from './role-events.js';
 import { EMPLOYEE_ROLE_ASSIGN } from '../employees/employee-creator.js';
 import { RoleAssignments } from './role-assignments.js';
 
@@ -37,6 +38,7 @@ export class EmployeeRoles {
     private readonly company: CurrentCompany,
     private readonly audit: Audit,
     private readonly clock: Clock,
+    private readonly roleEvents: RoleEvents,
   ) {}
 
   /** P1.EMP.10 — unrevoked and revoked, in one statement. */
@@ -50,9 +52,8 @@ export class EmployeeRoles {
   assign(employeeId: string, body: RoleAssignBody): Promise<RoleAssignmentView> {
     return this.runner.run(async (tx) => {
       if (!(await this.repository.shareLockActiveRole(tx, body.role_id))) throw notFound();
-      if (!isUuid(employeeId) || !(await this.repository.lockEmployee(tx, employeeId))) {
-        throw notFound();
-      }
+      const userId = isUuid(employeeId) ? await this.repository.lockEmployee(tx, employeeId) : null;
+      if (userId === null) throw notFound();
       const branchIds =
         body.scope_type === ScopeType.BRANCHES ? [...new Set(body.branch_ids ?? [])] : [];
       if (
@@ -93,6 +94,7 @@ export class EmployeeRoles {
           branch_ids: view.branch_ids,
         },
       });
+      this.roleEvents.roleChanged([userId]);
       return view;
     });
   }
@@ -110,7 +112,8 @@ export class EmployeeRoles {
     return this.runner.run(async (tx) => {
       if (!isUuid(employeeId) || !isUuid(assignmentId)) throw notFound();
       await this.admin.lock(tx, await this.company.id(tx));
-      if (!(await this.repository.lockEmployee(tx, employeeId))) throw notFound();
+      const userId = await this.repository.lockEmployee(tx, employeeId);
+      if (userId === null) throw notFound();
       const row = await this.repository.lockAssignment(tx, employeeId, assignmentId);
       if (row === null) throw notFound();
       if (row.revoked_at !== null) {
@@ -137,6 +140,7 @@ export class EmployeeRoles {
           ...(body.reason === undefined || body.reason === '' ? {} : { reason: body.reason }),
         },
       });
+      this.roleEvents.roleChanged([userId]);
       return view;
     });
   }

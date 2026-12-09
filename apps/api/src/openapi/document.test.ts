@@ -146,6 +146,24 @@ describe('generated OpenAPI document (task 4.20 · design D5)', () => {
     expect(paths['/customers/{id}/timeline']?.get?.operationId).toBe('customerTimeline');
   });
 
+  // add-role-permission-matrix task 6.4 — the ten operations of P1.PERM.01 · P1.RL.01 – 06 · P1.EMP.10 / 11 / 11b with
+  // Part 1 v1.13's operation ids (that each is served is checked by the route-table test above).
+  it('the role paths carry the ten operations of Part 1 v1.13', () => {
+    const paths = document.paths as Record<string, Record<string, { operationId?: string }>>;
+    expect(paths['/permissions']?.get?.operationId).toBe('listPermissions');
+    expect(paths['/roles']?.get?.operationId).toBe('listRoles');
+    expect(paths['/roles']?.post?.operationId).toBe('createRole');
+    expect(paths['/roles/{id}']?.get?.operationId).toBe('getRole');
+    expect(paths['/roles/{id}']?.patch?.operationId).toBe('patchRole');
+    expect(paths['/roles/{id}/permissions']?.put?.operationId).toBe('setRolePermissions');
+    expect(paths['/roles/{id}/archive']?.post?.operationId).toBe('archiveRole');
+    expect(paths['/employees/{id}/roles']?.get?.operationId).toBe('listEmployeeRoles');
+    expect(paths['/employees/{id}/roles']?.post?.operationId).toBe('assignEmployeeRole');
+    expect(paths['/employees/{id}/roles/{assignment_id}/revoke']?.post?.operationId).toBe(
+      'revokeEmployeeRole',
+    );
+  });
+
   // add-branch-management task 3.12 — the operations of P1.BR.02 – 05 with Part 1's operation ids.
   it('the branch paths carry the four operations of Part 1 v1.7', () => {
     const paths = document.paths as Record<string, Record<string, { operationId?: string }>>;

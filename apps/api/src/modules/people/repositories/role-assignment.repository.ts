@@ -81,11 +81,11 @@ export class RoleAssignmentRepository {
     return rows.length === 1;
   }
 
-  /** The employee row `FOR UPDATE`; false when there is none. */
-  async lockEmployee(tx: Tx, employeeId: string): Promise<boolean> {
-    const rows = await tx.$queryRaw<unknown[]>`
-      SELECT id FROM employees WHERE id = ${employeeId}::uuid FOR UPDATE`;
-    return rows.length === 1;
+  /** The employee row `FOR UPDATE`: the user of the employee, or null when there is none. */
+  async lockEmployee(tx: Tx, employeeId: string): Promise<string | null> {
+    const rows = await tx.$queryRaw<{ user_id: string }[]>`
+      SELECT user_id FROM employees WHERE id = ${employeeId}::uuid FOR UPDATE`;
+    return rows[0]?.user_id ?? null;
   }
 
   /** How many of `branchIds` exist (a deactivated branch counts: reading 9). */
