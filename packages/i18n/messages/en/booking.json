@@ -52,5 +52,47 @@
     "slot": {
       "pickAnotherBarber": "Pick another barber"
     }
+  },
+  "nav": {
+    "title": "Bookings",
+    "plus": "Add",
+    "new": "New booking"
+  },
+  "mine": {
+    "title": "My bookings",
+    "new": "New booking",
+    "empty": {
+      "title": "No bookings yet",
+      "body": "Bookings you make or are given appear here."
+    }
+  },
+  "detail": {
+    "title": "Booking",
+    "channel": {
+      "staff": "Staff · {name}",
+      "online": "Online"
+    },
+    "line": {
+      "buffer": "{minutes} min buffer"
+    },
+    "home": {
+      "title": "Home service",
+      "fee": "Transport fee"
+    },
+    "total": "Total",
+    "edit": "Edit",
+    "field": {
+      "name": "Name for this booking",
+      "address": "Home address",
+      "note": "Address note"
+    },
+    "cancel": {
+      "title": "Cancelled",
+      "actor": {
+        "customer": "By the customer",
+        "staff": "By staff",
+        "system": "By the system"
+      }
+    }
   }
 }

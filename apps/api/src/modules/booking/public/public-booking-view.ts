@@ -16,9 +16,10 @@ import {
 
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { VariantLabels } from '../../catalog/index.js';
-import { PeopleDirectory } from '../../people/index.js';
+import { CurrentCompany, PeopleDirectory } from '../../people/index.js';
 import { SettingsReader, WebsiteDirectory } from '../../platform/index.js';
 import { BookingsRepository } from '../repositories/bookings.repository.js';
+import { CancelReasonsRepository } from '../repositories/cancel-reasons.repository.js';
 import { PublicBranches } from './public-branches.js';
 
 // `PublicBookingView.toDto` (add-public-booking-modal design D9 · Part 3 §11 `PublicBooking` · API-PUB-02 · API-DATA-06 ·
@@ -35,6 +36,8 @@ export class PublicBookingView {
     private readonly website: WebsiteDirectory,
     private readonly labels: VariantLabels,
     private readonly settings: SettingsReader,
+    private readonly reasons: CancelReasonsRepository,
+    private readonly company: CurrentCompany,
   ) {}
 
   async toDto(db: Tx, id: string, now: Date): Promise<PublicBookingDto> {
@@ -63,6 +66,28 @@ export class PublicBookingView {
     );
     const booked = row.status === BookingStatus.BOOKED;
     const phone = normalizePhone(row.customers.phone);
+    const canChange = booked && now.getTime() < deadline.getTime();
+    const cancelReasons = canChange
+      ? (await this.reasons.offeredToCustomers(db, await this.company.id(db))).map((reason) => ({
+          id: reason.id,
+          name_mm: reason.name_mm,
+          name_en: reason.name_en,
+          requires_note: reason.requires_note,
+        }))
+      : undefined;
+    const reason = row.booking_cancel_reasons;
+    const cancelled =
+      row.status === BookingStatus.CANCELLED &&
+      row.cancelled_at !== null &&
+      row.cancelled_by_actor !== null &&
+      reason !== null
+        ? {
+            at: toMmtIso(row.cancelled_at),
+            actor: row.cancelled_by_actor as NonNullable<PublicBookingDto['cancelled']>['actor'],
+            reason_name_mm: reason.name_mm,
+            reason_name_en: reason.name_en,
+          }
+        : null;
     return {
       status: row.status as PublicBookingDto['status'],
       branch: branch.branch,
@@ -98,8 +123,10 @@ export class PublicBookingView {
       total_amount: moneyToWire(sumMoney([subtotal, fee])),
       duration_minutes: row.booking_items.reduce((sum, item) => sum + item.duration_minutes, 0),
       phone_masked: phone === 'phone_invalid' ? '' : maskPhonePublic(phone),
-      can_change: booked && now.getTime() < deadline.getTime(),
+      can_change: canChange,
       change_deadline_at: booked ? toMmtIso(deadline) : null,
+      cancelled,
+      ...(cancelReasons === undefined ? {} : { cancel_reasons: cancelReasons }),
       updated_at: toMmtIsoMillis(row.updated_at),
     };
   }
