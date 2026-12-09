@@ -1,0 +1,19 @@
+{
+  "name": "android",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare:www": "node scripts/prepare-www.mjs",
+    "sync": "pnpm prepare:www && cap sync android",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@capacitor/android": "9.0.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/browser": "9.0.2",
+    "@capacitor/cli": "9.0.0",
+    "@capacitor/core": "9.0.0",
+    "@types/node": "24.19.1",
+    "typescript": "6.0.3"
+  }
+}

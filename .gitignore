@@ -16,6 +16,10 @@ test-results/
 *.pem
 *.key
 *.keystore
+*.jks
+*.p12
+keystore.properties
+local.properties
 
 # local tooling
 .claude/settings.local.json
@@ -28,6 +32,7 @@ Thumbs.db
 # generated files and data dumps
 apps/web/public/fonts/
 apps/web/public/vendor/
+apps/android/www/
 apps/web/catalogue-flag.generated.ts
 *.dump
 *.sql.gz
