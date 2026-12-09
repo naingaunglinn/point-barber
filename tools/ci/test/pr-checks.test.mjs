@@ -222,6 +222,21 @@ describe('add-ci-checks · platform-runtime · Generated files, lockfiles, migra
     assert.equal((await check(pr)).total, 20);
   });
 
+  it('leaves out the generated files of the Android project and a Cargo.lock, and counts the sources', async () => {
+    const pr = pullRequest({
+      'apps/android/android/gradlew': 100,
+      'apps/android/android/gradlew.bat': 100,
+      'apps/android/android/gradle/wrapper/gradle-wrapper.properties': 100,
+      'apps/android/android/app/src/main/res/mipmap-hdpi/ic_launcher.xml': 100,
+      'apps/android/android/app/src/main/res/drawable/ic_launcher_background.xml': 100,
+      'apps/android/android/.gitignore': 100,
+      'apps/windows/src-tauri/Cargo.lock': 100,
+      'apps/android/android/app/src/main/java/com/point/barbershop/MainActivity.kt': 30,
+      'apps/android/android/app/src/main/res/values/strings.xml': 10,
+    });
+    assert.equal((await check(pr)).total, 40);
+  });
+
   it('Scenario: A test file is counted', async () => {
     const pr = pullRequest({
       'tools/ci/test/pr-checks.test.mjs': 300,
