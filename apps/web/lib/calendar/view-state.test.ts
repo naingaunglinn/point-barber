@@ -30,7 +30,9 @@ describe('add-booking-calendar-views · paramsOf — one feed request and one ro
   const base = { branchId: B3, date: '2026-10-07', includeCancelled: false } as const;
 
   it('Scenario: Ko Aung’s week — branch, employee and the 7 dates of 05 – 11 Oct', () => {
-    expect(paramsOf({ ...base, view: 'week', barberView: false, employeeId: 'aung' })).toStrictEqual({
+    expect(
+      paramsOf({ ...base, view: 'week', barberView: false, employeeId: 'aung' }),
+    ).toStrictEqual({
       branch_id: B3,
       employee_id: 'aung',
       from: '2026-10-05',
@@ -60,7 +62,13 @@ describe('add-booking-calendar-views · paramsOf — one feed request and one ro
       });
     }
     expect(
-      paramsOf({ ...base, view: 'day', barberView: false, employeeId: null, includeCancelled: true }),
+      paramsOf({
+        ...base,
+        view: 'day',
+        barberView: false,
+        employeeId: null,
+        includeCancelled: true,
+      }),
     ).toMatchObject({ include_cancelled: true });
   });
 

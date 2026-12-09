@@ -11,7 +11,10 @@ export function weekOf(date: BusinessDate): BusinessDate[] {
 }
 
 /** The first and the last date of the week: the `from` and `to` of its one feed and one roster request. */
-export function weekRange(date: BusinessDate): { readonly from: BusinessDate; readonly to: BusinessDate } {
+export function weekRange(date: BusinessDate): {
+  readonly from: BusinessDate;
+  readonly to: BusinessDate;
+} {
   const { from, to } = dateRangeForPreset('thisWeek', date);
   return { from, to };
 }

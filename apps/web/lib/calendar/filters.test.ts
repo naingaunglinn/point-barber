@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BookingStatus, type CalendarBookingDto, type Shift } from '@point/shared';
 
-import { BOOKINGS, B3, CAL_PEOPLE } from '../../test/fixtures/calendar';
+import { BOOKINGS, B3, CAL_PEOPLE, variantOf } from '../../test/fixtures/calendar';
 import { DEFAULT_STATUSES } from './url-state';
 import { applyFilters, feedParams } from './filters';
 import { listRows } from './list-rows';
@@ -21,16 +21,15 @@ const shift = (employee: string): Shift => ({
   updated_at: '2026-10-01T00:00:00+06:30',
 });
 // Ko Phyo's 4:00 PM – 4:40 PM booking with Ko Min, cancelled (the status filter scenario).
-const cancelled: CalendarBookingDto = {
-  ...BOOKINGS.phyoZin,
-  id: 'cancelled',
+const cancelled: CalendarBookingDto = variantOf(BOOKINGS.phyoZin, {
+  id: '0199a3f2-0000-7000-800c-0000000000c1',
   booked_employee_id: CAL_PEOPLE.min,
   status: BookingStatus.CANCELLED,
   starts_at: '2026-10-05T16:00:00+06:30',
   ends_at: '2026-10-05T16:40:00+06:30',
   block_starts_at: '2026-10-05T16:00:00+06:30',
   block_ends_at: '2026-10-05T16:40:00+06:30',
-};
+});
 const FEED = [BOOKINGS.su, BOOKINGS.zinB1Redacted, BOOKINGS.phyoZin, BOOKINGS.phyoHome];
 
 describe('add-booking-calendar-views · listRows', () => {
@@ -50,17 +49,36 @@ describe('add-booking-calendar-views · listRows', () => {
   it('Scenario: the Barber view keeps every branch and drops what is redacted — U Kyaw Zin 2 rows, Ko Zaw 1 row', () => {
     const own = listRows([BOOKINGS.zinB1Whole, BOOKINGS.phyoZin], { branchId: null });
     expect(own.map((row) => row.id)).toStrictEqual([BOOKINGS.zinB1Whole.id, BOOKINGS.phyoZin.id]);
-    const zaw = listRows([BOOKINGS.zinB1Whole, { ...BOOKINGS.zinB1Redacted, block_starts_at: '2026-10-05T13:00:00+06:30' }], {
-      branchId: null,
-    });
+    const zaw = listRows(
+      [
+        BOOKINGS.zinB1Whole,
+        { ...BOOKINGS.zinB1Redacted, block_starts_at: '2026-10-05T13:00:00+06:30' },
+      ],
+      {
+        branchId: null,
+      },
+    );
     expect(zaw).toHaveLength(1);
   });
 
   it('Scenario: equal starts are ordered by barber, then by id', () => {
-    const a = { ...BOOKINGS.su, id: 'b', booked_employee_id: 'x' };
-    const b = { ...BOOKINGS.su, id: 'a', booked_employee_id: 'x' };
-    const c = { ...BOOKINGS.su, id: 'c', booked_employee_id: 'a' };
-    expect(listRows([a, b, c], { branchId: B3 }).map((row) => row.id)).toStrictEqual(['c', 'a', 'b']);
+    const a = variantOf(BOOKINGS.su, {
+      id: '0199a3f2-0000-7000-800c-00000000000b',
+      booked_employee_id: '0199a3f2-0000-7000-8003-0000000000ee',
+    });
+    const b = variantOf(BOOKINGS.su, {
+      id: '0199a3f2-0000-7000-800c-00000000000a',
+      booked_employee_id: '0199a3f2-0000-7000-8003-0000000000ee',
+    });
+    const c = variantOf(BOOKINGS.su, {
+      id: '0199a3f2-0000-7000-800c-00000000000c',
+      booked_employee_id: '0199a3f2-0000-7000-8003-0000000000aa',
+    });
+    expect(listRows([a, b, c], { branchId: B3 }).map((row) => row.id)).toStrictEqual([
+      '0199a3f2-0000-7000-800c-00000000000c',
+      '0199a3f2-0000-7000-800c-00000000000a',
+      '0199a3f2-0000-7000-800c-00000000000b',
+    ]);
   });
 });
 
@@ -83,7 +101,9 @@ describe('add-booking-calendar-views · applyFilters', () => {
   it('Scenario: no barber chosen keeps every barber; the statuses narrow the bookings', () => {
     const shown = applyFilters({ shifts, items }, { barbers: [], statuses: DEFAULT_STATUSES });
     expect(shown.shifts).toHaveLength(3);
-    expect(shown.items.map((item) => item.redacted || item.id)).not.toContain('cancelled');
+    expect(shown.items.map((item) => item.redacted || item.id)).not.toContain(
+      '0199a3f2-0000-7000-800c-0000000000c1',
+    );
   });
 
   it('Scenario: Cancelled added and Ko Min only — one shift, one booking (the 4:00 PM, cancelled)', () => {
@@ -99,7 +119,10 @@ describe('add-booking-calendar-views · applyFilters', () => {
     );
     expect(shown.items).toHaveLength(1);
     expect(
-      applyFilters({ shifts, items: [BOOKINGS.zinB1Redacted] }, { barbers: [CAL_PEOPLE.min], statuses: DEFAULT_STATUSES }).items,
+      applyFilters(
+        { shifts, items: [BOOKINGS.zinB1Redacted] },
+        { barbers: [CAL_PEOPLE.min], statuses: DEFAULT_STATUSES },
+      ).items,
     ).toHaveLength(0);
   });
 });
