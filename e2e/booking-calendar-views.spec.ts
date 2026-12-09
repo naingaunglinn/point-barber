@@ -151,8 +151,24 @@ test.beforeAll(async ({ playwright }) => {
       shift('E005', 'B3', monday, '12:00', '21:00'),
       shift('E001', 'B1', monday, '09:00', '11:00'),
       shift('E001', 'B3', monday, '12:00', '18:00'),
-      booking({ n: 1, branch: 'B3', phone: MA_SU, barber: 'E004', day: monday, from: '10:00', to: '10:45' }),
-      booking({ n: 2, branch: 'B3', phone: KO_PHYO, barber: 'E001', day: monday, from: '13:00', to: '13:15' }),
+      booking({
+        n: 1,
+        branch: 'B3',
+        phone: MA_SU,
+        barber: 'E004',
+        day: monday,
+        from: '10:00',
+        to: '10:45',
+      }),
+      booking({
+        n: 2,
+        branch: 'B3',
+        phone: KO_PHYO,
+        barber: 'E001',
+        day: monday,
+        from: '13:00',
+        to: '13:15',
+      }),
       booking({
         n: 3,
         branch: 'B3',
@@ -164,9 +180,34 @@ test.beforeAll(async ({ playwright }) => {
         block: ['13:30', '15:00'],
         home: true,
       }),
-      booking({ n: 4, branch: 'B1', phone: MA_SU, barber: 'E001', day: monday, from: '10:00', to: '10:30' }),
-      booking({ n: 5, branch: 'B3', phone: KO_PHYO, barber: 'E005', day: monday, from: '16:00', to: '16:40', cancelled: true }),
-      booking({ n: 6, branch: 'B3', phone: MA_SU, barber: 'E004', day: tuesday, from: '09:00', to: '09:30' }),
+      booking({
+        n: 4,
+        branch: 'B1',
+        phone: MA_SU,
+        barber: 'E001',
+        day: monday,
+        from: '10:00',
+        to: '10:30',
+      }),
+      booking({
+        n: 5,
+        branch: 'B3',
+        phone: KO_PHYO,
+        barber: 'E005',
+        day: monday,
+        from: '16:00',
+        to: '16:40',
+        cancelled: true,
+      }),
+      booking({
+        n: 6,
+        branch: 'B3',
+        phone: MA_SU,
+        barber: 'E004',
+        day: tuesday,
+        from: '09:00',
+        to: '09:30',
+      }),
     ].join('\n'),
   );
   // Ko Aung's Wednesday off: Paid leave he asks for and Ma Hnin approves.
@@ -219,9 +260,21 @@ test.describe('add-booking-calendar-views · booking · Week, Barber view, List 
       await expect(page).toHaveURL(/view=week/);
       expect(new URL(page.url()).searchParams.get('employee')).toBe(KO_AUNG);
       await expect(columns(page)).toHaveCount(7);
-      await expect(page.locator(`[data-slot="calendar-column"][data-date="${monday}"]`).getByTestId('booking-block')).toHaveCount(2);
-      await expect(page.locator(`[data-slot="calendar-column"][data-date="${tuesday}"]`).getByTestId('booking-block')).toHaveCount(1);
-      await expect(page.locator(`[data-slot="calendar-column"][data-date="${wednesday}"]`).getByTestId('leave-block')).toHaveCount(1);
+      await expect(
+        page
+          .locator(`[data-slot="calendar-column"][data-date="${monday}"]`)
+          .getByTestId('booking-block'),
+      ).toHaveCount(2);
+      await expect(
+        page
+          .locator(`[data-slot="calendar-column"][data-date="${tuesday}"]`)
+          .getByTestId('booking-block'),
+      ).toHaveCount(1);
+      await expect(
+        page
+          .locator(`[data-slot="calendar-column"][data-date="${wednesday}"]`)
+          .getByTestId('leave-block'),
+      ).toHaveCount(1);
       // The address alone opens the same week in a new tab.
       const again = await context.newPage();
       await again.goto(page.url());
@@ -239,8 +292,12 @@ test.describe('add-booking-calendar-views · booking · Week, Barber view, List 
     const own = await pageAs(browser, zin, DESKTOP);
     await own.page.goto(query);
     await expect(own.page.getByTestId('barber-view')).toBeVisible();
-    await expect(own.page.getByTestId('block-branch').filter({ hasText: 'Point 1.0' })).toHaveCount(1);
-    await expect(own.page.getByTestId('block-branch').filter({ hasText: 'Point 3.0' })).toHaveCount(1);
+    await expect(own.page.getByTestId('block-branch').filter({ hasText: 'Point 1.0' })).toHaveCount(
+      1,
+    );
+    await expect(own.page.getByTestId('block-branch').filter({ hasText: 'Point 3.0' })).toHaveCount(
+      1,
+    );
     await expect(own.page.getByTestId('booking-block')).toHaveCount(2);
     await own.page.getByTestId('booking-block').first().click();
     expect(new URL(own.page.url()).searchParams.get('drawer')).toMatch(/^booking:/);
@@ -248,7 +305,15 @@ test.describe('add-booking-calendar-views · booking · Week, Barber view, List 
 
     // Ko Zaw manages Point 1.0: his context is that branch, and he holds no booking code at Point 3.0.
     const other = await pageAs(browser, zaw, DESKTOP);
-    await other.page.goto(address({ branch: sql(`SELECT id FROM branches WHERE code = 'B1';`).trim(), date: monday, view: 'day', employee: ZIN, scope: 'all' }));
+    await other.page.goto(
+      address({
+        branch: sql(`SELECT id FROM branches WHERE code = 'B1';`).trim(),
+        date: monday,
+        view: 'day',
+        employee: ZIN,
+        scope: 'all',
+      }),
+    );
     await expect(other.page.getByTestId('barber-view')).toBeVisible();
     await expect(other.page.getByTestId('booking-block')).toHaveCount(1);
     const away = other.page.getByTestId('away-block');
@@ -290,7 +355,9 @@ test.describe('add-booking-calendar-views · booking · Week, Barber view, List 
     await context.close();
   });
 
-  test('3.2 — Ko Aung’s List at 360 × 800 is cards with no sideways scroll', async ({ browser }) => {
+  test('3.2 — Ko Aung’s List at 360 × 800 is cards with no sideways scroll', async ({
+    browser,
+  }) => {
     const { context, page } = await pageAs(browser, aung, MOBILE);
     await page.goto(address({ branch: B3, date: monday, view: 'list' }));
     await expect(page.getByTestId('calendar-list')).toBeVisible();
