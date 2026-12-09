@@ -32,6 +32,7 @@
   "category_in_use": "ဒီအမျိုးအစားထဲမှာ သိမ်းဆည်းမထားရသေးတဲ့ ဝန်ဆောင်မှု {count} ခု ကျန်နေပါသေးတယ်။",
   "category_inactive": "ဒီဝန်ဆောင်မှုရဲ့ အမျိုးအစားကို ပိတ်ထားပါတယ်။",
   "category_not_allowed": "This category can't be used for a manual line.",
+  "change_cutoff_passed": "အွန်လိုင်းကနေ ပြင်လို့ မရတော့ပါ။ ဆိုင်ခွဲကို ဖုန်းဆက်ပါ။",
   "change_too_large": "ငွေလွှဲ ပမာဏ စစ်ပါ",
   "clock_time_invalid": "အချိန်က အတိတ်ဖြစ်ရမယ်၊ ထွက်ချိန်က ဝင်ချိန်နောက်မှာ ဖြစ်ရမယ်။",
   "closes_before_opens": "ပိတ်ချိန်က ဖွင့်ချိန်ထက် နောက်ကျရပါမယ်။",

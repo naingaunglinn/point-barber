@@ -70,6 +70,8 @@ export const ErrorCode = {
   CATEGORY_IN_USE: 'category_in_use',
   // add-payroll-runs — Part 5 §16 · API-ERR-02 · D9 (task 1.3)
   CATEGORY_NOT_ALLOWED: 'category_not_allowed',
+  // add-public-booking-manage — API-ERR-02 · Part 3 §9 · P3-RULE-10 · owner MG-A (task 1.2; 422; EN text = FE-MNG-05, MM proposed in the pull request, S18)
+  CHANGE_CUTOFF_PASSED: 'change_cutoff_passed',
   // add-walkin-visit-checkout — API Part 4 v1.4 §11 · owner WR1 (change above 10,000 Ks)
   CHANGE_TOO_LARGE: 'change_too_large',
   // add-attendance-records — Part 5 §16 · P5.ATR.03 / 04 / 05 (task 1.4; text: design D11, S18)
