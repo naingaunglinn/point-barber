@@ -1,0 +1,26 @@
+{
+  "title": "App ထည့်နည်း",
+  "android": {
+    "title": "Android",
+    "button": "ထည့်မည်",
+    "step1": "ဒီ app ကို Chrome မှာ ဖွင့်ပါ။",
+    "step2": "ညာဘက် အပေါ်က ⋮ ကို နှိပ်ပါ။",
+    "step3": "\"Install app\" ဒါမှမဟုတ် \"Add to Home screen\" ကို နှိပ်ပါ။"
+  },
+  "ios": {
+    "title": "iPhone",
+    "step1": "ဒီ app ကို Safari မှာ ဖွင့်ပါ။",
+    "step2": "Share ခလုတ်ကို နှိပ်ပါ။",
+    "step3": "\"Add to Home Screen\" ကို နှိပ်ပါ။",
+    "step4": "Home Screen ပေါ်က Point ကို ဖွင့်ပါ။",
+    "step5": "App ထဲမှာ login ထပ်ဝင်ပါ — Safari မှာ ဝင်ထားတာနဲ့ မဆိုင်ပါ။",
+    "notePrint": "iPhone မှာ receipt ကို PDF နဲ့ share လုပ်ပါ။ Print ကို Android ဖုန်းကနေ ထုတ်ပါ။",
+    "noteBell": "အကြောင်းကြားစာတွေကို app ထဲက ခေါင်းလောင်းမှာ ကြည့်ပါ။"
+  },
+  "installed": "App ကို ထည့်ပြီး သုံးနေပါပြီ။",
+  "tip": {
+    "title": "Point ကို Home Screen မှာ ထည့်ပြီး app လို ဖွင့်လို့ရပါတယ်။",
+    "show": "ထည့်နည်း ကြည့်မည်",
+    "dismiss": "နောက်မှ"
+  }
+}

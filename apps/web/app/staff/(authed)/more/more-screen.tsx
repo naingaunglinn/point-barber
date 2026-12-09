@@ -7,6 +7,7 @@ import {
   ChevronRight,
   ClipboardCheck,
   Clock,
+  Download,
   QrCode,
   Users,
   Wallet,
@@ -237,6 +238,13 @@ export function MoreScreen() {
       <ScreenList heading={tWebsite('title')} screens={website} testId="more-website" />
       <ScreenList heading={tSettings('title')} screens={settings} testId="more-settings" />
       <LanguageSwitch value={locale} onChange={setLanguage} />
+      {/* The install guide of the *Me* group (AD-NAV-02 · AD-NAV-07 · add-pwa-install PW7), above Sign out; no permission code. */}
+      <MoreLink
+        href="/install"
+        testId="more-install"
+        label={tNav('me.install')}
+        icon={<Download aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+      />
       <Button fullWidth data-testid="more-sign-out" onClick={signOut}>
         {t('signOut')}
       </Button>

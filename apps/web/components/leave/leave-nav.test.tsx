@@ -115,6 +115,7 @@ describe('add-leave-requests · leave · Team › Leave is shown only to holders
         'My leave',
         'Clock in/out',
         'My attendance',
+        'Install app',
         'My devices',
         'Sign out',
       ]);

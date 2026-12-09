@@ -18,6 +18,7 @@ import eligibilityEn from '../messages/en/eligibility.json';
 import employeeEn from '../messages/en/employee.json';
 import errorEn from '../messages/en/error.json';
 import inboxEn from '../messages/en/inbox.json';
+import installEn from '../messages/en/install.json';
 import leaveEn from '../messages/en/leave.json';
 import leaveTypeEn from '../messages/en/leaveType.json';
 import maintenanceEn from '../messages/en/maintenance.json';
@@ -72,6 +73,7 @@ import eligibilityMy from '../messages/my/eligibility.json';
 import employeeMy from '../messages/my/employee.json';
 import errorMy from '../messages/my/error.json';
 import inboxMy from '../messages/my/inbox.json';
+import installMy from '../messages/my/install.json';
 import leaveMy from '../messages/my/leave.json';
 import leaveTypeMy from '../messages/my/leaveType.json';
 import maintenanceMy from '../messages/my/maintenance.json';
@@ -132,6 +134,7 @@ const MESSAGES = {
     employee: employeeEn,
     error: errorEn,
     inbox: inboxEn,
+    install: installEn,
     leave: leaveEn,
     leaveType: leaveTypeEn,
     maintenance: maintenanceEn,
@@ -188,6 +191,7 @@ const MESSAGES = {
     employee: employeeMy,
     error: errorMy,
     inbox: inboxMy,
+    install: installMy,
     leave: leaveMy,
     leaveType: leaveTypeMy,
     maintenance: maintenanceMy,
