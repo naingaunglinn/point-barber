@@ -3,6 +3,7 @@ import posEn from '@point/i18n/messages/en/pos.json' with { type: 'json' };
 import posMy from '@point/i18n/messages/my/pos.json' with { type: 'json' };
 import {
   ErrorCode,
+  LocationType,
   type Mmk,
   SaleItemLineType,
   SaleStatus,
@@ -133,7 +134,8 @@ export class Sales {
    * visit takes the HOME row, else the shop row, never the barber's own price (P4-RULE-05) — the visit
    * performer, the visit business date): list = unit price, quantity 1, the names snapshotted. An item the quote
    * cannot sell refuses the whole request with its reason (422). A service outside the performer's
-   * eligibility is recorded anyway, with the warning `not_eligible` (P2-RULE-06). Totals after. A line of an
+   * eligibility is recorded anyway, with the warning `not_eligible` (P2-RULE-06); on a HOME visit it is refused with 422
+   * `not_eligible` instead (the performer needs `home_allowed`, checked after the quote's refusals). Totals after. A line of an
    * OPTIONS service stores its variant and a description that holds the option (OS-1 · D7).
    */
   async addServiceLines(
@@ -157,6 +159,20 @@ export class Sales {
     const refused = quote.items.find((item) => !item.sold);
     if (refused?.reason !== undefined && refused.reason !== null) {
       throw new ProblemException(refused.reason, 422);
+    }
+    // A HOME visit sells only what the performer may do at home: the first service without a `home_allowed` row
+    // effective on the visit's day refuses the whole request (P4-RULE-04 · P2-RULE-06 · D-SVC-06), before any line is
+    // written.
+    if (visit.location_type === LocationType.HOME) {
+      for (const item of quote.items) {
+        const allowed = await this.eligibility.isHomeAllowed(tx, {
+          employee_id: visit.performed_by_employee_id,
+          branch_id: sale.branch_id,
+          service_id: item.service_id,
+          date: visit.business_date,
+        });
+        if (!allowed) throw new ProblemException(ErrorCode.NOT_ELIGIBLE, 422);
+      }
     }
     const warnings: WarningDto[] = [];
     const now = this.clock.now();

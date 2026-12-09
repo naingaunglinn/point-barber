@@ -2,6 +2,7 @@ import { ErrorCode, SaleItemLineType, SaleStatus } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { homeAllowed } from './builders/home-service.js';
 import { homeVisit } from './builders/home-visit.js';
 import { type SeededApp, seededApp } from './helpers/seeded.js';
 import { type WalkinHttp, walkinHttp } from './helpers/walkin-http.js';
@@ -10,8 +11,7 @@ import { type WalkinHttp, walkinHttp } from './helpers/walkin-http.js';
 // written only by START and is never added or removed by hand" (P4-RULE-04 · P4.SAL.04 · P4.SAL.06 · D-SVC-06): remove
 // on the TRANSPORT_FEE line answers 422 `transport_line_locked` for the performer and for a `visit.update` holder, after
 // the 400 / 409 / 404 checks; `line_type` 3 on the add route is a 400; removing a SERVICE keeps the fee. Monday 05/Oct/2026
-// 10:10 AM at B3: Ko Min's Haircut 8,000, the fee 6,000 (`homeVisit` writes the line the way DB Part 4 holds it, until
-// START of a HOME booking does — task 2.12).
+// 10:10 AM at B3: Ko Min's Haircut 8,000, the fee 6,000 (`homeVisit` starts the HOME walk-in through the production START).
 const { services } = FIXTURE_IDS;
 const MIN = 'E005';
 const HNIN = 'E002';
@@ -22,6 +22,8 @@ let api: WalkinHttp;
 beforeAll(async () => {
   s = await seededApp(new Date('2026-10-05T10:10:00+06:30'));
   api = walkinHttp(s);
+  // The Haircut added to the HOME visit needs the performer's `home_allowed` (P4-RULE-04).
+  await homeAllowed(s, 'E005', 'HAIRCUT');
 });
 afterAll(() => s.close());
 
@@ -32,7 +34,7 @@ interface Line {
 }
 /** A HOME visit of Ko Min with a Haircut (8,000) and the fee line (6,000): 14,000. */
 async function visitWithFee() {
-  const visit = await homeVisit(s.prisma, api, MIN, 6_000);
+  const visit = await homeVisit(s, api, MIN, 6_000);
   const added = await api.post(MIN, `/sales/${visit.sale.id}/items`, {
     line_type: 1,
     service_id: services.HAIRCUT,
