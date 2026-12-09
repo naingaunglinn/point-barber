@@ -3,6 +3,7 @@ import {
   type Mmk,
   MovementType,
   PurchaseStatus,
+  type ReportColumn,
   StockCountStatus,
   StockTransferStatus,
 } from '@point/shared';
@@ -87,6 +88,18 @@ export interface CountRow {
   readonly differing_count: number;
   readonly difference_quantity: number;
 }
+
+/** The columns of `detail=movements` (P6.STK.03's), the screen's and the export's. */
+export const MOVEMENT_COLUMNS: readonly ReportColumn[] = [
+  { key: 'occurred_at', type: 'datetime', label_key: 'report.stock.occurred_at' },
+  { key: 'branch', type: 'branch', label_key: 'report.stock.branch' },
+  { key: 'product', type: 'string', label_key: 'report.stock.product' },
+  { key: 'movement_type', type: 'count', label_key: 'report.stock.movement_type' },
+  { key: 'quantity', type: 'quantity', label_key: 'report.stock.quantity' },
+  { key: 'reference', type: 'string', label_key: 'report.stock.reference' },
+  { key: 'reason', type: 'string', label_key: 'report.stock.reason' },
+  { key: 'recorded_by', type: 'employee', label_key: 'report.stock.recorded_by' },
+];
 
 const MMT_DATE = (column: string): Prisma.Sql =>
   Prisma.sql`(${Prisma.raw(column)} AT TIME ZONE 'Asia/Yangon')::date`;
@@ -266,16 +279,7 @@ export class StockReportRepository {
   movementsSpec(f: StockReportFilter): TableSpec {
     return {
       key: 'movements',
-      columns: [
-        { key: 'occurred_at', type: 'datetime', label_key: 'report.stock.occurred_at' },
-        { key: 'branch', type: 'branch', label_key: 'report.stock.branch' },
-        { key: 'product', type: 'string', label_key: 'report.stock.product' },
-        { key: 'movement_type', type: 'count', label_key: 'report.stock.movement_type' },
-        { key: 'quantity', type: 'quantity', label_key: 'report.stock.quantity' },
-        { key: 'reference', type: 'string', label_key: 'report.stock.reference' },
-        { key: 'reason', type: 'string', label_key: 'report.stock.reason' },
-        { key: 'recorded_by', type: 'employee', label_key: 'report.stock.recorded_by' },
-      ],
+      columns: MOVEMENT_COLUMNS,
       source: Prisma.sql`
         SELECT m.id, m.occurred_at, ${cell('b')} AS branch, ${cell('p')} AS product,
           m.movement_type::int AS movement_type, m.quantity_delta AS quantity,

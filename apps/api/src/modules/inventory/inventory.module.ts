@@ -9,6 +9,7 @@ import {
   CodeTables,
   Jobs,
   PlatformModule,
+  ExportSources,
   ReportRegistry,
   SettingRefs,
 } from '../platform/index.js';
@@ -41,6 +42,7 @@ import { WriteOffSetting } from './reasons/write-off-setting.js';
 import { AdjustmentReasons } from './reasons/adjustment-reasons.js';
 import { AdjustmentReasonsController } from './reasons/adjustment-reasons.controller.js';
 import { StockAdjustmentReasonSeed } from './reasons/stock-adjustment-reason-seed.js';
+import { StockExport } from './reports/stock.export.js';
 import { StockReport } from './reports/stock.report.js';
 import { StockReportRepository } from './repositories/stock-report.repository.js';
 import { ProductCategoriesRepository } from './repositories/product-categories.repository.js';
@@ -207,6 +209,7 @@ import { MyTransfersController, TransfersController } from './transfers/transfer
     StockNotifier,
     StockReportRepository,
     StockReport,
+    StockExport,
   ],
   exports: [
     SalesStockRegistry,
@@ -239,6 +242,8 @@ export class InventoryModule implements OnModuleInit {
     private readonly reconcileJob: ReconcileLevelsJob,
     private readonly reportRegistry: ReportRegistry,
     private readonly stockReport: StockReport,
+    private readonly stockExport: StockExport,
+    private readonly exportSources: ExportSources,
   ) {}
 
   onModuleInit(): void {
@@ -267,5 +272,7 @@ export class InventoryModule implements OnModuleInit {
     this.counts.register(this.targets);
     // add-reports-operations design D1: report ⑩ registers itself on the shell of `platform/reports` at start.
     this.stockReport.register(this.reportRegistry);
+    // add-reports-operations design D8: its export source — the movements detail, on the engine of row 68.
+    this.stockExport.register(this.exportSources);
   }
 }

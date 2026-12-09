@@ -12,6 +12,7 @@ import {
   type ReportBody,
   type ReportContext,
   type ReportDefinition,
+  type ReportExportDetail,
   type ReportRegistry,
   ReportTables,
   type ReportScopeValue,
@@ -109,6 +110,21 @@ export class BookingsCustomersReport {
       locationType: undefined,
     };
     return this.metrics(await this.repository.totals(db, filter), await this.customers(db, filter));
+  }
+
+  /** `detail=bookings` as the export of ⑨ serves it (design D8): the screen's statement; no phone, no customer member. */
+  bookingsExport(): ReportExportDetail<BookingsCustomersQuery> {
+    return {
+      detail: 'bookings',
+      columns: DETAIL_COLUMNS,
+      codes: {
+        channel: 'channel',
+        location_type: 'location_type',
+        status: 'booking_status',
+        cancelled_by_actor: 'cancel_actor',
+      },
+      spec: (ctx) => this.repository.detailSpec(filterOf(ctx), DETAIL_COLUMNS),
+    };
   }
 
   private definition(): ReportDefinition<BookingsCustomersQuery> {

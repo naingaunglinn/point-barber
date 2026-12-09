@@ -114,15 +114,23 @@ export const ReportTables = {
     return sort;
   },
 
-  /** One page of a detail table: rows, `next_cursor`, `total_rows` and `totals` of the filtered rows. */
-  async page(db: Tx, spec: TableSpec, query: PageQuery): Promise<ReportTable> {
+  /**
+   * Keyset rows of a detail table — one statement, no count and no totals. `page` is built on it; the export
+   * sources read their pages with it, up to `max` rows each (an export page is larger than a screen page).
+   */
+  async rows(
+    db: Tx,
+    spec: TableSpec,
+    query: PageQuery,
+    max: number = REPORT_PAGE_LIMIT_MAX,
+  ): Promise<{ rows: Record<string, unknown>[]; next_cursor: string | null }> {
     const sort = ReportTables.sortOf(spec, query.sort);
     const descending = sort.startsWith('-');
     const sortColumn = spec.sorts[descending ? sort.slice(1) : sort];
     if (sortColumn === undefined || !IDENTIFIER.test(sortColumn.column)) {
       throw new Error(`ReportTables: ${spec.key} has no sort column for ${sort}`);
     }
-    const limit = Math.min(query.limit ?? REPORT_PAGE_LIMIT_DEFAULT, REPORT_PAGE_LIMIT_MAX);
+    const limit = Math.min(query.limit ?? REPORT_PAGE_LIMIT_DEFAULT, max);
     const column = Prisma.raw(`rows."${sortColumn.column}"`);
     const direction = Prisma.raw(descending ? 'DESC' : 'ASC');
     const after =
@@ -140,8 +148,28 @@ export const ReportTables = {
       FROM rows WHERE ${after}
       ORDER BY ${column} ${direction}, rows.id ${direction}
       LIMIT ${limit + 1}`;
+    const page = found.slice(0, limit);
+    const last = page.at(-1);
+    const more = found.length > limit && last !== undefined;
+    return {
+      rows: page.map(({ __sort: _sort, __id: _id, ...row }) => plain(row)),
+      next_cursor: more
+        ? encodeCursor({ s: sort, v: String(last.__sort), id: String(last.__id) })
+        : null,
+    };
+  },
+
+  /** How many rows the table holds for its filters (every page and the export count this). */
+  async count(db: Tx, spec: Pick<TableSpec, 'source'>): Promise<number> {
     const counted = await db.$queryRaw<{ n: bigint }[]>`
       WITH rows AS (${spec.source}) SELECT count(*)::bigint AS n FROM rows`;
+    return Number(counted[0]?.n ?? 0n);
+  },
+
+  /** One page of a detail table: rows, `next_cursor`, `total_rows` and `totals` of the filtered rows. */
+  async page(db: Tx, spec: TableSpec, query: PageQuery): Promise<ReportTable> {
+    const found = await ReportTables.rows(db, spec, query);
+    const total = await ReportTables.count(db, spec);
     const totals =
       spec.totals === undefined
         ? null
@@ -149,19 +177,13 @@ export const ReportTables = {
             await db.$queryRaw<Record<string, unknown>[]>`
               WITH rows AS (${spec.source}) ${spec.totals}`
           )[0];
-
-    const page = found.slice(0, limit);
-    const last = page.at(-1);
-    const more = found.length > limit && last !== undefined;
     return {
       key: spec.key,
       columns: [...spec.columns],
-      rows: page.map(({ __sort: _sort, __id: _id, ...row }) => plain(row)),
+      rows: found.rows,
       totals: totals === null || totals === undefined ? null : plain(totals),
-      next_cursor: more
-        ? encodeCursor({ s: sort, v: String(last.__sort), id: String(last.__id) })
-        : null,
-      total_rows: Number(counted[0]?.n ?? 0n),
+      next_cursor: found.next_cursor,
+      total_rows: total,
     };
   },
 
