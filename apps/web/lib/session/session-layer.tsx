@@ -276,6 +276,8 @@ function StaffShell({
                     },
                   ]
                 : []),
+              // Me › Install app (add-pwa-install PW7 · AD-NAV-07): the guide, for everyone, no permission code.
+              { label: tNav('me.install'), href: '/install', testId: 'user-menu-install' },
             ]}
           />
         }

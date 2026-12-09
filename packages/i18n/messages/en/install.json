@@ -1,0 +1,26 @@
+{
+  "title": "Install app",
+  "android": {
+    "title": "Android",
+    "button": "Install",
+    "step1": "Open this app in Chrome.",
+    "step2": "Tap ⋮ at the top right.",
+    "step3": "Tap \"Install app\" or \"Add to Home screen\"."
+  },
+  "ios": {
+    "title": "iPhone",
+    "step1": "Open this app in Safari.",
+    "step2": "Tap Share.",
+    "step3": "Tap \"Add to Home Screen\".",
+    "step4": "Open Point from your Home Screen.",
+    "step5": "Sign in again inside the app — it does not share Safari's sign-in.",
+    "notePrint": "On an iPhone, share receipts as PDF. Printing is done from an Android phone.",
+    "noteBell": "Notifications appear under the bell inside the app."
+  },
+  "installed": "You're using the installed app.",
+  "tip": {
+    "title": "Add Point to your Home Screen to open it like an app.",
+    "show": "Show me how",
+    "dismiss": "Not now"
+  }
+}
