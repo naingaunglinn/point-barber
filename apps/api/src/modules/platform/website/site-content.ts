@@ -7,8 +7,8 @@ import { Jobs } from '../jobs/jobs.service.js';
 // The website refresh (API-PUB-03 · ADR-006 action item 3 · ADR-002 · add-company-profile design D6):
 // the one function every writer of website data calls, inside its write transaction. It raises the
 // domain event `site.content_changed { tags }` and queues the job `site.revalidate { tags }` — so a
-// rolled-back write leaves neither. The job's handler (Part 8) arrives with add-public-website-pages;
-// until then the jobs wait in their queue, which is harmless: revalidation is idempotent.
+// rolled-back write leaves neither. The job's handler is `RevalidateHandler` (add-public-website-pages design D5);
+// revalidation is idempotent, so a repeated or late job is harmless.
 
 /** The cache tags of the public site (API-PUB-03 · ADR-006); `branch:<code>` as in `/book?branch=`. */
 export type SiteTag = 'site' | 'home' | 'barbers' | 'services' | `branch:${string}`;
