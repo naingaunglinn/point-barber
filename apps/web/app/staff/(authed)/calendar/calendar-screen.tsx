@@ -35,7 +35,12 @@ import { EmployeeChips } from '../../../../components/calendar/EmployeeChips';
 import { SlotLayer } from '../../../../components/calendar/SlotLayer';
 import { openBookingDrawer } from '../../../../lib/booking/open';
 import { useBranches } from '../../../../lib/branches/queries';
-import { canCreate, canOpen, holdsAnyBooking, holdsBookingAt } from '../../../../lib/calendar/access';
+import {
+  canCreate,
+  canOpen,
+  holdsAnyBooking,
+  holdsBookingAt,
+} from '../../../../lib/calendar/access';
 import { type ColumnEntry, dayModelOf } from '../../../../lib/calendar/day-model';
 import type { ColumnActions } from '../../../../components/calendar/CalendarColumn';
 import { minuteOf } from '../../../../lib/calendar/layout';
@@ -173,8 +178,7 @@ export function CalendarScreen() {
     const shown = wide
       ? model.columns
       : model.columns.filter(
-          (column) =>
-            column.column.employee_id === phoneColumnId(model.columns, chosen, own),
+          (column) => column.column.employee_id === phoneColumnId(model.columns, chosen, own),
         );
     const closure = roster.data.closures.find(
       (entry) => entry.branch_id === branchId && entry.date === date,

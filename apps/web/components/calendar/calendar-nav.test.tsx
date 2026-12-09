@@ -66,15 +66,18 @@ describe('Calendar in the rail (useStaffRail)', () => {
   it.each([
     ['Ma Hnin', HNIN_ME],
     ['Ko Aung', AUNG_ME],
-  ])('Scenario: Ma Hnin opens the calendar on her laptop — %s: Calendar before Today', (_name, me) => {
-    const rail = railOf(me);
-    expect(rail.modules.map((module) => module.key)).toStrictEqual(['calendar', 'today']);
-    expect(rail.modules[0]).toStrictEqual({
-      key: 'calendar',
-      label: 'Calendar',
-      href: '/calendar',
-    });
-  });
+  ])(
+    'Scenario: Ma Hnin opens the calendar on her laptop — %s: Calendar before Today',
+    (_name, me) => {
+      const rail = railOf(me);
+      expect(rail.modules.map((module) => module.key)).toStrictEqual(['calendar', 'today']);
+      expect(rail.modules[0]).toStrictEqual({
+        key: 'calendar',
+        label: 'Calendar',
+        href: '/calendar',
+      });
+    },
+  );
 
   it('is active on /calendar and below, and named in Myanmar', () => {
     pathname.current = '/calendar';

@@ -61,8 +61,12 @@ afterEach(() => {
 });
 
 const slotOf = (employee: string, time: string): HTMLElement => {
-  const column = document.querySelector(`[data-slot="calendar-column"][data-employee="${employee}"]`);
-  const slot = column?.querySelector(`[data-testid="slot"][data-starts-at="2026-10-05T${time}:00+06:30"]`);
+  const column = document.querySelector(
+    `[data-slot="calendar-column"][data-employee="${employee}"]`,
+  );
+  const slot = column?.querySelector(
+    `[data-testid="slot"][data-starts-at="2026-10-05T${time}:00+06:30"]`,
+  );
   if (!(slot instanceof HTMLElement)) throw new Error(`no slot ${time} of ${employee}`);
   return slot;
 };
@@ -81,7 +85,9 @@ describe('The create drawer from a free slot', () => {
     renderPos(<CalendarScreen />, { me: AUNG_ME, now: NOW });
     await screen.findByTestId('calendar-grid');
     fireEvent.click(slotOf(CAL_PEOPLE.aung, '11:30'));
-    expect(push).toHaveBeenCalledWith(expect.stringContaining(`employee=${CAL_PEOPLE.aung}&starts_at=2026-10-05T11:30`));
+    expect(push).toHaveBeenCalledWith(
+      expect.stringContaining(`employee=${CAL_PEOPLE.aung}&starts_at=2026-10-05T11:30`),
+    );
     push.mockReset();
     const minColumn = document.querySelector(`[data-employee="${CAL_PEOPLE.min}"]`);
     expect(minColumn?.querySelector('[data-testid="slot"]')).toBeNull();
@@ -181,7 +187,9 @@ describe('The advance window and a closure', () => {
     await screen.findByTestId('calendar-grid');
     const column = document.querySelector(`[data-employee="${CAL_PEOPLE.aung}"]`) as HTMLElement;
     expect(
-      column.querySelector('[data-starts-at="2026-10-19T11:00:00+06:30"]')?.getAttribute('data-state'),
+      column
+        .querySelector('[data-starts-at="2026-10-19T11:00:00+06:30"]')
+        ?.getAttribute('data-state'),
     ).toBe('bookable');
     cleanup();
     search.current = `branch=${B3}&date=2026-10-20`;
@@ -227,11 +235,15 @@ describe('The phone — one column at a time', () => {
       'Ko Min',
     ]);
     expect(document.querySelectorAll('[data-slot="calendar-column"]')).toHaveLength(1);
-    expect(document.querySelector('[data-employee]')?.getAttribute('data-employee')).toBe(CAL_PEOPLE.aung);
+    expect(document.querySelector('[data-employee]')?.getAttribute('data-employee')).toBe(
+      CAL_PEOPLE.aung,
+    );
     cleanup();
     renderPos(<CalendarScreen />, { me: HNIN_ME, now: NOW });
     await screen.findByTestId('calendar-grid');
-    expect(document.querySelector('[data-employee]')?.getAttribute('data-employee')).toBe(CAL_PEOPLE.zin);
+    expect(document.querySelector('[data-employee]')?.getAttribute('data-employee')).toBe(
+      CAL_PEOPLE.zin,
+    );
   });
 
   it('Scenario: a chip switches the column', async () => {
@@ -239,7 +251,9 @@ describe('The phone — one column at a time', () => {
     await screen.findByTestId('calendar-grid');
     fireEvent.click(screen.getByRole('button', { name: 'Ko Min' }));
     await waitFor(() =>
-      expect(document.querySelector('[data-employee]')?.getAttribute('data-employee')).toBe(CAL_PEOPLE.min),
+      expect(document.querySelector('[data-employee]')?.getAttribute('data-employee')).toBe(
+        CAL_PEOPLE.min,
+      ),
     );
   });
 
