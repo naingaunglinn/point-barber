@@ -38,6 +38,14 @@ export interface JobAttempt {
 export type JobHandler<T> = (data: T, job: JobAttempt) => Promise<void | object>;
 export type JobSendOptions = Omit<SendOptions, 'db'>;
 
+/** What an observer of a dead letter is told: the queue, the job and its retry limit (design D9). */
+export interface DeadLetterInfo {
+  readonly queue: string;
+  readonly job_id: string;
+  readonly retry_limit: number;
+}
+export type DeadLetterObserver = (info: DeadLetterInfo) => Promise<void>;
+
 export const PGBOSS_SCHEMA = 'pgboss';
 
 /** One queue's state for the jobs panel (`Jobs.status`); a time is null when no such job exists. */
@@ -67,6 +75,7 @@ interface Registration {
 export class Jobs implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly boss: PgBoss;
   private readonly registrations: Registration[] = [];
+  private readonly deadLetterObservers: DeadLetterObserver[] = [];
   private readonly atStart: { name: string; data: object; options: JobSendOptions }[] = [];
   private readonly schedules: {
     name: string;
@@ -157,8 +166,23 @@ export class Jobs implements OnApplicationBootstrap, OnApplicationShutdown {
     this.schedules.push({ name, cron, data: options.data ?? {}, key: options.key });
   }
 
-  /** Handles a queue in this process when JOBS_IN_API=true; each job's data reaches `handler`. */
+  /**
+   * Calls `observer` once for each job that fails its last attempt, after the error report (add-notifications-inbox
+   * design D9). An observer that throws is logged; it never replaces the job's own error.
+   */
+  onDeadLetter(observer: DeadLetterObserver): void {
+    this.deadLetterObservers.push(observer);
+  }
+
+  /**
+   * Handles a queue in this process when JOBS_IN_API=true; each job's data reaches `handler`. A queue outside
+   * JOB_CATALOGUE (the 18 queues of the ADR-002 table, each with its dead-letter flag) throws here, at start
+   * (add-notifications-inbox design D9).
+   */
   register<T>(name: string, handler: JobHandler<T>, options: WorkOptions = {}): void {
+    if (!isJobName(name)) {
+      throw new Error(`register: ${name} is not in the job catalogue (JOB_CATALOGUE, ADR-002)`);
+    }
     const registration: Registration = {
       name,
       handler: handler as JobHandler<never>,
@@ -238,10 +262,26 @@ export class Jobs implements OnApplicationBootstrap, OnApplicationShutdown {
         } catch (error) {
           // pg-boss retries the job until retryCount reaches retryLimit; only that last failure is a
           // defect — an earlier one may still succeed (a mail server back after a minute).
-          if (retryCount >= retryLimit) this.reporter.capture(error, { job: name });
+          if (retryCount >= retryLimit) {
+            this.reporter.capture(error, { job: name });
+            await this.tellDeadLetter({ queue: name, job_id: id, retry_limit: retryLimit });
+          }
           throw error;
         }
       },
     );
+  }
+
+  private async tellDeadLetter(info: DeadLetterInfo): Promise<void> {
+    for (const observer of this.deadLetterObservers) {
+      try {
+        await observer(info);
+      } catch (err) {
+        this.log.error(
+          { err, queue: info.queue, job_id: info.job_id },
+          'dead-letter observer failed',
+        );
+      }
+    }
   }
 }
