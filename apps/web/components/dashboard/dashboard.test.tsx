@@ -155,8 +155,10 @@ describe('Home — My day', () => {
     renderPos(<HomeScreen />, { me: KO_AUNG });
     expect(await screen.findByTestId('my-day')).toBeTruthy();
     expect(screen.getByTestId('my-day-finished').textContent).toBe('1 finished today');
-    expect(screen.getByTestId('my-day-unread').textContent).toContain('2');
-    expect(screen.getByTestId('my-day-pending-leave').textContent).toContain('1');
+    expect(screen.getByTestId('my-day-unread').textContent).toBe('Unread notifications: 2');
+    expect(screen.getByTestId('my-day-pending-leave').textContent).toBe(
+      'My leave requests waiting: 1',
+    );
     expect(screen.queryByTestId('my-day-earnings')).toBeNull();
     expect(screen.queryByTestId('home-branch')).toBeNull();
     expect(screen.queryAllByTestId(/^home-tile-/)).toHaveLength(0);

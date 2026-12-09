@@ -46,9 +46,6 @@
   "branch": {
     "label": "Branch"
   },
-  "error": {
-    "load": "Home could not be loaded."
-  },
   "myDay": {
     "title": "My day",
     "shift": "Today’s shift",
@@ -60,8 +57,9 @@
     "upcoming": "Coming up",
     "noBookings": "No more bookings today",
     "finished": "{count} finished today",
-    "unread": "Unread notifications",
-    "pendingLeave": "My leave requests waiting",
-    "earnings": "My earnings today"
+    "unread": "Unread notifications: {count}",
+    "pendingLeave": "My leave requests waiting: {count}",
+    "earnings": "My earnings today",
+    "shiftRange": "{from} – {to}"
   }
 }

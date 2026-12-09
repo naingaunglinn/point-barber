@@ -47,8 +47,10 @@ export function MyDay() {
         {shifts.success && shifts.data.length > 0 ? (
           shifts.data.map((shift) => (
             <p key={`${shift.starts_at}-${shift.branch_id}`} className="font-numeric">
-              {formatTime(shift.starts_at, { locale: format.locale })} –{' '}
-              {formatTime(shift.ends_at, { locale: format.locale })}
+              {t('shiftRange', {
+                from: formatTime(shift.starts_at, { locale: format.locale }),
+                to: formatTime(shift.ends_at, { locale: format.locale }),
+              })}
             </p>
           ))
         ) : (
@@ -99,12 +101,10 @@ export function MyDay() {
       </section>
       <section className="grid gap-1">
         <p data-testid="my-day-finished">{t('finished', { count: day.completed_today_count })}</p>
-        <p data-testid="my-day-unread">
-          {t('unread')}: <span className="font-numeric">{day.unread_notifications}</span>
-        </p>
+        <p data-testid="my-day-unread">{t('unread', { count: day.unread_notifications })}</p>
         {day.pending.leave_requests > 0 ? (
           <p data-testid="my-day-pending-leave">
-            {t('pendingLeave')}: <span className="font-numeric">{day.pending.leave_requests}</span>
+            {t('pendingLeave', { count: day.pending.leave_requests })}
           </p>
         ) : null}
       </section>

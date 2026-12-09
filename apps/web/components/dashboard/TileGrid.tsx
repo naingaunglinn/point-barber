@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import { type DashboardTile, type Mmk, formatPercent } from '@point/shared';
+import { type DashboardTile, type Mmk, formatPercent, groupDigits } from '@point/shared';
 import { KpiRow, KpiTile, MoneyText } from '@point/ui';
 
 import { tileHref } from '../../lib/dashboard/links';
@@ -18,7 +18,7 @@ const valueOf = (tile: DashboardTile & { readonly value: number | null }) => {
   if (tile.unit === 'money') return <MoneyText amount={BigInt(tile.value) as Mmk} />;
   if (tile.unit === 'percent')
     return <span className="font-numeric">{formatPercent(tile.value)}</span>;
-  return <span className="font-numeric">{tile.value.toLocaleString('en-US')}</span>;
+  return <span className="font-numeric">{groupDigits(BigInt(tile.value) as Mmk)}</span>;
 };
 
 export function TileGrid({ tiles }: Readonly<{ tiles: readonly DashboardTile[] }>) {
