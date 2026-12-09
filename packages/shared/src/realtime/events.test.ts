@@ -19,6 +19,7 @@ import {
   REALTIME_EVENT_NAMES,
   REALTIME_EVENTS,
   attendanceClocked,
+  bookingCancelled,
   bookingCreated,
   bookingUpdated,
   cashOutCreated,
@@ -71,6 +72,7 @@ describe('realtime catalogue — finance entries', () => {
   it('holds the finance entries and those of add-realtime-gateway, in alphabetical order', () => {
     expect(REALTIME_EVENT_NAMES).toStrictEqual([
       'attendance.clocked',
+      'booking.cancelled',
       'booking.created',
       'booking.updated',
       'cash_out.created',
@@ -578,6 +580,58 @@ describe('realtime catalogue — booking entries', () => {
       expect(moneyMembersOf(entry.payload)).toStrictEqual([]);
       expect(openStringMembers(entry.payload)).toStrictEqual([]);
     }
+  });
+});
+
+// add-booking-reschedule-cancel task 5.3 (tests first) — "A cancel is announced to the branch and the barber" (Part 3 §8
+// · API-RT-02 / 03 · RT-11 = B · design D11): `booking.cancelled` carries the start, the actor code and, for the no-show
+// reason only, `reason_system_code`; the envelope members come from #6; no name, note or amount member.
+describe('add-booking-reschedule-cancel · booking.cancelled (task 5.3)', () => {
+  const cancelled = {
+    booking_id: ID,
+    starts_at: '2026-10-05T14:00:00+06:30',
+    cancelled_by_actor: 2,
+    branch_id: B3,
+    actor_user_id: ID,
+  };
+
+  it('names the entity bookings / booking_id', () => {
+    expect(bookingCancelled.entity).toStrictEqual({ type: 'bookings', id_member: 'booking_id' });
+  });
+
+  it('accepts a staff cancel, the no-show reason and the auto-cancel with no actor user', () => {
+    expect(bookingCancelled.payload.safeParse(cancelled).success).toBe(true);
+    expect(
+      bookingCancelled.payload.safeParse({ ...cancelled, reason_system_code: 1 }).success,
+    ).toBe(true);
+    expect(
+      bookingCancelled.payload.safeParse({
+        ...cancelled,
+        cancelled_by_actor: 3,
+        actor_user_id: null,
+      }).success,
+    ).toBe(true);
+  });
+
+  it('refuses an actor or a system code outside the lists, and a name, a note or an amount', () => {
+    expect(
+      bookingCancelled.payload.safeParse({ ...cancelled, cancelled_by_actor: 4 }).success,
+    ).toBe(false);
+    expect(
+      bookingCancelled.payload.safeParse({ ...cancelled, reason_system_code: 2 }).success,
+    ).toBe(false);
+    for (const extra of [
+      { customer_name: 'Ma Su' },
+      { note: 'wrong phone' },
+      { total_amount: 1 },
+    ]) {
+      expect(bookingCancelled.payload.safeParse({ ...cancelled, ...extra }).success).toBe(false);
+    }
+  });
+
+  it('has no money member and no open text member', () => {
+    expect(moneyMembersOf(bookingCancelled.payload)).toStrictEqual([]);
+    expect(openStringMembers(bookingCancelled.payload)).toStrictEqual([]);
   });
 });
 

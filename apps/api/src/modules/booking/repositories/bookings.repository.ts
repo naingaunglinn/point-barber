@@ -273,10 +273,12 @@ export class BookingsRepository {
   }
 
   /** What a notification of a booking names: the name for this booking and its start (read outside any transaction). */
-  notificationSource(id: string): Promise<{ customer_name: string; starts_at: Date } | null> {
+  notificationSource(
+    id: string,
+  ): Promise<{ customer_name: string; starts_at: Date; booked_employee_id: string } | null> {
     return this.db.bookings.findUnique({
       where: { id },
-      select: { customer_name: true, starts_at: true },
+      select: { customer_name: true, starts_at: true, booked_employee_id: true },
     });
   }
 

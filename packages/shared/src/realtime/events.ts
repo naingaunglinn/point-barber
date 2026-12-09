@@ -1,8 +1,10 @@
 import { z } from 'zod';
 
 import {
+  BookingCancelActor,
   BookingChannel,
   BookingStatus,
+  CancelReasonSystemCode,
   CashOutAccountingType,
   CashOutState,
   EmployeeReceivableStatus,
@@ -466,6 +468,24 @@ export const bookingUpdated = defineRealtimeEvent({
   entity: { type: 'bookings', id_member: 'booking_id' },
 });
 
+/**
+ * add-booking-reschedule-cancel task 5.3 · design D11 · Part 3 §8 — a booking was cancelled (P3.BKG.09, or #39's
+ * auto-cancel): to `branch:` and the booked barber's `user:` room. `data` = the start, the actor code and, for the
+ * no-show reason only, `reason_system_code`; `branch_id` and `actor_user_id` (null for the auto-cancel) are lifted into
+ * the envelope. No name, no note, no amount (API-RT-02 · RT-11 = B).
+ */
+export const bookingCancelled = defineRealtimeEvent({
+  name: 'booking.cancelled',
+  payload: z.strictObject({
+    booking_id: z.uuid(),
+    starts_at: wireDateTime,
+    cancelled_by_actor: codeOf(BookingCancelActor),
+    reason_system_code: codeOf(CancelReasonSystemCode).optional(),
+    ...lifted,
+  }),
+  entity: { type: 'bookings', id_member: 'booking_id' },
+});
+
 /** add-leave-requests design D9 · task 4.5 — the data of the three leave events (ids, status and dates only; the
  * decision note and the reason stay out — RT-11 = B). */
 const leavePayload = z.strictObject({
@@ -592,6 +612,7 @@ export const stockTransferReceived = defineRealtimeEvent({
 /** The catalogue, in alphabetical order of the event names. */
 export const REALTIME_EVENTS = [
   attendanceClocked,
+  bookingCancelled,
   bookingCreated,
   bookingUpdated,
   cashOutCreated,
