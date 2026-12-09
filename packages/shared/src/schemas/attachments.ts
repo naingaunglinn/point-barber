@@ -74,6 +74,9 @@ export const attachmentSchema = z.strictObject({
   deleted_at: wireDateTime.nullable(),
 });
 
+/** An `Attachment` as the API returns it. */
+export type AttachmentView = z.infer<typeof attachmentSchema>;
+
 /** The query of P8.ATT.02: the entity whose live files are listed. */
 export const attachmentListQuerySchema = z.object({
   entity_type: z.string().min(1).max(60),

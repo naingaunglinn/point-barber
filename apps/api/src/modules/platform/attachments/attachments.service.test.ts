@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { Clock } from '../../../common/clock/clock.js';
 import type { AppConfig } from '../../../common/config/config.js';
 import type { AttachmentsRepository } from '../repositories/attachments.repository.js';
+import type { CompanyOfSettings } from '../settings/ports.js';
+import type { SingleImageFields } from './attachment-registries.js';
 import { Attachments } from './attachments.service.js';
 
 // ADR-014 — a generated file's object key is `att/<yyyy>/<mm>/<attachment_id>/original.<ext>`; the id is
@@ -26,6 +28,8 @@ describe('Attachments.newGeneratedKey', () => {
       {} as AttachmentsRepository,
       new FixedClock(new Date('2026-09-30T18:00:00Z')),
       CONFIG,
+      {} as CompanyOfSettings,
+      {} as SingleImageFields,
     );
     const { id, storage_key } = attachments.newGeneratedKey('pdf');
     expect(id).toMatch(UUID);
@@ -37,6 +41,8 @@ describe('Attachments.newGeneratedKey', () => {
       {} as AttachmentsRepository,
       new FixedClock(new Date('2026-10-05T04:30:00Z')),
       CONFIG,
+      {} as CompanyOfSettings,
+      {} as SingleImageFields,
     );
     const { id, storage_key } = attachments.newGeneratedKey('csv', 'exports');
     expect(storage_key).toBe(`exports/2026/10/${id}/original.csv`);
@@ -47,6 +53,8 @@ describe('Attachments.newGeneratedKey', () => {
       {} as AttachmentsRepository,
       new FixedClock(new Date()),
       CONFIG,
+      {} as CompanyOfSettings,
+      {} as SingleImageFields,
     );
     expect(attachments.newGeneratedKey('png').id).not.toBe(attachments.newGeneratedKey('png').id);
   });
@@ -60,6 +68,8 @@ describe('Attachments.publicMediaPath / publicMediaUrl', () => {
     {} as AttachmentsRepository,
     new FixedClock(new Date()),
     CONFIG,
+    {} as CompanyOfSettings,
+    {} as SingleImageFields,
   );
 
   it('the three outputs with SITE_ORIGIN = https://point.test', () => {

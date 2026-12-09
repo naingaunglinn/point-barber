@@ -21,6 +21,7 @@ export function StatusView({ locale, status }: Readonly<{ locale: Locale; status
       data-testid="site-status"
       className="mx-auto flex w-full max-w-[70rem] flex-col gap-3 px-4 py-12"
     >
+      <title>{t('status_title')}</title>
       <h1 className="font-display text-3xl font-bold">{t('status_title')}</h1>
       <p className="text-xl font-semibold" data-slot="maintenance-state">
         {status.maintenance ? t('maintenance_on') : t('maintenance_off')}

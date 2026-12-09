@@ -45,9 +45,10 @@ const TREES: readonly RouteTree[] = [RouteTree.SITE, RouteTree.STAFF];
 
 /**
  * The staff paths that open without a session: the login screen, the component catalogue and the web app
- * manifest, which a browser fetches without cookies (add-pwa-install design D1 · PW3).
+ * manifest, which a browser fetches without cookies (add-pwa-install design D1 · PW3), and the page a
+ * system-browser Google sign-in ends on (add-android-shell design D8 · P1.AUTH.04).
  */
-const OPEN_STAFF_PATHS = ['/login', '/dev/ui', '/manifest.webmanifest'];
+const OPEN_STAFF_PATHS = ['/login', '/dev/ui', '/manifest.webmanifest', '/auth/handoff'];
 
 /**
  * The site's bare entry paths (FE-IA-01 / FE-IA-02) — the ones a printed QR code, a shared link or a booking link

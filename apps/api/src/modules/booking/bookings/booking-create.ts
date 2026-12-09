@@ -54,6 +54,26 @@ export interface BookingCreated {
   readonly manage_url: string;
 }
 
+/** What identifies a booking for a repeated manage token; the branch by id (staff) or by code (website). */
+export interface ReplayKey {
+  readonly manage_token: string;
+  readonly branch: { readonly id: string } | { readonly code: string };
+  readonly booked_employee_id: string;
+  readonly starts_at: string;
+  readonly phone: string;
+}
+
+/**
+ * What a caller adds to the pipeline (add-public-booking-modal design D1 · D6): `channel` ONLINE stores the booking with
+ * no creator, writes the customer and the audit row with no actor and skips the staff-only warning (step 11);
+ * `beforeInsert` runs after the slot (step 9) and before the insert (step 10) on the locked customer — a refusal rolls
+ * the transaction back. Staff pass nothing.
+ */
+export interface CreateContext {
+  readonly channel?: BookingChannel;
+  readonly beforeInsert?: (tx: Tx, locked: { readonly customer_id: string }) => Promise<void>;
+}
+
 @Injectable()
 export class BookingCreate {
   constructor(
@@ -75,28 +95,39 @@ export class BookingCreate {
   ) {}
 
   /** P3.BKG.04 (steps 1 – 12). A lost race on the DB exclusion answers 409 `slot_taken` from a fresh read. */
-  async create(body: BookingCreateBody): Promise<BookingCreated> {
+  async create(body: BookingCreateBody, ctx: CreateContext = {}): Promise<BookingCreated> {
     try {
-      return await this.runner.run((tx) => this.run(tx, body));
+      return await this.runner.run((tx) => this.run(tx, body, ctx));
     } catch (error) {
       if (!isBookingOverlap(error)) throw error;
       throw await this.slotTaken(body);
     }
   }
 
-  private async run(tx: Tx, body: BookingCreateBody): Promise<BookingCreated> {
-    const actorUserId = RequestContext.current()?.user_id;
-    if (actorUserId === undefined) throw new Error('BookingCreate: no signed-in caller');
+  private async run(tx: Tx, body: BookingCreateBody, ctx: CreateContext): Promise<BookingCreated> {
+    const channel = ctx.channel ?? BookingChannel.STAFF;
+    const online = channel === BookingChannel.ONLINE;
+    const caller = RequestContext.current()?.user_id;
+    if (caller === undefined && !online) throw new Error('BookingCreate: no signed-in caller');
+    // An online booking has no creator (`bookings_channel_user_c`): the customer row and the audit row have no actor.
+    const actorUserId = online ? null : (caller ?? null);
     const hash = this.token.hash(body.manage_token);
     const manageUrl = this.token.url(body.manage_token);
 
     // Step 1: a lock-free look, then the blocking token lock and a second look — a replay or a mismatch writes nothing.
-    let known = await this.bookings.findByTokenHash(tx, hash);
+    const key = {
+      manage_token: body.manage_token,
+      branch: { id: body.branch_id },
+      booked_employee_id: body.booked_employee_id,
+      starts_at: body.starts_at,
+      phone: body.phone,
+    };
+    let known = await this.lookupReplay(tx, key);
     if (known === null) {
       await this.tokenLock.acquire(tx, hash);
-      known = await this.bookings.findByTokenHash(tx, hash);
+      known = await this.lookupReplay(tx, key);
     }
-    if (known !== null) return this.replay(tx, known, body, manageUrl);
+    if (known !== null) return this.replay(tx, known, manageUrl);
 
     const startsAt = toDate(body.starts_at);
     const businessDate = businessDateOf(startsAt);
@@ -175,7 +206,12 @@ export class BookingCreate {
       moneyFromWire(body.expected_total_amount) !== snapshot.total
     ) {
       throw new ProblemException(ErrorCode.PRICE_CHANGED, 409, {
-        context: { quote: toQuoteDto(quote) },
+        // The website's 409 names the total the visitor must see (spec "The price changed meanwhile": `context.quote.total_amount`).
+        context: {
+          quote: online
+            ? { ...toQuoteDto(quote), total_amount: moneyToWire(snapshot.total) }
+            : toQuoteDto(quote),
+        },
       });
     }
 
@@ -183,6 +219,10 @@ export class BookingCreate {
     const offered = day.starts.map((start) => toMmtIso(start.starts_at));
     if (!offered.includes(toMmtIso(startsAt))) {
       throw slotTakenProblem(NextFree.nearest(offered, toMmtIso(startsAt), 3));
+    }
+
+    if (ctx.beforeInsert !== undefined) {
+      await ctx.beforeInsert(tx, { customer_id: matched.customer.id });
     }
 
     // Step 10: insert; the DB exclusion `bookings_no_overlap` is the last line (D-BKG-08).
@@ -203,7 +243,7 @@ export class BookingCreate {
       home_address: location === LocationType.HOME ? address : null,
       home_address_note: location === LocationType.HOME ? (body.home_address_note ?? null) : null,
       transport_fee_amount: snapshot.transport_fee,
-      channel: BookingChannel.STAFF,
+      channel,
       created_by_user_id: actorUserId,
       starts_at: times.starts_at,
       ends_at: times.ends_at,
@@ -223,29 +263,33 @@ export class BookingCreate {
       })),
     });
 
-    // Step 11: the earliest other upcoming booking of the customer in the caller's read scope (AD-BKG-06).
+    // Step 11 (staff only): the earliest other upcoming booking of the customer in the caller's read scope (AD-BKG-06).
     const scope = RequestContext.current()?.grants?.readScope;
-    const upcoming = await this.customerBookings.upcoming(
-      tx,
-      matched.customer.id,
-      scope === undefined ? [] : toReadScope(scope),
-      this.clock.now(),
-    );
+    const upcoming = online
+      ? []
+      : await this.customerBookings.upcoming(
+          tx,
+          matched.customer.id,
+          scope === undefined ? [] : toReadScope(scope),
+          this.clock.now(),
+        );
     const [next] = upcoming.filter((booking) => booking.id !== id);
-    const warnings: BookingCreated['warnings'] = [
-      ...matched.warnings,
-      ...(next === undefined
-        ? []
-        : [
-            {
-              code: WarningCode.CUSTOMER_HAS_UPCOMING_BOOKING,
-              params: { starts_at: toMmtIso(next.starts_at) },
-            },
-          ]),
-    ];
+    const warnings: BookingCreated['warnings'] = online
+      ? []
+      : [
+          ...matched.warnings,
+          ...(next === undefined
+            ? []
+            : [
+                {
+                  code: WarningCode.CUSTOMER_HAS_UPCOMING_BOOKING,
+                  params: { starts_at: toMmtIso(next.starts_at) },
+                },
+              ]),
+        ];
 
     // Step 12: the event (after commit) and the audit row; neither carries the token or a name.
-    await this.announce(tx, id, body, times, snapshot, matched.customer.id, actorUserId);
+    await this.announce(tx, id, body, times, snapshot, matched.customer.id, actorUserId, channel);
     return {
       booking: await this.view.toDto(tx, id),
       replayed: false,
@@ -254,20 +298,29 @@ export class BookingCreate {
     };
   }
 
-  /** A repeated token: the same booking answers 200 with the stored booking; another one is 422 (API-IDEM-03). */
-  private async replay(
-    tx: Tx,
-    known: TokenBooking,
-    body: BookingCreateBody,
-    manageUrl: string,
-  ): Promise<BookingCreated> {
-    const phone = normalizePhone(body.phone);
+  /**
+   * The lock-free look of step 1 (add-staff-booking D4 · API-IDEM-03; exported for the website create, add-public-booking-modal
+   * design D6 step 2, which runs it before any limit): the stored booking of a repeated token, `null` for a new one;
+   * a token with other identifying fields is 422 `idempotency_mismatch`. It writes and counts nothing.
+   */
+  async lookupReplay(db: Tx, key: ReplayKey): Promise<TokenBooking | null> {
+    const known = await this.bookings.findByTokenHash(db, this.token.hash(key.manage_token));
+    if (known === null) return null;
+    const branchOk =
+      'id' in key.branch
+        ? known.branch_id === key.branch.id
+        : known.branches.code.toUpperCase() === key.branch.code.toUpperCase();
     const same =
-      known.branch_id === body.branch_id &&
-      known.booked_employee_id === body.booked_employee_id &&
-      known.starts_at.getTime() === toDate(body.starts_at).getTime() &&
-      phone === known.customers.phone_normalized;
+      branchOk &&
+      known.booked_employee_id === key.booked_employee_id &&
+      known.starts_at.getTime() === toDate(key.starts_at).getTime() &&
+      normalizePhone(key.phone) === known.customers.phone_normalized;
     if (!same) throw new ProblemException(ErrorCode.IDEMPOTENCY_MISMATCH, 422);
+    return known;
+  }
+
+  /** A repeated token: the same booking answers 200 with the stored booking (API-IDEM-03). */
+  private async replay(tx: Tx, known: TokenBooking, manageUrl: string): Promise<BookingCreated> {
     this.audit.skip();
     const context = RequestContext.current();
     if (context !== undefined) context.idempotent_replayed = true;
@@ -301,7 +354,8 @@ export class BookingCreate {
     times: ReturnType<typeof BookingBlock.compute>,
     snapshot: BookingSnapshot,
     customerId: string,
-    actorUserId: string,
+    actorUserId: string | null,
+    channel: BookingChannel,
   ): Promise<void> {
     const barberUserId = await this.directory.userIdOfEmployee(tx, body.booked_employee_id);
     this.events.collect(
@@ -314,7 +368,7 @@ export class BookingCreate {
           starts_at: times.starts_at,
           ends_at: times.ends_at,
           status: BookingStatus.BOOKED,
-          channel: BookingChannel.STAFF,
+          channel,
           location_type: body.location_type,
         },
         actorUserId,
@@ -337,7 +391,7 @@ export class BookingCreate {
         starts_at: toMmtIso(times.starts_at),
         ends_at: toMmtIso(times.ends_at),
         status: BookingStatus.BOOKED,
-        channel: BookingChannel.STAFF,
+        channel,
         items: snapshot.items.map((item, index) => ({
           sort_order: index + 1,
           service_id: item.service_id,

@@ -5,6 +5,7 @@ import attendanceEn from '../messages/en/attendance.json';
 import authEn from '../messages/en/auth.json';
 import bookingEn from '../messages/en/booking.json';
 import branchEn from '../messages/en/branch.json';
+import calendarEn from '../messages/en/calendar.json';
 import cancelReasonEn from '../messages/en/cancelReason.json';
 import commissionEn from '../messages/en/commission.json';
 import commonEn from '../messages/en/common.json';
@@ -12,6 +13,7 @@ import customerEn from '../messages/en/customer.json';
 import devicesEn from '../messages/en/devices.json';
 import devuiEn from '../messages/en/devui.json';
 import discountsEn from '../messages/en/discounts.json';
+import earningsEn from '../messages/en/earnings.json';
 import eligibilityEn from '../messages/en/eligibility.json';
 import employeeEn from '../messages/en/employee.json';
 import errorEn from '../messages/en/error.json';
@@ -21,6 +23,7 @@ import leaveTypeEn from '../messages/en/leaveType.json';
 import maintenanceEn from '../messages/en/maintenance.json';
 import meEn from '../messages/en/me.json';
 import moneyEn from '../messages/en/money.json';
+import navEn from '../messages/en/nav.json';
 import notificationEn from '../messages/en/notification.json';
 import permissionEn from '../messages/en/permission.json';
 import posEn from '../messages/en/pos.json';
@@ -56,6 +59,7 @@ import attendanceMy from '../messages/my/attendance.json';
 import authMy from '../messages/my/auth.json';
 import bookingMy from '../messages/my/booking.json';
 import branchMy from '../messages/my/branch.json';
+import calendarMy from '../messages/my/calendar.json';
 import cancelReasonMy from '../messages/my/cancelReason.json';
 import commissionMy from '../messages/my/commission.json';
 import commonMy from '../messages/my/common.json';
@@ -63,6 +67,7 @@ import customerMy from '../messages/my/customer.json';
 import devicesMy from '../messages/my/devices.json';
 import devuiMy from '../messages/my/devui.json';
 import discountsMy from '../messages/my/discounts.json';
+import earningsMy from '../messages/my/earnings.json';
 import eligibilityMy from '../messages/my/eligibility.json';
 import employeeMy from '../messages/my/employee.json';
 import errorMy from '../messages/my/error.json';
@@ -72,6 +77,7 @@ import leaveTypeMy from '../messages/my/leaveType.json';
 import maintenanceMy from '../messages/my/maintenance.json';
 import meMy from '../messages/my/me.json';
 import moneyMy from '../messages/my/money.json';
+import navMy from '../messages/my/nav.json';
 import notificationMy from '../messages/my/notification.json';
 import permissionMy from '../messages/my/permission.json';
 import posMy from '../messages/my/pos.json';
@@ -113,6 +119,7 @@ const MESSAGES = {
     auth: authEn,
     booking: bookingEn,
     branch: branchEn,
+    calendar: calendarEn,
     cancelReason: cancelReasonEn,
     commission: commissionEn,
     common: commonEn,
@@ -120,6 +127,7 @@ const MESSAGES = {
     devices: devicesEn,
     devui: devuiEn,
     discounts: discountsEn,
+    earnings: earningsEn,
     eligibility: eligibilityEn,
     employee: employeeEn,
     error: errorEn,
@@ -129,6 +137,7 @@ const MESSAGES = {
     maintenance: maintenanceEn,
     me: meEn,
     money: moneyEn,
+    nav: navEn,
     notification: notificationEn,
     permission: permissionEn,
     pos: posEn,
@@ -166,6 +175,7 @@ const MESSAGES = {
     auth: authMy,
     booking: bookingMy,
     branch: branchMy,
+    calendar: calendarMy,
     cancelReason: cancelReasonMy,
     commission: commissionMy,
     common: commonMy,
@@ -173,6 +183,7 @@ const MESSAGES = {
     devices: devicesMy,
     devui: devuiMy,
     discounts: discountsMy,
+    earnings: earningsMy,
     eligibility: eligibilityMy,
     employee: employeeMy,
     error: errorMy,
@@ -182,6 +193,7 @@ const MESSAGES = {
     maintenance: maintenanceMy,
     me: meMy,
     money: moneyMy,
+    nav: navMy,
     notification: notificationMy,
     permission: permissionMy,
     pos: posMy,

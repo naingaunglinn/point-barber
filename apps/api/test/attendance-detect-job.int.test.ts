@@ -202,6 +202,83 @@ describe('add-attendance-records · attendance · the 15-minute run — ABSENT',
     ]);
   });
 
+  it('AR13 = B — A real shift change after the void re-checks the day: re-detection writes a new OPEN ABSENT and the job adds no second one', async () => {
+    const shift = await shiftAt(t, 'E004', B.B3, '2026-10-05', '09:00', '18:00');
+    const voided = await exceptionRow(t.prisma, {
+      who: 'E004',
+      branch: B.B3,
+      date: '2026-10-05',
+      type: AttendanceExceptionType.ABSENT,
+      shiftId: shift,
+      status: AttendanceExceptionStatus.VOID,
+      reason: 'He was here, the phone was at home',
+    });
+    await every15();
+    expect(await rowsOf('E004')).toHaveLength(1);
+    // The shift is moved to 10:00 AM – 6:00 PM by a manager: the day is re-checked by the shift write's re-detection.
+    await t.prisma
+      .$executeRaw`UPDATE schedule_shifts SET starts_at = ${new Date(T('10:00'))} WHERE id = ${shift}::uuid`;
+    await t.app.get(TransactionRunner).run((tx) =>
+      t.app.get(AttendanceDetector).redetect(tx, {
+        employee_id: E.E004,
+        dates: ['2026-10-05'],
+        actor_user_id: users.E002,
+      }),
+    );
+    const afterChange = await rowsOf('E004');
+    expect(afterChange.map((row) => row.status).sort()).toStrictEqual([
+      AttendanceExceptionStatus.VOID,
+      AttendanceExceptionStatus.OPEN,
+    ]);
+    expect(afterChange.find((row) => row.id === voided)?.status).toBe(
+      AttendanceExceptionStatus.VOID,
+    );
+    at(t, '2026-10-05T18:30:00');
+    await every15();
+    expect(await rowsOf('E004')).toHaveLength(2);
+  });
+
+  it("AR14 = A — An automatic void is not a person's void: after re-detection voided the ABSENT because a record covered the shift and the record was then voided, the ABSENT holds again", async () => {
+    await shiftAt(t, 'E004', B.B3, '2026-10-05', '09:00', '18:00');
+    await every15();
+    const [absent] = await rowsOf('E004');
+    expect(absent?.status).toBe(AttendanceExceptionStatus.OPEN);
+    const record = await attendanceRecord(t.prisma, {
+      who: 'E004',
+      branch: B.B3,
+      in: T('09:00'),
+      out: T('18:00'),
+    });
+    const redetect = () =>
+      t.app.get(TransactionRunner).run((tx) =>
+        t.app.get(AttendanceDetector).redetect(tx, {
+          employee_id: E.E004,
+          dates: ['2026-10-05'],
+          actor_user_id: users.E002,
+        }),
+      );
+    await redetect();
+    expect((await rowsOf('E004')).map((row) => row.status)).toStrictEqual([
+      AttendanceExceptionStatus.VOID,
+    ]);
+    expect((await rowsOf('E004'))[0]?.resolution_reason).toBe('Schedule / attendance changed');
+    await t.prisma.attendance_records.update({
+      where: { id: record },
+      data: {
+        voided_at: new Date(T('18:20')),
+        voided_by_user_id: users.E002,
+        void_reason: 'Wrong day',
+      },
+    });
+    await redetect();
+    at(t, '2026-10-05T18:30:00');
+    await every15();
+    expect((await rowsOf('E004')).map((row) => row.status).sort()).toStrictEqual([
+      AttendanceExceptionStatus.VOID,
+      AttendanceExceptionStatus.OPEN,
+    ]);
+  });
+
   it("a manager's write racing the job on the same employee leaves one ABSENT", async () => {
     await shiftAt(t, 'E002', B.B3, '2026-10-05', '09:00', '18:00');
     await Promise.all([

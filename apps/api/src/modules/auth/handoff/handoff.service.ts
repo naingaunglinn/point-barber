@@ -2,12 +2,14 @@ import { Injectable } from '@nestjs/common';
 
 import { TransactionRunner } from '../../../common/database/transaction-runner.js';
 import { Audit, RateLimiter } from '../../platform/index.js';
+import { GoogleSignIn } from '../google/google.service.js';
 import { SessionService } from '../session/session.service.js';
 import { type SignInMeta, SignInService } from '../sign-in/sign-in.service.js';
 import { challengeOf } from './challenge.js';
 import { HandoffStore } from './handoff-store.js';
 
-// POST /v1/auth/handoff (P1.AUTH.06 · ADR-005 decision 4 and its Amendment of 08/Dec/2026 · API-LIM-02 · add-android-shell design D6). The per-IP cap
+// POST /v1/auth/handoff and the confirm step of the installed iPhone app (P1.AUTH.06 / 07 · ADR-005
+// decision 4 and its Amendment of 08/Dec/2026 · API-LIM-02 · add-android-shell design D6). The per-IP cap
 // has its own counter (`handoff:ip`, 10 an hour, owner AS-A = A) and counts only the calls that failed
 // — a 401, which includes a wrong one-time code; it is checked before the
 // look-up, so a valid call is refused too once the hour's 10 failures are used.
@@ -27,6 +29,9 @@ export type HandoffOutcome =
   | { readonly kind: 'invalid' }
   | { readonly kind: 'rate_limited'; readonly retryAfter: number };
 
+export type ConfirmOutcome =
+  { readonly kind: 'confirmed' } | { readonly kind: 'cancelled' } | { readonly kind: 'invalid' };
+
 @Injectable()
 export class HandoffService {
   constructor(
@@ -35,6 +40,7 @@ export class HandoffService {
     private readonly runner: TransactionRunner,
     private readonly sessions: SessionService,
     private readonly signIn: SignInService,
+    private readonly google: GoogleSignIn,
     private readonly audit: Audit,
   ) {}
 
@@ -79,5 +85,37 @@ export class HandoffService {
     });
     if (outcome.kind === 'invalid') this.failed(ip);
     return outcome;
+  }
+
+  /**
+   * P1.AUTH.07, the confirm page of the installed iPhone app. Continue → the session is made and parked
+   * for the app's next poll; Cancel → the flow is dropped (that poll answers 401). The cookie's id works
+   * once. Not counted by the hand-off limiter: the id is 32 random bytes bound to the browser.
+   */
+  async decide(
+    confirmId: string | undefined,
+    decision: 'continue' | 'cancel',
+    meta: SignInMeta,
+  ): Promise<ConfirmOutcome> {
+    const taken = confirmId === undefined ? undefined : this.store.takeConfirmation(confirmId);
+    if (taken === undefined) {
+      await this.runner.run(() => Promise.resolve(this.audit.skip()));
+      return { kind: 'invalid' };
+    }
+    const { challenge, identity } = taken;
+    if (decision === 'cancel') {
+      this.store.drop(challenge);
+      await this.runner.run(() => Promise.resolve(this.audit.skip()));
+      return { kind: 'cancelled' };
+    }
+    const opened = await this.google.openConfirmed(identity, meta);
+    if ('refused' in opened) {
+      // The user stopped being eligible between Google's answer and the press: a failed sign-in.
+      this.store.drop(challenge);
+      await this.google.stopped(identity, opened.refused, meta);
+      return { kind: 'invalid' };
+    }
+    this.store.park(challenge, this.google.parked(identity.userId, opened.session), false);
+    return { kind: 'confirmed' };
   }
 }

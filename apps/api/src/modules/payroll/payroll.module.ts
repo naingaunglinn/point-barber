@@ -19,6 +19,9 @@ import { ReceivablesRepository } from './receivables/receivables.repository.js';
 import { Receivables } from './receivables/receivables.service.js';
 import { PayrollCategoriesRepository } from './repositories/payroll-categories.repository.js';
 import { PayrollRunsRepository } from './repositories/payroll-runs.repository.js';
+import { PayrollCalcRepository } from './repositories/payroll-calc.repository.js';
+import { PayrollCalcInputs } from './runs/payroll-calc-inputs.js';
+import { PayrollCalculation } from './runs/payroll-calculation.js';
 import { PayrollRunRecipients } from './runs/payroll-run-recipients.js';
 import { PayrollRunsController } from './runs/payroll-runs.controller.js';
 import { PayrollRuns } from './runs/payroll-runs.service.js';
@@ -42,6 +45,9 @@ import { PayrollCategorySeed } from './seed/payroll-category-seed.js';
   ],
   providers: [
     PayrollRunsRepository,
+    PayrollCalcRepository,
+    PayrollCalcInputs,
+    PayrollCalculation,
     PayrollRunRecipients,
     PayrollRuns,
     PayrollCategoriesRepository,

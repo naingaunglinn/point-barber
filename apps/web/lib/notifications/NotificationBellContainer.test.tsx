@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { HttpStatus, type Notification } from '@point/shared';
+
 import { AUNG_ROWS, fiftySixRows, pageOf, rowId } from '../../test/notification-fixtures';
 import { renderPos, routeFetch } from '../../test/pos-render';
 import { json, problem } from '../../test/render';
@@ -146,15 +148,128 @@ describe('add-notifications-inbox · the bell', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('offers no Mark all read and no delete while their endpoints are missing', async () => {
-    routeFetch(fetchMock, {
-      [LIST]: json(200, pageOf(AUNG_ROWS, { unread: 3 })),
-      [COUNT]: json(200, { count: 3 }),
+  // add-notifications-inbox tasks 8.2 / 8.4 — the writes: opening an item marks it read and follows its link,
+  // **Mark all read** sends no body, delete removes the item at once, and a failed write puts the badge back.
+  describe('the writes', () => {
+    let stored: Notification[];
+    let failRead = false;
+    const served = (): Record<string, Parameters<typeof routeFetch>[1][string]> => {
+      const unread = () => stored.filter((row) => row.read_at === null).length;
+      const routes: Record<string, Parameters<typeof routeFetch>[1][string]> = {
+        [LIST]: () => json(200, pageOf(stored, { unread: unread() })),
+        [COUNT]: () => json(200, { count: unread() }),
+        'POST /api/v1/notifications/read-all': () => {
+          stored = stored.map((row) => ({ ...row, read_at: '2026-10-05T10:42:00.000+06:30' }));
+          return json(200, { updated_count: 3, unread_count: 0 });
+        },
+      };
+      for (const row of AUNG_ROWS) {
+        routes[`POST /api/v1/notifications/${row.id}/read`] = () => {
+          if (failRead) return json(500, problem(500, 'internal_error'));
+          stored = stored.map((found) =>
+            found.id === row.id ? { ...found, read_at: '2026-10-05T10:42:00.000+06:30' } : found,
+          );
+          return json(
+            200,
+            stored.find((found) => found.id === row.id),
+          );
+        };
+        routes[`DELETE /api/v1/notifications/${row.id}`] = () => {
+          stored = stored.filter((found) => found.id !== row.id);
+          return new Response(null, { status: HttpStatus.NO_CONTENT });
+        };
+      }
+      return routes;
+    };
+    const sentWith = (method: string, path: string) =>
+      fetchMock.mock.calls.find(([url, init]) => String(url) === path && init?.method === method);
+    beforeEach(() => {
+      stored = [...AUNG_ROWS];
+      failRead = false;
     });
-    renderPos(<NotificationBellContainer />);
-    await open();
-    await screen.findByTestId(`bell-item-${rowId(1)}`);
-    expect(screen.queryByTestId('bell-mark-all')).toBeNull();
-    expect(screen.queryByTestId(`bell-delete-${rowId(1)}`)).toBeNull();
+
+    it('Scenario: A stock notice — the click marks it read, the badge falls to 2 and the link is followed', async () => {
+      routeFetch(fetchMock, served());
+      renderPos(<NotificationBellContainer />);
+      await waitFor(() => expect(screen.getByTestId('bell-badge').textContent).toBe('3'));
+      await open();
+      fireEvent.click(await screen.findByText(/Low stock: 2 left/));
+      expect(push).toHaveBeenCalledWith('/stock');
+      await waitFor(() => expect(screen.getByTestId('bell-badge').textContent).toBe('2'));
+      await waitFor(() =>
+        expect(sentWith('POST', `/api/v1/notifications/${rowId(1)}/read`)).toBeDefined(),
+      );
+    });
+
+    it('Scenario: An item with no link — it is marked read, the badge falls and the page does not change', async () => {
+      routeFetch(fetchMock, served());
+      renderPos(<NotificationBellContainer />);
+      await open();
+      fireEvent.click(await screen.findByText(/New sign-in on Windows/));
+      await waitFor(() => expect(screen.getByTestId('bell-badge').textContent).toBe('2'));
+      expect(push).not.toHaveBeenCalled();
+    });
+
+    it('a read item sends nothing when it is opened', async () => {
+      stored = AUNG_ROWS.map((row) => ({ ...row, read_at: '2026-10-05T10:40:00.000+06:30' }));
+      routeFetch(fetchMock, served());
+      renderPos(<NotificationBellContainer />);
+      await open();
+      fireEvent.click(await screen.findByText(/Low stock: 2 left/));
+      expect(push).toHaveBeenCalledWith('/stock');
+      expect(sentWith('POST', `/api/v1/notifications/${rowId(1)}/read`)).toBeUndefined();
+    });
+
+    it('Scenario: The mark fails — the badge returns to 3 and the link is still followed', async () => {
+      failRead = true;
+      routeFetch(fetchMock, served());
+      renderPos(<NotificationBellContainer />);
+      await waitFor(() => expect(screen.getByTestId('bell-badge').textContent).toBe('3'));
+      await open();
+      fireEvent.click(await screen.findByText(/Low stock: 2 left/));
+      expect(push).toHaveBeenCalledWith('/stock');
+      await waitFor(() =>
+        expect(sentWith('POST', `/api/v1/notifications/${rowId(1)}/read`)).toBeDefined(),
+      );
+      await waitFor(() => expect(screen.getByTestId('bell-badge').textContent).toBe('3'));
+    });
+
+    it('Scenario: Mark all — sent with no body, the three items read and no badge', async () => {
+      routeFetch(fetchMock, served());
+      renderPos(<NotificationBellContainer />);
+      await open();
+      fireEvent.click(await screen.findByTestId('bell-mark-all'));
+      await waitFor(() => expect(screen.queryByTestId('bell-badge')).toBeNull());
+      const call = sentWith('POST', '/api/v1/notifications/read-all');
+      expect(call?.[1]?.body).toBeUndefined();
+      for (const row of AUNG_ROWS) {
+        expect(screen.getByTestId(`bell-item-${row.id}`).getAttribute('data-read')).toBe('true');
+      }
+    });
+
+    it('Scenario: Delete one — the 04/Oct item goes with its group Earlier, and the badge shows 2', async () => {
+      routeFetch(fetchMock, served());
+      renderPos(<NotificationBellContainer />);
+      await open();
+      fireEvent.click(await screen.findByTestId(`bell-delete-${rowId(3)}`));
+      await waitFor(() => expect(screen.queryByTestId(`bell-item-${rowId(3)}`)).toBeNull());
+      expect(screen.queryByRole('region', { name: 'Earlier' })).toBeNull();
+      await waitFor(() => expect(screen.getByTestId('bell-badge').textContent).toBe('2'));
+      expect(sentWith('DELETE', `/api/v1/notifications/${rowId(3)}`)).toBeDefined();
+    });
+
+    it('a failed delete brings the item back', async () => {
+      const routes = served();
+      routes[`DELETE /api/v1/notifications/${rowId(3)}`] = json(
+        500,
+        problem(500, 'internal_error'),
+      );
+      routeFetch(fetchMock, routes);
+      renderPos(<NotificationBellContainer />);
+      await open();
+      fireEvent.click(await screen.findByTestId(`bell-delete-${rowId(3)}`));
+      await waitFor(() => expect(screen.getByTestId(`bell-item-${rowId(3)}`)).toBeTruthy());
+      expect(screen.getByTestId('bell-badge').textContent).toBe('3');
+    });
   });
 });
