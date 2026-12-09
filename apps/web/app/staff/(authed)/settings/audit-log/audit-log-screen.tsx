@@ -23,6 +23,7 @@ import {
 } from '@point/ui';
 
 import { AuditActionCode } from '../../../../../components/audit/AuditActionCode';
+import { AuditDetailDrawer } from '../../../../../components/audit/AuditDetailDrawer';
 import { type AuditFilterState, AuditFilters } from '../../../../../components/audit/AuditFilters';
 import { useEntityLabel } from '../../../../../components/audit/labels';
 import { useAuditAccess } from '../../../../../lib/audit/access';
@@ -35,11 +36,12 @@ import { useMe } from '../../../../../lib/session/use-me';
 // with the filters of AD-AUD-01" · AD-AUD-01 · AD-NAV-02 · AD-PERM-02 · AD-LIST-05 · AD-LAY-03 · design D8): the
 // rows newest first with time, actor, action (its code), entity, branch and device — a table from 768 px, cards
 // below, 25 at a time with *Load more*; filters by record type, person, branch, dates (opening on the last 7
-// days) and source, kept in the address, behind a *Filters* button on a phone. Nothing here edits or deletes (the detail drawer is part B1b).
-// Without `audit.view`, the 403 page.
+// days) and source, kept in the address, behind a *Filters* button on a phone; a row opens its detail in a
+// drawer (`?drawer=audit:<id>`). Nothing here edits or deletes. Without `audit.view`, the 403 page.
 
 const NOTHING = '–';
 const DATE_ADDRESS = /^\d{4}-\d{2}-\d{2}$/;
+const DRAWER_PREFIX = 'audit:';
 const OWN_PARAMS = ['entity', 'by', 'branch', 'source', 'from', 'to'] as const;
 
 const dateOf = (value: string | null): string | undefined =>
@@ -96,6 +98,10 @@ function AuditLogList() {
     filtersFromAddress(search, todayMmt(now)),
   );
   const [sheet, setSheet] = useState(false);
+  const opened = search.get('drawer');
+  const [drawerId, setDrawerId] = useState<string | null>(
+    opened !== null && opened.startsWith(DRAWER_PREFIX) ? opened.slice(DRAWER_PREFIX.length) : null,
+  );
   // The people on the rows read so far: no list of users with an audit id exists for the person filter.
   const [actors, setActors] = useState<ReadonlyMap<string, string>>(new Map());
 
@@ -206,6 +212,7 @@ function AuditLogList() {
           rows={rows}
           rowKey={(row) => row.id}
           card={card}
+          onRowPress={(row) => setDrawerId(row.id)}
           userId={me?.user.id ?? ''}
           storageKey="audit-log"
           loading={list.isPending}
@@ -259,6 +266,14 @@ function AuditLogList() {
         >
           {filterControls}
         </Sheet>
+      )}
+      {drawerId === null ? null : (
+        <AuditDetailDrawer
+          id={drawerId}
+          known={rows.find((row) => row.id === drawerId)}
+          onOpen={setDrawerId}
+          onClose={() => setDrawerId(null)}
+        />
       )}
     </div>
   );

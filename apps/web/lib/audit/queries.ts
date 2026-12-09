@@ -1,14 +1,14 @@
 'use client';
 
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
-import type { AuditEventList } from '@point/shared';
+import type { AuditEvent, AuditEventList } from '@point/shared';
 
 import { api } from '../api/client';
 import { auditKeys } from './audit.keys';
 
 // The server state of the audit screens (add-audit-log-screen design D8 · AD-STATE-01): P8.AUD.01 read 25 at a
-// time with the cursor (*Load more* keeps the pages already read). Nothing here writes.
+// time with the cursor (*Load more* keeps the pages already read), P8.AUD.02 for one row. Nothing here writes.
 
 export const AUDIT_PAGE = 25;
 
@@ -48,5 +48,17 @@ export function useAuditEvents(filter: AuditFilter, enabled = true) {
     refetchOnMount: 'always',
     retry: false,
     enabled,
+  });
+}
+
+/** P8.AUD.02 — one row with its changes, images and the visible rows of the same request. */
+export function useAuditEvent(id: string | null) {
+  return useQuery({
+    queryKey: auditKeys.event(id ?? ''),
+    queryFn: () => api<AuditEvent>(`/audit-events/${id ?? ''}`),
+    enabled: id !== null,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    retry: false,
   });
 }
