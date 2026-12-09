@@ -33,6 +33,10 @@ services:
       CADDY_HSTS: ${CADDY_HSTS:-max-age=31536000}
       # connect-src origin of the web app's error reporting (add-staging-deploy D8); empty = 'self' only.
       CADDY_CSP_CONNECT: ${CADDY_CSP_CONNECT}
+      # The bucket a signed download link points at (add-attachments-upload ADR-014 action item 3): img-src and
+      # connect-src of the staff host. The origin the browser reaches: S3_PUBLIC_ENDPOINT, else S3_ENDPOINT — the
+      # Caddyfile reads it under the name S3_PUBLIC_ENDPOINT, an existing key, so no new server variable.
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-${S3_ENDPOINT}}
     volumes:
       - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

@@ -32,6 +32,10 @@ ingest origin; CI job `e2e` sets it, a local run needs the same line. `SENTRY_DS
 (`withServiceEnv`, `helpers/stack.ts`); Playwright intercepts the ingest origin, so nothing leaves
 the machine.
 
+The staff host's policy also lists the bucket origin in `img-src` and `connect-src` (add-attachments-upload
+task 7.4): `S3_PUBLIC_ENDPOINT`, else `S3_ENDPOINT` of the stack's `.env` — `http://localhost:9000` with the
+`.env.example` values; `E2E_BUCKET_ORIGIN` overrides what the specs expect. The public host's policy has none.
+
 The `page` and `context` fixtures (`fixtures.ts`) record every `securitypolicyviolation` event and
 fail the test on any. A context made with `browser.newContext()` is not covered.
 

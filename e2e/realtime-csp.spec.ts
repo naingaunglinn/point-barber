@@ -3,6 +3,7 @@ import type { PolicyViolation } from './fixtures.js';
 import { signInAs } from './helpers/sign-in.js';
 import { socketOpened } from './helpers/socket.js';
 import { restartApi } from './helpers/stack.js';
+import { BUCKET_ORIGIN } from './hosts.js';
 
 // add-realtime-gateway task 7.4 (part B3) — "The policy is unchanged": the staff page connects its socket under
 // the content-security policy Caddy sends, in Chromium and in WebKit (platform-runtime spec "Caddy proxies the
@@ -34,7 +35,7 @@ test.describe('add-realtime-gateway · platform-runtime · The policy is unchang
       // `connect-src` is as before this change: the page's own origin and the one configured origin.
       const header = response?.headers()['content-security-policy'] ?? '';
       expect(header, `${testInfo.project.name}: the policy header`).toContain(
-        `connect-src 'self' ${INGEST};`,
+        `connect-src 'self' ${INGEST} ${BUCKET_ORIGIN};`,
       );
       await expect(page.getByTestId('today')).toBeVisible();
       await opened;

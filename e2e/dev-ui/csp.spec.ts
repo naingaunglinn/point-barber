@@ -18,7 +18,7 @@ const CADDYFILE = fileURLToPath(new URL('../../infra/caddy/Caddyfile', import.me
 
 /**
  * The `Content-Security-Policy` value of the Caddyfile's `(common)` snippet, as Caddy sends it with
- * an empty CADDY_CSP_CONNECT (.env.example; no ingest origin, so connect-src is 'self' only — the
+ * an empty CADDY_CSP_CONNECT and S3_PUBLIC_ENDPOINT (no ingest origin and no bucket, so connect-src is 'self' only — the
  * strictest form of the policy). Throws when the line is missing or another placeholder is left.
  */
 function caddyPolicy(): string {
@@ -29,7 +29,9 @@ function caddyPolicy(): string {
     throw new Error(
       `${CADDYFILE}: expected one Content-Security-Policy line in (common), found ${lines.length}`,
     );
-  const policy = lines[0]?.[1]?.replaceAll('{$CADDY_CSP_CONNECT}', '');
+  const policy = lines[0]?.[1]
+    ?.replaceAll('{$CADDY_CSP_CONNECT}', '')
+    .replaceAll('{$S3_PUBLIC_ENDPOINT}', '');
   if (policy === undefined) throw new Error(`${CADDYFILE}: the policy line has no value`);
   if (policy.includes('{$')) throw new Error(`${CADDYFILE}: a placeholder is left in ${policy}`);
   return policy;
