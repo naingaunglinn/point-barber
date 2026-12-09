@@ -18,6 +18,10 @@ const assign = vi.hoisted(() => vi.fn<(url: string) => void>());
 vi.mock('../../../lib/session/navigate', () => ({ navigation: { assign } }));
 
 const { LoginScreen } = await import('./login-screen');
+// The API client loads the shell code on demand, the first time a request is sent from inside a shell
+// (FE-PERF-01). Loading it here, once, before any test, makes that import a cache hit: the 429 case then
+// no longer depends on how long the first transform of the module takes on a loaded machine.
+await import('../../../lib/shell/get-shell');
 
 const fetchMock = vi.fn<typeof fetch>();
 const open = vi.fn<(options: { url: string }) => Promise<void>>();
@@ -136,7 +140,8 @@ describe('add-android-shell · auth · Continue with Google uses the hand-off in
       Promise.resolve(json(429, problem(429, 'rate_limited', { retry_after: 900 }))),
     );
     await advance(2_000);
-    // The poll's request names its client first, which loads the shell code on demand (FE-PERF-01): real time.
+    // The poll's request names its client first through the shell code, already loaded above: a few turns of
+    // the event loop, bounded, never a wait on a file transform.
     for (
       let turn = 0;
       turn < 200 && screen.queryByTestId('login-handoff-refused') === null;
