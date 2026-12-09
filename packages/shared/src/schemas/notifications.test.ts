@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   notificationListQuerySchema,
   notificationSchema,
+  notificationTypeListQuerySchema,
+  notificationTypeSchema,
+  notificationTypeUpdateSchema,
   readAllBodySchema,
   readAllResultSchema,
 } from './notifications.js';
@@ -109,5 +112,62 @@ describe('add-notifications-inbox · readAllBodySchema and readAllResultSchema',
     expect(readAllResultSchema.safeParse({ updated_count: -1, unread_count: 0 }).success).toBe(
       false,
     );
+  });
+});
+
+// add-notifications-inbox task 7.3 — P8.NTT.01 / 02: the type as the list answers it and the body of the switch
+// (API-ERR-03 · CG-API-03 · design D8).
+const TYPE = {
+  code: 'job.failed',
+  category: 6,
+  is_mandatory: true,
+  enabled: true,
+  default_recipient_rule: 1,
+  related_code: 'settings.update',
+  emitted_by: 'Part 1 · ADR-002',
+  updated_at: '2026-10-05T10:00:00.000+06:30',
+};
+
+describe('add-notifications-inbox · notificationTypeSchema', () => {
+  it('holds the eight members of P8.NTT.01 and nothing else', () => {
+    expect(notificationTypeSchema.parse(TYPE)).toStrictEqual(TYPE);
+    expect(notificationTypeSchema.safeParse({ ...TYPE, template_key: 'x' }).success).toBe(false);
+    expect(notificationTypeSchema.safeParse({ ...TYPE, category: 7 }).success).toBe(false);
+    expect(notificationTypeSchema.safeParse({ ...TYPE, default_recipient_rule: 5 }).success).toBe(
+      false,
+    );
+  });
+
+  it('a type with no related code carries null', () => {
+    expect(notificationTypeSchema.parse({ ...TYPE, related_code: null }).related_code).toBeNull();
+  });
+});
+
+describe('add-notifications-inbox · notificationTypeUpdateSchema', () => {
+  it('needs `enabled`; `expected_updated_at` is optional and a date-time with an offset', () => {
+    expect(notificationTypeUpdateSchema.parse({ enabled: false })).toStrictEqual({
+      enabled: false,
+    });
+    expect(
+      notificationTypeUpdateSchema.parse({
+        enabled: true,
+        expected_updated_at: '2026-10-05T10:00:00.000+06:30',
+      }).expected_updated_at,
+    ).toBe('2026-10-05T10:00:00.000+06:30');
+    expect(notificationTypeUpdateSchema.safeParse({}).success).toBe(false);
+    expect(notificationTypeUpdateSchema.safeParse({ enabled: 'yes' }).success).toBe(false);
+    expect(
+      notificationTypeUpdateSchema.safeParse({ enabled: true, expected_updated_at: 'T1' }).success,
+    ).toBe(false);
+  });
+});
+
+describe('add-notifications-inbox · notificationTypeListQuerySchema', () => {
+  it('filters by category like the list of notifications', () => {
+    expect(notificationTypeListQuerySchema.parse({}).category).toBeUndefined();
+    expect(notificationTypeListQuerySchema.parse({ category: ['1', '6'] }).category).toStrictEqual([
+      1, 6,
+    ]);
+    expect(notificationTypeListQuerySchema.safeParse({ category: '7' }).success).toBe(false);
   });
 });

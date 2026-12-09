@@ -1562,4 +1562,23 @@ export const PERMISSION_ENTRIES = [
     description:
       "data · export (gates the Export menu; the source screen's own view code still applies) — P8.EXP.01",
   },
+  {
+    code: 'notification.view',
+    module: 'notification',
+    action: 'view',
+    kind: 'crud',
+    level: 'company',
+    label_key: 'permission.notification.view',
+    description:
+      'notification · view — Settings › Notification types — P8.NTT.01 (reads at any scope)',
+  },
+  {
+    code: 'notification.update',
+    module: 'notification',
+    action: 'update',
+    kind: 'crud',
+    level: 'company',
+    label_key: 'permission.notification.update',
+    description: 'notification · update — switch a type on / off, company scope — P8.NTT.02',
+  },
 ] as const;

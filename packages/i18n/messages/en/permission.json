@@ -28,6 +28,10 @@
     "update": "Edit leave types",
     "delete": "Archive leave types"
   },
+  "notification": {
+    "view": "Notification types · view",
+    "update": "Notification types · switch on / off"
+  },
   "leave": {
     "view": "View others' leave",
     "create": "Request leave for others",

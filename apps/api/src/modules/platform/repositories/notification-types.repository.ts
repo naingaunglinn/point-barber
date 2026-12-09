@@ -32,6 +32,11 @@ export type NotificationTypeChange = Partial<
   >
 >;
 
+/** A live type as the screen lists it: the sync's row with its `updated_at` (P8.NTT.01). */
+export interface NotificationTypeListRow extends NotificationTypeRow {
+  readonly updated_at: Date;
+}
+
 const SELECT = {
   id: true,
   code: true,
@@ -64,5 +69,51 @@ export class NotificationTypesRepository {
 
   async update(tx: Tx, id: string, change: NotificationTypeChange, now: Date): Promise<void> {
     await tx.notification_types.update({ where: { id }, data: { ...change, updated_at: now } });
+  }
+
+  /** The non-archived types of the company, by category and then code; `categories` filters (P8.NTT.01). */
+  listLive(
+    tx: Tx,
+    companyId: string,
+    categories: readonly number[] | undefined,
+  ): Promise<NotificationTypeListRow[]> {
+    return tx.notification_types.findMany({
+      where: {
+        company_id: companyId,
+        archived_at: null,
+        ...(categories === undefined ? {} : { category: { in: [...categories] } }),
+      },
+      select: { ...SELECT, updated_at: true },
+      orderBy: [{ category: 'asc' }, { code: 'asc' }],
+    });
+  }
+
+  /** One non-archived type, locked until the transaction ends (the switch checks `updated_at` after it). */
+  async lockLiveByCode(
+    tx: Tx,
+    companyId: string,
+    code: string,
+  ): Promise<NotificationTypeListRow | undefined> {
+    const rows = await tx.$queryRaw<NotificationTypeListRow[]>`
+      SELECT id::text AS id, code, category::int AS category, is_mandatory, enabled,
+             default_recipient_rule::int AS default_recipient_rule, archived_at, updated_at
+        FROM notification_types
+       WHERE company_id = ${companyId}::uuid AND code = ${code} AND archived_at IS NULL
+         FOR UPDATE`;
+    return rows[0];
+  }
+
+  /** Switches the type and returns its new `updated_at`. */
+  async setEnabled(
+    tx: Tx,
+    id: string,
+    enabled: boolean,
+    now: Date,
+  ): Promise<NotificationTypeListRow> {
+    return tx.notification_types.update({
+      where: { id },
+      data: { enabled, updated_at: now },
+      select: { ...SELECT, updated_at: true },
+    });
   }
 }

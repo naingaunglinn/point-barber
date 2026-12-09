@@ -59,7 +59,9 @@ import {
   NOTIFICATIONS_PURGE_CRON,
   NotificationsPurge,
 } from './notifications/notifications-purge.job.js';
+import { NotificationTypesController } from './notifications/notification-types.controller.js';
 import { NotificationTypesSync } from './notifications/notification-types-sync.js';
+import { NotificationTypes } from './notifications/notification-types.js';
 import { Notifications } from './notifications/notifications.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
 import { RecipientDirectory } from './notifications/recipient-directory.js';
@@ -181,6 +183,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     ExportsController,
     // add-notifications-inbox A2 — the bell's reads (P8.NTF.01 / 02).
     NotificationsController,
+    NotificationTypesController,
     // add-website-management — mounted part by part (website/not-built.ts): A2 the hours, A3 the
     // closures' list and create, A4 the edit and the archive.
     WebsiteHoursController,
@@ -277,6 +280,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     NotificationTypesRepository,
     NotificationsRepository,
     NotificationTypesSync,
+    NotificationTypes,
     NotificationOnceLock,
     NotificationsPurge,
     RecipientDirectory,

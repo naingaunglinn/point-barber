@@ -204,6 +204,8 @@ export const ErrorCode = {
   NET_NEGATIVE: 'net_negative',
   // add-stock-counts — API-ERR-02 · Part 6 §12 · P6-RULE-10 (task 1.3; texts proposed in the pull request, CN6 ★)
   NOTHING_TO_COUNT: 'nothing_to_count',
+  // add-notifications-inbox — Part 8 P8.NTT.02 · D-NTF-03 · P8-RULE-19 (task 7.1; 409): a mandatory type is not turned off
+  NOTIFICATION_MANDATORY: 'notification_mandatory',
   // add-walkin-visit-checkout — API-ERR-02 · Part 4 §11 (task 2.12)
   NOT_ASSIGNED_TO_BRANCH: 'not_assigned_to_branch',
   // add-attendance-clock — API-ERR-02 · Part 5 §16 · P5-RULE-13 / 17 (task 1.3; texts: design D11, S18)
