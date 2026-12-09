@@ -3,6 +3,7 @@ import adjustmentReasonsEn from '../messages/en/adjustment_reasons.json';
 import attachmentEn from '../messages/en/attachment.json';
 import attendanceEn from '../messages/en/attendance.json';
 import authEn from '../messages/en/auth.json';
+import bookEn from '../messages/en/book.json';
 import bookingEn from '../messages/en/booking.json';
 import branchEn from '../messages/en/branch.json';
 import cancelReasonEn from '../messages/en/cancelReason.json';
@@ -56,6 +57,7 @@ import adjustmentReasonsMy from '../messages/my/adjustment_reasons.json';
 import attachmentMy from '../messages/my/attachment.json';
 import attendanceMy from '../messages/my/attendance.json';
 import authMy from '../messages/my/auth.json';
+import bookMy from '../messages/my/book.json';
 import bookingMy from '../messages/my/booking.json';
 import branchMy from '../messages/my/branch.json';
 import cancelReasonMy from '../messages/my/cancelReason.json';
@@ -115,6 +117,7 @@ const MESSAGES = {
     attachment: attachmentEn,
     attendance: attendanceEn,
     auth: authEn,
+    book: bookEn,
     booking: bookingEn,
     branch: branchEn,
     cancelReason: cancelReasonEn,
@@ -170,6 +173,7 @@ const MESSAGES = {
     attachment: attachmentMy,
     attendance: attendanceMy,
     auth: authMy,
+    book: bookMy,
     booking: bookingMy,
     branch: branchMy,
     cancelReason: cancelReasonMy,
