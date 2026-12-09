@@ -3,7 +3,7 @@
 import { cn } from 'cn';
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode, type Ref } from 'react';
 
 import {
   Dialog as DialogRoot,
@@ -31,6 +31,13 @@ export interface DialogProps {
   readonly footer?: ReactNode;
   /** `alertdialog` for a question that needs an answer (confirm, discard). */
   readonly role?: 'dialog' | 'alertdialog';
+  /**
+   * `wide`: a work area that fills the screen below 768 px and is up to 1,040 px wide and 90 vh high from 768 px,
+   * its body scrolling under the sticky title (the public booking modal, FE-BK-00); default: a small dialog.
+   */
+  readonly size?: 'default' | 'wide';
+  /** The title element, focusable by script: a dialog that changes its content moves the focus to the new heading. */
+  readonly headingRef?: Ref<HTMLHeadingElement>;
 }
 
 /**
@@ -63,7 +70,10 @@ export function Dialog({
   children,
   footer,
   role = 'dialog',
+  size = 'default',
+  headingRef,
 }: DialogProps) {
+  const wide = size === 'wide';
   const t = useTranslations('common');
   useDialogOverDrawer(open);
   const returnFocus = useReturnFocus(open);
@@ -76,18 +86,23 @@ export function Dialog({
         {...(description === undefined ? { 'aria-describedby': undefined } : {})}
         className={cn(
           'flex flex-col gap-4 bg-background p-0 text-base text-foreground',
-          // A bottom sheet below 768 px …
-          'max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:data-open:slide-in-from-bottom-10 max-md:data-closed:slide-out-to-bottom-10',
+          wide
+            ? // The whole screen below 768 px …
+              'max-md:inset-0 max-md:h-dvh max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-none md:max-h-[90vh] md:max-w-[1040px]'
+            : // A bottom sheet below 768 px …
+              'max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:rounded-b-none max-md:data-open:slide-in-from-bottom-10 max-md:data-closed:slide-out-to-bottom-10',
           // … centred from 768 px. The width changes only there: `sm:max-w-none` replaces the
           // primitive's `sm:max-w-sm`, which Tailwind places after `max-md:` and which would narrow the
           // sheet to 384 px between 640 and 767 px (workbook No 95; QrScanner does the same).
-          'sm:max-w-none md:max-w-lg',
+          wide ? 'sm:max-w-none' : 'sm:max-w-none md:max-w-lg',
           OVERLAY_MOTION,
         )}
       >
         <div className="flex items-start gap-2 px-4 pt-4">
           <div className="flex flex-1 flex-col gap-1">
-            <DialogTitle className="text-lg font-bold">{title}</DialogTitle>
+            <DialogTitle ref={headingRef} tabIndex={-1} className="text-lg font-bold outline-none">
+              {title}
+            </DialogTitle>
             {description === undefined ? null : (
               <DialogDescription className="text-sm text-muted-foreground">
                 {description}
@@ -102,9 +117,20 @@ export function Dialog({
             onClick={() => onOpenChange(false)}
           />
         </div>
-        {children === undefined ? null : <div className="px-4">{children}</div>}
+        {children === undefined ? null : (
+          <div className={wide ? 'min-h-0 flex-1 overflow-y-auto px-4 pb-4' : 'px-4'}>
+            {children}
+          </div>
+        )}
         {footer === undefined ? null : (
-          <div className="flex flex-col-reverse gap-2 border-t border-border px-4 py-3 md:flex-row md:justify-end">
+          <div
+            className={
+              // A wide dialog draws its own bottom bar (the booking summary bar); only the position is the frame's.
+              wide
+                ? 'shrink-0'
+                : 'flex flex-col-reverse gap-2 border-t border-border px-4 py-3 md:flex-row md:justify-end'
+            }
+          >
             {footer}
           </div>
         )}
