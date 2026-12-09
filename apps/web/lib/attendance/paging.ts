@@ -1,9 +1,7 @@
 'use client';
 
-import type { UseQueryResult } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-import type { CursorPage } from '@point/shared';
 import type { PagedList, PageSize } from '@point/ui';
 
 // The paging of a cursor-paged attendance list (AD-LIST-01 · AD-PERF-03): 25 rows by default, "Previous" walks back
@@ -24,10 +22,19 @@ export function usePaging(filter: object) {
   return { limit, setLimit, cursors, setCursors, pageIndex, cursor: cursors[pageIndex] ?? null };
 }
 
+/** What `pagedList` reads of a query: the page, its state and a way to load it again. */
+interface PageQuery<T> {
+  readonly data: { items: T[]; next_cursor: string | null; total?: number | null } | undefined;
+  readonly isPending: boolean;
+  readonly isError: boolean;
+  readonly error: unknown;
+  readonly refetch: () => unknown;
+}
+
 /** The page on screen as the shared `Pagination` takes it. */
 export function pagedList<T>(
   paging: ReturnType<typeof usePaging>,
-  query: UseQueryResult<CursorPage<T>>,
+  query: PageQuery<T>,
 ): PagedList<T> & { readonly retry: () => void } {
   const following = query.data?.next_cursor ?? null;
   return {
