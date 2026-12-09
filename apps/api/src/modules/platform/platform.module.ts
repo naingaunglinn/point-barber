@@ -23,6 +23,9 @@ import {
   registerSingleImageFields,
   registerUploadPolicies,
 } from './attachments/upload-policies.js';
+import { AuditReadController } from './audit/audit-read.controller.js';
+import { AuditReadRepository } from './repositories/audit-read.repository.js';
+import { AuditReadService } from './audit/audit-read.service.js';
 import { AuditReads } from './audit/audit-reads.js';
 import { Audit } from './audit/audit.service.js';
 import { AuditedInterceptor } from './audit/audited.js';
@@ -189,6 +192,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     PublicSiteController,
     // add-global-search A1 — P1.SYS.04, the search box's endpoint.
     SearchController,
+    // add-audit-log-screen A1 — P8.AUD.01 / 02, the audit log's two reads.
+    AuditReadController,
   ],
   providers: [
     SystemService,
@@ -232,6 +237,8 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     ExportJobs,
     Audit,
     AuditReads,
+    AuditReadRepository,
+    AuditReadService,
     AuditedInterceptor,
     CodeTables,
     IdempotencyRepository,
