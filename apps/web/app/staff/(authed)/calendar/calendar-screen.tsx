@@ -67,7 +67,11 @@ import {
 } from '../../../../lib/calendar/queries';
 import { rangeModelOf } from '../../../../lib/calendar/range-model';
 import { slotCellsOf } from '../../../../lib/calendar/slot-cells';
-import { type CalendarView, calendarUrl, parseCalendarUrl } from '../../../../lib/calendar/url-state';
+import {
+  type CalendarView,
+  calendarUrl,
+  parseCalendarUrl,
+} from '../../../../lib/calendar/url-state';
 import { employeeOf, paramsOf } from '../../../../lib/calendar/view-state';
 import { stepOf, weekOf as weekDates } from '../../../../lib/calendar/week';
 import { useLeaveTypes } from '../../../../lib/leave-types/queries';
@@ -222,7 +226,9 @@ export function CalendarScreen() {
   };
 
   const emptyDay = (
-    <EmptyState title={t('empty.day', { branch: branchName, date: formatDate(date, { locale }) })} />
+    <EmptyState
+      title={t('empty.day', { branch: branchName, date: formatDate(date, { locale }) })}
+    />
   );
   let body;
   let barberOptions: { id: string; name: string }[] | null = null;
@@ -267,7 +273,10 @@ export function CalendarScreen() {
         : locale === 'my'
           ? (closure.notice_mm ?? closure.notice_en ?? null)
           : (closure.notice_en ?? closure.notice_mm ?? null);
-    const closedTitle = t('closed.title', { branch: branchName, date: formatDate(date, { locale }) });
+    const closedTitle = t('closed.title', {
+      branch: branchName,
+      date: formatDate(date, { locale }),
+    });
     const page = { pathname, search: `?${search.toString()}` };
     // A block opens the detail drawer where the caller may read the booking (P3.BKG.05); else it is not a control.
     const actionsOf = (entry: ColumnEntry): ColumnActions => {
@@ -325,7 +334,12 @@ export function CalendarScreen() {
 
     if (view === 'list') {
       const rows = listRows(filtered.items, { branchId: barberView ? null : branchId });
-      const everyone = dayModelOf({ ...common, branchId, shifts: roster.data.items, items: feed.data });
+      const everyone = dayModelOf({
+        ...common,
+        branchId,
+        shifts: roster.data.items,
+        items: feed.data,
+      });
       barberOptions = barberView
         ? null
         : everyone.columns.map((column) => ({
@@ -366,16 +380,31 @@ export function CalendarScreen() {
             today={today}
             nowMinute={nowMinute}
             actions={actionsOf}
-            {...(barberView ? {} : { slotLayer: (column: ColumnModel) => (model.axis === null ? null : slotsOf(column, model.axis)) })}
+            {...(barberView
+              ? {}
+              : {
+                  slotLayer: (column: ColumnModel) =>
+                    model.axis === null ? null : slotsOf(column, model.axis),
+                })}
           />
         );
     } else {
-      const everyone = dayModelOf({ ...common, branchId, shifts: roster.data.items, items: feed.data });
+      const everyone = dayModelOf({
+        ...common,
+        branchId,
+        shifts: roster.data.items,
+        items: feed.data,
+      });
       barberOptions = everyone.columns.map((column) => ({
         id: column.column.employee_id,
         name: column.column.display_name ?? t('column.unassigned'),
       }));
-      const model = dayModelOf({ ...common, branchId, shifts: filtered.shifts, items: filtered.items });
+      const model = dayModelOf({
+        ...common,
+        branchId,
+        shifts: filtered.shifts,
+        items: filtered.items,
+      });
       const columnOf = phoneColumnId(
         model.columns.map((entry) => entry.column),
         chosen,

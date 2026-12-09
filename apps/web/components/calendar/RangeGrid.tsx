@@ -38,11 +38,7 @@ export function RangeGrid({
       nowMinute={todayIndex === -1 ? null : nowMinute}
       {...(todayIndex === -1 ? {} : { nowColumn: todayIndex })}
       heading={(column) => (
-        <span
-          data-testid="range-heading"
-          data-date={column.date}
-          className="text-sm font-semibold"
-        >
+        <span data-testid="range-heading" data-date={column.date} className="text-sm font-semibold">
           {column.date === undefined ? '' : formatDate(column.date, { locale, weekday: true })}
         </span>
       )}
