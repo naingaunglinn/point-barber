@@ -88,13 +88,17 @@ describe('A HOME START is idempotent and writes its fee line once (R8 · API-IDE
     expect(await s.prisma.visits.count({ where: { branch_id: branches.B1 } })).toBe(0);
   });
 
-  it('Scenario: Two taps at once, two connections — one visit and one fee line', async () => {
+  it('Scenario: Two taps at once, two connections — one visit and one fee line; the loser is told to retry (409) or replays (200)', async () => {
     const key = randomUUID();
     const [a, b] = await Promise.all([start(AUNG, home(), key), start(AUNG, home(), key)]);
-    expect([a.status, b.status].sort()).toStrictEqual([200, 201]);
-    expect(a.body.id).toBe(b.body.id);
+    const winner = a.status === 201 ? a : b;
+    const loser = a.status === 201 ? b : a;
+    expect(winner.status).toBe(201);
+    // A key held by a running request answers 409 idempotency_in_progress without waiting; a late arrival replays.
+    expect([200, 409]).toContain(loser.status);
+    if (loser.status === 409) expect(loser.body.code).toBe(ErrorCode.IDEMPOTENCY_IN_PROGRESS);
     expect(await s.prisma.visits.count({ where: { client_request_id: key } })).toBe(1);
-    expect(await feeLines(a.body.sale.id)).toHaveLength(1);
+    expect(await feeLines(winner.body.sale.id)).toHaveLength(1);
   });
 });
 
