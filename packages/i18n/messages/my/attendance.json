@@ -25,7 +25,8 @@
     "late": "{minutes} မိနစ် နောက်ကျ",
     "early_leave": "{minutes} မိနစ် စောထွက်",
     "no_shift_today": "ဒီအချိန်နဲ့ ကိုက်တဲ့ shift မရှိပါ — အချိန်ကိုတော့ မှတ်ထားပါတယ်။",
-    "previous_record_closed": "{branch} ကို {time} မှာ ပိတ်လိုက်ပါပြီ"
+    "previous_record_closed": "{branch} ကို {time} မှာ ပိတ်လိုက်ပါပြီ",
+    "absent_voided": "ထိုနေ့အတွက် မှတ်ထားသော ပျက်ကွက်မှုကို ပယ်ဖျက်လိုက်ပါပြီ။"
   },
   "chip": {
     "in": "Clock in {time} · {branch}",

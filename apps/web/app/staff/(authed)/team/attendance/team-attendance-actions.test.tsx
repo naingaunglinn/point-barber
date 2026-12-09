@@ -244,6 +244,30 @@ describe('add-attendance-records · Team › Attendance · Add attendance', () =
     );
   });
 
+  it('Scenario: A Saturday entry that voids the ABSENT exception shows the absent_voided warning', async () => {
+    const minId = PICKABLE.find((person) => person.display_name === 'Ko Min')?.id ?? '';
+    routes({
+      [EVIDENCE(minId)]: json(200, evidenceOf(2)),
+      'POST /api/v1/attendance/records': json(
+        201,
+        minRecordOf({
+          warnings: [{ code: 'absent_voided' }, { code: 'late', params: { minutes: 5 } }],
+        }),
+      ),
+    });
+    renderPos(<TeamAttendanceScreen />, { me: ATTENDANCE_PEOPLE.hnin });
+    fireEvent.click(await screen.findByTestId('attendance-add'));
+    const form = await screen.findByTestId('add-attendance-form');
+    fireEvent.click(await within(form).findByTestId(`add-employee-${minId}`));
+    fireEvent.click(within(form).getByTestId('add-clock-in'));
+    fireEvent.click(await screen.findByTestId('add-clock-in-10:05'));
+    fireEvent.click(within(form).getByTestId('add-reason-phone'));
+    fireEvent.click(screen.getByTestId('add-attendance-submit'));
+    const shown = await screen.findByTestId('add-attendance-warnings');
+    expect(shown.textContent).toContain('The absence recorded for that day was voided.');
+    expect(shown.querySelectorAll('li')).toHaveLength(2);
+  });
+
   it('Scenario: Other needs a note, and nothing is sent until the form is complete', async () => {
     routes();
     renderPos(<TeamAttendanceScreen />, { me: ATTENDANCE_PEOPLE.hnin });

@@ -165,11 +165,13 @@ export function AddAttendanceDrawer({ onClose }: Readonly<{ onClose: () => void 
       setAlert(error instanceof ApiProblem ? error.problem : NO_ANSWER);
     }
   };
-  // The warnings a manual entry may carry that this screen has a text for: late and early leave (the clock's own
-  // `attendance.warning.*` texts). The others are not shown — nothing is invented.
+  // The warnings a manual entry may carry (spec "Add attendance … On save it SHALL show the warnings
+  // (`absent_voided`, `late`)"): late and early leave (the clock's own `attendance.warning.*` texts) and
+  // `absent_voided` — the ABSENT exceptions the entry covered were voided. Others are not shown.
   const warningTexts = (record: AttendanceRecord): string[] =>
     record.warnings.flatMap(({ code, params }) => {
       const minutes = typeof params?.minutes === 'number' ? params.minutes : 0;
+      if (code === 'absent_voided') return [t('warning.absent_voided')];
       return code === 'late' || code === 'early_leave' ? [t(`warning.${code}`, { minutes })] : [];
     });
 
