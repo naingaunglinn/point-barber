@@ -132,7 +132,7 @@ export class AttendanceReportRepository {
         { key: 'resolved_by', type: 'employee', label_key: 'report.attendance.resolved_by' },
       ],
       source: Prisma.sql`
-        SELECT x.id, x.business_date, ${cell('b')} AS branch, ${cell('e')} AS employee,
+        SELECT x.id, to_char(x.business_date, 'YYYY-MM-DD') AS business_date, ${cell('b')} AS branch, ${cell('e')} AS employee,
           x.exception_type::int AS exception_type, x.minutes, x.status::int AS status,
           x.resolution_reason, ${cell('r')} AS resolved_by
         FROM attendance_exceptions x

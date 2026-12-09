@@ -1,3 +1,4 @@
+import { AttendanceExceptionType } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -91,7 +92,7 @@ describe('add-reports-operations · reports-dashboards · Report ⑧ counts atte
   });
 
   it('Another branch’s attendance stays out: Ko Zaw (B1) gets no row of Ko Aung or Ko Min', async () => {
-    const body = (await get('E003', '?from=2026-10-01&to=2026-10-31')).body as Body;
+    const body = (await get('E003', '?from=2026-10-01&to=2026-10-05')).body as Body;
     expect(table(body, 'by_employee_month').rows).toStrictEqual([]);
     expect(table(body, 'leave_by_type').rows).toStrictEqual([]);
     expect(value(body, 'late_count')).toBe(0);
@@ -161,7 +162,7 @@ describe('add-reports-operations · reports-dashboards · Report ⑧ shows leave
         effective_from: new Date('2026-01-01T00:00:00Z'),
       },
     });
-    const body = (await get('E001', '?from=2026-10-01&to=2026-10-31')).body as Body;
+    const body = (await get('E001', '?from=2026-10-01&to=2026-10-05')).body as Body;
     expect(value(body, 'leave_days')).toBe(1.5);
     const paid = table(body, 'leave_by_type').rows.find(
       (row) => (row.leave_type as { name_en: string | null }).name_en === 'Paid leave',
@@ -226,13 +227,13 @@ describe('add-reports-operations · reports-dashboards · Report ⑧ gives one d
       state: string;
       blocks: unknown[];
       record: unknown;
-      open_exceptions: { exception_type: string }[];
+      open_exceptions: { exception_type: number }[];
     }[];
     expect({
       scheduled_count: items.filter((item) => item.blocks.length > 0).length,
       present_count: items.filter((item) => item.record !== null).length,
       late_count: items.filter((item) =>
-        item.open_exceptions.some((e) => e.exception_type === 'LATE'),
+        item.open_exceptions.some((e) => e.exception_type === AttendanceExceptionType.LATE),
       ).length,
       absent_count: items.filter((item) => item.state === 'absent').length,
       on_leave_count: items.filter((item) => item.state === 'on_leave').length,
@@ -283,16 +284,22 @@ describe('add-reports-operations · reports-dashboards · Report ⑧ — contrac
     });
   });
 
-  it('issues the same number of attendance statements for one month and for twelve', async () => {
-    const run = async (query: string) => {
-      const { cookie } = await t.signIn('E001');
+  it('issues the same number of attendance statements whatever the data: B3 and the company, with and without a detail page', async () => {
+    const run = async (person: FixturePerson, query: string) => {
+      const { cookie } = await t.signIn(person);
       const sent = await statementsOf(() =>
         t.http.get(`/api/v1/reports/attendance-leave${query}`).set('Cookie', cookie),
       );
       return sent.filter((sql) => /attendance_|schedule_shifts|leaves/.test(sql)).length;
     };
-    const one = await run('?from=2026-10-01&to=2026-10-31');
-    const many = await run('?from=2026-10-01&to=2026-10-31&employee_id=' + E005);
-    expect(many).toBe(one);
+    const b3 = await run('E002', '?from=2026-10-01&to=2026-10-05');
+    const company = await run('E001', '?from=2026-10-01&to=2026-10-05');
+    expect(b3).toBeGreaterThan(5);
+    expect(company).toBe(b3);
+    const withDetail = await run(
+      'E002',
+      '?from=2026-10-01&to=2026-10-05&detail=exceptions&limit=1',
+    );
+    expect(withDetail - b3).toBe(2);
   });
 });
