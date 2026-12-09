@@ -123,10 +123,7 @@ export function SettingForm({
         failure instanceof ApiProblem &&
         (failure.problem.errors ?? []).some((item) => item.code === 'reason_inactive')
       ) {
-        form.resetField('value', {
-          defaultValue: draftOf(settingKey, view.effective),
-          keepError: true,
-        });
+        form.reset({ value: draftOf(settingKey, view.effective) }, { keepErrors: true });
       }
     }
   };
