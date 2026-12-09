@@ -55,13 +55,18 @@
   },
   "assign": {
     "title": "Role ပေးမယ်",
+    "role": "Role",
     "scope": {
       "company": "Company တစ်ခုလုံး",
       "branches": "ရွေးထားတဲ့ ဆိုင်ခွဲများ"
     },
     "hint": "ဆိုင်ခွဲ scope နဲ့ဆို company တစ်ခုလုံးအတွက် ကြည့်ရုံပဲ၊ လျှို့ဝှက်တာတွေက ဘာမှ မရပါ။",
     "forbidden": "ကိုယ်ကိုင်ထားတဲ့ role နဲ့ ဆိုင်ခွဲကိုပဲ တစ်ယောက်ယောက်ကို ပေးလို့ရပါတယ်။",
-    "assignedOn": "ပေးသည့်ရက်"
+    "assignedOn": "ပေးသည့်ရက်",
+    "scopeLabel": "Scope",
+    "branches": "ဆိုင်ခွဲများ",
+    "submit": "ပေးမယ်",
+    "noRoles": "ဒီလူကို ပေးလို့ရတဲ့ role မရှိပါ။"
   },
   "revokedOn": "ရုပ်သိမ်းသည့်ရက်",
   "scope": {
@@ -69,8 +74,10 @@
   },
   "history": "မှတ်တမ်း",
   "revoke": {
+    "title": "Role ရုပ်သိမ်းမယ်",
     "action": "ရုပ်သိမ်းမယ်",
-    "consequence": "{name} ဆီက {role} ({scope}) ကို အခု ရုပ်သိမ်းမယ်။ တခြား role တွေ မထိပါ။"
+    "consequence": "{name} ဆီက {role} ({scope}) ကို အခု ရုပ်သိမ်းမယ်။ တခြား role တွေ မထိပါ။",
+    "reason": "အကြောင်းရင်း (မဖြည့်လည်းရ)"
   },
   "filter": {
     "label": "Role",

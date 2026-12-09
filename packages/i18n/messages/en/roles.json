@@ -55,13 +55,18 @@
   },
   "assign": {
     "title": "Assign role",
+    "role": "Role",
     "scope": {
       "company": "Whole company",
       "branches": "Selected branches"
     },
     "hint": "With branch scope, company-wide items are view-only and private items give no access.",
     "forbidden": "You can only give roles and branches you hold yourself.",
-    "assignedOn": "Assigned"
+    "assignedOn": "Assigned",
+    "scopeLabel": "Scope",
+    "branches": "Branches",
+    "submit": "Assign",
+    "noRoles": "There is no role you can give to this person."
   },
   "revokedOn": "Revoked",
   "scope": {
@@ -69,8 +74,10 @@
   },
   "history": "History",
   "revoke": {
+    "title": "Revoke role",
     "action": "Revoke",
-    "consequence": "{name} will lose the role {role} ({scope}) now. Their other roles stay."
+    "consequence": "{name} will lose the role {role} ({scope}) now. Their other roles stay.",
+    "reason": "Reason (optional)"
   },
   "filter": {
     "label": "Role",
