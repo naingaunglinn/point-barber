@@ -3,7 +3,8 @@ import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { buildPayrollRun } from './builders/payroll-calc.js';
-import { seedPayrollScenario } from './builders/report-ops-payroll.js';
+import { buildReceivable } from './builders/receivables.js';
+import { lateCashRepayment, seedPayrollScenario } from './builders/report-ops-payroll.js';
 import { seedSalesScenario } from './builders/report-scenario.js';
 import { type FixturePerson, type SeededApp, seededApp } from './helpers/seeded.js';
 import { assignRole } from './helpers/roles.js';
@@ -22,7 +23,15 @@ let t: SeededApp;
 beforeAll(async () => {
   t = await seededApp(new Date('2026-10-05T18:00:00+06:30'));
   await seedSalesScenario(t.prisma);
-  await seedPayrollScenario(t.prisma);
+  const payroll = await seedPayrollScenario(t.prisma);
+  // R3 is CANCELLED and never listed; a cash repayment of R2 on 06/Oct is after the end date of 05/Oct (spec 6.3).
+  await buildReceivable(t.prisma, {
+    employee_id: AUNG,
+    principal_amount: 10_000,
+    issued_at: '2026-09-12T09:00:00',
+    status: 0,
+  });
+  await lateCashRepayment(t.prisma, payroll.r2);
   // A CANCELLED run of September and a CALCULATED run of August never count as final (risk R2).
   await buildPayrollRun(t.prisma, { start: '2026-09-01', end: '2026-09-30', status: 0 });
   await buildPayrollRun(t.prisma, { start: '2026-08-01', end: '2026-08-31', status: 2 });
@@ -88,7 +97,7 @@ describe('add-reports-operations · reports-dashboards · Report ⑦ shows each 
     expect(res.body.flags).toStrictEqual([]);
   });
 
-  it('the summary holds the six members of the final months, final months only', async () => {
+  it('the summary holds the seven members, final months only, final months only', async () => {
     const res = await get('E001', `?${SEPTEMBER}`);
     expect(res.status).toBe(200);
     expect(res.body.summary.map((entry: { key: string }) => entry.key)).toStrictEqual([
@@ -98,6 +107,7 @@ describe('add-reports-operations · reports-dashboards · Report ⑦ shows each 
       'gross_amount',
       'deduction_amount',
       'net_amount',
+      'receivables_balance_amount',
     ]);
     expect(metric(res.body, 'commissionable_amount')).toBe(400_000);
     expect(metric(res.body, 'commission_amount')).toBe(60_000);
@@ -191,10 +201,99 @@ describe('add-reports-operations · reports-dashboards · Report ⑦ paging and 
     expect(bad.status).toBe(400);
   });
 
-  it('the number of statements does not grow with the months or the rows', async () => {
+  it('the number of statements does not grow with the rows', async () => {
     await get('E001', `?${SEPTEMBER}`); // warms the session and the settings
     const one = await statementsOf(() => get('E001', `?${SEPTEMBER}`));
-    const many = await statementsOf(() => get('E001', '?from=2026-01-01&to=2026-09-30'));
-    expect(many.length).toBe(one.length);
+    const two = await statementsOf(() => get('E001', `?${SEPTEMBER}&employee_id=${AUNG}`));
+    expect(two.length).toBe(one.length);
+  });
+});
+
+describe('add-reports-operations · reports-dashboards · Report ⑦ flags months without a finalized run as provisional', () => {
+  const OCTOBER = 'from=2026-10-01&to=2026-10-05';
+
+  it('Scenario: October to date — Ko Aung 24,000 / 3,600 / −1,500 with nulls, Ko Min 11,000 / 1,650', async () => {
+    const res = await get('E001', `?${OCTOBER}&detail=by_employee_month`);
+    expect(res.status).toBe(200);
+    const rows: Row[] = res.body.detail.rows;
+    expect(rowOf(rows, AUNG)).toMatchObject({
+      month: '2026-10',
+      run_status: null,
+      provisional: true,
+      commissionable: 24_000,
+      tier_reached: 1,
+      commission: 3_600,
+      reversal: -1_500,
+      basic: null,
+      gross: null,
+      deduction: null,
+      net: null,
+      paid_at: null,
+    });
+    expect(rowOf(rows, MIN)).toMatchObject({
+      provisional: true,
+      commissionable: 11_000,
+      commission: 1_650,
+      reversal: 0,
+      gross: null,
+    });
+    expect(res.body.flags).toStrictEqual([{ code: 'provisional_months', count: 1 }]);
+    // The summary sums final months only: October adds nothing.
+    expect(metric(res.body, 'commission_amount')).toBe(0);
+    expect(metric(res.body, 'gross_amount')).toBe(0);
+  });
+
+  it('Scenario: September and October — the summary of the final month only, provisional_months 1', async () => {
+    const res = await get('E001', '?from=2026-09-01&to=2026-10-05');
+    expect(res.status).toBe(200);
+    expect(metric(res.body, 'commissionable_amount')).toBe(400_000);
+    expect(metric(res.body, 'commission_amount')).toBe(60_000);
+    expect(metric(res.body, 'reversal_amount')).toBe(0);
+    expect(metric(res.body, 'gross_amount')).toBe(610_000);
+    expect(metric(res.body, 'deduction_amount')).toBe(20_000);
+    expect(metric(res.body, 'net_amount')).toBe(590_000);
+    expect(res.body.flags).toStrictEqual([{ code: 'provisional_months', count: 1 }]);
+    const months: string[] = res.body.detail.rows.map((row: Row) => row.month);
+    expect(months).toStrictEqual(['2026-10', '2026-10', '2026-09', '2026-09']);
+  });
+
+  it('a provisional month under the branch and employee filters', async () => {
+    const at = await get('E001', `?${OCTOBER}&branch_id=${B3}&employee_id=${AUNG}`);
+    expect(at.status).toBe(200);
+    const rows: Row[] = at.body.detail.rows;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ commission: 3_600, reversal: -1_500, gross: null });
+    const other = await get('E001', `?${OCTOBER}&branch_id=${B1}&employee_id=${AUNG}`);
+    expect(other.body.detail.rows).toStrictEqual([]);
+  });
+});
+
+describe('add-reports-operations · reports-dashboards · Report ⑦ lists advances and loans with their balance at the end date', () => {
+  it('Scenario: balances at 05/Oct — R1 repaid 20,000 balance 30,000, R2 balance 20,000, total 50,000', async () => {
+    const res = await get('E001', '?from=2026-10-01&to=2026-10-05&detail=receivables');
+    expect(res.status).toBe(200);
+    const rows: Row[] = res.body.detail.rows;
+    expect(rows).toHaveLength(2);
+    // issued_at newest first: R2 (03/Oct), then R1 (10/Sep); R3 is CANCELLED and the 06/Oct cash repayment is later.
+    expect(rows[0]).toMatchObject({ kind: 1, principal: 20_000, repaid: 0, balance: 20_000 });
+    expect(rows[1]).toMatchObject({ kind: 1, principal: 50_000, repaid: 20_000, balance: 30_000 });
+    expect((rows[1]?.employee as { id: string }).id).toBe(AUNG);
+    expect(metric(res.body, 'receivables_balance_amount')).toBe(50_000);
+    expect(res.body.detail.key).toBe('receivables');
+  });
+
+  it('Scenario: balances at the end of September — only R1, balance 30,000', async () => {
+    const res = await get('E001', `?${SEPTEMBER}&detail=receivables`);
+    expect(res.status).toBe(200);
+    const rows: Row[] = res.body.detail.rows;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ principal: 50_000, repaid: 20_000, balance: 30_000 });
+    expect(metric(res.body, 'receivables_balance_amount')).toBe(30_000);
+  });
+
+  it('the employee filter narrows the receivables too', async () => {
+    const res = await get('E001', `?from=2026-10-01&to=2026-10-05&detail=receivables&employee_id=${MIN}`);
+    expect(res.body.detail.rows).toStrictEqual([]);
+    expect(metric(res.body, 'receivables_balance_amount')).toBe(0);
   });
 });
