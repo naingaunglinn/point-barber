@@ -142,7 +142,7 @@ function RecordDetail({ record }: Readonly<{ record: AttendanceRecord }>) {
       record.clock_in_longitude === null ||
       record.clock_in_longitude === undefined ? null : (
         <Detail label={t('my.position')} testId="record-position">
-          {record.clock_in_latitude}, {record.clock_in_longitude}
+          {`${record.clock_in_latitude}, ${record.clock_in_longitude}`}
         </Detail>
       )}
       {record.manual_reason === null ? null : (

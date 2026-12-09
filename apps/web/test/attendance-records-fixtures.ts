@@ -1,10 +1,12 @@
 import {
   type AttendanceEvidence,
   type AttendanceRecordPage,
+  AttendanceExceptionStatus,
   type AttendanceToday,
   type Grant,
   type MeResponse,
   ScopeType,
+  VisitStatus,
   attendanceEvidenceSchema,
   attendanceExceptionPageSchema,
   attendanceRecordPageSchema,
@@ -87,7 +89,9 @@ export function todayOf(): AttendanceToday {
         state: 'clocked_in',
         blocks: [block('10:00', '20:00')],
         record: listItem({}),
-        open_exceptions: [{ id: LATE_ID, exception_type: 1, status: 1, minutes: 12 }],
+        open_exceptions: [
+          { id: LATE_ID, exception_type: 1, status: AttendanceExceptionStatus.OPEN, minutes: 12 },
+        ],
       },
       {
         employee: MA_HNIN,
@@ -132,7 +136,9 @@ export const minRecordOf = (overrides: Record<string, unknown> = {}) =>
     employee: KO_MIN,
     clock_in_at: '2026-10-05T10:12:00+06:30',
     late_minutes: 12,
-    exceptions: [{ id: LATE_ID, exception_type: 1, status: 1, minutes: 12 }],
+    exceptions: [
+      { id: LATE_ID, exception_type: 1, status: AttendanceExceptionStatus.OPEN, minutes: 12 },
+    ],
     updated_at: '2026-10-05T10:12:00.456+06:30',
     ...overrides,
   });
@@ -144,7 +150,7 @@ export function evidenceOf(visits: number): AttendanceEvidence {
     visits: Array.from({ length: visits }, (_, index) => ({
       visit_id: `0199a3f2-0000-7000-8005-00000000000${index + 1}`,
       branch_id: IDS.B3,
-      status: 3,
+      status: VisitStatus.FINISHED,
       started_at: `2026-10-05T${10 + index}:20:00+06:30`,
       finished_at: `2026-10-05T${10 + index}:40:00+06:30`,
       role: 'performer',
