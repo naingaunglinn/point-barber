@@ -164,9 +164,14 @@ export function setOf(view: Pick<OptionsViewDto, 'groups'>): OptionsBody {
 
 /**
  * Puts Hair colour back as fixture module 110 writes it: its options and price rows are deleted, then the
- * module's own `seed` runs again (it upserts by id and clears `archived_at`).
+ * module's own `seed` runs again (it upserts by id and clears `archived_at`). `keepVariants` leaves the
+ * `service_variants` rows in place for a test whose bookings hold a combination (a booking item points at it, so
+ * the rows cannot be deleted); the seed upserts them by id, clears `archived_at` and keeps their `variant_key`.
  */
-export async function resetHairColour(prisma: PrismaService): Promise<void> {
+export async function resetHairColour(
+  prisma: PrismaService,
+  options: { readonly keepVariants?: boolean } = {},
+): Promise<void> {
   const id = services.HAIR_COLOUR;
   // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_prices.deleteMany({ where: { service_id: id } });
@@ -174,8 +179,10 @@ export async function resetHairColour(prisma: PrismaService): Promise<void> {
   await prisma.service_variant_values.deleteMany({
     where: { service_variants: { service_id: id } },
   });
-  // hard-delete: CG-TEST-09 — test cleanup of rows the test created
-  await prisma.service_variants.deleteMany({ where: { service_id: id } });
+  if (options.keepVariants !== true) {
+    // hard-delete: CG-TEST-09 — test cleanup of rows the test created
+    await prisma.service_variants.deleteMany({ where: { service_id: id } });
+  }
   // hard-delete: CG-TEST-09 — test cleanup of rows the test created
   await prisma.service_option_values.deleteMany({
     where: { service_option_groups: { service_id: id } },
