@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import { ErrorCode, STAGING_HOURS, businessDateOf } from '@point/shared';
+import { AttachmentKind, ErrorCode, STAGING_HOURS, businessDateOf } from '@point/shared';
 
 import { Clock } from '../../../common/clock/clock.js';
 import { AppConfig } from '../../../common/config/config.js';
@@ -211,5 +211,45 @@ export class Attachments {
     if (newId === current) return;
     if (newId !== null) await this.link(tx, [newId], { ...target, kinds: [2] });
     if (current !== null) await this.repository.markDeleted(tx, current, null, this.clock.now());
+  }
+
+  /**
+   * The system removal of linked images of one entity, inside the caller's transaction (change-home-page-design
+   * design D4 — the gallery photos a save leaves out): the entity's lock first, then the rows `FOR UPDATE`; each
+   * live image row (kind 2) of `(entity_type, entity_id)` among `ids` is soft-deleted with `deleted_at` = the
+   * clock and `deleted_by_user_id` NULL (`attachments_deleted_chk`), as `replace` retires a file. An id that is
+   * unknown, already removed, of another entity or not an image is skipped, so a repeated call is a no-op.
+   * Returns the ids it removed, in the order of `ids`. It checks no remove policy and writes no audit row: the
+   * caller's own audit row is the record. Needs no signed-in request.
+   */
+  async removeLinked(
+    tx: Tx,
+    target: { readonly entity_type: string; readonly entity_id: string; readonly ids: readonly string[] },
+  ): Promise<string[]> {
+    if (target.ids.length === 0) return [];
+    await this.repository.lockEntity(tx, target.entity_type, target.entity_id);
+    const companyId = await this.companies.id();
+    if (companyId === null) throw new Error('Attachments: the company does not exist yet');
+    const rows = new Map(
+      (await this.repository.lockByIds(tx, target.ids, companyId)).map((row) => [row.id, row]),
+    );
+    const now = this.clock.now();
+    const removed: string[] = [];
+    for (const id of target.ids) {
+      const row = rows.get(id);
+      if (
+        row === undefined ||
+        row.deleted_at !== null ||
+        row.entity_type !== target.entity_type ||
+        row.entity_id !== target.entity_id ||
+        row.kind !== AttachmentKind.IMAGE ||
+        removed.includes(id)
+      ) {
+        continue;
+      }
+      await this.repository.markDeleted(tx, id, null, now);
+      removed.push(id);
+    }
+    return removed;
   }
 }
