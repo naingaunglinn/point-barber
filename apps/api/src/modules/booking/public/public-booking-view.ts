@@ -17,16 +17,18 @@ import {
 import type { Tx } from '../../../common/database/transaction-runner.js';
 import { VariantLabels } from '../../catalog/index.js';
 import { CurrentCompany, PeopleDirectory } from '../../people/index.js';
-import { SettingsReader, WebsiteDirectory } from '../../platform/index.js';
+import { WebsiteDirectory } from '../../platform/index.js';
 import { BookingsRepository } from '../repositories/bookings.repository.js';
 import { CancelReasonsRepository } from '../repositories/cancel-reasons.repository.js';
+import { ManageCutoff } from './manage-cutoff.js';
 import { PublicBranches } from './public-branches.js';
 
 // `PublicBookingView.toDto` (add-public-booking-modal design D9 · Part 3 §11 `PublicBooking` · API-PUB-02 · API-DATA-06 ·
 // owner PB-F = A): a stored booking as the website shows it. The members are the booking's, its branch's public
 // fields, the barber's public name and photo, the items with their snapshot prices, the totals computed with the money
 // module and the masked phone — never the customer, a staff contact, a block or a buffer. `can_change` is true while the
-// booking is BOOKED and the change cutoff (`booking.customer_change_cutoff_minutes`) has not been reached.
+// booking is BOOKED and the change cutoff has not been reached: `ManageCutoff` (add-public-booking-manage design D1)
+// holds the one test, and the manage endpoints refuse with it.
 @Injectable()
 export class PublicBookingView {
   constructor(
@@ -35,15 +37,15 @@ export class PublicBookingView {
     private readonly people: PeopleDirectory,
     private readonly website: WebsiteDirectory,
     private readonly labels: VariantLabels,
-    private readonly settings: SettingsReader,
     private readonly reasons: CancelReasonsRepository,
     private readonly company: CurrentCompany,
+    private readonly cutoff: ManageCutoff,
   ) {}
 
   async toDto(db: Tx, id: string, now: Date): Promise<PublicBookingDto> {
     const [row] = await this.bookings.viewRows(db, [id]);
     if (row === undefined) throw new Error(`PublicBookingView: booking ${id} does not exist`);
-    const [branch, names, profiles, labels, cutoffs] = await Promise.all([
+    const [branch, names, profiles, labels, cutoffMinutes] = await Promise.all([
       this.branches.of(row.branch_id),
       this.people.employeeNames(db, [row.booked_employee_id]),
       this.website.activeProfiles(),
@@ -53,7 +55,7 @@ export class PublicBookingView {
           item.service_variant_id === null ? [] : [item.service_variant_id],
         ),
       ),
-      this.settings.effective(['booking.customer_change_cutoff_minutes']),
+      this.cutoff.minutes(),
     ]);
     const barber = names.get(row.booked_employee_id);
     const profile = profiles.find((entry) => entry.employee_id === row.booked_employee_id);
@@ -61,12 +63,10 @@ export class PublicBookingView {
     const subtotal = sumMoney(prices);
     const fee = (row.transport_fee_amount ?? 0n) as Mmk;
     const home = row.location_type === LocationType.HOME;
-    const deadline = new Date(
-      row.starts_at.getTime() - cutoffs['booking.customer_change_cutoff_minutes'] * 60_000,
-    );
+    const deadline = this.cutoff.deadline(row.starts_at, cutoffMinutes);
     const booked = row.status === BookingStatus.BOOKED;
     const phone = normalizePhone(row.customers.phone);
-    const canChange = booked && now.getTime() < deadline.getTime();
+    const canChange = this.cutoff.isOpen(row, now, cutoffMinutes);
     const cancelReasons = canChange
       ? (await this.reasons.offeredToCustomers(db, await this.company.id(db))).map((reason) => ({
           id: reason.id,

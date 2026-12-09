@@ -184,6 +184,25 @@ describe('ProblemFilter · error reporting', () => {
     );
   });
 
+  // add-public-booking-manage task 2.3 · CG-OBS-03: a route with words after `:token` reports them, never the token.
+  it.each([
+    ['availability/slots?date=2026-10-05&keep=x', 'availability/slots'],
+    ['reschedule/preview', 'reschedule/preview'],
+    ['cancel', 'cancel'],
+  ])('reports the manage sub-route %s as `***/%s`, never the token', (tail, reported) => {
+    const capture = reporting(new Error('boom'), {
+      method: 'POST',
+      originalUrl: `/api/v1/public/bookings/${T2}/${tail}`,
+      baseUrl: '',
+      route: { path: `/api/v1/public/bookings/:token/${reported}` },
+    });
+    expect(capture).toHaveBeenCalledWith(
+      expect.any(Error),
+      { request_id: REQUEST_ID },
+      { url: `https://app.point.test/api/v1/public/bookings/***/${reported}`, method: 'POST' },
+    );
+  });
+
   it('reports an unmatched token path as `…/public/bookings/***`', () => {
     const capture = reporting(new Error('boom'), {
       method: 'GET',

@@ -29,7 +29,7 @@ import {
 // item kept. A different barber or location prices and times every item by the quote. One `REPEATABLE READ READ ONLY`
 // snapshot, nothing locked or written.
 
-type Members = Pick<RescheduleDatesQuery, 'keep' | 'item' | 'employee_id' | 'location_type'>;
+export type Members = Pick<RescheduleDatesQuery, 'keep' | 'item' | 'employee_id' | 'location_type'>;
 
 @Injectable()
 export class RescheduleReads {
@@ -65,6 +65,14 @@ export class RescheduleReads {
   ): Promise<{ booking: ChangeBooking; input: AvailabilityQuery }> {
     const booking = await this.changes.load(db, id);
     if (booking === null) throw new ProblemException(ErrorCode.NOT_FOUND, 404);
+    return { booking, input: this.inputFor(booking, query) };
+  }
+
+  /**
+   * The availability call of a loaded booking (design D2 · D3 · D5), without a read: the public manage reads
+   * (add-public-booking-manage design D3) check the state and the cutoff between the load and this call.
+   */
+  inputFor(booking: ChangeBooking, query: Members): AvailabilityQuery {
     const employeeId = query.employee_id ?? booking.booked_employee_id;
     const location = query.location_type ?? booking.location_type;
     const reprice = employeeId !== booking.booked_employee_id || location !== booking.location_type;
@@ -95,15 +103,12 @@ export class RescheduleReads {
           ? Math.round((booking.starts_at.getTime() - booking.block_starts_at.getTime()) / 60_000)
           : null;
     return {
-      booking,
-      input: {
-        branch_id: booking.branch_id,
-        location_type: location as LocationType,
-        items: [...fromBooking, ...quoted],
-        employee_ids: [employeeId],
-        exclude_booking_id: booking.id,
-        travel_minutes: travel,
-      },
+      branch_id: booking.branch_id,
+      location_type: location as LocationType,
+      items: [...fromBooking, ...quoted],
+      employee_ids: [employeeId],
+      exclude_booking_id: booking.id,
+      travel_minutes: travel,
     };
   }
 }

@@ -20,6 +20,7 @@ import { ProblemException } from '../../../common/http/problem.exception.js';
 import { PriceQuote } from '../../catalog/index.js';
 import { SettingsReader } from '../../platform/index.js';
 import { Availability, askedOf, itemsOf } from '../../scheduling/index.js';
+import { toPublicDatesDto, toPublicSlotsDto } from './public-availability-dto.js';
 import type { ResolvedBranch } from './public-branches.js';
 
 // P3.PUB.02 – 05 (add-public-booking-modal design D5 · P2-RULE-10 · API-PUB-02 · API-IDEM-06): #33's `Availability` and
@@ -60,18 +61,7 @@ export class PublicLookups {
         ...(query.to === undefined ? {} : { to: query.to }),
       }),
     );
-    return {
-      window: { from: days.window.from, to: days.window.to },
-      no_eligible_employee: days.no_eligible_employee,
-      dates: days.days.map((day) => ({
-        date: day.date,
-        state: day.state,
-        first_slot_at: day.first_slot_at === null ? null : toMmtIso(day.first_slot_at),
-        closure_notice_mm: day.closure?.notice_mm ?? null,
-        closure_notice_en: day.closure?.notice_en ?? null,
-      })),
-      next_available_at: days.next_available_at === null ? null : toMmtIso(days.next_available_at),
-    };
+    return toPublicDatesDto(days);
   }
 
   async slots(
@@ -88,18 +78,7 @@ export class PublicLookups {
         date: query.date,
       }),
     );
-    return {
-      date: day.date,
-      slot_interval_minutes: day.interval,
-      duration_minutes: day.duration_minutes,
-      no_eligible_employee: day.no_eligible_employee,
-      slots: day.starts.map((start) => ({
-        starts_at: toMmtIso(start.starts_at),
-        ends_at: toMmtIso(start.ends_at),
-        employee_ids: [...start.employee_ids],
-      })),
-      next_available_at: day.next_available_at === null ? null : toMmtIso(day.next_available_at),
-    };
+    return toPublicSlotsDto(day);
   }
 
   async next(

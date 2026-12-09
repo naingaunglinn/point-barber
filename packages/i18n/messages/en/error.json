@@ -32,6 +32,7 @@
   "category_in_use": "This category still has {count} services that are not archived.",
   "category_inactive": "This service's category is switched off.",
   "category_not_allowed": "This category can't be used for a manual line.",
+  "change_cutoff_passed": "Changes are no longer possible online. Please call the branch.",
   "change_too_large": "Check the transfer amount.",
   "clock_time_invalid": "Times must be in the past, and out after in.",
   "closes_before_opens": "The closing time must be after the opening time.",

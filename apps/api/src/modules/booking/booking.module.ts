@@ -66,11 +66,14 @@ import { CalendarRepository } from './repositories/calendar.repository.js';
 import { CancelReasonsRepository } from './repositories/cancel-reasons.repository.js';
 import { CatalogueBookingsRepository } from './repositories/catalogue-bookings.repository.js';
 import { CaptchaVerifier, TurnstileVerifier } from './public/captcha-verifier.js';
+import { ManageCutoff } from './public/manage-cutoff.js';
 import { ManageLink } from './public/manage-link.js';
 import { OneActiveBooking } from './public/one-active-booking.js';
 import { PublicBookingController } from './public/public-booking.controller.js';
 import { PublicBookingCreate } from './public/public-booking-create.js';
 import { PublicBookingView } from './public/public-booking-view.js';
+import { PublicManage } from './public/public-manage.js';
+import { PublicManageController } from './public/public-manage.controller.js';
 import { PublicBookingReadController } from './public/public-booking-read.controller.js';
 import { PublicBookingOptions } from './public/public-options.js';
 import { PublicBranches } from './public/public-branches.js';
@@ -92,6 +95,7 @@ import { CustomersRepository } from './repositories/customers.repository.js';
 // `BookingVisitLookup` that delivery implements (design D1).
 // add-booking-list adds the bookings list `GET /v1/bookings` (P3.BKG.01): `BookingList`, `BookingListView`, `BookingListRepository`.
 // add-booking-calendar adds the calendar feed, P3.BKG.02 (`calendar/`: `CalendarFeed`, `CalendarFeedController`).
+// add-public-booking-manage adds `ManageCutoff` and `PublicManage` + its controller (the manage link's P3.PUB.08 – 12).
 // add-booking-reschedule-cancel adds `changes/`: the reschedule planner, its preview and the two availability reads.
 @Module({
   imports: [PlatformModule, PeopleModule, SchedulingModule, CatalogModule],
@@ -104,6 +108,7 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     MyBookingsController,
     PublicBookingReadController,
     PublicBookingController,
+    PublicManageController,
     CalendarFeedController,
   ],
   providers: [
@@ -165,6 +170,8 @@ import { CustomersRepository } from './repositories/customers.repository.js';
     PublicBookingView,
     OneActiveBooking,
     ManageLink,
+    ManageCutoff,
+    PublicManage,
   ],
   exports: [
     Customers,

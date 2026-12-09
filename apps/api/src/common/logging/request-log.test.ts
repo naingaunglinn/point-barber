@@ -73,6 +73,20 @@ describe('request log line · route pattern (task 2.6)', () => {
     ['/api/v1/public/bookings/' + 'B'.repeat(43) + ')', '/api/v1/public/bookings/***'],
     ['/api/v1/public/bookings/' + 'B'.repeat(43) + '%0A?x=1', '/api/v1/public/bookings/***'],
     ['/api/v1/public/booking/options?branch_id=b3', '/api/v1/public/booking/options'],
+    // add-public-booking-manage task 2.3 · CG-OBS-03: the sub-paths of the manage link keep their words, not the token.
+    [
+      '/api/v1/public/bookings/' + 'B'.repeat(43) + '/availability/slots?date=2026-10-05&keep=B',
+      '/api/v1/public/bookings/***/availability/slots',
+    ],
+    [
+      '/api/v1/public/bookings/' + 'B'.repeat(43) + '/availability/dates',
+      '/api/v1/public/bookings/***/availability/dates',
+    ],
+    [
+      '/api/v1/public/bookings/' + 'B'.repeat(43) + '/reschedule/preview',
+      '/api/v1/public/bookings/***/reschedule/preview',
+    ],
+    ['/api/v1/public/bookings/' + 'B'.repeat(43) + '/cancel', '/api/v1/public/bookings/***/cancel'],
   ])('logs the unmatched path %s as %s', (originalUrl, path) => {
     const line = requestLogLine({
       request_id: 'r',
