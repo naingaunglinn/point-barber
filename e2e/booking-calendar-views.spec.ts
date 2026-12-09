@@ -105,8 +105,8 @@ function booking(row: BookingRow): string {
 function removeRun(): void {
   // hard-delete: CG-TEST-09 — e2e set-up: the bookings this spec wrote for itself; nothing else points at them
   sql(`DELETE FROM bookings WHERE manage_token_hash LIKE '${RUN}-%';`);
-  // hard-delete: CG-TEST-09 — e2e set-up: the manual shifts this spec wrote on its three days
   sql(
+    // hard-delete: CG-TEST-09 — e2e set-up: the manual shifts this spec wrote on its three days
     `DELETE FROM schedule_shifts WHERE source = 2 AND shift_date IN ('${monday}', '${tuesday}', '${wednesday}')
        AND employee_id IN (SELECT id FROM employees WHERE employee_code IN ('E001', 'E004', 'E005'));`,
   );
