@@ -12,6 +12,7 @@ import {
   SingleImageFields,
 } from './attachments/attachment-registries.js';
 import { AttachmentReads } from './attachments/attachment-reads.js';
+import { AttachmentRemoval } from './attachments/attachment-removal.js';
 import { AttachmentUploads } from './attachments/attachment-uploads.js';
 import { AttachmentsController } from './attachments/attachments.controller.js';
 import { EXPORTS_PURGE, ExportsPurge } from './attachments/exports-purge.job.js';
@@ -229,6 +230,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     // add-attachments-upload — the upload, the reads and the three registries of design D8.
     AttachmentUploads,
     AttachmentReads,
+    AttachmentRemoval,
     AttachmentPolicies,
     SingleImageFields,
     PublicMediaRules,

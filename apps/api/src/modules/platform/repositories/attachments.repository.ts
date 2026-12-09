@@ -237,6 +237,16 @@ export class AttachmentsRepository {
     return rows.map(toRow);
   }
 
+  /** Locks one row of any state, `FOR UPDATE`, and returns it; null when there is none (P8.ATT.05 step 0). */
+  async lockOne(tx: Tx, id: string): Promise<AttachmentRow | null> {
+    const locked = await tx.$queryRaw<
+      { id: string }[]
+    >`SELECT id FROM attachments WHERE id = ${id}::uuid FOR UPDATE`;
+    if (locked.length === 0) return null;
+    const row = await tx.attachments.findUnique({ where: { id }, select: SELECT });
+    return row === null ? null : toRow(row);
+  }
+
   /** The live rows of the entity of one of the kinds — what `max` of `link` is counted against. */
   liveCount(
     tx: Tx,
@@ -275,6 +285,31 @@ export class AttachmentsRepository {
       select: { id: true },
     });
     return row?.id ?? null;
+  }
+
+  /** The branch of a sale or of a refund's sale — what the receipt files of a system type are read by. */
+  async branchOfSystemFile(tx: Tx, entityType: string, entityId: string): Promise<string | null> {
+    if (entityType === 'sales') {
+      const sale = await tx.sales.findUnique({
+        where: { id: entityId },
+        select: { branch_id: true },
+      });
+      return sale?.branch_id ?? null;
+    }
+    const refund = await tx.refunds.findUnique({
+      where: { id: entityId },
+      select: { branch_id: true },
+    });
+    return refund?.branch_id ?? null;
+  }
+
+  /** Who requested an export. */
+  async exportRequester(tx: Tx, exportId: string): Promise<string | null> {
+    const row = await tx.exports.findUnique({
+      where: { id: exportId },
+      select: { requested_by_user_id: true },
+    });
+    return row?.requested_by_user_id ?? null;
   }
 
   /** `receipt:<entity_id>` — exclusive, held to commit (CG-DB-08 · design D10). */
