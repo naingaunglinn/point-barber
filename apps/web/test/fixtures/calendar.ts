@@ -115,6 +115,12 @@ const whole = (change: Record<string, unknown>): CalendarBookingDto =>
     ...change,
   });
 
+/** A booking like `base` with other members, parsed again so it stays a member of the union (a spread would not). */
+export const variantOf = (
+  base: CalendarBookingDto,
+  change: Record<string, unknown>,
+): CalendarBookingDto => calendarBookingSchema.parse({ ...base, ...change });
+
 export const BOOKINGS = {
   /** (1) Ma Su · Ko Aung · 10:00 – 10:45, Haircut + Shave. */
   su: whole({
