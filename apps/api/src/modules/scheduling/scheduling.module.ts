@@ -5,8 +5,16 @@ import { PrismaService } from '../../common/database/prisma.service.js';
 import { CatalogModule } from '../catalog/index.js';
 import { PayrollInputRegistry, PayrollModule } from '../payroll/index.js';
 import { PeopleModule } from '../people/index.js';
-import { Jobs, PlatformModule, TodayBranchRegistry, WebsiteShifts } from '../platform/index.js';
+import {
+  Jobs,
+  PlatformModule,
+  ReportRegistry,
+  TodayBranchRegistry,
+  WebsiteShifts,
+} from '../platform/index.js';
 import { AttendanceAccess } from './attendance/attendance-access.js';
+import { AttendanceLeaveReport } from './attendance/reports/attendance-leave.report.js';
+import { AttendanceReportRepository } from './repositories/attendance-report.repository.js';
 import { AttendanceDetection } from './attendance/attendance-detection.js';
 import {
   ATTENDANCE_DETECT,
@@ -179,6 +187,8 @@ import { TodayShifts } from './shifts/today-shifts.js';
     PayrollInputsRepository,
     SchedulingPayrollInputs,
     AttendancePayrollInputs,
+    AttendanceReportRepository,
+    AttendanceLeaveReport,
   ],
   exports: [
     LeaveTypes,
@@ -191,6 +201,7 @@ import { TodayShifts } from './shifts/today-shifts.js';
     ShiftsRepository,
     VisitBusyRegistry,
     Availability,
+    AttendanceLeaveReport,
   ],
 })
 export class SchedulingModule implements OnModuleInit {
@@ -211,9 +222,13 @@ export class SchedulingModule implements OnModuleInit {
     private readonly payrollInputs: PayrollInputRegistry,
     private readonly schedulingPayrollInputs: SchedulingPayrollInputs,
     private readonly attendancePayrollInputs: AttendancePayrollInputs,
+    private readonly reportRegistry: ReportRegistry,
+    private readonly attendanceLeaveReport: AttendanceLeaveReport,
   ) {}
 
   onModuleInit(): void {
+    // add-reports-operations design D1: ⑧ is registered at module start by the module that owns the data.
+    this.attendanceLeaveReport.register(this.reportRegistry);
     // add-attendance-clock design D1 · AC1 ★: `/me.today_branch_id` follows the open record, then the shifts.
     this.todayBranch.use(this.attendanceTodayBranch);
     // add-website-management design D8: where the team works today (P8.WEB.09).

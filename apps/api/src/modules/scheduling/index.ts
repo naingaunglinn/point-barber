@@ -1,5 +1,7 @@
 // Public surface of the `scheduling` module (CG-ARCH-01 · ADR-001 rule 1).
 export { SchedulingModule } from './scheduling.module.js';
+// add-reports-operations part D (design D4 · Interfaces): report ⑧; `dayFigures` is what row 65 reads for `attendance_today`.
+export { AttendanceLeaveReport } from './attendance/reports/attendance-leave.report.js';
 // add-leave-types (design D1): the leave-type service — `lockActive(tx, id)` is the type lock of
 // add-leave-requests (#32) — and the row it answers.
 export { LeaveTypes } from './leave-types/leave-types.js';
