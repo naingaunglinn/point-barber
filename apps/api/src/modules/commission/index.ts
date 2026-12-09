@@ -18,3 +18,4 @@ export { CommissionPlanReads } from './plans/commission-plan-reads.js';
 export { Commission, type EstimateInput } from './estimate/commission.js';
 export { OwnEarningsGate } from './own-earnings-gate.js';
 export { Earnings } from './earnings/earnings.js';
+export { CommissionPreview, type CommissionPreviewResult } from './preview/commission-preview.js';

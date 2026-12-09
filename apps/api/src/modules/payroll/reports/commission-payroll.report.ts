@@ -18,14 +18,16 @@ import {
   type ReportBody,
   type ReportContext,
   type ReportDefinition,
-  type ReportFlag,
+  ReportTables,
   type ReportRegistry,
 } from '../../platform/index.js';
+import { receivablesBalanceAsOf, receivablesTable } from '../repositories/receivable-as-of.js';
 import {
   type CommissionRow,
   CommissionPayrollReportRepository,
-  type EmployeeCell,
 } from '../repositories/commission-payroll-report.repository.js';
+import { type MonthRow, tierReached } from './month-row.js';
+import { ProvisionalCommission } from './provisional-commission.js';
 
 // Report ⑦ Commission & payroll (add-reports-operations part E · design D3 · P8.RPT.08 · P8-RULE-15 ⑦ · D-COM-01 – 04 ·
 // D-PAYR-06 / 08 · P5-RULE-05 / 09 · OP3 ★ · owner OP-M1 – OP-M4 = A): registered at module start by `payroll` on the
@@ -38,6 +40,15 @@ const column = (key: string, type: ReportColumn['type']): ReportColumn => ({
   type,
   label_key: `report.commission_payroll.${key}`,
 });
+
+const RECEIVABLE_COLUMNS = [
+  column('employee', 'employee'),
+  column('kind', 'count'),
+  column('issued_at', 'datetime'),
+  column('principal', 'money'),
+  column('repaid', 'money'),
+  column('balance', 'money'),
+];
 
 const MONTH_COLUMNS = [
   column('month', 'string'),
@@ -55,24 +66,6 @@ const MONTH_COLUMNS = [
   column('paid_at', 'datetime'),
 ];
 
-/** One employee in one month: a final run's entry, or (part 6) the provisional preview figures. */
-export interface MonthRow {
-  readonly month: string;
-  readonly run_id: string | null;
-  readonly run_status: number | null;
-  readonly provisional: boolean;
-  readonly employee: EmployeeCell;
-  readonly commissionable: Mmk;
-  readonly tier_reached: number | null;
-  readonly commission: Mmk;
-  readonly reversal: Mmk;
-  readonly basic: Mmk | null;
-  readonly gross: Mmk | null;
-  readonly deduction: Mmk | null;
-  readonly net: Mmk | null;
-  readonly paid_at: Date | null;
-}
-
 const ZERO = 0n as Mmk;
 const metric = (key: string, value: number | null): Metric => ({
   key,
@@ -83,27 +76,15 @@ const metric = (key: string, value: number | null): Metric => ({
 const wire = (values: readonly (Mmk | null)[]): number =>
   moneyToWire(sumMoney(values.map((value) => value ?? ZERO)));
 
-/** The highest `tier_order` with a base above 0 in the stored breakdowns (OP3 ★); null when none. */
-export function tierReached(breakdowns: readonly unknown[]): number | null {
-  let highest: number | null = null;
-  for (const breakdown of breakdowns) {
-    if (!Array.isArray(breakdown)) continue;
-    for (const tier of breakdown as { tier_order?: unknown; base_amount?: unknown }[]) {
-      const order = Number(tier.tier_order);
-      if (BigInt(String(tier.base_amount ?? 0)) > 0n && (highest === null || order > highest)) {
-        highest = order;
-      }
-    }
-  }
-  return highest;
-}
-
 const invalid = (field: string): ProblemException =>
   new ProblemException(ErrorCode.VALIDATION, 400, { errors: [{ field, code: 'invalid_value' }] });
 
 @Injectable()
 export class CommissionPayrollReport {
-  constructor(private readonly repository: CommissionPayrollReportRepository) {}
+  constructor(
+    private readonly repository: CommissionPayrollReportRepository,
+    private readonly provisional: ProvisionalCommission,
+  ) {}
 
   /** Registers ⑦ on the report shell (called by `PayrollModule` at start). */
   register(registry: ReportRegistry): void {
@@ -124,12 +105,15 @@ export class CommissionPayrollReport {
       defaultDetail: 'by_employee_month',
       querySchema: commissionPayrollQuerySchema,
       run: (ctx) => this.run(ctx),
-      summary: async (ctx) => this.metrics(await this.monthRows(ctx), ctx.query),
+      summary: async (ctx) =>
+        this.metrics((await this.monthRows(ctx)).rows, ctx.query, await this.balance(ctx)),
     };
   }
 
   /** The rows of every month of the period, newest month first, then employee name, then ids. */
-  private async monthRows(ctx: ReportContext<CommissionPayrollQuery>): Promise<MonthRow[]> {
+  private async monthRows(
+    ctx: ReportContext<CommissionPayrollQuery>,
+  ): Promise<{ rows: MonthRow[]; provisionalMonths: number }> {
     const { db, query, period } = ctx;
     const branches = query.branch_id;
     const entries = await this.repository.finalEntries(db, {
@@ -157,6 +141,13 @@ export class CommissionPayrollReport {
       ).map((row) => [row.entry_id, row.gross as Mmk]),
     );
     const split = branches !== undefined && branches.length > 0;
+    const final = await this.repository.finalMonths(db, { from: period.from, to: period.to });
+    const open = ctx.months.filter((month) => !final.has(month));
+    const provisional = await this.provisional.rows(db, {
+      months: open,
+      employeeIds: query.employee_id,
+      branchIds: branches,
+    });
     const rows = entries.map((entry): MonthRow => {
       const figure = figures.get(`${entry.run_id}|${entry.employee.id}`);
       return {
@@ -176,7 +167,7 @@ export class CommissionPayrollReport {
         paid_at: entry.paid_at,
       };
     });
-    return rows.sort(
+    const sorted = [...rows, ...provisional].sort(
       (a, b) =>
         (a.month < b.month ? 1 : a.month > b.month ? -1 : 0) ||
         (a.employee.name_mm < b.employee.name_mm
@@ -187,10 +178,15 @@ export class CommissionPayrollReport {
         (a.employee.id < b.employee.id ? -1 : a.employee.id > b.employee.id ? 1 : 0) ||
         (a.run_id ?? '').localeCompare(b.run_id ?? ''),
     );
+    return { rows: sorted, provisionalMonths: open.length };
   }
 
   /** The summary members of the final rows only (owner OP-M1 = A); pay members stay null under a branch filter. */
-  private metrics(rows: readonly MonthRow[], query: CommissionPayrollQuery): Metric[] {
+  private metrics(
+    rows: readonly MonthRow[],
+    query: CommissionPayrollQuery,
+    balance: number,
+  ): Metric[] {
     const final = rows.filter((row) => !row.provisional);
     const split = query.branch_id !== undefined && query.branch_id.length > 0;
     return [
@@ -200,17 +196,39 @@ export class CommissionPayrollReport {
       metric('gross_amount', wire(final.map((row) => row.gross))),
       metric('deduction_amount', split ? null : wire(final.map((row) => row.deduction))),
       metric('net_amount', split ? null : wire(final.map((row) => row.net))),
+      metric('receivables_balance_amount', balance),
     ];
   }
 
+  /** The as-of date of the receivables: the end of the period, never after today (owner OP-M4 = A). */
+  private asOf(ctx: ReportContext<CommissionPayrollQuery>): string {
+    return ctx.period.to < ctx.today ? ctx.period.to : ctx.today;
+  }
+
+  private async balance(ctx: ReportContext<CommissionPayrollQuery>): Promise<number> {
+    return moneyToWire(
+      (await receivablesBalanceAsOf(ctx.db, this.asOf(ctx), ctx.query.employee_id)) as Mmk,
+    );
+  }
+
   private async run(ctx: ReportContext<CommissionPayrollQuery>): Promise<ReportBody> {
-    const rows = await this.monthRows(ctx);
-    const flags: ReportFlag[] = [];
+    const { rows, provisionalMonths } = await this.monthRows(ctx);
     return {
-      summary: this.metrics(rows, ctx.query),
+      summary: this.metrics(rows, ctx.query, await this.balance(ctx)),
       breakdowns: [],
-      detail: this.byEmployeeMonth(rows, ctx.query),
-      flags,
+      detail:
+        ctx.query.detail === 'receivables'
+          ? await ReportTables.page(
+              ctx.db,
+              receivablesTable(this.asOf(ctx), ctx.query.employee_id, RECEIVABLE_COLUMNS),
+              {
+                cursor: ctx.query.cursor,
+                limit: ctx.query.limit,
+              },
+            )
+          : this.byEmployeeMonth(rows, ctx.query),
+      flags:
+        provisionalMonths > 0 ? [{ code: 'provisional_months', count: provisionalMonths }] : [],
       notes: [],
     };
   }

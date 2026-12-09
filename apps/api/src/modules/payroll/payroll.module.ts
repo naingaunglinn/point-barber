@@ -10,6 +10,7 @@ import { PayrollCategories } from './categories/payroll-categories.js';
 import { PayrollCategoriesController } from './categories/payroll-categories.controller.js';
 import { PayrollLock } from './payroll-lock/payroll-lock.js';
 import { CommissionPayrollReport } from './reports/commission-payroll.report.js';
+import { ProvisionalCommission } from './reports/provisional-commission.js';
 import { PayrollPublishedCommission } from './published-commission/payroll-published-commission.js';
 import { ReceivablePresenter } from './receivables/receivable.presenter.js';
 import { ReceivableQueries } from './receivables/receivable-queries.js';
@@ -63,6 +64,7 @@ import { PayrollCategorySeed } from './seed/payroll-category-seed.js';
     PayrollPublishedCommission,
     PayrollInputRegistry,
     CommissionPayrollReportRepository,
+    ProvisionalCommission,
     CommissionPayrollReport,
     ReceivablesRepository,
     ReceivablePresenter,
