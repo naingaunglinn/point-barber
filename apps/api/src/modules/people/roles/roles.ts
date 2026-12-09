@@ -27,6 +27,7 @@ import {
 } from '../repositories/role-write.repository.js';
 import { CompanyAdmin } from './company-admin.js';
 import { type Caller, NoEscalation } from './no-escalation.js';
+import { RoleEvents } from './role-events.js';
 import { roleOf } from './role-directory.js';
 
 // The role writes of add-role-permission-matrix (P1.RL.02 / 04 / 05 · design D5). One
@@ -69,6 +70,7 @@ export class Roles {
     private readonly clock: Clock,
     private readonly company: CurrentCompany,
     private readonly admin: CompanyAdmin,
+    private readonly roleEvents: RoleEvents,
   ) {}
 
   /** P1.RL.02 — a new ACTIVE role with its permission set, in one transaction (design D5 step 1). */
@@ -205,6 +207,7 @@ export class Roles {
         entity_id: id,
         after: { added: sorted(addedCodes), removed: sorted(removed.map((link) => link.code)) },
       });
+      this.roleEvents.roleChanged(await this.write.holderUserIds(tx, id));
       return roleOf(await this.stored(tx, id));
     });
   }

@@ -44,6 +44,7 @@ import { employeeDocumentPolicy } from './employee-documents/employee-document-p
 import { EmployeeCreator } from './employees/employee-creator.js';
 import { EmployeeAssignments } from './employees/employee-assignments.js';
 import { EmployeeEvents } from './employees/employee-events.js';
+import { RoleEvents } from './roles/role-events.js';
 import { StatusWarnings } from './employees/status-warnings.js';
 import { EmployeeCodes } from './employees/employee-codes.js';
 import { InvitedUsers } from './employees/invited-users.js';
@@ -165,6 +166,7 @@ import { PeopleSeedLock, PilotPeople } from './pilot/pilot-people.js';
     EmployeeAssignments,
     EmployeeAssignmentsRepository,
     EmployeeEvents,
+    RoleEvents,
     StatusWarnings,
     EmployeeCreateRepository,
     RoleAssignRepository,
