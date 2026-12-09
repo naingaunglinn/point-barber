@@ -10,7 +10,9 @@ export const COMMENT_LIMIT = 800;
 export const FAIL_LIMIT = 1500;
 export const MARKER = '<!-- point:pr-size -->';
 
-// D9: not counted. Tests ARE counted; `spec-source/**` is added by C5 (task 20.4).
+// D9: not counted. Tests ARE counted; `spec-source/**` is added by C5 (task 20.4). The Android project's
+// generated files (Gradle wrapper, launcher icons, the template .gitignore) were added with add-android-shell
+// (Dev 2's proposal on #421: CG-GIT-03 leaves generated files out).
 export const NOT_COUNTED = [
   '**/generated/**',
   '**/*.generated.*',
@@ -19,6 +21,10 @@ export const NOT_COUNTED = [
   'db/source/**',
   'packages/i18n/messages/**',
   '**/fixtures/**',
+  'apps/android/android/gradlew*',
+  'apps/android/android/gradle/wrapper/**',
+  'apps/android/android/app/src/main/res/**/ic_launcher*',
+  'apps/android/android/.gitignore',
 ];
 
 // D10 · the seven headings of the template (CG-GIT-04).
