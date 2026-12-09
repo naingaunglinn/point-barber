@@ -85,14 +85,18 @@ function LevelsList() {
   const [productId, setProductId] = useState(search.get('product') ?? '');
   const [dialog, setDialog] = useState<DialogState>(null);
 
-  // The notification link names the branch: the chip follows it once.
+  // The notification link names the branch by its id (`?branch=<id>`): the chip follows it once. The chip
+  // itself mirrors its choice as `?branch=<code>` or `all` (BranchSwitcher) and reads it back by itself, so
+  // a value that is no branch id in scope is not a link for this effect — feeding a code to the chip sent
+  // `branch_id=B2` to the API, which refused it and left the old rows on screen.
   const linkedBranch = search.get('branch');
+  const linkedBranchId = me?.branches_in_scope.find((branch) => branch.id === linkedBranch)?.id;
   const followed = useRef(false);
   useEffect(() => {
-    if (followed.current || linkedBranch === null) return;
+    if (followed.current || linkedBranchId === undefined) return;
     followed.current = true;
-    setBranchId(linkedBranch);
-  }, [linkedBranch, setBranchId]);
+    setBranchId(linkedBranchId);
+  }, [linkedBranchId, setBranchId]);
 
   // The request follows the box 300 ms after the last key.
   useEffect(() => {

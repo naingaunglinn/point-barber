@@ -130,6 +130,17 @@ describe('Stock levels', () => {
     expect(levels?.url.searchParams.get('limit')).toBe('100');
   });
 
+  it.each(['B3', 'all'])(
+    "Scenario: The chip's own address ?branch=%s is not a notification link — the chip is not set from it",
+    async (value) => {
+      search = new URLSearchParams({ branch: value });
+      routes();
+      renderPos(<StockLevelsScreen />, { me: HNIN });
+      await screen.findByTestId(`level-row-${STOCK_IDS.SHAMPOO}`);
+      expect(setBranchId).not.toHaveBeenCalled();
+    },
+  );
+
   it('Scenario: Set threshold opens the dialog on that row; Adjust opens the adjustment dialog', async () => {
     routes();
     renderPos(<StockLevelsScreen />, { me: HNIN });
