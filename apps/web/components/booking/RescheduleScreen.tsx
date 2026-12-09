@@ -87,8 +87,7 @@ function Reschedule({
   const mayName = can('booking.update', { branchId });
   const barber = booking.booked_employee;
   const branch = me?.branches_in_scope.find((item) => item.id === branchId);
-  const bookedPlace: Place =
-    booking.location_type === LocationType.HOME ? PLACE.HOME : PLACE.SHOP;
+  const bookedPlace: Place = booking.location_type === LocationType.HOME ? PLACE.HOME : PLACE.SHOP;
 
   const [place, setPlace] = useState<Place>(bookedPlace);
   const [address, setAddress] = useState(booking.home_address ?? '');
@@ -154,7 +153,9 @@ function Reschedule({
     }
     if (problem.code === 'slot_taken') {
       const free = problem.errors?.[0]?.params?.next_free;
-      setNextFree(Array.isArray(free) ? free.filter((x): x is string => typeof x === 'string') : []);
+      setNextFree(
+        Array.isArray(free) ? free.filter((x): x is string => typeof x === 'string') : [],
+      );
       setProposed(null);
       return setAlert(null);
     }

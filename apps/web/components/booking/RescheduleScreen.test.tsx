@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BookingStatus, reschedulePreviewSchema } from '@point/shared';
+import { FIXTURE_IDS } from '@point/shared/testing';
 
 import {
   BARBERS,
@@ -95,11 +96,8 @@ const answers = (routes: Parameters<typeof routeFetch>[1] = {}) =>
   routeFetch(fetchMock, {
     [GET]: json(200, bookingOf()),
     [`GET ${BASE}/availability/dates?`]: json(200, datesOf()),
-    [`GET ${BASE}/availability/slots?date=2026-10-05`]: json(
-      200,
-      slotsOf('2026-10-05', THREE_PM),
-    ),
-    [`GET /api/v1/employees/pickable?branch_id=${IDS.B3}&date=2026-10-05&service_id=${IDS.HAIRCUT}`]:
+    [`GET ${BASE}/availability/slots?date=2026-10-05`]: json(200, slotsOf('2026-10-05', THREE_PM)),
+    [`GET /api/v1/employees/pickable?branch_id=${IDS.B3}&date=2026-10-05&service_id=${FIXTURE_IDS.services.HAIRCUT}`]:
       json(200, { items: BARBERS }),
     ...routes,
   });
@@ -111,8 +109,7 @@ const bodyOf = (method: string, path: string) =>
       )?.[1]?.body,
     ),
   ) as Record<string, unknown>;
-const open = (me = BOOKING_PEOPLE.aung) =>
-  renderPos(<RescheduleScreen id={ID} />, { me });
+const open = (me = BOOKING_PEOPLE.aung) => renderPos(<RescheduleScreen id={ID} />, { me });
 const pickThreePm = async () => {
   fireEvent.click(await screen.findByRole('radio', { name: '3:00 PM' }));
 };
@@ -121,14 +118,17 @@ describe('add-booking-reschedule-cancel · reschedule screen', () => {
   it('Scenario: Ko Aung moves his booking to 3:00 PM — time only, the original price kept, then Reschedule', async () => {
     answers({
       [PREVIEW]: json(200, previewOf()),
-      [CONFIRM]: json(200, { ...bookingOf({ starts_at: '2026-10-05T15:00:00+06:30' }), warnings: [] }),
+      [CONFIRM]: json(200, {
+        ...bookingOf({ starts_at: '2026-10-05T15:00:00+06:30' }),
+        warnings: [],
+      }),
     });
     open();
     expect((await screen.findByTestId('reschedule-summary')).textContent).toContain('Ma Su');
     // The barber is read-only for the booked barber without `booking.update`: only himself, no list read.
-    expect(
-      fetchMock.mock.calls.some(([url]) => String(url).includes('/employees/pickable')),
-    ).toBe(false);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/employees/pickable'))).toBe(
+      false,
+    );
     const review = screen.getByTestId('reschedule-review-action');
     expect((review as HTMLButtonElement).disabled).toBe(true);
     await pickThreePm();
@@ -159,7 +159,11 @@ describe('add-booking-reschedule-cancel · reschedule screen', () => {
       [asked]: json(200, slotsOf('2026-10-05', THREE_PM)),
       [PREVIEW]: json(
         200,
-        previewOf({ employee: BOOKING_IDS.MIN, total: 8_000, reason: 'barber_or_location_changed' }),
+        previewOf({
+          employee: BOOKING_IDS.MIN,
+          total: 8_000,
+          reason: 'barber_or_location_changed',
+        }),
       ),
       [CONFIRM]: json(200, { ...bookingOf(), warnings: [] }),
     });
@@ -190,11 +194,16 @@ describe('add-booking-reschedule-cancel · reschedule screen', () => {
         200,
         slotsOf('2026-10-05', THREE_PM),
       ),
-      [PREVIEW]: json(200, previewOf({ location: 2, total: 14_000, reason: 'barber_or_location_changed' })),
+      [PREVIEW]: json(
+        200,
+        previewOf({ location: 2, total: 14_000, reason: 'barber_or_location_changed' }),
+      ),
     });
     open();
     fireEvent.click(await screen.findByTestId('booking-place-home'));
-    fireEvent.change(screen.getByLabelText(/^Home address/), { target: { value: 'No. 5, Test Lane' } });
+    fireEvent.change(screen.getByLabelText(/^Home address/), {
+      target: { value: 'No. 5, Test Lane' },
+    });
     await pickThreePm();
     fireEvent.click(screen.getByTestId('reschedule-review-action'));
     await screen.findByTestId('reschedule-review');
@@ -225,7 +234,11 @@ describe('add-booking-reschedule-cancel · reschedule screen', () => {
         409,
         problem(409, 'slot_taken', {
           errors: [
-            { field: 'starts_at', code: 'slot_taken', params: { next_free: ['2026-10-05T15:30:00+06:30'] } },
+            {
+              field: 'starts_at',
+              code: 'slot_taken',
+              params: { next_free: ['2026-10-05T15:30:00+06:30'] },
+            },
           ],
         }),
       ),
@@ -286,7 +299,21 @@ describe('add-booking-reschedule-cancel · reschedule screen', () => {
   });
 
   it('Scenario: a CANCELLED booking opens its detail instead', async () => {
-    answers({ [GET]: json(200, bookingOf({ status: BookingStatus.CANCELLED, cancel: null })) });
+    answers({
+      [GET]: json(
+        200,
+        bookingOf({
+          status: BookingStatus.CANCELLED,
+          cancel: {
+            cancelled_at: '2026-10-05T10:00:00+06:30',
+            reason: { id: BOOKING_IDS.MIN, name_mm: 'Other', name_en: 'Other', system_code: null },
+            note: null,
+            actor: 2,
+            by_user: null,
+          },
+        }),
+      ),
+    });
     open();
     await waitFor(() => expect(replace).toHaveBeenCalledWith(`/bookings/${ID}`));
   });

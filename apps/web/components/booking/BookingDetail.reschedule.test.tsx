@@ -56,7 +56,19 @@ describe('add-booking-reschedule-cancel · Reschedule action', () => {
     expect(screen.queryByTestId('booking-reschedule-action')).toBeNull();
     cleanup();
     routeFetch(fetchMock, {
-      [GET]: json(200, bookingOf({ status: BookingStatus.CANCELLED, cancel: null })),
+      [GET]: json(
+        200,
+        bookingOf({
+          status: BookingStatus.CANCELLED,
+          cancel: {
+            cancelled_at: '2026-10-05T10:00:00+06:30',
+            reason: { id: BOOKING_IDS.MIN, name_mm: 'Other', name_en: 'Other', system_code: null },
+            note: null,
+            actor: 2,
+            by_user: null,
+          },
+        }),
+      ),
     });
     renderPos(<BookingDetailView id={BOOKING_IDS.BK_SU} />, { me: BOOKING_PEOPLE.hnin });
     await screen.findByTestId('booking-detail');
