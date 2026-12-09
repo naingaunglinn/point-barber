@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   DASHBOARD_CARD_GATES,
+  DASHBOARD_TILE_GATES,
   StockCountStatus,
   StockState,
   StockTransferStatus,
@@ -8,6 +9,7 @@ import {
 
 import { CurrentCompany } from '../../people/index.js';
 import type { DashboardContext, DashboardRegistry } from '../../platform/index.js';
+import { StockReport } from '../reports/stock.report.js';
 import { StockCountsRepository } from '../repositories/stock-counts.repository.js';
 import { StockLevelReadsRepository } from '../repositories/stock-level-reads.repository.js';
 import { TransfersRepository } from '../repositories/transfers.repository.js';
@@ -28,9 +30,21 @@ export class InventoryDashboard {
     private readonly levels: StockLevelReadsRepository,
     private readonly counts: StockCountsRepository,
     private readonly transfers: TransfersRepository,
+    private readonly report: StockReport,
   ) {}
 
   register(registry: DashboardRegistry): void {
+    // add-dashboards task 4.4 (supplier #67): the tile reads report ⑩'s own function, now — no period, no comparison.
+    registry.registerTile({
+      key: 'low_stock_count',
+      report_key: 'stock',
+      unit: 'count',
+      gate: DASHBOARD_TILE_GATES.low_stock_count,
+      period: 'now',
+      compare: false,
+      compute: (ctx, branchIds) =>
+        this.report.lowStockCount(ctx.tx, { scope: { branch_ids: branchIds } }),
+    });
     registry.registerCard({
       key: 'low_stock',
       gate: DASHBOARD_CARD_GATES.low_stock,
