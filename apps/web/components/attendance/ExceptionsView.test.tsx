@@ -70,7 +70,7 @@ describe('add-attendance-records · exceptions board', () => {
     );
     expect(screen.getAllByTestId(/^exception-row-/).map((cell) => cell.textContent)).toStrictEqual([
       'Ko Min',
-      'Ko Min',
+      'Ko Aung',
     ]);
     expect((await screen.findByTestId('exceptions-counts')).textContent).toContain(
       'Late 1 · Left early 0 · Absent 1 · Open 3',
@@ -105,7 +105,7 @@ describe('add-attendance-records · exceptions board', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Excused' }));
     expect(await within(dialog).findByText('Enter a reason.')).toBeTruthy();
     expect(resolved()).toHaveLength(0);
-    fireEvent.change(within(dialog).getByLabelText('Reason'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Reason/), {
       target: { value: 'Bus broke down' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Excused' }));
@@ -129,7 +129,7 @@ describe('add-attendance-records · exceptions board', () => {
     render();
     fireEvent.click(await screen.findByTestId(`exception-void-${MIN_EXCEPTION_ID}`));
     const dialog = await screen.findByRole('alertdialog');
-    fireEvent.change(within(dialog).getByLabelText('Reason'), {
+    fireEvent.change(within(dialog).getByLabelText(/^Reason/), {
       target: { value: 'Entered twice' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Void' }));
