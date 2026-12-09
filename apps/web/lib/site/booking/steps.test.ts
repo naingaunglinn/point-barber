@@ -6,8 +6,9 @@ import { EMPTY_SELECTION } from './url-state';
 // add-public-booking-modal task 8.3 — "Continue disabled with the missing item named" (FE-BK-13).
 describe('steps', () => {
   it('starts at the branch only when the address names none', () => {
-    expect(firstStep(EMPTY_SELECTION)).toBe('branch');
-    expect(firstStep({ ...EMPTY_SELECTION, branch: 'B3' })).toBe('services');
+    expect(firstStep(EMPTY_SELECTION, ['B1', 'B3'])).toBe('branch');
+    expect(firstStep({ ...EMPTY_SELECTION, branch: 'B3' }, ['B1', 'B3'])).toBe('services');
+    expect(firstStep({ ...EMPTY_SELECTION, branch: 'B9' }, ['B1', 'B3'])).toBe('branch');
   });
 
   it('runs Services → Barber → Time → Details → Confirm', () => {
