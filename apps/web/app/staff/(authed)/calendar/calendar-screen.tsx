@@ -175,11 +175,14 @@ export function CalendarScreen() {
     });
     const own = me?.employee.id ?? null;
     const who = { employeeId: own, can };
+    const phoneColumn = phoneColumnId(
+      model.columns.map((entry) => entry.column),
+      chosen,
+      own,
+    );
     const shown = wide
       ? model.columns
-      : model.columns.filter(
-          (column) => column.column.employee_id === phoneColumnId(model.columns, chosen, own),
-        );
+      : model.columns.filter((column) => column.column.employee_id === phoneColumn);
     const closure = roster.data.closures.find(
       (entry) => entry.branch_id === branchId && entry.date === date,
     );
@@ -238,7 +241,7 @@ export function CalendarScreen() {
                 id: column.column.employee_id,
                 name: column.column.display_name ?? t('column.unassigned'),
               }))}
-              selected={phoneColumnId(model.columns, chosen, own)}
+              selected={phoneColumn}
               onSelect={setChosen}
             />
           )}

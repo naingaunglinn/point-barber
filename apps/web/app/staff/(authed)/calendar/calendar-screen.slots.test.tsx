@@ -77,7 +77,7 @@ describe('The create drawer from a free slot', () => {
     await screen.findByTestId('calendar-grid');
     fireEvent.click(slotOf(CAL_PEOPLE.aung, '11:30'));
     expect(push).toHaveBeenCalledWith(
-      `/calendar?branch=${B3}&date=2026-10-05&drawer=booking:new&employee=${CAL_PEOPLE.aung}&starts_at=2026-10-05T11:30:00+06:30`,
+      `/calendar?branch=${B3}&date=2026-10-05&drawer=booking:new&employee=${CAL_PEOPLE.aung}&starts_at=2026-10-05T11:30:00%2B06:30`,
     );
   });
 

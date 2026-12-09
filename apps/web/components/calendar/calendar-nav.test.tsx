@@ -70,7 +70,11 @@ describe('Calendar in the rail (useStaffRail)', () => {
     'Scenario: Ma Hnin opens the calendar on her laptop — %s: Calendar before Today',
     (_name, me) => {
       const rail = railOf(me);
-      expect(rail.modules.map((module) => module.key)).toStrictEqual(['calendar', 'today']);
+      expect(rail.modules.map((module) => module.key)).toStrictEqual([
+        'calendar',
+        'today',
+        'bookings',
+      ]);
       expect(rail.modules[0]).toStrictEqual({
         key: 'calendar',
         label: 'Calendar',
@@ -87,7 +91,10 @@ describe('Calendar in the rail (useStaffRail)', () => {
   });
 
   it('Scenario: Who has the entry on a phone — Ma Thida has no Calendar module', () => {
-    expect(railOf(THIDA_ME).modules.map((module) => module.key)).toStrictEqual(['today']);
+    expect(railOf(THIDA_ME).modules.map((module) => module.key)).toStrictEqual([
+      'today',
+      'bookings',
+    ]);
   });
 });
 

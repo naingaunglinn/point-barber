@@ -31,7 +31,7 @@ const BOOKING = {
   id: 'bk1',
   branch_id: B3,
   booked_employee_id: AUNG,
-  status: BookingStatus.CANCELLED,
+  status: BookingStatus.BOOKED,
   redacted: false,
   block_starts_at: at('10:00'),
   block_ends_at: at('10:45'),
