@@ -5,6 +5,7 @@ import {
   type RosterQuery,
   type Shift,
   toMmtIso,
+  toMmtIsoMillis,
 } from '@point/shared';
 
 import { type ReadScope, inReadScope } from '../../../common/access/read-scope.js';
@@ -38,7 +39,8 @@ const shiftOf = (row: RosterShiftRow, redacted: boolean): Shift => ({
   // A branch outside the caller's read scope shows its times only (AD-CAL-03).
   schedule_pattern_id: redacted ? null : row.schedule_pattern_id,
   ...(redacted ? { redacted: true } : {}),
-  updated_at: toMmtIso(row.updated_at),
+  // The grid echoes this as `expected_updated_at`, which the write compares to the millisecond (API-IDEM-04).
+  updated_at: toMmtIsoMillis(row.updated_at),
 });
 
 @Injectable()

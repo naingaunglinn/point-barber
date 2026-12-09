@@ -49,7 +49,7 @@ export function toAttachment(row: AttachmentRow, uploaderName: string): Attachme
       : null,
     uploaded_by: { user_id: row.uploaded_by_user_id, display_name: uploaderName },
     uploaded_at: toMmtIso(row.uploaded_at),
-    // Only live rows are read; a soft-deleted row is never mapped.
-    deleted_at: null,
+    // A live row has none; the answer of P8.ATT.05 is the row just removed.
+    deleted_at: row.deleted_at === null ? null : toMmtIso(row.deleted_at),
   };
 }

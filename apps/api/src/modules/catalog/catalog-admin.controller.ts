@@ -17,6 +17,7 @@ import {
   serviceCreateSchema,
   serviceOrderSchema,
   serviceUpdateSchema,
+  type WarningDto,
 } from '@point/shared';
 import type { Response } from 'express';
 
@@ -121,7 +122,7 @@ export class CatalogAdminController {
   @HttpCode(200)
   @Can('service.delete', { level: 'company' })
   @Audited({ actions: [SERVICE_ARCHIVE] })
-  archiveService(@Param('id') id: string): Promise<ServiceDto & { warnings: [] }> {
+  archiveService(@Param('id') id: string): Promise<ServiceDto & { warnings: WarningDto[] }> {
     return this.services.archive(id);
   }
 
@@ -132,7 +133,7 @@ export class CatalogAdminController {
   setServiceBranches(
     @Param('id') id: string,
     @ZBody(branchesSetSchema) body: BranchesSetBody,
-  ): Promise<ServiceDto & { warnings: [] }> {
+  ): Promise<ServiceDto & { warnings: WarningDto[] }> {
     return this.services.setBranches(id, body);
   }
 
@@ -143,7 +144,7 @@ export class CatalogAdminController {
   updateService(
     @Param('id') id: string,
     @ZBody(serviceUpdateSchema) body: ServiceUpdateBody,
-  ): Promise<ServiceDto & { warnings: [] }> {
+  ): Promise<ServiceDto & { warnings: WarningDto[] }> {
     return this.services.update(id, body);
   }
 }
