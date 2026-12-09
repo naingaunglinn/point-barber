@@ -32,7 +32,8 @@ export class PublicSiteReader {
       this.settings.effective(['system.default_language']),
     ]);
     const announcement = content.announcement;
-    const aboutImage = content.about_image === null ? undefined : images.get(content.about_image.attachment_id);
+    const aboutImage =
+      content.about_image === null ? undefined : images.get(content.about_image.attachment_id);
     return {
       company: {
         name_mm: company.name_mm,

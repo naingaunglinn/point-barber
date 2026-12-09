@@ -77,7 +77,11 @@ describe('controls per type (task 5.5)', () => {
   });
 
   it('the website gallery shows its photo count, and — for none (change-home-page-design task 1.2)', () => {
-    const photo = { attachment_id: '0190c3a0-0000-7000-8000-0000000000a1', caption_mm: '', caption_en: null };
+    const photo = {
+      attachment_id: '0190c3a0-0000-7000-8000-0000000000a1',
+      caption_mm: '',
+      caption_en: null,
+    };
     expect(formatSettingValue('site.gallery', [], en)).toBe('—');
     expect(formatSettingValue('site.gallery', [photo, photo], en)).toBe('2');
   });

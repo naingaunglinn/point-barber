@@ -160,7 +160,11 @@ describe('change-home-page-design · website · The gallery of the content save'
 
   it('Scenario: Three photos added — order and captions are kept; captions are trimmed', () => {
     const body = siteContentWriteSchema.parse(
-      gallery(photo(1, { caption_mm: ' ညှပ်ပြီး ပုံ ၁ ', caption_en: ' Cut 1 ' }), photo(2), photo(3)),
+      gallery(
+        photo(1, { caption_mm: ' ညှပ်ပြီး ပုံ ၁ ', caption_en: ' Cut 1 ' }),
+        photo(2),
+        photo(3),
+      ),
     );
     expect(body.gallery.map((item) => item.attachment_id)).toStrictEqual([id(1), id(2), id(3)]);
     expect(body.gallery[0]).toMatchObject({ caption_mm: 'ညှပ်ပြီး ပုံ ၁', caption_en: 'Cut 1' });
@@ -178,7 +182,9 @@ describe('change-home-page-design · website · The gallery of the content save'
     expect(issuesOf(siteContentWriteSchema, gallery(photo(1), photo(1)))).toMatchObject([
       { code: 'custom', path: ['gallery', 1, 'attachment_id'] },
     ]);
-    expect(issuesOf(siteContentWriteSchema, gallery(photo(1), photo(2), photo(1), photo(2)))).toMatchObject([
+    expect(
+      issuesOf(siteContentWriteSchema, gallery(photo(1), photo(2), photo(1), photo(2))),
+    ).toMatchObject([
       { path: ['gallery', 2, 'attachment_id'] },
       { path: ['gallery', 3, 'attachment_id'] },
     ]);
@@ -192,9 +198,9 @@ describe('change-home-page-design · website · The gallery of the content save'
     expect(
       issuesOf(siteContentWriteSchema, gallery(photo(1, { caption_mm: text(81) }))),
     ).toMatchObject([{ code: 'too_big', maximum: 80, path: ['gallery', 0, 'caption_mm'] }]);
-    expect(issuesOf(siteContentWriteSchema, gallery(photo(1, { attachment_id: 'g1.jpg' })))).toMatchObject([
-      { path: ['gallery', 0, 'attachment_id'] },
-    ]);
+    expect(
+      issuesOf(siteContentWriteSchema, gallery(photo(1, { attachment_id: 'g1.jpg' }))),
+    ).toMatchObject([{ path: ['gallery', 0, 'attachment_id'] }]);
   });
 
   it('the new members are required, and the About image id is a UUID or null', () => {

@@ -124,7 +124,8 @@ export class SiteContentReader {
       companyId === null
         ? []
         : wellFormedRows(await this.settings.rowsOf(companyId, SITE_KEYS, null), this.log);
-    const images = companyId === null ? new Map<string, LiveImage>() : await this.liveImages(companyId, rows);
+    const images =
+      companyId === null ? new Map<string, LiveImage>() : await this.liveImages(companyId, rows);
     const content = siteContentOf(rows, {
       siteOrigin: this.config.env.SITE_ORIGIN,
       names: await this.people.userDisplayNames(siteContentUserIds(rows)),
@@ -139,7 +140,10 @@ export class SiteContentReader {
     rows: readonly StoredSetting[],
   ): Promise<ReadonlyMap<string, LiveImage>> {
     const stored = (key: SettingKey): unknown => resolveSetting(settingEntry(key), rows).effective;
-    if (stored('site.about_attachment_id') === null && galleryWriteSchema.parse(stored('site.gallery')).length === 0) {
+    if (
+      stored('site.about_attachment_id') === null &&
+      galleryWriteSchema.parse(stored('site.gallery')).length === 0
+    ) {
       return new Map();
     }
     const live = await this.attachments.findGenerated('site', companyId);

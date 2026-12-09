@@ -111,10 +111,17 @@ describe('add-public-website-pages · P8.PUB.01 · The site payload', () => {
     afterEach(async () => {
       // hard-delete: CG-TEST-09 — the settings and photos of one scenario must not reach the next
       await s.prisma.settings.deleteMany({
-        where: { company_id: companyId, key: { in: ['site.about_title', 'site.about_text', 'site.about_attachment_id', 'site.gallery'] } },
+        where: {
+          company_id: companyId,
+          key: {
+            in: ['site.about_title', 'site.about_text', 'site.about_attachment_id', 'site.gallery'],
+          },
+        },
       });
       // hard-delete: CG-TEST-09 — the site photos of one scenario
-      await s.prisma.attachments.deleteMany({ where: { entity_type: 'site', entity_id: companyId } });
+      await s.prisma.attachments.deleteMany({
+        where: { entity_type: 'site', entity_id: companyId },
+      });
     });
 
     it('Scenario: Defaults without rows — empty texts, no About image, no gallery', async () => {
@@ -143,15 +150,31 @@ describe('add-public-website-pages · P8.PUB.01 · The site payload', () => {
     });
 
     it('Scenario: The gallery in stored order with captions; a photo whose row is gone is left out', async () => {
-      const [g1, g2, g3] = [await photo(), await photo(), await photo()] as [string, string, string];
+      const [g1, g2, g3] = [await photo(), await photo(), await photo()] as [
+        string,
+        string,
+        string,
+      ];
       await setSetting('site.gallery', [item(g3), item(g1, 'ညှပ်ပြီး ပုံ ၁', 'Cut 1'), item(g2)]);
       await s.prisma.attachments.update({
         where: { id: g2 },
         data: { deleted_at: mmt('2026-10-05T09:30:00'), deleted_by_user_id: null },
       });
       expect((await site()).content.gallery).toStrictEqual([
-        { image_url: `/api/v1/public/media/${g3}/original`, width: 1200, height: 900, caption_mm: '', caption_en: null },
-        { image_url: `/api/v1/public/media/${g1}/original`, width: 1200, height: 900, caption_mm: 'ညှပ်ပြီး ပုံ ၁', caption_en: 'Cut 1' },
+        {
+          image_url: `/api/v1/public/media/${g3}/original`,
+          width: 1200,
+          height: 900,
+          caption_mm: '',
+          caption_en: null,
+        },
+        {
+          image_url: `/api/v1/public/media/${g1}/original`,
+          width: 1200,
+          height: 900,
+          caption_mm: 'ညှပ်ပြီး ပုံ ၁',
+          caption_en: 'Cut 1',
+        },
       ]);
     });
 

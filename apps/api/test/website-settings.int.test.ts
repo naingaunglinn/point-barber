@@ -40,10 +40,7 @@ describe('add-website-management · website · The thirteen site.* keys are sett
 
   it('Scenario: The gallery key is refused as well — PUT and reset answer 400 setting_scope, nothing written', async () => {
     const jobs = await revalidateJobs();
-    const put = await s.http
-      .put(`${API}/site.gallery`)
-      .set('Cookie', cookie)
-      .send({ value: [] });
+    const put = await s.http.put(`${API}/site.gallery`).set('Cookie', cookie).send({ value: [] });
     const reset = await s.http.post(`${API}/site.gallery/reset`).set('Cookie', cookie);
     expect([put.status, put.body.code]).toStrictEqual([400, 'setting_scope']);
     expect([reset.status, reset.body.code]).toStrictEqual([400, 'setting_scope']);
