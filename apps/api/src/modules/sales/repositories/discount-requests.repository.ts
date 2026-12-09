@@ -91,6 +91,34 @@ export class DiscountRequestsRepository {
   }
 
   /** The request row locked FOR UPDATE until commit (D3); null when there is none. */
+  /**
+   * PENDING requests of the sales at `branchIds` (add-dashboards C3 · P8.DSH.02 / 04): `exceptUserId` leaves out the
+   * caller's own requests (the approval count, owner C11), `requestedBy` keeps only them (*My day*).
+   */
+  countPending(
+    db: Tx,
+    filter: {
+      readonly branchIds?: readonly string[];
+      readonly exceptUserId?: string | undefined;
+      readonly requestedBy?: string | undefined;
+    },
+  ): Promise<number> {
+    return db.discount_requests.count({
+      where: {
+        status: DiscountRequestStatus.PENDING,
+        ...(filter.branchIds === undefined
+          ? {}
+          : {
+              sales_discount_requests_sale_idTosales: { branch_id: { in: [...filter.branchIds] } },
+            }),
+        ...(filter.exceptUserId === undefined
+          ? {}
+          : { requested_by_user_id: { not: filter.exceptUserId } }),
+        ...(filter.requestedBy === undefined ? {} : { requested_by_user_id: filter.requestedBy }),
+      },
+    });
+  }
+
   async lockById(tx: Tx, id: string): Promise<DiscountRequestRow | null> {
     const locked = await tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM discount_requests WHERE id = ${id}::uuid FOR UPDATE`;

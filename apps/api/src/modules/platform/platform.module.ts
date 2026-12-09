@@ -85,6 +85,7 @@ import {
   DashboardsController,
 } from './dashboards/dashboards.controller.js';
 import { MyDayService } from './dashboards/my-day.service.js';
+import { JobsDashboard } from './dashboards/providers/jobs.js';
 import { NotificationsDashboard } from './dashboards/providers/notifications.js';
 import { OverviewService } from './dashboards/overview.service.js';
 import { ReportsController } from './reports/reports.controller.js';
@@ -307,6 +308,7 @@ async function localBucket(storage: S3StorageService, bucket: string, log: Logge
     MyDayService,
     ApprovalCountsService,
     NotificationsDashboard,
+    JobsDashboard,
     PublicSummaries,
     PublicBranchReader,
     PublicBarbersReader,
@@ -422,12 +424,15 @@ export class PlatformModule implements OnModuleInit, OnApplicationBootstrap {
     private readonly exportRun: ExportRunJob,
     private readonly dashboards: DashboardRegistry,
     private readonly notificationsDashboard: NotificationsDashboard,
+    private readonly jobsDashboard: JobsDashboard,
     private readonly attachmentRows: AttachmentsRepository,
   ) {}
 
   onModuleInit(): void {
     // add-dashboards design D2: the bell's unread count is the *My day* section of this module.
     this.notificationsDashboard.register(this.dashboards);
+    // The jobs card reads the same `Jobs.status` as the jobs panel.
+    this.jobsDashboard.register(this.dashboards);
     this.jobs.register(EXPORTS_PURGE, () => this.exportsPurge.run(this.clock.now()));
     this.jobs.schedule(EXPORTS_PURGE, '0 * * * *');
     // add-attachments-upload design D11: the staging rule and the objects of deleted files, hourly on the hour.

@@ -258,6 +258,30 @@ export class PurchasesRepository {
     return { rows, total: counted[0]?.total ?? 0 };
   }
 
+  /**
+   * The DRAFT purchases whose post request stands (P6-RULE-08), for the dashboards (add-dashboards C3 · #65): with
+   * `everyLine` false, those with a line at one of `branchIds` (the card — what the list shows there); with it true,
+   * those whose lines are all at `branchIds` (the approval count — posting needs `purchase.post` at every line's
+   * branch, P6.PUR.07).
+   */
+  async countPostRequested(
+    db: Tx,
+    branchIds: readonly string[],
+    everyLine: boolean,
+  ): Promise<number> {
+    if (branchIds.length === 0) return 0;
+    const ids = [...branchIds];
+    const reach = everyLine
+      ? Prisma.sql`NOT EXISTS (
+          SELECT 1 FROM purchase_items i WHERE i.purchase_id = p.id AND i.branch_id <> ALL(${ids}::uuid[]))`
+      : Prisma.sql`EXISTS (
+          SELECT 1 FROM purchase_items i WHERE i.purchase_id = p.id AND i.branch_id = ANY(${ids}::uuid[]))`;
+    const rows = await db.$queryRaw<{ total: number }[]>`
+      SELECT count(*)::int AS total FROM purchases p
+      WHERE ${PostRequests.standingFilter('p')} AND ${reach}`;
+    return rows[0]?.total ?? 0;
+  }
+
   /** The status, branch, supplier, date, text and standing-request filters of the list (D8). */
   private where(filter: PurchasePageFilter): Prisma.Sql {
     const parts: Prisma.Sql[] = [Prisma.sql`p.status IN (${Prisma.join([...filter.statuses])})`];

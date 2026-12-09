@@ -22,6 +22,8 @@ describe('CashClosingModule.onModuleInit · the month-end job', () => {
       noop as never,
       { register, schedule } as never,
       { run } as never,
+      {} as never,
+      { register: vi.fn() } as never,
     );
     module.onModuleInit();
     expect(register).toHaveBeenCalledWith('closing.month_end_must_return', expect.any(Function));

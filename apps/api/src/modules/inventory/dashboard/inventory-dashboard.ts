@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  APPROVAL_TYPE_GATES,
   DASHBOARD_CARD_GATES,
   StockCountStatus,
   StockState,
@@ -7,12 +8,13 @@ import {
 } from '@point/shared';
 
 import { CurrentCompany } from '../../people/index.js';
-import type { DashboardContext, DashboardRegistry } from '../../platform/index.js';
+import { type DashboardContext, type DashboardRegistry, branchesOf } from '../../platform/index.js';
+import { PurchasesRepository } from '../repositories/purchases.repository.js';
 import { StockCountsRepository } from '../repositories/stock-counts.repository.js';
 import { StockLevelReadsRepository } from '../repositories/stock-level-reads.repository.js';
 import { TransfersRepository } from '../repositories/transfers.repository.js';
 
-// What `inventory` puts on the dashboards (add-dashboards tasks 2.4 · 2.5 · design D2 · suppliers #56 · #59 · #60):
+// What `inventory` puts on the dashboards (add-dashboards tasks 2.4 · 2.5 · 5.5 · design D2 · suppliers #56 · #58 · #59 · #60):
 // the low-stock and negative-stock cards (the products of P6.STK.01 in that state, P6-RULE-04), the counts in progress
 // (P6.CNT.01 `status=1`) and the transfers in transit (P6.TRF.01, SENT, either side). Each count is the total the
 // supplier's own list gives for the same branches, so a card and the list it links to agree.
@@ -20,6 +22,7 @@ import { TransfersRepository } from '../repositories/transfers.repository.js';
 const STOCK_LEVELS = '/stock/levels';
 const COUNTS = '/stock/counts';
 const TRANSFERS = '/stock/transfers';
+const PURCHASES_TAB = { path: '/approvals', query: { tab: 'purchases' } } as const;
 
 @Injectable()
 export class InventoryDashboard {
@@ -28,6 +31,7 @@ export class InventoryDashboard {
     private readonly levels: StockLevelReadsRepository,
     private readonly counts: StockCountsRepository,
     private readonly transfers: TransfersRepository,
+    private readonly purchases: PurchasesRepository,
   ) {}
 
   register(registry: DashboardRegistry): void {
@@ -82,6 +86,25 @@ export class InventoryDashboard {
         path: TRANSFERS,
         query: { flag: 'in_transit', ...(branch === undefined ? {} : { branch }) },
       }),
+    });
+    // The purchases waiting to post (task 5.5 · #58 P6.PUR.07): DRAFTs whose "send to admin" request stands.
+    registry.registerCard({
+      key: 'purchases_to_post',
+      gate: DASHBOARD_CARD_GATES.purchases_to_post,
+      count: (ctx, branchIds) => this.purchases.countPostRequested(ctx.tx, branchIds, false),
+      link: () => PURCHASES_TAB,
+    });
+    registry.registerApproval({
+      type: 'purchase_posts',
+      gate: APPROVAL_TYPE_GATES.purchase_posts,
+      // Posting needs `purchase.post` at every line's branch, and a poster may post a purchase of their own.
+      countDecidable: (ctx) =>
+        this.purchases.countPostRequested(
+          ctx.tx,
+          branchesOf(APPROVAL_TYPE_GATES.purchase_posts, ctx.grants, ctx.allBranchIds),
+          true,
+        ),
+      link: PURCHASES_TAB,
     });
   }
 
