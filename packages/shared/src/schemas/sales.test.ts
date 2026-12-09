@@ -593,8 +593,10 @@ describe('START location members (add-home-service-visits)', () => {
     },
   );
 
-  it.each([3, 0, '2', 2.5])('location_type %j is refused on location_type', (location_type) => {
-    expect(issues({ location_type })?.map(([field]) => field)).toStrictEqual(['location_type']);
+  it.each([3, 0, '2', 2.5])('location_type %j is refused on location_type', (value) => {
+    expect(issues({ location_type: value })?.map(([field]) => field)).toStrictEqual([
+      'location_type',
+    ]);
   });
 
   it('keeps the address trimmed; 1,000 characters pass, 1,001 are too_big on home_address', () => {
