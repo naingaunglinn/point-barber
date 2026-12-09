@@ -4,8 +4,7 @@ import type { MouseEvent, ReactNode } from 'react';
 
 import { buttonClassName, type ButtonVariant } from '@point/ui';
 
-import { openBooking } from '../../lib/site/booking/address';
-import { loadBookingFlow } from '../../lib/site/booking/prefetch';
+import { loadBookingFlow, openBookingModal } from '../../lib/site/booking/prefetch';
 import { bookingHref, type BookingTarget } from '../../lib/site/booking-href';
 
 // Every Book button of the site (FE-GLB-04 · FE-IA-07 · FE-BK-00 · design D12): one component, a real link to
@@ -37,7 +36,7 @@ export function BookCta({
         if (event.defaultPrevented || event.button !== 0) return;
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        openBooking({
+        openBookingModal({
           branch: target.branch === undefined ? null : target.branch.toUpperCase(),
           barber: target.barber ?? null,
           services: target.service === undefined ? [] : [target.service],

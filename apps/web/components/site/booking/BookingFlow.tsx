@@ -12,12 +12,8 @@ import type { Locale } from '@point/i18n';
 import { localized, type PublicBranchSummary } from '@point/shared';
 import { Button, Dialog } from '@point/ui';
 
-import {
-  closeAddress,
-  restoreAddress,
-  useAddress,
-  writeAddress,
-} from '../../../lib/site/booking/address';
+import { closeAddress, restoreAddress, writeAddress } from '../../../lib/site/booking/address';
+import { isBookingOpen, useAddress } from '../../../lib/site/booking/open-state';
 import { draftHasContent, useBookingDraft } from '../../../lib/site/booking/draft';
 import {
   firstStep,
@@ -28,7 +24,6 @@ import {
 } from '../../../lib/site/booking/steps';
 import {
   hasChoices,
-  isBookingOpen,
   parseSelection,
   type BookingSelection,
 } from '../../../lib/site/booking/url-state';

@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   EMPTY_SELECTION,
   hasChoices,
-  isBookingOpen,
   parseSelection,
   withSelection,
   writeSelection,
 } from './url-state';
+import { isBookingOpen } from './open-state';
 
 // add-public-booking-modal task 8.1 — the URL contract of FE-BK-00 / FE-BK-12 (QR link `?branch=b3`, barber card,
 // unknown barber ignored).
