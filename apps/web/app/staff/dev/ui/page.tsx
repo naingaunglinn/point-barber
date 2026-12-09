@@ -22,6 +22,7 @@ import {
 import { DEV_CATALOGUE } from '../../../../catalogue-flag.generated';
 import { HtmlAttributes } from './html-attributes';
 import { parseCatalogueParams, type CatalogueParams } from './params';
+import { UploadApiDemo } from './upload-api-demo';
 
 // The component catalogue `/dev/ui` (AD-IMPL-06 · design D12): every shared component in Myanmar and
 // English, on fixture data, with no login and no API. Only the `dev` and `build:catalogue` builds
@@ -113,6 +114,7 @@ export default async function CataloguePage({ searchParams }: Props) {
                 </section>
               ))}
             </main>
+            <UploadApiDemo />
           </CatalogueProviders>
         </div>
       </ClockProvider>
