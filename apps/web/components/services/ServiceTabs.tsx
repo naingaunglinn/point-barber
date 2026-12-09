@@ -4,19 +4,23 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
-// The tabs of the service page (add-service-catalogue design D11 · AD-SVC-02 · AD-LIST-03): links, so a tab
-// has its own address, Back works and `aria-current` marks the open one. Options and Prices are not shown
-// (their changes build them).
+import { usePriceAccess } from '../../lib/prices/access';
 
-const TABS = ['details', 'branches', 'website'] as const;
+// The tabs of the service page (add-service-catalogue design D11 · AD-SVC-02 · AD-LIST-03): links, so a tab
+// has its own address, Back works and `aria-current` marks the open one. Prices sits between Branches and
+// Website, shown only to a caller holding a `price.*` code (add-service-prices task 8.2 · owner SP7); Options
+// is not shown yet (add-option-services builds it and puts its tab before Prices).
+
+const TABS = ['details', 'branches', 'prices', 'website'] as const;
 
 export function ServiceTabs({ id }: Readonly<{ id: string }>) {
   const t = useTranslations('services.tab');
   const pathname = usePathname();
+  const prices = usePriceAccess().any;
   return (
     <nav aria-label={t('label')} className="border-b border-border" data-testid="service-tabs">
       <ul className="flex gap-1">
-        {TABS.map((tab) => {
+        {TABS.filter((tab) => tab !== 'prices' || prices).map((tab) => {
           const href = `/settings/services/${id}/${tab}`;
           const current = pathname === href;
           return (
