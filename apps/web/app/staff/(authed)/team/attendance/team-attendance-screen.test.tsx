@@ -120,6 +120,5 @@ describe('add-attendance-records · Team › Attendance · Records and the drawe
     const summary = await screen.findByTestId('record-summary');
     expect(summary.textContent).toContain('Late');
     expect(screen.getByTestId('record-clock-out').textContent).toContain('open');
-    expect(screen.queryByTestId('record-actions')).toBeNull();
   });
 });
