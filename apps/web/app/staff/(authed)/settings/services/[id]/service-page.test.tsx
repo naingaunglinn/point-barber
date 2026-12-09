@@ -495,3 +495,130 @@ describe('Archive', () => {
     expect(screen.queryByRole('button', { name: 'More' })).toBeNull();
   });
 });
+
+// add-booking-config-warnings task 5.2 — the Details save (status), the Branches tab and the Archive action keep
+// the answer's booking warnings and show them under the form until the next save; the success toast stays
+// (spec "The screen that saved lists the booking warnings under its form" · AD-SVC-02 · AD-TOAST-01 · D-BKG-19).
+describe('Booking warnings under the form', () => {
+  const BOOKING_NINE = '0199a3f2-0000-7000-8e00-000000000009';
+  const BOOKING_FOUR = '0199a3f2-0000-7000-8e00-000000000004';
+  const item = (booking_id: string, starts_at: string, ends_at: string) => ({
+    booking_id,
+    employee_id: SERVICE_PEOPLE.kyawZin.user.id,
+    branch_id: B3,
+    starts_at,
+    ends_at,
+  });
+  const NINE = item(BOOKING_NINE, '2026-10-05T09:00:00.000+06:30', '2026-10-05T09:15:00.000+06:30');
+  const FOUR = item(BOOKING_FOUR, '2026-10-05T16:00:00.000+06:30', '2026-10-05T16:45:00.000+06:30');
+  const inactive = (items: readonly (typeof NINE)[]) => ({
+    code: 'service_inactive_with_bookings',
+    params: { count: items.length },
+    items,
+  });
+  const lines = () =>
+    within(screen.getByTestId('booking-warnings'))
+      .getAllByTestId('booking-warning-line')
+      .map((line) => line.textContent);
+
+  it('Scenario: Shave switched off — the toast, then the alert with its two lines; Open booking goes to the booking', async () => {
+    const saved = vi.spyOn(toast, 'success');
+    serve([HAIRCUT], {
+      [`PATCH ${SERVICE}`]: json(200, {
+        ...serviceDetail({ status: ServiceStatus.INACTIVE, updated_at: T2 }),
+        warnings: [inactive([NINE, FOUR])],
+      }),
+    });
+    await open(<DetailsTab />, 'details');
+    await screen.findByTestId('service-details-form');
+    expect(screen.queryByTestId('booking-warnings')).toBeNull();
+    fireEvent.click(screen.getByTestId('service-status-inactive'));
+    await save();
+    expect(saved).toHaveBeenCalledWith('Service saved');
+    const alert = await screen.findByTestId('booking-warning-service_inactive_with_bookings');
+    expect(alert.getAttribute('role')).toBe('status');
+    expect(alert.textContent).toContain(
+      '2 bookings still hold this service. They are kept — move or cancel them if needed.',
+    );
+    expect(lines()).toStrictEqual([
+      '05/Oct/2026 9:00 AM · Open booking',
+      '05/Oct/2026 4:00 PM · Open booking',
+    ]);
+    const link = within(screen.getAllByTestId('booking-warning-line')[1] as HTMLElement).getByRole(
+      'link',
+      { name: 'Open booking' },
+    );
+    expect(link.getAttribute('href')).toBe(`/bookings/${BOOKING_FOUR}`);
+  });
+
+  it('the alert stays until the next save, which answers without a booking warning', async () => {
+    let answered = 0;
+    serve([HAIRCUT], {
+      [`PATCH ${SERVICE}`]: () =>
+        json(200, {
+          ...serviceDetail({ updated_at: T2, buffer_minutes: 5 }),
+          warnings: answered++ === 0 ? [inactive([FOUR])] : [],
+        }),
+    });
+    await open(<DetailsTab />, 'details');
+    await screen.findByTestId('service-details-form');
+    type(screen.getByTestId('service-buffer'), '5');
+    await save();
+    await screen.findByTestId('booking-warnings');
+    expect(
+      screen.getByTestId('booking-warning-service_inactive_with_bookings').textContent,
+    ).toContain('1 booking still holds this service.');
+    type(screen.getByTestId('service-buffer'), '6');
+    await save();
+    await waitFor(() => expect(screen.queryByTestId('booking-warnings')).toBeNull());
+  });
+
+  it('a save without a booking warning shows only the toast', async () => {
+    serve([HAIRCUT], {
+      [`PATCH ${SERVICE}`]: json(200, {
+        ...serviceDetail({ updated_at: T2, buffer_minutes: 5 }),
+        warnings: [],
+      }),
+    });
+    await open(<DetailsTab />, 'details');
+    await screen.findByTestId('service-details-form');
+    type(screen.getByTestId('service-buffer'), '5');
+    await save();
+    expect(screen.queryByTestId('booking-warnings')).toBeNull();
+  });
+
+  it('the Branches tab shows the warning of a branch no longer sold', async () => {
+    serve([HAIRCUT], {
+      [`PUT ${SERVICE}/branches`]: json(200, { ...HAIRCUT, warnings: [inactive([FOUR])] }),
+    });
+    await open(<BranchesTab />, 'branches');
+    await screen.findByTestId('service-branches-form');
+    fireEvent.click(within(screen.getByTestId('service-branch-B1')).getByRole('switch'));
+    await save();
+    expect(
+      await screen.findByTestId('booking-warning-service_inactive_with_bookings'),
+    ).toBeTruthy();
+    expect(lines()).toStrictEqual(['05/Oct/2026 4:00 PM · Open booking']);
+  });
+
+  it('Archive with bookings stays on the page with the alert; without any it goes back to the list', async () => {
+    const archived = serviceDetail({ archived_at: T2, updated_at: T2 });
+    serve([HAIRCUT], {
+      [`POST ${SERVICE}/archive`]: json(200, { ...archived, warnings: [inactive([NINE, FOUR])] }),
+    });
+    await open(<DetailsTab />, 'details');
+    openMenu();
+    fireEvent.click(await screen.findByTestId('service-archive'));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', {
+        name: 'Archive service',
+      }),
+    );
+    await flush();
+    await flush();
+    expect(
+      await screen.findByTestId('booking-warning-service_inactive_with_bookings'),
+    ).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
+  });
+});

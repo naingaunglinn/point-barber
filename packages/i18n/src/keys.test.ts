@@ -52,17 +52,21 @@ describe('typed keys', () => {
       locale,
       messages,
       onError: (error) => errors.push(error.message),
-    }) as unknown as (key: string, values?: Record<string, string>) => string;
+    }) as unknown as (key: string, values?: Record<string, string | number>) => string;
     for (const key of keysOf(messages)) {
       const value = valueOf(messages, key);
       const names = [...value.matchAll(/\{(\w+)\}/g)].map(([, name = '']) => name);
       // An ICU `select` argument (`{reason, select, ...}`) takes one of its options: `other`.
       const selects = [...value.matchAll(/\{(\w+), select,/g)].map(([, name = '']) => name);
+      // An ICU `plural` argument (`{count, plural, one {…} other {…}}`) takes a number (add-booking-config-warnings D8).
+      const plurals = [...value.matchAll(/\{(\w+), plural,/g)].map(([, name = '']) => name);
       const output = t(key, {
         ...Object.fromEntries(selects.map((name) => [name, 'other'])),
         ...Object.fromEntries(names.map((name) => [name, `<${name}>`])),
+        ...Object.fromEntries(plurals.map((name) => [name, 2])),
       });
       for (const name of names) expect(output, key).toContain(`<${name}>`);
+      if (plurals.length > 0) expect(output, key).toMatch(/2 /);
       expect(output, key).not.toMatch(/[{}]/);
     }
     expect(errors).toEqual([]);

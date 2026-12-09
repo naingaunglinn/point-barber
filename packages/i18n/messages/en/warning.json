@@ -2,5 +2,10 @@
   "variants_archived_with_prices": "{count} option combinations were archived, and their prices end today.",
   "simple_prices_closed": "{count} simple prices end today because this service is now priced by options.",
   "customer_has_upcoming_booking": "This customer has another upcoming booking on {date}.",
-  "previous_month_pnl": "This date is in an earlier month — that month's P&L changes."
+  "previous_month_pnl": "This date is in an earlier month — that month's P&L changes.",
+  "service_inactive_with_bookings": "{count, plural, one {# booking still holds this service.} other {# bookings still hold this service.}} They are kept — move or cancel them if needed.",
+  "price_raised_with_bookings": "The price went up. {count, plural, one {# booking keeps the price it was booked at.} other {# bookings keep the price they were booked at.}}",
+  "not_eligible_with_bookings": "{count, plural, one {# booking is with a barber who no longer does this service here.} other {# bookings are with a barber who no longer does this service here.}} They are kept — move or cancel them if needed.",
+  "bookings_on_variant": "{count, plural, one {# booking holds this combination — it is kept.} other {# bookings hold this combination — they are kept.}}",
+  "open_booking": "Open booking"
 }

@@ -15,7 +15,11 @@ import {
   websiteFormSchema,
 } from '../../../../../../../lib/services/form-values';
 import { useServicePage } from '../../../../../../../lib/services/service-context';
-import { useUpdateService } from '../../../../../../../lib/services/service-queries';
+import {
+  type ServiceWriteAnswer,
+  serviceOf,
+  useUpdateService,
+} from '../../../../../../../lib/services/service-queries';
 import { useStoredService } from '../../../../../../../lib/services/use-stored-service';
 
 // /settings/services/[id]/website — the Website tab in edit mode (add-service-catalogue spec "The service
@@ -34,7 +38,7 @@ function WebsiteForm({
 }: Readonly<{
   service: ServiceDto;
   stored: ServiceFormValues;
-  onSaved: (service: ServiceDto) => void;
+  onSaved: (answer: ServiceWriteAnswer) => void;
   onReload: () => Promise<unknown>;
   onDirtyChange: (dirty: boolean) => void;
 }>) {
@@ -62,6 +66,7 @@ function Editor({
   service,
   reload,
 }: Readonly<{ service: ServiceDto; reload: () => Promise<ServiceDto> }>) {
+  const { setWarnings } = useServicePage();
   const { base, version, setDirty, restart } = useStoredService(service, updatedAt);
   const stored = useMemo(() => serviceValues(base, []), [base]);
   return (
@@ -69,7 +74,10 @@ function Editor({
       key={version}
       service={base}
       stored={stored}
-      onSaved={restart}
+      onSaved={(answer) => {
+        setWarnings(answer.warnings ?? []);
+        restart(serviceOf(answer));
+      }}
       onReload={async () => restart(await reload())}
       onDirtyChange={setDirty}
     />

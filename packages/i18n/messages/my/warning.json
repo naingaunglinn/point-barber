@@ -2,5 +2,10 @@
   "variants_archived_with_prices": "Option ကွက် {count} ခုကို သိမ်းဆည်းလိုက်ပြီး ၎င်းတို့ရဲ့ ဈေးတွေ ဒီနေ့မှာ ပြီးဆုံးပါတယ်။",
   "simple_prices_closed": "ဒီဝန်ဆောင်မှုကို option နဲ့ ဈေးသတ်မှတ်ပြီဖြစ်လို့ ရိုးရိုးဈေး {count} ခု ဒီနေ့မှာ ပြီးဆုံးပါတယ်။",
   "customer_has_upcoming_booking": "ဒီဧည့်သည်မှာ {date} မှာ နောက်ထပ် booking တစ်ခု ရှိပါတယ်။",
-  "previous_month_pnl": "ဒီရက်က ပြီးခဲ့တဲ့ လ — အဲ့လရဲ့ P&L ပြောင်းမယ်။"
+  "previous_month_pnl": "ဒီရက်က ပြီးခဲ့တဲ့ လ — အဲ့လရဲ့ P&L ပြောင်းမယ်။",
+  "service_inactive_with_bookings": "ဒီ service နဲ့ booking {count} ခု ရှိနေသေးတယ်။ မဖျက်ထားပါ — လိုရင် ရွှေ့ပါ သို့မဟုတ် cancel လုပ်ပါ။",
+  "price_raised_with_bookings": "ဈေး တက်သွားပြီ။ booking {count} ခုက booking လုပ်တုန်းက ဈေးအတိုင်း ဆက်ရှိမယ်။",
+  "not_eligible_with_bookings": "ဒီဆိုင်ခွဲမှာ ဒီ service မလုပ်ရတော့တဲ့ barber နဲ့ booking {count} ခု ရှိတယ်။ မဖျက်ထားပါ — လိုရင် ရွှေ့ပါ သို့မဟုတ် cancel လုပ်ပါ။",
+  "bookings_on_variant": "ဒီ အမျိုးအစားနဲ့ booking {count} ခု ရှိတယ် — မဖျက်ထားပါ။",
+  "open_booking": "Booking ဖွင့်ရန်"
 }

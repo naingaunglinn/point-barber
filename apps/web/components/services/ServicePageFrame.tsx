@@ -4,7 +4,13 @@ import { useLocale, useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 
 import type { Locale } from '@point/i18n';
-import { type Problem, type ServiceDto, ServiceStatus, localized } from '@point/shared';
+import {
+  type Problem,
+  type ServiceDto,
+  ServiceStatus,
+  type WarningDto,
+  localized,
+} from '@point/shared';
 import {
   type Action,
   ConfirmDialog,
@@ -18,11 +24,13 @@ import {
 } from '@point/ui';
 
 import { ApiProblem } from '../../lib/api/client';
+import { bookingWarningsOf } from '../../lib/booking/warnings';
 import { screenProblem } from '../../lib/pos/problem';
 import { useServiceAccess } from '../../lib/services/access';
 import { ServiceProvider } from '../../lib/services/service-context';
 import { useArchiveService, useService } from '../../lib/services/service-queries';
 import { MainQueryState, RefusedPage } from '../../lib/session/main-query-state';
+import { BookingWarnings } from '../booking/BookingWarnings';
 import { ServiceTabs } from './ServiceTabs';
 
 // The frame of /settings/services/[id]/… (add-service-catalogue spec "The service page" · AD-SVC-02 ·
@@ -41,7 +49,10 @@ function refusalOf(error: unknown): Refusal {
 }
 
 /** The Archive action and its confirm dialog (AD-CONF-02: the title names the action, the consequence, "This can't be undone."). */
-function useArchiveAction(service: ServiceDto): {
+function useArchiveAction(
+  service: ServiceDto,
+  setWarnings: (warnings: readonly WarningDto[]) => void,
+): {
   readonly actions: readonly Action[];
   readonly dialog: ReactNode;
 } {
@@ -80,9 +91,15 @@ function useArchiveAction(service: ServiceDto): {
       onConfirm={async () => {
         setRefusal(null);
         try {
-          await archive.mutateAsync(undefined);
+          const answer = await archive.mutateAsync(undefined);
           toast.success(t('done'));
           close();
+          // The bookings that still hold the service stay in view with their links (D-BKG-19): the page stays
+          // on the archived service instead of going back to the list.
+          if (bookingWarningsOf(answer.warnings ?? []).length > 0) {
+            setWarnings(answer.warnings ?? []);
+            return;
+          }
           router.bypass(() => router.push('/settings/services'));
         } catch (error) {
           setRefusal(refusalOf(error));
@@ -102,7 +119,8 @@ function Loaded({
 }: Readonly<{ service: ServiceDto; reload: () => Promise<ServiceDto>; children: ReactNode }>) {
   const t = useTranslations('services');
   const locale = useLocale() as Locale;
-  const archive = useArchiveAction(service);
+  const [warnings, setWarnings] = useState<readonly WarningDto[]>([]);
+  const archive = useArchiveAction(service, setWarnings);
   const name = localized(service, 'name', locale);
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-6" data-testid="service-page">
@@ -119,7 +137,8 @@ function Loaded({
         secondary={archive.actions}
       />
       <ServiceTabs id={service.id} />
-      <ServiceProvider value={{ service, reload }}>{children}</ServiceProvider>
+      <ServiceProvider value={{ service, reload, setWarnings }}>{children}</ServiceProvider>
+      <BookingWarnings warnings={warnings} />
       {archive.dialog}
     </div>
   );

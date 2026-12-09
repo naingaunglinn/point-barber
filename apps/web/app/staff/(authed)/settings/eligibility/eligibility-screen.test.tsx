@@ -220,6 +220,46 @@ describe('Scenario: Ma Hnin sets up Ma Thida (AD-CMP-04 · AD-TOAST-01 · P2.ELG
     expect(matrixReads()).toHaveLength(1);
   });
 
+  it('Scenario: Eligibility lines name the barber and the service — Ko Min × Haircut un-ticked', async () => {
+    const BOOKING = '0199a3f2-0000-7000-8e00-000000000007';
+    show(ELIGIBILITY_PEOPLE.hnin, {
+      [TODAY]: json(200, ELIGIBILITY_MATRIX_B3),
+      [SET]: json(200, {
+        ...ELIGIBILITY_MATRIX_B3,
+        warnings: [
+          {
+            code: 'not_eligible_with_bookings',
+            params: { count: 1 },
+            items: [
+              {
+                booking_id: BOOKING,
+                employee_id: employees.E005,
+                branch_id: branches.B3,
+                service_id: services.HAIRCUT,
+                starts_at: '2026-10-07T14:00:00.000+06:30',
+                ends_at: '2026-10-07T14:30:00.000+06:30',
+              },
+            ],
+          },
+        ],
+      }),
+    });
+    await screen.findByTestId(`cell-${employees.E005}-${services.HAIRCUT}`);
+    expect(screen.queryByTestId('booking-warnings')).toBeNull();
+    fireEvent.click(eligible(employees.E005, services.HAIRCUT));
+    fireEvent.click(screen.getByTestId('eligibility-save'));
+    const alert = await screen.findByTestId('booking-warning-not_eligible_with_bookings');
+    expect(alert.textContent).toContain(
+      '1 booking is with a barber who no longer does this service here. They are kept — move or cancel them if needed.',
+    );
+    expect(within(alert).getByTestId('booking-warning-line').textContent).toBe(
+      '07/Oct/2026 2:00 PM · Ko Min · Haircut · Open booking',
+    );
+    expect(within(alert).getByRole('link', { name: 'Open booking' }).getAttribute('href')).toBe(
+      `/bookings/${BOOKING}`,
+    );
+  });
+
   it('clears Home when a cell is unticked and sends only eligible: false for it', async () => {
     show(ELIGIBILITY_PEOPLE.hnin, {
       [TODAY]: json(200, ELIGIBILITY_MATRIX_B3),
