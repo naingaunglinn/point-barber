@@ -1,4 +1,4 @@
-import { AttendanceExceptionType, BookingStatus } from '@point/shared';
+import { AttendanceExceptionType, BookingStatus, type Mmk } from '@point/shared';
 import { FIXTURE_IDS } from '@point/shared/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -94,7 +94,7 @@ beforeAll(async () => {
   await finishedSale(prisma, {
     branch: B3,
     receipt: 'B3-2026-OCT-00002',
-    total: 13_000n,
+    total: 13_000n as Mmk,
     finishedAt: new Date('2026-10-05T11:30:00+06:30'),
     visit: { performer: 'E004', startedAt: new Date('2026-10-05T11:00:00+06:30') },
   });
