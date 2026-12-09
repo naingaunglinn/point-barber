@@ -249,6 +249,8 @@ const SHAPE = [
   'branch',
   'business_date',
   'can_change',
+  'cancel_reasons',
+  'cancelled',
   'change_deadline_at',
   'duration_minutes',
   'employee',
