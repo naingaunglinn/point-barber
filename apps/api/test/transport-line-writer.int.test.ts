@@ -82,20 +82,20 @@ describe('Eligibility.isHomeAllowed (task 2.12 · NV-1 = A)', () => {
       service_id: services.HAIRCUT,
       date,
     });
-  const row = (over: Record<string, unknown>) =>
-    s.prisma.employee_service_eligibilities.create({
-      data: {
-        id: randomUUID(),
+  // Ko Min's open Haircut row at B3 comes from the fixtures (from 01/Sep, no home service); one open row per
+  // (employee, branch, service) may exist (`eligibility_one_open`), so the scenarios change that row.
+  const ownRow = () =>
+    s.prisma.employee_service_eligibilities.findFirstOrThrow({
+      where: {
         employee_id: employees.E005,
         branch_id: branches.B3,
         service_id: services.HAIRCUT,
-        effective_from: new Date('2026-09-01T00:00:00Z'),
         effective_to: null,
-        home_allowed: true,
         archived_at: null,
-        ...over,
       },
     });
+  const change = async (data: Record<string, unknown>) =>
+    s.prisma.employee_service_eligibilities.update({ where: { id: (await ownRow()).id }, data });
 
   it('Scenario: Ko Min has no home_allowed row, so isHomeAllowed is false while isEligible stays true', async () => {
     expect(await E(employees.E005)).toBe(false);
@@ -109,29 +109,38 @@ describe('Eligibility.isHomeAllowed (task 2.12 · NV-1 = A)', () => {
     ).toBe(true);
   });
 
-  it('Scenario: a row with home_allowed from 01/Sep is true on and after that day, false before it', async () => {
-    const created = await row({ employee_id: employees.E005, home_allowed: true });
+  it('Scenario: a row with home_allowed from 01/Sep is true on and after that day, false before it, and until its end', async () => {
+    await change({ home_allowed: true });
     expect(await E(employees.E005, '2026-10-05')).toBe(true);
     expect(await E(employees.E005, '2026-09-01')).toBe(true);
     expect(await E(employees.E005, '2026-08-31')).toBe(false);
-    await s.prisma.employee_service_eligibilities.update({
-      where: { id: created.id },
-      data: { effective_to: new Date('2026-10-04T00:00:00Z') },
-    });
+    await change({ effective_to: new Date('2026-10-04T00:00:00Z') });
     expect(await E(employees.E005, '2026-10-04')).toBe(true);
     expect(await E(employees.E005, '2026-10-05')).toBe(false);
+    await s.prisma.employee_service_eligibilities.updateMany({
+      where: { employee_id: employees.E005, branch_id: branches.B3, service_id: services.HAIRCUT },
+      data: { home_allowed: false, effective_to: null },
+    });
   });
 
   it('Scenario: an archived row, a row without home_allowed and a row of another branch do not count', async () => {
-    // hard-delete: CG-TEST-09 — the home_allowed rows the previous scenarios of this file inserted
-    await s.prisma.employee_service_eligibilities.deleteMany({
-      where: { employee_id: employees.E005, service_id: services.HAIRCUT, home_allowed: true },
+    await change({ home_allowed: true, archived_at: new Date('2026-09-15T00:00:00Z') });
+    expect(await E(employees.E005)).toBe(false);
+    await s.prisma.employee_service_eligibilities.updateMany({
+      where: { employee_id: employees.E005, branch_id: branches.B3, service_id: services.HAIRCUT },
+      data: { home_allowed: false, archived_at: null },
     });
-    await row({ archived_at: new Date('2026-09-15T00:00:00Z') });
     expect(await E(employees.E005)).toBe(false);
-    await row({ home_allowed: false, effective_from: new Date('2026-09-02T00:00:00Z') });
-    expect(await E(employees.E005)).toBe(false);
-    await row({ branch_id: branches.B1, effective_from: new Date('2026-09-03T00:00:00Z') });
+    await s.prisma.employee_service_eligibilities.create({
+      data: {
+        id: randomUUID(),
+        employee_id: employees.E005,
+        branch_id: branches.B1,
+        service_id: services.HAIRCUT,
+        effective_from: new Date('2026-09-03T00:00:00Z'),
+        home_allowed: true,
+      },
+    });
     expect(await E(employees.E005)).toBe(false);
     expect(await E(employees.E005, '2026-10-05', branches.B1)).toBe(true);
   });

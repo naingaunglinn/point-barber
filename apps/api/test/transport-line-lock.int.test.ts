@@ -76,7 +76,19 @@ describe('the fee line cannot be removed (P4.SAL.06 · task 2.10)', () => {
 
   it('Scenario: Remove on a finished sale — 409 invalid_transition with correction_path refund, the line unchanged', async () => {
     const { saleId, fee } = await visitWithFee();
-    await s.prisma.sales.update({ where: { id: saleId }, data: { status: SaleStatus.FINISHED } });
+    await s.prisma.sales.update({
+      where: { id: saleId },
+      data: {
+        status: SaleStatus.FINISHED,
+        receipt_number: 'B3-2026-OCT-00099',
+        receipt_year: 2026,
+        receipt_month: 10,
+        receipt_seq: 99,
+        finished_at: new Date('2026-10-05T10:30:00+06:30'),
+        finished_by_user_id: FIXTURE_IDS.users.E004,
+        business_date: new Date('2026-10-05T00:00:00Z'),
+      },
+    });
     const res = await remove(MIN, saleId, fee.id, 'Customer lives near');
     expect([res.status, res.body.code]).toStrictEqual([409, ErrorCode.INVALID_TRANSITION]);
     expect(res.body.context).toMatchObject({ correction_path: 'refund' });
