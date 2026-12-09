@@ -113,7 +113,7 @@ describe('add-attendance-records · Team › Attendance · Records and the drawe
     expect(document.body.textContent).not.toMatch(/latitude|longitude/i);
   });
 
-  it('Scenario: A record opens in the drawer with its times, the late flag', async () => {
+  it('Scenario: A record opens in the drawer with its times and the late flag', async () => {
     routes({ [RECORD(MIN_RECORD_ID)]: json(200, minRecordOf()) });
     await openRecords();
     fireEvent.click(screen.getByTestId(`record-row-${MIN_RECORD_ID}`));
