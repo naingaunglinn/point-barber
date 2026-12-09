@@ -94,5 +94,11 @@
         "system": "By the system"
       }
     }
+  },
+  "cancel": {
+    "title": "Cancel booking",
+    "willNotify": "{barber} will be notified.",
+    "final": "A cancelled booking can't be reactivated.",
+    "keep": "Keep"
   }
 }

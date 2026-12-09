@@ -40,6 +40,7 @@ import { useCustomerAccess } from '../../lib/customers/access';
 import { useUpdateBooking } from '../../lib/booking/read.queries';
 import { useCan } from '../../lib/session/grants';
 import { useMe } from '../../lib/session/use-me';
+import { CancelBookingDialog } from './CancelBookingDialog';
 
 // The booking detail (AD-BKG-03 · AD-DET-01 / 02 · AD-FORM-04 · add-staff-booking spec "The booking detail screen
 // shows the booking and edits its details while BOOKED" · P3.BKG.05 / 06 · task 8.1): the status badge, date,
@@ -66,19 +67,24 @@ export interface BookingDetailProps {
 
 export function BookingDetail({ booking, onReload }: BookingDetailProps) {
   const t = useTranslations('booking.detail');
+  const tCancel = useTranslations('booking.cancel');
   const locale = useLocale() as Locale;
   const format = useFormat('BookingDetail');
   const me = useMe().data;
   const can = useCan();
   const customers = useCustomerAccess().any;
   const [editing, setEditing] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const branch = me?.branches_in_scope.find((item) => item.id === booking.branch_id);
   const home = booking.location_type === LocationType.HOME;
+  const own = me?.employee.id === booking.booked_employee.id;
   // Only a BOOKED booking changes, for its own barber or a holder of the code at its branch (P3.BKG.06).
   const mayEdit =
     booking.status === BookingStatus.BOOKED &&
-    (can('booking.update', { branchId: booking.branch_id }) ||
-      me?.employee.id === booking.booked_employee.id);
+    (can('booking.update', { branchId: booking.branch_id }) || own);
+  const mayCancel =
+    booking.status === BookingStatus.BOOKED &&
+    (can('booking.delete', { branchId: booking.branch_id }) || own);
   const channel =
     booking.channel === BookingChannel.STAFF
       ? t('channel.staff', { name: booking.created_by?.display_name ?? '' })
@@ -181,22 +187,38 @@ export function BookingDetail({ booking, onReload }: BookingDetailProps) {
         </section>
       )}
 
-      {mayEdit &&
-        (editing ? (
-          <DetailsForm
-            booking={booking}
-            onDone={() => setEditing(false)}
-            onReload={async () => {
-              await onReload();
-            }}
-          />
-        ) : (
-          <div>
+      {mayEdit && editing && (
+        <DetailsForm
+          booking={booking}
+          onDone={() => setEditing(false)}
+          onReload={async () => {
+            await onReload();
+          }}
+        />
+      )}
+
+      {!editing && (mayEdit || mayCancel) && (
+        <div className="flex flex-wrap gap-2" data-testid="booking-actions">
+          {mayEdit && (
             <Button onClick={() => setEditing(true)} data-testid="booking-edit">
               {t('edit')}
             </Button>
-          </div>
-        ))}
+          )}
+          {mayCancel && (
+            <Button
+              variant="destructive"
+              onClick={() => setCancelling(true)}
+              data-testid="booking-cancel-action"
+            >
+              {tCancel('title')}
+            </Button>
+          )}
+        </div>
+      )}
+
+      {cancelling && (
+        <CancelBookingDialog booking={booking} own={own} onClose={() => setCancelling(false)} />
+      )}
     </div>
   );
 }
