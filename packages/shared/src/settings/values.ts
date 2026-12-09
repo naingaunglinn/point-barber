@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { sharePercentSchema } from '../schemas/salaries.js';
-import { siteContentWriteSchema } from '../schemas/website.js';
+import { galleryWriteSchema, siteContentWriteSchema } from '../schemas/website.js';
 import type { Instant } from '../time/instant.js';
 import { toMmtIso } from '../time/mmt-iso.js';
 import type { SettingType } from './entry.js';
@@ -58,6 +58,9 @@ export type MaintenanceValue = z.output<typeof maintenanceBodySchema>;
 /** `site.announcement` (Part 8 §17): the announcement of the content save, or null. */
 export type SiteAnnouncement = NonNullable<z.output<typeof siteContentWriteSchema>['announcement']>;
 
+/** `site.gallery` (Part 8 §17 v1.8): the photos in display order, `[]` for none. */
+export type SiteGallery = z.output<typeof galleryWriteSchema>;
+
 /** What valueSchema reads of an entry — a settings.json entry or its typed copy. */
 export interface ValueSchemaEntry {
   readonly key: string;
@@ -91,6 +94,7 @@ const boundOf = (bounds: ValueBounds, key: string | undefined): number | undefin
 const JSON_SCHEMAS: Readonly<Record<string, z.ZodType>> = {
   'system.maintenance': maintenanceBodySchema,
   'site.announcement': siteContentWriteSchema.shape.announcement,
+  'site.gallery': galleryWriteSchema,
   // add-salaries-pay-tab D5 · Part 5 §17: `{ "<employee_id>": { "<branch_id>": <percent> } }`.
   'payroll.manual_allocation': z.record(z.uuid(), z.record(z.uuid(), sharePercentSchema)),
 };

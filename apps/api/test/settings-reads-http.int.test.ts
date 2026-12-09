@@ -100,9 +100,13 @@ describe('add-settings-store · settings · The settings of this change and thei
       'payroll.manual_allocation': {}, // add-salaries-pay-tab task 1.6 — Part 5 §17
       // add-product-lines task 1.3 — the base-seeded write-off reason.
       'stock.refund_damaged_reason_id': REFUND_DAMAGED_REASON_ID,
-      // add-website-management task 1.3 — Part 8 §17 defaults (spec "Defaults without rows").
+      // add-website-management task 1.3 · change-home-page-design task 1.2 — Part 8 §17 defaults (spec "Defaults without rows").
+      'site.about_attachment_id': null,
+      'site.about_text': { mm: '', en: null },
+      'site.about_title': { mm: '', en: null },
       'site.announcement': null,
       'site.cover_attachment_id': null,
+      'site.gallery': [],
       'site.hero_subtitle': { mm: '', en: null },
       'site.hero_title': { mm: '', en: null },
       'site.seo_description': null,

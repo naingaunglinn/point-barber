@@ -24,14 +24,16 @@ export class PublicSiteReader {
   async read(): Promise<PublicSite> {
     const now = this.clock.now();
     const today = todayMmt(now);
-    const [content, company, branches, services, language] = await Promise.all([
-      this.content.read(),
+    const [{ content, images }, company, branches, services, language] = await Promise.all([
+      this.content.readWithImages(),
       this.directory.companyContact(),
       this.directory.publicBranches(),
       this.catalog.servicesForSite(),
       this.settings.effective(['system.default_language']),
     ]);
     const announcement = content.announcement;
+    const aboutImage =
+      content.about_image === null ? undefined : images.get(content.about_image.attachment_id);
     return {
       company: {
         name_mm: company.name_mm,
@@ -53,6 +55,18 @@ export class PublicSiteReader {
         share_image_height: null,
         seo_title: content.seo_title,
         seo_description: content.seo_description,
+        about_title: content.about_title,
+        about_text: content.about_text,
+        about_image_url: content.about_image?.url ?? null,
+        about_image_width: aboutImage?.width ?? null,
+        about_image_height: aboutImage?.height ?? null,
+        gallery: content.gallery.map((item) => ({
+          image_url: item.url,
+          width: images.get(item.attachment_id)?.width ?? null,
+          height: images.get(item.attachment_id)?.height ?? null,
+          caption_mm: item.caption_mm,
+          caption_en: item.caption_en,
+        })),
         announcement:
           announcement !== null &&
           announcement.start_date <= today &&

@@ -2,6 +2,7 @@ import { SETTING_ENTRIES } from './settings.generated.js';
 import {
   type MaintenanceSetting,
   type SiteAnnouncement,
+  type SiteGallery,
   type TextMmEn,
   valueSchema,
 } from './values.js';
@@ -37,7 +38,9 @@ type ValueOf<E> = E extends { readonly type: 'number' }
                 ? MaintenanceSetting
                 : E extends { readonly key: 'site.announcement' }
                   ? SiteAnnouncement | null
-                  : never;
+                  : E extends { readonly key: 'site.gallery' }
+                    ? SiteGallery
+                    : never;
 
 /**
  * number / choice → the number (a choice: one of its choices), boolean, `time` → `HH:mm`, `{ mm, en } | null`, a uuid or

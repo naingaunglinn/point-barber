@@ -365,6 +365,15 @@
     "empty": "No changes yet."
   },
   "site": {
+    "about_attachment_id": {
+      "label": "About image"
+    },
+    "about_text": {
+      "label": "About text"
+    },
+    "about_title": {
+      "label": "About title"
+    },
     "announcement": {
       "label": "Announcement"
     },
@@ -372,6 +381,9 @@
       "label": "Cover image"
     },
     "edit_link": "Edit in Website › Site content",
+    "gallery": {
+      "label": "Gallery"
+    },
     "hero_subtitle": {
       "label": "Hero subtitle"
     },

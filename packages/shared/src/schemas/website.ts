@@ -24,6 +24,11 @@ export const WebsiteLimits = {
   /** The most closed days one closure may cover, both ends counted (P8-RULE-12 · reading 5). */
   CLOSURE_MAX_DAYS: 366,
   ARCHIVE_REASON: 1000,
+  /** The About title and text, and the most photos and the longest caption of the gallery (Part 8 §17 v1.8). */
+  ABOUT_TITLE: 80,
+  ABOUT_TEXT: 1000,
+  GALLERY_MAX: 6,
+  GALLERY_CAPTION: 80,
   WEEK_DAYS: 7,
 } as const;
 
@@ -43,6 +48,30 @@ const siteText = (max: number) => textMmEnSchema(max, 0);
 
 const optionalText = (max: number) => z.string().trim().max(max).nullable().optional();
 
+/** One gallery photo of P8.WEB.02 / `site.gallery`: the id, then the captions (0 … 80 after trimming). */
+export const galleryItemWriteSchema = z.object({
+  attachment_id: z.uuid(),
+  caption_mm: z.string().trim().max(WebsiteLimits.GALLERY_CAPTION),
+  caption_en: z.string().trim().max(WebsiteLimits.GALLERY_CAPTION).nullable(),
+});
+
+/**
+ * The gallery in display order, at most six photos (`too_big` at `gallery`), no id twice: the second
+ * occurrence is a `custom` issue at `gallery[<n>].attachment_id` (design D2 · API-SHAPE-05).
+ */
+export const galleryWriteSchema = z
+  .array(galleryItemWriteSchema)
+  .max(WebsiteLimits.GALLERY_MAX)
+  .superRefine((items, ctx) => {
+    const seen = new Set<string>();
+    items.forEach((item, index) => {
+      if (seen.has(item.attachment_id)) {
+        ctx.addIssue({ code: 'custom', path: [index, 'attachment_id'] });
+      }
+      seen.add(item.attachment_id);
+    });
+  });
+
 /** P8.WEB.02 body — `SiteContentWrite`: the whole content in one PUT (P8-RULE-11). */
 export const siteContentWriteSchema = z.object({
   hero_title: siteText(WebsiteLimits.HERO_TITLE),
@@ -61,6 +90,10 @@ export const siteContentWriteSchema = z.object({
     .nullable(),
   show_prices: z.boolean(),
   show_barbers: z.boolean(),
+  about_title: siteText(WebsiteLimits.ABOUT_TITLE),
+  about_text: siteText(WebsiteLimits.ABOUT_TEXT),
+  about_attachment_id: z.uuid().nullable(),
+  gallery: galleryWriteSchema,
   expected_updated_at: wireDateTime.nullable().optional(),
 });
 
@@ -192,7 +225,7 @@ const textOut = z.strictObject({ mm: z.string(), en: z.string().nullable() });
 const imageOut = z.strictObject({ attachment_id: z.uuid(), url: z.string() }).nullable();
 const branchNames = { code: z.string(), name_mm: z.string(), name_en: z.string().nullable() };
 
-/** `SiteContent` — the nine keys resolved, the image paths, the newest row's save. */
+/** `SiteContent` — the thirteen keys resolved, the image paths, the newest row's save. */
 export const siteContentSchema = z.strictObject({
   hero_title: textOut,
   hero_subtitle: textOut,
@@ -210,6 +243,19 @@ export const siteContentSchema = z.strictObject({
     .nullable(),
   show_prices: z.boolean(),
   show_barbers: z.boolean(),
+  about_title: textOut,
+  about_text: textOut,
+  about_image: imageOut,
+  gallery: z
+    .array(
+      z.strictObject({
+        attachment_id: z.uuid(),
+        url: z.string(),
+        caption_mm: z.string(),
+        caption_en: z.string().nullable(),
+      }),
+    )
+    .max(WebsiteLimits.GALLERY_MAX),
   site_origin: z.string(),
   updated_at: wireDateTime.nullable(),
   updated_by: userRefSchema.nullable(),

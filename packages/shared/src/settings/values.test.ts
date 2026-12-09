@@ -283,6 +283,41 @@ describe('add-website-management · website · The site.* values', () => {
     expect(issuesOf(cover, 'cover-a.jpg')).toMatchObject([{ code: 'invalid_format' }]);
   });
 
+  // change-home-page-design task 1.2 — the four About and gallery keys (Part 8 §17 v1.8 · design D1 / D2).
+  it('the About texts are 0 … 80 (title) and 0 … 1,000 (text) characters; the image key is a UUID or null', () => {
+    const title = schemaOf('site.about_title');
+    const text = schemaOf('site.about_text');
+    expect(title.parse({ mm: '', en: null })).toStrictEqual({ mm: '', en: null });
+    expect(text.parse({ mm: 'က'.repeat(1000), en: null })).toMatchObject({ en: null });
+    expect(issuesOf(title, { mm: 'က'.repeat(81), en: null })).toMatchObject([
+      { code: 'too_big', maximum: 80, path: ['mm'] },
+    ]);
+    expect(issuesOf(text, { mm: '', en: 'a'.repeat(1001) })).toMatchObject([
+      { code: 'too_big', maximum: 1000, path: ['en'] },
+    ]);
+    expect(schemaOf('site.about_attachment_id').parse(null)).toBeNull();
+    expect(issuesOf(schemaOf('site.about_attachment_id'), 'about-a.jpg')).toMatchObject([
+      { code: 'invalid_format' },
+    ]);
+  });
+
+  it('the gallery is a list of at most six photos, none twice', () => {
+    const gallery = schemaOf('site.gallery');
+    const photo = (n: number) => ({
+      attachment_id: `0190c3a0-0000-7000-8000-00000000000${String(n)}`,
+      caption_mm: '',
+      caption_en: null,
+    });
+    expect(gallery.parse([])).toStrictEqual([]);
+    expect(gallery.parse([photo(1), photo(2)])).toHaveLength(2);
+    expect(issuesOf(gallery, [1, 2, 3, 4, 5, 6, 7].map(photo))).toMatchObject([
+      { code: 'too_big', maximum: 6, path: [] },
+    ]);
+    expect(issuesOf(gallery, [photo(1), photo(1)])).toMatchObject([
+      { code: 'custom', path: [1, 'attachment_id'] },
+    ]);
+  });
+
   it('the announcement is null or { text_mm 1 … 200, text_en?, start_date, end_date }', () => {
     const announcement = schemaOf('site.announcement');
     expect(announcement.parse(null)).toBeNull();

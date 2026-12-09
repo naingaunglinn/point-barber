@@ -89,6 +89,11 @@ describe('add-website-management · website · The overview gives the content, t
       show_barbers: false,
       hero_title: { mm: '', en: null },
       cover_image: null,
+      // change-home-page-design task 1.2 — the About and gallery defaults (spec "The thirteen `site.*` keys …").
+      about_title: { mm: '', en: null },
+      about_text: { mm: '', en: null },
+      about_image: null,
+      gallery: [],
       announcement: null,
       updated_at: null,
       live_within_seconds: 10,

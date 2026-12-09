@@ -191,6 +191,22 @@ export const publicSiteSchema = z.strictObject({
     share_image_height: z.int().nullable(),
     seo_title: mmEn.nullable(),
     seo_description: mmEn.nullable(),
+    about_title: mmEn,
+    about_text: mmEn,
+    about_image_url: optionalText,
+    about_image_width: z.int().nullable(),
+    about_image_height: z.int().nullable(),
+    gallery: z
+      .array(
+        z.strictObject({
+          image_url: z.string(),
+          width: z.int().nullable(),
+          height: z.int().nullable(),
+          caption_mm: z.string(),
+          caption_en: optionalText,
+        }),
+      )
+      .max(6),
     announcement: z
       .strictObject({
         text_mm: z.string(),
