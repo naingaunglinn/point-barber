@@ -1,13 +1,13 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 
 import type { APIRequestContext, Page } from '@playwright/test';
 import { z } from 'zod';
 
 import { expect, test } from './fixtures.js';
 import { readJson } from './helpers/json.js';
+import { leaveDay } from './helpers/leave-day.js';
 import { APP_HEADERS } from './helpers/sign-in.js';
 import { restartApi, sql } from './helpers/stack.js';
-import { utcDateOf } from './helpers/utc-date.js';
 import {
   DESKTOP,
   MOBILE,
@@ -23,8 +23,8 @@ import {
 // add-leave-requests tasks 7.1 and 7.2 (spec "Pending leaves appear in the approvals inbox" · "My leave and the
 // request form" · "The leave drawer shows the affected bookings and the actions the user may take" · P2.LV.03 ·
 // P2.LV.07 · P2.LV.08 · D-BKG-19 · AD-LV-01 · AD-LV-02 · AD-NTF-04 · CG-TEST-06). Elements by test id. The real
-// clock runs, so every leave is on a day picked at random within the next two years (never twice the same day for
-// one person across runs); the two bookings of 7.1 are inserted by SQL for that day and removed at the end. The
+// clock runs, so every leave is on a day picked at random in this file's band of days (helpers/leave-day.ts: never twice the same day in a run,
+// and the other spec files and workers have their own bands); the two bookings of 7.1 are inserted by SQL for that day and removed at the end. The
 // staff bell is not wired in this branch, so the `leave.requested` notification is read from `GET /v1/notifications`,
 // the list the bell shows, and its link is opened. Code requests in this file: 3, verifies: 3 (≤ 8 each — e2e/README.md).
 
@@ -55,12 +55,8 @@ const notificationsBody = z.object({
   items: z.array(z.object({ id: z.string(), link_path: z.string().nullable() })),
 });
 
-/** A day 60 – 760 days ahead (UTC calendar; far enough from today that the 7-day look-back never matters). */
-function randomDay(): string {
-  const day = new Date();
-  day.setUTCDate(day.getUTCDate() + 60 + randomInt(700));
-  return utcDateOf(day);
-}
+/** A day for a leave: unique in this worker, in the band of this spec file (lane 1; helpers/leave-day.ts). */
+const randomDay = (): string => leaveDay(1, test.info().workerIndex);
 
 /** `2027-03-04` → `04/03/2027`, the way a person types it into the date field. */
 const typed = (day: string) => day.split('-').reverse().join('/');

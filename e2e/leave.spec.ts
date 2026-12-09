@@ -1,13 +1,11 @@
-import { randomInt } from 'node:crypto';
-
 import type { APIRequestContext } from '@playwright/test';
 import { z } from 'zod';
 
 import { expect, test } from './fixtures.js';
 import { readJson } from './helpers/json.js';
+import { leaveDay } from './helpers/leave-day.js';
 import { APP_HEADERS } from './helpers/sign-in.js';
 import { restartApi } from './helpers/stack.js';
-import { utcDateOf } from './helpers/utc-date.js';
 import {
   MOBILE,
   PEOPLE,
@@ -23,7 +21,7 @@ import {
 // code" · "Who may cancel a leave depends on its status" · AD-LV-01 · AD-STATE-04 · P2-RULE-09 ·
 // CG-TEST-06) — Ko Aung at 360 × 800: he asks for the afternoon of a day he already has off and sees the
 // overlap message; he cancels a PENDING leave of his own; and he opens /team/leave and gets the forbidden
-// page. The leaves are created through the API on days picked at random within the next two years: the …
+// page. The leaves are created through the API on days picked at random in this worker's band of days (helpers/leave-day.ts): the …
 
 test.describe.configure({ mode: 'serial' });
 
@@ -36,12 +34,8 @@ const types = z.object({
 });
 const created = z.object({ id: z.string(), status: z.number() });
 
-/** A day 60 – 760 days ahead (UTC calendar; far enough from today that the 7-day look-back never matters). */
-function randomDay(): string {
-  const day = new Date();
-  day.setUTCDate(day.getUTCDate() + 60 + randomInt(700));
-  return utcDateOf(day);
-}
+/** A day for a leave: unique in this worker, in the band of this spec file (lane 0; helpers/leave-day.ts). */
+const randomDay = (): string => leaveDay(0, test.info().workerIndex);
 
 async function requestFullDay(day: string): Promise<string> {
   const res = await aungApi.post('/api/v1/leaves', {
