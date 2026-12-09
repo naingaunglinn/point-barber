@@ -1,4 +1,19 @@
 import {
+  siteContentSchema,
+  siteContentWriteSchema,
+  websiteOverviewSchema,
+  branchHoursWeekSchema,
+  branchHoursWriteSchema,
+  branchClosureSchema,
+  closureCreateSchema,
+  closureUpdateSchema,
+  archiveRequestSchema,
+  affectedBookingSchema,
+  closureResultSchema,
+  teamProfileSchema,
+  sharePreviewSchema,
+  bookingQrSchema,
+  revalidateRequestSchema,
   activeBookingsContextSchema,
   adjustmentReasonCreateSchema,
   adjustmentReasonSchema,
@@ -3424,6 +3439,282 @@ const EXPORT_PATHS = {
   },
 };
 
+// add-website-management task 6.6 — P8.WEB.01 – 12 as OpenAPI Part 8 lists them (the yaml's operation ids, parameters,
+// bodies and answers; part8-website-parity.test.ts compares them).
+const WEBSITE_PATHS = {
+  '/website': {
+    get: {
+      tags: ['website'],
+      operationId: 'websiteOverview',
+      summary: 'Website overview (P8.WEB.01) — AD-WEB-02',
+      'x-permission':
+        "website.view+ (mixed — content readable at any scope; branches = the grant's)",
+      responses: {
+        '200': { description: 'OK', ...json('WebsiteOverview') },
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/website/content': {
+    put: {
+      tags: ['website'],
+      operationId: 'websiteContentPut',
+      summary: 'Save site content (P8.WEB.02) — 🔒 D-WEB-01, owner F7',
+      'x-permission': 'website.update (company master — company scope)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('SiteContentWrite') },
+      responses: {
+        '200': { description: 'OK', ...json('SiteContent') },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '409': PROBLEM_RESPONSE,
+        '422': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/website/branches/{branch_id}/hours': {
+    get: {
+      tags: ['website'],
+      operationId: 'websiteHoursGet',
+      summary: 'Opening hours of a branch (P8.WEB.03)',
+      'x-permission': 'website.view+ (branch data)',
+      parameters: [
+        {
+          name: 'branch_id',
+          in: 'path',
+          required: true,
+          schema: { type: 'string', format: 'uuid' },
+        },
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('BranchHoursWeek') },
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+      },
+    },
+    put: {
+      tags: ['website'],
+      operationId: 'websiteHoursPut',
+      summary: 'Save the opening-hours week (P8.WEB.04) — 🔒 D-WEB-04',
+      'x-permission': 'website.update (branch data — the branch)',
+      parameters: [
+        {
+          name: 'branch_id',
+          in: 'path',
+          required: true,
+          schema: { type: 'string', format: 'uuid' },
+        },
+        X_REQUESTED_WITH,
+      ],
+      requestBody: { required: true, ...json('BranchHoursWrite') },
+      responses: {
+        '200': { description: 'OK', ...json('BranchHoursWeek') },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+        '409': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/website/closures': {
+    get: {
+      tags: ['website'],
+      operationId: 'websiteClosureList',
+      summary: 'Temporary closures (P8.WEB.05)',
+      'x-permission': 'website.view+ (branch data — scope-filtered)',
+      parameters: [
+        {
+          name: 'branch_id',
+          in: 'query',
+          schema: { type: 'array', items: { type: 'string', format: 'uuid' } },
+          style: 'form',
+          explode: true,
+        },
+        { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
+        { name: 'include_archived', in: 'query', schema: { type: 'boolean' } },
+        { name: 'cursor', in: 'query', schema: { type: 'string' } },
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 100, default: 25 },
+        },
+      ],
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/BranchClosure' } },
+                  next_cursor: { type: ['string', 'null'] },
+                  total: { type: ['integer', 'null'] },
+                },
+                required: ['items', 'next_cursor'],
+              },
+            },
+          },
+        },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+      },
+    },
+    post: {
+      tags: ['website'],
+      operationId: 'websiteClosureCreate',
+      summary: 'Add a closure (P8.WEB.06) — 🔒 D-WEB-04, owner F8',
+      'x-permission': 'website.update (branch data — body.branch_id)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ClosureCreate') },
+      responses: {
+        '201': { description: 'Created', ...json('ClosureResult') },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '409': PROBLEM_RESPONSE,
+        '422': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/website/closures/{id}': {
+    patch: {
+      tags: ['website'],
+      operationId: 'websiteClosureUpdate',
+      summary: 'Edit a closure (P8.WEB.07)',
+      'x-permission': 'website.update (branch data)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: true, ...json('ClosureUpdate') },
+      responses: {
+        '200': { description: 'OK', ...json('ClosureResult') },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+        '409': PROBLEM_RESPONSE,
+        '422': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/website/closures/{id}/archive': {
+    post: {
+      tags: ['website'],
+      operationId: 'websiteClosureArchive',
+      summary: 'Delete (archive) a closure (P8.WEB.08)',
+      'x-permission': 'website.update (branch data)',
+      parameters: [ID_PARAMETER, X_REQUESTED_WITH],
+      requestBody: { required: false, ...json('ArchiveRequest') },
+      responses: {
+        '200': { description: 'OK', ...json('BranchClosure') },
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+        '422': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/website/team': {
+    get: {
+      tags: ['website'],
+      operationId: 'websiteTeam',
+      summary: 'Team public profiles overview (P8.WEB.09)',
+      'x-permission': 'website.view+ (company master read — any scope)',
+      responses: {
+        '200': {
+          description: 'OK',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  items: { type: 'array', items: { $ref: '#/components/schemas/TeamProfile' } },
+                },
+                required: ['items'],
+              },
+            },
+          },
+        },
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/website/share-preview': {
+    get: {
+      tags: ['website'],
+      operationId: 'websiteSharePreview',
+      summary: 'Link-preview preview (P8.WEB.10) — AD-WEB-04',
+      'x-permission': 'website.view+ (company master read)',
+      parameters: [
+        { name: 'locale', in: 'query', schema: { type: 'string', enum: ['my', 'en'] } },
+        { name: 'path', in: 'query', schema: { type: 'string' } },
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('SharePreview') },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/website/booking-qr/{branch_id}': {
+    get: {
+      tags: ['website'],
+      operationId: 'websiteBookingQr',
+      summary: 'Booking QR data (P8.WEB.11) — AD-QR-01, 🔒 D-WEB-02',
+      'x-permission': 'website.view+ (branch data)',
+      parameters: [
+        {
+          name: 'branch_id',
+          in: 'path',
+          required: true,
+          schema: { type: 'string', format: 'uuid' },
+        },
+      ],
+      responses: {
+        '200': { description: 'OK', ...json('BookingQr') },
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+        '404': PROBLEM_RESPONSE,
+      },
+    },
+  },
+  '/website/revalidate': {
+    post: {
+      tags: ['website'],
+      operationId: 'websiteRevalidate',
+      summary: 'Refresh the public site now (P8.WEB.12) — ADR-006',
+      'x-permission': 'website.update (company master — company scope)',
+      parameters: [X_REQUESTED_WITH],
+      requestBody: { required: false, ...json('RevalidateRequest') },
+      responses: {
+        '202': {
+          description: 'Accepted — background job queued (API-SHAPE-04)',
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: { queued_tags: { type: 'array', items: { type: 'string' } } },
+                required: ['queued_tags'],
+              },
+            },
+          },
+        },
+        '400': PROBLEM_RESPONSE,
+        '401': PROBLEM_RESPONSE,
+        '403': PROBLEM_RESPONSE,
+      },
+    },
+  },
+};
+
 export function buildOpenApiDocument(version: string): JsonSchema {
   return {
     openapi: '3.1.0',
@@ -3530,6 +3821,7 @@ export function buildOpenApiDocument(version: string): JsonSchema {
       ...DISCOUNT_CODE_PATHS,
       ...PRICE_OVERRIDE_PATHS,
       ...EXPORT_PATHS,
+      ...WEBSITE_PATHS,
     },
     components: {
       schemas: {
@@ -3549,6 +3841,22 @@ export function buildOpenApiDocument(version: string): JsonSchema {
         ImportMapping: schema(importMappingSchema, 'input'),
         ImportOptions: schema(importOptionsSchema, 'input'),
         ImportRow: schema(importRowSchema),
+        // add-website-management task 6.6 — P8.WEB.01 – 12.
+        SiteContent: schema(siteContentSchema),
+        SiteContentWrite: schema(siteContentWriteSchema, 'input'),
+        WebsiteOverview: schema(websiteOverviewSchema),
+        BranchHoursWeek: schema(branchHoursWeekSchema),
+        BranchHoursWrite: schema(branchHoursWriteSchema, 'input'),
+        BranchClosure: schema(branchClosureSchema),
+        ClosureCreate: schema(closureCreateSchema, 'input'),
+        ClosureUpdate: schema(closureUpdateSchema, 'input'),
+        ArchiveRequest: schema(archiveRequestSchema, 'input'),
+        AffectedBooking: schema(affectedBookingSchema),
+        ClosureResult: schema(closureResultSchema),
+        TeamProfile: schema(teamProfileSchema),
+        SharePreview: schema(sharePreviewSchema),
+        BookingQr: schema(bookingQrSchema),
+        RevalidateRequest: schema(revalidateRequestSchema, 'input'),
         Company: schema(companySchema),
         CompanyUpdate: schema(companyUpdateSchema),
         SocialLinks: schema(socialLinksSchema),
