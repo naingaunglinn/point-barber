@@ -8,10 +8,7 @@ import { ErrorState, Skeleton, useAppForm } from '@point/ui';
 
 import { DetailsFields } from '../../../../../../../components/services/ServiceFields';
 import { ServiceFormFrame } from '../../../../../../../components/services/ServiceFormFrame';
-import {
-  DetailsValues,
-  usePricingText,
-} from '../../../../../../../components/services/ServiceValues';
+import { DetailsValues } from '../../../../../../../components/services/ServiceValues';
 import { screenProblem } from '../../../../../../../lib/pos/problem';
 import { useServiceAccess } from '../../../../../../../lib/services/access';
 import {
@@ -27,7 +24,7 @@ import { MainQueryState } from '../../../../../../../lib/session/main-query-stat
 
 // /settings/services/[id]/details — the Details tab in edit mode (add-service-catalogue spec "The service
 // page" · "The B3 Manager" · AD-SVC-02 · AD-FORM-04 · AD-PERM-02 · design D11): category, name MM / EN,
-// internal description MM / EN, the pricing mode as text, the buffer and Active / Inactive. Save sends only
+// internal description MM / EN, the pricing mode (Options → Simple), the buffer and Active / Inactive. Save sends only
 // the changed members and the `updated_at` it loaded (API-IDEM-04). Without company-scope service.update, or
 // on an archived service, every value is text.
 
@@ -49,7 +46,7 @@ function DetailsForm({
   onDirtyChange: (dirty: boolean) => void;
 }>) {
   const update = useUpdateService(service.id);
-  const pricing = usePricingText(service);
+  const storedPricing = stored.pricing;
   const schema = useMemo(
     () => detailsFormSchema(stored, service.updated_at),
     [stored, service.updated_at],
@@ -64,7 +61,7 @@ function DetailsForm({
       onReload={onReload}
       onDirtyChange={onDirtyChange}
     >
-      <DetailsFields form={form} categories={categories} pricing={pricing} edit />
+      <DetailsFields form={form} categories={categories} storedPricing={storedPricing} edit />
     </ServiceFormFrame>
   );
 }

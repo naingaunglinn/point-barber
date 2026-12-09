@@ -52,7 +52,8 @@
   "form": {
     "section": {
       "details": "Details",
-      "branches": "Branches"
+      "branches": "Branches",
+      "options": "Options"
     },
     "category": "Category",
     "name": "Name",
@@ -73,13 +74,17 @@
     "notSold": "Not sold",
     "none": "—",
     "reload": "Reload",
-    "loading": "Loading"
+    "loading": "Loading",
+    "pricingSimple": "Simple",
+    "pricingOptions": "Options",
+    "pricingOptionsHint": "To sell this service with options, add its groups and values on the Options tab."
   },
   "tab": {
     "label": "Service sections",
     "details": "Details",
     "branches": "Branches",
-    "website": "Website"
+    "website": "Website",
+    "options": "Options"
   },
   "page": {
     "archived": "Archived"
@@ -93,5 +98,23 @@
   },
   "toast": {
     "saved": "Service saved"
+  },
+  "options": {
+    "saved": "Options saved",
+    "none": "This service has no options.",
+    "group": "Group {n}",
+    "groupName": "Group {n} name",
+    "value": "Value {n}",
+    "valueName": "Value {n} name",
+    "values": "Values",
+    "addValue": "Add value",
+    "addGroup": "Add group",
+    "groupLimit": "A service can have at most 2 option groups.",
+    "groupsRequired": "A service priced by options needs 1 or 2 groups.",
+    "valuesRequired": "A group needs at least 1 value.",
+    "moveUp": "Move {name} up",
+    "moveDown": "Move {name} down",
+    "remove": "Remove {name}",
+    "warnings": "Saved with notes"
   }
 }

@@ -5,10 +5,10 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 
 // The tabs of the service page (add-service-catalogue design D11 · AD-SVC-02 · AD-LIST-03): links, so a tab
-// has its own address, Back works and `aria-current` marks the open one. Options and Prices are not shown
-// (their changes build them).
+// has its own address, Back works and `aria-current` marks the open one. Prices is not shown (its change
+// builds it).
 
-const TABS = ['details', 'branches', 'website'] as const;
+const TABS = ['details', 'branches', 'options', 'website'] as const;
 
 export function ServiceTabs({ id }: Readonly<{ id: string }>) {
   const t = useTranslations('services.tab');

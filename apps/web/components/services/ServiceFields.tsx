@@ -25,7 +25,13 @@ import {
   useTextField,
 } from '@point/ui';
 
-import { type ServiceFormValues, STATE } from '../../lib/services/form-values';
+import {
+  PRICING,
+  type Pricing,
+  type ServiceFormValues,
+  STATE,
+  withPricing,
+} from '../../lib/services/form-values';
 
 // The parts of the service form (add-service-catalogue design D11 · AD-SVC-02 · AD-FORM-01 … 05 ·
 // AD-FORM-09): the Details inputs, the Website inputs and the branch rows. Each sits in a wrapper
@@ -119,17 +125,26 @@ function CategoryField<B extends ServiceBody>({
 export function DetailsFields<B extends ServiceBody>({
   form,
   categories,
-  pricing,
+  storedPricing,
   edit,
 }: Readonly<{
   form: ServiceForm<B>;
   categories: readonly ServiceCategoryDto[];
-  /** The pricing mode as text: "Simple" (options are built by `add-option-services`). */
-  pricing: string;
+  /** The pricing mode of the stored service; absent on the create form, where both modes can be chosen. */
+  storedPricing?: Pricing;
   edit: boolean;
 }>) {
   const t = useTranslations('services.form');
   const buffer = useTextField(form, 'buffer_minutes');
+  const pricing = form.watch('pricing');
+  // Simple → Options is the save of the Options tab (add-option-services D5), so Options is not a choice
+  // on the Details tab of a Simple service.
+  const optionsApart = storedPricing === PRICING.SIMPLE;
+  const choosePricing = (next: Pricing) => {
+    const patch = withPricing(form.getValues(), next);
+    form.setValue('pricing', patch.pricing ?? next, { shouldDirty: true });
+    if (patch.groups !== undefined) form.setValue('groups', patch.groups, { shouldDirty: true });
+  };
   const status = useTextField(form, 'status');
   return (
     <>
@@ -148,14 +163,26 @@ export function DetailsFields<B extends ServiceBody>({
         required={false}
         multiline
       />
-      <div data-testid="service-field-pricing_mode">
-        <FormField label={t('pricing')}>
-          {(control) => (
-            <p id={control.id} className="min-h-11 py-2 text-sm">
-              {pricing}
-            </p>
-          )}
-        </FormField>
+      <div data-testid="service-field-pricing_mode" className="grid gap-2">
+        <ChoiceGroup
+          label={t('pricing')}
+          options={[
+            { value: PRICING.SIMPLE, label: t('pricingSimple'), testId: 'service-pricing-simple' },
+            {
+              value: PRICING.OPTIONS,
+              label: t('pricingOptions'),
+              testId: 'service-pricing-options',
+              disabled: optionsApart,
+            },
+          ]}
+          value={pricing}
+          onChange={choosePricing}
+        />
+        {optionsApart ? (
+          <p className="text-sm text-muted-foreground" data-testid="service-pricing-hint">
+            {t('pricingOptionsHint')}
+          </p>
+        ) : null}
       </div>
       <div data-testid="service-field-buffer_minutes">
         <FormField
